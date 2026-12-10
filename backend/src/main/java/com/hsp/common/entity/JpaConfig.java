@@ -9,16 +9,16 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
-/** JPA auditing (Clock-based time, auditor "system" until F-002) and the soft-delete repository base. */
+/** JPA auditing (Clock-based time; the auditor is the logged-in person, the operator, or "system") and the soft-delete repository base. */
 @Configuration
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider", dateTimeProviderRef = "auditingDateTimeProvider")
 @EnableJpaRepositories(basePackages = "com.hsp", repositoryFactoryBeanClass = HspRepositoryFactoryBean.class)
 public class JpaConfig {
 
-    /** Replaced by the logged-in user's id in F-002. Until then every change is by "system" (BR-3). */
+    /** The person id of the logged-in user (AC-3.8), "operator" for the set-up commands, otherwise "system" (jobs, tests). */
     @Bean
     AuditorAware<String> auditorProvider() {
-        return () -> Optional.of("system");
+        return () -> Optional.of(com.hsp.common.audit.AuditLog.currentActor());
     }
 
     @Bean

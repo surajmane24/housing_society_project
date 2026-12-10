@@ -1,0 +1,79 @@
+package com.hsp.auth.store;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * The only class that touches {@code login_session} (ADR-007). Time comes from the caller's Clock, never from
+ * {@code now()} (trap 3).
+ */
+@Component
+public class SessionStore {
+
+    /** One row of {@code login_session}. */
+    public record Session(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant createdAt,
+            Instant lastUsedAt, Instant expiresAt, Instant endedAt) {}
+
+    private final JdbcClient jdbc;
+
+    public SessionStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insert(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant now, Instant expiresAt) {
+        jdbc.sql("""
+                insert into login_session (id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at)
+                values (:id, :person, :member, :society, :client, :now, :now, :expires)
+                """)
+                .param("id", id).param("person", personId).param("member", memberId).param("society", societyId)
+                .param("client", client).param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
+                .update();
+    }
+
+    /** The session when it has not ended and not passed its last day (BR-9). */
+    public Optional<Session> findActive(UUID id, Instant now) {
+        return jdbc.sql(SELECT + " where id = :id and ended_at is null and expires_at > :now")
+                .param("id", id).param("now", Timestamp.from(now)).query(SessionStore::map).optional();
+    }
+
+    /** The session even when it ended: for the renewal, which has to tell "reused" from "unknown". */
+    public Optional<Session> findForUpdate(UUID id) {
+        return jdbc.sql(SELECT + " where id = :id for update").param("id", id).query(SessionStore::map).optional();
+    }
+
+    public void touch(UUID id, Instant now) {
+        jdbc.sql("update login_session set last_used_at = :now where id = :id")
+                .param("id", id).param("now", Timestamp.from(now)).update();
+    }
+
+    /** Ends one session. Safe to call twice: an ended session keeps its first reason. */
+    public int end(UUID id, String reason, Instant now) {
+        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason where id = :id and ended_at is null")
+                .param("id", id).param("now", Timestamp.from(now)).param("reason", reason).update();
+    }
+
+    public int endAllOfPerson(UUID personId, String reason, Instant now) {
+        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason where person_id = :person and ended_at is null")
+                .param("person", personId).param("now", Timestamp.from(now)).param("reason", reason).update();
+    }
+
+    private static final String SELECT = """
+            select id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at, ended_at
+            from login_session
+            """;
+
+    private static Session map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        return new Session(rs.getObject("id", UUID.class), rs.getObject("person_id", UUID.class),
+                rs.getObject("member_id", UUID.class), rs.getObject("society_id", UUID.class), rs.getString("client"),
+                instant(rs, "created_at"), instant(rs, "last_used_at"), instant(rs, "expires_at"), instant(rs, "ended_at"));
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+}
