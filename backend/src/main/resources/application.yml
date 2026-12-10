@@ -22,10 +22,10 @@ spring:
     validate-on-migrate: true   # an edited, already applied migration stops the start-up (AC-3.2)
     baseline-on-migrate: false
     clean-disabled: true
-  security:
-    # No generated password: authentication arrives with F-002.
-    user:
-      name: disabled
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   web:
     locale: en
 
