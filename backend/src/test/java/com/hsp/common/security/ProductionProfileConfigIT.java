@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @TestPropertySource(properties = {
     "DB_URL=jdbc:postgresql://unused:5432/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
     "HSP_CORS_ALLOWED_ORIGINS=https://app.example",
+    // Logging is global to the JVM: keep the plain test log format so log-reading tests in other classes do not depend on the run order
+    "logging.structured.format.console=", "logging.pattern.level=%5p [%X{requestId:-}]",
     // the shared test database already holds the test-only migration
     "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration"})
 class ProductionProfileConfigIT extends AbstractIntegrationTest {
