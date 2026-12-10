@@ -1,5 +1,5 @@
 # F-002 Authentication & roles: Requirements
-**Author:** business-analyst · **Date:** 2026-12-11 · **Version:** 1 (Q1 to Q5 not answered yet; parts that rest on a proposed default are marked with the question number)
+**Author:** business-analyst · **Date:** 2026-12-11 · **Version:** 1.1 (Q1 to Q5 answered by the product owner on 2026-12-11, all as the proposed default; Q6 to Q13 not answered, defaults apply. Recorded by the architect; no story or AC changed)
 
 ## 1. Goal & business value
 Every person in a society logs in with their own mobile number and a one-time code (OTP), with no password to remember or share. The committee decides who gets in, and each person sees and does only what their role allows.
@@ -237,21 +237,23 @@ All other notifications belong to F-010.
 ## 10. Open questions (for product owner)
 "Needed before design" means the answer changes the data or the main flow. If you agree with all defaults, answer "defaults OK".
 
+**Answers of 2026-12-11:** the product owner pasted back the table of suggested defaults and asked for the next step. The texts are word for word. "Not answered" is not an approval.
+
 | # | Question | Proposed default | Needed before design | Answer |
 |---|---|---|---|---|
-| Q1 | How do real users receive the code, and who registers for it? Business SMS in India needs a registration of the sending organisation, the sender name and each message text on a telecom operator's platform (DLT). See the note below | SMS. In F-002 codes go only to the local mail catcher. You choose the organisation that registers and start the registration early. The real SMS connection is a separate piece of work before the first real user | **Yes** | |
-| Q2 | How are the first society and the first admin created? | One-time set-up step by your team, with only the society name (US-4) | **Yes** | |
-| Q3 | Flats do not exist before F-003. What does an invited resident belong to? | A text label such as `A-302`. F-003 links it to a real flat | **Yes** | |
-| Q4 | Can one number have several roles, flats or societies? | Several roles in one society: yes. Several flats: with F-003. Several societies: not in F-002, but the design leaves room for it | **Yes** | |
-| Q5 | The plan says committee and tenant permissions are "configurable". Is a fixed table enough now? | Yes, the fixed table in section 4a. Configuration becomes a later item in the plan | **Yes** | |
-| Q6 | How does an invited person hear about it? | The admin copies a text and shares it. The system sends nothing until SMS or F-010 exists | No | |
-| Q7 | Phone checks: does "proper web app completion" mean milestone M1 (F-004 to F-012 on web)? May the iPhone 13 with Expo Go be used earlier? Do you have an Android phone? | M1. No phone check earlier unless you say so. My advice: allow a 10-minute iPhone check of DC-1 to DC-3 at the end of F-002, because font or network problems cost more to fix later | No | |
-| Q8 | Are the limits (BR-5, 6, 8, 12) right? May only an admin change a mobile number? | Yes to both | No | |
-| Q9 | Should the new screens be translated to Hindi and Marathi now? | English now. Hindi and Marathi fall back to English until you provide or approve the texts | No | |
-| Q10 | Do some owners live abroad and have only a foreign number? | Indian numbers only in F-002 | No | |
-| Q11 | Who writes the privacy note and what does it say? India's data protection rules (DPDP Rules 2025) come into force in phases; see the note below | A short neutral placeholder with "what we store and why". You supply the final text before the first real user | No | |
-| Q12 | Who does the timed clean-machine setup (AC-8.9), and on which machine? | You or a helper, on a PC that never had the project. Without such a PC it stays open | No | |
-| Q13 | "Mobile and web together": I included all screens on mobile, also People and Invite for admins. Is that what you want? | Yes, all screens on both. Leaving People and Invite out of mobile until M2 would make F-002 smaller | No | |
+| Q1 | How do real users receive the code, and who registers for it? Business SMS in India needs a registration of the sending organisation, the sender name and each message text on a telecom operator's platform (DLT). See the note below | SMS. In F-002 codes go only to the local mail catcher. You choose the organisation that registers and start the registration early. The real SMS connection is a separate piece of work before the first real user | **Yes** | "By SMS. For now, codes go only to a test mailbox on your PC; real SMS is separate work before the first real user". **Still open:** which organisation registers for DLT (does not block the design) |
+| Q2 | How are the first society and the first admin created? | One-time set-up step by your team, with only the society name (US-4) | **Yes** | "A one-time setup step that your team runs, with no public sign-up page" |
+| Q3 | Flats do not exist before F-003. What does an invited resident belong to? | A text label such as `A-302`. F-003 links it to a real flat | **Yes** | "A text label such as A-302, linked to a real flat in F-003" |
+| Q4 | Can one number have several roles, flats or societies? | Several roles in one society: yes. Several flats: with F-003. Several societies: not in F-002, but the design leaves room for it | **Yes** | "Several roles: yes. Several flats: in F-003. Several societies: not yet, but the design leaves room" |
+| Q5 | The plan says committee and tenant permissions are "configurable". Is a fixed table enough now? | Yes, the fixed table in section 4a. Configuration becomes a later item in the plan | **Yes** | "Yes. Making it configurable comes later" |
+| Q6 | How does an invited person hear about it? | The admin copies a text and shares it. The system sends nothing until SMS or F-010 exists | No | Not answered, default applies |
+| Q7 | Phone checks: does "proper web app completion" mean milestone M1 (F-004 to F-012 on web)? May the iPhone 13 with Expo Go be used earlier? Do you have an Android phone? | M1. No phone check earlier unless you say so. My advice: allow a 10-minute iPhone check of DC-1 to DC-3 at the end of F-002, because font or network problems cost more to fix later | No | Not answered, default applies |
+| Q8 | Are the limits (BR-5, 6, 8, 12) right? May only an admin change a mobile number? | Yes to both | No | Not answered, default applies |
+| Q9 | Should the new screens be translated to Hindi and Marathi now? | English now. Hindi and Marathi fall back to English until you provide or approve the texts | No | Not answered, default applies |
+| Q10 | Do some owners live abroad and have only a foreign number? | Indian numbers only in F-002 | No | Not answered, default applies |
+| Q11 | Who writes the privacy note and what does it say? India's data protection rules (DPDP Rules 2025) come into force in phases; see the note below | A short neutral placeholder with "what we store and why". You supply the final text before the first real user | No | Not answered, default applies |
+| Q12 | Who does the timed clean-machine setup (AC-8.9), and on which machine? | You or a helper, on a PC that never had the project. Without such a PC it stays open | No | Not answered, default applies |
+| Q13 | "Mobile and web together": I included all screens on mobile, also People and Invite for admins. Is that what you want? | Yes, all screens on both. Leaving People and Invite out of mobile until M2 would make F-002 smaller | No | Not answered, default applies |
 
 **Note on Q1** (web search, 2026-12-11; I saw search summaries, not the full pages):
 - The steps are confirmed by the regulator: register the organisation, the sender name and the message template, then send ([TRAI, advice to senders](https://trai.gov.in/advice-to-senders)).
@@ -312,7 +314,7 @@ The Manager decides.
 | Every "Carried into F-002" row | ✅ written down, ⚠️ phone checks deferred and AC-8.9 open by decision | Section 12, section 3a |
 | At most 8 stories, or a split | ✅ | 8 stories, split in section 13 |
 | OTP limits as rules with numbers | ✅ | BR-5, BR-6 |
-| Business questions not decided here | ✅ | Q1 to Q13, all unanswered, each with a default |
+| Business questions not decided here | ✅ | Q1 to Q13, each with a default. Q1 to Q5 answered on 2026-12-11 |
 | Product owner's answer word for word | ✅ | Section 1 |
 | Reuse check | ✅ | Section 11 |
 

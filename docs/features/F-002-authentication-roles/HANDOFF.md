@@ -184,3 +184,64 @@
 > 4. Your task: design F-002 for backend, shared, web and mobile → deliver `02-design.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-8, BR-1 to BR-14, the entry conditions SEC-1, SEC-2 and SEC-11, and SEC-7. Make B-003 with M-8 the first developer task. Give an estimate and say whether slices A and B are needed. Reuse: section 11 of the requirements. Watch out: the traps in the handoff note, mainly the renewal token on web, two tabs renewing at once, and changes that apply with the next request. Device checks DC-1 to DC-6 stay deferred, never passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-11 00:42 — architect → developer
+**Feature:** F-002 Authentication & roles  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Wrote the product owner's answers to Q1 to Q5 into section 10 of `01-requirements.md`. All match the defaults, so no story or AC changed. Q6 to Q13 are not answered; the defaults apply.
+- Wrote `02-design.md`: 19 tasks, 17 endpoints, 7 tables, 3 migrations, and a mapping of all 61 ACs.
+- Wrote ADR-006 (sessions and tokens) and ADR-007 (direct SQL list, soft-delete rule, row-level security, safe start). Updated `ARCHITECTURE.md`, the registry and the plan.
+- Tried the risky points in a throwaway copy: roles array, version behaviour, JWT expiry, start without profile, set-up mode without a port, CSP with Next 16. The results are in the design. No product code changed.
+
+### Self-verification
+- Input items covered: 61 / 61 ACs (section 12), SEC-1, SEC-2, SEC-7, SEC-11 and B-003 designed
+- Plan check: F-002 in scope ✅, F-001 Done ✅, branch ✅, status → Design done
+- ⚠️ DC-1 to DC-6 are deferred, not passed. AC-8.9 stays open until someone has a clean machine (Q12)
+- ⚠️ Not tried: two tabs with Web Locks in a browser, secure store in Expo Go, the security chain with the JWT converter
+
+### Instructions for developer
+1. Read: `02-design.md` (all), ADR-006, ADR-007, then `01-requirements.md` sections 3, 4, 4a and 8.
+2. Build **slice A only: T-1 to T-12, in this order**, one commit per task. Then stop and hand off. Slice B (T-13 to T-19) follows after the checks of slice A, unless the Manager decides otherwise.
+3. T-1 starts with M-8: `git fetch origin`, `git merge origin/housing_society_1`, `git add --renormalize backend/mvnw.cmd`, commit. After that `git status` must be clean.
+4. T-2 comes before the first table. This is an entry condition from F-001.
+5. Reuse: design section 1. Extend `SecurityConfig`, `createHspClient` and `ProblemFactory`; do not replace them. Copy the shape of `com.hsp.testrecord`.
+6. Watch out for the 11 traps at the end of design section 9. The most expensive ones:
+   - An exception inside the code-check transaction undoes the attempt counter.
+   - Direct SQL does not see the soft-delete rule.
+   - Pass the time from `Clock`, never `now()`.
+   - Never send an `Authorization` header to the public auth paths.
+   - Without `await connection()` in the root layout, the CSP blocks the scripts.
+7. If the JWT converter or the Web Locks do not work as designed, write it in `03-dev-notes.md`. A change of ADR-006 needs a note to the Manager first.
+8. Never mark DC-1 to DC-6 or AC-8.9 as passed.
+
+### For the manager
+- Decide on the order of the slices: my proposal is tester and security tester after each slice, and one sign-off at the end. This does not block slice A.
+- Add two items to the plan: the SMS connection, and row-level security (about 2 days) before F-004.
+- Decide at sign-off how F-002 closes while DC-1 to DC-6 are deferred.
+
+### Open questions / blockers
+- Which organisation registers for DLT → for the product owner. Not needed for the code in F-002, but nobody outside the team can log in before it is done
+- Q6 to Q13 → for the product owner; the defaults are used until answered. Q13 (People and Invite on mobile) matters before T-18
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` is done and pushed, status Design done |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing that blocks the start. 1. Which organisation registers for business SMS (DLT)? Please start early; it can take two to four weeks. 2. Optional: Q6 to Q13, mainly Q13 (should People and Invite also be on mobile now?) and Q7 (may we do a 10-minute check on your iPhone after slice A?) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-002 Authentication & roles** (`docs/features/F-002-authentication-roles/`), **slice A: tasks T-1 to T-12**.
+> 1. Read first: `CLAUDE.md` → `docs/features/F-002-authentication-roles/02-design.md` → `docs/decisions/ADR-006-login-sessions-and-tokens.md` and `ADR-007-data-access-guards.md` → `01-requirements.md` sections 3, 4, 4a and 8 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-11 00:42).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists, the status is Design done, the working tree is clean and Docker is running. If any is false, stop and report BLOCKED.
+> 4. Your task: build slice A "log in safely" for backend, shared, web and mobile, with tests → deliver the code and `03-dev-notes.md`, one commit per task, pushed on the feature branch.
+> 5. Focus on: T-1 to T-12 in order. T-1 begins with `git merge origin/housing_society_1` and `git add --renormalize backend/mvnw.cmd` (M-8). T-2 (guard rails) comes before the first table. Do not start slice B. Reuse: design section 1. Watch out: the 11 traps at the end of design section 9. Do not stop processes on ports 3000 and 8080 that you did not start. DC-1 to DC-6 and AC-8.9 are never marked as passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester for slice A, unless the Manager decided otherwise).

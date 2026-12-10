@@ -28,7 +28,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
 | F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Done | Signed off by the Manager and merged by the product owner (pull request #1, `e492647`). 44 of 47 ACs proven. Deferred to F-002, not tested: AC-1.6, 7.3 and the phone part of 7.5 | 2026-12-10 |
-| F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Requirements done | 8 stories, 61 ACs. Waiting on the product owner: Q1 to Q5 in `01-requirements.md`, then Architect: design | 2026-12-11 |
+| F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Design done | `02-design.md`, ADR-006, ADR-007. Estimate 25.5 developer days in two slices: A "log in safely" (T-1 to T-12, 16.75), B "people" (T-13 to T-19, 8.75). Next: Developer, slice A | 2026-12-11 |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
 **Carried into F-002** (the BA and the Architect must include these):
@@ -112,6 +112,9 @@ Question for the product owner at the start of F-002: are the mobile login scree
 | 2026-12-11 | No feature in the plan covers sending real SMS. F-002 delivers codes only locally (proposed, F-002 Q1). Business SMS in India needs a DLT registration of the sending organisation first | Nobody outside the team can log in until the registration and the SMS connection are done. Allow two to four weeks for the registration | Product owner + Manager | Product owner: decide Q1 and start the registration early. Manager: add the SMS connection to the plan |
 | 2026-12-11 | Mobile device checks are deferred until the web app is complete. This replaces the action "do the phone check in F-002" of 2026-12-10 | Mobile screens of several features may pile up without ever having run on a phone | Manager | F-002 Q7 asks for the exact moment and whether an early check on the iPhone 13 is allowed. Keep the list DC-1 to DC-6 of F-002 until it is done |
 | 2026-12-11 | "Configurable" permissions for committee members and tenants (section 2) are not in F-002 if the default of F-002 Q5 is accepted | The promise in section 2 has no feature | Manager | After the answer to Q5, schedule it or put it in the backlog |
+| 2026-12-11 | F-002 design estimate: 25.5 developer days, plus test and security stages. Almost twice F-001 | M0 moves | Manager + product owner | Decide how the slices are tested (proposal in `02-design.md` section 9). Use the estimate for the M0 date |
+| 2026-12-11 | Row-level security in the database is needed before money data (ADR-007, SEC-1 part c). It is not in F-002 | Until then, a mistake in the few classes with direct SQL could show another society's data | Manager | Add a work item of about 2 days between F-003 and F-004, as entry condition of F-004 |
+| 2026-12-11 | Staging and production refuse to start until a real SMS sender exists (F-002 AC-8.3). Q1 is answered, but not which organisation registers for DLT | No test server close to production before the SMS work | Product owner + Manager | Product owner: name the organisation. Manager: add the SMS work to the plan |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |
