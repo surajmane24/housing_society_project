@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  */
 class GuardRailBadExamplesTest {
 
-    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples");
+    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);

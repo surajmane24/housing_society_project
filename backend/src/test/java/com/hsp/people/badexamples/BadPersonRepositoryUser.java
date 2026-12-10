@@ -1,4 +1,4 @@
-package com.hsp.badexamples;
+package com.hsp.people.badexamples;
 
 import com.hsp.people.repository.PersonRepository;
 
