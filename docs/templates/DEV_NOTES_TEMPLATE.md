@@ -35,3 +35,6 @@ Test users / seed data:
 ## 9. Rework log (if sent back)
 | Defect ID | Fix | Test proving the fix |
 |---|---|---|
+
+## ▶ START NEXT AGENT
+_Copy the block from your HANDOFF.md note here (format in the `handoff` skill). Usual next agent: tester._

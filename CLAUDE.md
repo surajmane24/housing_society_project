@@ -44,6 +44,23 @@ HSP/
 └─ packages/shared/         ← shared TS code (created in Phase 0)
 ```
 
+## 3a. Git repository & branches
+| Item | Value |
+|---|---|
+| Repository | https://github.com/surajmane24/housing_society_project (remote `origin`) |
+| Main branch | `housing_society_1`: always stable. **Nobody commits to it directly.** Changes reach it only by a pull request after the Manager's sign-off |
+| Feature branch | `feature/F-XXX-<slug>`, one per feature, created from the latest `housing_society_1`. The slug matches the feature folder, e.g. `feature/F-001-project-setup` ↔ `docs/features/F-001-project-setup/` |
+| Commit message | `F-XXX: <stage> — <what>`, e.g. `F-001: requirements — 01-requirements.md`, `F-004: dev — T-3 bill generation job` |
+
+**Branch rules (all agents)**
+1. Before starting work, check the branch: `git branch --show-current` must be the feature's branch. If not, switch to it with `git switch feature/F-XXX-<slug>` (only when the working tree is clean). If it does not exist yet, create it with `git switch -c feature/F-XXX-<slug> origin/housing_society_1` after `git fetch origin`. If there are uncommitted changes from someone else, STOP and report.
+2. All stages of a feature (requirements, design, code, tests, reports, rework) are committed on the **same feature branch**.
+3. Commit at the end of your stage (Developer: per task). Then push the feature branch: `git push -u origin feature/F-XXX-<slug>`.
+4. Never commit or push to `housing_society_1`, never force-push, never rewrite pushed history, never delete branches.
+5. After the Manager's final sign-off, the Manager prepares the pull request `feature/F-XXX-<slug>` → `housing_society_1`. The product owner reviews and merges it.
+6. Before starting the next feature, update from the main branch: `git fetch origin` and branch off the latest `origin/housing_society_1`.
+7. If `housing_society_1` moved on while a feature was in progress, merge it into the feature branch (`git merge origin/housing_society_1`) before testing, and re-run the tests.
+
 ## 4. The pipeline (every feature goes through it, in order)
 ```
 Business Analyst → Architect/TL → Developer → Tester → Security Tester → Manager (review & sign-off)
@@ -73,7 +90,9 @@ Stage outputs live in `docs/features/F-XXX-<slug>/`:
 7. **Never silently change a decision.** Stack, API contract, DB schema or scope changes need an ADR (`docs/decisions/`) or a note to the Manager.
 8. **Security is not optional.** Every endpoint is authenticated and role-checked unless the design explicitly says public. Residents only see their own flat's data. No secrets in code.
 9. **Keep the registry current.** Whoever creates a reusable piece (Developer mostly) adds it to `docs/FEATURE_REGISTRY.md` in the same stage.
-10. **Small, reviewable steps.** One feature at a time; one stage at a time; commit per stage with a clear message (`F-003: dev — maintenance billing service`).
+10. **Small, reviewable steps.** One feature at a time; one stage at a time; commit per stage on the feature branch with a clear message (`F-003: dev — maintenance billing service`). See section 3a.
+
+11. **End every output with the start instructions for the next agent.** The last thing in every agent's reply is the `▶ START NEXT AGENT` block from the `handoff` skill. It gives the next agent's name, whether it is ready to start, the exact command, a copy-paste prompt, what to read first, and anything waiting on the product owner. The same block goes at the end of the agent's `HANDOFF.md` note. If the next step is the product owner's (a question or a decision), the block says so and names the agent to run afterwards. Never start an agent whose block says **Ready: ❌**.
 
 ## 6. Coding conventions
 - Backend packages by feature: `com.hsp.<feature>` with `controller / service / repository / dto / entity / mapper`. Shared items in `com.hsp.common` (base entity, audit, error handling, pagination, security utils).

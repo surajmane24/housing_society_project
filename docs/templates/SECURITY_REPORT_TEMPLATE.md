@@ -23,3 +23,6 @@
 |---|---|---|---|---|
 
 ## 3. Security tests added
+
+## ▶ START NEXT AGENT
+_Copy the block from your HANDOFF.md note here (format in the `handoff` skill). Usual next agent: manager or developer._

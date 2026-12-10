@@ -38,3 +38,6 @@ Migration(s): `V<n>__<desc>.sql`
 ## 12. AC → design mapping
 | AC | Task(s) | Endpoint / screen |
 |---|---|---|
+
+## ▶ START NEXT AGENT
+_Copy the block from your HANDOFF.md note here (format in the `handoff` skill). Usual next agent: developer._

@@ -38,3 +38,8 @@ Create/Update `docs/features/F-XXX-<slug>/01-requirements.md` using `docs/templa
 1. Self-verify: every point in the original request is covered by at least one story — add a **Traceability table** (request point → US IDs).
 2. Run `plan-check`. Set the feature status in `docs/PROJECT_PLAN.md` to `Requirements done`.
 3. Run the `handoff` skill → next agent: **architect**. Tell them the key business rules, the riskiest parts and the open questions.
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: Normally **architect**. If you have open questions that block design, the next step is **You, the product owner** (answer the questions), then architect.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

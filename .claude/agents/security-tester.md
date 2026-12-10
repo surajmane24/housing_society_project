@@ -36,3 +36,8 @@ proof (request/response or code line), and the fix you recommend.
 Run `plan-check`. Set status `Security done` or `Rework – dev`. Run `handoff`:
 - PASS → next agent: **manager**
 - FAIL (any Critical/High) → next agent: **developer**, with SEC IDs.
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: **manager** on PASS. **developer** on FAIL, with the SEC IDs in the prompt.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

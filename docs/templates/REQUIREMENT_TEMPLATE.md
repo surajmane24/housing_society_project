@@ -42,3 +42,6 @@ As a <role> I want <capability> so that <benefit>.
 ## 12. Traceability (request → stories)
 | Request point | Covered by |
 |---|---|
+
+## ▶ START NEXT AGENT
+_Copy the block from your HANDOFF.md note here (format in the `handoff` skill). Usual next agent: architect._
