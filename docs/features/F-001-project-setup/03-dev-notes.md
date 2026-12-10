@@ -69,8 +69,8 @@ No seed data and no users exist yet (F-002). The ITs create their own records th
 | CI (GitHub Actions) | run on `96ef21a` | **green: backend 81 s, frontend 31 s** (budget 15 min). Link: https://github.com/surajmane24/housing_society_project/actions/runs/48531732676 |
 
 **CI gate proof (AC-8.2, 8.3, 6.3).** Two throwaway branches were pushed, from the green commit:
-- (a) `throwaway/F-001-ci-proof-failing-test`: one expected value changed in `money.test.ts`. CI-A: see §8 (filled in at the end of this stage).
-- (b) `throwaway/F-001-ci-proof-contract-drift`: API title changed in `OpenApiConfig` without `pnpm api:sync`. CI-B: see §8.
+- (a) `throwaway/F-001-ci-proof-failing-test`: one expected value changed in `money.test.ts`. CI-A: failed at the test step (§8).
+- (b) `throwaway/F-001-ci-proof-contract-drift`: API title changed in `OpenApiConfig` without `pnpm api:sync`. CI-B: failed at the contract step (§8).
 The branches stay on the remote (CLAUDE.md forbids deleting branches); the product owner can delete them.
 
 **Fresh-clone run on this Windows PC (AC-1.4, 1.6), timed:** clone 2 s, `pnpm install --frozen-lockfile` 87 s, lint + format check + typecheck 16 s, `pnpm test` 20 s, backend start about 25 s. Total about 3 minutes on a machine that already has Java, Maven and Docker images cached. It is not a clean-machine time.
@@ -95,11 +95,15 @@ The branches stay on the remote (CLAUDE.md forbids deleting branches); the produ
 3. **gitleaks** runs in CI (green). It uses the free action; if the repository moves to an organisation it needs a licence key.
 4. **AC-1.6 (under 30 minutes, clean machine):** only a warm-machine run (about 3 min) was measured. A real first-time install by a person is still worth timing.
 5. Maven wrapper first download can fail once with "access denied" on this PC (antivirus); the README troubleshooting says "run it again".
-6. Unauthenticated GitHub API was used to read CI results (no `gh` CLI); the rate limit was reached, so CI-A and CI-B were read late (see §8).
+6. No `gh` CLI: CI results were read through the unauthenticated GitHub API (60 requests/hour; the limit was hit once, so the two proof runs were read about 30 minutes late).
 7. A record deleted earlier in the same transaction is still returned by `findById` until the transaction ends. Jobs for several societies must call `runAs` per society outside a transaction. (From T-9, unchanged.)
 
 ## 8. CI gate evidence
-_(filled in below)_
+| Proof | Branch / commit | Run | Result |
+|---|---|---|---|
+| (a) failing test | `throwaway/F-001-ci-proof-failing-test` @ ce30221 | https://github.com/surajmane24/housing_society_project/actions/runs/48532125537 | **frontend job failed at the step named "test · vitest (shared, web) and jest-expo (mobile)"**; backend job green |
+| (b) contract not regenerated | `throwaway/F-001-ci-proof-contract-drift` @ 4741813 | https://github.com/surajmane24/housing_society_project/actions/runs/48532137074 | **backend job failed at "contract · API contract must be committed"** with the message: API contract changed but packages/shared/api was not regenerated. Run "pnpm api:sync" and commit.; frontend job green |
+| green reference | `feature/F-001-project-setup` @ 96ef21a | https://github.com/surajmane24/housing_society_project/actions/runs/48531732676 | backend 81 s, frontend 31 s |
 
 ## 9. Self-verification
 | ID | Status | Evidence |
@@ -110,7 +114,7 @@ _(filled in below)_
 | T-12 | ✅ | `eslint.config.mjs`; `packages/shared/test/lint-rule.test.ts` proves fetch, window.fetch, globalThis.fetch, XMLHttpRequest, axios are flagged and `api/` is not |
 | T-13 | ✅ | `StarterStatus.test.tsx` (4 tests: connected, not reachable, Hindi switch with fallback, saved language); `next build` OK |
 | T-14 | ⚠️ | jest-expo tests (10) and `expo export` pass; device checks (Android, iPhone) not done: §7.1 |
-| T-15 | ⚠️ | `ci.yml`, `dependabot.yml`, badge; CI green on `96ef21a`; failing-branch proof: §8 |
+| T-15 | ✅ | `ci.yml`, `dependabot.yml`, badge; CI green on `96ef21a`; both failing-branch proofs in §8 |
 | T-16 | ⚠️ | README complete, registry updated, timed warm run; clean-machine run by a person open (§7.4) |
 | AC-1.1 | ✅ | root folders + README |
 | AC-1.2 | ✅ | `pnpm infra:up`: 3 services healthy |
@@ -121,7 +125,7 @@ _(filled in below)_
 | AC-2.x, 3.x, 4.x, 5.x | ✅ | backend ITs, see earlier notes and the Manager's T-9 review; full build green on Windows, Linux container and CI |
 | AC-6.1 | ✅ | `OpenApiSpecExportIT`, `DocsDisabledIT`, `ProductionProfileConfigIT` |
 | AC-6.2 | ✅ | `pnpm api:sync` produces `openapi.json` + `schema.d.ts` |
-| AC-6.3 | ⚠️ | CI step written; failing-branch proof in §8 |
+| AC-6.3 | ✅ | run 48532137074 failed with the regenerate message (§8) |
 | AC-6.4 | ✅ | `client.test.ts` (token, no token, base URL, language) |
 | AC-6.5 | ✅ | `client.test.ts` (problem+json, non-JSON, network) |
 | AC-6.6 | ✅ | all five folders with tests; web and mobile import `@hsp/shared/*` |
@@ -133,8 +137,8 @@ _(filled in below)_
 | AC-7.6 | ✅ | `money.test.ts`, `date.test.ts` |
 | AC-7.7 | ✅ | `pnpm lint`, `format:check`, `typecheck` clean; lint-rule test |
 | AC-8.1 | ✅ | `ci.yml` backend + frontend jobs, green run |
-| AC-8.2 | ⚠️ | named steps; failing-branch proof in §8 |
-| AC-8.3 | ⚠️ | see §8 |
+| AC-8.2 | ✅ | run 48532125537 names the failed step (§8) |
+| AC-8.3 | ✅ | run 48532137074 (§8) |
 | AC-8.4 | ✅ | 81 s backend, 31 s frontend |
 | AC-8.5 | ✅ | no secrets in the workflow; badge in README |
 

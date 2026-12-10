@@ -290,7 +290,7 @@ After that, run: /next-step F-001 (→ developer)
 
 ### Least sure about
 - AC-7.5 (font shaping of the conjuncts) and AC-7.3: only unit tests and an Android Metro export were run, no device.
-- CI log reading: no `gh` CLI, I used the public GitHub API (rate limit hit once). Gate proof evidence is in `03-dev-notes.md` §8.
+- CI log reading: no `gh` CLI, I used the public GitHub API (rate limit hit once). Gate proof (failing test, un-regenerated contract) is done: `03-dev-notes.md` §8.
 - `api-sync` runs Maven + pnpm; on macOS/Linux it was not run (only the Linux container build was).
 
 ### Open questions / blockers
