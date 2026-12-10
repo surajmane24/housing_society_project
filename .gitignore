@@ -1,0 +1,37 @@
+# Build output
+target/
+dist/
+build/
+coverage/
+.next/
+.expo/
+out/
+*.tsbuildinfo
+
+# Dependencies
+node_modules/
+
+# Environment files (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Mobile native folders (Expo managed workflow)
+mobile/android/
+mobile/ios/
+
+# Local scratch
+_to_delete/

@@ -1,0 +1,15 @@
+{
+  "name": "hsp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HSP - Housing Society Platform (monorepo root)",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down"
+  }
+}
