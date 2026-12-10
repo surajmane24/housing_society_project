@@ -35,7 +35,7 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI hspOpenApi() {
-        return new OpenAPI().info(new Info().title("HSP API").version("v1")
+        return new OpenAPI().info(new Info().title("HSP API (drift)").version("v1")
                 .description("Housing Society Platform API. Errors are application/problem+json (schema Problem)."));
     }
 
