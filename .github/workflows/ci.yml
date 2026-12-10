@@ -65,7 +65,7 @@ jobs:
       - name: contract · setup pnpm
         uses: pnpm/action-setup@v4
       - name: contract · setup node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -90,7 +90,7 @@ jobs:
       - name: setup pnpm
         uses: pnpm/action-setup@v4
       - name: setup node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
