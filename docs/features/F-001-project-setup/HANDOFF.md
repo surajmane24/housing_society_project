@@ -454,3 +454,47 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-001**. Read `03-dev-notes.md` section 10 and the latest `HANDOFF.md` note. Verify M-4 and M-5, then sign off or list what the product owner must still do (PO-1 to PO-4).
+
+---
+## 2026-12-10 20:42 — manager → product owner
+**Feature:** F-001 Project setup  **Stage result:** BLOCKED (final sign-off, round 2: M-4 and M-5 approved, sign-off waits on the product owner)
+**Plan status set to:** Blocked
+**Branch:** `feature/F-001-project-setup`  **Last commit:** the `F-001: manager` commit that contains this note  **Pushed:** yes
+
+### What I did
+- M-4 closed: ran the README start and test commands as written in Git Bash, PowerShell and cmd. Backend started with health `UP`, and 116 tests passed, in each one. The start command also works in a Linux container; CI runs the tests on Linux.
+- M-5 closed: the tree is clean after a web build, and `pnpm format:check` passes.
+- Front-end: 62 tests, lint and types green. CI run 48575072709 on `a752239` is green.
+- Checked GitHub: no required status checks on `housing_society_1` yet; the repository is public.
+
+### Self-verification
+- ACs: 44 of 47 ✅. ⚠️ AC-1.6, 7.3, 7.5: no evidence, they need a person
+- Not checked: macOS (no machine), a first run on Windows that still has to download Maven, any phone
+
+### Instructions for product owner
+1. Read: `06-manager-review.md` section 6.
+2. Do PO-1 and PO-2, or tell the Manager in writing to defer them to F-002. Do PO-3 before the merge. Answer PO-4 before F-002.
+3. Then run the manager again with the prompt below.
+
+### Open questions / blockers
+- PO-1 to PO-4 → for the product owner. None is done, deferred or accepted
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No agent can start yet: sign-off waits on you for PO-1 and PO-2. No developer work is open |
+| **Command** | After your answers, run: `/next-step F-001` (→ `manager`, final sign-off round 3) |
+| **Waiting on you** | **Before Done:** PO-1 phone check, PO-2 clean-machine timing (do them, or tell the Manager in writing to defer them to F-002). **Before the merge:** PO-3 required CI checks. **Before F-002:** PO-4 public or private repository. Steps: `06-manager-review.md` section 6 |
+
+**Copy-paste prompt (after you have acted; fill in the brackets):**
+> Use the **manager** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> My answers: PO-1: [screenshots are in `screenshots/` / defer to F-002]. PO-2: [minutes, operating system, where it got stuck / defer to F-002]. PO-3: [done / not yet]. PO-4: [keep public / made private].
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` → the latest note in `HANDOFF.md` (manager → product owner, 2026-12-10 20:42).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: PO-1 and PO-2 are both answered above, and the working tree has no changes except new screenshots. If not, stop and report BLOCKED.
+> 4. Your task: final sign-off round 3 → update `06-manager-review.md`, the plan and `HANDOFF.md`, committed and pushed on the feature branch; then prepare the pull request from section 8. Never merge it.
+> 5. Focus on: AC-1.6, AC-7.3 and AC-7.5 only; check PO-3 in the GitHub ruleset. A deferred AC is recorded as deferred, not as passed. M-4 and M-5 are closed. Watch out: if product code or `housing_society_1` changed since `a752239`, re-run the tests.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
