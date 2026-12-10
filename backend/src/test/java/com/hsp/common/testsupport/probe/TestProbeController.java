@@ -5,6 +5,13 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.ForbiddenException;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.paging.PageResponse;
+import com.hsp.common.paging.SortableFields;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.IntStream;
+import org.springframework.data.domain.Sort;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -63,6 +70,24 @@ public class TestProbeController {
     public String params(@RequestParam @Min(value = 1, message = "{validation.min}") int limit) {
         return "ok";
     }
+
+    /** 137 in-memory rows, to exercise PageQuery / PageResponse without a database. */
+    @GetMapping("/paging")
+    public PageResponse<Row> paging(@SortableFields({"name", "number"}) PageQuery query) {
+        List<Row> all = IntStream.rangeClosed(1, 137).mapToObj(i -> new Row(i, "item-" + String.format("%03d", i))).toList();
+        Comparator<Row> cmp = null;
+        for (Sort.Order o : query.sort()) {
+            Comparator<Row> c = o.getProperty().equals("name") ? Comparator.comparing(Row::name) : Comparator.comparingInt(Row::number);
+            c = o.isDescending() ? c.reversed() : c;
+            cmp = cmp == null ? c : cmp.thenComparing(c);
+        }
+        List<Row> sorted = cmp == null ? all : all.stream().sorted(cmp).toList();
+        int from = Math.min(query.page() * query.size(), sorted.size());
+        int to = Math.min(from + query.size(), sorted.size());
+        return new PageResponse<>(sorted.subList(from, to), query.page(), query.size(), sorted.size());
+    }
+
+    public record Row(int number, String name) {}
 
     @GetMapping("/typed")
     public String typed(@RequestParam int number) {
