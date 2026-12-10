@@ -20,6 +20,7 @@ One platform where a society's committee runs money, communication and operation
 
 ## 3. Phases & features
 **Delivery order (product owner, 2026-12-10):** web app first, then the mobile app ("we now focus on web app first then we do the mobile app"). Mobile stays in scope: see milestones M1 (web) and M2 (Android + iOS).
+**Refined by the product owner, 2026-12-11:** "we will work on mobile and web together but for web we will verify with screeen shot but for the mobile this system not support the android studio we will check this after proper web app completion." So web and mobile screens are built together in each feature. Web is verified with screenshots. Mobile is verified by automated tests now; device checks are deferred until the web app is complete and never count as passed.
 
 Status values: `Not started · Requirements done · Design done · Dev done · Testing done · Security done · Rework – <agent> · Blocked · Done`
 
@@ -27,19 +28,19 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
 | F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Done | Signed off by the Manager and merged by the product owner (pull request #1, `e492647`). 44 of 47 ACs proven. Deferred to F-002, not tested: AC-1.6, 7.3 and the phone part of 7.5 | 2026-12-10 |
-| F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | Business Analyst: requirements. Branch and start note are ready | 2026-12-10 |
+| F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Requirements done | 8 stories, 61 ACs. Waiting on the product owner: Q1 to Q5 in `01-requirements.md`, then Architect: design | 2026-12-11 |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
 **Carried into F-002** (the BA and the Architect must include these):
 | From F-001 | What | Why |
 |---|---|---|
-| AC-7.3, AC-7.5 (phone part) | Open the app on an Android phone or emulator and on the iPhone 13; check "Connected" and the Hindi and Marathi test lines | Deferred by the product owner (PO-1). Not tested |
+| AC-7.3, AC-7.5 (phone part) | Open the app on an Android phone or emulator and on the iPhone 13; check "Connected" and the Hindi and Marathi test lines | Deferred by the product owner (PO-1). Not tested. Deferred again on 2026-12-11 until the web app is complete: DC-1 and DC-2 in the F-002 requirements |
 | AC-1.6 | Time the README setup on a clean machine; limit 30 minutes | Deferred by the product owner (PO-2). Not tested |
 | SEC-1, SEC-2, SEC-11 | Native SQL rule, no unsafe default profile, soft delete on `AuditedEntity` | Entry conditions for the F-002 design |
 | SEC-7 | Web security headers | Ships with the login page |
 | B-003 | Hardening task | Proposed as the first developer task |
 
-Question for the product owner at the start of F-002: are the mobile login screens part of F-002, or do they wait for M2? Not answered yet. Either way, the phone check of the starter screen (AC-7.3, 7.5) stays in F-002.
+Question for the product owner at the start of F-002: are the mobile login screens part of F-002, or do they wait for M2? **Answered 2026-12-11:** they are part of F-002 (see the delivery order above). The phone check of the starter screen (AC-7.3, 7.5) moves to the later device check.
 
 ### Phase 1: MVP (your core list)
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
@@ -108,6 +109,9 @@ Question for the product owner at the start of F-002: are the mobile login scree
 | 2026-12-10 | CI cannot read pull requests on a private repository (M-6); CI results cannot be checked from here without a GitHub login | The agents cannot confirm green runs. If the fix does not work, CI fails on every pull request | Manager | **Resolved 2026-12-10:** CI is green on pull request #1 (run 48610435727). The GitHub CLI is installed and logged in on the PC, so agents with a shell can read CI results |
 | 2026-12-10 | Phone checks deferred (AC-7.3, 7.5) and the web app comes first | Font, network or Expo problems on phones show up later and cost more to fix | Manager | Do the phone check in F-002, do not let it slip to M2. Keep the mobile tests running in CI |
 | 2026-12-11 | Pull request #8 committed `backend/mvnw.cmd` with the wrong line endings (M-8) | A fresh checkout of `housing_society_1` shows a changed file, and git then refuses to switch branches. Agents stop when the tree is not clean | Developer | Fix as part of B-003, the first developer task of F-002. Until then, do not switch the project folder to `housing_society_1`. The F-002 branch is clean |
+| 2026-12-11 | No feature in the plan covers sending real SMS. F-002 delivers codes only locally (proposed, F-002 Q1). Business SMS in India needs a DLT registration of the sending organisation first | Nobody outside the team can log in until the registration and the SMS connection are done. Allow two to four weeks for the registration | Product owner + Manager | Product owner: decide Q1 and start the registration early. Manager: add the SMS connection to the plan |
+| 2026-12-11 | Mobile device checks are deferred until the web app is complete. This replaces the action "do the phone check in F-002" of 2026-12-10 | Mobile screens of several features may pile up without ever having run on a phone | Manager | F-002 Q7 asks for the exact moment and whether an early check on the iPhone 13 is allowed. Keep the list DC-1 to DC-6 of F-002 until it is done |
+| 2026-12-11 | "Configurable" permissions for committee members and tenants (section 2) are not in F-002 if the default of F-002 Q5 is accepted | The promise in section 2 has no feature | Manager | After the answer to Q5, schedule it or put it in the backlog |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |

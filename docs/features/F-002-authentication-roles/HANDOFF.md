@@ -118,3 +118,69 @@
 > 4. Your task: turn the F-002 scope into clear, testable requirements → deliver `01-requirements.md` in the F-002 folder.
 > 5. Focus on: the five scope points (OTP login, JWT and refresh, roles and permissions, invite resident, profile) and every row of "Carried into F-002". Reuse: the F-001 pieces listed in the start note. Watch out: do not decide the open business questions yourself; list them with a proposed default. Keep to 8 stories or fewer, or propose a split.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-11 (time not recorded, no clock available) — business-analyst → product owner, then architect
+**Feature:** F-002 Authentication & roles  **Stage result:** DONE WITH ISSUES (requirements complete; Q1 to Q5 need answers before the design)
+**Plan status set to:** Requirements done
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `c622ee5` before this stage; the main session commits these files as `F-002: requirements — 01-requirements.md`  **Pushed:** not by me (no shell)
+
+### What I did
+- Wrote `01-requirements.md`: 8 stories, 61 ACs, 14 business rules, a permission table, 9 screens, 13 open questions with defaults.
+- Recorded the product owner's answer of 2026-12-11 word for word: mobile and web are built together, web is verified with screenshots, phone checks come after the web app.
+- Moved every check that needs a phone to section 3a (DC-1 to DC-6), marked deferred, not passed. This includes F-001 AC-7.3 and the phone part of AC-7.5.
+- Checked the SMS question by web search: a DLT registration is needed before business SMS can be sent in India. I saw search summaries, not the full pages.
+- Updated `PROJECT_PLAN.md`: status, delivery order, answered question, three new risks.
+
+### Self-verification
+- Input items covered: all five scope points and every row of "Carried into F-002" (table in section 12). Plan check: in scope ✅, F-001 Done ✅, branch checked in `.git/HEAD` ✅
+- ⚠️ DC-1 to DC-6: deferred by the product owner's decision
+- ⚠️ AC-8.9 (timed README setup): open until someone has a clean machine (Q12)
+- ⚠️ ACs that rest on an unanswered question are marked with its number. If an answer differs from the default, those ACs must be corrected first
+
+### Instructions for architect
+1. Read: `01-requirements.md` (all), `05-security-report.md` of F-001 section 2, ADR-005, `docs/FEATURE_REGISTRY.md`.
+2. First check the answers to Q1 to Q5. Write them word for word into section 10 of `01-requirements.md`. If an answer differs from the default and changes stories or ACs, stop and send it back to the business-analyst.
+3. Design US-1 to US-8 for backend, shared, web and mobile. Give an estimate, and say whether the split into slices A and B (section 13) is needed.
+4. Decide the F-001 entry conditions in the design: the rule for native SQL and whether row-level security comes before F-004 (SEC-1), no unsafe default profile (SEC-2), soft-delete rule for `AuditedEntity` before the users table (SEC-11).
+5. Make B-003 (hardening) the first developer task, as proposed by the Manager. It starts with M-8: `git merge origin/housing_society_1`, then `git add --renormalize backend/mvnw.cmd`, and commit.
+6. Reuse: section 11 lists the candidates. `DataTable / ListPage`, `FormBuilder` and `ListScreen` are planned for F-003 but the People screen needs them now: decide where the generic version is built.
+7. Watch out for:
+   - **Renewal token on web.** It must not be readable by page scripts (AC-2.8). If you use a cookie, the "no CSRF because no cookies" comment in `SecurityConfig` and the CORS setting without credentials are no longer right.
+   - **Renewal in two tabs at once** (AC-2.2) against detection of a stolen token (AC-2.6). These two pull in opposite directions.
+   - **Effect with the next request** (BR-9). A token that is trusted until it expires does not meet this.
+   - **Same answers for unknown numbers** (AC-1.4), also for tries and limits. Response times are for the Security Tester.
+   - **Limits used as an attack** (E-10). Someone can use up another person's 10 codes a day and keep them from logging in. Say how far this is accepted.
+   - **Login happens before the society is known.** The lookup by number works across societies and must be the only such path.
+   - **AC-8.3 and production.** With no SMS provider, staging and production must refuse to start. Existing tests that start the production profile (`ProductionAttackSurfaceIT`) need a stand-in sender.
+   - **Native modules on mobile.** The iPhone check uses Expo Go, so every mobile library must work there.
+   - **Status screen of F-001** must stay reachable for DC-1 and DC-2.
+
+### For the manager
+- The plan has no item for sending real SMS. Please add one after the answer to Q1.
+- "Configurable" permissions (plan section 2) need a place in the plan if Q5 is answered with the default.
+- Please decide at sign-off how F-002 can be closed while DC-1 to DC-6 are deferred.
+
+### Open questions / blockers
+- Q1 to Q5 → for the product owner, **before the design**
+- Q6 to Q13 → for the product owner; the defaults are used until answered
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (answer Q1 to Q5), then `architect` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: `01-requirements.md` is done, but the architect needs your answers to Q1 to Q5 first |
+| **Command** | After you answer, use the prompt below. `/next-step F-002` stops here as long as this block is the latest one |
+| **Waiting on you** | **Answer "defaults OK", or correct single ones:** Q1 codes by SMS, sent only locally for now, and you choose the organisation for the DLT registration. Q2 first society and admin through a one-time set-up step. Q3 residents get a text label such as `A-302` until F-003. Q4 several roles per person, but one society. Q5 a fixed permission table for now. **Optional:** Q6 to Q13, defaults apply until you answer |
+
+**Copy-paste prompt (fill in your answers first):**
+> Use the **architect** agent for **F-002 Authentication & roles** (`docs/features/F-002-authentication-roles/`).
+> My answers to Q1 to Q5: <defaults OK, or your corrections>. My answers to Q6 to Q13 (optional): <defaults OK, or your corrections>.
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` → `docs/features/F-002-authentication-roles/01-requirements.md` → `docs/architecture/ARCHITECTURE.md` and ADR-005 → `docs/features/F-001-project-setup/05-security-report.md` section 2 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (business-analyst → product owner, then architect, 2026-12-11).
+> 2. Work on branch `feature/F-002-authentication-roles`. Never commit to `housing_society_1`.
+> 3. Check before starting: `01-requirements.md` exists, the status is Requirements done, and Q1 to Q5 are answered above. Write the answers word for word into section 10 of `01-requirements.md`. If one is missing, or differs from the default so that stories or ACs change, stop and report BLOCKED (back to the business-analyst).
+> 4. Your task: design F-002 for backend, shared, web and mobile → deliver `02-design.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-1 to US-8, BR-1 to BR-14, the entry conditions SEC-1, SEC-2 and SEC-11, and SEC-7. Make B-003 with M-8 the first developer task. Give an estimate and say whether slices A and B are needed. Reuse: section 11 of the requirements. Watch out: the traps in the handoff note, mainly the renewal token on web, two tabs renewing at once, and changes that apply with the next request. Device checks DC-1 to DC-6 stay deferred, never passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
