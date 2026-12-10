@@ -16,7 +16,9 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "eslint . --ignore-pattern \"packages/shared/test-fixtures/**\"",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:web": "pnpm --filter @hsp/web dev",
+    "dev:mobile": "pnpm --filter @hsp/mobile start"
   },
   "devDependencies": {
     "@eslint/js": "^10",

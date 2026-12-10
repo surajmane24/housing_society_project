@@ -19,7 +19,15 @@ Full scope and phases: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md). Team rule
 
 ## Prerequisites
 
-Docker Desktop, Java 21, Node 24, pnpm 10. For mobile: Android Studio, or a phone with Expo Go.
+| Tool              | Version                                                  | Check           |
+| ----------------- | -------------------------------------------------------- | --------------- |
+| Docker Desktop    | recent, running                                          | `docker ps`     |
+| Java (JDK)        | 21                                                       | `java -version` |
+| Node.js           | 24 LTS (see `.nvmrc`)                                    | `node -v`       |
+| pnpm              | 10 (`corepack enable` or `npm i -g pnpm@10`)             | `pnpm -v`       |
+| Mobile (optional) | Android Studio emulator, or a phone with the Expo Go app |                 |
+
+Maven is not needed: the backend has its own wrapper (`mvnw`, `mvnw.cmd`).
 
 ## Configuration
 
@@ -30,6 +38,12 @@ Copy `.env.example` to `.env`. Every value in it is a LOCAL ONLY default. `.env`
 cp .env.example .env
 # PowerShell
 Copy-Item .env.example .env
+```
+
+## Install dependencies
+
+```
+pnpm install
 ```
 
 ## Start local services
@@ -78,4 +92,51 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
 - Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend && mvnw verify`.
 
-_The sections "Run the backend / web / mobile", "Migrations" and "CI" are added by tasks T-2, T-3, T-13, T-14, T-15 and T-16 of F-001._
+## Run the web app
+
+```
+pnpm dev:web        # http://localhost:3000  (the backend must be running for the API status to say "Connected")
+```
+
+The page shows the app name, the API status (through the generated client), the version, a language switch (English, Hindi, Marathi) and a Devanagari test line. The API address is `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8080`).
+
+## Run the mobile app
+
+```
+pnpm dev:mobile     # starts Expo; scan the QR code with Expo Go, or press "a" for an Android emulator
+```
+
+- A **real phone** must be on the same Wi-Fi as your computer. The app finds the API at the computer's address, port 8080 (taken from the Expo host). Windows may ask to allow Node and Java through the firewall: allow it on private networks.
+- Emulator: the API is reached through `10.0.2.2:8080`.
+- Override with `EXPO_PUBLIC_API_BASE_URL` (for example an HTTPS tunnel). If Expo Go cannot reach the computer, try `npx expo start --tunnel`.
+- Check on the device: the status says "Connected", the language switch works, and the Hindi/Marathi lines show the conjuncts (क्षत्रिय, ज्ञान, श्री / ळ, क्ष, ज्ञ) without broken letters.
+
+## API contract and the shared client
+
+The backend publishes its API as OpenAPI. The web and mobile apps never call the network themselves: they use `@hsp/shared/api`, whose types are generated from the contract. After changing any endpoint or DTO:
+
+```
+pnpm api:sync       # runs the backend export test, then regenerates packages/shared/api/schema.d.ts
+```
+
+Commit `packages/shared/api`. CI fails with "API contract changed but packages/shared/api was not regenerated" when you forget. Money is always a string in JSON (`"1234.50"`); show it with `formatInr` from `@hsp/shared/format`.
+
+## Checks
+
+| Command                             | What it does                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm lint`                         | ESLint, including the rule that forbids `fetch`, `axios` and friends in web and mobile |
+| `pnpm format` / `pnpm format:check` | Prettier (write / check)                                                               |
+| `pnpm typecheck`                    | TypeScript in shared, web and mobile                                                   |
+| `pnpm test`                         | Vitest (shared, web) and jest-expo (mobile)                                            |
+| `cd backend` then `mvnw verify`     | Backend unit and integration tests (needs Docker)                                      |
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
+
+## Troubleshooting (general)
+
+- **First `mvnw` run fails with "access denied" while unpacking Maven:** run the same command again. Antivirus software can lock the freshly downloaded files.
+- **`pnpm install` says up to date but a package is missing:** delete `node_modules/.pnpm-workspace-state.json` and run `pnpm install` again.
+- **Windows:** all root scripts are Node-based and work in PowerShell, cmd and Git Bash.
