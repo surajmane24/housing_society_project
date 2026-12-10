@@ -29,6 +29,7 @@ class ArchitectureRulesTest {
 
     private static final String AUDITED = "com.hsp.common.entity.AuditedEntity";
     private static final String BASE = "com.hsp.common.entity.BaseEntity";
+    private static final String REPOSITORY = "com.hsp.common.entity.HspRepository";
 
     @ArchTest
     static final ArchRule entitiesExtendAuditedEntity = classes()
@@ -61,6 +62,14 @@ class ArchitectureRulesTest {
     static final ArchRule noBulkDeleteQueries = noMethods()
             .that().areAnnotatedWith(Modifying.class)
             .should(haveDeleteQuery())
+            .allowEmptyShould(true);
+
+    /** Spring Data derives a physical delete from such a name, bypassing the soft delete (BR-2). */
+    @ArchTest
+    static final ArchRule noDerivedDeleteQueries = noMethods()
+            .that().areDeclaredInClassesThat().areAssignableTo(REPOSITORY)
+            .and().areDeclaredInClassesThat().resideOutsideOfPackage("com.hsp.common.entity")
+            .should().haveNameMatching("(delete|remove).*")
             .allowEmptyShould(true);
 
     /** A feature package may not use another feature's repository package; it calls the other feature's service. */

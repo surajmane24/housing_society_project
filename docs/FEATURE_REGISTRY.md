@@ -4,9 +4,12 @@
 ## Backend (`backend/`, package `com.hsp`)
 | Component | Location | What it does / how to reuse | Added in |
 |---|---|---|---|
-| _(planned)_ BaseEntity | `com.hsp.common.entity` | UUID id, societyId, audit columns, soft delete | F-001 |
-| _(planned)_ GlobalExceptionHandler | `com.hsp.common.error` | RFC 7807 errors | F-001 |
-| _(planned)_ PageResponse / filters | `com.hsp.common.paging` | Standard pagination + filter/sort params | F-001 |
+| BaseEntity / AuditedEntity | `com.hsp.common.entity` | Extend `BaseEntity` for every society table (id, societyId, audit, soft delete, version; `requireVersion` for client updates). `AuditedEntity` is for platform-level tables only. Add `@SQLRestriction("deleted_at IS NULL")` | F-001 |
+| HspRepository | `com.hsp.common.entity` | Extend for every repository: all `delete*` methods are soft deletes. Derived `deleteBy…` and delete queries are forbidden | F-001 |
+| SocietyContext | `com.hsp.common.tenancy` | Current society. `runAs(id, …)` for jobs and tests, outside a transaction; `runAsPlatform` to read across societies | F-001 |
+| Reference CRUD (test only) | `src/test/java/com/hsp/testrecord` | Copy its shape (controller, service, repository, mapper, DTOs) for a new feature | F-001 |
+| GlobalExceptionHandler, HspException, ErrorCode | `com.hsp.common.error` | RFC 7807 errors. Throw `NotFoundException`, `ConflictException`, `ForbiddenException` or `HspException(code, …)` | F-001 |
+| PageQuery / PageResponse / @SortableFields | `com.hsp.common.paging` | Standard pagination + sort params, rejected (not clamped) when out of range | F-001 |
 | _(planned)_ CurrentUser / SocietyScope | `com.hsp.common.security` | Current user, role and society/flat scoping helpers | F-002 |
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
