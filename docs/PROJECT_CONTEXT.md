@@ -1,0 +1,79 @@
+# Project context: HSP (Housing Society Platform)
+
+## What we are building
+A single platform where a housing society's committee manages money, communication
+and day-to-day operations, and where residents pay dues, raise issues and get updates.
+It runs on web, Android and iOS. The target is Indian housing societies (UPI,
+Razorpay, sq.ft-based maintenance, NOCs, Tally-friendly exports, English/Hindi/Marathi).
+
+## Tech stack
+- Backend: Java 21, Spring Boot, PostgreSQL, Flyway migrations, MinIO for files, Maven
+- Web: Next.js
+- Mobile: Expo (React Native) for Android and iOS
+- Shared: OpenAPI spec → generated TypeScript client in packages/shared
+- Local dev: Docker (Postgres, MinIO). CI runs the build and the tests.
+- Monorepo: /backend, /web, /mobile, /packages/shared
+- Common backend module: com.hsp.common (BaseEntity, audit, errors, pagination)
+- Notifications: FCM push, email, in-app inbox (one generic service)
+- Auth: mobile-number OTP, JWT + refresh token, roles and permissions
+
+## Roles
+Super Admin (platform, Phase 3) · Society Admin (secretary/chairman) · Treasurer ·
+Committee member (configurable permissions) · Resident Owner · Resident Tenant
+(limited, configurable) · Family member · Security guard (Phase 2, visitor screens only)
+
+## Feature roadmap
+Phase 0, Foundation: F-001 Project setup · F-002 Auth & roles · F-003 Society structure & residents
+Phase 1, MVP: F-004 Maintenance billing · F-005 Payments & dues · F-006 One-time charges ·
+  F-007 Expenses · F-008 Notices & news · F-009 Complaints/helpdesk ·
+  F-010 Notification service · F-011 Advertisements · F-012 Admin dashboard & reports
+Phase 2, Engagement: F-013 Online payments (Razorpay) · F-014 Visitor management ·
+  F-015 Amenity booking · F-016 Polls · F-017 Document repository · F-018 Events ·
+  F-019 Directory & SOS
+Phase 3, Operations: F-020 Parking · F-021 Staff & vendors · F-022 Accounting & ledger ·
+  F-023 Multi-society SaaS
+Backlog: B-001 WhatsApp notifications · B-002 Multi-language (plan i18n in F-001)
+
+Milestones: M0 Foundation (F-001–F-003) → M1 MVP on web → M2 MVP on mobile →
+M3 Engagement → M4 Operations
+
+## Agent team (Claude Code subagents in .claude/agents/)
+- Business Analyst (opus): writes 01-requirements.md, asks business questions
+- Architect (opus): writes 02-design.md and ADRs in docs/decisions/
+- Developer (sonnet): implements and runs the build
+- Tester (sonnet): tests against the requirements, not against the dev notes
+- Security Tester (opus): security config, secrets, dependencies, auth/tenancy checks
+- Manager (opus): owns the plan, verifies every stage, gives final sign-off,
+  and is the only agent that can mark a feature Done
+The main Claude Code session orchestrates. Agents never call each other directly.
+
+Pipeline for each feature: BA → Architect → Developer → Tester → Security → Manager sign-off.
+On a FAIL, the work goes back to the Developer with bug IDs. After 3 loops, it stops and asks the product owner.
+
+## Rules every agent follows
+1. Reuse first: run the reuse-check skill and consult docs/FEATURE_REGISTRY.md
+   before writing anything new.
+2. Write generic code: extract shared logic instead of copying it. Every design
+   includes a "Generic opportunities" section.
+3. Self-verify each stage against its input with a ✅/⚠️/❌ table and evidence.
+4. Hand off with the handoff skill, appending to the feature's HANDOFF.md
+   in a fixed format.
+5. Stay on plan: run the plan-check skill at every stage, and keep
+   docs/PROJECT_PLAN.md as the source of truth.
+6. One feature at a time. Commit after each stage (e.g. "F-004: design").
+7. Keep requirements small. If a feature has more than about 8 stories, split it.
+
+## Repo docs
+docs/PROJECT_PLAN.md · docs/FEATURE_REGISTRY.md · docs/architecture/ARCHITECTURE.md ·
+docs/decisions/ (ADRs) · docs/features/F-XXX-name/ (01-requirements, 02-design, HANDOFF.md…)
+
+## Commands
+/status · /feature F-XXX · /next-step F-XXX · /verify F-XXX
+
+## Current status (2026-12-10)
+The plan is created and the agent team is set up. No feature has started.
+Next step: F-001 Project setup. Milestone dates are not set yet.
+
+## Who decides what
+The product owner (you) makes business decisions and sets scope. Status changes and
+phase dates go through the Manager. Big technical changes need an ADR from the Architect.

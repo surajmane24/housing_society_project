@@ -1,0 +1,90 @@
+# HSP — Project Plan
+**Owner:** Manager agent (only the Manager marks a feature Done or moves phase dates)
+**Product owner:** you. Business decisions and scope are yours.
+
+## 1. Vision
+One platform where a society's committee runs money, communication and operations, and residents pay, raise issues and stay informed. It works on web, Android and iOS.
+
+## 2. Roles
+| Role | Description |
+|---|---|
+| Super Admin | Platform owner. Onboards societies (Phase 3) |
+| Society Admin | Secretary / chairman: full control of one society |
+| Treasurer | Admin sub-role: billing, payments, expenses |
+| Committee member | Admin sub-role: notices, complaints, approvals (configurable permissions) |
+| Resident – Owner | Flat owner: bills, payments, complaints, notices, family members |
+| Resident – Tenant | Like owner but limited (configurable per society) |
+| Family member | Linked to a flat: view notices, raise complaints, visitors |
+| Security guard | Phase 2: visitor entry app screens only |
+
+## 3. Phases & features
+Status values: `Not started · Requirements done · Design done · Dev done · Testing done · Security done · Rework – <agent> · Blocked · Done`
+
+### Phase 0: Foundation
+| ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
+|---|---|---|---|---|---|---|
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Requirements done | Architect — design | 2026-12-10 |
+| F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
+| F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
+
+### Phase 1: MVP (your core list)
+| ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
+|---|---|---|---|---|---|---|
+| F-004 | Maintenance billing | Charge heads (maintenance, sinking fund, parking, water…), rate per flat / per sq.ft, monthly auto-generation of bills, due date | F-003 | Not started | — | — |
+| F-005 | Payments & dues | Admin marks payment (cash/cheque/UPI/NEFT + reference), partial payments, pending dues list, auto late fee/penalty, PDF receipt, resident payment history, reminders | F-004 | Not started | — | — |
+| F-006 | Extra / one-time charges | Charge selected flats or all flats (repairs, events, penalties), reuses billing engine | F-004 | Not started | — | — |
+| F-007 | Expense management | Monthly expenses with category, vendor, bill photo upload, approval by second admin (optional), monthly summary | F-003 | Not started | — | — |
+| F-008 | Notices & news | Admin posts notices/news (text, images, PDF), categories, pin/expiry, read receipts, resident news feed | F-003, F-010 | Not started | — | — |
+| F-009 | Complaints / helpdesk | Resident raises complaint (category, photo, flat/common area), status flow Open → In progress → Resolved → Closed, comments, assign to staff, resident rating, SLA reminders | F-003, F-010 | Not started | — | — |
+| F-010 | Notification service | One generic service: push (FCM), email, in-app inbox; templates; user preferences | F-002 | Not started | — | — |
+| F-011 | Advertisements | Admin adds ads / announcements by local vendors (image, link, validity period, placement), shown in resident feed/app banner | F-008 | Not started | — | — |
+| F-012 | Admin dashboard & reports | Collection vs pending, expense vs income, defaulters list, complaint stats, export to Excel/PDF | F-005, F-007, F-009 | Not started | — | — |
+
+### Phase 2: Engagement & convenience (suggested additions)
+| ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
+|---|---|---|---|---|---|---|
+| F-013 | Online payments | Razorpay UPI/cards, webhook verification, auto-reconciliation with bills, auto receipt | F-005 | Not started | — | — |
+| F-014 | Visitor management | Pre-approve guests (OTP/QR), guard app entry/exit, delivery/cab entries, resident approve/deny push | F-010 | Not started | — | — |
+| F-015 | Amenity booking | Clubhouse/hall/gym slots, booking rules, charges (reuses F-006), calendar | F-006 | Not started | — | — |
+| F-016 | Polls & voting | Admin creates polls (one flat = one vote), deadlines, results | F-008 | Not started | — | — |
+| F-017 | Document repository | Bye-laws, AGM minutes, audit reports, NOC requests (resident requests a NOC, admin issues it) | F-003 | Not started | — | — |
+| F-018 | Events & community calendar | Events, RSVP, photos | F-008 | Not started | — | — |
+| F-019 | Resident directory & emergency | Opt-in directory, emergency contacts (police, hospital, plumber), SOS alert to committee/guards | F-010 | Not started | — | — |
+
+### Phase 3: Operations & scale (suggested additions)
+| ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
+|---|---|---|---|---|---|---|
+| F-020 | Parking & vehicles | Vehicle registry, parking slot allocation, sticker numbers | F-003 | Not started | — | — |
+| F-021 | Staff & vendors | Society staff, attendance, domestic help registry with entry log, vendor contracts / AMC reminders | F-014 | Not started | — | — |
+| F-022 | Accounting & ledger | Flat-wise ledger, income/expense statement, bank reconciliation, yearly closing, export for auditor (Tally-friendly) | F-005, F-007 | Not started | — | — |
+| F-023 | Multi-society SaaS | Super-admin onboarding, per-society settings and branding, subscription | all | Not started | — | — |
+
+## 4. Milestones (fill dates with the Manager)
+| Milestone | Contents | Target date | Status |
+|---|---|---|---|
+| M0 Foundation ready | F-001–F-003 | | |
+| M1 MVP on web | F-004–F-012 on web | | |
+| M2 MVP on mobile | same features on Android + iOS | | |
+| M3 Engagement release | Phase 2 | | |
+| M4 Operations release | Phase 3 | | |
+
+## 5. Backlog (ideas / change requests not yet scheduled)
+| ID | Idea | Raised by | Priority | Decision |
+|---|---|---|---|---|
+| B-001 | WhatsApp notifications | — | Medium | Later (after F-010) |
+| B-002 | Multi-language (English / Hindi / Marathi) | — | Medium | Design i18n in F-001 |
+
+## 6. Risks & issues
+| Date | Risk / issue | Impact | Owner | Action |
+|---|---|---|---|---|
+| 2026-12-10 | Milestone target dates (M0–M4) not set | Can't measure whether we are on track | Product owner + Manager | Set M0 date once the F-001 design gives an estimate |
+| 2026-12-10 | Git repo has no commits yet; all files untracked (golden rule 10: commit per stage) | No history or rollback; stage work can't be reviewed by diff | Product owner | Make an initial commit of the plan + agent setup before the BA stage |
+| 2026-12-10 | CI platform not decided (no ADR covers it) | F-001 CI story can't be designed | Product owner → Architect | Listed as Q1 in F-001 requirements (default: GitHub Actions); Architect records it as an ADR |
+| 2026-12-10 | Team works on Windows; iOS can only be checked via Expo Go on an iPhone or on a Mac / EAS cloud build | F-001 AC-7.3 may stay ⚠️ for iOS; bigger risk at M2 (mobile MVP) | Product owner | Answer Q2 in F-001 requirements |
+
+## 7. Status log (Manager appends one line per review)
+| Date | Summary |
+|---|---|
+| 2026-12-09 | Plan created; agent team set up. Next: F-001 project setup. |
+| 2026-12-10 | F-001 Project setup started; folder + handoff created; next: Business Analyst writes 01-requirements.md. |
+| 2026-12-10 | Manager status review: Phase 0, F-001 waiting on BA (01-requirements.md not written); F-002–F-023 not started; no rework loops. Raised risks: no git commits yet, CI platform undecided. Next: initial commit → BA on F-001. |
