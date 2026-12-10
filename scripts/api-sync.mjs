@@ -9,15 +9,16 @@ const isWindows = process.platform === 'win32';
 
 function run(command, args, cwd) {
   console.log(`> ${command} ${args.join(' ')}  (in ${cwd})`);
-  // shell:true is required on Windows for .cmd files; all arguments here are fixed strings, no user input.
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit', shell: isWindows });
+  // .cmd files (mvnw.cmd, pnpm.cmd) cannot be spawned directly on Windows; cmd.exe /c runs them (arguments are fixed strings, no user input).
+  const [file, fileArgs] = isWindows ? ['cmd.exe', ['/c', command, ...args]] : [command, args];
+  const result = spawnSync(file, fileArgs, { cwd, stdio: 'inherit', shell: false });
   if (result.error || result.status !== 0) {
     console.error(`api:sync failed at: ${command} ${args.join(' ')}`);
     process.exit(result.status ?? 1);
   }
 }
 
-const mvnw = isWindows ? 'mvnw.cmd' : './mvnw';
+const mvnw = isWindows ? '.\\mvnw.cmd' : './mvnw';
 run(
   mvnw,
   [

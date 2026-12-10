@@ -1,0 +1,42 @@
+{
+  "name": "@hsp/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Code shared by web and mobile: API client, types, validation, constants, i18n, formatting. TypeScript source, no build step.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./api/index.ts",
+    "./validation": "./validation/index.ts",
+    "./constants": "./constants/index.ts",
+    "./i18n": "./i18n/index.ts",
+    "./format": "./format/index.ts"
+  },
+  "scripts": {
+    "gen:api": "openapi-typescript api/openapi.json -o api/schema.d.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "i18next": "^27.2.11",
+    "openapi-fetch": "^0.17.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^27.0.0",
+    "openapi-typescript": "^7.13.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}
