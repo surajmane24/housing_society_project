@@ -24,7 +24,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Design done | Developer — in progress: T-1 to T-9 done, next T-10 | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Design done | Developer — in progress: T-1 to T-9 done (T-9 Manager-approved, commit pending), next T-10 | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
@@ -95,3 +95,4 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | F-001 Project setup started; folder + handoff created; next: Business Analyst writes 01-requirements.md. |
 | 2026-12-10 | Manager status review: Phase 0, F-001 waiting on BA (01-requirements.md not written); F-002–F-023 not started; no rework loops. Raised risks: no git commits yet, CI platform undecided. Next: initial commit → BA on F-001. |
 | 2026-12-10 | Manager status review (15:55): F-001 in Dev, T-1…T-9 done (9/16), 80 backend tests green on the PC. T-9 is NOT committed yet (19 changed/untracked files). HANDOFF.md latest note (15:40, BLOCKED) is out of date. Sandbox still cannot build → T-10 onward must run on the PC. Next: commit T-9 → developer T-10 on the PC. |
+| 2026-12-10 | Manager review of T-9 (16:05): APPROVED on condition C-1 (commit + push). AC-4.1…4.6 covered by code + tests; 3 minor items (native-query tenancy gap, detached-entity test, stale notes). Tests not re-run by Manager (sandbox can't build). See 06-manager-review.md. |

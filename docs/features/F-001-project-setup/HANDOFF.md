@@ -253,3 +253,20 @@ After that, run: /next-step F-001 (→ developer)
 > 4. Your task: implement T-3…T-16 of `02-design.md` §9 in order, one commit per task, pushed; update `03-dev-notes.md`.
 > 5. Focus on: US-2..US-8. Watch out: Spring Boot 4 / Jackson 3 APIs; start T-9 with the `findById` cross-society spike; verify the S3 service in `compose.yaml` first (it was never run); money stays a string; scripts must run on Windows.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-10 16:05 — manager → developer
+**Feature:** F-001 Project setup  **Stage result:** DONE (T-9 task review: APPROVED on condition C-1)
+**Plan status set to:** Design done (Developer in progress, T-9 approved, next T-10)
+**Branch:** `feature/F-001-project-setup`  **Last commit:** `5d817dc commit 1 - Developer`  **Pushed:** n/a (Manager does not commit)
+
+### What I did
+- Reviewed T-9 code and tests against `02-design.md` §4, §9 and AC-4.1…4.6: all covered. Review in `06-manager-review.md`.
+- Did not re-run tests (sandbox cannot build); relied on the Developer's 80/80 green run.
+- Logged 3 minor items (M-1 native queries bypass tenancy, M-2 detached-entity cross-society test, M-3 stale notes).
+
+### Instructions for developer
+1. Commit and push T-9 first (C-1), then continue with T-10, on the PC. Full prompt: `06-manager-review.md` ▶ START NEXT AGENT.
+
+### Open questions / blockers
+- None for the user beyond committing T-9.
