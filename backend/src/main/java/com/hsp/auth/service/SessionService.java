@@ -3,6 +3,11 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.dto.ClientType;
 import com.hsp.auth.store.SessionStore;
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
+import com.hsp.people.store.AccessDirectory;
+import java.util.Map;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.hsp.people.store.AccessDirectory.Access;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -31,12 +36,19 @@ public class SessionService {
     private final AccessTokenService tokens;
     private final HspAuthProperties props;
     private final Clock clock;
+    private final AccessDirectory directory;
+    private final AuditLog audit;
+    private final TransactionTemplate tx;
 
-    public SessionService(SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock) {
+    public SessionService(SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock,
+            AccessDirectory directory, AuditLog audit, TransactionTemplate tx) {
         this.sessions = sessions;
         this.tokens = tokens;
         this.props = props;
         this.clock = clock;
+        this.directory = directory;
+        this.audit = audit;
+        this.tx = tx;
     }
 
     /** New session for a person who has just proved the code, with the first renewal token. */
@@ -48,6 +60,80 @@ public class SessionService {
         String refresh = newRefreshToken(sessionId, now);
         return new IssuedSession(sessionId, access.personId(), tokens.issue(access.personId(), sessionId),
                 tokens.expiresInSeconds(), refresh, client, refreshLifetime(client, now, now));
+    }
+
+    /** The answer to a renewal. {@link Refused} covers every reason, so the client cannot tell them apart. */
+    public sealed interface RenewalOutcome {
+        record Renewed(IssuedSession session) implements RenewalOutcome {}
+
+        record Refused() implements RenewalOutcome {}
+    }
+
+    /**
+     * Exchanges a renewal token for a new one (design 5.4). The session row is locked first, so two tabs renewing at the
+     * same moment take turns. A token that was used up to the reuse window ago gets another new token (two tabs, or a lost
+     * answer); a token used earlier ends the session. Nothing is thrown inside the transaction: ending the session must
+     * stay committed (trap 1).
+     *
+     * @param client the client type of the way the token came in: a cookie renews only WEB sessions, a body token only MOBILE
+     */
+    public RenewalOutcome renew(String rawToken, ClientType client) {
+        RenewalOutcome outcome = tx.execute(status -> renewInTransaction(rawToken, client));
+        return outcome == null ? new RenewalOutcome.Refused() : outcome;
+    }
+
+    private RenewalOutcome renewInTransaction(String rawToken, ClientType client) {
+        Instant now = clock.instant();
+        var found = sessions.findToken(HmacHasher.sha256(rawToken));
+        if (found.isEmpty()) {
+            return new RenewalOutcome.Refused();
+        }
+        var session = sessions.findForUpdate(found.get().sessionId());
+        // read the token again: another request may have used it while we waited for the lock
+        var token = sessions.findToken(HmacHasher.sha256(rawToken));
+        if (session.isEmpty() || token.isEmpty() || session.get().endedAt() != null
+                || !session.get().client().equals(client.name())) {
+            return new RenewalOutcome.Refused();
+        }
+        var s = session.get();
+        java.time.Duration idle = client == ClientType.WEB ? props.idleWeb() : props.idleMobile();
+        if (!now.isBefore(s.expiresAt())) {
+            sessions.end(s.id(), "EXPIRED", now);
+            return new RenewalOutcome.Refused();
+        }
+        if (!now.isBefore(s.lastUsedAt().plus(idle))) {
+            sessions.end(s.id(), "IDLE", now);
+            return new RenewalOutcome.Refused();
+        }
+        var used = token.get().usedAt();
+        if (used != null && now.isAfter(used.plus(props.reuseWindow()))) {
+            sessions.end(s.id(), "REUSED", now);
+            audit.record(AuditAction.SESSION_REUSED, s.societyId(), new AuditLog.Target("member", s.memberId()),
+                    Map.of("client", s.client()), s.personId().toString());
+            return new RenewalOutcome.Refused();
+        }
+        var access = directory.loadAccess(s.memberId(), now).filter(a -> a.personId().equals(s.personId()));
+        if (access.isEmpty()) {
+            sessions.end(s.id(), "ACCESS_ENDED", now);
+            return new RenewalOutcome.Refused();
+        }
+        if (used == null) {
+            sessions.markTokenUsed(token.get().id(), now);
+        }
+        sessions.touch(s.id(), now);
+        String next = newRefreshToken(s.id(), now);
+        return new RenewalOutcome.Renewed(new IssuedSession(s.id(), s.personId(), tokens.issue(s.personId(), s.id()),
+                tokens.expiresInSeconds(), next, client, refreshLifetime(client, now, s.createdAt())));
+    }
+
+    /** Ends one session (logout). */
+    public void endSession(java.util.UUID sessionId, String reason) {
+        sessions.end(sessionId, reason, clock.instant());
+    }
+
+    /** Ends every session of a person (log out everywhere, deactivation, number change). Returns how many ended. */
+    public int endAllSessions(java.util.UUID personId, String reason) {
+        return sessions.endAllOfPerson(personId, reason, clock.instant());
     }
 
     /** A new random renewal token (256 bits); only its SHA-256 is stored. */

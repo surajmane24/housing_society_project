@@ -50,6 +50,22 @@ public class SessionStore {
                 .param("id", id).param("session", sessionId).param("hash", tokenHash).param("now", Timestamp.from(now)).update();
     }
 
+    /** A renewal token row. {@code usedAt} is null until the token has been exchanged for a new one. */
+    public record Token(UUID id, UUID sessionId, Instant createdAt, Instant usedAt) {}
+
+    public Optional<Token> findToken(String tokenHash) {
+        return jdbc.sql("select id, session_id, created_at, used_at from refresh_token where token_hash = :hash")
+                .param("hash", tokenHash)
+                .query((rs, i) -> new Token(rs.getObject("id", UUID.class), rs.getObject("session_id", UUID.class),
+                        instant(rs, "created_at"), instant(rs, "used_at")))
+                .optional();
+    }
+
+    public void markTokenUsed(UUID id, Instant now) {
+        jdbc.sql("update refresh_token set used_at = :now where id = :id and used_at is null")
+                .param("id", id).param("now", Timestamp.from(now)).update();
+    }
+
     public void touch(UUID id, Instant now) {
         jdbc.sql("update login_session set last_used_at = :now where id = :id")
                 .param("id", id).param("now", Timestamp.from(now)).update();

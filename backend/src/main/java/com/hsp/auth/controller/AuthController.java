@@ -4,10 +4,23 @@ import com.hsp.auth.dto.ClientType;
 import com.hsp.auth.dto.LoginRequest;
 import com.hsp.auth.dto.OtpRequest;
 import com.hsp.auth.dto.OtpResponse;
+import com.hsp.auth.dto.RefreshRequest;
 import com.hsp.auth.dto.TokenResponse;
 import com.hsp.auth.service.LoginCodeService;
 import com.hsp.auth.service.LoginCodeService.LoginOutcome;
 import com.hsp.auth.service.RefreshCookie;
+import com.hsp.auth.service.SessionService;
+import com.hsp.auth.service.SessionService.RenewalOutcome;
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.error.ProblemFactory;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.common.web.HspCorsProperties;
+import jakarta.servlet.http.Cookie;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.prepost.PreAuthorize;
+import java.util.Map;
 import com.hsp.auth.service.SessionService.IssuedSession;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
@@ -31,10 +44,19 @@ public class AuthController {
 
     private final LoginCodeService codes;
     private final RefreshCookie cookie;
+    private final SessionService sessions;
+    private final AuditLog audit;
+    private final ProblemFactory problems;
+    private final HspCorsProperties cors;
 
-    public AuthController(LoginCodeService codes, RefreshCookie cookie) {
+    public AuthController(LoginCodeService codes, RefreshCookie cookie, SessionService sessions, AuditLog audit,
+            ProblemFactory problems, HspCorsProperties cors) {
         this.codes = codes;
         this.cookie = cookie;
+        this.sessions = sessions;
+        this.audit = audit;
+        this.problems = problems;
+        this.cors = cors;
     }
 
     /** The caller address is the direct connection only; {@code X-Forwarded-For} is not trusted (design 7). */
@@ -57,6 +79,78 @@ public class AuthController {
             throw new HspException(ErrorCode.OTP_NOT_VALID, "Code not valid");
         }
         return tokens(success.session());
+    }
+
+    /**
+     * Renews the session. Web: the cookie, an empty body, and an {@code Origin} header from the allow-list (the one
+     * call that acts on a cookie, ADR-006 section 7). Mobile: {@code {refreshToken}} in the body. Every refusal is the same
+     * 401, and on web it clears the cookie.
+     */
+    @PostMapping("/refresh")
+    @PublicEndpoint
+    public ResponseEntity<?> refresh(@RequestBody(required = false) RefreshRequest body, HttpServletRequest http) {
+        Cookie webCookie = findCookie(http);
+        if (webCookie != null) {
+            String origin = http.getHeader(HttpHeaders.ORIGIN);
+            if (origin == null || !cors.allowedOrigins().contains(origin)) {
+                return problem(ErrorCode.FORBIDDEN, http, false);
+            }
+            return answer(sessions.renew(webCookie.getValue(), ClientType.WEB), http, true);
+        }
+        if (body != null && body.refreshToken() != null && !body.refreshToken().isBlank()) {
+            return answer(sessions.renew(body.refreshToken(), ClientType.MOBILE), http, false);
+        }
+        return problem(ErrorCode.UNAUTHORIZED, http, false);
+    }
+
+    @PostMapping("/logout")
+    @PreAuthorize("hasAuthority('SESSION_OWN')")
+    public ResponseEntity<Void> logout() {
+        CurrentUser user = CurrentUser.require();
+        sessions.endSession(user.sessionId(), "LOGOUT");
+        audit.record(AuditAction.LOGOUT, user.societyId(), new AuditLog.Target("member", user.memberId()), Map.of());
+        return noContentAndForgetCookie();
+    }
+
+    @PostMapping("/logout-all")
+    @PreAuthorize("hasAuthority('SESSION_OWN')")
+    public ResponseEntity<Void> logoutAll() {
+        CurrentUser user = CurrentUser.require();
+        int ended = sessions.endAllSessions(user.personId(), "LOGOUT_ALL");
+        audit.record(AuditAction.LOGOUT_ALL, user.societyId(), new AuditLog.Target("member", user.memberId()), Map.of("sessions", ended));
+        return noContentAndForgetCookie();
+    }
+
+    private ResponseEntity<Void> noContentAndForgetCookie() {
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.clear().toString()).build();
+    }
+
+    private ResponseEntity<?> answer(RenewalOutcome outcome, HttpServletRequest http, boolean web) {
+        if (outcome instanceof RenewalOutcome.Renewed renewed) {
+            return tokens(renewed.session());
+        }
+        return problem(ErrorCode.UNAUTHORIZED, http, web);
+    }
+
+    private ResponseEntity<?> problem(ErrorCode code, HttpServletRequest http, boolean forgetCookie) {
+        ProblemDetail detail = problems.create(code, http);
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(detail.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        if (forgetCookie) {
+            response.header(HttpHeaders.SET_COOKIE, cookie.clear().toString());
+        }
+        return response.body(detail);
+    }
+
+    private static Cookie findCookie(HttpServletRequest http) {
+        if (http.getCookies() == null) {
+            return null;
+        }
+        for (Cookie c : http.getCookies()) {
+            if (RefreshCookie.NAME.equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+                return c;
+            }
+        }
+        return null;
     }
 
     /** Body for the client; on web the renewal token goes into the cookie and not into the body (AC-2.8). */
