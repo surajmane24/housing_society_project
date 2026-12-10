@@ -52,4 +52,4 @@ Java 21 · Spring Boot 4.2.x (ADR-003) · springdoc 3.x · PostgreSQL 16 · Flyw
 ## 6. Environments & CI
 - **local:** `compose.yaml` → postgres 16, S3-compatible store (ADR-004), Mailpit. One command: `pnpm infra:up`. Then dev → staging → production (not set up in F-001).
 - **Profiles:** `SPRING_PROFILES_ACTIVE` = `local | test | dev | staging | prod`. All settings come from env vars; only `local` has defaults.
-- **CI:** GitHub Actions (ADR-002). Parallel `backend` (mvn verify + contract drift check + gitleaks) and `frontend` (format, lint, typecheck, tests) jobs. Branch protection on `housing_society_1` is the merge gate.
+- **CI:** GitHub Actions (ADR-002). Parallel `backend` (mvn verify + contract drift check + gitleaks) and `frontend` (format, lint, typecheck, tests) jobs. The merge gate is a manual check for now: the product owner merges only when both jobs are green. GitHub does not enforce it (see the note in ADR-002).

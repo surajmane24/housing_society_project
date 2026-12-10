@@ -81,9 +81,10 @@ docs/decisions/ (ADRs) · docs/features/F-XXX-name/ (01-requirements, 02-design,
 /status · /feature F-XXX · /next-step F-XXX · /verify F-XXX
 
 ## Current status (2026-12-10)
-F-001 Project setup is built, tested and security-checked on branch feature/F-001-project-setup.
-The Manager signed it off on condition. The product owner opens the pull request and merges it if CI is green there.
-After that the Manager marks F-001 Done, and F-002 Auth & roles is next.
+F-001 Project setup is Done and merged into housing_society_1 (pull request #1).
+F-002 Auth & roles is next, on branch feature/F-002-authentication-roles. The Business Analyst starts with 01-requirements.md.
+Three F-001 checks were deferred to F-002 and are not tested: AC-1.6, AC-7.3 and the phone part of AC-7.5.
+The repository is private on the free GitHub plan, so GitHub does not protect housing_society_1. Merge only when CI is green on the pull request.
 Milestone dates are not set yet.
 
 ## Who decides what
