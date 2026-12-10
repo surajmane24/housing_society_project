@@ -1,0 +1,198 @@
+package com.hsp.common.error;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import java.util.ArrayList;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * The one place where exceptions become responses (AC-5.1 to AC-5.3): problem+json with a stable {@code code},
+ * the request id and, for validation, one entry per field. Never leaks stack traces, SQL or class names.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final ProblemFactory problems;
+
+    public GlobalExceptionHandler(ProblemFactory problems) {
+        this.problems = problems;
+    }
+
+    // ---- our own exceptions -------------------------------------------------------------------------------
+
+    @ExceptionHandler(HspException.class)
+    ResponseEntity<Object> handleHsp(HspException ex, HttpServletRequest request) {
+        if (ex.code().status().is5xxServerError()) {
+            log.error("Server-side application error code={}", ex.code(), ex);
+        } else {
+            log.debug("Application error code={} message={}", ex.code(), ex.getMessage());
+        }
+        List<FieldErrorDto> fields = ex.violations().stream()
+                .map(v -> new FieldErrorDto(v.field(), v.messageKey(), problems.message(v.messageKey(), request)))
+                .toList();
+        return respond(problems.create(ex.code(), null, request, fields, ex.detailArgs()));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
+        return respond(problems.create(ErrorCode.CONCURRENT_MODIFICATION, request));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Object> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Data integrity violation: {}", ex.getClass().getSimpleName());
+        return respond(problems.create(ErrorCode.CONFLICT, request));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        boolean anonymous = SecurityContextHolder.getContext().getAuthentication() == null
+                || SecurityContextHolder.getContext().getAuthentication() instanceof AnonymousAuthenticationToken;
+        return respond(problems.create(anonymous ? ErrorCode.UNAUTHORIZED : ErrorCode.FORBIDDEN, request));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<Object> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        return respond(problems.create(ErrorCode.UNAUTHORIZED, request));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
+        List<FieldErrorDto> fields = new ArrayList<>();
+        for (ConstraintViolation<?> v : ex.getConstraintViolations()) {
+            String path = v.getPropertyPath().toString();
+            fields.add(new FieldErrorDto(path.substring(path.lastIndexOf('.') + 1),
+                    keyOf(v.getMessageTemplate()), v.getMessage()));
+        }
+        return respond(validation(request, fields));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Object> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        FieldErrorDto field = new FieldErrorDto(ex.getName(), "validation.invalid", problems.message("validation.invalid", request));
+        return respond(validation(request, List.of(field)));
+    }
+
+    /** Last resort (AC-5.3): full detail goes to the log with the request id, the client gets a generic body. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Object> handleAny(Exception ex, HttpServletRequest request) {
+        log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return respond(problems.create(ErrorCode.INTERNAL_ERROR, request));
+    }
+
+    // ---- Spring MVC exceptions ----------------------------------------------------------------------------
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
+        List<FieldErrorDto> fields = new ArrayList<>();
+        for (ObjectError e : ex.getBindingResult().getAllErrors()) {
+            fields.add(toDto(e instanceof FieldError fe ? fe.getField() : "", e));
+        }
+        return respond(validation(servlet(webRequest), fields));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
+        List<FieldErrorDto> fields = new ArrayList<>();
+        ex.getParameterValidationResults().forEach(result -> {
+            String param = result.getMethodParameter().getParameterName();
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                String name = error instanceof FieldError fe ? fe.getField() : param;
+                String template = null;
+                try {
+                    template = result.unwrap(error, ConstraintViolation.class).getMessageTemplate();
+                } catch (RuntimeException notAConstraintViolation) {
+                    // keep the generic key
+                }
+                fields.add(new FieldErrorDto(name == null ? "" : name, keyOf(template), error.getDefaultMessage()));
+            }
+        });
+        return respond(validation(servlet(webRequest), fields));
+    }
+
+    /** Every other Spring MVC error (404 no handler, 405, 415, unreadable body ...) gets the same body shape. */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode statusCode, WebRequest webRequest) {
+        HttpServletRequest request = servlet(webRequest);
+        HttpStatus status = HttpStatus.valueOf(statusCode.value());
+        ErrorCode code = switch (status) {
+            case NOT_FOUND -> ErrorCode.NOT_FOUND;
+            case FORBIDDEN -> ErrorCode.FORBIDDEN;
+            case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
+            case CONFLICT -> ErrorCode.CONFLICT;
+            default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST;
+        };
+        if (code == ErrorCode.INTERNAL_ERROR) {
+            log.error("Unhandled framework exception", ex);
+        }
+        ProblemDetail problem = problems.create(code, request);
+        problem.setStatus(status.value());
+        HttpHeaders merged = new HttpHeaders();
+        if (headers != null) {
+            merged.addAll(headers);
+        }
+        merged.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return new ResponseEntity<>(problem, merged, status);
+    }
+
+    // ---- helpers ------------------------------------------------------------------------------------------
+
+    private ProblemDetail validation(HttpServletRequest request, List<FieldErrorDto> fields) {
+        return problems.create(ErrorCode.VALIDATION_FAILED, null, request, fields, fields.size());
+    }
+
+    private static ResponseEntity<Object> respond(ProblemDetail problem) {
+        return ResponseEntity.status(problem.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
+
+    private static HttpServletRequest servlet(WebRequest request) {
+        return ((ServletWebRequest) request).getRequest();
+    }
+
+    /** The key is the constraint's message template without braces, e.g. {@code {validation.required}}. */
+    private static FieldErrorDto toDto(String field, MessageSourceResolvable error) {
+        String template = null;
+        if (error instanceof ObjectError oe && oe.contains(ConstraintViolation.class)) {
+            template = oe.unwrap(ConstraintViolation.class).getMessageTemplate();
+        }
+        return new FieldErrorDto(field, keyOf(template), error.getDefaultMessage());
+    }
+
+    static String keyOf(String template) {
+        if (template == null || template.isBlank()) {
+            return "validation.invalid";
+        }
+        return template.startsWith("{") && template.endsWith("}") ? template.substring(1, template.length() - 1) : "validation.invalid";
+    }
+}

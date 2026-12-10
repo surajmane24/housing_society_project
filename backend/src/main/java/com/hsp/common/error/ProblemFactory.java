@@ -33,17 +33,27 @@ public class ProblemFactory {
         this.jsonMapper = jsonMapper;
     }
 
+    public String message(String key, HttpServletRequest request, Object... args) {
+        return messages.getMessage(key, args, key, localeOf(request));
+    }
+
     public Locale localeOf(HttpServletRequest request) {
         return localeResolver.resolveLocale(request);
     }
 
     public ProblemDetail create(ErrorCode code, HttpServletRequest request, List<FieldErrorDto> fieldErrors,
             Object... detailArgs) {
+        return create(code, null, request, fieldErrors, detailArgs);
+    }
+
+    /** @param detailKey message key for the detail text, or null for the code's default */
+    public ProblemDetail create(ErrorCode code, String detailKey, HttpServletRequest request,
+            List<FieldErrorDto> fieldErrors, Object... detailArgs) {
         Locale locale = localeOf(request);
         ProblemDetail problem = ProblemDetail.forStatus(code.status());
         problem.setType(URI.create(code.type()));
         problem.setTitle(messages.getMessage(code.titleKey(), null, code.name(), locale));
-        problem.setDetail(messages.getMessage(code.detailKey(), detailArgs, code.name(), locale));
+        problem.setDetail(messages.getMessage(detailKey != null ? detailKey : code.detailKey(), detailArgs, code.name(), locale));
         problem.setInstance(instanceOf(request));
         problem.setProperty("code", code.name());
         problem.setProperty("requestId", RequestIdFilter.currentId());
@@ -54,7 +64,7 @@ public class ProblemFactory {
     }
 
     public ProblemDetail create(ErrorCode code, HttpServletRequest request) {
-        return create(code, request, null);
+        return create(code, null, request, null);
     }
 
     /** Writes the problem for code that runs outside Spring MVC (security filters). */
