@@ -1,0 +1,66 @@
+# Common configuration. Profiles: local (default) | test | dev | staging | prod  (SPRING_PROFILES_ACTIVE).
+# Every environment-specific value comes from an environment variable; only the `local` profile has defaults.
+spring:
+  application:
+    name: hsp-backend
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate        # schema changes only through Flyway (BR-9)
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+    validate-on-migrate: true   # an edited, already applied migration stops the start-up (AC-3.2)
+    baseline-on-migrate: false
+    clean-disabled: true
+  security:
+    # No generated password: authentication arrives with F-002.
+    user:
+      name: disabled
+  web:
+    locale: en
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      show-components: never
+  health:
+    defaults:
+      enabled: true
+
+springdoc:
+  show-actuator: true
+  writer-with-order-by-keys: true
+  paths-to-exclude: /api/v1/_test/**
+  group-configs: []
+
+hsp:
+  security:
+    # Paths that need no login. Profiles that expose API docs list the whole set again (lists are not merged).
+    public-paths:
+      - /actuator/health/**
+  cors:
+    allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS}
