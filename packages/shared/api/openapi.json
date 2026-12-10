@@ -134,6 +134,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
         "type" : "object"
       },
       "OtpRequest" : {
@@ -160,6 +161,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "expiresInSeconds", "maskedMobile", "resendAfterSeconds" ],
         "type" : "object"
       },
       "Problem" : {
@@ -235,6 +237,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "accessToken", "expiresInSeconds", "personId" ],
         "type" : "object"
       }
     }
@@ -417,7 +420,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/TokenResponse"
                 }
               }
             },

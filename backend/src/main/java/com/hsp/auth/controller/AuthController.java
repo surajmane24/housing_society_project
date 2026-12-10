@@ -16,6 +16,9 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.error.ProblemFactory;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.web.HspCorsProperties;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.Cookie;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -88,6 +91,7 @@ public class AuthController {
      */
     @PostMapping("/refresh")
     @PublicEndpoint
+    @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = TokenResponse.class)))
     public ResponseEntity<?> refresh(@RequestBody(required = false) RefreshRequest body, HttpServletRequest http) {
         Cookie webCookie = findCookie(http);
         if (webCookie != null) {

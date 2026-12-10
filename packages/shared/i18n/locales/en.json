@@ -4,11 +4,122 @@
     "api": "API",
     "connected": "Connected",
     "unreachable": "Not reachable",
-    "checking": "Checking…"
+    "checking": "Checking…",
+    "pageTitle": "System status"
   },
   "starter": {
     "version": "Version",
     "language": "Language"
   },
-  "test": { "devanagari": "English test line" }
+  "test": { "devanagari": "English test line" },
+  "common": {
+    "loading": "Loading…",
+    "tryAgain": "Try again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back"
+  },
+  "login": {
+    "title": "Log in",
+    "mobileLabel": "Mobile number",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "help": "No code? Ask your society's committee.",
+    "language": "Language",
+    "expired": "Please log in again."
+  },
+  "code": {
+    "title": "Enter the code",
+    "sentTo": "Code sent to {{mobile}}",
+    "label": "Code",
+    "submit": "Log in",
+    "submitting": "Checking…",
+    "resendIn": "Send again in {{time}}",
+    "resend": "Send again",
+    "change": "Change number"
+  },
+  "welcome": {
+    "title": "Welcome",
+    "intro": "Please check your details before you continue.",
+    "name": "Your name",
+    "language": "Language",
+    "privacyTitle": "Your data",
+    "privacy": "Your name and mobile number can be seen by your society's committee. They are used only to run your society and are not given to anyone else.",
+    "continue": "Continue"
+  },
+  "home": {
+    "greeting": "Hello, {{name}}",
+    "society": "Society",
+    "roles": "Your roles",
+    "menu": "Menu"
+  },
+  "menu": {
+    "home": "Home",
+    "people": "People",
+    "profile": "My profile",
+    "status": "System status"
+  },
+  "profile": {
+    "title": "My profile",
+    "name": "Name",
+    "mobile": "Mobile number",
+    "email": "Email",
+    "emailEmpty": "Not given",
+    "language": "Language",
+    "society": "Society",
+    "flat": "Flat",
+    "roles": "Roles",
+    "status": "Status",
+    "logout": "Log out",
+    "logoutAll": "Log out of all devices",
+    "logoutAllHint": "Ends every session of yours, on this and all other devices.",
+    "logoutFailed": "Could not log out because the server cannot be reached. You are still signed in. Please try again.",
+    "systemStatus": "System status"
+  },
+  "member": {
+    "status": {
+      "INVITED": "Invited",
+      "ACTIVE": "Active",
+      "DEACTIVATED": "Deactivated"
+    }
+  },
+  "roles": {
+    "SOCIETY_ADMIN": "Society Admin",
+    "TREASURER": "Treasurer",
+    "COMMITTEE_MEMBER": "Committee member",
+    "OWNER": "Owner",
+    "TENANT": "Tenant",
+    "FAMILY_MEMBER": "Family member"
+  },
+  "forbidden": {
+    "title": "You do not have access",
+    "text": "Your roles do not allow this page. Go back to the home page."
+  },
+  "session": {
+    "starting": "Loading…",
+    "unreachable": "The server cannot be reached. You are not logged out. Please check your connection and try again."
+  },
+  "invite": {
+    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number."
+  },
+  "validation": {
+    "required": "This field is required",
+    "mobile": "Enter a valid Indian mobile number (10 digits, starting with 6 to 9)",
+    "code": "Enter the 6 digits of the code",
+    "nameLength": "The name must have 2 to 100 characters",
+    "email": "Enter a valid email address"
+  },
+  "errors": {
+    "OTP_INCORRECT": "Wrong code. Tries left: {{triesLeft}}.",
+    "OTP_NOT_VALID": "This code cannot be used. Please ask for a new code.",
+    "RATE_LIMITED": "Please wait {{retryAfterSeconds}} seconds before you ask for a new code.",
+    "NETWORK_ERROR": "The server cannot be reached. Please check your connection and try again.",
+    "UNAUTHORIZED": "Please log in again.",
+    "FORBIDDEN": "You do not have permission to do this.",
+    "VALIDATION_FAILED": "Please correct the marked fields.",
+    "CONCURRENT_MODIFICATION": "Someone changed this. Please reload and try again.",
+    "INVALID_STATE": "This is not possible in the current state.",
+    "NOT_FOUND": "Not found.",
+    "UNKNOWN_ERROR": "Something went wrong. Please try again."
+  }
 }

@@ -1,5 +1,6 @@
 package com.hsp.people.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,19 +10,19 @@ import java.util.UUID;
  * the version of the membership, to be sent back with a change.
  */
 public record MeDto(
-        UUID memberId,
-        UUID personId,
-        String name,
-        String mobile,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID memberId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID personId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String mobile,
         String email,
-        String language,
-        SocietyRef society,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String language,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SocietyRef society,
         String flatLabel,
-        List<String> roles,
-        List<String> permissions,
-        String status,
-        String webAppUrl,
-        long version) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> roles,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> permissions,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String status,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String webAppUrl,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {
 
     public record SocietyRef(UUID id, String name) {}
 }

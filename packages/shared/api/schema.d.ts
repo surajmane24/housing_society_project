@@ -186,30 +186,30 @@ export interface components {
         MeDto: {
             email?: string;
             flatLabel?: string;
-            language?: string;
+            language: string;
             /** Format: uuid */
-            memberId?: string;
-            mobile?: string;
-            name?: string;
-            permissions?: string[];
+            memberId: string;
+            mobile: string;
+            name: string;
+            permissions: string[];
             /** Format: uuid */
-            personId?: string;
-            roles?: string[];
-            society?: components["schemas"]["SocietyRef"];
-            status?: string;
+            personId: string;
+            roles: string[];
+            society: components["schemas"]["SocietyRef"];
+            status: string;
             /** Format: int64 */
-            version?: number;
-            webAppUrl?: string;
+            version: number;
+            webAppUrl: string;
         };
         OtpRequest: {
             mobile: string;
         };
         OtpResponse: {
             /** Format: int64 */
-            expiresInSeconds?: number;
-            maskedMobile?: string;
+            expiresInSeconds: number;
+            maskedMobile: string;
             /** Format: int64 */
-            resendAfterSeconds?: number;
+            resendAfterSeconds: number;
         };
         Problem: {
             /** @example VALIDATION_FAILED */
@@ -233,11 +233,11 @@ export interface components {
             name?: string;
         };
         TokenResponse: {
-            accessToken?: string;
+            accessToken: string;
             /** Format: int64 */
-            expiresInSeconds?: number;
+            expiresInSeconds: number;
             /** Format: uuid */
-            personId?: string;
+            personId: string;
             refreshToken?: string;
         };
     };
@@ -408,7 +408,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": Record<string, never>;
+                    "*/*": components["schemas"]["TokenResponse"];
                 };
             };
         };
