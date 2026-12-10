@@ -22,7 +22,7 @@
     <mapstruct.version>1.6.3</mapstruct.version>
     <springdoc.version>3.2.1</springdoc.version>
     <archunit.version>1.5.1</archunit.version>
-    <jacoco.version>0.8.14</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
   </properties>
 
   <dependencies>
