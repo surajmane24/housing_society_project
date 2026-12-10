@@ -362,6 +362,9 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 3. Reuse: `ProductionAttackSurfaceIT` and `NativeSqlTenancyIT` as the regression base for F-002.
 4. Watch out for: prod docs answer 401, not the 404 in `02-design.md`. I accept 401 (AC-6.1 is met, and it reveals less); only the design text needs correcting.
 
+### CI status
+- Run 48549236412 on `381fee3` failed after 1 second in `mvn verify`, before any test (likely the Maven wrapper download, not confirmed). The same commit passes on Windows and in a Linux container. Check that the latest run on this branch is green before sign-off.
+
 ### Open questions / blockers
 - SEC-3 required status checks → for the product owner
 - The repository is public: is that intended? → for the product owner
