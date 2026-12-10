@@ -1,0 +1,72 @@
+package com.hsp.auth.store;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/** The only class that touches {@code login_code} (ADR-007). Time comes from the caller's Clock (trap 3). */
+@Component
+public class LoginCodeStore {
+
+    /** A code row. {@code codeHash} is the HMAC over the row id and the code. */
+    public record Row(UUID id, String codeHash, boolean deliverable, int attempts, Instant createdAt, Instant expiresAt, Instant usedAt) {}
+
+    private final JdbcClient jdbc;
+
+    public LoginCodeStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insert(UUID id, String mobileHash, String addressHash, String codeHash, boolean deliverable, Instant now, Instant expiresAt) {
+        jdbc.sql("""
+                insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)
+                values (:id, :mobile, :address, :code, :deliverable, 0, :now, :expires)
+                """)
+                .param("id", id).param("mobile", mobileHash).param("address", addressHash).param("code", codeHash)
+                .param("deliverable", deliverable).param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
+                .update();
+    }
+
+    /** Creation times of the codes of one number since a moment, oldest first. */
+    public List<Instant> createdSinceForMobile(String mobileHash, Instant since) {
+        return jdbc.sql("select created_at from login_code where mobile_hash = :h and created_at > :since order by created_at")
+                .param("h", mobileHash).param("since", Timestamp.from(since))
+                .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
+    }
+
+    public List<Instant> createdSinceForAddress(String addressHash, Instant since) {
+        return jdbc.sql("select created_at from login_code where address_hash = :h and created_at > :since order by created_at")
+                .param("h", addressHash).param("since", Timestamp.from(since))
+                .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
+    }
+
+    /** The newest code of a number, locked until the end of the transaction, so two checks cannot use it at once (AC-1.9). */
+    public Optional<Row> lockNewest(String mobileHash) {
+        return jdbc.sql("""
+                select id, code_hash, deliverable, attempts, created_at, expires_at, used_at
+                from login_code where mobile_hash = :h order by created_at desc, id desc limit 1 for update
+                """)
+                .param("h", mobileHash)
+                .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("code_hash").trim(), rs.getBoolean("deliverable"),
+                        rs.getInt("attempts"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("expires_at").toInstant(),
+                        rs.getTimestamp("used_at") == null ? null : rs.getTimestamp("used_at").toInstant()))
+                .optional();
+    }
+
+    public void addAttempt(UUID id) {
+        jdbc.sql("update login_code set attempts = attempts + 1 where id = :id").param("id", id).update();
+    }
+
+    public void markUsed(UUID id, Instant now) {
+        jdbc.sql("update login_code set used_at = :now where id = :id and used_at is null")
+                .param("id", id).param("now", Timestamp.from(now)).update();
+    }
+
+    public int deleteCreatedBefore(Instant cutoff) {
+        return jdbc.sql("delete from login_code where created_at < :cutoff").param("cutoff", Timestamp.from(cutoff)).update();
+    }
+}

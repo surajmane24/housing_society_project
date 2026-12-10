@@ -1,5 +1,8 @@
 # Local development. Reads ../.env (the same file Docker Compose uses) when it exists; defaults match .env.example.
 spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_SMTP_PORT:1025}
   config:
     import: "optional:file:../.env[.properties]"
   datasource:

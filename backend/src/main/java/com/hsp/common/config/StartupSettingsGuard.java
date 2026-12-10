@@ -51,6 +51,11 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
     }
 
+    /** True when none of the profiles local, test, dev is active ("no profile" counts as strict). */
+    public static boolean isStrict(Environment env) {
+        return java.util.Arrays.stream(env.getActiveProfiles()).noneMatch(RELAXED::contains);
+    }
+
     /** Every problem of the settings, as short texts without any secret value. Empty = the start may go on. */
     public static List<String> problems(Environment env) {
         List<String> out = new ArrayList<>();

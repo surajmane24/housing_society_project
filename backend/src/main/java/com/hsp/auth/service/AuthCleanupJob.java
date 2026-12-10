@@ -1,0 +1,52 @@
+package com.hsp.auth.service;
+
+import com.hsp.auth.store.LoginCodeStore;
+import com.hsp.auth.store.SessionStore;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Daily clean-up at 03:30 IST (design 8): login codes older than 48 hours and sessions that ended or expired more than
+ * 30 days ago (their renewal tokens go with them). Safe to run twice, so no ShedLock yet. Off in tests
+ * ({@code hsp.auth.cleanup-enabled=false}).
+ */
+@Component
+@EnableScheduling
+@ConditionalOnProperty(name = "hsp.auth.cleanup-enabled", havingValue = "true", matchIfMissing = true)
+public class AuthCleanupJob {
+
+    static final Duration CODE_RETENTION = Duration.ofHours(48);
+    static final Duration SESSION_RETENTION = Duration.ofDays(30);
+    private static final Logger log = LoggerFactory.getLogger(AuthCleanupJob.class);
+
+    private final LoginCodeStore codes;
+    private final SessionStore sessions;
+    private final Clock clock;
+
+    public AuthCleanupJob(LoginCodeStore codes, SessionStore sessions, Clock clock) {
+        this.codes = codes;
+        this.sessions = sessions;
+        this.clock = clock;
+    }
+
+    @Scheduled(cron = "0 30 3 * * *", zone = "Asia/Kolkata")
+    public void scheduled() {
+        run();
+    }
+
+    /** Returns the number of deleted codes and sessions. */
+    public int run() {
+        Instant now = clock.instant();
+        int deletedCodes = codes.deleteCreatedBefore(now.minus(CODE_RETENTION));
+        int deletedSessions = sessions.deleteFinishedBefore(now.minus(SESSION_RETENTION));
+        log.info("Clean-up removed {} login codes and {} sessions", deletedCodes, deletedSessions);
+        return deletedCodes + deletedSessions;
+    }
+}

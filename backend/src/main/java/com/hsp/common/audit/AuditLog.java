@@ -37,6 +37,11 @@ public class AuditLog {
     }
 
     public void record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail) {
+        record(action, societyId, target, detail, currentActor());
+    }
+
+    /** For events where nobody is logged in yet, e.g. a login: the actor is named by the caller. */
+    public void record(AuditAction action, UUID societyId, Target target, Map<String, ?> detail, String actor) {
         String detailJson = detail == null || detail.isEmpty() ? null : json.writeValueAsString(detail);
         jdbc.sql("""
                 insert into audit_log (id, occurred_at, society_id, action, actor, target_type, target_id, request_id, detail)
@@ -46,7 +51,7 @@ public class AuditLog {
                 .param("at", java.sql.Timestamp.from(clock.instant()))
                 .param("society", societyId)
                 .param("action", action.name())
-                .param("actor", currentActor())
+                .param("actor", actor)
                 .param("targetType", target == null ? null : target.type())
                 .param("targetId", target == null ? null : target.id())
                 .param("requestId", MDC.get(RequestIdFilter.MDC_KEY))

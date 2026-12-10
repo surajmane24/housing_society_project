@@ -44,6 +44,51 @@
         },
         "type" : "object"
       },
+      "LoginRequest" : {
+        "properties" : {
+          "client" : {
+            "enum" : [ "WEB", "MOBILE" ],
+            "type" : "string"
+          },
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "[0-9]{6}",
+            "type" : "string"
+          },
+          "mobile" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "client", "code", "mobile" ],
+        "type" : "object"
+      },
+      "OtpRequest" : {
+        "properties" : {
+          "mobile" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "mobile" ],
+        "type" : "object"
+      },
+      "OtpResponse" : {
+        "properties" : {
+          "expiresInSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maskedMobile" : {
+            "type" : "string"
+          },
+          "resendAfterSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Problem" : {
         "properties" : {
           "code" : {
@@ -78,6 +123,25 @@
           }
         },
         "required" : [ "code", "status", "title", "type" ],
+        "type" : "object"
+      },
+      "TokenResponse" : {
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresInSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "personId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       }
     }
@@ -163,6 +227,62 @@
         },
         "summary" : "Actuator web endpoint 'health'",
         "tags" : [ "Actuator" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/otp" : {
+      "post" : {
+        "operationId" : "requestCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtpResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "auth-controller" ]
       }
     }
   },

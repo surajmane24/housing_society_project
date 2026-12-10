@@ -1,6 +1,8 @@
 package com.hsp.common.error;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Base of every expected application error. The {@link GlobalExceptionHandler} turns it into problem+json with the
@@ -11,6 +13,7 @@ public class HspException extends RuntimeException {
     private final ErrorCode code;
     private final transient List<FieldViolation> violations;
     private final transient Object[] detailArgs;
+    private final transient Map<String, Object> properties = new LinkedHashMap<>();
 
     public HspException(ErrorCode code, String logMessage) {
         this(code, logMessage, List.of());
@@ -21,6 +24,16 @@ public class HspException extends RuntimeException {
         this.code = code;
         this.violations = violations == null ? List.of() : List.copyOf(violations);
         this.detailArgs = detailArgs;
+    }
+
+    /** Adds a machine-readable property to the problem body, e.g. {@code triesLeft} or {@code retryAfterSeconds}. */
+    public HspException with(String name, Object value) {
+        properties.put(name, value);
+        return this;
+    }
+
+    public Map<String, Object> properties() {
+        return Map.copyOf(properties);
     }
 
     public ErrorCode code() {

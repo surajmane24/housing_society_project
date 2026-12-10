@@ -45,6 +45,11 @@ public class SessionStore {
         return jdbc.sql(SELECT + " where id = :id for update").param("id", id).query(SessionStore::map).optional();
     }
 
+    public void insertToken(UUID id, UUID sessionId, String tokenHash, Instant now) {
+        jdbc.sql("insert into refresh_token (id, session_id, token_hash, created_at) values (:id, :session, :hash, :now)")
+                .param("id", id).param("session", sessionId).param("hash", tokenHash).param("now", Timestamp.from(now)).update();
+    }
+
     public void touch(UUID id, Instant now) {
         jdbc.sql("update login_session set last_used_at = :now where id = :id")
                 .param("id", id).param("now", Timestamp.from(now)).update();
@@ -59,6 +64,12 @@ public class SessionStore {
     public int endAllOfPerson(UUID personId, String reason, Instant now) {
         return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason where person_id = :person and ended_at is null")
                 .param("person", personId).param("now", Timestamp.from(now)).param("reason", reason).update();
+    }
+
+    /** Really deletes sessions that ended, or ran out, before the cutoff. The renewal tokens go with them (cascade). */
+    public int deleteFinishedBefore(Instant cutoff) {
+        return jdbc.sql("delete from login_session where coalesce(ended_at, expires_at) < :cutoff")
+                .param("cutoff", Timestamp.from(cutoff)).update();
     }
 
     private static final String SELECT = """
