@@ -24,7 +24,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Testing done | Security Tester — tester PASS WITH MINOR ISSUES (device ACs 7.3/7.5 and branch protection open for a person) | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Security done | Manager — security PASS WITH RISKS (0 Critical/High; SEC-1…11); device ACs 7.3/7.5, AC-1.6 and required CI checks open for a person | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
@@ -87,6 +87,8 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | Expo Go in the stores supports only the latest Expo SDK | Phone testing breaks after each SDK release until we upgrade | Developer + Manager | Upgrade within weeks of each SDK; plan EAS development builds before M2 |
 | 2026-12-10 | F-001 design estimate ≈ 14 ideal dev-days (one developer), plus test and security stages | Input for the M0 date | Manager | Use when setting the M0 target |
 | 2026-12-10 | Developer sandbox cannot build the backend: Java 11 on the device shell, Maven Central blocked (403) in device shell and cloud container, no Docker, `git push` (SSH) fails | F-001 T-3…T-16 cannot start; 2 of 16 tasks done | Product owner | **Resolved 2026-12-10:** backend work moved to the product owner's PC (T-3…T-9 built there, 80 tests green). The cloud/device sandbox still cannot build (re-checked 15:55): run all further dev tasks on the PC |
+| 2026-12-10 | Native SQL / JDBC bypasses the society filter (SEC-1), the jar falls back to the `local` profile (SEC-2), and the soft-delete rule skips platform-level entities (SEC-11) | Cross-society leak, open API docs, or deleted users still visible once F-002 adds real data | Manager → Architect | Make all three entry conditions for the F-002 design |
+| 2026-12-10 | Ruleset on `housing_society_1` requires a pull request but no passing CI checks (SEC-3); the repository is public | A red build can be merged; documents are readable by anyone | Product owner | Add required checks `backend` and `frontend`; confirm the repository should be public |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |

@@ -338,3 +338,49 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` §7, `03-dev-notes.md`, `04-test-report.md`, last `HANDOFF.md` note. Branch `feature/F-001-project-setup`. Write `05-security-report.md`, run `plan-check` and `handoff`, end with your own START NEXT AGENT block (next: manager).
+
+---
+## 2026-12-10 18:30 — security-tester → manager
+**Feature:** F-001 Project setup  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: 0 Critical, 0 High, 3 Medium, 8 Low)
+**Plan status set to:** Security done
+**Branch:** `feature/F-001-project-setup`  **Last commit:** the `F-001: security` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Started the real jar in the prod profile on a temporary database and probed about 30 paths, CORS and headers: only health is public.
+- Scanned all branches and the tracked files with gitleaks: no secrets (E-9).
+- Measured M-1: native SQL and JDBC read and write across societies; everything through Hibernate entities is blocked.
+- Scanned dependencies: backend 0 known vulnerabilities; npm 0 High/Critical, 5 Moderate in tooling.
+- Added 2 test classes (32 cases). Full `mvn verify`: 116 tests, 0 failed. No product code changed.
+
+### Self-verification
+- Input items covered: 6 / 6 (`05-security-report.md` section 7)
+- Not tested: web and mobile tests not re-run (no change), no device used, OWASP Dependency-Check replaced by Trivy
+
+### Instructions for manager
+1. Read: `05-security-report.md` sections 1 and 2, then `04-test-report.md`.
+2. Do: decide SEC-1 to SEC-11. My advice: SEC-1, SEC-2 and SEC-11 are entry conditions for F-002; SEC-3 is for the product owner before the merge; SEC-4 to SEC-9 fit one small hardening task; SEC-10 waits for the first deployment.
+3. Reuse: `ProductionAttackSurfaceIT` and `NativeSqlTenancyIT` as the regression base for F-002.
+4. Watch out for: prod docs answer 401, not the 404 in `02-design.md`. I accept 401 (AC-6.1 is met, and it reveals less); only the design text needs correcting.
+
+### Open questions / blockers
+- SEC-3 required status checks → for the product owner
+- The repository is public: is that intended? → for the product owner
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` is done, status Security done |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | SEC-3: add required checks `backend` and `frontend` to the `housing_society_1` ruleset. Confirm the repository should be public. Device screenshots (AC-7.3, 7.5) and clean-machine timing (AC-1.6). The review can start without these; the Manager decides whether they block Done |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` → `04-test-report.md` → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` exists and the plan status is Security done. If not, stop and report BLOCKED.
+> 4. Your task: final review and sign-off decision for F-001 → update `06-manager-review.md`, committed and pushed on the feature branch.
+> 5. Focus on: accept or schedule SEC-1 to SEC-11 (SEC-1, SEC-2, SEC-11 as entry conditions for the F-002 design); the open ACs 1.6, 7.3, 7.5; correcting the docs 404 text in `02-design.md` sections 3 and 10 to 401. Watch out: the ruleset on `housing_society_1` does not require CI to pass yet (SEC-3).
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
