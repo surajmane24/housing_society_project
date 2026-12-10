@@ -81,8 +81,9 @@ docs/decisions/ (ADRs) · docs/features/F-XXX-name/ (01-requirements, 02-design,
 /status · /feature F-XXX · /next-step F-XXX · /verify F-XXX
 
 ## Current status (2026-12-10)
-F-001 Project setup is in progress on branch feature/F-001-project-setup.
-Requirements and design are done (status "Design done"). The Developer is next (tasks T-1…T-16).
+F-001 Project setup is built, tested and security-checked on branch feature/F-001-project-setup.
+The Manager signed it off on condition. The product owner opens the pull request and merges it if CI is green there.
+After that the Manager marks F-001 Done, and F-002 Auth & roles is next.
 Milestone dates are not set yet.
 
 ## Who decides what

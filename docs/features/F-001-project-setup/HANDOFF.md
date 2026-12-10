@@ -622,3 +622,56 @@ Least sure about: the owner's own working tree still has an old `web/AGENTS.md` 
 > 4. Your task: final sign-off round 4 → update `06-manager-review.md`, the plan and `HANDOFF.md`, committed and pushed on the feature branch; finish the pull request text in section 8. Do not open or merge the pull request.
 > 5. Focus on: M-6 and AC-8.1 only; M-4 and M-5 are closed. Watch out: M-6 can only be proven by the CI run on the F-001 pull request, so decide whether to sign off on the condition that `backend` and `frontend` are green there before the merge. Do not record CI as green without evidence. PO-3 is still open. AC-1.6, AC-7.3 and the phone part of AC-7.5 are deferred to F-002, not passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-10 22:32 — manager → product owner
+**Feature:** F-001 Project setup  **Stage result:** DONE WITH ISSUES (final sign-off, round 4: signed off on condition, not marked Done)
+**Plan status set to:** Security done (signed off on condition)
+**Branch:** `feature/F-001-project-setup`  **Last commit:** the `F-001: manager` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Checked the M-6 fix: the permission is the one GitHub asks for, both jobs get it, and there is no write permission. `actionlint` finds no errors.
+- Ran the secret scan locally with the gitleaks version CI uses: no leaks in the pull request range, the whole branch or the full history.
+- Ran the `frontend` job steps in a Linux container: all pass, 62 tests. The backend tests were not run again, because no backend file changed since the last confirmed green CI run (`f4cbbb1`).
+- Found M-7 (minor): the pull request secret scan covers only the first 30 commits. Added to backlog B-003 with SEC-4.
+- Finished the pull request text. The pull request is not opened.
+
+### Self-verification
+- ACs: 43 of 47 ✅. ⏭️ deferred to F-002, not tested: AC-1.6, 7.3 and the phone part of 7.5. ⚠️ AC-8.1: fixed, not proven
+- Not confirmed: CI for any commit after `f4cbbb1`. I have not seen a pull request run, because none exists
+
+### Instructions for product owner
+1. Read: `06-manager-review.md`, the verdict and sections 6 and 8.
+2. Do: the five steps in the block below.
+3. Watch out for: the pull request shows each check twice, once with `(push)` and once with `(pull_request)`. Only `(pull_request)` proves the fix.
+
+### Open questions / blockers
+- PO-3: choice A, B or C → for the product owner, before the merge
+- Result of the two `(pull_request)` checks → for the product owner
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: signed off on condition, branch pushed, pull request text ready in `06-manager-review.md` section 8 |
+| **Command** | None yet: the steps below are yours. `/feature F-002` works only after the Manager has marked F-001 Done |
+| **Waiting on you** | 1. Open the pull request. 2. Settle PO-3 (`06-manager-review.md` section 6). 3. Merge only if both `(pull_request)` checks are green |
+
+**Your steps:**
+1. Open https://github.com/surajmane24/housing_society_project/compare/housing_society_1...feature/F-001-project-setup?expand=1 and paste the title and body from `06-manager-review.md` section 8.
+2. Wait for `CI / backend (pull_request)` and `CI / frontend (pull_request)`. Ignore the checks that end in `(push)`.
+3. Settle PO-3: GitHub → Settings → Rules → Rulesets → `protected`. The choices are in `06-manager-review.md` section 6.
+4. Both green: merge, and copy the link of the CI run. One red: do not merge, and copy the name of the failed step.
+5. Fill in the prompt below and run it. After that, run: `/feature F-002` (→ business-analyst).
+
+**Copy-paste prompt (after step 4, fill in the three answers):**
+> Use the **manager** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> My answers: CI on the pull request: <green or red, link to the run, name of the failed step>. Merged: <yes or no>. PO-3: <required checks are on, or A, B or C>.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` → the latest note in `HANDOFF.md` (manager → product owner, 2026-12-10 22:32).
+> 2. Branch: if merged, run `git fetch origin`, then `git switch -c feature/F-002-authentication-roles origin/housing_society_1`. If not merged, stay on `feature/F-001-project-setup`. Never commit to `housing_society_1`.
+> 3. Check before starting: all three answers are filled in and the working tree is clean. If merged, `origin/housing_society_1` contains commit `06cb74f` or its changes. If not, stop and report BLOCKED.
+> 4. Your task: close F-001. If both checks were green and the pull request is merged, record the CI run as the proof for AC-8.1, close M-6, record PO-3 for SEC-3, mark F-001 Done in the plan, and create `docs/features/F-002-authentication-roles/HANDOFF.md` with the start note for the business analyst. Commit and push on the F-002 branch.
+> 5. Focus on: M-6, AC-8.1 and SEC-3 only. Watch out: if a check was red, do not mark F-001 Done and do not start another rework loop without asking me. Put the plan section "Carried into F-002" and its question about the mobile login screens into the note for the business analyst.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
