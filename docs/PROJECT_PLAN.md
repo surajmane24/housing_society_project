@@ -24,7 +24,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Security done | Manager — security PASS WITH RISKS (0 Critical/High; SEC-1…11); device ACs 7.3/7.5, AC-1.6 and required CI checks open for a person | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Rework – developer | Developer — M-4 (README Maven commands, AC-1.4) and M-5. Also open for the product owner: phone check (AC-7.3, 7.5), clean-machine timing (AC-1.6), required CI checks (SEC-3) | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
@@ -74,6 +74,8 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 |---|---|---|---|---|
 | B-001 | WhatsApp notifications | — | Medium | Later (after F-010) |
 | B-002 | Multi-language (English / Hindi / Marathi) | — | Medium | Design i18n in F-001 |
+| B-003 | Hardening from F-001: SEC-4 (full-history secret scan), SEC-5 (dependency audit in CI), SEC-6 (validate CORS setting), SEC-8 (local ports on 127.0.0.1), SEC-9 (pin CI actions, images, Maven checksum), BUG-1 (mobile test worker warning) | Security Tester, Tester | Medium | Phase 0. Proposed as the first developer task of F-002 |
+| B-004 | SEC-10: HSTS header behind a TLS proxy | Security Tester | Low | With the first deployment |
 
 ## 6. Risks & issues
 | Date | Risk / issue | Impact | Owner | Action |
@@ -87,8 +89,8 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | Expo Go in the stores supports only the latest Expo SDK | Phone testing breaks after each SDK release until we upgrade | Developer + Manager | Upgrade within weeks of each SDK; plan EAS development builds before M2 |
 | 2026-12-10 | F-001 design estimate ≈ 14 ideal dev-days (one developer), plus test and security stages | Input for the M0 date | Manager | Use when setting the M0 target |
 | 2026-12-10 | Developer sandbox cannot build the backend: Java 11 on the device shell, Maven Central blocked (403) in device shell and cloud container, no Docker, `git push` (SSH) fails | F-001 T-3…T-16 cannot start; 2 of 16 tasks done | Product owner | **Resolved 2026-12-10:** backend work moved to the product owner's PC (T-3…T-9 built there, 80 tests green). The cloud/device sandbox still cannot build (re-checked 15:55): run all further dev tasks on the PC |
-| 2026-12-10 | Native SQL / JDBC bypasses the society filter (SEC-1), the jar falls back to the `local` profile (SEC-2), and the soft-delete rule skips platform-level entities (SEC-11) | Cross-society leak, open API docs, or deleted users still visible once F-002 adds real data | Manager → Architect | Make all three entry conditions for the F-002 design |
-| 2026-12-10 | Ruleset on `housing_society_1` requires a pull request but no passing CI checks (SEC-3); the repository is public | A red build can be merged; documents are readable by anyone | Product owner | Add required checks `backend` and `frontend`; confirm the repository should be public |
+| 2026-12-10 | Native SQL / JDBC bypasses the society filter (SEC-1), the jar falls back to the `local` profile (SEC-2), and the soft-delete rule skips platform-level entities (SEC-11) | Cross-society leak, open API docs, or deleted users still visible once F-002 adds real data | Manager → Architect | **Decided:** all three are entry conditions for the F-002 design. SEC-7 (web security headers) is also F-002 scope |
+| 2026-12-10 | Ruleset on `housing_society_1` requires a pull request but no passing CI checks (SEC-3); the repository is public | A red build can be merged; documents are readable by anyone | Product owner | **Open, needed before the F-001 merge:** add required checks `backend` and `frontend`. Before F-002: confirm the repository should be public |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |
@@ -98,3 +100,4 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | Manager status review: Phase 0, F-001 waiting on BA (01-requirements.md not written); F-002–F-023 not started; no rework loops. Raised risks: no git commits yet, CI platform undecided. Next: initial commit → BA on F-001. |
 | 2026-12-10 | Manager status review (15:55): F-001 in Dev, T-1…T-9 done (9/16), 80 backend tests green on the PC. T-9 is NOT committed yet (19 changed/untracked files). HANDOFF.md latest note (15:40, BLOCKED) is out of date. Sandbox still cannot build → T-10 onward must run on the PC. Next: commit T-9 → developer T-10 on the PC. |
 | 2026-12-10 | Manager review of T-9 (16:05): APPROVED on condition C-1 (commit + push). AC-4.1…4.6 covered by code + tests; 3 minor items (native-query tenancy gap, detached-entity test, stale notes). Tests not re-run by Manager (sandbox can't build). See 06-manager-review.md. |
+| 2026-12-10 | Manager final review of F-001, round 1 (20:25): SENT BACK to developer for M-4 (README `mvnw` commands fail in bash, AC-1.4) and M-5. 43 of 47 ACs proven; 116 backend and 62 front-end tests green; SEC-1 to SEC-11 scheduled. AC-1.6, 7.3, 7.5 and SEC-3 wait on the product owner. Next: developer rework → manager sign-off. |

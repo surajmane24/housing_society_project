@@ -1,5 +1,5 @@
 # F-001 Project setup: Technical design
-**Author:** architect · **Date:** 2026-12-10 · **Based on:** 01-requirements.md v1 (8 stories, 47 ACs)
+**Author:** architect · **Date:** 2026-12-10 · **Based on:** 01-requirements.md v1 (8 stories, 47 ACs) · **Corrected 2026-12-10 (Manager review):** API docs in staging and prod answer 401, not 404, in sections 3 and 10. Text only, no design change
 **ADRs written for this design:** ADR-002 (CI), ADR-003 (Spring Boot 4.x), ADR-004 (monorepo and front-end tooling, local services), ADR-005 (society scoping, soft delete, locking, money JSON)
 
 ## 0. Assumptions for unanswered open questions
@@ -52,7 +52,7 @@ Base path `/api/v1`. F-001 has **no business endpoints**. The live surface is he
 |---|---|---|---|---|---|
 | GET | `/actuator/health` | Public | — | `200 {"status":"UP","components":{"db":{"status":"UP"},…}}`. `components` shown in local/dev/test only. `503` with `DOWN` if the DB is down | — |
 | GET | `/actuator/health/liveness`, `/readiness` | Public | — | `200/503` probes (for future deployment) | — |
-| GET | `/v3/api-docs`, `/swagger-ui.html` | Public in **local, dev, test**; **disabled** in staging and prod | — | OpenAPI 3.1 JSON / UI | 404 when disabled |
+| GET | `/v3/api-docs`, `/swagger-ui.html` | Public in **local, dev, test**; **disabled** in staging and prod | — | OpenAPI 3.1 JSON / UI | 401 `UNAUTHORIZED` for anonymous callers when disabled (the login check runs first; a signed-in caller gets 404) |
 | any | anything else | Authenticated (no login exists until F-002, so 401) | — | — | `401 UNAUTHORIZED` problem+json |
 | GET | `/api/v1/_test/records` | **Test classpath only** | `page,size,sort,name` | `PageResponse<TestRecordDto>` | 400 `VALIDATION_FAILED` |
 | POST | `/api/v1/_test/records` | Test only | `{name, amount}` | `201 TestRecordDto` | 400 |
@@ -236,7 +236,7 @@ Total ≈ 14 ideal dev-days for one developer. With agent-driven implementation 
 - **Soft delete (AC-4.3):** after delete, the row exists via native SQL with `deleted_at/by` set; it is absent from `findAll`, `findById` and the list endpoint; recreating the same name works (partial unique index).
 - **Concurrency (AC-4.6):** two loads at version 0; save the first, then save the second → 409 `CONCURRENT_MODIFICATION` through the API.
 - **Flyway checksum (AC-3.2):** start a context on a DB already migrated, after editing a copy of the migration in a temp location → context fails with `FlywayValidateException` mentioning the checksum.
-- **Not in production (AC-5.6, AC-6.1):** `mvn package`, then list the jar: no `testsupport` classes, no `db/testmigration`. Start the jar with `prod` → `/v3/api-docs` 404, `/actuator/health` 200 with no components, `/api/v1/_test/records` 401.
+- **Not in production (AC-5.6, AC-6.1):** `mvn package`, then list the jar: no `testsupport` classes, no `db/testmigration`. Start the jar with `prod` → `/v3/api-docs` 401 (anonymous), `/actuator/health` 200 with no components, `/api/v1/_test/records` 401.
 - **Front-end:** the shared client is tested once in `packages/shared`; the apps only test rendering and states. Device-level checks (AC-7.3, 7.5) are manual with screenshots; iOS is ⚠️ if no iPhone is available (Q2).
 - **CI (AC-8.x):** use the two deliberate-failure runs from T-15 as evidence; check the run time against 15 min.
 - **Onboarding (AC-1.4, 1.6):** a fresh clone on Windows, following only the README, timed.

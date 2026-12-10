@@ -387,3 +387,48 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 > 4. Your task: final review and sign-off decision for F-001 → update `06-manager-review.md`, committed and pushed on the feature branch.
 > 5. Focus on: accept or schedule SEC-1 to SEC-11 (SEC-1, SEC-2, SEC-11 as entry conditions for the F-002 design); the open ACs 1.6, 7.3, 7.5; correcting the docs 404 text in `02-design.md` sections 3 and 10 to 401. Watch out: the ruleset on `housing_society_1` does not require CI to pass yet (SEC-3).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-10 20:25 — manager → developer
+**Feature:** F-001 Project setup  **Stage result:** SENT BACK (final sign-off, round 1)
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-001-project-setup`  **Last commit:** the `F-001: manager` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Re-ran everything: backend 116 tests (clean build), front-end 62 tests, lint, format and types, all green. CI is green on `0a4f082`.
+- Explained 116 against 117: a leftover report of a deleted test class (`TenantBypassIT`) in `backend/target`.
+- Opened the web page in Chrome with the backend up and down, in English, Hindi and Marathi: AC-7.1 and the web part of AC-7.5 are proven (`screenshots/web-chrome-*.png`).
+- Found M-4: the README's `mvnw` commands fail in Git Bash and Linux; macOS was not run but uses the same command (AC-1.4). Found M-5: `next build` changes a tracked file.
+- Scheduled SEC-1 to SEC-11 and corrected the docs 404 text to 401 in `02-design.md` sections 3 and 10.
+
+### Self-verification
+- ACs: 43 of 47 ✅. ❌ AC-1.4 (M-4). ⚠️ AC-1.6, 7.3, 7.5 (need a person)
+- Not checked by me: prod-profile probing, gitleaks and Trivy scans, any phone
+
+### Instructions for developer
+1. Read: `06-manager-review.md` sections 4 and 5.
+2. Do: M-4 and M-5 only. Add a round 2 section to `03-dev-notes.md` with the command output.
+3. Reuse: nothing new to build.
+4. Watch out for: `./mvnw` fails every time in Git Bash on this PC; `mvnw.cmd` works. Do not start on the SEC items.
+
+### Open questions / blockers
+- PO-1 phone check, PO-2 clean-machine timing, PO-3 required CI checks (before merge), PO-4 public or private repository → for the product owner (`06-manager-review.md` section 6)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (rework round 1: M-4 and M-5 only) |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: the fix list is in `06-manager-review.md` section 5, status Rework – developer |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Does not block the developer, but blocks Done: PO-1 phone check (AC-7.3, 7.5), PO-2 clean-machine timing (AC-1.6), PO-3 required CI checks (SEC-3), PO-4 public or private repository. Details: `06-manager-review.md` section 6 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` sections 4 and 5 → `README.md` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-10 20:25).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status is Rework – developer and the working tree is clean. If not, stop and report BLOCKED.
+> 4. Your task: fix M-4 (README Maven wrapper commands) and M-5 (`web/next-env.d.ts` changes on every web build) → update `README.md`, the Prettier setup and `03-dev-notes.md` (round 2), committed and pushed on the feature branch.
+> 5. Focus on: M-4 and M-5 only. Do not start SEC-1 to SEC-11 (scheduled for F-002, B-003 and B-004). Watch out: run every changed command as written, in PowerShell, in Git Bash and in a Linux container; in Git Bash on this PC `./mvnw` fails with "Permission denied" every time, while `mvnw.cmd` works. CI must be green.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager` for final sign-off; say Ready ❌ while PO-1 to PO-4 are open).
