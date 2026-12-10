@@ -131,3 +131,74 @@
 - 02-design.md missing → for architect
 - No initial git commit → for user
 - Q1–Q8 in `01-requirements.md` → for user (defaults usable)
+
+---
+## 2026-12-10 14:45 — architect → developer
+**Feature:** F-001 Project setup  **Stage result:** DONE WITH ISSUES (design complete; uses default answers for open questions Q1–Q8)
+**Plan status set to:** Design done (Owner/Stage → Developer — implementation (T-1…T-16))
+
+### What I did
+- Wrote `02-design.md`: 13 sections, 16 tasks (T-1…T-16, ≈14 ideal dev-days), 47/47 ACs mapped (§12).
+- Wrote 4 ADRs: ADR-002 CI = GitHub Actions; ADR-003 Spring Boot **4.2.x** (3.x has had no free patches since Jun 2026); ADR-004 pnpm workspaces, openapi-typescript + openapi-fetch, i18next, jest-expo for mobile, Mailpit, local S3 image chosen by criteria (MinIO images withdrawn); ADR-005 `@TenantId` society scoping (fail-closed), soft delete with who/when, `@Version` locking, money as a JSON string.
+- Updated `docs/architecture/ARCHITECTURE.md` (API conventions, cross-cutting, versions, CI) and the `CLAUDE.md` stack table (Boot 4.x, pnpm/Node, local S3, jest-expo), as the ADRs require.
+- Plan check: F-001 in scope ✅, deps ✅, status → Design done. Added 4 risks to `PROJECT_PLAN.md`.
+
+### Self-verification
+- Input items covered: 18 / 18 (table in `02-design.md` §13); ACs mapped 47 / 47 (§12).
+- ⚠️ Q1–Q8 are answered with the BA's defaults (§0). Q6 drives the `version` column; Q2 drives the iOS part of AC-7.3/7.5.
+- ⚠️ Two choices are left to the Developer, with criteria: the local S3 image (T-2, ADR-004) and Boot 4.2 vs the 4.1 fallback if springdoc lags (T-3, ADR-003). Record both in `03-dev-notes.md`.
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `02-design.md` (all) → ADR-003, ADR-004, ADR-005 → `docs/architecture/ARCHITECTURE.md` §3–§4 → `01-requirements.md` §3 (ACs).
+2. Do: T-1 to T-16 **in order**, one commit per task (`F-001: dev — T-n …`). Start T-9 with the ADR-005 spike test (`findById` of another society's record must return empty). If it fails, use the documented `@Filter` fallback and say so in dev notes.
+3. Reuse: nothing exists yet. Every piece in design §2 is new and generic. Add each to `FEATURE_REGISTRY.md` in the task that creates it (T-16 does a final pass).
+4. Watch out for:
+   - Spring Boot 4 = Jackson 3 (`tools.jackson.*`), Testcontainers 2 `@ServiceConnection`, `RestTemplate` deprecated. Use `RestClient`/`RestTestClient`.
+   - Test-only code (`TestProbeController`, `TestRecord`, `V9000__test_record.sql`) lives **only** under `src/test`. Exclude `/api/v1/_test/**` from the exported OpenAPI spec.
+   - Never clamp page size silently. 101 → 400.
+   - Money stays a string from DB to screen; no `Number(amount)` in any front-end code.
+   - Scripts must run on Windows (node-based scripts, `mvnw.cmd`, LF via `.gitattributes`).
+   - `open-in-view=false`, `ddl-auto=validate`. No H2.
+   - Git in this folder: if the agent sandbox cannot delete files, `git commit` leaves `.lock` files. Commit from the product owner's machine, or ask for delete permission first.
+
+### Open questions / blockers
+- Q1–Q8 (`01-requirements.md` §10) → for user. Defaults are in use; Q1 (GitHub), Q2 (iPhone available?) and Q6 (reject concurrent edits) matter most.
+- Enable branch protection on `housing_society_1` requiring the `backend` and `frontend` checks once CI exists → for user.
+- ADR-003 changes the locked stack (Boot 3.x → 4.x) → for manager to acknowledge in the plan.
+
+---
+## 2026-12-10 14:50 — architect → developer
+**Feature:** F-001 Project setup  **Stage result:** DONE (addendum: product owner answers)
+**Plan status set to:** Design done (unchanged)
+
+### What I did
+- Recorded product owner answers in `01-requirements.md` §10: **Q2** = iPhone 13 with Expo Go, no Mac; **Q6** = reject the second save (confirmed). Updated `02-design.md` §0 and R-6, and the plan risk row.
+- Q1 (code hosting / CI) answer was unclear and is asked back to the product owner. ADR-002 (GitHub Actions) stays provisional until it is confirmed.
+
+### Instructions for developer
+1. T-14: do the iOS check of AC-7.3 and AC-7.5 on the product owner's iPhone 13 with Expo Go (same Wi-Fi as the dev PC, or `--tunnel`). Screenshots go in dev notes.
+2. T-15: wait for the Q1 confirmation before writing `ci.yml`. T-1 to T-14 are not affected.
+
+### Open questions / blockers
+- Q1: is the code on GitHub, and is GitHub Actions the CI? → for user
+- **Update 2026-12-10 14:55:** Q1 answered: the code is on **GitHub**, so ADR-002 is confirmed. T-15 is unblocked; do all tasks T-1…T-16 in order.
+- **Update 2026-12-10 15:00:** Product owner accepted the defaults for Q3, Q4, Q5, Q7 and Q8 ("for now"). **All of Q1–Q8 are now answered**, and F-001 has no open questions. Implement the design as written.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` done and committed (`F-001: design`), status Design done, Q1–Q8 all answered |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Push the feature branch (`git push -u origin feature/F-001-project-setup`). After T-15 has run CI once, turn on branch protection for `housing_society_1` that requires the `backend` and `frontend` checks |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` → `docs/decisions/ADR-003-spring-boot-4.md`, `ADR-004-monorepo-and-frontend-tooling.md`, `ADR-005-tenancy-soft-delete-money-json.md` → `docs/architecture/ARCHITECTURE.md` §3–§4 → `01-requirements.md` §3 → the latest note in `HANDOFF.md` (architect → developer, 2026-12-10).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and F-001 status is Design done in `docs/PROJECT_PLAN.md`. If either is false, stop and report BLOCKED.
+> 4. Your task: implement tasks T-1…T-16 of `02-design.md` §9, in order → deliver the code plus `03-dev-notes.md`, with one commit per task (`F-001: dev — T-n …`), pushed on the feature branch.
+> 5. Focus on: US-1..US-8 (47 ACs, mapping in design §12). Reuse: nothing exists yet; register every piece from design §2 in `FEATURE_REGISTRY.md`. Watch out: Spring Boot 4 / Jackson 3 APIs; test-only code stays in `src/test`; never clamp page size; money stays a string end to end; scripts must run on Windows; start T-9 with the `findById` cross-society spike; record the local S3 image choice (T-2) and the Boot version (T-3) in dev notes.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

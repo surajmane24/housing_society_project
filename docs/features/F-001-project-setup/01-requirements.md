@@ -50,7 +50,7 @@ As a developer I want every business record to get its id, society, audit fields
 - **AC-4.3** Given a saved record, When I delete it through the standard delete path, Then it stays in the database marked as deleted (with when and by whom) and no longer appears in standard queries or lists.
 - **AC-4.4** Given a record without a society id, When I save it, Then saving is refused with a clear error (unless the design marks that record type as platform-level).
 - **AC-4.5** Given records of society A and society B, When standard queries run in the context of society A, Then they never return society B records (proven by a test that sets the society context explicitly; F-002 will fill it from the login).
-- **AC-4.6** Given two people edit the same record at the same time, When the second one saves, Then the save is rejected with a conflict error (HTTP 409) instead of silently overwriting the first change. *(Pending answer to Q6.)*
+- **AC-4.6** Given two people edit the same record at the same time, When the second one saves, Then the save is rejected with a conflict error (HTTP 409) instead of silently overwriting the first change. *(Q6 answered 2026-12-10: confirmed.)*
 
 ### US-5 One error format and one list format
 As a front-end developer I want every API error and every list response to have the same shape so that web and mobile handle them with one piece of code.
@@ -160,14 +160,14 @@ None. Notifications are F-010. The local mail catcher runs only so later feature
 ## 10. Open questions (for product owner)
 | # | Question | Proposed default if no answer | Answer |
 |---|---|---|---|
-| Q1 | Where is the code hosted and which CI should we use? | GitHub + GitHub Actions | |
-| Q2 | Developers work on Windows. Does anyone have an iPhone (for Expo Go) or a Mac (for the iOS simulator)? | iPhone with Expo Go; Mac/EAS cloud builds needed only from M2 | |
-| Q3 | Minimum supported versions: Android, iOS, browsers? | Android 8+, iOS 15+, last 2 versions of Chrome, Edge, Safari, Firefox | |
-| Q4 | Should CI block merges below a test-coverage level? | Report coverage only in F-001; set a gate later | |
-| Q5 | Should CI also deploy to a dev server? | No; build and test only in F-001 | |
-| Q6 | When two committee members edit the same record at the same time, should the second save be rejected ("someone changed this, please reload") or should the last save win? | Reject the second save (safer for money records) | |
-| Q7 | Date format on screens? | `10-Dec-2026`; time as `12:30 PM` | |
-| Q8 | App display name (starter screen, app icon later)? | "HSP" until branding is decided | |
+| Q1 | Where is the code hosted and which CI should we use? | GitHub + GitHub Actions || Product owner, 2026-12-10: GitHub (GitHub Actions per ADR-002) |
+| Q2 | Developers work on Windows. Does anyone have an iPhone (for Expo Go) or a Mac (for the iOS simulator)? | iPhone with Expo Go; Mac/EAS cloud builds needed only from M2 || Product owner, 2026-12-10: yes, an iPhone 13 (Expo Go). No Mac |
+| Q3 | Minimum supported versions: Android, iOS, browsers? | Android 8+, iOS 15+, last 2 versions of Chrome, Edge, Safari, Firefox || Product owner, 2026-12-10: default accepted (for now) |
+| Q4 | Should CI block merges below a test-coverage level? | Report coverage only in F-001; set a gate later || Product owner, 2026-12-10: default accepted (for now) |
+| Q5 | Should CI also deploy to a dev server? | No; build and test only in F-001 || Product owner, 2026-12-10: default accepted (for now) |
+| Q6 | When two committee members edit the same record at the same time, should the second save be rejected ("someone changed this, please reload") or should the last save win? | Reject the second save (safer for money records) || Product owner, 2026-12-10: agreed, reject the second save |
+| Q7 | Date format on screens? | `10-Dec-2026`; time as `12:30 PM` || Product owner, 2026-12-10: default accepted (for now) |
+| Q8 | App display name (starter screen, app icon later)? | "HSP" until branding is decided || Product owner, 2026-12-10: default accepted (for now) |
 
 ## 11. Reuse notes
 Reuse-check result: the registry lists only *planned* items and the repository has no code yet (no `backend/`, `web/`, `mobile/`, `packages/` folders; git has no commits). Nothing to reuse; F-001 **creates** the base pieces everyone else reuses.

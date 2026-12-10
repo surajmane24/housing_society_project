@@ -11,16 +11,17 @@ backed by a **Java (Spring Boot)** API. Full scope and phases: `docs/PROJECT_PLA
 ## 2. Tech stack (locked — change only through an ADR in `docs/decisions/`)
 | Layer | Choice |
 |---|---|
-| Backend | Java 21, Spring Boot 3.x, Spring Security (JWT + refresh tokens), Spring Data JPA, Flyway, Maven |
+| Backend | Java 21, Spring Boot 4.x (ADR-003), Spring Security (JWT + refresh tokens), Spring Data JPA, Flyway, Maven |
 | Database | PostgreSQL 16 (Redis later for cache / OTP if needed) |
 | Web (admin + resident portal) | Next.js (React + TypeScript), Tailwind CSS, shadcn/ui, TanStack Query |
 | Mobile (Android + iOS) | React Native with Expo (TypeScript) |
+| Monorepo tooling | pnpm 10 workspaces, Node 24 LTS (ADR-004) |
 | Shared front-end code | `packages/shared` — API client, types, validation (zod), constants — used by web AND mobile |
 | Notifications | Firebase Cloud Messaging (push), email (SMTP), SMS/WhatsApp provider later |
 | Payments | Razorpay (UPI / cards / netbanking) — Phase 2 |
-| Files | S3-compatible storage (MinIO locally) |
+| Files | S3-compatible storage (local S3 image per ADR-004; MinIO no longer publishes free images) |
 | API contract | OpenAPI 3 (springdoc) — the contract is the single source of truth between backend and front-ends |
-| Testing | JUnit 5, Mockito, Testcontainers, Spring MockMvc; Vitest + React Testing Library; Playwright (web E2E); Maestro (mobile E2E) |
+| Testing | JUnit 5, Mockito, Testcontainers, Spring MockMvc; Vitest + React Testing Library (web, shared); jest-expo + RN Testing Library (mobile unit, ADR-004); Playwright (web E2E); Maestro (mobile E2E) |
 
 ## 3. Repository layout
 ```

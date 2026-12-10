@@ -1,5 +1,6 @@
 # HSP — Project Plan
 **Owner:** Manager agent (only the Manager marks a feature Done or moves phase dates)
+**Repo:** https://github.com/surajmane24/housing_society_project · main branch `housing_society_1` · feature branches `feature/F-XXX-<slug>`
 **Product owner:** you. Business decisions and scope are yours.
 
 ## 1. Vision
@@ -23,7 +24,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Requirements done | Architect — design | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Design done | Developer — implementation (T-1…T-16) | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
@@ -79,8 +80,12 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 |---|---|---|---|---|
 | 2026-12-10 | Milestone target dates (M0–M4) not set | Can't measure whether we are on track | Product owner + Manager | Set M0 date once the F-001 design gives an estimate |
 | 2026-12-10 | Git repo has no commits yet; all files untracked (golden rule 10: commit per stage) | No history or rollback; stage work can't be reviewed by diff | Product owner | Make an initial commit of the plan + agent setup before the BA stage |
-| 2026-12-10 | CI platform not decided (no ADR covers it) | F-001 CI story can't be designed | Product owner → Architect | Listed as Q1 in F-001 requirements (default: GitHub Actions); Architect records it as an ADR |
-| 2026-12-10 | Team works on Windows; iOS can only be checked via Expo Go on an iPhone or on a Mac / EAS cloud build | F-001 AC-7.3 may stay ⚠️ for iOS; bigger risk at M2 (mobile MVP) | Product owner | Answer Q2 in F-001 requirements |
+| 2026-12-10 | CI platform not decided (no ADR covers it) | F-001 CI story can't be designed | Product owner → Architect | ADR-002: GitHub Actions (Q1 default). Product owner to confirm, and to enable branch protection on `housing_society_1` |
+| 2026-12-10 | Team works on Windows; no Mac. Q2 answered: product owner has an iPhone 13 | F-001 iOS checks via Expo Go on that iPhone. iOS store builds at M2 need EAS cloud builds | Product owner | Plan EAS builds before M2 |
+| 2026-12-10 | Stack lock said Spring Boot 3.x; 3.x has had no free security patches since Jun 2026 | Unpatched framework in a money app | Architect → Manager | ADR-003: move to Spring Boot 4.2.x; CLAUDE.md updated. Add a twice-yearly framework upgrade check |
+| 2026-12-10 | MinIO stopped publishing free Docker images (Oct 2025) | Local S3 in compose.yaml can't be pulled | Architect / Developer | ADR-004: pick an S3-compatible image in F-001 T-2; app code uses the S3 API only |
+| 2026-12-10 | Expo Go in the stores supports only the latest Expo SDK | Phone testing breaks after each SDK release until we upgrade | Developer + Manager | Upgrade within weeks of each SDK; plan EAS development builds before M2 |
+| 2026-12-10 | F-001 design estimate ≈ 14 ideal dev-days (one developer), plus test and security stages | Input for the M0 date | Manager | Use when setting the M0 target |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |
