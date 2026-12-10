@@ -1,0 +1,32 @@
+package com.hsp.common.testsupport;
+
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+
+/**
+ * Starts the application with the real {@code prod} profile and nothing else. The set of values is the same in
+ * every class that uses it, so they all share one application context. The start-up guard (ADR-007) is active:
+ * the secrets are test values of the right length, and the code sender is the stand-in of {@code src/test}
+ * ({@code hsp.auth.code-delivery=recording}), because F-002 has no sender that reaches real phones (AC-8.3).
+ */
+@Documented
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+@ActiveProfiles(profiles = "prod", inheritProfiles = false)
+@TestPropertySource(properties = {
+    "DB_URL=jdbc:postgresql://unused:5432/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
+    "HSP_CORS_ALLOWED_ORIGINS=https://app.example",
+    "HSP_WEB_APP_URL=https://app.example",
+    "HSP_JWT_SECRET=prod-like-jwt-secret-for-tests-0123456789abcdef",
+    "HSP_AUTH_HASH_KEY=prod-like-hash-key-for-tests-0123456789abcdef",
+    "HSP_CODE_DELIVERY=recording",
+    // Logging is global to the JVM: keep the plain test log format so log-reading tests in other classes do not depend on the run order
+    "logging.structured.format.console=", "logging.pattern.level=%5p [%X{requestId:-}]",
+    // the shared test database already holds the test-only migration
+    "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration"})
+public @interface ProductionLikeConfig {}

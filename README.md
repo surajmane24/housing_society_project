@@ -91,8 +91,8 @@ cd backend
 
 (Run the one line for your shell.)
 
-The default profile is `local`; it reads `../.env`. Check it: <http://localhost:8080/actuator/health> should answer `{"status":"UP",...}`.
-Profiles: `SPRING_PROFILES_ACTIVE` = `local` (default) | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
+`spring-boot:run` starts the `local` profile (set in `backend/pom.xml`); it reads `../.env`. The built jar has **no default profile**: without `SPRING_PROFILES_ACTIVE` it counts as strict and refuses to start with missing or weak settings (the reasons are printed). Check it: <http://localhost:8080/actuator/health> should answer `{"status":"UP",...}`.
+Profiles: `SPRING_PROFILES_ACTIVE` = `local` | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
 API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
 
 ## Database migrations

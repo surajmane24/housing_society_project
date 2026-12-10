@@ -8,24 +8,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.ProductionLikeConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Security Tester, F-001: what an outsider can reach with the production profile (BR-7, AC-6.1). The property set is
  * the same as in {@link ProductionProfileConfigIT}, so both classes share one application context.
  */
-@ActiveProfiles(profiles = "prod", inheritProfiles = false)
-@TestPropertySource(properties = {
-    "DB_URL=jdbc:postgresql://unused:5432/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
-    "HSP_CORS_ALLOWED_ORIGINS=https://app.example",
-    "logging.structured.format.console=", "logging.pattern.level=%5p [%X{requestId:-}]",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration"})
+@ProductionLikeConfig
 class ProductionAttackSurfaceIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;

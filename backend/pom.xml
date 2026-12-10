@@ -114,6 +114,12 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <!-- The jar has no default profile (ADR-007). `spring-boot:run` is for local work only. -->
+          <profiles>
+            <profile>local</profile>
+          </profiles>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

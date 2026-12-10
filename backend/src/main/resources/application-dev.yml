@@ -16,3 +16,5 @@ hsp:
       - /v3/api-docs/**
       - /swagger-ui/**
       - /swagger-ui.html
+  auth:
+    code-delivery: mail-catcher
