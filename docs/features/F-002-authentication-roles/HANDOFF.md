@@ -77,3 +77,44 @@
 > 4. Your task: turn the F-002 scope into clear, testable requirements → deliver `01-requirements.md` in the F-002 folder.
 > 5. Focus on: the five scope points (OTP login, JWT and refresh, roles and permissions, invite resident, profile) and every row of "Carried into F-002". Reuse: the F-001 pieces listed in the start note. Watch out: do not decide the open business questions yourself; list them with a proposed default. Keep to 8 stories or fewer, or propose a split.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-11 00:06 — manager → business-analyst (correction to the start note)
+**Feature:** F-002 Authentication & roles  **Stage result:** DONE (kick-off, corrected)
+**Plan status set to:** Not started (unchanged)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note  **Pushed:** yes
+
+### What changed since 23:52
+- Dependabot pull requests #2 to #8 were merged into `housing_society_1` from the product owner's GitHub account between 23:56 and 23:59. Backlog item B-005 is decided. CI on `housing_society_1` is green with all of them (run 48616716774, commit `7273c37`).
+- New minor issue M-8: #8 committed `backend/mvnw.cmd` with the wrong line endings. A fresh checkout of `housing_society_1` shows this file as changed, and git then refuses to switch branches. The F-002 branch does not contain #8 yet, so it is clean.
+
+### Self-verification
+- Checked in a scratch clone: the problem on `housing_society_1`, and that the fix below leaves a clean tree ✅
+- Not merged into F-002 on purpose. `CLAUDE.md` section 3a asks for that merge before testing
+
+### Instructions for business-analyst
+1. The start note above is still valid. Only its last line about Dependabot is out of date.
+2. Pass this on to the Architect, for the first developer task (B-003): run `git merge origin/housing_society_1`, then `git add --renormalize backend/mvnw.cmd`, and commit.
+
+### Open questions / blockers
+- Mobile login screens in F-002 or at M2 → for the product owner. It does not block the requirements; it should be answered before the design
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `business-analyst` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: F-001 is Done and merged, the F-002 branch is pushed, and the start note is in `HANDOFF.md` |
+| **Command** | `/feature F-002` |
+| **Waiting on you** | Nothing that blocks the start. One question: are the mobile login screens part of F-002, or do they wait for M2? If you do not answer now, the business analyst lists it as an open question and you answer before the design |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-002 Authentication & roles** (`docs/features/F-002-authentication-roles/`).
+> My answer on the mobile login screens (optional): <part of F-002, or wait for M2>.
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (sections 2 and 3, with "Carried into F-002") → `docs/FEATURE_REGISTRY.md` → `docs/features/F-001-project-setup/05-security-report.md` section 2 (SEC-1, SEC-2, SEC-7, SEC-11) → `docs/templates/REQUIREMENT_TEMPLATE.md` → both manager notes in `HANDOFF.md`: the start note (2026-12-10 23:52) and the correction (2026-12-11 00:06).
+> 2. Work on branch `feature/F-002-authentication-roles`. Never commit to `housing_society_1`. You have no shell: check the branch by reading `.git/HEAD`. The main session commits and pushes your files as `F-002: requirements — 01-requirements.md`.
+> 3. Check before starting: F-001 is Done in the plan, and the F-002 `HANDOFF.md` has the start note. If not, stop and report BLOCKED.
+> 4. Your task: turn the F-002 scope into clear, testable requirements → deliver `01-requirements.md` in the F-002 folder.
+> 5. Focus on: the five scope points (OTP login, JWT and refresh, roles and permissions, invite resident, profile) and every row of "Carried into F-002". Reuse: the F-001 pieces listed in the start note. Watch out: do not decide the open business questions yourself; list them with a proposed default. Keep to 8 stories or fewer, or propose a split.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
