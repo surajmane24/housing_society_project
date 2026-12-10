@@ -37,4 +37,8 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.EVERY_AUDITED_ENTITY_CARRIES_THE_SOFT_DELETE_FILTER, "BadPlatformEntity");
     }
 
+    @Test
+    void thePersonRepositoryOutsideThePeopleServiceIsRefused() {
+        fails(GuardRails.PERSON_REPOSITORY_ONLY_IN_PEOPLE_SERVICE, "BadPersonRepositoryUser");
+    }
 }
