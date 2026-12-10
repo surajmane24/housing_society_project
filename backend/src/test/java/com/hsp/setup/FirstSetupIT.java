@@ -49,6 +49,7 @@ class FirstSetupIT {
     @Autowired FirstSetupService setup;
     @Autowired JdbcTemplate jdbc;
     @Autowired AuthApi api;
+    @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired RecordingLoginCodeSender sender;
     @Autowired com.hsp.common.testsupport.MutableClock clock;
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping;
@@ -132,6 +133,27 @@ class FirstSetupIT {
         MobileNumber admin = MobileNumber.of("9876543210");
         api.requestCode(admin, TestLogin.randomAddress()).andExpect(status().isAccepted());
         api.login(admin, sender.lastCode(admin).orElseThrow(), "WEB").andExpect(status().isOk());
+    }
+
+    /** AC-4.5, data part: after the set-up the first admin logs in, sees the society, passes the welcome step and gets the People rights. */
+    @Test
+    void theFirstAdminSeesTheSocietyAndGetsPeopleRightsAfterTheWelcomeStep() throws Exception {
+        setup.setUp(input());
+        MobileNumber admin = MobileNumber.of("9876543210");
+        api.requestCode(admin, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String token = com.jayway.jsonpath.JsonPath.read(api.login(admin, sender.lastCode(admin).orElseThrow(), "WEB")
+                .andReturn().getResponse().getContentAsString(), "$.accessToken");
+        String me = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(me, "$.society.name")).isEqualTo("Green Park Society");
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(me, "$.status")).isEqualTo("INVITED");
+        long version = ((Number) com.jayway.jsonpath.JsonPath.read(me, "$.version")).longValue();
+        String activated = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/me/activation")
+                .header("Authorization", "Bearer " + token).contentType("application/json")
+                .content("{\"name\":\"Asha Patil\",\"language\":\"en\",\"version\":" + version + "}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat((java.util.List<String>) com.jayway.jsonpath.JsonPath.read(activated, "$.permissions")).contains("PEOPLE_VIEW", "PEOPLE_INVITE");
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(activated, "$.status")).isEqualTo("ACTIVE");
     }
 
     @Test

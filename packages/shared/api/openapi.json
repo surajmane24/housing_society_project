@@ -1,6 +1,26 @@
 {
   "components" : {
     "schemas" : {
+      "ActivationRequest" : {
+        "properties" : {
+          "language" : {
+            "minLength" : 1,
+            "pattern" : "en|hi|mr",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "language", "name", "version" ],
+        "type" : "object"
+      },
       "FieldError" : {
         "properties" : {
           "field" : {
@@ -61,6 +81,59 @@
           }
         },
         "required" : [ "client", "code", "mobile" ],
+        "type" : "object"
+      },
+      "MeDto" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "language" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mobile" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "permissions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "personId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "society" : {
+            "$ref" : "#/components/schemas/SocietyRef"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "webAppUrl" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "OtpRequest" : {
@@ -128,6 +201,18 @@
       "RefreshRequest" : {
         "properties" : {
           "refreshToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SocietyRef" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
             "type" : "string"
           }
         },
@@ -340,6 +425,52 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/activation" : {
+      "post" : {
+        "operationId" : "activate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ActivationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
       }
     }
   },
