@@ -577,3 +577,48 @@ Least sure about: the owner's own working tree still has an old `web/AGENTS.md` 
 > 4. Your task: fix M-6, so that CI also works for pull requests on a private repository → update `.github/workflows/ci.yml` and `03-dev-notes.md` (section 12), committed and pushed on the feature branch.
 > 5. Focus on: M-6 only. Add `pull-requests: read`, keep `contents: read`, add no write permission. Watch out: permissions set on a job replace the ones at the top of the file. Do not open a pull request. A green push run does not prove the fix, so do not claim it does. Do not start the SEC items. The product owner may be running the app on ports 3000 and 8080: do not stop it.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final sign-off round 4).
+
+---
+## 2026-12-10 22:21 — developer → manager
+**Feature:** F-001 Project setup  **Stage result:** DONE (rework round 4, M-6 only)
+**Plan status set to:** Rework – developer (unchanged; M-6 is fixed and waits for the Manager's check)
+**Branch:** `feature/F-001-project-setup`  **Last code commit:** `06cb74f F-001: dev — M-6 CI token can read pull requests (private repo)`  **Pushed:** yes
+
+### What I did
+- `06cb74f`: added `pull-requests: read` to the top-level `permissions` in `.github/workflows/ci.yml`, next to `contents: read`. No write permission.
+- `06cb74f`: section 12 in `03-dev-notes.md`.
+- This note was written by the main session after it checked `06cb74f`; no developer agent ran again.
+
+### Self-verification
+- M-6: ✅ fixed in the file. No job has its own `permissions` block, so both jobs get the new permission. `pnpm format:check` passes.
+- ⚠️ M-6 is **not proven**: no pull request exists yet, and a push run does not test this path. AC-8.1 stays open until the CI run on the F-001 pull request is green.
+- ⚠️ CI is not confirmed for any commit after `f4cbbb1`: the repository is private and the `gh` CLI is not installed.
+- No product code changed, so the tests were not run again.
+
+### Instructions for manager
+1. Read: `03-dev-notes.md` section 12, then `.github/workflows/ci.yml`.
+2. Do: check M-6 and decide on the sign-off.
+3. Watch out for: the proof of M-6 needs a pull request, but the pull request waits for the sign-off. Decide how to break that circle, for example sign off on the condition that both checks are green on the pull request before the merge.
+
+### Open questions / blockers
+- PO-3: are the `protected` ruleset rules still active on the private repository, and which choice (A, B or C in `06-manager-review.md` section 6)? → for the product owner, before the merge
+- Is the newest CI run on the feature branch green? → for the product owner (Actions tab)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (final sign-off, round 4) |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: M-6 is fixed and pushed in `06cb74f` |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Nothing for the review. **Before the merge:** PO-3 (choice A, B or C), and green `backend` and `frontend` checks on the pull request |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` → `03-dev-notes.md` section 12 → `.github/workflows/ci.yml` → the latest note in `HANDOFF.md` (developer → manager, 2026-12-10 22:21).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: commit `06cb74f` is on the branch and the working tree is clean. If not, stop and report BLOCKED.
+> 4. Your task: final sign-off round 4 → update `06-manager-review.md`, the plan and `HANDOFF.md`, committed and pushed on the feature branch; finish the pull request text in section 8. Do not open or merge the pull request.
+> 5. Focus on: M-6 and AC-8.1 only; M-4 and M-5 are closed. Watch out: M-6 can only be proven by the CI run on the F-001 pull request, so decide whether to sign off on the condition that `backend` and `frontend` are green there before the merge. Do not record CI as green without evidence. PO-3 is still open. AC-1.6, AC-7.3 and the phone part of AC-7.5 are deferred to F-002, not passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

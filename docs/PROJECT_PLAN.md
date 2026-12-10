@@ -26,7 +26,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Rework – developer | Developer — M-6 (CI on pull requests in a private repository, AC-8.1), then Manager sign-off round 4. Deferred to F-002: AC-1.6, 7.3 and the phone part of 7.5. Product owner, before the merge: PO-3 required CI checks (SEC-3) | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Rework – developer | Manager — sign-off round 4. M-6 fixed in `06cb74f`, to be proven by CI on the F-001 pull request (AC-8.1). Deferred to F-002: AC-1.6, 7.3 and the phone part of 7.5. Product owner, before the merge: PO-3 required CI checks (SEC-3) | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
