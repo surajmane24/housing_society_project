@@ -48,4 +48,22 @@ pnpm infra:down    # stops them (data is kept in Docker volumes)
 - **Windows firewall prompt**: allow Docker Desktop on private networks.
 - **Start from scratch** (deletes local data): `docker compose down -v`.
 
+## Run the backend
+Needs the local services (above) and Java 21. From the repository root:
+
+```
+cd backend
+mvnw spring-boot:run          # Git Bash / macOS / Linux.  PowerShell or cmd: .\mvnw.cmd spring-boot:run
+```
+The default profile is `local`; it reads `../.env`. Check it: <http://localhost:8080/actuator/health> should answer `{"status":"UP",...}`.
+Profiles: `SPRING_PROFILES_ACTIVE` = `local` (default) | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
+API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
+
+## Database migrations
+Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).
+- **Never edit a migration that has already been applied** (to any shared database). Flyway checks a checksum and the application refuses to start with "Migration checksum mismatch". Fix a mistake with a new `V<n+1>__` file.
+- `V1__baseline.sql` has no tables. It holds the column conventions every business table must follow (id, society_id, audit columns, soft delete, version).
+- Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
+- Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend && mvnw verify`.
+
 _The sections "Run the backend / web / mobile", "Migrations" and "CI" are added by tasks T-2, T-3, T-13, T-14, T-15 and T-16 of F-001._
