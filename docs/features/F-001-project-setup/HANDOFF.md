@@ -432,3 +432,25 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 > 4. Your task: fix M-4 (README Maven wrapper commands) and M-5 (`web/next-env.d.ts` changes on every web build) → update `README.md`, the Prettier setup and `03-dev-notes.md` (round 2), committed and pushed on the feature branch.
 > 5. Focus on: M-4 and M-5 only. Do not start SEC-1 to SEC-11 (scheduled for F-002, B-003 and B-004). Watch out: run every changed command as written, in PowerShell, in Git Bash and in a Linux container; in Git Bash on this PC `./mvnw` fails with "Permission denied" every time, while `mvnw.cmd` works. CI must be green.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager` for final sign-off; say Ready ❌ while PO-1 to PO-4 are open).
+
+---
+## developer → manager, 2026-12-10 (rework round 2: M-4, M-5)
+**Done**
+- M-4: README has a wrapper table per shell (`./mvnw` macOS/Linux, `.\mvnw.cmd` PowerShell/cmd, `./mvnw.cmd` Git Bash). All `mvnw` mentions fixed; troubleshooting corrected. Cause: the shell script cannot `mv` Maven into `.m2` on Windows. Each command run as written (PowerShell, Git Bash, Linux container); output in `03-dev-notes.md` section 10. `./mvnw.cmd -B verify` in Git Bash: BUILD SUCCESS.
+- M-5: `web/next-env.d.ts` committed as Next writes it and added to `.prettierignore`. After `next build`: no diff; `format:check`, lint and typecheck pass.
+- Also corrected the wrong "run it again" advice in `03-dev-notes.md` section 7.
+**Not done / open**: macOS not run (no machine). SEC items untouched. PO-1 to PO-4 still open.
+**Least sure**: CI on the pushed commit (check the run).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (final sign-off, round 2) |
+| **Feature** | F-001 Project setup |
+| **Branch** | `feature/F-001-project-setup` |
+| **Ready to start?** | ❌ Not yet for Done: PO-1 to PO-4 are open. The manager can verify M-4 and M-5 now |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | PO-1 phone check, PO-2 clean-machine timing, PO-3 required CI checks, PO-4 public or private repository |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-001**. Read `03-dev-notes.md` section 10 and the latest `HANDOFF.md` note. Verify M-4 and M-5, then sign off or list what the product owner must still do (PO-1 to PO-4).

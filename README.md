@@ -27,7 +27,15 @@ Full scope and phases: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md). Team rule
 | pnpm              | 10 (`corepack enable` or `npm i -g pnpm@10`)             | `pnpm -v`       |
 | Mobile (optional) | Android Studio emulator, or a phone with the Expo Go app |                 |
 
-Maven is not needed: the backend has its own wrapper (`mvnw`, `mvnw.cmd`).
+Maven is not needed: the backend has its own wrapper. Run it from the `backend` folder; the file depends on your shell:
+
+| Shell                     | Wrapper command |
+| ------------------------- | --------------- |
+| macOS / Linux (bash, zsh) | `./mvnw`        |
+| PowerShell or cmd         | `.\mvnw.cmd`    |
+| Git Bash on Windows       | `./mvnw.cmd`    |
+
+On Windows use `mvnw.cmd` in every shell, Git Bash included. The script `mvnw` is for macOS and Linux only.
 
 ## Configuration
 
@@ -76,8 +84,12 @@ Needs the local services (above) and Java 21. From the repository root:
 
 ```
 cd backend
-mvnw spring-boot:run          # Git Bash / macOS / Linux.  PowerShell or cmd: .\mvnw.cmd spring-boot:run
+./mvnw spring-boot:run        # macOS / Linux
+.\mvnw.cmd spring-boot:run    # PowerShell or cmd
+./mvnw.cmd spring-boot:run    # Git Bash on Windows
 ```
+
+(Run the one line for your shell.)
 
 The default profile is `local`; it reads `../.env`. Check it: <http://localhost:8080/actuator/health> should answer `{"status":"UP",...}`.
 Profiles: `SPRING_PROFILES_ACTIVE` = `local` (default) | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
@@ -90,7 +102,7 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - **Never edit a migration that has already been applied** (to any shared database). Flyway checks a checksum and the application refuses to start with "Migration checksum mismatch". Fix a mistake with a new `V<n+1>__` file.
 - `V1__baseline.sql` has no tables. It holds the column conventions every business table must follow (id, society_id, audit columns, soft delete, version).
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
-- Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend && mvnw verify`.
+- Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend`, then `./mvnw verify` (macOS / Linux), `.\mvnw.cmd verify` (PowerShell, cmd) or `./mvnw.cmd verify` (Git Bash).
 
 ## Run the web app
 
@@ -129,14 +141,16 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 | `pnpm format` / `pnpm format:check` | Prettier (write / check)                                                               |
 | `pnpm typecheck`                    | TypeScript in shared, web and mobile                                                   |
 | `pnpm test`                         | Vitest (shared, web) and jest-expo (mobile)                                            |
-| `cd backend` then `mvnw verify`     | Backend unit and integration tests (needs Docker)                                      |
+| `cd backend` then wrapper `verify`  | Backend unit and integration tests (needs Docker)                                      |
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `./mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
 
 ## Troubleshooting (general)
 
-- **First `mvnw` run fails with "access denied" while unpacking Maven:** run the same command again. Antivirus software can lock the freshly downloaded files.
+- **`./mvnw` in Git Bash on Windows fails with "Permission denied" or "fail to move MAVEN_HOME":** use `./mvnw.cmd` instead. Running the same command again does not help: the shell script cannot move the downloaded Maven into your `.m2` folder on Windows.
+- **First `mvnw.cmd` run fails with "access denied" while unpacking Maven:** run the same command again. Antivirus software can lock the freshly downloaded files.
+- **`mvnw: command not found` (exit 127) in bash or Linux:** type `./mvnw`; the current folder is not on the PATH.
 - **`pnpm install` says up to date but a package is missing:** delete `node_modules/.pnpm-workspace-state.json` and run `pnpm install` again.
 - **Windows:** all root scripts are Node-based and work in PowerShell, cmd and Git Bash.

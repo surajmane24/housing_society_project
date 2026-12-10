@@ -94,7 +94,7 @@ The branches stay on the remote (CLAUDE.md forbids deleting branches); the produ
 2. **Branch protection (BR-11, R-8)** on `housing_society_1`: owner action on GitHub (require checks `backend` and `frontend`).
 3. **gitleaks** runs in CI (green). It uses the free action; if the repository moves to an organisation it needs a licence key.
 4. **AC-1.6 (under 30 minutes, clean machine):** only a warm-machine run (about 3 min) was measured. A real first-time install by a person is still worth timing.
-5. Maven wrapper first download can fail once with "access denied" on this PC (antivirus); the README troubleshooting says "run it again".
+5. Maven wrapper first download can fail once with "access denied" on this PC (antivirus); the README troubleshooting says "run it again" for `mvnw.cmd` only. In Git Bash use `./mvnw.cmd`: `./mvnw` always fails there (round 2, M-4).
 6. No `gh` CLI: CI results were read through the unauthenticated GitHub API (60 requests/hour; the limit was hit once, so the two proof runs were read about 30 minutes late).
 7. A record deleted earlier in the same transaction is still returned by `findById` until the transaction ends. Jobs for several societies must call `runAs` per society outside a transaction. (From T-9, unchanged.)
 
@@ -142,5 +142,28 @@ The branches stay on the remote (CLAUDE.md forbids deleting branches); the produ
 | AC-8.4 | ✅ | 81 s backend, 31 s frontend |
 | AC-8.5 | ✅ | no secrets in the workflow; badge in README |
 
-## ▶ START NEXT AGENT
-See the end of `HANDOFF.md` (same block).
+## 10. Rework round 2 (2026-12-10): M-4 and M-5
+
+| ID | Status | Evidence |
+|---|---|---|
+| M-4 | ✅ | README now has a wrapper table per shell (Prerequisites) and explicit commands at the run, test and command-table places; troubleshooting corrected (3 lines) |
+| M-5 | ✅ | `web/next-env.d.ts` committed as Next writes it (double quotes); `web/next-env.d.ts` added to `.prettierignore`. After `pnpm --filter ./web build`, `git status` shows no change to it; `pnpm format:check` passes |
+
+**Cause of the Git Bash failure.** `./mvnw` (a shell script) downloads Maven to a temp folder and `mv`s it into `~/.m2/wrapper/dists/...`. On Windows that `mv` fails with "Permission denied" and "fail to move MAVEN_HOME". `mvnw.cmd` uses a different folder hash and works. Not a file-mode problem (`backend/mvnw` is `100755` in git). Fix is documentation: on Windows use `mvnw.cmd` in every shell.
+
+**Commands run as written (each in its own shell):**
+
+| Shell | Command | Result |
+|---|---|---|
+| PowerShell | `.\mvnw.cmd -v` (in `backend`) | Apache Maven 3.9.11 |
+| Git Bash (Windows) | `./mvnw.cmd -v` | Apache Maven 3.9.11, Java 21.0.9 |
+| Git Bash (Windows) | `./mvnw.cmd -B verify` | 109 tests, 0 failures, BUILD SUCCESS |
+| Git Bash (Windows) | `./mvnw -v` (old advice) | `mv: cannot move ... Permission denied`, `fail to move MAVEN_HOME`. Repeated runs fail the same way |
+| Git Bash (Windows) | bare `mvnw -v` (old README text) | not found |
+| Linux container (`eclipse-temurin:21-jdk`, copy of `backend`) | `./mvnw -v` | Apache Maven 3.9.11 |
+| Linux container | bare `mvnw -v` (old README text) | `mvnw: command not found` |
+| macOS | not run (no machine); same script as Linux | open, low risk |
+
+The verify summary line I filtered showed 109 tests (I only kept the last "Tests run" total, not both phases). The 116 total in section 5 is the reference; CI on the pushed commit is the final proof.
+
+Other checks after the change: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` clean. No product code changed. SEC-1 to SEC-11 not touched. PO-1 to PO-4 still open.
