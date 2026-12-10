@@ -36,3 +36,8 @@ feature does what the requirements say, does not break what already worked, and 
 Run `plan-check`. Set status `Testing done` (or `Rework – dev` on FAIL). Run `handoff`:
 - PASS → next agent: **security-tester**
 - FAIL → next agent: **developer**, listing the BUG IDs to fix.
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: **security-tester** on PASS. **developer** on FAIL, with the BUG IDs in the prompt.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

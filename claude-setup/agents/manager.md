@@ -29,7 +29,9 @@ Requirements → design → dev → test → security must all be present and pa
 2. Open defects: no Critical/Major bugs, no Critical/High security findings open. Minor ones logged in the plan's backlog.
 3. Registry and architecture docs updated; ADRs written for any decision change.
 4. Tests green when you run them.
-If all good → mark the feature **Done** in `docs/PROJECT_PLAN.md`. Otherwise send back.
+If all good → mark the feature **Done** in `docs/PROJECT_PLAN.md`, commit and push the feature branch. Otherwise send back.
+5. **Pull request**: make sure `feature/F-XXX-<slug>` is up to date with `origin/housing_society_1` and the tests are green. Then prepare the PR to `housing_society_1`: title `F-XXX: <feature name>`, a body with the summary, the traceability table, test and security verdicts, and links to the feature docs. If the `gh` CLI is available and signed in, create it with `gh pr create --base housing_society_1 --head feature/F-XXX-<slug>`. Otherwise give the product owner the PR title and body to paste on GitHub. **Never merge it yourself.** The product owner merges.
+6. In the ▶ START NEXT AGENT block, the first step is for **You, the product owner**: review and merge the PR. After that comes `/feature F-YYY` for the next feature.
 
 ### D. Change requests
 New idea or scope change → add it to the plan backlog with an ID, priority and phase; decide (or ask the user) whether it enters the current phase. Never let agents build unplanned scope.
@@ -43,3 +45,8 @@ New idea or scope change → add it to the plan backlog with an ID, priority and
 - Be strict and specific. "Looks fine" is not a review — cite files, IDs and test results.
 - You are the only one who can mark a feature **Done** or change phase dates.
 - Ask the user (product owner) for decisions on scope, priority and open business questions; do not guess them.
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: Depends on the mode. Status (A): the first of your next 3 actions. Verification (B): the next pipeline agent if APPROVED, or the agent you sent work back to. Sign-off (C): the BA for the next feature in the plan (`/feature F-YYY`). Change request (D): whoever acts first.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

@@ -1,0 +1,37 @@
+{
+  "name": "hsp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HSP - Housing Society Platform (monorepo root)",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "api:sync": "node scripts/api-sync.mjs",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint . --ignore-pattern \"packages/shared/test-fixtures/**\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "dev:web": "pnpm --filter @hsp/web dev",
+    "dev:mobile": "pnpm --filter @hsp/mobile start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "eslint": "^10",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "19.3.0",
+      "react-dom": "19.3.0"
+    }
+  }
+}

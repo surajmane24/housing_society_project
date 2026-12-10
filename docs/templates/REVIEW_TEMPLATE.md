@@ -24,3 +24,6 @@
 
 ## 6. Plan update
 Status set to: · Risks added: · Next feature recommended:
+
+## ▶ START NEXT AGENT
+_Copy the block from your HANDOFF.md note here (format in the `handoff` skill). Usual next agent: next pipeline agent or next feature._

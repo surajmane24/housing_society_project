@@ -1,5 +1,5 @@
 # F-001 Project setup: Requirements
-**Author:** business-analyst · **Date:** 2026-12-10 · **Version:** 1
+**Author:** business-analyst · **Date:** 2026-12-10 · **Version:** 1.1 (wording of AC-7.1, AC-7.3, AC-7.6, E-6 aligned with answers Q2, Q7, Q8; no scope change)
 
 ## 1. Goal & business value
 Give the team (people and agents) one repository, one local environment and one set of shared building blocks, so that every later feature (F-002 onwards) is built the same way, reuses the same base code, and is checked automatically on every change.
@@ -50,7 +50,7 @@ As a developer I want every business record to get its id, society, audit fields
 - **AC-4.3** Given a saved record, When I delete it through the standard delete path, Then it stays in the database marked as deleted (with when and by whom) and no longer appears in standard queries or lists.
 - **AC-4.4** Given a record without a society id, When I save it, Then saving is refused with a clear error (unless the design marks that record type as platform-level).
 - **AC-4.5** Given records of society A and society B, When standard queries run in the context of society A, Then they never return society B records (proven by a test that sets the society context explicitly; F-002 will fill it from the login).
-- **AC-4.6** Given two people edit the same record at the same time, When the second one saves, Then the save is rejected with a conflict error (HTTP 409) instead of silently overwriting the first change. *(Pending answer to Q6.)*
+- **AC-4.6** Given two people edit the same record at the same time, When the second one saves, Then the save is rejected with a conflict error (HTTP 409) instead of silently overwriting the first change. *(Q6 answered 2026-12-10: confirmed.)*
 
 ### US-5 One error format and one list format
 As a front-end developer I want every API error and every list response to have the same shape so that web and mobile handle them with one piece of code.
@@ -72,12 +72,12 @@ As a front-end developer I want a TypeScript client generated from the backend's
 
 ### US-7 Web and mobile skeletons, ready for Indian languages
 As the product owner I want a starter screen on web, Android and iOS that talks to the backend so that I can see the foundation works on every platform.
-- **AC-7.1** Given the local environment, When I run the documented command in `web/`, Then the Next.js app (TypeScript, Tailwind, shadcn/ui, TanStack Query) opens on localhost and shows the app name and "API: connected", fetched through the shared client.
+- **AC-7.1** Given the local environment, When I run the documented command in `web/`, Then the Next.js app (TypeScript, Tailwind, shadcn/ui, TanStack Query) opens on localhost and shows the app name "HSP" and "API: connected", fetched through the shared client.
 - **AC-7.2** Given the backend is stopped, When I open the web or mobile starter screen, Then it shows "API: not reachable" and does not crash or show a blank page.
-- **AC-7.3** Given the Expo app, When I start it, Then it runs on an Android emulator or phone and on iOS (Expo Go on an iPhone, or a simulator on a Mac), showing the same status through the shared client.
+- **AC-7.3** Given the Expo app, When I start it, Then it runs on an Android emulator or phone and on iOS through Expo Go on the product owner's iPhone 13 (Q2: no Mac), showing the same status through the shared client.
 - **AC-7.4** Given the starter screens, When I look at the code, Then every visible text comes from a translation key; the English file is complete; adding a Hindi or Marathi file and switching language changes the text with no code change; a missing key falls back to English.
 - **AC-7.5** Given a Devanagari test string (Hindi and Marathi), When it is shown on web, Android and iOS, Then it renders correctly (no boxes or broken characters).
-- **AC-7.6** Given the shared format helpers, When an amount or date is formatted, Then amounts use rupees with Indian grouping (`₹1,23,456.00`) and dates use the Asia/Kolkata time zone in the agreed format (see Q7); unit tests cover both.
+- **AC-7.6** Given the shared format helpers, When an amount or date is formatted, Then amounts use rupees with Indian grouping (`₹1,23,456.00`) and dates use the Asia/Kolkata time zone in the format `10-Dec-2026` (Q7); unit tests cover both.
 - **AC-7.7** Given web, mobile and shared code, When I run the documented lint, format-check and type-check commands, Then they pass, and a lint rule blocks direct `fetch` / HTTP calls outside `packages/shared/api`.
 
 ### US-8 Continuous integration
@@ -142,7 +142,7 @@ None. Notifications are F-010. The local mail catcher runs only so later feature
 | E-3 | Backend down while web/mobile run | Starter screen shows "not reachable" (AC-7.2). |
 | E-4 | Developer edits an applied migration | Startup fails (AC-3.2). |
 | E-5 | Generated client out of date | CI fails (AC-6.3). |
-| E-6 | Developer on Windows without a Mac | iOS check through Expo Go on a physical iPhone; otherwise iOS verification is marked ⚠️ and done on a Mac later (see Q2). |
+| E-6 | Developer on Windows without a Mac | iOS is checked through Expo Go on the product owner's iPhone 13 (Q2). iOS store builds need EAS cloud builds later (M2). |
 | E-7 | Translation key missing in hi/mr | English text shown, warning logged in development. |
 | E-8 | Client sends page size 1000 | 400 validation error (AC-5.4). |
 | E-9 | `.env` accidentally added | Ignored by git (AC-1.5); Security Tester checks history. |
@@ -160,14 +160,14 @@ None. Notifications are F-010. The local mail catcher runs only so later feature
 ## 10. Open questions (for product owner)
 | # | Question | Proposed default if no answer | Answer |
 |---|---|---|---|
-| Q1 | Where is the code hosted and which CI should we use? | GitHub + GitHub Actions | |
-| Q2 | Developers work on Windows. Does anyone have an iPhone (for Expo Go) or a Mac (for the iOS simulator)? | iPhone with Expo Go; Mac/EAS cloud builds needed only from M2 | |
-| Q3 | Minimum supported versions: Android, iOS, browsers? | Android 8+, iOS 15+, last 2 versions of Chrome, Edge, Safari, Firefox | |
-| Q4 | Should CI block merges below a test-coverage level? | Report coverage only in F-001; set a gate later | |
-| Q5 | Should CI also deploy to a dev server? | No; build and test only in F-001 | |
-| Q6 | When two committee members edit the same record at the same time, should the second save be rejected ("someone changed this, please reload") or should the last save win? | Reject the second save (safer for money records) | |
-| Q7 | Date format on screens? | `10-Dec-2026`; time as `12:30 PM` | |
-| Q8 | App display name (starter screen, app icon later)? | "HSP" until branding is decided | |
+| Q1 | Where is the code hosted and which CI should we use? | GitHub + GitHub Actions | Product owner, 2026-12-10: GitHub (GitHub Actions per ADR-002) |
+| Q2 | Developers work on Windows. Does anyone have an iPhone (for Expo Go) or a Mac (for the iOS simulator)? | iPhone with Expo Go; Mac/EAS cloud builds needed only from M2 | Product owner, 2026-12-10: yes, an iPhone 13 (Expo Go). No Mac |
+| Q3 | Minimum supported versions: Android, iOS, browsers? | Android 8+, iOS 15+, last 2 versions of Chrome, Edge, Safari, Firefox | Product owner, 2026-12-10: default accepted (for now) |
+| Q4 | Should CI block merges below a test-coverage level? | Report coverage only in F-001; set a gate later | Product owner, 2026-12-10: default accepted (for now) |
+| Q5 | Should CI also deploy to a dev server? | No; build and test only in F-001 | Product owner, 2026-12-10: default accepted (for now) |
+| Q6 | When two committee members edit the same record at the same time, should the second save be rejected ("someone changed this, please reload") or should the last save win? | Reject the second save (safer for money records) | Product owner, 2026-12-10: agreed, reject the second save |
+| Q7 | Date format on screens? | `10-Dec-2026`; time as `12:30 PM` | Product owner, 2026-12-10: default accepted (for now) |
+| Q8 | App display name (starter screen, app icon later)? | "HSP" until branding is decided | Product owner, 2026-12-10: default accepted (for now) |
 
 ## 11. Reuse notes
 Reuse-check result: the registry lists only *planned* items and the repository has no code yet (no `backend/`, `web/`, `mobile/`, `packages/` folders; git has no commits). Nothing to reuse; F-001 **creates** the base pieces everyone else reuses.

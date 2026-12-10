@@ -1,0 +1,48 @@
+import { createHspClient } from '@hsp/shared/api';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Providers } from '@/providers';
+import { StarterStatus } from './StarterStatus';
+
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { version: '0.1.0', hostUri: '192.168.1.5:8081' } },
+}));
+
+async function renderWith(fetchImpl: () => Promise<Response>) {
+  const client = createHspClient({ baseUrl: 'http://api.test', fetch: jest.fn(fetchImpl) as unknown as typeof fetch });
+  return await render(
+    <Providers client={client}>
+      <StarterStatus />
+    </Providers>,
+  );
+}
+const up = async () => new Response('{"status":"UP"}', { headers: { 'content-type': 'application/json' } });
+const down = async () => {
+  throw new TypeError('Network request failed');
+};
+
+describe('StarterStatus (mobile) (AC-7.2, 7.4, 7.5)', () => {
+  it('shows name, version and Connected through the shared client', async () => {
+    await renderWith(up);
+    expect(screen.getByText('HSP')).toBeTruthy();
+    expect(screen.getByTestId('app-version').props.children).toBe('0.1.0');
+    await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('Connected'));
+  });
+
+  it('shows Not reachable when the API is down', async () => {
+    await renderWith(down);
+    await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('Not reachable'), {
+      timeout: 4000,
+    });
+  });
+
+  it('switching to Marathi changes the text and shows the conjunct test line; missing keys fall back to English', async () => {
+    await renderWith(up);
+    await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('Connected'));
+    await fireEvent.press(screen.getByText('मराठी'));
+    await waitFor(() => expect(screen.getByTestId('api-status').props.children).toBe('जोडलेले'));
+    expect(screen.getByTestId('devanagari-line').props.children).toBe('मराठी चाचणी — ळ, क्ष, ज्ञ');
+    expect(screen.getByText(/Version:/)).toBeTruthy();
+  });
+});

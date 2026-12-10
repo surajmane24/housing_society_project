@@ -1,0 +1,57 @@
+package com.hsp.common.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** AC-2.2 (health), AC-3.1 (Flyway history), AC-3.3 (real Postgres 16), AC-3.5 (V1 has no tables). */
+class HealthAndFlywayIT extends AbstractIntegrationTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    void healthIsUpAndPublicWithDatabaseComponent() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components.db.status").value("UP"));
+    }
+
+    @Test
+    void livenessAndReadinessProbesAreUp() throws Exception {
+        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void databaseIsPostgres16() {
+        String version = jdbc.queryForObject("show server_version", String.class);
+        assertThat(version).startsWith("16.");
+    }
+
+    @Test
+    void flywayRecordedBaselineAndTestMigrationSuccessfully() {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select version, description, success from flyway_schema_history order by installed_rank");
+        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "9000");
+        assertThat(rows).extracting(r -> r.get("success")).containsOnly(true);
+        assertThat(rows.get(0).get("description")).isEqualTo("baseline");
+    }
+
+    @Test
+    void onlyTestTableExistsBesidesFlywayHistory_baselineCreatesNoBusinessTable() {
+        List<String> tables = jdbc.queryForList(
+                "select table_name from information_schema.tables where table_schema = 'public'", String.class);
+        assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "test_record");
+    }
+}

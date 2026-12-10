@@ -1,0 +1,29 @@
+# Used by automated tests. The database comes from Testcontainers (@ServiceConnection).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://unused:5432/unused}
+    username: ${DB_USERNAME:unused}
+    password: ${DB_PASSWORD:unused}
+  flyway:
+    # Test-only tables live in src/test/resources/db/testmigration; they never reach the jar.
+    locations: classpath:db/migration,classpath:db/testmigration
+    clean-disabled: false
+
+management:
+  endpoint:
+    health:
+      show-components: always
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+hsp:
+  security:
+    public-paths:
+      - /actuator/health/**
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /swagger-ui.html
+  cors:
+    allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS:http://localhost:3000}

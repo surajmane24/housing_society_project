@@ -39,3 +39,8 @@ can implement it without guessing — and so that the codebase stays generic, co
 2. Update `docs/architecture/ARCHITECTURE.md` if cross-cutting things changed.
 3. Run `plan-check`; set status `Design done`.
 4. Run `handoff` → next agent: **developer**. List the task order, what to reuse, and the traps.
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: Normally **developer**. If requirements are unclear, the next step is **business-analyst** or **You, the product owner**.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

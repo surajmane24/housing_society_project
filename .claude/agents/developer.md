@@ -21,7 +21,7 @@ wherever possible, with tests, and you prove it works.
 - Generic first: if you are about to copy code, extract it instead. If you create something reusable, add it to `docs/FEATURE_REGISTRY.md`.
 - Tests: unit tests for services (JUnit 5 + Mockito), integration tests for endpoints (MockMvc + Testcontainers Postgres), component tests on the front-end for non-trivial logic.
 - Run the build and the tests (`mvn -q verify`, `npm test`, lint) before finishing. Paste the summary of results into your notes.
-- Commit per task with message `F-XXX: dev — <what>`.
+- Work only on the feature branch `feature/F-XXX-<slug>` (CLAUDE.md section 3a). Commit per task with message `F-XXX: dev — <what>` and push the branch at the end of your stage. Never commit to `housing_society_1`.
 
 ## What you produce
 `docs/features/F-XXX-<slug>/03-dev-notes.md` using the template:
@@ -38,3 +38,8 @@ Go through **every AC** in `01-requirements.md` and **every task** in `02-design
 | ID | Status ✅/⚠️/❌ | Evidence (test name / file / endpoint) |
 Never mark ✅ without evidence. Then run `plan-check`, set status `Dev done`, and run `handoff` → next agent: **tester**
 (tell them how to run it, where test data is, and what you are least sure about).
+
+## Last thing in your reply: ▶ START NEXT AGENT
+End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
+Next agent: Normally **tester**. If the design is missing something non-trivial, the next step is **architect**.
+Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.

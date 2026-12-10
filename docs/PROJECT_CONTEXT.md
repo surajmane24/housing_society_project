@@ -3,7 +3,7 @@
 ## What we are building
 A single platform where a housing society's committee manages money, communication
 and day-to-day operations, and where residents pay dues, raise issues and get updates.
-It runs on web, Android and iOS. The target is Indian housing societies (UPI,
+It runs on web, Android and iOS. The target is Indian housing societies (UPI/NEFT,
 Razorpay, sq.ft-based maintenance, NOCs, Tally-friendly exports, English/Hindi/Marathi).
 
 ## Tech stack
@@ -60,8 +60,18 @@ On a FAIL, the work goes back to the Developer with bug IDs. After 3 loops, it s
    in a fixed format.
 5. Stay on plan: run the plan-check skill at every stage, and keep
    docs/PROJECT_PLAN.md as the source of truth.
-6. One feature at a time. Commit after each stage (e.g. "F-004: design").
+6. One feature at a time, on its own feature/F-XXX-<slug> branch. Commit after each stage (e.g. "F-004: design").
 7. Keep requirements small. If a feature has more than about 8 stories, split it.
+8. End every output with a ▶ START NEXT AGENT block (handoff skill): next agent,
+   Ready ✅/❌, command, copy-paste prompt, and anything waiting on the product owner.
+   Never start an agent whose block says Ready ❌.
+
+## Git
+Repo: https://github.com/surajmane24/housing_society_project (remote origin)
+Main branch: housing_society_1. No direct commits; changes arrive only through a PR after the Manager's sign-off.
+Feature branches: feature/F-XXX-<slug>, from the latest housing_society_1 (e.g. feature/F-001-project-setup).
+Commits: "F-XXX: <stage> — <what>", one per stage (Developer: one per task), pushed to the feature branch.
+The product owner merges the PRs. Agents never merge, force-push or delete branches.
 
 ## Repo docs
 docs/PROJECT_PLAN.md · docs/FEATURE_REGISTRY.md · docs/architecture/ARCHITECTURE.md ·
@@ -71,8 +81,10 @@ docs/decisions/ (ADRs) · docs/features/F-XXX-name/ (01-requirements, 02-design,
 /status · /feature F-XXX · /next-step F-XXX · /verify F-XXX
 
 ## Current status (2026-12-10)
-The plan is created and the agent team is set up. No feature has started.
-Next step: F-001 Project setup. Milestone dates are not set yet.
+F-001 Project setup is built, tested and security-checked on branch feature/F-001-project-setup.
+The Manager signed it off on condition. The product owner opens the pull request and merges it if CI is green there.
+After that the Manager marks F-001 Done, and F-002 Auth & roles is next.
+Milestone dates are not set yet.
 
 ## Who decides what
 The product owner (you) makes business decisions and sets scope. Status changes and

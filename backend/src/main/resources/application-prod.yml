@@ -1,0 +1,11 @@
+# Production: API docs off, no component names in health, structured JSON logs. All values from environment variables.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  structured:
+    format:
+      console: ecs
