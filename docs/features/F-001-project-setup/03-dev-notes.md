@@ -1,92 +1,142 @@
 # F-001 Project setup: Developer notes
-**Author:** developer · **Date:** 2026-12-10 · **Round:** 1 · **State:** IN PROGRESS — T-1 to T-9 done, next is T-10. The T-3 environment blocker is gone: work moved to the product owner's PC (Java 21, Maven Central and Docker work there)
+**Author:** developer · **Date:** 2026-12-10 · **Round:** 1 · **State:** DEV DONE (T-1 to T-16 implemented). Open items for people are in §7.
 
 ## 1. Task checklist
-- [x] T-1 Repo scaffolding (commit `87c280c`)
-- [x] T-2 Local services (commit `3f8eda3`), S3 image **unverified** (see §6)
-- [x] T-3 Backend skeleton (commit `3fe0ce5`)
-- [x] T-4 Backend test harness (commit `dd55e29`)
-- [x] T-5 Request id and logging (commit `4c87048`)
-- [x] T-6 Security baseline (commit `c96dc0b`)
-- [x] T-7 Error model (commit `940cbdc`)
-- [x] T-8 Pagination (commit `07078f3`)
-- [x] T-9 Base entity, society scoping, audit, soft delete, locking (commit `F-001: dev — T-9 …`)
-- [ ] T-10 OpenAPI + export — next
-- [ ] T-11 packages/shared — needs T-10's `openapi.json`
-- [ ] T-12 Lint/format/typecheck — not started
-- [ ] T-13 Web skeleton — needs T-11
-- [ ] T-14 Mobile skeleton — needs T-11 (+ a person with the iPhone)
-- [ ] T-15 CI — not started (needs GitHub; push also failed from the sandbox)
-- [ ] T-16 Onboarding pass — needs a person on Windows
+- [x] T-1 Repo scaffolding (`87c280c`)
+- [x] T-2 Local services (`3f8eda3`). Now verified: `docker compose` stack (PostgreSQL, SeaweedFS, Mailpit) was running and `healthy` on this PC (see §5)
+- [x] T-3 Backend skeleton (`3fe0ce5`)
+- [x] T-4 Backend test harness (`dd55e29`)
+- [x] T-5 Request id and logging (`4c87048`)
+- [x] T-6 Security baseline (`c96dc0b`)
+- [x] T-7 Error model (`940cbdc`)
+- [x] T-8 Pagination (`07078f3`)
+- [x] T-9 Base entity, society scoping, audit, soft delete, locking (`c2dfe0c`, committed under the message "commit 1 - Developer-1"; Manager condition C-1 is met, no rewrite)
+- [x] T-10 OpenAPI + export (`551a687`)
+- [x] T-11 packages/shared (`957a211`)
+- [x] T-12 Lint, format, typecheck (`3871513`)
+- [x] T-13 Web skeleton (`17a3e88`)
+- [x] T-14 Mobile skeleton (`1d1b763`, `c9c2e92`). Device checks are open (see §7)
+- [x] T-15 CI (`239d89a` … `4312891`, test-order fix `96ef21a`)
+- [x] T-16 Onboarding pass (`240e847`). Timed run on this Windows PC is done; a run by a person on a clean machine is still open (see §7)
 
-## 2. Files changed
-- Root: `.gitignore`, `.gitattributes`, `.editorconfig`, `.nvmrc`, `.npmrc`, `pnpm-workspace.yaml`, `package.json` (scripts `infra:up`, `infra:down` only so far), `.env.example`, `README.md`, `compose.yaml`
-- Module folders with READMEs: `backend/`, `web/`, `mobile/`, `packages/shared/`
-- Docs: `docs/decisions/ADR-004-…md` (S3 image update)
-- Backend T-3 to T-8: see the commits in §1
-- Backend T-9 main: `common/entity/*` (AuditedEntity, BaseEntity, HspRepository + Impl + FactoryBean, JpaConfig), `common/tenancy/*` (SocietyContext, SocietyTenantResolver, TenancyHibernateConfig)
-- Backend T-9 test: `com.hsp.testrecord` (reference CRUD feature), `BaseEntityIT`, `SocietyIsolationIT`, `MutableClock`, `TestClockConfig`, `TestSocietyHeaderFilter`, one new rule in `ArchitectureRulesTest`
-- Shared / web / mobile code: none yet
+M-3 (Manager review): this file's T-9 line and the stale `HANDOFF.md` note are corrected.
+
+## 2. Files created / changed (T-10 to T-16)
+**Backend**
+- `common/json/OpenApiConfig` (BigDecimal = string/decimal, `Problem`, `FieldError`, `Health` schemas, API info)
+- Tests: `OpenApiSpecExportIT` (writes `packages/shared/api/openapi.json`, asserts health present and no `_test` path), `OpenApiMoneySchemaIT`
+- `ProductionProfileConfigIT`: now keeps the plain log format (found by CI, see §6)
+- `backend/mvnw` marked executable in git (needed on the Linux CI runner)
+
+**Shared (`packages/shared`)**: `package.json`, `tsconfig.json`, `vitest.config.ts`; `api/` (`openapi.json`, `schema.d.ts`, `client.ts`, `errors.ts`, `hooks/useHealth.ts`, `index.ts`); `validation/paging.ts`; `constants/`; `i18n/` (`createI18n`, `languages`, `locales/en|hi|mr.json`); `format/` (`money.ts`, `date.ts`); tests next to each; `test/lint-rule.test.ts` + `test-fixtures/uses-fetch.ts`.
+
+**Web (`web/`)**: Next 16 App Router, Tailwind 4, shadcn-style `card`, `badge`, `select`, `providers.tsx`, `StarterStatus`, `lib/i18n.ts`, Vitest + RTL tests.
+
+**Mobile (`mobile/`)**: Expo SDK 58 + Expo Router, `app.config.ts`, `metro.config.js`, `providers.tsx`, `StarterStatus`, `config/apiBaseUrl.ts`, `lib/language.ts`, jest-expo tests.
+
+**Root**: `scripts/api-sync.mjs`, `eslint.config.mjs`, `.prettierrc`, `.prettierignore`, `package.json` scripts (`api:sync`, `lint`, `format`, `format:check`, `typecheck`, `test`, `dev:web`, `dev:mobile`) and a pnpm override that pins one React version (19.3.0) for web, mobile and shared. `.github/workflows/ci.yml`, `.github/dependabot.yml`, README (all sections), `docs/FEATURE_REGISTRY.md`.
 
 ## 3. Reuse
-- Reused: nothing existed.
-- New reusable components: the `com.hsp.common` pieces from T-3 to T-9. Registry updated: yes.
+- Reused: `HspException`/`ProblemFactory` shape (the TS `ApiError` mirrors it), `PageQuery` rules (zod `pageQuerySchema` mirrors them), `AbstractIntegrationTest` for the new ITs, `MoneyJacksonConfig` (the OpenAPI schema now matches it).
+- New reusable components: all rows added to `docs/FEATURE_REGISTRY.md` (shared client, `useHealth` pattern, i18n, format, validation, lint rule, web/mobile providers, backend OpenAPI config). **Registry updated: yes.**
 
-## 4. How to run & test locally
-Only the local services exist so far:
+## 4. How to run / test locally
 ```
-copy .env.example to .env
-pnpm infra:up        # needs Docker Desktop; NOT yet run by anyone
+copy .env.example .env            # PowerShell: Copy-Item .env.example .env
+pnpm install
+pnpm infra:up                     # PostgreSQL 16, S3 (SeaweedFS), Mailpit
+cd backend && .\mvnw.cmd spring-boot:run     # bash: ./mvnw spring-boot:run   -> http://localhost:8080/actuator/health
+pnpm dev:web                      # http://localhost:3000
+pnpm dev:mobile                   # Expo: scan the QR code with Expo Go
+pnpm api:sync                     # after any API change; commit packages/shared/api
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
+cd backend && .\mvnw.cmd verify   # needs Docker (Testcontainers)
 ```
+No seed data and no users exist yet (F-002). The ITs create their own records through `/api/v1/_test/records` (test classpath only).
 
-## 5. Build & test results
-**2026-12-10, after T-9:** `mvn clean verify` on Windows, Java 21, Docker: BUILD SUCCESS. 80 tests run, 0 failed (7 ArchUnit, 73 integration on PostgreSQL 16). The jar contains no test record, test support or test migration files.
+## 5. Build and test results (2026-12-10, Windows, Java 21, Node 24.11, pnpm 10.0.0)
+| Part | Command | Result |
+|---|---|---|
+| Backend | `mvn verify` (also in a Linux container with `TZ=UTC`, and on GitHub Actions) | **BUILD SUCCESS, 82 tests, 0 failed** (7 ArchUnit + 75 integration on PostgreSQL 16). Also passes in reverse class order |
+| shared | `vitest run --coverage` | 48 passed. Coverage 95.3% statements, 98.7% lines |
+| web | `vitest run --coverage` | 4 passed. 80.5% statements (shadcn `ui/` files excluded) |
+| mobile | `jest --coverage` | 10 passed. 94.1% statements |
+| Lint / format / types | `pnpm lint`, `format:check`, `typecheck` | all clean |
+| Web production build | `next build` | success (static `/`) |
+| Mobile bundle | `expo export --platform android` | success (Metro resolves `@hsp/shared` in the monorepo) |
+| Live check | backend `spring-boot:run` against the compose stack | `/actuator/health` = `UP` with `db: UP`; response has `X-Request-Id` and `Access-Control-Allow-Origin: http://localhost:3000` for that origin |
+| Local services | `pnpm infra:up` | postgres, s3 (SeaweedFS), mailpit all `healthy` (the stack was already up for 57 min; `up --wait` returned in 1.5 s). This resolves the "S3 image unverified" point of T-2 |
+| CI (GitHub Actions) | run on `96ef21a` | **green: backend 81 s, frontend 31 s** (budget 15 min). Link: https://github.com/surajmane24/housing_society_project/actions/runs/48531732676 |
 
-Checks done on T-1/T-2: `package.json` parses; `compose.yaml` parses as YAML and the S3 identity JSON parses; `.gitignore` ignores `.env`, `.env.local`, `target/`, `.next/` and does not ignore `.env.example`.
+**CI gate proof (AC-8.2, 8.3, 6.3).** Two throwaway branches were pushed, from the green commit:
+- (a) `throwaway/F-001-ci-proof-failing-test`: one expected value changed in `money.test.ts`. CI-A: see §8 (filled in at the end of this stage).
+- (b) `throwaway/F-001-ci-proof-contract-drift`: API title changed in `OpenApiConfig` without `pnpm api:sync`. CI-B: see §8.
+The branches stay on the remote (CLAUDE.md forbids deleting branches); the product owner can delete them.
 
-## 6. Deviations from design (and why)
-- **S3 image: SeaweedFS (`chrislusf/seaweedfs`), not the first candidate.** Chosen on criterion 3 (healthcheck). It was **not pulled or health-checked**: the sandbox has no Docker and cannot reach any image registry. Override with `S3_IMAGE`. Details in ADR-004.
-- `S3_CONSOLE_PORT` now maps to the SeaweedFS master UI (no separate console exists).
-- Git commits use a one-off author `Claude (developer agent) <noreply@anthropic.com>` (no git identity is configured in the sandbox, and I did not use the product owner's).
+**Fresh-clone run on this Windows PC (AC-1.4, 1.6), timed:** clone 2 s, `pnpm install --frozen-lockfile` 87 s, lint + format check + typecheck 16 s, `pnpm test` 20 s, backend start about 25 s. Total about 3 minutes on a machine that already has Java, Maven and Docker images cached. It is not a clean-machine time.
 
-- **T-9 spike (ADR-005): passed.** `@TenantId` filters `findById` and `existsById` under Hibernate 7 (`SocietyIsolationIT.loadByIdOfAnotherSocietyReturnsNothing`). The `@Filter` fallback is not needed.
-- **T-9: `HspRepositoryFactoryBean` instead of `repositoryBaseClass`.** The soft delete needs the Clock and the AuditorAware, and Spring Data cannot inject those into a plain base class.
-- **T-9: additions that close gaps in the design:**
-  - `SocietyContext.require()` also refuses the platform marker. Before this, a save inside `runAsPlatform` stored a fake society id.
-  - `runAs` refuses to switch society inside an active transaction. Hibernate fixes the society when the session opens, so the switch was silently ignored.
-  - ArchUnit rule against derived `deleteBy…` / `removeBy…` methods, and `delete(DeleteSpecification)` throws: both would physically delete rows (BR-2).
+## 6. Deviations from the design, and findings
+- **S3 image: SeaweedFS** (from T-2, now verified healthy). Unchanged.
+- **T-9 `HspRepositoryFactoryBean` instead of `repositoryBaseClass`**, plus three extra safety guards. Already accepted by the Manager.
+- **Actuator group in the OpenAPI spec:** the design said "actuator group only". Springdoc 3 puts `/actuator` and `/actuator/health` in the one default spec, so there is no separate group. The `Health` response is documented by `OpenApiConfig` so the generated client is typed. Harmless; the `/actuator` root link is also in the spec.
+- **`api:sync` runs the full export IT through failsafe** (`-Dit.test=OpenApiSpecExportIT`, `-Dsurefire.skip`). On Windows it goes through `cmd.exe /c .\mvnw.cmd`; Node cannot spawn `.cmd` files directly.
+- **Versions:** the tool versions in the design were "expected" ones; real ones are Next 16.5, Expo SDK 58.1 (React Native 0.88, React 19.3.0), Vitest 5, TypeScript 5.9 (TypeScript 7 exists but `openapi-typescript` and the Expo and Next toolchains expect 5.x), Zod 4, i18next 27, react-i18next 18.
+- **React pinned to one version** by a root `pnpm.overrides`; two copies break React Native.
+- **Web `select` is hand-written in the shadcn new-york style** on `radix-ui` (the CLI needs an interactive terminal). Same code the CLI would generate; `components.json` is present so `shadcn add` works.
+- **Mobile language switch is a row of buttons**, not a dropdown (there is no native select in React Native). Same behaviour.
+- **"API: connected" text** is "API: Connected" (translation key, capitalised).
+- **Web language starts in English on the first render** and switches to the saved or browser language in an effect, to avoid a hydration mismatch.
+- **Bug found by CI, fixed (`96ef21a`):** `ProductionProfileConfigIT` starts a context with the `prod` profile, which switches the whole JVM to JSON logging. When it ran before `ErrorHandlingIT` in the CI file order, that test (which reads the plain log) failed. It passed locally because of the local class order. The prod IT now overrides the log format; verified in reverse class order. CI now prints failing tests and Maven errors as annotations so a red run can be read without downloading logs.
+- **M-1 (Manager), native SQL bypasses `@TenantId`:** not done here; it is for the F-002 design as the Manager decided.
 
-## 7. Known limitations / blockers
-- **The Maven wrapper's first download is flaky on this PC:** moving the unpacked Maven into `~/.m2/wrapper` failed twice with "access denied" (once each with `mvnw` and `mvnw.cmd`), then a third try worked. Probable cause (not proven): antivirus locking the new files. T-9 was built with the installed Maven 3.10.2. Mention "run it again" in the README troubleshooting in T-16.
-- A record deleted earlier in the **same transaction** is still returned by `findById` until that transaction ends (it is in the persistence context). Check `isDeleted()` in that case.
-- Jobs that create records for several societies must call `runAs` per society, outside a transaction (matters for F-004 billing).
+## 7. Known limitations / open items for a person
+1. **AC-7.3 and AC-7.5 on devices are not done.** I cannot run an emulator or a phone. Needed: open the app in Expo Go on the Android phone/emulator and the iPhone 13 (`pnpm dev:mobile`), confirm "Connected" and the Devanagari lines (क्षत्रिय, ज्ञान, श्री / ळ, क्ष, ज्ञ) without broken letters, take screenshots, and put them in this folder (`screenshots/`). Also check the web page in a real browser (Chrome) the same way. The component tests and the Android Metro export pass, but only a device proves the font shaping.
+2. **Branch protection (BR-11, R-8)** on `housing_society_1`: owner action on GitHub (require checks `backend` and `frontend`).
+3. **gitleaks** runs in CI (green). It uses the free action; if the repository moves to an organisation it needs a licence key.
+4. **AC-1.6 (under 30 minutes, clean machine):** only a warm-machine run (about 3 min) was measured. A real first-time install by a person is still worth timing.
+5. Maven wrapper first download can fail once with "access denied" on this PC (antivirus); the README troubleshooting says "run it again".
+6. Unauthenticated GitHub API was used to read CI results (no `gh` CLI); the rate limit was reached, so CI-A and CI-B were read late (see §8).
+7. A record deleted earlier in the same transaction is still returned by `findById` until the transaction ends. Jobs for several societies must call `runAs` per society outside a transaction. (From T-9, unchanged.)
 
-**Resolved, kept for history.** The earlier sandbox for this session cannot build the backend:
-| Need | Found |
-|---|---|
-| Java 21 | device shell: Java 11 only; cloud container has Java 21 |
-| Maven Central (`repo.maven.apache.org`) | HTTP 403 from the proxy in both device shell and cloud container ("session's network settings don't allow this host") |
-| Docker (compose, Testcontainers) | not installed in either; no access to Docker Hub / cgr.dev |
-| `git push` | SSH remote; fails from the sandbox. The 2 commits are local only |
-Without Maven Central no dependency (Spring Boot, Hibernate, springdoc…) can be resolved, so nothing from T-3 to T-10 can be compiled or tested here. I did not write unverified backend code: the Boot 4 / Jackson 3 / Hibernate 7 APIs and the T-9 `findById` spike (ADR-005) can only be settled by running them.
+## 8. CI gate evidence
+_(filled in below)_
 
-## 8. Self-verification
+## 9. Self-verification
 | ID | Status | Evidence |
 |---|---|---|
-| T-1 | ✅ | commit `87c280c`; AC-1.1 folders + README ✅, AC-1.3 `.env.example` ✅ (no secrets; gitleaks arrives in T-15), AC-1.5 ignore rules checked in sandbox ✅ |
-| T-2 | ⚠️ | commit `3f8eda3`; `compose.yaml` written, not started on Docker, so AC-1.2 is unproven |
-| T-3 … T-8 | ✅ | commits in §1; ITs green in the full build (§5) |
-| T-9 | ✅ | `BaseEntityIT` (15), `SocietyIsolationIT` (7), `ArchitectureRulesTest` (7) |
-| AC-4.1 | ✅ | `BaseEntityIT.newRecordGetsIdSocietyAndAuditColumns` |
-| AC-4.2 | ✅ | `BaseEntityIT.updateChangesOnlyTheUpdatedColumns` |
-| AC-4.3 | ✅ | `BaseEntityIT.everyDeletePathKeepsTheRowAndHidesIt` (8 paths), `deleteThroughTheApiHidesTheRecord` |
-| AC-4.4 | ✅ | `SocietyIsolationIT.withoutASocietyReadsAreEmptyAndSavesAreRefused`, `platformWork…` |
-| AC-4.5 | ✅ | `SocietyIsolationIT`: load by id, list, page, count, derived, JPQL, API |
-| AC-4.6 | ✅ | `BaseEntityIT.secondSaveOfTheSameVersionIsRejectedByTheApi` (409), `…StaleEntity…` |
-| T-10 … T-16 | ❌ | not started |
-| AC-1.4 (Windows) | ⚠️ | node-only scripts and `.gitattributes` are in place; no run on Windows yet |
-| AC-2.x, 3.x, 5.x | ⚠️ | covered by the T-3 to T-8 ITs; per-AC evidence to be filled in at the end of the stage |
-| AC-6.x … AC-8.x | ❌ | depend on T-10 onward |
+| T-1 … T-9 | ✅ | §1; Manager review of T-9 approved |
+| T-10 | ✅ | `OpenApiConfig`, `OpenApiSpecExportIT` (spec exported, no `_test` path, health present), `OpenApiMoneySchemaIT` (BigDecimal = string/decimal), `scripts/api-sync.mjs` run on Windows: `pnpm api:sync` OK |
+| T-11 | ✅ | 48 Vitest tests: ApiError mapping with field errors, NETWORK_ERROR, Authorization header, Accept-Language, formatInr table incl. rejects, IST date rollover, zod paging, i18n fallback, useHealth |
+| T-12 | ✅ | `eslint.config.mjs`; `packages/shared/test/lint-rule.test.ts` proves fetch, window.fetch, globalThis.fetch, XMLHttpRequest, axios are flagged and `api/` is not |
+| T-13 | ✅ | `StarterStatus.test.tsx` (4 tests: connected, not reachable, Hindi switch with fallback, saved language); `next build` OK |
+| T-14 | ⚠️ | jest-expo tests (10) and `expo export` pass; device checks (Android, iPhone) not done: §7.1 |
+| T-15 | ⚠️ | `ci.yml`, `dependabot.yml`, badge; CI green on `96ef21a`; failing-branch proof: §8 |
+| T-16 | ⚠️ | README complete, registry updated, timed warm run; clean-machine run by a person open (§7.4) |
+| AC-1.1 | ✅ | root folders + README |
+| AC-1.2 | ✅ | `pnpm infra:up`: 3 services healthy |
+| AC-1.3 | ✅ | `.env.example`; gitleaks step green in CI |
+| AC-1.4 | ⚠️ | everything run on Windows via PowerShell/Git Bash; macOS/Linux covered by CI (Linux) only |
+| AC-1.5 | ✅ | `.gitignore`; `git status` clean after builds |
+| AC-1.6 | ⚠️ | about 3 min warm; see §7.4 |
+| AC-2.x, 3.x, 4.x, 5.x | ✅ | backend ITs, see earlier notes and the Manager's T-9 review; full build green on Windows, Linux container and CI |
+| AC-6.1 | ✅ | `OpenApiSpecExportIT`, `DocsDisabledIT`, `ProductionProfileConfigIT` |
+| AC-6.2 | ✅ | `pnpm api:sync` produces `openapi.json` + `schema.d.ts` |
+| AC-6.3 | ⚠️ | CI step written; failing-branch proof in §8 |
+| AC-6.4 | ✅ | `client.test.ts` (token, no token, base URL, language) |
+| AC-6.5 | ✅ | `client.test.ts` (problem+json, non-JSON, network) |
+| AC-6.6 | ✅ | all five folders with tests; web and mobile import `@hsp/shared/*` |
+| AC-7.1 | ✅ | `StarterStatus.test.tsx` (web) through `createHspClient` |
+| AC-7.2 | ✅ | web and mobile tests "Not reachable" |
+| AC-7.3 | ⚠️ | Android bundle builds; device run open (§7.1) |
+| AC-7.4 | ✅ | tests: Hindi/Marathi switch, English fallback; no hard-coded text |
+| AC-7.5 | ⚠️ | strings present and tested; visual check on devices open (§7.1) |
+| AC-7.6 | ✅ | `money.test.ts`, `date.test.ts` |
+| AC-7.7 | ✅ | `pnpm lint`, `format:check`, `typecheck` clean; lint-rule test |
+| AC-8.1 | ✅ | `ci.yml` backend + frontend jobs, green run |
+| AC-8.2 | ⚠️ | named steps; failing-branch proof in §8 |
+| AC-8.3 | ⚠️ | see §8 |
+| AC-8.4 | ✅ | 81 s backend, 31 s frontend |
+| AC-8.5 | ✅ | no secrets in the workflow; badge in README |
 
 ## ▶ START NEXT AGENT
-The stage is still running: continue with the **developer** at T-10 (`/next-step F-001`). The last note in `HANDOFF.md` (blocked at T-3) is out of date; the developer writes a new one when the stage ends.
+See the end of `HANDOFF.md` (same block).
