@@ -35,3 +35,4 @@ mobile/ios/
 
 # Local scratch
 _to_delete/
+backend/mvn.log
