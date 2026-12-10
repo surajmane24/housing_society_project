@@ -1,4 +1,5 @@
 import { createHspClient } from '@hsp/shared/api';
+import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Providers } from '@/providers';
 import { StarterStatus } from './StarterStatus';
@@ -12,7 +13,7 @@ jest.mock('expo-constants', () => ({
 async function renderWith(fetchImpl: () => Promise<Response>) {
   const client = createHspClient({ baseUrl: 'http://api.test', fetch: jest.fn(fetchImpl) as unknown as typeof fetch });
   return await render(
-    <Providers client={client}>
+    <Providers client={client} queryClient={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}>
       <StarterStatus />
     </Providers>,
   );

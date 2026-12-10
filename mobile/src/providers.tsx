@@ -16,8 +16,16 @@ export function useHspClient(): HspClient {
   return client;
 }
 
-export function Providers({ children, client: injected }: { children: ReactNode; client?: HspClient }) {
-  const [queryClient] = useState(() => new QueryClient());
+export function Providers({
+  children,
+  client: injected,
+  queryClient: injectedQueryClient,
+}: {
+  children: ReactNode;
+  client?: HspClient;
+  queryClient?: QueryClient;
+}) {
+  const [queryClient] = useState(() => injectedQueryClient ?? new QueryClient());
   const i18n = useMemo(() => createI18n(pickLanguage(getLocales().map((l) => l.languageCode))), []);
   const client = useMemo(
     () =>
