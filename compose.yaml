@@ -10,11 +10,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-hsp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hsp_local_only}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - hsp-pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -24,17 +24,17 @@ services:
   # Host port S3_API_PORT -> S3 API. Host port S3_CONSOLE_PORT -> SeaweedFS master UI (no separate console).
   s3:
     image: ${S3_IMAGE:-chrislusf/seaweedfs:latest}
-    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    command: ['server', '-dir=/data', '-ip.bind=0.0.0.0', '-s3', '-s3.config=/etc/seaweedfs/s3.json']
     ports:
-      - "${S3_API_PORT:-9000}:8333"
-      - "${S3_CONSOLE_PORT:-9001}:9333"
+      - '${S3_API_PORT:-9000}:8333'
+      - '${S3_CONSOLE_PORT:-9001}:9333'
     volumes:
       - hsp-s3:/data
     configs:
       - source: s3_identities
         target: /etc/seaweedfs/s3.json
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9333/cluster/status || exit 1"]
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:9333/cluster/status || exit 1']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -43,10 +43,10 @@ services:
   mailpit:
     image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
     ports:
-      - "${MAIL_SMTP_PORT:-1025}:1025"
-      - "${MAIL_UI_PORT:-8025}:8025"
+      - '${MAIL_SMTP_PORT:-1025}:1025'
+      - '${MAIL_UI_PORT:-8025}:8025'
     healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]
+      test: ['CMD', '/mailpit', 'readyz']
       interval: 5s
       timeout: 5s
       retries: 20

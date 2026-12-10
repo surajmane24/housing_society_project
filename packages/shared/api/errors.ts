@@ -11,7 +11,13 @@ export class ApiError extends Error {
   readonly requestId?: string;
   readonly fieldErrors: ApiFieldError[];
 
-  constructor(init: { status: number; code: string; message: string; requestId?: string; fieldErrors?: ApiFieldError[] }) {
+  constructor(init: {
+    status: number;
+    code: string;
+    message: string;
+    requestId?: string;
+    fieldErrors?: ApiFieldError[];
+  }) {
     super(init.message);
     this.name = 'ApiError';
     this.status = init.status;
@@ -33,7 +39,9 @@ export function apiErrorFromProblem(status: number, body: unknown, headerRequest
       ? (p.fieldErrors as unknown[]).flatMap((f): ApiFieldError[] => {
           if (!f || typeof f !== 'object') return [];
           const o = f as Record<string, unknown>;
-          return [{ field: String(o.field ?? ''), messageKey: String(o.messageKey ?? ''), message: String(o.message ?? '') }];
+          return [
+            { field: String(o.field ?? ''), messageKey: String(o.messageKey ?? ''), message: String(o.message ?? '') },
+          ];
         })
       : [];
     const detail = typeof p.detail === 'string' ? p.detail : typeof p.title === 'string' ? p.title : `HTTP ${status}`;
@@ -41,11 +49,20 @@ export function apiErrorFromProblem(status: number, body: unknown, headerRequest
       status,
       code: typeof p.code === 'string' ? p.code : 'UNKNOWN_ERROR',
       message: detail,
-      ...(typeof p.requestId === 'string' ? { requestId: p.requestId } : headerRequestId ? { requestId: headerRequestId } : {}),
+      ...(typeof p.requestId === 'string'
+        ? { requestId: p.requestId }
+        : headerRequestId
+          ? { requestId: headerRequestId }
+          : {}),
       fieldErrors,
     });
   }
-  return new ApiError({ status, code: 'UNKNOWN_ERROR', message: `HTTP ${status}`, ...(headerRequestId ? { requestId: headerRequestId } : {}) });
+  return new ApiError({
+    status,
+    code: 'UNKNOWN_ERROR',
+    message: `HTTP ${status}`,
+    ...(headerRequestId ? { requestId: headerRequestId } : {}),
+  });
 }
 
 export function networkApiError(cause: unknown): ApiError {

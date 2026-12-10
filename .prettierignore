@@ -1,0 +1,18 @@
+node_modules
+.next
+.expo
+dist
+coverage
+backend
+docs
+claude-setup
+_to_delete
+.claude
+pnpm-lock.yaml
+# generated or exported by `pnpm api:sync`
+packages/shared/api/openapi.json
+packages/shared/api/schema.d.ts
+# deliberately bad code that proves a lint rule fires
+packages/shared/test-fixtures
+CLAUDE.md
+GUIDE.md

@@ -20,7 +20,9 @@ export function createI18n(lang: LanguageCode | string = 'en', options: CreateI1
   const instance = i18next.createInstance();
   const warn =
     options.onMissingKey ??
-    (process.env.NODE_ENV === 'production' ? undefined : (key: string, l: string) => console.warn(`[i18n] missing key "${key}" for "${l}"`));
+    (process.env.NODE_ENV === 'production'
+      ? undefined
+      : (key: string, l: string) => console.warn(`[i18n] missing key "${key}" for "${l}"`));
   void instance.init({
     lng: lang,
     fallbackLng: 'en',
@@ -28,7 +30,9 @@ export function createI18n(lang: LanguageCode | string = 'en', options: CreateI1
     interpolation: { escapeValue: false },
     initAsync: false,
     saveMissing: Boolean(warn),
-    missingKeyHandler: warn ? (lngs, _ns, key) => warn(key, Array.isArray(lngs) ? (lngs[0] ?? '') : String(lngs)) : false,
+    missingKeyHandler: warn
+      ? (lngs, _ns, key) => warn(key, Array.isArray(lngs) ? (lngs[0] ?? '') : String(lngs))
+      : false,
   });
   return instance;
 }
