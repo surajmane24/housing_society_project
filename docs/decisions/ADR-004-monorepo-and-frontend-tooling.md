@@ -28,3 +28,8 @@ F-001 must settle the tooling that every later feature uses: the JS package mana
 - `CLAUDE.md` stack lines "MinIO locally" and "Vitest" are updated to point here.
 - Expo Go in the stores updates to each new SDK and drops the old one, so the mobile app must be upgraded within weeks of each Expo SDK release, or the team must switch to development builds (EAS) by M2. Logged as a plan risk.
 - Adding a fifth workspace package later is a one-line change in `pnpm-workspace.yaml`.
+
+## Update 2026-12-10 (F-001 T-2, developer): local S3 image chosen
+**Choice: SeaweedFS (`chrislusf/seaweedfs`), started as `server -s3`; the image name is overridable with `S3_IMAGE` in `.env`.**
+Reason: criterion 3 (a working container healthcheck). SeaweedFS is alpine-based, so `wget` against `/cluster/status` works inside the container. The first candidate, Chainguard MinIO, is a distroless image; it may have no shell or HTTP tool for a healthcheck, which would make `docker compose up --wait` fail.
+**Not verified:** the developer sandbox had no Docker and no access to any image registry, so criteria 1 (pullable without login) and 3 were not tested. `pnpm infra:up` must be run once on a machine with Docker; if the `s3` service fails, set `S3_IMAGE` to another candidate and adjust its `command` / `healthcheck` in `compose.yaml`.

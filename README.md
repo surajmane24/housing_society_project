@@ -27,4 +27,25 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-_The sections "Start local services", "Run the backend / web / mobile", "Migrations" and "CI" are added by tasks T-2, T-3, T-13, T-14, T-15 and T-16 of F-001._
+## Start local services
+Needs Docker Desktop running. From the repository root:
+
+```
+pnpm infra:up      # starts PostgreSQL 16, S3-compatible storage and Mailpit, waits until all are healthy
+pnpm infra:down    # stops them (data is kept in Docker volumes)
+```
+(The same works in PowerShell, cmd and bash. Without pnpm: `docker compose up -d --wait`.)
+
+| Service | Address | Notes |
+|---|---|---|
+| PostgreSQL 16 | `localhost:5432` | database, user and password from `.env` |
+| S3 storage (SeaweedFS) | `http://localhost:9000` | master UI on `http://localhost:9001`; keys `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
+| Mailpit | SMTP `localhost:1025`, UI `http://localhost:8025` | catches all local mail |
+
+### Troubleshooting
+- **"Cannot connect to the Docker daemon"**: start Docker Desktop and wait until it says it is running.
+- **"port is already allocated"**: another program uses that port. Set a different `POSTGRES_PORT`, `S3_API_PORT`, `S3_CONSOLE_PORT`, `MAIL_SMTP_PORT` or `MAIL_UI_PORT` in `.env` and run `pnpm infra:up` again. If you change `POSTGRES_PORT`, change the port inside `DB_URL` too.
+- **Windows firewall prompt**: allow Docker Desktop on private networks.
+- **Start from scratch** (deletes local data): `docker compose down -v`.
+
+_The sections "Run the backend / web / mobile", "Migrations" and "CI" are added by tasks T-2, T-3, T-13, T-14, T-15 and T-16 of F-001._
