@@ -18,7 +18,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev:web": "pnpm --filter @hsp/web dev",
-    "dev:mobile": "pnpm --filter @hsp/mobile start"
+    "dev:mobile": "pnpm --filter @hsp/mobile start",
+    "setup:first-society": "node scripts/setup-command.mjs first-society",
+    "setup:change-mobile": "node scripts/setup-command.mjs change-mobile"
   },
   "devDependencies": {
     "@eslint/js": "^10",

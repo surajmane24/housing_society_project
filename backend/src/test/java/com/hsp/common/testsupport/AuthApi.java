@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Test helper: the public auth calls of the API with a chosen caller address. */
+@org.springframework.context.annotation.Lazy
 @Component
 public class AuthApi {
 

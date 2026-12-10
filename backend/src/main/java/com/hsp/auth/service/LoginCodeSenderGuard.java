@@ -24,6 +24,9 @@ public class LoginCodeSenderGuard implements SmartInitializingSingleton {
 
     @Override
     public void afterSingletonsInstantiated() {
+        if (environment.containsProperty("hsp.command")) {
+            return; // an operator command (set-up) sends no codes
+        }
         List<String> problems = problems(senders.stream().toList(), StartupSettingsGuard.isStrict(environment));
         if (!problems.isEmpty()) {
             throw new IllegalStateException("The server does not start because of its settings:\n - " + String.join("\n - ", problems));
