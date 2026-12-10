@@ -50,6 +50,8 @@ management:
   health:
     defaults:
       enabled: true
+    mail:
+      enabled: false
 
 springdoc:
   show-actuator: true

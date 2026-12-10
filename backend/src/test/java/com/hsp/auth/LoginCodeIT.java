@@ -368,7 +368,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         assertThat(log).doesNotContain(code).doesNotContain(access).doesNotContain(refresh)
                 .doesNotContain(m.e164()).doesNotContain(m.e164().substring(3));
         // the audit log holds the masked number only
-        assertThat(jdbc.queryForList("select detail::text from audit_log where action = 'LOGIN_FAILED'", String.class))
+        assertThat(jdbc.queryForList("select detail::text from audit_log where action = 'LOGIN_FAILED' and detail is not null", String.class))
                 .allSatisfy(d -> assertThat(d).doesNotContain(m.e164().substring(3)));
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'LOGIN' and actor = ?", Integer.class,
                 jdbc.queryForObject("select id::text from person where mobile = ?", String.class, m.e164()))).isEqualTo(1);

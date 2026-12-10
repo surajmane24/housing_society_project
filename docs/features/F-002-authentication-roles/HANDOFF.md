@@ -245,3 +245,12 @@
 > 4. Your task: build slice A "log in safely" for backend, shared, web and mobile, with tests → deliver the code and `03-dev-notes.md`, one commit per task, pushed on the feature branch.
 > 5. Focus on: T-1 to T-12 in order. T-1 begins with `git merge origin/housing_society_1` and `git add --renormalize backend/mvnw.cmd` (M-8). T-2 (guard rails) comes before the first table. Do not start slice B. Reuse: design section 1. Watch out: the 11 traps at the end of design section 9. Do not stop processes on ports 3000 and 8080 that you did not start. DC-1 to DC-6 and AC-8.9 are never marked as passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester for slice A, unless the Manager decided otherwise).
+
+## Developer, slice A partial (T-1 to T-9 done, T-10 to T-12 open)
+Backend and shared parts are complete and green locally; web, mobile and CI-build tasks (T-10, T-11, T-12) are not started. See `03-dev-notes.md`. Next: a developer session to do T-10 to T-12, then the tester.
+
+▶ START NEXT AGENT
+Next agent: developer (continue). Ready: ✅
+Command: use the developer agent for F-002 slice A, tasks T-10 to T-12 only.
+Read first: 03-dev-notes.md, 02-design.md sections for T-10 to T-12, packages/shared/auth and api/hooks/auth.ts.
+Waiting on the product owner: nothing.
