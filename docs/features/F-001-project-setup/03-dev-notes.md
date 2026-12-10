@@ -195,3 +195,11 @@ Both orders (dev then build, build then dev) leave `git status` empty. Not run: 
 **CI.** Pushed `3e5b7b1`. `api.github.com/.../actions/runs?head_sha=...` and the repository endpoint both return 404, so the repository appears to be private already. CI could not be confirmed for this commit; the manager or product owner should look at the Actions page.
 
 **Product owner answers (recorded, no AC marked by me):** PO-1 "Defer to F-002" (note: "we now focus on web app first then we do the mobile app"); PO-2 "Defer to F-002"; PO-4 "Make it private" (owner does it on GitHub); PO-3 not answered.
+
+## 12. Rework round 4 (2026-12-10): M-6 CI on pull requests in a private repository
+
+**Cause.** `gitleaks-action` v2 calls `GET /repos/{owner}/{repo}/pulls/{n}/commits` on a pull request. On a private repository that call needs "Pull requests: read"; the workflow token only had `contents: read`.
+
+**Fix.** `ci.yml`: added `pull-requests: read` to the top-level `permissions`. No job sets its own `permissions`, so this applies to both jobs. No write permission added. Checked the other steps (checkout, setup-*, upload-artifact, contract check): none calls the pull request API.
+
+**Proof.** Not proven yet. A push run does not exercise the pull-request path. It is proven by the first pull request into `housing_society_1`: the `secrets · gitleaks` step must be green there.
