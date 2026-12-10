@@ -19,14 +19,27 @@ One platform where a society's committee runs money, communication and operation
 | Security guard | Phase 2: visitor entry app screens only |
 
 ## 3. Phases & features
+**Delivery order (product owner, 2026-12-10):** web app first, then the mobile app ("we now focus on web app first then we do the mobile app"). Mobile stays in scope: see milestones M1 (web) and M2 (Android + iOS).
+
 Status values: `Not started · Requirements done · Design done · Dev done · Testing done · Security done · Rework – <agent> · Blocked · Done`
 
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Blocked | Product owner — PO-1 phone check (AC-7.3, 7.5) and PO-2 clean-machine timing (AC-1.6) before Done; PO-3 required CI checks (SEC-3) before the merge; PO-4 public or private repository before F-002. No developer work open | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Rework – developer | Developer — M-6 (CI on pull requests in a private repository, AC-8.1), then Manager sign-off round 4. Deferred to F-002: AC-1.6, 7.3 and the phone part of 7.5. Product owner, before the merge: PO-3 required CI checks (SEC-3) | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
+
+**Carried into F-002** (the BA and the Architect must include these):
+| From F-001 | What | Why |
+|---|---|---|
+| AC-7.3, AC-7.5 (phone part) | Open the app on an Android phone or emulator and on the iPhone 13; check "Connected" and the Hindi and Marathi test lines | Deferred by the product owner (PO-1). Not tested |
+| AC-1.6 | Time the README setup on a clean machine; limit 30 minutes | Deferred by the product owner (PO-2). Not tested |
+| SEC-1, SEC-2, SEC-11 | Native SQL rule, no unsafe default profile, soft delete on `AuditedEntity` | Entry conditions for the F-002 design |
+| SEC-7 | Web security headers | Ships with the login page |
+| B-003 | Hardening task | Proposed as the first developer task |
+
+Question for the product owner at the start of F-002: are the mobile login screens part of F-002, or do they wait for M2?
 
 ### Phase 1: MVP (your core list)
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
@@ -90,7 +103,9 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | F-001 design estimate ≈ 14 ideal dev-days (one developer), plus test and security stages | Input for the M0 date | Manager | Use when setting the M0 target |
 | 2026-12-10 | Developer sandbox cannot build the backend: Java 11 on the device shell, Maven Central blocked (403) in device shell and cloud container, no Docker, `git push` (SSH) fails | F-001 T-3…T-16 cannot start; 2 of 16 tasks done | Product owner | **Resolved 2026-12-10:** backend work moved to the product owner's PC (T-3…T-9 built there, 80 tests green). The cloud/device sandbox still cannot build (re-checked 15:55): run all further dev tasks on the PC |
 | 2026-12-10 | Native SQL / JDBC bypasses the society filter (SEC-1), the jar falls back to the `local` profile (SEC-2), and the soft-delete rule skips platform-level entities (SEC-11) | Cross-society leak, open API docs, or deleted users still visible once F-002 adds real data | Manager → Architect | **Decided:** all three are entry conditions for the F-002 design. SEC-7 (web security headers) is also F-002 scope |
-| 2026-12-10 | Ruleset on `housing_society_1` requires a pull request but no passing CI checks (SEC-3); the repository is public | A red build can be merged; documents are readable by anyone | Product owner | **Open, needed before the F-001 merge:** add required checks `backend` and `frontend`. Before F-002: confirm the repository should be public |
+| 2026-12-10 | Ruleset on `housing_society_1` requires a pull request but no passing CI checks (SEC-3). The repository is now private (PO-4), and GitHub supports rulesets on private repositories only with a paid plan | A red build can be merged. On the Free plan the existing rules stop working too | Product owner | **Open, needed before the F-001 merge (PO-3):** check the plan, then add required checks `backend` and `frontend`, or choose another option in the F-001 `06-manager-review.md` section 6 |
+| 2026-12-10 | CI cannot read pull requests on a private repository (M-6); CI results cannot be checked from here without a GitHub login | CI is expected to fail on every pull request; the agents cannot confirm green runs | Developer (M-6), product owner (CI results) | M-6 is in rework. The product owner checks the Actions page until an agent has access |
+| 2026-12-10 | Phone checks deferred (AC-7.3, 7.5) and the web app comes first | Font, network or Expo problems on phones show up later and cost more to fix | Manager | Do the phone check in F-002, do not let it slip to M2. Keep the mobile tests running in CI |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |
@@ -102,3 +117,4 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | Manager review of T-9 (16:05): APPROVED on condition C-1 (commit + push). AC-4.1…4.6 covered by code + tests; 3 minor items (native-query tenancy gap, detached-entity test, stale notes). Tests not re-run by Manager (sandbox can't build). See 06-manager-review.md. |
 | 2026-12-10 | Manager final review of F-001, round 1 (20:25): SENT BACK to developer for M-4 (README `mvnw` commands fail in bash, AC-1.4) and M-5. 43 of 47 ACs proven; 116 backend and 62 front-end tests green; SEC-1 to SEC-11 scheduled. AC-1.6, 7.3, 7.5 and SEC-3 wait on the product owner. Next: developer rework → manager sign-off. |
 | 2026-12-10 | Manager final review of F-001, round 2 (20:42): M-4 and M-5 verified and closed. 44 of 47 ACs proven; 116 backend and 62 front-end tests green. NOT signed off: PO-1 to PO-4 wait on the product owner, none done, deferred or accepted. Next: product owner → manager sign-off. |
+| 2026-12-10 | Manager final review of F-001, round 3 (21:57): M-5 verified and closed. Product owner answers recorded: AC-1.6, 7.3 and the phone part of 7.5 deferred to F-002 (not passed), repository private, web app first and then mobile, PO-3 not answered. 43 of 47 ACs proven, 3 deferred, 1 open; 116 backend and 62 front-end tests green. SENT BACK to developer for M-6 (CI on pull requests in a private repository, AC-8.1). Next: developer rework → manager sign-off round 4. |

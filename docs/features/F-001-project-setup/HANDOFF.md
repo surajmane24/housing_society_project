@@ -532,3 +532,48 @@ Least sure about: the owner's own working tree still has an old `web/AGENTS.md` 
 > 3. Record AC-1.6, AC-7.3 and the phone part of AC-7.5 as deferred to F-002, not passed. Record "web first, then mobile" in `docs/PROJECT_PLAN.md`.
 > 4. Check CI for the new head (the repository may be private; if the API answers 404, say CI could not be confirmed). Check PO-3 in the ruleset.
 > 5. Prepare the pull request text (section 8) without opening or merging it. Finish with `plan-check`, `handoff` and your own START NEXT AGENT block.
+
+---
+## 2026-12-10 21:57 — manager → developer
+**Feature:** F-001 Project setup  **Stage result:** SENT BACK (final sign-off, round 3: M-5 closed, M-6 is new)
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-001-project-setup`  **Last commit:** the `F-001: manager` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Closed M-5: in a fresh clone of `93cea9b`, `git status` stays empty after dev then build, build first, and build then dev.
+- Ran all tests again in that clone: 116 backend and 62 front-end tests, format, lint, types and the API contract check all pass.
+- Recorded the product owner's answers: PO-1 and PO-2 deferred to F-002, PO-4 private, PO-3 not answered. "Web app first, then mobile" is in the plan.
+- Found M-6: on a private repository the secret scan in CI is expected to fail on every pull request, because the workflow token cannot read pull requests.
+- Found that GitHub rulesets on a private repository need a paid plan, so PO-3 may not be possible as planned.
+
+### Self-verification
+- ACs: 43 of 47 ✅. ⏭️ deferred to F-002, not passed: AC-1.6, 7.3 and the phone part of 7.5. ⚠️ AC-8.1 (M-6)
+- Not confirmed: CI for `3e5b7b1` and `93cea9b` (last confirmed green: `f4cbbb1`). M-6 comes from the action's source and the GitHub documentation; I have not seen the failure
+
+### Instructions for developer
+1. Read: `06-manager-review.md` sections 3 and 5, then `.github/workflows/ci.yml`.
+2. Do: M-6 only. Add `pull-requests: read` next to `contents: read`, check the other steps for the same problem, and add section 12 to `03-dev-notes.md`.
+3. Reuse: nothing new to build.
+4. Watch out for: no write permissions, no pull request, and no claim that a push run proves the fix.
+
+### Open questions / blockers
+- PO-3 required CI checks, and which GitHub plan the account has → for the product owner, before the merge
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (rework, third loop: M-6 only) |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: the fix list is in `06-manager-review.md` section 5, status Rework – developer |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Nothing for the developer. **Before the merge:** PO-3, required CI checks. Your GitHub plan may not support them on a private repository; steps and choices are in `06-manager-review.md` section 6 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` sections 3 and 5 → `.github/workflows/ci.yml` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-10 21:57).
+> 2. Work on branch `feature/F-001-project-setup` (`git switch feature/F-001-project-setup`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status is Rework – developer and the working tree is clean. If not, stop and report BLOCKED.
+> 4. Your task: fix M-6, so that CI also works for pull requests on a private repository → update `.github/workflows/ci.yml` and `03-dev-notes.md` (section 12), committed and pushed on the feature branch.
+> 5. Focus on: M-6 only. Add `pull-requests: read`, keep `contents: read`, add no write permission. Watch out: permissions set on a job replace the ones at the top of the file. Do not open a pull request. A green push run does not prove the fix, so do not claim it does. Do not start the SEC items. The product owner may be running the app on ports 3000 and 8080: do not stop it.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final sign-off round 4).
