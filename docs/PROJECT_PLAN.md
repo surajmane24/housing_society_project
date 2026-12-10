@@ -24,7 +24,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 ### Phase 0: Foundation
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
 |---|---|---|---|---|---|---|
-| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Design done | Developer — implementation (T-1…T-16) | 2026-12-10 |
+| F-001 | Project setup | Monorepo (backend / web / mobile / packages/shared), Spring Boot skeleton, `com.hsp.common` (BaseEntity, audit, errors, pagination), Flyway, Postgres via Docker, Next.js + Expo skeletons, OpenAPI → TS client generation, CI (build + tests) | — | Blocked | Developer — T-1, T-2 done; T-3 blocked (Maven Central / Java 21 / Docker not available in the dev sandbox) | 2026-12-10 |
 | F-002 | Authentication & roles | Mobile-number OTP login, JWT + refresh, roles & permissions, invite resident by admin, profile | F-001 | Not started | — | — |
 | F-003 | Society structure & residents | Society profile, wings/blocks, flats (area sq.ft, type), owners/tenants, family members, move-in/move-out, bulk import from Excel | F-002 | Not started | — | — |
 
@@ -86,6 +86,7 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | 2026-12-10 | MinIO stopped publishing free Docker images (Oct 2025) | Local S3 in compose.yaml can't be pulled | Architect / Developer | ADR-004: pick an S3-compatible image in F-001 T-2; app code uses the S3 API only |
 | 2026-12-10 | Expo Go in the stores supports only the latest Expo SDK | Phone testing breaks after each SDK release until we upgrade | Developer + Manager | Upgrade within weeks of each SDK; plan EAS development builds before M2 |
 | 2026-12-10 | F-001 design estimate ≈ 14 ideal dev-days (one developer), plus test and security stages | Input for the M0 date | Manager | Use when setting the M0 target |
+| 2026-12-10 | Developer sandbox cannot build the backend: Java 11 on the device shell, Maven Central blocked (403) in device shell and cloud container, no Docker, `git push` (SSH) fails | F-001 T-3…T-16 cannot start; 2 of 16 tasks done | Product owner | Run the backend tasks where Java 21 + Maven Central + Docker work (e.g. a Claude Code session on your PC), or allow `repo.maven.apache.org` for this session; push the 2 local commits |
 
 ## 7. Status log (Manager appends one line per review)
 | Date | Summary |

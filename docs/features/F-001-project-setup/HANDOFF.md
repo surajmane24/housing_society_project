@@ -202,3 +202,54 @@
 > 4. Your task: implement tasks T-1…T-16 of `02-design.md` §9, in order → deliver the code plus `03-dev-notes.md`, with one commit per task (`F-001: dev — T-n …`), pushed on the feature branch.
 > 5. Focus on: US-1..US-8 (47 ACs, mapping in design §12). Reuse: nothing exists yet; register every piece from design §2 in `FEATURE_REGISTRY.md`. Watch out: Spring Boot 4 / Jackson 3 APIs; test-only code stays in `src/test`; never clamp page size; money stays a string end to end; scripts must run on Windows; start T-9 with the `findById` cross-society spike; record the local S3 image choice (T-2) and the Boot version (T-3) in dev notes.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-10 15:40 — developer → product owner
+**Feature:** F-001 Project setup  **Stage result:** BLOCKED (2 of 16 tasks done)
+**Plan status set to:** Blocked (Owner/Stage: Developer — T-3 blocked by the environment)
+**Branch:** `feature/F-001-project-setup`  **Last commit:** `3f8eda3 F-001: dev — T-2 local services`  **Pushed:** no (the remote is SSH and the sandbox cannot use SSH)
+
+### What I did
+- Plan check: F-001 in scope ✅, deps ✅, `02-design.md` present, status was Design done.
+- **T-1** (commit `87c280c`): root config files, `.env.example`, empty `backend/ web/ mobile/ packages/shared/` with READMEs, root README.
+- **T-2** (commit `3f8eda3`): `compose.yaml` (Postgres 16, SeaweedFS S3, Mailpit), README "Start local services" + troubleshooting, S3 choice recorded in ADR-004. Not run: no Docker here.
+- Wrote `03-dev-notes.md` (partial), set the plan row to Blocked, added a risk row.
+- Stopped before T-3: the sandbox has Java 11 only, Maven Central returns 403 (device shell and cloud container), and there is no Docker. I did not write backend code I cannot compile or test.
+
+### Self-verification
+- Tasks done: 2 / 16 (table in `03-dev-notes.md` §8). ACs proven: none fully; AC-1.1, 1.3, 1.5 look ✅, AC-1.2 and 1.4 are ⚠️.
+- ❌ T-3…T-16 not started.
+
+### Instructions for product owner
+1. Choose how to continue (any one):
+   - **A (recommended):** run the developer in a Claude Code session on your own PC, where Java 21, Maven Central, Docker and your git login work. Same prompt as before; it will skip T-1 and T-2.
+   - **B:** allow `repo.maven.apache.org` (and `repo1.maven.org`) for this session in claude.ai Settings > Capabilities. That fixes dependencies only; Java 21 and Docker would still be missing here, so the ITs (Testcontainers) could not run.
+   - **C:** I do only the front-end tasks here (npm works), but T-11 needs `openapi.json` from the backend (T-10), so I'd have to write the spec by hand. I advise against it.
+2. Push the 2 local commits from your PC: `git push -u origin feature/F-001-project-setup`.
+3. Run `pnpm infra:up` once (copy `.env.example` to `.env` first) and tell me if the `s3` service is healthy. If it is not, set `S3_IMAGE` in `.env` and see ADR-004.
+4. Decide whether the one-off commit author "Claude (developer agent)" is fine, or whether you want commits under your own identity.
+After that, run: /next-step F-001 (→ developer)
+
+### Open questions / blockers
+- Environment for T-3…T-10 and T-14/T-15 → for user
+- Untracked `_to_delete/writetest.txt` is an empty leftover from an earlier session; I left it (it is git-ignored) → for user to delete if unwanted
+- Existing modified files in `.claude/`, `claude-setup/`, `CLAUDE.md`, `GUIDE.md` were already modified before my work (probably line endings) and are not in my commits → for user
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to provide an environment with Java 21 + Maven Central + Docker (options A/B/C above) and to push the 2 local commits |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Environment choice (A/B/C), push, `pnpm infra:up` check |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` → `docs/decisions/ADR-003-spring-boot-4.md`, `ADR-004-monorepo-and-frontend-tooling.md`, `ADR-005-tenancy-soft-delete-money-json.md` → `docs/architecture/ARCHITECTURE.md` §3–§4 → `01-requirements.md` §3 → `03-dev-notes.md` → the latest note in `HANDOFF.md` (developer → product owner, 2026-12-10 15:40).
+> 2. Work on branch `feature/F-001-project-setup`. Never commit to `housing_society_1`.
+> 3. Check before starting: `java -version` shows 21, `mvn` can download from Maven Central, and `docker ps` works. If any is false, stop and report BLOCKED. T-1 and T-2 are already done (commits `87c280c`, `3f8eda3`).
+> 4. Your task: implement T-3…T-16 of `02-design.md` §9 in order, one commit per task, pushed; update `03-dev-notes.md`.
+> 5. Focus on: US-2..US-8. Watch out: Spring Boot 4 / Jackson 3 APIs; start T-9 with the `findById` cross-society spike; verify the S3 service in `compose.yaml` first (it was never run); money stays a string; scripts must run on Windows.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
