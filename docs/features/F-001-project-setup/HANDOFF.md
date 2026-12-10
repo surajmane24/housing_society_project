@@ -314,3 +314,27 @@ After that, run: /next-step F-001 (→ developer)
 > 3. Run the full build and every AC check yourself (backend `mvnw.cmd verify`, `pnpm lint/format:check/typecheck/test`, `pnpm api:sync` leaves no diff, jar inspection, prod-profile start). Add the M-2 cross-society detached-entity test.
 > 4. Report ⚠️ for the device-only ACs (7.3, 7.5) unless screenshots exist.
 > 5. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester).
+
+---
+## 2026-12-10 18:05 — tester → security-tester
+**Feature:** F-001 Project setup  **Stage result:** PASS WITH MINOR ISSUES (no Critical/Major)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-001-project-setup`
+
+### What I did
+- Re-ran backend `verify` (84 tests green), shared/web/mobile tests (62), lint, format, typecheck, `api:sync` (no diff), jar inspection (no test classes), prod-profile jar start. Added M-2 test `DetachedEntityCrossSocietyIT` (passes). Report: `04-test-report.md`.
+- Device ACs 7.3, 7.5 and clean-machine AC-1.6 are ⚠️ (need a person). 4 minor observations (BUG-1..4), none blocking.
+
+### Instructions for security-tester
+See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (git history for secrets).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Device screenshots (AC-7.3/7.5), not blocking |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` §7, `03-dev-notes.md`, `04-test-report.md`, last `HANDOFF.md` note. Branch `feature/F-001-project-setup`. Write `05-security-report.md`, run `plan-check` and `handoff`, end with your own START NEXT AGENT block (next: manager).
