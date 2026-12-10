@@ -1,5 +1,7 @@
 # HSP: Housing Society Platform
 
+[![CI](https://github.com/surajmane24/housing_society_project/actions/workflows/ci.yml/badge.svg)](https://github.com/surajmane24/housing_society_project/actions/workflows/ci.yml)
+
 A platform where a housing society's committee manages money, communication and daily operations, and where
 residents pay dues, raise issues and get updates. Web, Android and iOS, on one Java API.
 
