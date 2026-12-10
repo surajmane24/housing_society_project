@@ -58,5 +58,11 @@ export default tseslint.config(
   // Tests and tooling may use anything.
   { files: ['**/*.test.{ts,tsx}'], rules: { '@typescript-eslint/no-non-null-assertion': 'off' } },
   { files: ['scripts/**', '*.config.*'], languageOptions: { globals: globals.node } },
+  // CommonJS tool configs (Metro, Babel, Jest) must use require().
+  {
+    files: ['**/*.config.js', 'mobile/*.js'],
+    languageOptions: { globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
   prettier,
 );
