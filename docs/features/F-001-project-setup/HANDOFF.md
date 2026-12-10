@@ -270,3 +270,47 @@ After that, run: /next-step F-001 (→ developer)
 
 ### Open questions / blockers
 - None for the user beyond committing T-9.
+
+---
+## 2026-12-10 17:00 — developer → tester
+**Feature:** F-001 Project setup  **Stage result:** DONE (T-1 to T-16 implemented; 3 items need a person, see below)
+**Plan status set to:** Dev done
+**Branch:** `feature/F-001-project-setup`  **Pushed:** yes (CI green on the feature branch)
+
+### What I did
+- T-10 to T-16: OpenAPI export + `pnpm api:sync` (Windows tested), `packages/shared` (client, ApiError, useHealth, zod paging, constants, i18n en/hi/mr, formatInr/date), ESLint "no direct network" rule with a proof test, web (Next 16) and mobile (Expo SDK 58) starter screens with tests, GitHub Actions CI, README onboarding, registry.
+- CI found a real test-order bug (`ProductionProfileConfigIT` left JSON logging on); fixed and verified in reverse class order.
+- Fixed M-3 (dev notes and this file are current). Full detail: `03-dev-notes.md`.
+
+### Instructions for tester
+1. Re-run everything yourself: `pnpm install`, `pnpm infra:up`, `cd backend && .\mvnw.cmd verify` (82 tests), `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`. Backend ITs need Docker.
+2. Check each AC in `01-requirements.md`; my table is `03-dev-notes.md` §9. Test data: none needed; ITs create their own records via `/api/v1/_test/**` (test classpath only).
+3. Also check: jar has no `testsupport`/`testmigration`/`testrecord` (`mvnw package`, list jar); start the jar with `SPRING_PROFILES_ACTIVE=prod` (needs the env vars of `.env.example`): `/v3/api-docs` 404-or-401, health without components; M-2 (detached entity from another society with `save`/`delete`); M-1 is for the F-002 design.
+4. Mobile and web in a real browser/phone are NOT done by me (AC-7.3, AC-7.5): a person with Expo Go (Android + iPhone 13) must do it and add screenshots. Mark those ACs ⚠️ until then.
+
+### Least sure about
+- AC-7.5 (font shaping of the conjuncts) and AC-7.3: only unit tests and an Android Metro export were run, no device.
+- CI log reading: no `gh` CLI, I used the public GitHub API (rate limit hit once). Gate proof evidence is in `03-dev-notes.md` §8.
+- `api-sync` runs Maven + pnpm; on macOS/Linux it was not run (only the Linux container build was).
+
+### Open questions / blockers
+- Product owner: enable branch protection on `housing_society_1` (checks `backend`, `frontend`); delete the two `throwaway/F-001-ci-proof-*` branches when you like (I may not delete branches).
+- Product owner or a person with devices: AC-7.3 / 7.5 screenshots; a first-time-install timing for AC-1.6.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-001 Project setup, folder `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` |
+| **Ready to start?** | ✅ Yes (on the PC with Java 21, Docker, Node 24, pnpm 10) |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | Optional in parallel: device check of the mobile app (AC-7.3, 7.5), branch protection |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` §10 → `03-dev-notes.md` (§5, §7, §9) → last note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-001-project-setup`. Do not edit product code; write `04-test-report.md`.
+> 3. Run the full build and every AC check yourself (backend `mvnw.cmd verify`, `pnpm lint/format:check/typecheck/test`, `pnpm api:sync` leaves no diff, jar inspection, prod-profile start). Add the M-2 cross-society detached-entity test.
+> 4. Report ⚠️ for the device-only ACs (7.3, 7.5) unless screenshots exist.
+> 5. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester).
