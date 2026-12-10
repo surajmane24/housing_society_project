@@ -167,3 +167,31 @@ The branches stay on the remote (CLAUDE.md forbids deleting branches); the produ
 The verify summary line I filtered showed 109 tests (I only kept the last "Tests run" total, not both phases). The 116 total in section 5 is the reference; CI on the pushed commit is the final proof.
 
 Other checks after the change: `pnpm lint`, `pnpm format:check`, `pnpm typecheck` clean. No product code changed. SEC-1 to SEC-11 not touched. PO-1 to PO-4 still open.
+
+## 11. Rework round 3 (2026-12-10): M-5 reopened
+
+**Cause.** `next dev` writes `web/next-env.d.ts` with imports from `./.next/dev/types/...`, `next build` writes `./.next/types/...`, so no committed content stays clean for both. `next dev` also creates the untracked `web/AGENTS.md`.
+
+**Fix (commit `3e5b7b1`).**
+- `web/next-env.d.ts` untracked (`git rm --cached`) and ignored in `.gitignore`; `.prettierignore` already listed it (comment updated). ESLint already ignores `**/next-env.d.ts`.
+- `web/AGENTS.md`: in the installed Next 16.5.1 (`dist/server/config-schema.js`, `dist/server/lib/generate-agent-files.js`, `dist/server/lib/app-info-log.js`) the top-level option `agentRules: false` turns generation off (and removes the managed block on the next `next dev`); `experimental.agentUpgrade: false` turns off the upgrade-reminder block. Both set in `web/next.config.ts`. Only `AGENTS.md` is written; no `CLAUDE.md` or other file is created or edited. `web/AGENTS.md` is also in `.gitignore` and `.prettierignore` as a safety net. Its generated text was treated as data, not instructions.
+- `tsconfig.json` is unchanged: its `include` entry for the missing `next-env.d.ts` is harmless.
+- README: one troubleshooting line added.
+
+**Test method.** Fresh local clone of the branch in a temp folder outside the repository, web on port 3100. The product owner's processes on 3000 and 8080 and `web/.next` in the real tree were not touched. My dev server was stopped by process id and the clone deleted.
+
+| Step (fresh clone, state before any dev or build) | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | OK |
+| `pnpm lint` / `pnpm format:check` / `pnpm typecheck` | exit 0 / 0 / 0 |
+| `pnpm --filter ./web test` | 4 of 4 passed |
+| `next dev -p 3100`, HTTP 200 on `/` | `git status` empty; no `AGENTS.md`; log shows `agentUpgrade` disabled |
+| then `pnpm --filter ./web build` | exit 0, `git status` empty |
+| delete `.next` and `next-env.d.ts`, `build`, then `dev` again | exit 0 / HTTP 200, `git status` empty both times |
+| after all runs: `pnpm typecheck`, `format:check`, `lint` | exit 0 each, `git status` empty |
+
+Both orders (dev then build, build then dev) leave `git status` empty. Not run: a build in the real tree (would overwrite the owner's `.next`); the owner's tree still holds an old `AGENTS.md` and a dev-style `next-env.d.ts`, both now untracked and ignored.
+
+**CI.** Pushed `3e5b7b1`. `api.github.com/.../actions/runs?head_sha=...` and the repository endpoint both return 404, so the repository appears to be private already. CI could not be confirmed for this commit; the manager or product owner should look at the Actions page.
+
+**Product owner answers (recorded, no AC marked by me):** PO-1 "Defer to F-002" (note: "we now focus on web app first then we do the mobile app"); PO-2 "Defer to F-002"; PO-4 "Make it private" (owner does it on GitHub); PO-3 not answered.

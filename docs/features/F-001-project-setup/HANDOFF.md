@@ -498,3 +498,37 @@ See the block below. Look at M-1 (native SQL bypasses tenant filter) and E-9 (gi
 > 4. Your task: final sign-off round 3 → update `06-manager-review.md`, the plan and `HANDOFF.md`, committed and pushed on the feature branch; then prepare the pull request from section 8. Never merge it.
 > 5. Focus on: AC-1.6, AC-7.3 and AC-7.5 only; check PO-3 in the GitHub ruleset. A deferred AC is recorded as deferred, not as passed. M-4 and M-5 are closed. Watch out: if product code or `housing_society_1` changed since `a752239`, re-run the tests.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## developer → manager (rework round 3, M-5 reopened), 2026-12-10
+
+**Done.** `web/next-env.d.ts` is untracked and ignored; `web/next.config.ts` sets `agentRules: false` and `experimental.agentUpgrade: false` so `next dev` no longer writes `web/AGENTS.md` (only that file is ever written; no CLAUDE.md). Fix commit `3e5b7b1`. Proof in a fresh clone (port 3100): install, lint, format:check, typecheck and web tests pass before any dev or build; dev, build, and both orders leave `git status` empty. Details: `03-dev-notes.md` section 11. No product code changed; SEC items untouched.
+
+**CI:** not confirmed. The GitHub API returns 404 for the repository and its runs, so it looks private already. Check the Actions page.
+
+**Product owner answers, word for word (input for the Manager; I marked no AC):**
+- PO-1 (phone check): "Defer to F-002", with the note "we now focus on web app first then we do the mobile app".
+- PO-2 (clean-machine timing): "Defer to F-002".
+- PO-4 (repository visibility): "Make it private". Done by the owner on GitHub; it was still public at the last check (the API now answers 404).
+- PO-3 (required CI checks): not answered; the ruleset had no required checks at the last check. Needed before the merge.
+
+Least sure about: the owner's own working tree still has an old `web/AGENTS.md` (now ignored); it is removed on the next `next dev`.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **manager** (final sign-off round 3) |
+| **Feature** | F-001 Project setup, `docs/features/F-001-project-setup/` |
+| **Branch** | `feature/F-001-project-setup` |
+| **Ready to start?** | ✅ Yes. The fix is pushed and works |
+| **Command** | `/next-step F-001` |
+| **Waiting on you** | PO-3 before the merge: required CI checks. PO-4: make the repository private on GitHub if not done |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-001 Project setup** (`docs/features/F-001-project-setup/`).
+> Product owner answers: PO-1: "Defer to F-002" (note: "we now focus on web app first then we do the mobile app"). PO-2: "Defer to F-002". PO-4: "Make it private" (owner does it on GitHub; still public at the last check). PO-3: not answered; the ruleset had no required checks at the last check; needed before the merge.
+> 1. Read first: `CLAUDE.md`, `06-manager-review.md`, `03-dev-notes.md` section 11, the latest note in `HANDOFF.md`. Branch `feature/F-001-project-setup`; never commit to `housing_society_1`.
+> 2. Check M-5 for both `pnpm dev:web` and `pnpm --filter ./web build` (and both orders): `git status` shows nothing from Next.js; `pnpm lint`, `format:check`, `typecheck` and web tests pass in a fresh clone before any dev or build.
+> 3. Record AC-1.6, AC-7.3 and the phone part of AC-7.5 as deferred to F-002, not passed. Record "web first, then mobile" in `docs/PROJECT_PLAN.md`.
+> 4. Check CI for the new head (the repository may be private; if the API answers 404, say CI could not be confirmed). Check PO-3 in the ruleset.
+> 5. Prepare the pull request text (section 8) without opening or merging it. Finish with `plan-check`, `handoff` and your own START NEXT AGENT block.
