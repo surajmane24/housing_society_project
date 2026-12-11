@@ -254,3 +254,54 @@ Next agent: developer (continue). Ready: ✅
 Command: use the developer agent for F-002 slice A, tasks T-10 to T-12 only.
 Read first: 03-dev-notes.md, 02-design.md sections for T-10 to T-12, packages/shared/auth and api/hooks/auth.ts.
 Waiting on the product owner: nothing.
+
+---
+## 2026-12-11 21:30 — developer → tester
+**Feature:** F-002 Authentication & roles, **slice A only** (T-1 to T-12)  **Stage result:** DONE WITH ISSUES (open points below; nothing failed)
+**Plan status set to:** Dev done (slice A)
+**Branch:** `feature/F-002-authentication-roles`  **Last code commit:** `0424d3c F-002: dev — T-12 CI builds next and expo export, Playwright browser tests with Mailpit login helper, README first login, registry`  **Pushed:** yes. CI run `48814007466` on that commit is green (backend, format, lint, typecheck, tests, `next build`, `expo export` Android and iOS). Later commits change documents only.
+
+### What I did
+- T-10 web (`c1f47fb`): CSP with nonce and security headers, form kit, shell, login (number, code), welcome, home, profile (log out, log out of all devices), status, a People placeholder behind the permission check; 28 screenshots (1280 and 390 px) in `screenshots/`.
+- T-11 mobile (`defa939`): secure token store, `Stack.Protected` guards, the same screens, 39 jest tests including the real navigation guards.
+- T-12 (`0424d3c`): CI builds, Playwright (8 tests, Chrome, production build, Mailpit login helper, test-data reset), README (first society and first login, where the code appears), registry updated.
+- Bug found by the browser test and fixed: zod tried `new Function` before `z.config({jitless})` ran, so Chrome reported a CSP `eval` violation. Fixed in `packages/shared/validation/zod.ts`, with a test and an ESLint rule.
+- Checked the hand-installed Maven 3.10.3 against the official zip: identical (zip SHA-256 = `distributionSha256Sum`, SHA-512 = Central's, all 90 files identical).
+- Results: backend 83 unit + 192 integration, shared 141, web 36, mobile 39, Playwright 8 of 8, all pass. Details in `03-dev-notes.md` sections 4 to 6.
+
+### Self-verification
+- Input items covered: all 12 slice A tasks ✅; the table of the slice A ACs is in `03-dev-notes.md` section 6. Slice B ACs are listed there as "not started".
+- ⚠️ partial: AC-2.1 and 2.3 on mobile (guards and token handling proven in jest only; mobile lands on the home screen, not on the asked page), AC-3.5 (admin side is slice B), AC-4.5 (People screen is a placeholder), AC-7.3 (Hindi and Marathi texts are not written, Q9 default: fallback to English), AC-8.7 (people screens are slice B).
+- ❌ AC-8.9 open, not tested (timed run on a clean machine, Q12). DC-1 to DC-6 deferred, **not passed**. Secure store in Expo Go is unproven.
+
+### Instructions for tester
+1. Read: `03-dev-notes.md` (all, sections 3, 5, 6 and 7 first), `01-requirements.md` sections 3, 3a, 4, 4a and 8, `02-design.md` section 10, the screenshots folder.
+2. Do: test **slice A only** against the ACs in the table of section 6. Write `04-test-report.md`. Run: backend `./mvnw.cmd -B verify`; `pnpm test`, `pnpm lint`, `pnpm typecheck`; the browser tests (stack set-up in `web/README.md`, own database `hsp_f002_web`, not `hsp`); look at the screenshots; try the screens by hand in Chrome (also keyboard only and a 390 px window). Try the things the tests do not: wrong code five times, resend after 60 s, the 429 message, a number with spaces and `+91`, Hindi and Marathi language switch (English fallback expected), expired session while a form is open, `next dev` with the browser console open, Firefox if you can.
+3. Reuse: `web/e2e/support.ts` (`logInWithCode`, `shot`), `web/e2e/reset.sql` and `seed-resident.sql` for test data, `backend` `TestLogin` helpers. Test numbers are invented: admin `9000000101`, resident `9000000102`.
+4. Watch out for: (a) Web Locks was tried in Chrome only; (b) the 30-second reuse window hides a missing lock, so the two-tab test also runs with `navigator.locks` removed; (c) one e2e test waits about 50 seconds on purpose (60 s between two codes); (d) the e2e reset talks to Postgres through `docker exec hsp-postgres-1`; (e) write `localhost`, not `127.0.0.1`, in the browser (CORS allow-list); (f) never mark DC-1 to DC-6 or AC-8.9 as passed; (g) do not touch the database `hsp` or the processes of the product owner on ports 3000 and 8080.
+
+### Open questions / blockers
+- Q9 Hindi and Marathi texts for the 91 new keys → product owner (default in use: English).
+- Mobile AC-2.3 (land on the page that was asked for after login) → Architect or Manager: accept the home screen, or add it.
+- Q13 (People and Invite on mobile) before slice B T-18 → product owner.
+- The People placeholder pages (web and mobile) are replaced in slice B → none now.
+- Slice B must not start before the tester and the security tester of slice A have finished (proposal in the design, Manager decides).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (slice A) |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` is written, slice A (T-1 to T-12) is pushed, CI run `48814007466` is green, status Dev done (slice A) |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the tester. Open for you: Q9 (Hindi and Marathi texts), Q13 (People and Invite on mobile, before slice B), and whether mobile should open the asked-for page after login |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-002 Authentication & roles, slice A** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-002-authentication-roles/01-requirements.md` (sections 3, 3a, 4, 4a, 8) → `02-design.md` (sections 9 and 10) → `03-dev-notes.md` (all) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → tester, 2026-12-11 21:30).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` exists, the status in `docs/PROJECT_PLAN.md` is Dev done (slice A), the working tree is clean, Docker Desktop is running. If any is false, stop and report BLOCKED.
+> 4. Your task: test slice A (T-1 to T-12) against every AC in the table in section 6 of `03-dev-notes.md` → deliver `04-test-report.md` (every AC ✅/❌/⚠️ with evidence, bugs with IDs), committed and pushed on the feature branch.
+> 5. Focus on: US-1, US-2, AC-3.2, 3.3, 4.1 to 4.5, 5.6, 7.1, 7.6, US-8 (AC-8.1 to 8.8). Reuse: `web/e2e` (Playwright, Mailpit login helper, `reset.sql`, `seed-resident.sql`), the backend `TestLogin` helpers. Watch out: Web Locks only tried in Chrome; use your own database (`hsp_f002_web`), never `hsp`; do not stop processes on ports 3000 and 8080 that you did not start; read login codes in Mailpit (http://localhost:8025); DC-1 to DC-6 and AC-8.9 are never marked as passed; slice B ACs are out of scope.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester for slice A, or developer if bugs are found).
