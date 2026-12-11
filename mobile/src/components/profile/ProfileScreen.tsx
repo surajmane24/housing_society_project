@@ -1,0 +1,96 @@
+import { ApiError, describeError, useLogout, useLogoutAll, useMe } from '@hsp/shared/api';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/components/form/Button';
+import { FormAlert } from '@/components/form/FormAlert';
+import { AppScreen } from '@/components/layout/AppScreen';
+import { useAuth, useHspClient } from '@/providers';
+import { colors } from '@/theme';
+
+function Row({ label, value, testID }: { label: string; value: string; testID?: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.value} testID={testID}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'हिन्दी', mr: 'मराठी' };
+
+/** S-8, slice A: view the own data, log out, log out of all devices (AC-2.4, 2.5, 7.1). Editing comes in slice B. */
+export function ProfileScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const client = useHspClient();
+  const { session } = useAuth();
+  const me = useMe(client).data;
+  const logout = useLogout(client, session);
+  const logoutAll = useLogoutAll(client, session);
+  if (!me) return null;
+
+  const failure = logout.error ?? logoutAll.error;
+  const busy = logout.isPending || logoutAll.isPending;
+  // when the API cannot be reached the person stays signed in and is told so (design 6.2); on success the navigation
+  // guard shows the login screen because the session has ended
+  const askLogoutAll = () =>
+    Alert.alert(t('profile.logoutAllConfirmTitle'), t('profile.logoutAllConfirmText'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.logoutAll'), style: 'destructive', onPress: () => logoutAll.mutate() },
+    ]);
+
+  return (
+    <AppScreen>
+      <Text style={styles.title}>{t('profile.title')}</Text>
+      <View style={styles.card}>
+        <Row label={t('profile.name')} value={me.name} testID="profile-name" />
+        <Row label={t('profile.mobile')} value={me.mobile} testID="profile-mobile" />
+        <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} />
+        <Row label={t('profile.language')} value={LANGUAGE_NAMES[me.language] ?? me.language} />
+        <Row label={t('profile.society')} value={me.society.name} />
+        {me.flatLabel ? <Row label={t('profile.flat')} value={me.flatLabel} /> : null}
+        <Row label={t('profile.roles')} value={me.roles.map((r) => t(`roles.${r}`)).join(', ')} />
+        <Row label={t('profile.status')} value={t(`member.status.${me.status}`)} />
+      </View>
+      {failure && (
+        <FormAlert>
+          {failure instanceof ApiError && failure.isNetworkError
+            ? t('profile.logoutFailed')
+            : describeError(failure, t)}
+        </FormAlert>
+      )}
+      <Button
+        testID="logout"
+        variant="outline"
+        label={logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
+        disabled={busy}
+        onPress={() => logout.mutate()}
+      />
+      <Button
+        testID="logout-all"
+        variant="outline"
+        label={t('profile.logoutAll')}
+        disabled={busy}
+        onPress={askLogoutAll}
+      />
+      <Text style={styles.muted}>{t('profile.logoutAllHint')}</Text>
+      <Button
+        testID="open-status"
+        variant="link"
+        label={t('profile.systemStatus')}
+        onPress={() => router.push('/status')}
+      />
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: 24, fontWeight: '600', color: colors.text },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 16, gap: 12 },
+  row: { gap: 2 },
+  muted: { color: colors.muted, fontSize: 14 },
+  value: { fontSize: 16, fontWeight: '500', color: colors.text },
+});
