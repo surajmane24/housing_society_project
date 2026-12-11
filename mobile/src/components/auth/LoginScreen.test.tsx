@@ -128,3 +128,34 @@ describe('login screen, code step (AC-1.2, 1.5, 1.6)', () => {
     expect(await screen.findByTestId('mobile-input')).toBeTruthy();
   });
 });
+
+// Tester, F-002 fix round: the edge values of the waiting-time text on the real mobile screen (design 14.8 FR-8)
+describe('waiting-time text at the edges, mobile (tester)', () => {
+  it.each([
+    [59, 'Please wait 60 seconds before you ask for a new code.'],
+    [60, 'Please wait 60 seconds before you ask for a new code.'],
+    [90, 'Please wait 90 seconds before you ask for a new code.'],
+    [91, 'Please wait 2 minutes before you ask for a new code.'],
+    [89 * 60, 'Please wait 89 minutes before you ask for a new code.'],
+    [90 * 60, 'Please wait 90 minutes before you ask for a new code.'],
+    [91 * 60, 'Please wait about 2 hours before you ask for a new code.'],
+    [81419, 'Please wait about 23 hours before you ask for a new code.'],
+  ])('%s s on the number screen reads "%s"', async (seconds, text) => {
+    const server = fakeServer({ [OTP]: () => problem(429, 'RATE_LIMITED', { retryAfterSeconds: seconds }) });
+    await renderApp(<LoginScreen />, { fetch: server.fetch, start: true });
+    await act(async () => fireEvent.changeText(screen.getByTestId('mobile-input'), '9876543210'));
+    await act(async () => fireEvent.press(screen.getByTestId('send-code')));
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it('too many wrong codes with 81419 s says "about 23 hours" and the mobile-data hint', async () => {
+    const server = fakeServer({
+      [OTP]: otpOk,
+      [LOGIN]: () => problem(429, 'TOO_MANY_WRONG_CODES', { retryAfterSeconds: 81419 }),
+    });
+    await toCodeScreen(server);
+    await act(async () => fireEvent.changeText(screen.getByTestId('code-input'), '123456'));
+    await act(async () => fireEvent.press(screen.getByTestId('submit-code')));
+    expect(await screen.findByText(/try again in about 23 hours, or use another connection.*mobile data/)).toBeTruthy();
+  });
+});

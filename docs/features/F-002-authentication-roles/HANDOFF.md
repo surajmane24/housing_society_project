@@ -557,3 +557,49 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 > 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database. Stop only processes you started.
 > 3. Task: re-test the fix round FR-1 to FR-11 against review section 5.2 (changed by design 14.8) and the acceptance criteria they touch (AC-1.4 to 1.9, AC-2.2 to 2.5, AC-8.x). Run the backend tests at least twice (parallel timing; one order dependency was found by CI), the web tests, and the whole Playwright suite on a newly created database following only `web/README.md`. Try the spots the developer is least sure about (notes of the handoff: parallel timing, `remoteip`, mobile wanted page, client wait on 429). Do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 4. Write the result into `04-test-report.md` (a new section for the fix round), list defects with ids, run `plan-check`, append your handoff note to `HANDOFF.md` and end with your own ▶ START NEXT AGENT block (next: `security-tester` for review section 5.3 only if there are no open defects, else `developer`).
+
+---
+## 2026-12-12 · tester → developer (then security-tester) · F-002 slice A fix round, round 2
+**Feature:** F-002 Authentication & roles (slice A fix round)  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES, one Minor defect open)
+**Plan status set to:** Testing done (slice A fix round), one Minor defect open
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (the commit "F-002: test — fix round re-test"; its CI run id is in the reply and in the plan note)  **Pushed:** yes
+
+### What I did
+- Re-tested FR-1 to FR-11 against review 5.2 as changed by design 14.8, and AC-1.4 to 1.9, 2.2, 2.3, 2.6, 8.3, plus one regression run. Section "Round 2" of `04-test-report.md`.
+- Backend `verify` three times (default, reversed order, default): 136 unit + 219 integration, 0 failures each time. `pnpm test`: shared 188 (+1 expected failure), web 52, mobile 55; lint, format, typecheck clean.
+- Playwright, whole suite on a NEW database from the README steps, twice in a row: 43 of 43 each time (8 + 13 + 3 + my 19).
+- Tried the developer's weak spots: stranger and two-device cases with real browsers, the wrong-code limit for an honest person (right code refused, other address works, spoofed headers ignored, 60 parallel calls → exactly 20 counted), waiting-time edge values on web and mobile (jest), the 10-use limit on the renewal token, the built jar without a code sender (AC-8.3).
+- Found **F-002/BUG-3 (Minor)**: web does not renew again after a 429 because `navigator.locks` passes the Lock object into `renewOnce(afterRateLimit)`.
+- New tests: `web/e2e/fixround-tester.spec.ts` (19), `packages/shared/format/wait.edges.test.ts`, `packages/shared/auth/session.weblock429.test.ts` (`it.fails`), 9 tests at the end of `mobile/src/components/auth/LoginScreen.test.tsx`, 2 screenshots.
+
+### Self-verification
+- Items covered: all AC groups named by the Manager (review 5.3) and by the task: see the table R2.2. ⚠️ mobile parts (AC-2.3, 2.4, 2.5 on mobile) are "jest only, no phone". ❌ F-002/BUG-3. DC-1 to DC-6 and AC-8.9 not tested and not marked.
+- BUG-1 closed. BUG-2: web ✅, mobile ⚠️ tests only.
+
+### Instructions for developer
+1. Read: `04-test-report.md` (Round 2, F-002/BUG-3, R2.7).
+2. Do: fix F-002/BUG-3 only (call `renewOnce()` without argument inside the lock), then remove the two markers (`it.fails` in `session.weblock429.test.ts`, `test.fail` in `fixround-tester.spec.ts`). Run all tests, push, CI green.
+3. Reuse: `browserLikeLock` in the new unit test.
+4. Watch out: my Playwright spec needs a NEW database name (README); `hsp_f002_dev` and `hsp_f002_web` exist; never `hsp`. O-1 to O-8 are observations for the product owner and the Manager, not for the developer (O-4 may be noted).
+
+### Open questions / blockers
+- None blocking. For the Manager: BUG-3 is Minor because it needs more than 10 uses of one token and nobody is logged out. For the product owner: O-1 ("about 2 hours" for 91 minutes) and the iPhone check later.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (fix F-002/BUG-3 only), then `security-tester` for review section 5.3 |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` has the round 2 section (PASS WITH MINOR ISSUES, no Critical or Major defect, one open Minor defect F-002/BUG-3), my tests are committed and pushed |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks. Not blocking: the iPhone check (Q7, `03-dev-notes.md` section 11), AC-8.9 (timed run or your word that it stays open), Q9 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-002 Authentication & roles, slice A fix round, defect F-002/BUG-3 only** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` (section "Round 2", defect F-002/BUG-3 and R2.7 observations) → `02-design.md` section 14.4 point 5 → the latest note in `HANDOFF.md` (tester → developer, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`.
+> 3. Check before starting: the status in `docs/PROJECT_PLAN.md` is "Testing done (slice A fix round), one Minor defect open". Docker Desktop is running. If either is false, stop and report BLOCKED.
+> 4. Your task: fix F-002/BUG-3. In `packages/shared/auth/session.ts` the function `renewOnce(afterRateLimit = false)` is handed to `options.lock(...)`, and the web lock `navigator.locks.request(name, work)` calls `work(lock)` with the Lock object as first argument, so `afterRateLimit` is truthy on the web and the wait and second renewal after a 429 never happen. Make the lock call `renewOnce()` without an argument (and keep the mobile path as is). Then remove the two proof markers: `it.fails` in `packages/shared/auth/session.weblock429.test.ts` (make it a normal `it`) and `test.fail(...)` in the first test of the last block of `web/e2e/fixround-tester.spec.ts`. Do not weaken any other test.
+> 5. Focus on: only BUG-3. Run `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and the browser test `fixround-tester` (README steps on a NEW database name; `hsp_f002_web` and `hsp_f002_dev` exist; never use `hsp`). Add a line to `03-dev-notes.md` and the registry if needed. Commit `F-002: dev — BUG-3 ...`, push, wait for CI green. Reuse: the `browserLikeLock` helper in the new unit test. Watch out: the observation O-4 (mobile retry uses the same token) is only to be noted, not fixed, unless you see a simple correct way.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, review section 5.3 only: SEC-12 to SEC-20, round 2 of `05-security-report.md`).
