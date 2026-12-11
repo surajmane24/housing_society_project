@@ -165,7 +165,7 @@ export function createSession(options: SessionOptions): Session {
 
   function renew(): Promise<boolean> {
     if (!inflight) {
-      const work = options.lock ? options.lock(renewOnce) : renewOnce();
+      const work = options.lock ? options.lock(() => renewOnce()) : renewOnce();
       inflight = work.finally(() => {
         inflight = null;
       });

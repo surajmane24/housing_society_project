@@ -603,3 +603,26 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 > 4. Your task: fix F-002/BUG-3. In `packages/shared/auth/session.ts` the function `renewOnce(afterRateLimit = false)` is handed to `options.lock(...)`, and the web lock `navigator.locks.request(name, work)` calls `work(lock)` with the Lock object as first argument, so `afterRateLimit` is truthy on the web and the wait and second renewal after a 429 never happen. Make the lock call `renewOnce()` without an argument (and keep the mobile path as is). Then remove the two proof markers: `it.fails` in `packages/shared/auth/session.weblock429.test.ts` (make it a normal `it`) and `test.fail(...)` in the first test of the last block of `web/e2e/fixround-tester.spec.ts`. Do not weaken any other test.
 > 5. Focus on: only BUG-3. Run `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and the browser test `fixround-tester` (README steps on a NEW database name; `hsp_f002_web` and `hsp_f002_dev` exist; never use `hsp`). Add a line to `03-dev-notes.md` and the registry if needed. Commit `F-002: dev — BUG-3 ...`, push, wait for CI green. Reuse: the `browserLikeLock` helper in the new unit test. Watch out: the observation O-4 (mobile retry uses the same token) is only to be noted, not fixed, unless you see a simple correct way.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, review section 5.3 only: SEC-12 to SEC-20, round 2 of `05-security-report.md`).
+
+---
+## 2026-12-12 · developer → security-tester · F-002 slice A fix round, BUG-3
+**Stage result:** DONE. F-002/BUG-3 fixed (`options.lock(() => renewOnce())`), both proof markers removed. Plan status: Dev done (slice A fix round, BUG-3 fixed; security re-check of 5.3 pending). Details: `03-dev-notes.md` section 12.
+**Checks:** `pnpm test` all green (shared 189, web 52, mobile 55), lint, format, typecheck clean; browser tests 43 of 43 on a new database (dropped). Backend not touched.
+**Open:** O-4 only noted (mobile retry uses same token). DC-1 to DC-6, AC-8.9 not passed.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (review section 5.3 only: SEC-12 to SEC-20, round 2 of `05-security-report.md`) |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` |
+| **Ready to start?** | ✅ Yes (once CI is green on the BUG-3 commit, run id in the reply) |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks. iPhone check (Q7) and AC-8.9 stay open |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-002 Authentication & roles, slice A fix round, re-check of review section 5.3 only** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md`, `06-manager-review.md` section 5.3, `02-design.md` section 14, `04-test-report.md` (Round 2), `03-dev-notes.md` sections 11 and 12, the last note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-002-authentication-roles` (working tree must be clean). Never commit to `housing_society_1`. Never use database `hsp`; use your own new database. Stop only processes you started.
+> 3. Task: re-check SEC-12 to SEC-20 and write round 2 into `05-security-report.md` with ids for any finding. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 4. Run `plan-check`, append your handoff note to `HANDOFF.md`, end with your own ▶ START NEXT AGENT block (next: `manager` for the sign-off of the fix round, or `developer` if findings are open).

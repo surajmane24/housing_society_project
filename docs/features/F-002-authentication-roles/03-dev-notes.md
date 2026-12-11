@@ -222,3 +222,11 @@ About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **
 - Run `48848639398` on commit `ab95d4e` (last code commit): **success**, backend and frontend jobs green.
 - Earlier runs of this round: `48845762960` (FR-9) and `48847006637` (FR-10) **failed in the backend job**: `WrongCodeLimitIT.theAuditRowHoldsTheAddressHashAndNotTheAddress` read all `LOGIN_FAILED` audit rows, and on CI the order of the tests left a row without detail from another test (null). It passed on my PC by luck of the order. Fixed in `ab95d4e` (the test reads only rows with a detail). Found by CI, not by my local run: the local run had been green, so I now know the full local run does not prove the order of tests.
 - The commits after `ab95d4e` change documents only (plan status, handoff note); their CI runs are listed by `gh run list`.
+
+## 12. Fix of F-002/BUG-3 (2026-12-12)
+- Cause: `options.lock(renewOnce)` in `packages/shared/auth/session.ts`. `navigator.locks.request` calls the callback with the Lock object, which landed in `afterRateLimit` (truthy), so the wait and second renewal after a 429 were skipped on the web.
+- Fix: `options.lock(() => renewOnce())`. Mobile path (no lock) unchanged.
+- Markers removed: `it.fails` is now `it` in `packages/shared/auth/session.weblock429.test.ts`; `test.fail` removed in `web/e2e/fixround-tester.spec.ts`. No other test changed.
+- Results: `pnpm test` shared 189/189, web 52/52, mobile 55 (no failures); lint, format:check, typecheck clean. Browser tests on the new database `hsp_f002_bug3` (README steps, dropped afterwards): 43 of 43, including "one 429: the client waits and renews once more". Backend untouched, not re-run.
+- O-4 (mobile retry after a 429 sends the same stored token): only noted, not changed. The token is read once per attempt, a simple correct fix needs a design decision (re-read the store before the retry), so it stays open for the Manager.
+- Registry: no new reusable piece. DC-1 to DC-6 and AC-8.9 stay open.

@@ -359,8 +359,6 @@ test.describe('a 429 on the renewal does not sign the person out (design 14.4, F
   const cors = { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' };
 
   test('one 429: the client waits and renews once more, the person stays logged in', async ({ page, request }) => {
-    // F-002/BUG-3: Chrome's navigator.locks hands the Lock object to the renewal, which then skips the retry. Remove this line when fixed.
-    test.fail(true, 'F-002/BUG-3: no renewal after the wait on the web');
     clearLimits();
     await page.goto('/login');
     await askOnScreen(page, request, '9000000201').then((c) => typeCode(page, c));

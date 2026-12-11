@@ -7,7 +7,7 @@ import { createSession, type TokenResult } from './session';
  * the Lock object as its first argument. `createSession` passes `renewOnce(afterRateLimit = false)` as that callback, so on
  * the web the Lock object lands in `afterRateLimit`, is truthy, and the "wait and renew once more" after a 429 never
  * happens (design 14.4 point 5). The developer's test uses a lock that passes no argument, so it did not see this.
- * `it.fails` keeps the suite green while the bug exists and turns red when it is fixed: then change it to `it`.
+ * Fixed: the lock now calls renewOnce() without an argument.
  */
 const tokens = (n: number): TokenResult => ({ accessToken: `access-${n}`, expiresInSeconds: 600, personId: 'p1' });
 const tooOften = () =>
@@ -17,7 +17,7 @@ const tooOften = () =>
 const browserLikeLock = <T>(work: (lock: object) => Promise<T>) => work({ name: 'hsp-refresh', mode: 'exclusive' });
 
 describe('a 429 on renewal with a lock that behaves like navigator.locks (F-002/BUG-3)', () => {
-  it.fails('waits and renews once more, as without a lock', async () => {
+  it('waits and renews once more, as without a lock', async () => {
     let call = 0;
     const s = createSession({
       client: 'WEB',
