@@ -72,11 +72,16 @@ public class AuthController {
 
     @PostMapping("/login")
     @PublicEndpoint
-    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-        LoginOutcome outcome = codes.login(request.codeRequestId(), MobileNumber.of(request.mobile()), request.code(), request.client());
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        LoginOutcome outcome = codes.login(request.codeRequestId(), MobileNumber.of(request.mobile()), request.code(), request.client(),
+                http.getRemoteAddr());
         // Thrown here, after the transaction ended, so the attempt counter stays counted (trap 1)
         if (outcome instanceof LoginOutcome.Incorrect incorrect) {
             throw new HspException(ErrorCode.OTP_INCORRECT, "Wrong code").with("triesLeft", incorrect.triesLeft());
+        }
+        if (outcome instanceof LoginOutcome.TooManyWrongCodes tooMany) {
+            throw new HspException(ErrorCode.TOO_MANY_WRONG_CODES, "Wrong-code limit of an address reached")
+                    .with("retryAfterSeconds", tooMany.retryAfterSeconds());
         }
         if (!(outcome instanceof LoginOutcome.Success success)) {
             throw new HspException(ErrorCode.OTP_NOT_VALID, "Code not valid");

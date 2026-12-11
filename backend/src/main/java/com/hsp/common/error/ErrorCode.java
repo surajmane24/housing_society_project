@@ -16,6 +16,8 @@ public enum ErrorCode {
     /** Login code: expired, used, replaced, no tries left or never requested. All look the same from outside. */
     OTP_NOT_VALID(HttpStatus.BAD_REQUEST),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
+    /** Too many wrong login codes from one network address: every code and every code request from it is refused. */
+    TOO_MANY_WRONG_CODES(HttpStatus.TOO_MANY_REQUESTS),
     MOBILE_IN_USE(HttpStatus.CONFLICT),
     MOBILE_NOT_AVAILABLE(HttpStatus.CONFLICT),
     OWN_ACCESS(HttpStatus.CONFLICT),

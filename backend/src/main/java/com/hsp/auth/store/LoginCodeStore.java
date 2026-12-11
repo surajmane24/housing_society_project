@@ -69,6 +69,32 @@ public class LoginCodeStore {
                 .param("id", id).param("now", Timestamp.from(now)).update();
     }
 
+    /** One wrong code from this address (table {@code login_failure}, V5). Only the keyed hash of the address is stored. */
+    public void insertFailure(String addressHash, Instant now) {
+        jdbc.sql("insert into login_failure (id, address_hash, created_at) values (:id, :h, :now)")
+                .param("id", UUID.randomUUID()).param("h", addressHash).param("now", Timestamp.from(now)).update();
+    }
+
+    /** Times of the wrong codes of one address since a moment, oldest first. */
+    public List<Instant> failuresSinceForAddress(String addressHash, Instant since) {
+        return jdbc.sql("select created_at from login_failure where address_hash = :h and created_at > :since order by created_at")
+                .param("h", addressHash).param("since", Timestamp.from(since))
+                .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
+    }
+
+    /** Wrong codes of the whole system since a moment, and from how many addresses (for the warning, design 14.3 rule 6). */
+    public record FailureTotals(long wrongCodes, long addresses) {}
+
+    public FailureTotals failureTotalsSince(Instant since) {
+        return jdbc.sql("select count(*), count(distinct address_hash) from login_failure where created_at > :since")
+                .param("since", Timestamp.from(since))
+                .query((rs, i) -> new FailureTotals(rs.getLong(1), rs.getLong(2))).single();
+    }
+
+    public int deleteFailuresBefore(Instant cutoff) {
+        return jdbc.sql("delete from login_failure where created_at < :cutoff").param("cutoff", Timestamp.from(cutoff)).update();
+    }
+
     public int deleteCreatedBefore(Instant cutoff) {
         return jdbc.sql("delete from login_code where created_at < :cutoff").param("cutoff", Timestamp.from(cutoff)).update();
     }

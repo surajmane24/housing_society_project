@@ -75,6 +75,11 @@ hsp:
     codes-per-number-hour: 5
     codes-per-number-day: 10
     codes-per-address-hour: 30
+    # Wrong codes per network address (BR-6, SEC-13); over the limit every code and every code request is refused
+    wrong-codes-per-address-hour: 20
+    wrong-codes-per-address-day: 60
+    # From this many wrong codes in the system in 24 hours one WARN line an hour is written
+    wrong-codes-warn-day: 100
     # Sessions (BR-8, BR-12)
     access-ttl: 10m
     reuse-window: 30s

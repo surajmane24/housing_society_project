@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Daily clean-up at 03:30 IST (design 8): login codes older than 48 hours and sessions that ended or expired more than
+ * Daily clean-up at 03:30 IST (design 8): login codes and wrong-code records older than 48 hours and sessions that ended or expired more than
  * 30 days ago (their renewal tokens go with them). Safe to run twice, so no ShedLock yet. Off in tests
  * ({@code hsp.auth.cleanup-enabled=false}).
  */
@@ -44,7 +44,7 @@ public class AuthCleanupJob {
     /** Returns the number of deleted codes and sessions. */
     public int run() {
         Instant now = clock.instant();
-        int deletedCodes = codes.deleteCreatedBefore(now.minus(CODE_RETENTION));
+        int deletedCodes = codes.deleteCreatedBefore(now.minus(CODE_RETENTION)) + codes.deleteFailuresBefore(now.minus(CODE_RETENTION));
         int deletedSessions = sessions.deleteFinishedBefore(now.minus(SESSION_RETENTION));
         log.info("Clean-up removed {} login codes and {} sessions", deletedCodes, deletedSessions);
         return deletedCodes + deletedSessions;

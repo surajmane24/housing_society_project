@@ -133,20 +133,36 @@ class LoginSecurityIT extends AbstractIntegrationTest {
         api.loginWithId(victimId, victim, victimCode, "WEB", TestLogin.randomAddress()).andExpect(status().isOk());
     }
 
-    /** SEC-13: one address may guess five times on every one of its 30 codes an hour; no limit counts wrong codes. */
+    /**
+     * SEC-13 (fixed in FR-2, turned round from knownGap_): one address could guess five times on every one of its 30 codes an
+     * hour. Now 20 wrong codes are counted and the rest is refused, also the first try on every further number.
+     */
     @Test
-    void knownGap_wrongCodesAreNotLimitedPerAddress() throws Exception {
+    void wrongCodesAreLimitedPerAddress() throws Exception {
         String attacker = TestLogin.randomAddress();
         int counted = 0;
+        int refused = 0;
         for (int n = 0; n < 30; n++) {
             MobileNumber m = activePerson();
             api.requestCode(m, attacker).andExpect(status().isAccepted());
             for (int i = 0; i < 5; i++) {
-                api.login(m, wrongCodeFor(m), "WEB").andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
-                counted++;
+                int s = api.login(m, wrongCodeFor(m), "WEB", attacker).andReturn().getResponse().getStatus();
+                if (s == 400) {
+                    counted++;
+                } else if (s == 429) {
+                    refused++;
+                }
+            }
+            if (counted >= 20) {
+                break;
             }
         }
-        assertThat(counted).isEqualTo(150);
+        assertThat(counted).isEqualTo(20);
+        MobileNumber next = activePerson();
+        api.requestCode(next, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        api.login(next, wrongCodeFor(next), "WEB", attacker).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_WRONG_CODES"));
+        assertThat(refused).isZero();
     }
 
     /** SEC-16: a copied token that is used inside the reuse window gets its own chain, and nothing is recorded. */
