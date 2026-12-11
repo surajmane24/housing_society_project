@@ -355,10 +355,10 @@ Waiting on the product owner: nothing.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer for slice B, or the Manager).
 
 ---
-## 2026-12-11 22:30 — security-tester → manager
+## 2026-12-11 22:20 — security-tester → manager
 **Feature:** F-002 Authentication & roles, **slice A only** (T-1 to T-12)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: 0 Critical, 0 High, 4 Medium, 6 Low)
 **Plan status set to:** Security done (slice A)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (security-tester commit on top of `53a8978`)  **Pushed:** yes. CI run: see `gh run list --branch feature/F-002-authentication-roles`
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (security-tester commits on top of `53a8978`)  **Pushed:** yes. CI run `48829388534` on `6d83293` is green; the commit after it changes documents only
 
 ### What I did
 - Attacked the running system with my own scripts: tokens, sessions, cookie and Origin, CORS, limits, mass assignment, path tricks, 19 forms of `?next=`, storage, injected script, framing.
@@ -395,7 +395,7 @@ Waiting on the product owner: nothing.
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-002 Authentication & roles, slice A** (`docs/features/F-002-authentication-roles/`).
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 8) → `02-design.md` (sections 5.3, 7, 9) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` (section 7) → `04-test-report.md` (section 2) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-11 22:30).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 8) → `02-design.md` (sections 5.3, 7, 9) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` (section 7) → `04-test-report.md` (section 2) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-11 22:20).
 > 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
 > 3. Check before starting: `05-security-report.md` exists, the plan status is Security done (slice A), the working tree is clean, CI is green on the last commit. If any is false, stop and report BLOCKED.
 > 4. Your task: decide on slice A and order one short fix round before slice B → deliver `06-manager-review.md` (slice A), the updated `docs/PROJECT_PLAN.md` and the handoff, committed and pushed on the feature branch. Do not mark F-002 Done.

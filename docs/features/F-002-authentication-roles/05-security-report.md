@@ -134,6 +134,7 @@ Ran, nine attempts with a strict or mixed profile (mail catcher, cookie without 
 - `backend/src/test/java/com/hsp/auth/LoginSecurityIT.java` (7): 2 prove protection (invented address headers, unsigned tokens and other algorithms); 5 named `knownGap_…` record SEC-12, 13, 16, 17, 20. They fail when the finding is fixed and must then be turned round.
 - `backend/src/test/java/com/hsp/auth/ProductionCookieIT.java` (1): cookie flags and allowed origin with the prod profile.
 - Full `mvnw.cmd -B verify`: **83 unit + 200 integration tests, 0 failed**. Shared, web and mobile unit tests were not re-run locally; nothing changed there, and CI runs them.
+- **CI:** run `48829388534` on `6d83293` (this report and the new tests): green, backend and frontend. The commit after it changes documents only.
 
 ## 7. Not tested
 Real https, a real proxy or cloud platform, a real phone, Safari, load attacks, OWASP ZAP. Slice B functions do not exist yet.
@@ -162,7 +163,7 @@ Real https, a real proxy or cloud platform, a real phone, Safari, load attacks, 
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-002 Authentication & roles, slice A** (`docs/features/F-002-authentication-roles/`).
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 8) → `02-design.md` (sections 5.3, 7, 9) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` (section 7) → `04-test-report.md` (section 2) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-11 22:30).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 8) → `02-design.md` (sections 5.3, 7, 9) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` (section 7) → `04-test-report.md` (section 2) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-11 22:20).
 > 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
 > 3. Check before starting: `05-security-report.md` exists, the plan status is Security done (slice A), the working tree is clean, CI is green on the last commit. If any is false, stop and report BLOCKED.
 > 4. Your task: decide on slice A and order one short fix round before slice B → deliver `06-manager-review.md` (slice A), the updated `docs/PROJECT_PLAN.md` and the handoff, committed and pushed on the feature branch. Do not mark F-002 Done.
