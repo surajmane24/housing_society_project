@@ -305,3 +305,51 @@ Waiting on the product owner: nothing.
 > 4. Your task: test slice A (T-1 to T-12) against every AC in the table in section 6 of `03-dev-notes.md` → deliver `04-test-report.md` (every AC ✅/❌/⚠️ with evidence, bugs with IDs), committed and pushed on the feature branch.
 > 5. Focus on: US-1, US-2, AC-3.2, 3.3, 4.1 to 4.5, 5.6, 7.1, 7.6, US-8 (AC-8.1 to 8.8). Reuse: `web/e2e` (Playwright, Mailpit login helper, `reset.sql`, `seed-resident.sql`), the backend `TestLogin` helpers. Watch out: Web Locks only tried in Chrome; use your own database (`hsp_f002_web`), never `hsp`; do not stop processes on ports 3000 and 8080 that you did not start; read login codes in Mailpit (http://localhost:8025); DC-1 to DC-6 and AC-8.9 are never marked as passed; slice B ACs are out of scope.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester for slice A, or developer if bugs are found).
+
+---
+## 2026-12-11 22:00 — tester → security-tester
+**Feature:** F-002 Authentication & roles, **slice A only** (T-1 to T-12)  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES; two Minor defects, no Critical or Major)
+**Plan status set to:** Testing done (slice A)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (tester commit on top of `7004c98`)  **Pushed:** yes. CI on `7004c98`: run `48814809539`, green. The run of my commit is documents and one test file only; see `gh run list`.
+
+### What I did
+- Re-created the local containers with `pnpm infra:up` (pinned images, ports on `127.0.0.1`; first try failed on port 9000, second worked). Own database `hsp_f002_web`; `hsp` still at V1.
+- Ran everything myself: backend 83 + 192 tests, shared 141, web 36, mobile 39, lint, format, typecheck, `next build`, `expo export`, the developer's 8 Playwright tests. All green.
+- Followed the README steps for the first society and first login against my own database; AC-4.1 to 4.3 by hand (extra throw-away database, dropped).
+- Wrote `web/e2e/explore.spec.ts` (13 new Playwright tests): five wrong codes, resend after 60 s, notations, limit text, language switch, E-8, E-2, keyboard only, 390 px, two-tab overlap proof, AC-7.3, welcome step. 21 of 21 pass together with the developer's tests.
+- API checks with real HTTP: codes and limits (hour, day, address), same answers for known and unknown numbers, cookie flags, logout and old token, Origin check, reuse of a renewal token after 32 s, deactivated and soft-deleted persons, logs and audit rows searched for secrets.
+- Tried `next dev` with the console (no CSP violation) and Firefox (works, Web Locks present). Report: `04-test-report.md`.
+
+### Self-verification
+- Input items covered: every AC of the table in `03-dev-notes.md` section 6 judged (section 1 of the report); slice B not judged.
+- ❌/⚠️: BUG-1 (rate-limit message in raw seconds, Minor); BUG-2 (mobile does not open the wanted page after login, AC-2.3, Minor proposed, **Manager ruling needed**); mobile parts of AC-2.1, 2.3, 2.5, 2.8, 3.2, 5.6, 7.3, 8.7 only by jest; AC-3.5 and 4.5 partial (slice B); AC-7.3 partial (no Hindi or Marathi texts, Q9); AC-8.9 open, not tested; DC-1 to DC-6 deferred, not passed. The interactive prompts of `pnpm setup:first-society` could not be tested without a terminal.
+
+### Instructions for security-tester
+1. Read: `04-test-report.md` (all), `03-dev-notes.md` sections 5 to 8, `02-design.md` section 7 and 10, ADR-006, ADR-007.
+2. Do: security-test slice A and write `05-security-report.md`: login code and limits, token and cookie handling, Origin check, society isolation, guard rails, headers, logs, supply chain (B-003: gitleaks, audit, pinned images, Maven checksum).
+3. Reuse: `web/e2e/support.ts`, `web/e2e/explore.spec.ts`, backend `TestLogin` helpers, database `hsp_f002_web` (never `hsp`), Mailpit `http://localhost:8025`.
+4. Watch out for: (a) timing of known and unknown numbers only indicated (5 tries, within 2 ms); (b) the address limit uses the socket address, `X-Forwarded-For` made no difference locally, check behind a proxy; (c) `Secure` cookie flag only read from the settings, not seen on https; (d) the replaced-code answer is `OTP_INCORRECT`, intended; (e) do not stop processes on ports 3000 and 8080 you did not start; (f) DC-1 to DC-6 and AC-8.9 never passed.
+
+### Open questions / blockers
+- BUG-2: fix or accept mobile "home after login" → Manager.
+- BUG-1 → developer (can go with slice B). Favicon 404 and the Firefox "RSC payload" console message (report section 5) → developer, optional.
+- Q9 Hindi and Marathi texts → product owner. Q13 before slice B T-18 → product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (slice A) |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` is written (PASS WITH MINOR ISSUES), status Testing done (slice A) |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | BUG-2 (Manager: fix or accept); Q9; nothing blocks the security tester |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-002 Authentication & roles, slice A** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 4a, 8) → `02-design.md` (section 7 security design, section 10) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` → `04-test-report.md` → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-11 22:00).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. Check before starting: `04-test-report.md` exists, the plan status is Testing done (slice A), the working tree is clean, Docker Desktop is running. If any is false, stop and report BLOCKED.
+> 4. Your task: security-test slice A (login code, sessions and tokens, cookie and Origin checks, society isolation, guard rails, security headers, logs, dependency and secret scans) → deliver `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-1, US-2 (AC-2.6, 2.8), BR-5 to BR-9, BR-14, AC-8.1 to 8.4, SEC-1, SEC-2, SEC-7, SEC-8, SEC-9, SEC-11, B-003. Reuse: `web/e2e/support.ts` and `web/e2e/explore.spec.ts`, the backend `TestLogin` helpers, own database `hsp_f002_web` (never `hsp`), Mailpit `http://localhost:8025` for codes. Watch out: do not stop processes on ports 3000 and 8080 that you did not start; run `pnpm infra:up` first if the containers are not the pinned ones; timing of known and unknown numbers only indicated; address limit and `X-Forwarded-For` behind a proxy; `Secure` cookie flag only read, not seen; DC-1 to DC-6 and AC-8.9 never passed; slice B out of scope.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer for slice B, or the Manager).
