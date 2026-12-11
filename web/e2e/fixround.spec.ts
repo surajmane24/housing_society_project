@@ -18,6 +18,7 @@ function resetLimits() {
 async function wrongCodesFromBrowser(page: Page, count: number) {
   await page.evaluate(async (total) => {
     const post = (path: string, body: unknown) =>
+      // eslint-disable-next-line no-restricted-globals -- a browser test sends the raw calls on purpose, from the page itself
       fetch(`http://localhost:8080/api/v1/auth/${path}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -105,7 +106,9 @@ test('FR-2, FR-8: 20 wrong codes from the connection refuse the right code and a
   // the limit is over after the hour: the person logs in with a new code
   sql(`update login_failure set created_at = now() - interval '61 minutes'`);
   // the first code is older than the 60 seconds between two requests
-  sql(`update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes'`);
+  sql(
+    `update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes'`,
+  );
   const before = await knownMailIds(request, digits);
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByTestId('code-sent-to')).toBeVisible();
