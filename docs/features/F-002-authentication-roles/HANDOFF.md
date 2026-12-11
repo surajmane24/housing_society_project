@@ -401,3 +401,60 @@ Waiting on the product owner: nothing.
 > 4. Your task: decide on slice A and order one short fix round before slice B → deliver `06-manager-review.md` (slice A), the updated `docs/PROJECT_PLAN.md` and the handoff, committed and pushed on the feature branch. Do not mark F-002 Done.
 > 5. Focus on: (a) ruling on BUG-2 (mobile opens the home screen after login, AC-2.3); (b) SEC-12 and SEC-13 change the API contract and BR-6: let the architect confirm the request id and the number for wrong codes per address, then the developer builds them; (c) fix round before slice B: SEC-12, SEC-13, SEC-15, BUG-1, and the small ones SEC-16 to SEC-20; (d) plan items: extend B-004 with SEC-14 (forwarded addresses), add the E-10 review and the sender points of section 5 to the SMS work, close B-003. Reuse: the `knownGap_` tests in `backend/src/test/java/com/hsp/auth/LoginSecurityIT.java`, which must be turned round by the fixes. Watch out: SEC-15 must be fixed before slice B, because slice B is the first code that lists people; after the fix round the tester and the security tester re-check only the fixed points; DC-1 to DC-6 and AC-8.9 are not passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: architect for the short decision on SEC-12 and SEC-13, then developer for the fix round, then developer for slice B).
+
+---
+## 2026-12-11 22:32 — manager → architect
+**Feature:** F-002 Authentication & roles, **slice A** (T-1 to T-12)  **Stage result:** SENT BACK (short decisions, then a fix round before slice B)
+**Plan status set to:** Rework – architect, then developer (slice A fix round)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note, on top of `aeb38ed`  **Pushed:** yes
+
+### What I did
+- Reviewed slice A and wrote `06-manager-review.md`: 33 of 42 ACs of slice A are met, no Critical or High finding.
+- Ran `LoginSecurityIT`, `ProductionCookieIT`, 45 unit tests for build rules and safe start, and `pnpm test` (shared 141, web 36, mobile 39): all pass. CI run 48829897747 is green. Read the code behind every finding.
+- Lowered AC-3.6, 3.7 and 8.3 to "partly". Ruled on F-002/BUG-2: it is fixed, not accepted.
+- Ordered five decisions (D-1 to D-5) and eleven fix tasks (FR-1 to FR-11, 6.25 days), each with an acceptance check.
+- Plan: added F-024 (row-level security, before F-004), F-025 (SMS), B-006 to B-010. Extended B-004, closed B-003.
+
+### Self-verification
+- Input items covered: all points of the security tester's note, and the waiting questions of the architect, developer and tester (review section 4)
+- Plan check: F-002 in scope ✅, F-001 Done ✅, branch ✅, status → Rework
+- ⚠️ Not run by me: browser tests, timing, proxy test, the 18 bad examples
+- ⛔ AC-8.9 and DC-1 to DC-6 are open, **not passed**. F-002 is not Done, slice B is not started
+
+### Instructions for architect
+1. Read: `06-manager-review.md` (sections 3, 4 and 5), `05-security-report.md` (sections 2 and 3.3, 3.4), `02-design.md` (3.1, 5.3, 5.4, 5.7, 6.1, 7, trap 7), ADR-006, ADR-007, `LoginCodeService`, `LoginCodeStore`, `SessionService`.
+2. Do: decide **D-1 to D-5** (review section 5.1). Write a new section 14 "Fix round" in `02-design.md`, correct the sections that change, and amend ADR-006 and ADR-007. Put the new rule texts (BR-5, BR-6, AC-1.6 if needed) into `01-requirements.md`, marked "proposed, not answered by the product owner". Set the plan status to "Rework – developer (slice A fix round)". No product code.
+3. Reuse: the advisory lock, the address hash (`HmacHasher.addressKey`), the settings in `hsp.auth.*`, the `knownGap_` tests as acceptance checks.
+4. Watch out for:
+   - The fix must not reveal known numbers (AC-1.4), also not through the new id or the new limit.
+   - It must work with the code screen open on two devices and after "Send again".
+   - A request id alone is not enough: a stranger can ask for a new code and so replace the person's code.
+   - Over the address limit a correct code is refused too, otherwise the limit tells which code is right.
+   - Do not widen the round. Change FR-1 to FR-11 only if a decision needs it, and say so.
+5. Then the developer builds FR-1 to FR-11, one commit per task. Tester and security tester re-check only the points in review section 5.3. After that slice B starts.
+
+### Open questions / blockers
+- None blocks the architect.
+- Q13 (People and Invite on mobile now or in M2) → product owner, **before slice B**. Recommendation: now.
+- Q7 (10-minute iPhone check) → product owner. Recommendation: yes, after the fix round.
+- Q9 (Hindi and Marathi texts) → product owner. Recommendation: after slice B, all at once.
+- Which organisation registers for DLT → product owner, before the first real user. Recommendation: the organisation that will send the SMS; start now.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` (five short decisions, about half a day), then `developer` for the fix round |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `06-manager-review.md` with D-1 to D-5 is written, status Rework – architect |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the architect. Please answer Q13 before slice B (People and Invite on mobile: I recommend now). Not blocking: Q7 iPhone check (yes, after the fix round), Q9 Hindi and Marathi texts (after slice B), the organisation for the DLT registration (start now, it takes two to four weeks) |
+
+**Copy-paste prompt:**
+> Use the **architect** agent for **F-002 Authentication & roles, slice A fix round** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 3, 4, 5) → `05-security-report.md` (sections 2, 3.3, 3.4) → `02-design.md` (sections 3.1, 5.3, 5.4, 5.7, 6.1, 7, 9 trap 7) → `01-requirements.md` (US-1, US-2, BR-5 to BR-7) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → the latest note in `HANDOFF.md` (manager → architect, 2026-12-11).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. Check before starting: `06-manager-review.md` exists, the plan status is "Rework – architect, then developer (slice A fix round)", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: decide D-1 to D-5 of `06-manager-review.md` section 5.1 → deliver a new section 14 "Fix round" in `02-design.md` with the corrected sections, the amended ADR-006 and ADR-007, and the new rule texts in `01-requirements.md` (marked as proposed), committed and pushed on the feature branch. No product code.
+> 5. Focus on: D-1 request id for login codes (SEC-12), D-2 limit for wrong codes per address, default 20 an hour and 60 a day (SEC-13), D-3 reuse window (SEC-16), D-4 allowed lists of the build rules (SEC-15), D-5 corrections (trap 7, settings). Reuse: `AdvisoryLock`, `HmacHasher.addressKey`, `hsp.auth.*` settings. Watch out: never reveal known numbers (AC-1.4); it must work on two devices and after "Send again"; a stranger's code request must not make the person's code useless, so a request id alone is not enough; over the limit a correct code is refused too. Do not plan slice B work, and do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with `plan-check` (status "Rework – developer (slice A fix round)"), `handoff` and your own ▶ START NEXT AGENT block (next: developer for FR-1 to FR-11 of `06-manager-review.md` section 5.2, one commit per task; then tester and security tester for the re-check in section 5.3; then developer for slice B).
