@@ -264,7 +264,7 @@ class WrongCodeLimitIT extends AbstractIntegrationTest {
                 String.class, "%" + addressHash(attacker) + "%");
         assertThat(details).hasSize(1);
         assertThat(details.get(0)).doesNotContain(attacker).doesNotContain(m.e164().substring(3));
-        assertThat(jdbc.queryForList("select detail::text from audit_log where action = 'LOGIN_FAILED'", String.class))
+        assertThat(jdbc.queryForList("select detail::text from audit_log where action = 'LOGIN_FAILED' and detail is not null", String.class))
                 .allSatisfy(d -> assertThat(d).doesNotContain(attacker));
         assertThat(jdbc.queryForObject("select count(*) from login_failure where address_hash = ?", Integer.class, attacker)).isZero();
     }
