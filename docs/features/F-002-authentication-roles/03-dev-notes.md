@@ -1,6 +1,6 @@
 # F-002 Dev notes: slice A "log in safely" (T-1 to T-12 done)
 
-**Developer:** developer · **Date:** 2026-12-11 · **Branch:** `feature/F-002-authentication-roles` · **Slice B (T-13 to T-19) is NOT started.**
+**Developer:** developer · **Date:** 2026-12-11, fix round 2026-12-12 (section 11) · **Branch:** `feature/F-002-authentication-roles` · **Slice B (T-13 to T-19) is NOT started.**
 
 ## 1. Task checklist
 | Task | Status | Commit |
@@ -157,3 +157,63 @@ Result: the copy is the genuine Maven 3.10.3. Defender settings were not touched
 
 ## 10. CI
 Run `48814007466` on commit `0424d3c` (T-12): green, all steps including `next build` and `expo export`. Commits after it change documents only (this file, `HANDOFF.md`, `PROJECT_PLAN.md`); their runs are listed by `gh run list --branch feature/F-002-authentication-roles`.
+
+## 11. Fix round (slice A, FR-1 to FR-11)
+
+**Developer:** developer · **Date:** 2026-12-12 · Covers SEC-12 to SEC-20, F-002/BUG-1, F-002/BUG-2 only. **Slice B is not started. DC-1 to DC-6 and AC-8.9 are NOT marked as passed.** The database `hsp` of the product owner was not changed (still at version 1, checked at the end). Q14 was answered "Yes" and is recorded; so are Q13 ("People and Invite on mobile now"), Q7 ("yes to the iPhone check after the fix round"), Q9 ("Hindi and Marathi texts after part B", who writes them stays open) and the DLT organisation (the product owner's own company; registration not started), all word for word in `01-requirements.md`.
+
+| Task | Acceptance check (review 5.2, as changed by design 14.8) | Status | Evidence |
+|---|---|---|---|
+| FR-1 code belongs to its request (`codeRequestId`), hint text | A stranger cannot use up tries or cancel the victim's code; two devices both work; unknown or foreign id gives `OTP_NOT_VALID` with no try used; the hint is on the code screen (web and mobile) | ✅ | commit a89d05b; `LoginSecurityIT.aStrangerCannotUseUpTheTriesOrTheCodeOfAVictim` (was `knownGap_`), `LoginCodeIT` (two devices, send again, unknown/foreign id, missing id, id not logged); `LoginScreen.test.tsx` web and mobile (`several-codes-hint`); browser test `fixround.spec.ts` FR-1 + screenshot `fr-code-screen-hint-*` |
+| FR-2 wrong-code limit per address (V5) | 20 an hour and 60 a day per address, over the limit even the right code is refused (429 `TOO_MANY_WRONG_CODES`, Retry-After); known and unknown numbers give the same answers on the new paths; proved with parallel requests | ✅ | c3695ce; `WrongCodeLimitIT` (10 tests, among them 40 parallel wrong codes: exactly 20 counted and 20 refused; day limit; same answers for known and unknown number; `/auth/otp` refused and stores nothing; cleanup; warning line; audit holds the hash only); `LoginSecurityIT.wrongCodesAreLimitedPerAddress` (was `knownGap_`) |
+| FR-3 build rules complete | Each rule of ADR-007 amended exists; every bad example fails the build; production passes with only the lists | ✅ | 614cf77; `GuardRails.java` (13 rules), 19 classes in `src/test/java/com/hsp/badexamples`, `GuardRailBadExamplesTest` (24 tests, includes "every listed class exists"), `GuardRailRulesTest` (13) |
+| FR-4 reuse limit (V6) | 10 uses of one renewal token inside the window pass; use 11 gives 429 `RATE_LIMITED`, retry after 1 s, no Set-Cookie, the session lives; first refusal audited; later uses audited as `SESSION_RENEWED_AGAIN`; client waits and renews again, never signs out on 429 | ✅ | a9c87f7 (together with FR-5); `RefreshAndLogoutIT` (new tests), `LoginSecurityIT.aCopiedTokenUsedInsideTheWindowIsRecordedAndOneUseTooManyIsRefused` (was `knownGap_`); `packages/shared/auth/session.test.ts` (2 new tests) |
+| FR-5 audit log cannot be truncated (V7), tokens need `exp` | TRUNCATE refused by the database; token without `exp` refused | ✅ | a9c87f7; `LoginSecurityIT.theAuditLogCannotBeTruncatedUpdatedOrDeleted`, `aSignedTokenWithoutExpiryIsRefused` (both were `knownGap_`); `FirstSetupIT` no longer truncates; `HealthAndFlywayIT` knows V5 to V7 |
+| FR-6 start-up guard | Blank limits, too high limits, extra public paths and forwarded-header settings refused in strict profiles; no sender gives a clear message; `server.tomcat.remoteip` behaviour run, not only read | ✅ | 7f22332; `StartupSettingsGuardTest` (52), `StartWithoutSenderIT`, `ProductionProfileConfigIT`. **remoteip run:** see the result below |
+| FR-7 CSP matcher and return path | `//` tricks through dot segments are refused; the CSP is also on `/apix`-like paths | ✅ | 4b71ae2; `web/src/proxy.test.ts`, `returnPath.test.ts` (new cases `/..//evil.example`, `/.//evil.example`, `/a/..//evil.example`, `/%2e%2e//…`, `/people/../login`); real server: `curl -I localhost:3000/apix` has `content-security-policy` |
+| FR-8 waiting times, new text | One formatter (5 s steps, minutes, hours, always rounded up); new text for too many wrong codes | ✅ | 0891234; `format/wait.test.ts`, `describeError` tests, web and mobile `LoginScreen.test.tsx`; browser test `fixround.spec.ts` FR-8 and FR-2 + screenshots `fr-wait-seconds-*`, `fr-wait-minutes-*`, `fr-too-many-wrong-codes-*` |
+| FR-9 mobile opens the wanted page after login | Session ended on Profile, login, Profile opens; after normal logout home; invited person sees the welcome step first; a page asked for at the start without a session opens | ✅ (jest, real navigation guards) | f806b06; `mobile/src/navigation/navigation.test.tsx` (4 new tests + existing 5), `wantedPage.ts`. **Not tried on a phone** |
+| FR-10 browser tests on a new database | The whole Playwright suite (developer's and tester's) runs on a NEWLY created database following only `web/README.md` | ✅ | 8e0127d, 81adf5f; database `hsp_f002_fix2` created empty, only the README steps run, **24 of 24 tests passed (2.7 min)**; first run on `hsp_f002_fix` before the spec was added: 21 of 21. `seed-qa-people.sql` (new), `reset.sql` and `resetCodes()` also empty `login_failure`; new `web/e2e/fixround.spec.ts` |
+| FR-11 notes, registry, plan, handoff, CI | This section, `docs/FEATURE_REGISTRY.md`, plan status "Dev done (slice A fix round)", handoff | ✅ | this file; registry (login_failure, limits, `WrongCodeWatch`, `codeRequestId`, build rules, `formatWait`, `wantedPage`, `AuthApi`, V5 to V7); `HANDOFF.md` |
+
+### Results of the last full local run (after FR-10)
+- Backend `./mvnw.cmd -B verify`: exit 0. Unit tests 136 run, 0 failed; integration tests 219 run, 0 failed (0 skipped).
+- `pnpm test`: shared 170, web 52, mobile 46, all passed. `pnpm lint`, `pnpm format:check`, `pnpm typecheck`: clean. `next build` and `expo export` (Android and iOS): exit 0.
+- Browser tests: 24 of 24 on a newly created database (see FR-10).
+- `pnpm api:sync` changed the contract once (FR-1: `codeRequestId`); FR-2 changed nothing.
+- CI: see the end of this section (run id is written after the last push).
+
+### remoteip run result (FR-6)
+Tried with a small Spring Boot echo app outside the repository (own ports, all stopped afterwards): `forward-headers-strategy: none` alone ignores `X-Forwarded-*`. `none` together with `server.tomcat.remoteip.remote-ip-header` and `protocol-header` DOES honour the header when the request comes from loopback or a private address (default internal proxies). So the statement of the design is right: setting `remoteip` alone switches forwarded headers on, and the guard refuses it unless the strategy is `native`. `framework` and `native` honour the headers as documented. **Not tried:** a request from a non-internal source address.
+
+### Deviations
+- FR-4 and FR-5 are in one commit (a9c87f7): both changed the same test files (`LoginSecurityIT`, `HealthAndFlywayIT`) and I could not split them cleanly. The same commit holds the Q7, Q9, Q13 records.
+- FR-10: besides the asked changes I added `fixround.spec.ts` (browser proof of FR-1, FR-2, FR-8 and the screenshots) and `seed-qa-people.sql`, because the tester's people lived only in the old test database.
+- The `knownGap_` tests of `NativeSqlTenancyIT` belong to F-024 and stay as they are. No `knownGap_` test of `LoginSecurityIT` is left (the word remains only in comments saying which ones were turned round).
+- Weak spot, same as before the round: in the tests for unregistered numbers the "wrong" code is wrong with probability 1 minus 1e-6 (an unknown number has no real code to avoid).
+
+### Not tested
+- The mobile app on a phone or emulator (DC-1 to DC-6 open). FR-9 is proven in jest with real navigation guards only.
+- A request to the backend from a non-internal address behind a proxy (`remoteip`).
+- Hindi and Marathi texts (Q9: after slice B).
+- Real SMS (F-025).
+- CI on the last commit: see below.
+
+### Start steps for the product owner (changed)
+Same as section 3, with these changes: the next time the backend runs on `hsp`, Flyway applies V5, V6 and V7 (new table `login_failure`, column `uses`, a trigger on `audit_log`); nothing to do by hand, but `hsp` is then at V7 and cannot go back. In strict profiles (not `local`) every limit must be set and below its upper limit, otherwise the backend refuses to start with a message that says which setting. The local profile needs no new setting. The browser tests: see `web/README.md` (a new empty database is enough).
+
+### iPhone check (Q7: "yes to the iPhone check after the fix round")
+About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **same Wi-Fi as the PC**. This is a check by you; I have not tried any of these steps on an iPhone.
+1. On the PC: Docker Desktop running, then in the repository root `pnpm infra:up`, `pnpm install`, and (once) `pnpm setup:first-society` with a number you can type. Start the backend: `cd backend` then `./mvnw.cmd spring-boot:run` (wait for "Started HspApplication").
+2. On the PC in a second terminal: `pnpm dev:mobile` (this is `expo start`). A QR code appears. Do not use the web app for this check.
+3. **API address.** Nothing to set in the normal case: the app takes the PC's address from the Expo bundle (`hostUri`) and uses port 8080 (`mobile/src/config/apiBaseUrl.ts`). Only if the app says it cannot reach the server, start Expo with `EXPO_PUBLIC_API_BASE_URL=http://<PC address>:8080` (the PC address from `ipconfig`, the IPv4 line of the Wi-Fi adapter). The backend also has to be reachable from the phone: it listens on all addresses by default, but Windows may ask for permission the first time: when the Windows Firewall box appears for Java or Node, allow **private networks**. I have not tried this on your network.
+4. Scan the QR code with the iPhone camera, open in Expo Go.
+5. **The login code:** the app sends it as a mail to Mailpit, not as an SMS. Mailpit is only reachable on the PC: open http://localhost:8025 on the PC, the newest mail is addressed to `91<your number>@otp.hsp.local`; read the six digits there and type them on the phone.
+6. What to look at (and the check number it belongs to, from `01-requirements.md` section 3a; **I do not mark any of them as passed**):
+   - Open "My profile", then "System status": it shows "Connected" (DC-1). The Hindi and Marathi test lines on the status screen show with no boxes or broken characters (DC-2).
+   - Log in with the number keypad, type the code, paste a code, check that the keyboard does not cover the Log in button; the welcome step on the first login; the home screen shows name, society and roles (DC-3).
+   - Close Expo Go completely and open it again: you stay logged in. After "Log out" you stay logged out. Restarting the phone is part of DC-4 and takes longer; do it if you have time (DC-4).
+   - Home, profile and status are readable and usable at the phone's width. People and Invite do not exist yet (slice B), so DC-5 can only be partly looked at now.
+   - DC-6 (a real SMS) cannot be checked: no SMS provider exists yet (F-025, DLT).
+   - Also worth a look from this round: the hint "Got more than one code? Use the one you asked for on this screen." under the code box (FR-1), and "Please wait N seconds" in steps of 5 when you ask for a second code within a minute (FR-8).
+7. **Expo Go and SDK 58:** the project uses Expo SDK 58. I asked the Expo version service (api.expo.dev, today): SDK 58 is listed as current with Expo Go client 58.0.7 for iOS, and the newest Expo Go in the App Store is 2.25.1 (it also lists SDK 59 as beta). So an up-to-date Expo Go from the App Store should open SDK 58. Whether the App Store build on your phone is that version I cannot see; if Expo Go says the project needs a different SDK, update Expo Go and tell me. Also **unproven:** that all native modules of the app (`expo-secure-store` and the rest) work inside Expo Go; that is exactly what DC-3 checks. If the app does not start in Expo Go, write down the red error text: then a development build is needed, which is a decision for the architect, not part of this round.

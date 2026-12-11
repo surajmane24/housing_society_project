@@ -25,7 +25,12 @@
 | Society, Person, Member, AccessDirectory | `com.hsp.society`, `com.hsp.people` | Person (one per number), membership with roles per society, the only cross-society reads (`findByMobile`, `loadAccess`). `MeController`: `GET /me`, `POST /me/activation` | F-002 |
 | Login codes, sessions, refresh tokens | `com.hsp.auth` | `/auth/otp`, `/auth/login`, `/auth/refresh`, `/auth/logout[-all]`; `LoginCodeSender` is the one place to add SMS later (`MailCatcherLoginCodeSender` for local) | F-002 |
 | Set-up commands | `com.hsp.setup` | `setup` and `change-mobile` run by the operator (`pnpm setup:first-society`); no endpoint | F-002 |
+| Wrong-code limit, `LoginCodeStore.login_failure`, `WrongCodeWatch` | `com.hsp.auth.store`, `com.hsp.auth.service` | BR-6 (fix round): `hsp.auth.wrong-codes-per-address-hour/-day` (20/60) count wrong codes per address (keyed hash); `LoginCodeService.login` takes the address lock after the code-row lock and refuses everything over the limit with `TOO_MANY_WRONG_CODES`. `WrongCodeWatch` writes one WARN line an hour from `wrong-codes-warn-day` (100) wrong codes in the system. Reuse the pattern (store + lock + `waitFor`) for any limit per address | F-002 fix round |
+| `codeRequestId` | `OtpResponse`, `LoginRequest`, `LoginCodeStore.lockByIdAndMobile` | A login code belongs to its request: the id (the `login_code` row id) selects the code, so a newer code never cancels it. Never log it | F-002 fix round |
+| Renewal reuse limit | `SessionService`, `refresh_token.uses`, `hsp.auth.reuse-max-uses` | At most 10 uses of one renewal token in the window; use 11 gives 429 `RATE_LIMITED` and the session lives; `SESSION_RENEWED_AGAIN` is recorded | F-002 fix round |
+| GuardRails (build rules) | `src/test/java/com/hsp/GuardRails.java`, `GuardRailBadExamplesTest`, `com.hsp.badexamples` | 13 ArchUnit rules with the allowed lists of ADR-007 (direct SQL, entity manager, `SocietyContext` calls, platform entities and repositories, `Person`, `@Query` roots, `@SQLRestriction`, `@PreAuthorize`, functional endpoints). Each rule has bad examples that must fail; a new allowed class goes into the list and into the feature design | F-002 fix round |
 | TestLogin, AuthApi, RecordingLoginCodeSender | `src/test/java/com/hsp/common/testsupport` | Log a test user in (token for a person with given roles) in integration tests | F-002 |
+| `AuthApi` remembers the last `codeRequestId` per number | `src/test/java/com/hsp/common/testsupport` | `api.login(mobile, code, client)` uses the id of the last code request and a new random address; `api.login(..., address)` and `loginWithId(...)` for attacks. Integration tests must not share one address for wrong codes (limit of 20 an hour) | F-002 fix round |
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
 | _(planned)_ NotificationService | `com.hsp.notification` | Push / email / in-app through one API + templates | F-010 |
@@ -39,6 +44,7 @@
 | createI18n, LANGUAGES, locales/*.json | `packages/shared/i18n` | i18next setup, English fallback, one list of languages. New language = JSON file + one entry | F-001 |
 | formatInr, formatDate, formatTime, formatDateTime | `packages/shared/format` | ₹1,23,456.50 from a decimal string; dates in IST (10-Dec-2026, 12:30 PM) | F-001 |
 | createSession, useLoginFlow, useCountdown, safeReturnPath, MENU / visibleMenu / hasPermission, buildInviteText | `packages/shared/auth`, `api/hooks/auth.ts` | Login session with renewal (memory token, one renewal at a time, Web Locks hook, secure store hook), the state of the login screens, resend countdown, safe `?next=`, the one menu list with permissions | F-002 |
+| `waitAmount`, `formatWait` | `packages/shared/format/wait.ts` | The one formatter for waiting times (seconds in steps of 5, minutes, "about N hours", always rounded up). `describeError` gives it to every message as `{{wait}}` (`RATE_LIMITED`, `TOO_MANY_WRONG_CODES`) | F-002 fix round |
 | Auth calls and hooks (`requestCode`, `loginWithCode`, `renewWithToken`, `useMe`, `useActivate`, `useLogout[All]`…) | `packages/shared/api/auth.ts`, `hooks/auth.ts` | Typed login/profile API for both apps | F-002 |
 | describeError, fieldErrorTexts, ApiError.details | `packages/shared/api/errors.ts` | Error text from `errors.<CODE>` (with `triesLeft`…) and field errors as texts | F-002 |
 | mobileSchema, codeSchema, nameSchema, profileSchema, `z` | `packages/shared/validation` | Form rules as translation keys. **Import `z` from here, never from `zod`** (jitless, no CSP error; ESLint enforces it in apps) | F-002 |
@@ -62,6 +68,7 @@
 | Component | Location | What it does | Added in |
 |---|---|---|---|
 | Providers, useHspClient, resolveApiBaseUrl | `mobile/src/providers.tsx`, `mobile/src/config` | Same three providers as web; API address works on a real phone, emulator and tunnel | F-001 |
+| wantedPage | `mobile/src/navigation/wantedPage.ts`, used in `app/_layout.tsx` and `app/(app)/_layout.tsx` | Remembers in memory (never stored) the page a person was on when the session ended or that was asked for at the start; opens it after login (after the welcome step for an invited person). Uses `safeReturnPath`. A normal logout forgets it | F-002 fix round |
 | TextField, Button, FormAlert, LanguageChoice | `mobile/src/components/form` | Form pieces for react-hook-form `Controller` | F-002 |
 | AppScreen, Loading | `mobile/src/components/layout` | Safe area, scrolling, keyboard avoiding; neutral loading state | F-002 |
 | createSecureTokenStore | `mobile/src/lib/secureTokenStore.ts` | The only code that uses expo-secure-store (renewal token, this device only). A test blocks other storage | F-002 |
@@ -75,4 +82,7 @@
 | person | One person per mobile number (platform-level) | V2 | F-002 |
 | society_member | Membership of a person in a society: roles, flat label, status, invite times | V2 | F-002 |
 | login_code, login_session, refresh_token | Login codes (hashed), sessions, renewal tokens (hashed). Technical tables, cleaned by `AuthCleanupJob` | V3 | F-002 |
+| login_failure | One row per wrong login code (keyed hash of the address, time), deleted after 48 hours by `AuthCleanupJob`; only `LoginCodeStore` touches it | V5 | F-002 fix round |
+| refresh_token.uses | How often a renewal token was used (column) | V6 | F-002 fix round |
+| audit_log trigger | `BEFORE TRUNCATE` trigger: the audit log cannot be emptied either | V7 | F-002 fix round |
 | audit_log | Append-only record of who did what | V4 | F-002 |
