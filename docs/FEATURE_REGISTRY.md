@@ -17,9 +17,15 @@
 | I18nConfig + messages(_hi,_mr).properties | `com.hsp.common.i18n` | Accept-Language en/hi/mr, UTF-8 message bundles for errors | F-001 |
 | AbstractIntegrationTest, MutableClock, ArchitectureRulesTest | `src/test/java/com/hsp/common/testsupport`, `com.hsp` | Base class for every integration test (Testcontainers PostgreSQL 16); ArchUnit rules for entities, repositories, money, deletes | F-001 |
 | OpenApiSpecExportIT | `src/test/java/com/hsp/common/json` | Writes `packages/shared/api/openapi.json` (run by `pnpm api:sync`) | F-001 |
-| _(planned)_ CurrentUser, Permission, RolePermissions, @PublicEndpoint | `com.hsp.common.security` | Current user and permissions; one permission rule per endpoint | F-002 |
-| _(planned)_ AuditLog | `com.hsp.common.audit` | Append-only record of admin and financial actions | F-002 |
-| _(planned)_ MobileNumber, AdvisoryLock, StartupSettingsGuard | `com.hsp.common.{contact,db,config}` | Number in one format with masking; database lock by key; settings check at start | F-002 |
+| CurrentUser, Permission, Role, RolePermissions, @PublicEndpoint + PublicApi | `com.hsp.common.security` | Who is asking and what they may do. A new feature adds permissions and one line per role in `RolePermissions`; every handler has `@PreAuthorize` or `@PublicEndpoint` (build rule). `SessionAuthenticator` (in `auth`) checks session, status and roles in the database on every request | F-002 |
+| AuditLog, AuditAction | `com.hsp.common.audit` | Append-only `audit_log` (V4): `AuditLog.record(action, societyId, target, detail)`. No codes, tokens or full numbers in `detail` | F-002 |
+| MobileNumber, @ValidMobile | `com.hsp.common.contact` | One format (`+919876543210`), masked `toString()`; same test data file as the TS `normalizeMobile` | F-002 |
+| AdvisoryLock | `com.hsp.common.db` | Database lock by key inside a transaction (code requests, first set-up) | F-002 |
+| StartupSettingsGuard | `com.hsp.common.config` | Refuses weak settings at start in strict profiles. A feature with new settings adds its checks here | F-002 |
+| Society, Person, Member, AccessDirectory | `com.hsp.society`, `com.hsp.people` | Person (one per number), membership with roles per society, the only cross-society reads (`findByMobile`, `loadAccess`). `MeController`: `GET /me`, `POST /me/activation` | F-002 |
+| Login codes, sessions, refresh tokens | `com.hsp.auth` | `/auth/otp`, `/auth/login`, `/auth/refresh`, `/auth/logout[-all]`; `LoginCodeSender` is the one place to add SMS later (`MailCatcherLoginCodeSender` for local) | F-002 |
+| Set-up commands | `com.hsp.setup` | `setup` and `change-mobile` run by the operator (`pnpm setup:first-society`); no endpoint | F-002 |
+| TestLogin, AuthApi, RecordingLoginCodeSender | `src/test/java/com/hsp/common/testsupport` | Log a test user in (token for a person with given roles) in integration tests | F-002 |
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
 | _(planned)_ NotificationService | `com.hsp.notification` | Push / email / in-app through one API + templates | F-010 |
@@ -32,7 +38,10 @@
 | PAGE_SIZE_*, BUSINESS_TIME_ZONE, SUPPORTED_LANGUAGES, REQUEST_ID_HEADER | `packages/shared/constants` | Shared constants | F-001 |
 | createI18n, LANGUAGES, locales/*.json | `packages/shared/i18n` | i18next setup, English fallback, one list of languages. New language = JSON file + one entry | F-001 |
 | formatInr, formatDate, formatTime, formatDateTime | `packages/shared/format` | ₹1,23,456.50 from a decimal string; dates in IST (10-Dec-2026, 12:30 PM) | F-001 |
-| _(planned)_ createSession, describeError, mobile / invite / profile schemas | `packages/shared/{auth,api,validation}` | Login session with renewal for both apps, error texts, form rules | F-002 |
+| createSession, useLoginFlow, useCountdown, safeReturnPath, MENU / visibleMenu / hasPermission, buildInviteText | `packages/shared/auth`, `api/hooks/auth.ts` | Login session with renewal (memory token, one renewal at a time, Web Locks hook, secure store hook), the state of the login screens, resend countdown, safe `?next=`, the one menu list with permissions | F-002 |
+| Auth calls and hooks (`requestCode`, `loginWithCode`, `renewWithToken`, `useMe`, `useActivate`, `useLogout[All]`…) | `packages/shared/api/auth.ts`, `hooks/auth.ts` | Typed login/profile API for both apps | F-002 |
+| describeError, fieldErrorTexts, ApiError.details | `packages/shared/api/errors.ts` | Error text from `errors.<CODE>` (with `triesLeft`…) and field errors as texts | F-002 |
+| mobileSchema, codeSchema, nameSchema, profileSchema, `z` | `packages/shared/validation` | Form rules as translation keys. **Import `z` from here, never from `zod`** (jitless, no CSP error; ESLint enforces it in apps) | F-002 |
 | ESLint rule "no direct network access" | `eslint.config.mjs` | Web, mobile and shared (except api/) cannot use fetch, axios, ky, openapi-fetch | F-001 |
 
 ## Web (`web/`)
@@ -40,16 +49,30 @@
 |---|---|---|---|
 | shadcn card, badge, select; `cn()` | `web/src/components/ui`, `web/src/lib/utils.ts` | Base UI pieces; add more with shadcn | F-001 |
 | Providers, useHspClient | `web/src/app/providers.tsx` | Query client, i18n, API client for every page | F-001 |
-| _(planned)_ DataTable / ListPage | `web/src/components/list` | Paginated, filterable, sortable list | F-002 (moved from F-003) |
-| _(planned)_ FormField set, ConfirmDialog, AppShell | `web/src/components/{form,layout}` | react-hook-form + zod wrappers, page frame with menu | F-002 (moved from F-003) |
+| _(planned, slice B)_ DataTable / ListPage | `web/src/components/list` | Paginated, filterable, sortable list | F-002 (moved from F-003) |
+| FormField, TextField, FormAlert, LanguageSelect, ConfirmDialog | `web/src/components/form` | react-hook-form + zod form pieces: label, control, error with `aria-*`; `ConfirmDialog` takes any trigger button | F-002 |
+| AppShell, RequireSession, RequirePermission | `web/src/components/layout` | Page frame with the menu of allowed items; login guard (also the welcome step and the language of the profile); permission guard ("You do not have access") | F-002 |
+| shadcn button, input, label, alert-dialog | `web/src/components/ui` | More base UI pieces | F-002 |
+| Providers, useAuth, useSessionState, broadcastLogout | `web/src/app/providers.tsx` | API client with session and cookie, Web Locks, tab sync on logout (`BroadcastChannel('hsp-auth')`) | F-002 |
+| proxy.ts, buildCsp | `web/src/proxy.ts`, `web/src/lib/csp.ts` | Content security policy with a nonce per request. Root layout must keep `await connection()` | F-002 |
+| Playwright set-up: login helper reading Mailpit, `shot()`, console and CSP watcher | `web/e2e` | Browser tests on the production build; `shot(page, name)` writes 1280 and 390 px screenshots | F-002 |
+| renderApp, fakeServer (tests) | `web/src/test`, `mobile/src/test` | Render a screen with a session on a fake server | F-002 |
 
 ## Mobile (`mobile/`)
 | Component | Location | What it does | Added in |
 |---|---|---|---|
 | Providers, useHspClient, resolveApiBaseUrl | `mobile/src/providers.tsx`, `mobile/src/config` | Same three providers as web; API address works on a real phone, emulator and tunnel | F-001 |
-| _(planned)_ ListScreen, form fields, AppScreen | `mobile/src/components/{list,form,layout}` | Infinite-scroll list with filters, form fields, screen frame | F-002 (moved from F-003) |
+| TextField, Button, FormAlert, LanguageChoice | `mobile/src/components/form` | Form pieces for react-hook-form `Controller` | F-002 |
+| AppScreen, Loading | `mobile/src/components/layout` | Safe area, scrolling, keyboard avoiding; neutral loading state | F-002 |
+| createSecureTokenStore | `mobile/src/lib/secureTokenStore.ts` | The only code that uses expo-secure-store (renewal token, this device only). A test blocks other storage | F-002 |
+| Providers, useAuth, useSessionState; route guards | `mobile/src/providers.tsx`, `mobile/app/_layout.tsx` | Session for mobile; `Stack.Protected` for logged out / invited / active | F-002 |
+| _(planned, slice B)_ ListScreen | `mobile/src/components/list` | Infinite-scroll list with filters | F-002 (moved from F-003) |
 
 ## Database tables
 | Table | Purpose | Migration | Added in |
 |---|---|---|---|
-| | | | |
+| society | The society (platform-level). F-003 adds its details | V2 | F-002 |
+| person | One person per mobile number (platform-level) | V2 | F-002 |
+| society_member | Membership of a person in a society: roles, flat label, status, invite times | V2 | F-002 |
+| login_code, login_session, refresh_token | Login codes (hashed), sessions, renewal tokens (hashed). Technical tables, cleaned by `AuthCleanupJob` | V3 | F-002 |
+| audit_log | Append-only record of who did what | V4 | F-002 |

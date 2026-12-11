@@ -120,6 +120,10 @@ jobs:
         run: pnpm typecheck
       - name: test · vitest (shared, web) and jest-expo (mobile)
         run: pnpm test
+      - name: build · next build (production build of the web app, with the security headers)
+        run: pnpm --filter @hsp/web build
+      - name: build · expo export (the mobile app bundles for Android and iOS, AC-8.7)
+        run: pnpm --filter @hsp/mobile export
       - name: test · upload coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

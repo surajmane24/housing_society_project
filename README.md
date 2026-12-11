@@ -104,13 +104,33 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
 - Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend`, then `./mvnw verify` (macOS / Linux), `.\mvnw.cmd verify` (PowerShell, cmd) or `./mvnw.cmd verify` (Git Bash).
 
+## First society and first login (F-002)
+
+The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.
+
+1. Start the local services (`pnpm infra:up`). Create the society and its first admin. From the repository root:
+
+   ```
+   pnpm setup:first-society
+   ```
+
+   It asks for the society name, the name of the admin and the admin's mobile number (10 digits, for example 98765 43210), then prints "Set-up done". Running it again changes nothing and says "already set up". Wrong input stops with a message and creates nothing. A changed number later: `pnpm setup:change-mobile`. On a server the operator runs the jar with the argument `setup` and `HSP_SETUP_*` variables (see `scripts/setup-command.mjs`). There is no web page or API endpoint for the set-up.
+
+2. Start the backend (`spring-boot:run`) and the web app (`pnpm dev:web`), open <http://localhost:3000>. You are sent to the login page.
+3. Enter the admin's mobile number and press **Send code**. **The code is not sent as an SMS locally. Open the mail catcher, Mailpit, at <http://localhost:8025>: the newest mail, addressed to `91<number>@otp.hsp.local`, says "123456 is your HSP login code".** Type the six digits and press **Log in**.
+4. The first login shows a welcome step (check your name, choose the language, read the privacy note). After **Continue** you see the home screen with your society, your roles and the menu.
+
+Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). The database holds the people; `docker compose down -v` would delete them (do not run it).
+
 ## Run the web app
 
 ```
 pnpm dev:web        # http://localhost:3000  (the backend must be running for the API status to say "Connected")
 ```
 
-The page shows the app name, the API status (through the generated client), the version, a language switch (English, Hindi, Marathi) and a Devanagari test line. The API address is `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8080`).
+After login the web app has: home (name, society, roles, menu), My profile (view, log out, log out of all devices) and System status (the F-001 starter screen, linked from My profile). The API address is `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8080`).
+
+The production build (`pnpm --filter @hsp/web build`, then `pnpm --filter @hsp/web exec next start`) sets the security headers and a content security policy with a nonce for each request (SEC-7). `next dev` relaxes the policy for hot reload only.
 
 ## Run the mobile app
 
@@ -135,17 +155,20 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 
 ## Checks
 
-| Command                             | What it does                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm lint`                         | ESLint, including the rule that forbids `fetch`, `axios` and friends in web and mobile |
-| `pnpm format` / `pnpm format:check` | Prettier (write / check)                                                               |
-| `pnpm typecheck`                    | TypeScript in shared, web and mobile                                                   |
-| `pnpm test`                         | Vitest (shared, web) and jest-expo (mobile)                                            |
-| `cd backend` then wrapper `verify`  | Backend unit and integration tests (needs Docker)                                      |
+| Command                             | What it does                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm lint`                         | ESLint, including the rule that forbids `fetch`, `axios` and friends in web and mobile  |
+| `pnpm format` / `pnpm format:check` | Prettier (write / check)                                                                |
+| `pnpm typecheck`                    | TypeScript in shared, web and mobile                                                    |
+| `pnpm test`                         | Vitest (shared, web) and jest-expo (mobile)                                             |
+| `pnpm --filter @hsp/web build`      | Production build of the web app (CI runs it)                                            |
+| `pnpm --filter @hsp/mobile export`  | Bundles the mobile app for Android and iOS (CI runs it)                                 |
+| `pnpm --filter @hsp/web e2e`        | Browser tests in Chrome (needs the running stack, see [`web/README.md`](web/README.md)) |
+| `cd backend` then wrapper `verify`  | Backend unit and integration tests (needs Docker)                                       |
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `./mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `./mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests, `next build`, `expo export` for Android and iOS). The browser tests (Playwright) do not run in CI yet. Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
 
 ## Troubleshooting (general)
 
