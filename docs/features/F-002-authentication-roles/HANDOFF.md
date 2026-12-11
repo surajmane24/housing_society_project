@@ -516,3 +516,44 @@ Waiting on the product owner: nothing.
 > 4. Your task: record the answer word for word in Q14 of `01-requirements.md` and mark the proposed rule texts as accepted, then build **FR-1 to FR-11** in this order → deliver the code, the tests and a section "Fix round" in `03-dev-notes.md`, one commit per task, pushed on the feature branch.
 > 5. Focus on: SEC-12 to SEC-20, F-002/BUG-1, F-002/BUG-2 only. The acceptance checks are in review section 5.2, **changed by design section 14.8** (FR-4: 10 uses, not 3; 429 does not end the session). New migrations V5 (FR-2), V6 (FR-4), V7 (FR-5); never edit V1 to V4. Reuse: `AdvisoryLock`, `HmacHasher`, `LoginCodeStore`, `AuthCleanupJob`, `StartupSettingsGuard`, `GuardRails`, `useLoginFlow`, `safeReturnPath`, `describeError`, the `knownGap_` tests in `LoginSecurityIT`. Watch out: over the limit a right code is refused too; compare a typed code with one code only; never throw inside the login transaction; all integration tests log in from `127.0.0.1` and would reach the new limit together; the answers must not show which numbers are known. Do not start slice B, and do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 6. Finish with all tests green locally and in CI, `plan-check` (status "Dev done (slice A fix round)"), `handoff` and your own ▶ START NEXT AGENT block (next: tester, then security tester, for the re-check of review section 5.3 only; then developer for slice B).
+
+---
+## 2026-12-12 · developer · F-002 slice A fix round (FR-1 to FR-11) → tester
+
+**Status: Dev done (slice A fix round).** Slice B is not started. DC-1 to DC-6 and AC-8.9 are NOT passed. Branch `feature/F-002-authentication-roles`, last code commit `ab95d4e`, CI run `48848639398` green. Details and the table FR-1 to FR-11 with evidence: `03-dev-notes.md` section 11 (also "iPhone check").
+
+### What was done
+All eleven fixes, one commit each (FR-4 and FR-5 share one commit, a9c87f7): `codeRequestId` and the hint (FR-1), wrong codes per address with V5 (FR-2), complete build rules with 19 bad examples (FR-3), reuse limit 10 uses with V6 (FR-4), audit log truncate trigger V7 and tokens need `exp` (FR-5), start-up guard and `remoteip` run (FR-6), CSP matcher and return path (FR-7), one waiting-time formatter and the new text (FR-8), mobile wanted page (FR-9), browser tests on a new database, seed files and `fixround.spec.ts` (FR-10), notes, registry, plan (FR-11). The four `knownGap_` tests of `LoginSecurityIT` were turned round, not deleted.
+
+### Results
+Backend verify: unit 136, integration 219, 0 failed. Shared 170, web 52, mobile 46 tests; lint, format, typecheck, `next build`, `expo export` clean. Browser tests: 24 of 24 on a new empty database (`hsp_f002_fix2`), only `web/README.md` followed. My three scratch databases (`hsp_f002_fix`, `hsp_f002_fix2`, plus the older ones) can be dropped. `hsp` is still at V1. All processes I started (ports 3000 and 8080) are stopped.
+
+### How to run
+`web/README.md` (browser tests), `03-dev-notes.md` section 3 and section 11. Test people (invented): admin `9000000101`, resident `9000000102`, "QA Person 201" to "206" `9000000201` to `9000000206`; all created by the seed files in `web/e2e`.
+
+### What I am least sure about (look here first)
+1. **Timing and parallel tests:** the 40-parallel-wrong-codes test (`WrongCodeLimitIT`) and tests that depend on a shared audit log. CI found one order dependency (fixed in `ab95d4e`); there may be others. Run the backend tests twice, in another order if you can.
+2. **`remoteip`:** I only ran it from loopback; a request from a non-internal address behind a proxy is untried.
+3. **Mobile wanted page (FR-9):** proven in jest with real navigation guards only; the detection of "asked for at the start without a session" uses the path at that moment. Not on a phone.
+4. **Client wait on 429 (FR-4):** the shared session waits `retryAfterSeconds` (limited to 1 to 5 s) and renews once more; a second 429 gives "unreachable", never a sign-out. Try a very slow network and two tabs.
+5. In tests for unregistered numbers the wrong code is wrong with probability 1 minus 1e-6.
+
+### Deviations / open
+FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Questions: none open for the product owner except the optional iPhone check (Q7, steps in the notes). Q13, Q9 and the DLT organisation are answered and recorded. For the Tester: check review section 5.2 as changed by design 14.8. For the Security Tester afterwards: only review section 5.3.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (then `security-tester` for a re-check of review section 5.3 only, then `developer` for slice B) |
+| **Feature** | F-002 Authentication & roles, slice A fix round, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (last code commit `ab95d4e`, CI run `48848639398` green) |
+| **Ready to start?** | ✅ Yes. Input exists: `03-dev-notes.md` section 11, this note, code and tests on the branch |
+| **Command** | `/next-step F-002` (→ `tester`) |
+| **Waiting on you** | Nothing blocks. Optional: the iPhone check (Q7), steps in `03-dev-notes.md` section 11 "iPhone check" |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-002 Authentication & roles, slice A fix round** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md`, `06-manager-review.md` (sections 5.2 and 5.3), `02-design.md` section 14 (especially 14.8: FR-4 means 10 uses and a 429 does not end the session), `03-dev-notes.md` section 11 and the last note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database. Stop only processes you started.
+> 3. Task: re-test the fix round FR-1 to FR-11 against review section 5.2 (changed by design 14.8) and the acceptance criteria they touch (AC-1.4 to 1.9, AC-2.2 to 2.5, AC-8.x). Run the backend tests at least twice (parallel timing; one order dependency was found by CI), the web tests, and the whole Playwright suite on a newly created database following only `web/README.md`. Try the spots the developer is least sure about (notes of the handoff: parallel timing, `remoteip`, mobile wanted page, client wait on 429). Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 4. Write the result into `04-test-report.md` (a new section for the fix round), list defects with ids, run `plan-check`, append your handoff note to `HANDOFF.md` and end with your own ▶ START NEXT AGENT block (next: `security-tester` for review section 5.3 only if there are no open defects, else `developer`).
