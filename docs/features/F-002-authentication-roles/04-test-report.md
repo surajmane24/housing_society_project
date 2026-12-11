@@ -115,7 +115,7 @@ No Critical or Major defect. Not defects, but worth a look: see section 5, point
 9. Left running: nothing. I stopped the backend, the production web server and the dev server that I started (by process id); ports 3000 and 8080 are free; the temporary Firefox download is in the scratch folder only.
 
 ## Round 2: re-test of the fix round FR-1 to FR-11 (2026-12-12)
-**Author:** tester · **Tested commit:** `a38dae7` (code of `ab95d4e`), plus my new test files · **CI on `a38dae7`:** run `48849285794` green; on `ab95d4e`: run `48848639398` green · **CI on my commit:** see the end of this section
+**Author:** tester · **Tested commit:** `a38dae7` (code of `ab95d4e`), plus my new test files · **CI on `a38dae7`:** run `48849285794` green; on `ab95d4e`: run `48848639398` green · **CI on my test commit `bb4df14`:** run `48863139348`, success (backend and frontend)
 
 ### R2.0 Verdict of round 2: PASS WITH MINOR ISSUES
 No Critical, no Major defect. **One new Minor defect: F-002/BUG-3** (web: after a 429 on the renewal the client does not wait and renew once more; it shows "cannot be reached" and the person must press "Try again"; nobody is logged out). BUG-1 (waiting time in seconds) is **closed**. BUG-2 (mobile wanted page) is **closed for the web side and proven in jest for mobile; no phone was used**, so for mobile AC-2.3 stays ⚠️ "tests only". **DC-1 to DC-6 and AC-8.9 are not marked as passed.** Slice B is not judged. Database `hsp` was not touched (Flyway V1 checked at the end).
@@ -171,7 +171,7 @@ Proof tests, both written so that the suite stays green while the bug exists and
 | `next build` | ok (production build used for the browser runs) |
 | Playwright, **whole suite on a newly created database, twice in a row** (README steps only) | run 1: 43 of 43 passed (3.3 min); run 2 right after: 43 of 43 passed (3.3 min). The 43 are: 8 `auth.spec.ts`, 13 `explore.spec.ts`, 3 `fixround.spec.ts`, 19 my `fixround-tester.spec.ts` (one of them an expected failure for BUG-3, counted as passed by Playwright). The wrong-code limit did not trip the second run, because `global-setup.ts` (`reset.sql`) empties `login_failure` |
 | Features reused from F-001 | status screen, health, error format, security chain: pass in E2E / IT |
-| CI | `48849285794` on `a38dae7` green, `48848639398` on `ab95d4e` green; on my commit: see below |
+| CI | `48849285794` on `a38dae7` green, `48848639398` on `ab95d4e` green, `48863139348` on my commit `bb4df14` green |
 
 ### R2.5 Automated tests added in round 2 (no developer test changed or weakened)
 - `packages/shared/format/wait.edges.test.ts` (new): the edge values and both messages, from the design text.
