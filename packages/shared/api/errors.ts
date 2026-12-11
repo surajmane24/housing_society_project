@@ -102,3 +102,16 @@ export function describeError(error: unknown, t: Translate): string {
   }
   return t('errors.UNKNOWN_ERROR');
 }
+
+/**
+ * The field errors of a failed call as `{ field: text }`, for showing them next to the form fields (AC-7.5). The text is
+ * the translation of the message key when there is one, else the text of the server. Empty when it is not a field error.
+ */
+export function fieldErrorTexts(error: unknown, t: Translate): Record<string, string> {
+  if (!(error instanceof ApiError)) return {};
+  return Object.fromEntries(
+    error.fieldErrors
+      .filter((f) => f.field)
+      .map((f) => [f.field, t(f.messageKey, { defaultValue: f.message || t('errors.VALIDATION_FAILED') })]),
+  );
+}

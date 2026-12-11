@@ -51,8 +51,23 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { '@typescript-eslint/consistent-type-imports': 'error' },
   },
-  // Apps: no direct network access anywhere.
-  { files: ['web/**/*.{ts,tsx,js,jsx,mjs}', 'mobile/**/*.{ts,tsx,js,jsx,mjs}'], rules: noDirectNetwork },
+  // Apps: no direct network access anywhere, and zod only through @hsp/shared/validation (it switches off the JIT that a
+  // content security policy forbids, AC-8.1; a plain 'zod' import could build a schema before that).
+  {
+    files: ['web/**/*.{ts,tsx,js,jsx,mjs}', 'mobile/**/*.{ts,tsx,js,jsx,mjs}'],
+    rules: {
+      ...noDirectNetwork,
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...noDirectNetwork['no-restricted-imports'][1].paths,
+            { name: 'zod', message: 'Import z from @hsp/shared/validation (jitless, AC-8.1).' },
+          ],
+        },
+      ],
+    },
+  },
   // Shared package: the same rule everywhere except the API folder (the one place that owns fetch).
   { files: ['packages/shared/**/*.{ts,tsx}'], ignores: ['packages/shared/api/**'], rules: noDirectNetwork },
   // Tests and tooling may use anything.
@@ -61,7 +76,7 @@ export default tseslint.config(
   // CommonJS tool configs (Metro, Babel, Jest) must use require().
   {
     files: ['**/*.config.js', 'mobile/*.js'],
-    languageOptions: { globals: globals.node },
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   prettier,

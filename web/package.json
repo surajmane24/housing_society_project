@@ -8,9 +8,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.13",
     "@hsp/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
@@ -21,11 +23,13 @@
     "radix-ui": "^1.8.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.3",
     "tailwind-merge": "^3.7.3",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.3.0",

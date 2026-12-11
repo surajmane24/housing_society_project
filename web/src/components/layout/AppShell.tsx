@@ -1,0 +1,53 @@
+'use client';
+
+import { useMe } from '@hsp/shared/api';
+import { visibleMenu } from '@hsp/shared/auth';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useHspClient } from '@/app/providers';
+import { cn } from '@/lib/utils';
+
+/** The frame of every page after login: the name of the app and the society, and the menu this person may use (AC-3.2). */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const pathname = usePathname();
+  const me = useMe(useHspClient()).data;
+  const items = visibleMenu(me?.permissions ?? []);
+  return (
+    <div className="min-h-screen">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-4xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-baseline gap-3">
+            <span className="text-lg font-semibold">{t('app.name')}</span>
+            {me && (
+              <span className="text-muted-foreground text-sm" data-testid="society-name">
+                {me.society.name}
+              </span>
+            )}
+          </div>
+          <nav aria-label={t('shell.menu')} className="flex flex-wrap gap-1">
+            {items.map((item) => {
+              const current = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  href={item.path}
+                  aria-current={current ? 'page' : undefined}
+                  className={cn(
+                    'rounded-md px-3 py-2 text-sm font-medium hover:bg-secondary',
+                    current && 'bg-secondary',
+                  )}
+                >
+                  {t(item.labelKey)}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+    </div>
+  );
+}

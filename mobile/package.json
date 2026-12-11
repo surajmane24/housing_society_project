@@ -8,9 +8,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "test": "jest --coverage"
+    "test": "jest --coverage",
+    "export": "expo export --platform android --platform ios --output-dir dist"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.13",
     "@hsp/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
@@ -18,10 +20,12 @@
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.35",
+    "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.6",
     "i18next": "^27.2.11",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",

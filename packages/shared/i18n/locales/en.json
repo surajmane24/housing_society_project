@@ -1,5 +1,7 @@
 {
-  "app": { "name": "HSP" },
+  "app": {
+    "name": "HSP"
+  },
   "status": {
     "api": "API",
     "connected": "Connected",
@@ -11,7 +13,9 @@
     "version": "Version",
     "language": "Language"
   },
-  "test": { "devanagari": "English test line" },
+  "test": {
+    "devanagari": "English test line"
+  },
   "common": {
     "loading": "Loading…",
     "tryAgain": "Try again",
@@ -45,7 +49,8 @@
     "language": "Language",
     "privacyTitle": "Your data",
     "privacy": "Your name and mobile number can be seen by your society's committee. They are used only to run your society and are not given to anyone else.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "saving": "Saving…"
   },
   "home": {
     "greeting": "Hello, {{name}}",
@@ -74,7 +79,10 @@
     "logoutAll": "Log out of all devices",
     "logoutAllHint": "Ends every session of yours, on this and all other devices.",
     "logoutFailed": "Could not log out because the server cannot be reached. You are still signed in. Please try again.",
-    "systemStatus": "System status"
+    "systemStatus": "System status",
+    "logoutAllConfirmTitle": "Log out of all devices?",
+    "logoutAllConfirmText": "Every session of yours ends, on this and on all other devices. You will have to log in again with a code.",
+    "loggingOut": "Logging out…"
   },
   "member": {
     "status": {
@@ -121,5 +129,13 @@
     "INVALID_STATE": "This is not possible in the current state.",
     "NOT_FOUND": "Not found.",
     "UNKNOWN_ERROR": "Something went wrong. Please try again."
+  },
+  "people": {
+    "title": "People",
+    "comingSoon": "The people list is added in the next step."
+  },
+  "shell": {
+    "menu": "Main menu",
+    "signedInAs": "Signed in as {{name}}"
   }
 }

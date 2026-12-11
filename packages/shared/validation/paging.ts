@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from '../constants';
 
 /** Same rules as the backend `PageQuery` (AC-5.4): page is 0-based, size 1..100, no silent clamping. */

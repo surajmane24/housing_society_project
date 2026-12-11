@@ -47,3 +47,10 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* Tailwind 4 draws borders in the text colour unless told otherwise */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+}

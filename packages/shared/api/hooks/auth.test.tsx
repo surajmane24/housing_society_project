@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from '../../auth/session';
 import { createHspClient } from '../client';
-import { useLogin, useLogout, useRequestCode } from './auth';
+import { useLogin, useLoginFlow, useLogout, useRequestCode } from './auth';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -74,5 +74,30 @@ describe('auth hooks', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(session.getState().status).toBe('signedIn');
     expect(session.getAccessToken()).toBe('tok');
+  });
+});
+
+describe('useLoginFlow', () => {
+  it('goes from the number step to the code step, starts the countdown, and logs in with the code', async () => {
+    const { client, session, fetch } = setup(async (r) =>
+      r.url.endsWith('/auth/otp')
+        ? json(202, { maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 })
+        : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
+    );
+    const { result } = renderHook(() => useLoginFlow(client, session, 'MOBILE'), { wrapper });
+    expect(result.current.step).toEqual({ kind: 'mobile' });
+    await expect(result.current.submitCode('123456')).rejects.toThrow('No code was asked for yet');
+
+    await act(() => result.current.askForCode('+919876543210'));
+    expect(result.current.step).toEqual({ kind: 'code', mobile: '+919876543210', masked: '+91 ******3210' });
+    expect(result.current.secondsLeft).toBeGreaterThan(55);
+
+    await act(() => result.current.submitCode('123456'));
+    expect(session.getState()).toEqual({ status: 'signedIn', personId: 'p1' });
+    const login = fetch.mock.calls.map((c) => c[0]).find((r) => r.url.endsWith('/auth/login'))!;
+    expect(await login.clone().json()).toEqual({ mobile: '+919876543210', code: '123456', client: 'MOBILE' });
+
+    act(() => result.current.changeNumber());
+    expect(result.current.step).toEqual({ kind: 'mobile' });
   });
 });

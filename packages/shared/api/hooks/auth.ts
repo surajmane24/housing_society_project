@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useCountdown } from '../../auth/useCountdown';
 import type { Session } from '../../auth/session';
 import {
   activate,
@@ -71,4 +73,36 @@ export function useActivate(client: HspClient) {
     mutationFn: (input: ActivationInput) => activate(client, input),
     onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
   });
+}
+
+export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; masked: string };
+
+/**
+ * The state of the login screens (S-1, S-2), the same for web and mobile: which step is shown, asking for a code, the
+ * countdown for "Send again", and entering the code. The screens only draw it. `askForCode` and `submitCode` throw the
+ * `ApiError` of the server, so each screen shows it next to the right field.
+ */
+export function useLoginFlow(client: HspClient, session: Session, clientType: ClientType) {
+  const [step, setStep] = useState<LoginStep>({ kind: 'mobile' });
+  const countdown = useCountdown();
+  const request = useRequestCode(client);
+  const login = useLogin(client, session, clientType);
+
+  const askForCode = async (mobile: string) => {
+    const answer = await request.mutateAsync(mobile);
+    countdown.start(answer.resendAfterSeconds);
+    setStep({ kind: 'code', mobile, masked: answer.maskedMobile });
+  };
+  const submitCode = async (code: string) => {
+    if (step.kind !== 'code') throw new Error('No code was asked for yet');
+    await login.mutateAsync({ mobile: step.mobile, code });
+  };
+  return {
+    step,
+    secondsLeft: countdown.remaining,
+    askForCode,
+    sendAgain: () => (step.kind === 'code' ? askForCode(step.mobile) : Promise.resolve()),
+    submitCode,
+    changeNumber: () => setStep({ kind: 'mobile' }),
+  };
 }

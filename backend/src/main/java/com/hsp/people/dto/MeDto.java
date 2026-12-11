@@ -24,5 +24,7 @@ public record MeDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String webAppUrl,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {
 
-    public record SocietyRef(UUID id, String name) {}
+    public record SocietyRef(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name) {}
 }

@@ -229,8 +229,8 @@ export interface components {
         };
         SocietyRef: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
         };
         TokenResponse: {
             accessToken: string;

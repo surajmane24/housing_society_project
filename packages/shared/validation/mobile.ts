@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 
 /**
  * Indian mobile number in any accepted notation (AC-1.3). Same rules as the backend `MobileNumber`, same test data
