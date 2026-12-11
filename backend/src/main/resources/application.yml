@@ -83,6 +83,8 @@ hsp:
     # Sessions (BR-8, BR-12)
     access-ttl: 10m
     reuse-window: 30s
+    # How often one renewal token may be used in total; use number 11 is refused with 429 and the session lives (design 14.4)
+    reuse-max-uses: 10
     idle-web: 7d
     idle-mobile: 30d
     session-max: 90d

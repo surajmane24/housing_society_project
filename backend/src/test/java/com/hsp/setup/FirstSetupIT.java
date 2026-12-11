@@ -56,7 +56,8 @@ class FirstSetupIT {
 
     @BeforeEach
     void emptySystem() {
-        jdbc.execute("truncate table audit_log, login_code, login_session, refresh_token, society_member, person, society cascade");
+        // audit_log is append-only, also against TRUNCATE (V7): it is never emptied, and the tests count their own rows only
+        jdbc.execute("truncate table login_code, login_session, refresh_token, society_member, person, society cascade");
     }
 
     private int count(String table) {
@@ -81,7 +82,7 @@ class FirstSetupIT {
         assertThat(jdbc.queryForObject("select created_by from society", String.class)).isEqualTo("operator");
         assertThat(jdbc.queryForObject("select society_id = (select id from society) from society_member", Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("select invite_expires_at > invited_at + interval '29 days' from society_member", Boolean.class)).isTrue();
-        var event = jdbc.queryForMap("select * from audit_log where action = 'SETUP'");
+        var event = jdbc.queryForMap("select * from audit_log where action = 'SETUP' and society_id = (select id from society)");
         assertThat(event).containsEntry("actor", "operator");
         assertThat(event.get("detail").toString()).doesNotContain("9876543210");
     }
@@ -96,7 +97,7 @@ class FirstSetupIT {
         assertThat(count("society")).isEqualTo(1);
         assertThat(count("person")).isEqualTo(1);
         assertThat(jdbc.queryForObject("select string_agg(id::text || version, ',') from (select id, version from society union all select id, version from person union all select id, version from society_member) x", String.class)).isEqualTo(before);
-        assertThat(count("audit_log")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SETUP' and society_id = (select id from society)", Integer.class)).isEqualTo(1);
     }
 
     @Test
@@ -229,7 +230,7 @@ class FirstSetupIT {
         assertThat(jdbc.queryForObject("select mobile from person", String.class)).isEqualTo("+919123456780");
         assertThat(jdbc.queryForObject("select count(*) from login_session where ended_at is null", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select end_reason from login_session", String.class)).isEqualTo("MOBILE_CHANGED");
-        var event = jdbc.queryForMap("select * from audit_log where action = 'MOBILE_CHANGED'");
+        var event = jdbc.queryForMap("select * from audit_log where action = 'MOBILE_CHANGED' and target_id = (select id from person)");
         assertThat(event).containsEntry("actor", "operator");
         assertThat(event.get("detail").toString()).doesNotContain("9123456780");
         assertThat(jdbc.queryForObject("select updated_by from person", String.class)).isEqualTo("operator");

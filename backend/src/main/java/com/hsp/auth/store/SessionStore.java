@@ -51,19 +51,24 @@ public class SessionStore {
     }
 
     /** A renewal token row. {@code usedAt} is null until the token has been exchanged for a new one. */
-    public record Token(UUID id, UUID sessionId, Instant createdAt, Instant usedAt) {}
+    public record Token(UUID id, UUID sessionId, Instant createdAt, Instant usedAt, int uses) {}
 
     public Optional<Token> findToken(String tokenHash) {
-        return jdbc.sql("select id, session_id, created_at, used_at from refresh_token where token_hash = :hash")
+        return jdbc.sql("select id, session_id, created_at, used_at, uses from refresh_token where token_hash = :hash")
                 .param("hash", tokenHash)
                 .query((rs, i) -> new Token(rs.getObject("id", UUID.class), rs.getObject("session_id", UUID.class),
-                        instant(rs, "created_at"), instant(rs, "used_at")))
+                        instant(rs, "created_at"), instant(rs, "used_at"), rs.getInt("uses")))
                 .optional();
     }
 
     public void markTokenUsed(UUID id, Instant now) {
-        jdbc.sql("update refresh_token set used_at = :now where id = :id and used_at is null")
+        jdbc.sql("update refresh_token set used_at = :now, uses = 1 where id = :id and used_at is null")
                 .param("id", id).param("now", Timestamp.from(now)).update();
+    }
+
+    /** Counts one more use of a token that was used before (design 14.4). */
+    public void addTokenUse(UUID id) {
+        jdbc.sql("update refresh_token set uses = uses + 1 where id = :id").param("id", id).update();
     }
 
     public void touch(UUID id, Instant now) {

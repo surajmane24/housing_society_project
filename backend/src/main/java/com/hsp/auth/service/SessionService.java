@@ -67,6 +67,9 @@ public class SessionService {
         record Renewed(IssuedSession session) implements RenewalOutcome {}
 
         record Refused() implements RenewalOutcome {}
+
+        /** One token was used too often inside the window: nothing is issued, the session lives (design 14.4). */
+        record TooManyUses(long retryAfterSeconds) implements RenewalOutcome {}
     }
 
     /**
@@ -119,6 +122,21 @@ public class SessionService {
         }
         if (used == null) {
             sessions.markTokenUsed(token.get().id(), now);
+        } else {
+            // A use inside the window: recorded every time. Use number max+1 is refused; the session is NOT ended, because
+            // an extra tab is far more likely than a thief (design 14.4). Only the first refusal is recorded.
+            int use = token.get().uses() + 1;
+            if (use > props.reuseMaxUses()) {
+                if (token.get().uses() == props.reuseMaxUses()) {
+                    sessions.addTokenUse(token.get().id());
+                    audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()),
+                            Map.of("client", s.client(), "use", use, "refused", true), s.personId().toString());
+                }
+                return new RenewalOutcome.TooManyUses(1);
+            }
+            sessions.addTokenUse(token.get().id());
+            audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()),
+                    Map.of("client", s.client(), "use", use), s.personId().toString());
         }
         sessions.touch(s.id(), now);
         String next = newRefreshToken(s.id(), now);

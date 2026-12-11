@@ -138,6 +138,10 @@ public class AuthController {
         if (outcome instanceof RenewalOutcome.Renewed renewed) {
             return tokens(renewed.session());
         }
+        if (outcome instanceof RenewalOutcome.TooManyUses tooMany) {
+            // 429, no new token, no Set-Cookie: the session lives and the cookie stays (design 14.4)
+            throw new HspException(ErrorCode.RATE_LIMITED, "A renewal token was used too often").with("retryAfterSeconds", tooMany.retryAfterSeconds());
+        }
         return problem(ErrorCode.UNAUTHORIZED, http, web);
     }
 

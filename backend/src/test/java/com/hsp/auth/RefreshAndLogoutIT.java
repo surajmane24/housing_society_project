@@ -152,6 +152,49 @@ class RefreshAndLogoutIT extends AbstractIntegrationTest {
                 Integer.class, t.sessionId())).isEqualTo(1);
     }
 
+    /** FR-4 (SEC-16, design 14.4): 10 uses of one token pass, use 11 gives 429 without a cookie; the session lives. */
+    @Test
+    void tenUsesOfOneTokenPassAndTheEleventhGets429WithoutEndingTheSession() throws Exception {
+        Tokens t = newPerson("WEB");
+        String newest = null;
+        for (int use = 1; use <= 10; use++) {
+            MvcResult r = api.refreshWithCookie(t.refresh(), ORIGIN).andExpect(status().isOk()).andReturn();
+            newest = cookieValue(r);
+        }
+        api.refreshWithCookie(t.refresh(), ORIGIN).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED")).andExpect(jsonPath("$.retryAfterSeconds").value(1))
+                .andExpect(header().string("Retry-After", "1")).andExpect(header().doesNotExist("Set-Cookie"));
+        api.refreshWithCookie(t.refresh(), ORIGIN).andExpect(status().isTooManyRequests()).andExpect(header().doesNotExist("Set-Cookie"));
+        // the session lives and the newest token still works
+        assertThat(jdbc.queryForObject("select ended_at is null from login_session where id = ?::uuid", Boolean.class, t.sessionId())).isTrue();
+        api.refreshWithCookie(newest, ORIGIN).andExpect(status().isOk());
+        // recorded: uses 2 to 10, the first refusal once (use 11), nothing for the second refusal
+        String actor = "(select person_id::text from login_session where id = ?::uuid)";
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = " + actor,
+                Integer.class, t.sessionId())).isEqualTo(10);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and detail ->> 'refused' = 'true' and actor = " + actor,
+                Integer.class, t.sessionId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select max((detail ->> 'use')::int) from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = " + actor,
+                Integer.class, t.sessionId())).isEqualTo(11);
+        // after the window one more use of the same token ends the session as before (AC-2.6)
+        clock.advance(Duration.ofSeconds(31));
+        api.refreshWithCookie(t.refresh(), ORIGIN).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("select end_reason from login_session where id = ?::uuid", String.class, t.sessionId())).isEqualTo("REUSED");
+    }
+
+    /** The audit row of a reuse holds the client and the number of the use, and no token. */
+    @Test
+    void aReuseInsideTheWindowIsRecordedWithoutAnyToken() throws Exception {
+        Tokens t = newPerson("MOBILE");
+        api.refreshWithBody(t.refresh()).andExpect(status().isOk());
+        api.refreshWithBody(t.refresh()).andExpect(status().isOk());
+        String detail = jdbc.queryForObject("select detail::text from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = "
+                + "(select person_id::text from login_session where id = ?::uuid)", String.class, t.sessionId());
+        assertThat(detail).contains("\"client\"").contains("MOBILE").contains("\"use\"").doesNotContain(t.refresh());
+        assertThat(jdbc.queryForObject("select uses from refresh_token where token_hash = ?", Integer.class,
+                com.hsp.auth.service.HmacHasher.sha256(t.refresh()))).isEqualTo(2);
+    }
+
     /** AC-2.2: two tabs renew at the same moment; nobody is logged out. */
     @Test
     void twoRenewalsAtTheSameMomentBothSucceedAndTheSessionLives() throws Exception {

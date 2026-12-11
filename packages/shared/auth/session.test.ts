@@ -10,6 +10,8 @@ const tokens = (n: number, extra: Partial<TokenResult> = {}): TokenResult => ({
 });
 const unauthorized = () => new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'no' });
 const networkDown = () => new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'down' });
+const tooOften = () =>
+  new ApiError({ status: 429, code: 'RATE_LIMITED', message: 'slow down', details: { retryAfterSeconds: 1 } });
 const serverDown = () => new ApiError({ status: 503, code: 'INTERNAL_ERROR', message: 'down' });
 
 function memoryStore(initial: string | null = null): RefreshTokenStore & { value: string | null; log: string[] } {
@@ -93,6 +95,45 @@ describe('createSession (AC-2.1, 2.2, 2.3, E-2)', () => {
     await s.start();
     expect(s.getState()).toEqual({ status: 'signedOut', reason: 'none' });
     expect(s.getAccessToken()).toBeNull();
+  });
+
+  it('a 429 on renewal does not sign out: it waits, renews once more and signs in (many tabs, design 14.4)', async () => {
+    const waits: number[] = [];
+    let call = 0;
+    const s = web({
+      renewCall: async () => {
+        if (++call === 1) throw tooOften();
+        return tokens(2);
+      },
+      timers: {
+        setTimeout: (fn, ms) => {
+          waits.push(ms);
+          fn();
+          return 0;
+        },
+        clearTimeout: () => undefined,
+      },
+    });
+    await s.start();
+    expect(s.getState()).toEqual({ status: 'signedIn', personId: 'p1' });
+    expect(call).toBe(2);
+    expect(waits[0]).toBe(1000);
+  });
+
+  it('two 429 in a row are "unreachable" (Try again), never signed out, and the mobile token is kept', async () => {
+    const store = memoryStore('refresh-0');
+    const s = createSession({
+      client: 'MOBILE',
+      renewCall: async () => {
+        throw tooOften();
+      },
+      refreshTokenStore: store,
+      timers: { setTimeout: (fn) => (fn(), 0), clearTimeout: () => undefined },
+    });
+    await s.start();
+    expect(s.getState()).toEqual({ status: 'unreachable' });
+    expect(store.value).toBe('refresh-0');
+    expect(store.log).not.toContain('clear');
   });
 
   it('a 401 on a device that had a session says "expired" (Please log in again, AC-2.3)', async () => {

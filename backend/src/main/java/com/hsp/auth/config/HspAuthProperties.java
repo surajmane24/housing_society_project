@@ -20,6 +20,7 @@ public record HspAuthProperties(
         int wrongCodesWarnDay,
         Duration accessTtl,
         Duration reuseWindow,
+        int reuseMaxUses,
         Duration idleWeb,
         Duration idleMobile,
         Duration sessionMax,

@@ -1,6 +1,7 @@
 package com.hsp.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -165,41 +166,47 @@ class LoginSecurityIT extends AbstractIntegrationTest {
         assertThat(refused).isZero();
     }
 
-    /** SEC-16: a copied token that is used inside the reuse window gets its own chain, and nothing is recorded. */
+    /**
+     * SEC-16 (fixed in FR-4, turned round from knownGap_): a copied token that is used inside the reuse window is recorded,
+     * and one use more than allowed is refused. (A thief who uses it once, unnoticed, still gets his own chain: ADR-006.)
+     */
     @Test
-    void knownGap_aCopiedTokenUsedInsideTheWindowLivesOnWithoutARecord() throws Exception {
+    void aCopiedTokenUsedInsideTheWindowIsRecordedAndOneUseTooManyIsRefused() throws Exception {
         MobileNumber m = activePerson();
         api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
         String first = refreshToken(api.login(m, sender.lastCode(m).orElseThrow(), "MOBILE").andReturn());
-        String owner = refreshToken(api.refreshWithBody(first).andExpect(status().isOk()).andReturn());
+        api.refreshWithBody(first).andExpect(status().isOk());
         clock.advance(Duration.ofSeconds(20));
-        String thief = refreshToken(api.refreshWithBody(first).andExpect(status().isOk()).andReturn());
-        for (int day = 0; day < 3; day++) {
-            clock.advance(Duration.ofDays(20));
-            owner = refreshToken(api.refreshWithBody(owner).andExpect(status().isOk()).andReturn());
-            thief = refreshToken(api.refreshWithBody(thief).andExpect(status().isOk()).andReturn());
+        String actor = "(select id::text from person where mobile = ?)";
+        // the second use (the "thief") is recorded
+        api.refreshWithBody(first).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = " + actor,
+                Integer.class, m.e164())).isEqualTo(1);
+        // uses 3 to 10 pass, use 11 is refused
+        for (int use = 3; use <= 10; use++) {
+            api.refreshWithBody(first).andExpect(status().isOk());
         }
-        Integer recorded = jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_REUSED' and actor = "
-                + "(select id::text from person where mobile = ?)", Integer.class, m.e164());
-        assertThat(recorded).isZero();
+        api.refreshWithBody(first).andExpect(status().isTooManyRequests());
     }
 
-    /** SEC-17: the append-only trigger does not cover TRUNCATE. Rolled back, so other tests keep their rows. */
+    /** SEC-17 (fixed in FR-5, V7, turned round from knownGap_): TRUNCATE is refused by the database. The trigger is never switched off. */
     @Test
-    void knownGap_theAuditLogCanBeTruncated() {
+    void theAuditLogCannotBeTruncatedUpdatedOrDeleted() {
         login.active(Set.of(Role.OWNER));
-        tx.executeWithoutResult(status -> {
-            jdbc.execute("truncate audit_log");
-            assertThat(jdbc.queryForObject("select count(*) from audit_log", Integer.class)).isZero();
-            status.setRollbackOnly();
-        });
+        assertThatThrownBy(() -> jdbc.execute("truncate audit_log")).hasMessageContaining("audit_log is append-only");
+        assertThatThrownBy(() -> jdbc.execute("truncate table audit_log, login_code")).hasMessageContaining("audit_log is append-only");
+        assertThatThrownBy(() -> jdbc.update("update audit_log set actor = 'x'")).hasMessageContaining("audit_log is append-only");
+        assertThatThrownBy(() -> jdbc.update("delete from audit_log")).hasMessageContaining("audit_log is append-only");
+        assertThat(jdbc.queryForObject("select count(*) from audit_log", Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject("select count(*) from pg_trigger where tgrelid = 'audit_log'::regclass and not tgisinternal", Integer.class)).isEqualTo(2);
     }
 
-    /** SEC-20: a correctly signed token without {@code exp} is accepted as long as the session lives. */
+    /** SEC-20 (fixed in FR-5, turned round from knownGap_): a correctly signed token without an expiry is refused; with one it is fine. */
     @Test
-    void knownGap_aSignedTokenWithoutExpiryIsAccepted() throws Exception {
+    void aSignedTokenWithoutExpiryIsRefused() throws Exception {
         LoggedIn in = login.active(Set.of(Role.OWNER));
-        assertThat(me(hs256(claims(in).build()))).isEqualTo(200);
+        assertThat(me(hs256(claims(in).build()))).isEqualTo(401);
+        assertThat(me(hs256(claims(in).expirationTime(Date.from(clock.instant().plusSeconds(300))).build()))).isEqualTo(200);
     }
 
     private JWTClaimsSet.Builder claims(LoggedIn in) {

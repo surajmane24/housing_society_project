@@ -16,5 +16,7 @@ public enum AuditAction {
     LOGIN_FAILED,
     LOGOUT,
     LOGOUT_ALL,
-    SESSION_REUSED
+    SESSION_REUSED,
+    /** A renewal token was used again inside the reuse window (two tabs, a lost answer, or a copied token). */
+    SESSION_RENEWED_AGAIN
 }

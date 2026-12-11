@@ -66,12 +66,24 @@ export interface Session {
   signOut(reason?: SignedOutReason): Promise<void>;
 }
 
-const isEnded = (error: unknown): boolean => error instanceof ApiError && error.status >= 400 && error.status < 500;
+/** 429: one renewal token was used too often. The session still lives; this is NOT "signed out" (design 14.4). */
+const isRateLimited = (error: unknown): boolean => error instanceof ApiError && error.status === 429;
+
+const isEnded = (error: unknown): boolean =>
+  error instanceof ApiError && error.status >= 400 && error.status < 500 && !isRateLimited(error);
+
+/** How long to wait before the one more try after a 429: what the server says, between 1 and 5 seconds. */
+const waitAfterRateLimit = (error: unknown): number => {
+  const said = error instanceof ApiError ? Number(error.details.retryAfterSeconds) : NaN;
+  return Math.min(5, Math.max(1, Number.isFinite(said) ? said : 1)) * 1000;
+};
 
 /**
  * The login session of an app (design 6.1). The access token lives in memory only. It is renewed shortly before it
  * ends and after a 401. Only one renewal runs at a time. A renewal that the server refuses (4xx) signs out; no network
- * or a server error (5xx) does not (E-2): the person stays signed in and can try again.
+ * or a server error (5xx) does not (E-2): the person stays signed in and can try again. A 429 (the token was used too
+ * often, for example by many tabs at once) does not sign out either: it waits what the server says, then renews once
+ * more (on web the cookie is a new one by then). If that fails too, the answer is "unreachable" with "Try again".
  */
 export function createSession(options: SessionOptions): Session {
   const margin = (options.renewMarginSeconds ?? 30) * 1000;
@@ -123,7 +135,7 @@ export function createSession(options: SessionOptions): Session {
     options.onSignedOut?.(reason);
   }
 
-  async function renewOnce(): Promise<boolean> {
+  async function renewOnce(afterRateLimit = false): Promise<boolean> {
     const hadBefore = hadSession || (options.hint?.get() ?? false);
     let stored: string | null = null;
     if (options.client === 'MOBILE') {
@@ -138,6 +150,10 @@ export function createSession(options: SessionOptions): Session {
       await apply(await options.renewCall(stored ?? undefined));
       return true;
     } catch (error) {
+      if (isRateLimited(error) && !afterRateLimit) {
+        await new Promise<void>((resolve) => timers.setTimeout(resolve, waitAfterRateLimit(error)));
+        return renewOnce(true);
+      }
       if (isEnded(error)) {
         await end(hadBefore || stored ? 'expired' : 'none');
       } else if (state.status !== 'signedIn') {
