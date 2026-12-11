@@ -75,12 +75,16 @@
             "pattern" : "[0-9]{6}",
             "type" : "string"
           },
+          "codeRequestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
           }
         },
-        "required" : [ "client", "code", "mobile" ],
+        "required" : [ "client", "code", "codeRequestId", "mobile" ],
         "type" : "object"
       },
       "MeDto" : {
@@ -149,6 +153,10 @@
       },
       "OtpResponse" : {
         "properties" : {
+          "codeRequestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "expiresInSeconds" : {
             "format" : "int64",
             "type" : "integer"
@@ -161,7 +169,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "expiresInSeconds", "maskedMobile", "resendAfterSeconds" ],
+        "required" : [ "codeRequestId", "expiresInSeconds", "maskedMobile", "resendAfterSeconds" ],
         "type" : "object"
       },
       "Problem" : {

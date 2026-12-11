@@ -17,7 +17,7 @@ export async function requestCode(client: HspClient, mobile: string): Promise<Ot
 
 export async function loginWithCode(
   client: HspClient,
-  input: { mobile: string; code: string; client: ClientType },
+  input: { codeRequestId: string; mobile: string; code: string; client: ClientType },
 ): Promise<TokenResult> {
   const { data } = await client.POST('/api/v1/auth/login', { body: input });
   if (!data) throw new Error('Empty response');

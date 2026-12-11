@@ -20,6 +20,7 @@ import com.hsp.society.entity.Society;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -129,6 +130,9 @@ class LoginCodeIT extends AbstractIntegrationTest {
             String addr = TestLogin.randomAddress();
             MvcResult r = api.requestCode(m, addr).andExpect(status().isAccepted()).andReturn();
             String body = r.getResponse().getContentAsString().replace(m.masked(), "MASKED");
+            // the id is random for every request, so it is replaced; that all are random UUIDs is tested below (design 14.8 trap 3)
+            assertThat(body).containsPattern("\"codeRequestId\":\"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\"");
+            body = body.replaceAll("\"codeRequestId\":\"[^\"]*\"", "\"codeRequestId\":\"ID\"");
             if (referenceBody == null) {
                 referenceBody = body;
             }
@@ -179,7 +183,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         assertThat(cookie).contains("Max-Age=604800");
         String token = com.jayway.jsonpath.JsonPath.read(r.getResponse().getContentAsString(), "$.accessToken");
         mvc.perform(get("/api/v1/_probe/whoami").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("select client from login_session order by created_at desc limit 1", String.class)).isEqualTo("WEB");
+        assertThat(jdbc.queryForObject("select client from login_session where person_id = (select id from person where mobile = ?) order by created_at desc limit 1", String.class, m.e164())).isEqualTo("WEB");
         assertThat(jdbc.queryForObject("select first_login_at is not null and last_login_at is not null from society_member where person_id = (select id from person where mobile = ?)",
                 Boolean.class, m.e164())).isTrue();
     }
@@ -201,7 +205,43 @@ class LoginCodeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aCodeWorksOnceOnlyAndTheNewestCodeReplacesTheOlderOne() throws Exception {
+    void aCodeWorksOnceOnly() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        api.login(m, code(m), "WEB").andExpect(status().isOk());
+        api.login(m, code(m), "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+    }
+
+    private int attempts(String codeRequestId) {
+        return jdbc.queryForObject("select attempts from login_code where id = ?::uuid", Integer.class, codeRequestId);
+    }
+
+    /** AC-1.6 (accepted): two devices ask one after the other, and each code works on its own device (SEC-12). */
+    @Test
+    void twoDevicesEachLogInWithTheirOwnCode() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        String idA = api.lastRequestId(m);
+        String codeA = code(m);
+        clock.advance(Duration.ofSeconds(61));
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String idB = api.lastRequestId(m);
+        String codeB = code(m);
+        assertThat(idB).isNotEqualTo(idA);
+        // code B typed on device A: one wrong try of A, and nothing else changes
+        if (!codeA.equals(codeB)) {
+            api.loginWithId(idA, m, codeB, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("OTP_INCORRECT")).andExpect(jsonPath("$.triesLeft").value(4));
+            assertThat(attempts(idA)).isEqualTo(1);
+            assertThat(attempts(idB)).isZero();
+        }
+        api.loginWithId(idA, m, codeA, "WEB", TestLogin.randomAddress()).andExpect(status().isOk());
+        api.loginWithId(idB, m, codeB, "MOBILE", TestLogin.randomAddress()).andExpect(status().isOk());
+    }
+
+    /** "Send again": the screen keeps the new id; the old code on the new id is a wrong code (design 14.2). */
+    @Test
+    void afterSendAgainTheNewIdNeedsTheNewCode() throws Exception {
         MobileNumber m = activeNumber();
         api.requestCode(m, address).andExpect(status().isAccepted());
         String first = code(m);
@@ -209,10 +249,90 @@ class LoginCodeIT extends AbstractIntegrationTest {
         api.requestCode(m, address).andExpect(status().isAccepted());
         String second = code(m);
         if (!first.equals(second)) {
-            api.login(m, first, "WEB").andExpect(status().isBadRequest());
+            api.login(m, first, "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
         }
         api.login(m, second, "WEB").andExpect(status().isOk());
-        api.login(m, second, "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+    }
+
+    /** AC-1.6 (accepted) and E-10: a stranger who asks for a code, and sends wrong codes, cannot spoil the code of the person. */
+    @Test
+    void aStrangersRequestAndWrongCodesDoNotBreakThePersonsCode() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        String personId = api.lastRequestId(m);
+        String personCode = code(m);
+        clock.advance(Duration.ofSeconds(61));
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String strangerId = api.lastRequestId(m);
+        String strangerCode = code(m);
+        String wrong = strangerCode.equals("000000") || personCode.equals("000000") ? "123450" : "000000";
+        for (int i = 0; i < 6; i++) {
+            api.loginWithId(strangerId, m, wrong, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest());
+            api.loginWithId(UUID.randomUUID().toString(), m, wrong, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+        }
+        assertThat(attempts(personId)).isZero();
+        api.loginWithId(personId, m, personCode, "WEB", TestLogin.randomAddress()).andExpect(status().isOk());
+    }
+
+    /** D-1 conditions 1 and 2: an unknown id, an id of another number: the same answer for known and unknown numbers, no try used. */
+    @Test
+    void anUnknownOrForeignIdIsNotValidAndUsesNoTryForKnownAndUnknownNumbers() throws Exception {
+        MobileNumber known = activeNumber();
+        MobileNumber other = activeNumber();
+        MobileNumber unknown = TestLogin.randomMobile();
+        api.requestCode(known, address).andExpect(status().isAccepted());
+        api.requestCode(other, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        api.requestCode(unknown, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String knownId = api.lastRequestId(known);
+        String otherId = api.lastRequestId(other);
+        String right = code(known);
+        List<String> answers = new java.util.ArrayList<>();
+        for (MobileNumber who : List.of(known, unknown)) {
+            for (String id : List.of(UUID.randomUUID().toString(), otherId, "00000000-0000-0000-0000-000000000000")) {
+                answers.add(strip(api.loginWithId(id, who, right, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value("OTP_NOT_VALID")).andReturn().getResponse().getContentAsString()));
+            }
+        }
+        assertThat(answers).hasSize(6).containsOnly(answers.get(0));
+        assertThat(attempts(knownId)).isZero();
+        assertThat(attempts(otherId)).isZero();
+        api.login(known, right, "WEB").andExpect(status().isOk());
+    }
+
+    @Test
+    void aMissingOrUnreadableIdIsRefusedBeforeTheNumberIsLookedAt() throws Exception {
+        MobileNumber known = activeNumber();
+        api.requestCode(known, address).andExpect(status().isAccepted());
+        String right = code(known);
+        for (MobileNumber who : List.of(known, TestLogin.randomMobile())) {
+            api.loginWithId(null, who, right, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            api.loginWithId("not-an-id", who, right, "WEB", TestLogin.randomAddress()).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+        }
+        assertThat(attempts(api.lastRequestId(known))).isZero();
+    }
+
+    /** SEC-12 and BR-7: the id is a random UUID for known and unknown numbers, and shows up in no log line. */
+    @Test
+    void theIdIsARandomUuidForEveryNumberAndIsNotLogged(CapturedOutput output) throws Exception {
+        MobileNumber known = activeNumber();
+        MobileNumber unknown = TestLogin.randomMobile();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (MobileNumber who : List.of(known, unknown)) {
+            String body = api.requestCode(who, TestLogin.randomAddress()).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+            String id = com.jayway.jsonpath.JsonPath.read(body, "$.codeRequestId");
+            assertThat(UUID.fromString(id).version()).isEqualTo(4);
+            ids.add(id);
+        }
+        assertThat(ids).hasSize(2);
+        api.login(known, "000000".equals(code(known)) ? "111111" : "000000", "WEB");
+        api.login(known, code(known), "WEB").andExpect(status().isOk());
+        for (String id : ids) {
+            assertThat(output.getAll()).doesNotContain(id);
+        }
+        assertThat(new com.hsp.auth.dto.OtpResponse(UUID.randomUUID(), "x", 1, 1).toString()).doesNotContain("-");
     }
 
     @Test

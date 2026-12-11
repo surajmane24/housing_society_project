@@ -40,7 +40,8 @@
     "submitting": "Checking…",
     "resendIn": "Send again in {{time}}",
     "resend": "Send again",
-    "change": "Change number"
+    "change": "Change number",
+    "severalCodes": "Got more than one code? Use the one you asked for on this screen."
   },
   "welcome": {
     "title": "Welcome",

@@ -145,7 +145,14 @@ describe('createHspClient with a session (AC-2.2, trap 5, ADR-006)', () => {
     const { client, fetch } = clientWith(async () => json(401, { code: 'UNAUTHORIZED', detail: 'no' }), { session });
     await client.POST('/api/v1/auth/refresh').catch(() => undefined);
     await client
-      .POST('/api/v1/auth/login', { body: { mobile: '9876543210', code: '123456', client: 'WEB' } })
+      .POST('/api/v1/auth/login', {
+        body: {
+          codeRequestId: '11111111-1111-4111-8111-111111111111',
+          mobile: '9876543210',
+          code: '123456',
+          client: 'WEB',
+        },
+      })
       .catch(() => undefined);
     await client.POST('/api/v1/auth/otp', { body: { mobile: '9876543210' } }).catch(() => undefined);
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -164,7 +171,14 @@ describe('createHspClient with a session (AC-2.2, trap 5, ADR-006)', () => {
   it('keeps the extra properties of a problem in details', async () => {
     const { client } = clientWith(async () => json(400, { code: 'OTP_INCORRECT', detail: 'x', triesLeft: 3 }));
     const e = (await client
-      .POST('/api/v1/auth/login', { body: { mobile: '9876543210', code: '123456', client: 'WEB' } })
+      .POST('/api/v1/auth/login', {
+        body: {
+          codeRequestId: '11111111-1111-4111-8111-111111111111',
+          mobile: '9876543210',
+          code: '123456',
+          client: 'WEB',
+        },
+      })
       .catch((x: unknown) => x)) as ApiError;
     expect(e.details).toEqual({ triesLeft: 3 });
   });

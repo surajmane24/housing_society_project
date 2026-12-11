@@ -48,7 +48,7 @@ public class LoginCodeService {
         record NotValid() implements LoginOutcome {}
     }
 
-    private record Created(String code, boolean deliverable) {}
+    private record Created(UUID id, String code, boolean deliverable) {}
 
     private final LoginCodeStore store;
     private final AccessDirectory directory;
@@ -95,20 +95,27 @@ public class LoginCodeService {
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
             store.insert(id, mobileHash, addressHash, codeHash(id, code), deliverable, now, now.plus(props.codeTtl()));
-            return new Created(code, deliverable);
+            return new Created(id, code, deliverable);
         });
-        if (created != null && created.deliverable()) {
+        if (created == null) {
+            throw new IllegalStateException("The transaction template returned nothing");
+        }
+        if (created.deliverable()) {
             dispatcher.dispatch(() -> sendQuietly(mobile, created.code()));
         }
-        return new OtpResponse(mobile.masked(), props.codeTtl().toSeconds(), props.resendAfter().toSeconds());
+        return new OtpResponse(created.id(), mobile.masked(), props.codeTtl().toSeconds(), props.resendAfter().toSeconds());
     }
 
-    /** Checks a code. Never throws for a wrong code; see the class text. */
-    public LoginOutcome login(MobileNumber mobile, String code, ClientType client) {
+    /**
+     * Checks the code of one request. The id selects the row (with the number), so a newer code of the same number does
+     * not matter and a typed code is compared with this one code only. No row for id and number: not valid, no try used.
+     * Never throws for a wrong code; see the class text.
+     */
+    public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client) {
         String mobileHash = hasher.hash("mobile:" + mobile.e164());
         LoginOutcome outcome = tx.execute(status -> {
             Instant now = clock.instant();
-            Optional<LoginCodeStore.Row> locked = store.lockNewest(mobileHash);
+            Optional<LoginCodeStore.Row> locked = store.lockByIdAndMobile(codeRequestId, mobileHash);
             if (locked.isEmpty()) {
                 return new LoginOutcome.NotValid();
             }

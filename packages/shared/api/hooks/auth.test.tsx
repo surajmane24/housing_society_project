@@ -12,6 +12,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     {children}
   </QueryClientProvider>
 );
+const ID1 = '11111111-1111-4111-8111-111111111111';
+const ID2 = '22222222-2222-4222-8222-222222222222';
 const json = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
     status,
@@ -31,7 +33,7 @@ function setup(handler: (r: Request) => Promise<Response>) {
 describe('auth hooks', () => {
   it('useRequestCode posts the mobile number', async () => {
     const { client, fetch } = setup(async () =>
-      json(202, { maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 }),
+      json(202, { codeRequestId: ID1, maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 }),
     );
     const { result } = renderHook(() => useRequestCode(client), { wrapper });
     result.current.mutate('9876543210');
@@ -45,7 +47,7 @@ describe('auth hooks', () => {
       json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p9' }),
     );
     const { result } = renderHook(() => useLogin(client, session, 'WEB'), { wrapper });
-    result.current.mutate({ mobile: '9876543210', code: '123456' });
+    result.current.mutate({ codeRequestId: ID1, mobile: '9876543210', code: '123456' });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(session.getState()).toEqual({ status: 'signedIn', personId: 'p9' });
     expect(session.getAccessToken()).toBe('tok');
@@ -81,7 +83,12 @@ describe('useLoginFlow', () => {
   it('goes from the number step to the code step, starts the countdown, and logs in with the code', async () => {
     const { client, session, fetch } = setup(async (r) =>
       r.url.endsWith('/auth/otp')
-        ? json(202, { maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 })
+        ? json(202, {
+            codeRequestId: ID1,
+            maskedMobile: '+91 ******3210',
+            expiresInSeconds: 300,
+            resendAfterSeconds: 60,
+          })
         : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
     );
     const { result } = renderHook(() => useLoginFlow(client, session, 'MOBILE'), { wrapper });
@@ -95,9 +102,37 @@ describe('useLoginFlow', () => {
     await act(() => result.current.submitCode('123456'));
     expect(session.getState()).toEqual({ status: 'signedIn', personId: 'p1' });
     const login = fetch.mock.calls.map((c) => c[0]).find((r) => r.url.endsWith('/auth/login'))!;
-    expect(await login.clone().json()).toEqual({ mobile: '+919876543210', code: '123456', client: 'MOBILE' });
+    expect(await login.clone().json()).toEqual({
+      codeRequestId: ID1,
+      mobile: '+919876543210',
+      code: '123456',
+      client: 'MOBILE',
+    });
 
     act(() => result.current.changeNumber());
     expect(result.current.step).toEqual({ kind: 'mobile' });
+    await expect(result.current.submitCode('123456')).rejects.toThrow('No code was asked for yet');
+  });
+
+  it('"Send again" replaces the id: the next code is entered with the new id only (SEC-12)', async () => {
+    let asked = 0;
+    const { client, session, fetch } = setup(async (r) =>
+      r.url.endsWith('/auth/otp')
+        ? json(202, {
+            codeRequestId: ++asked === 1 ? ID1 : ID2,
+            maskedMobile: '+91 ******3210',
+            expiresInSeconds: 300,
+            resendAfterSeconds: 60,
+          })
+        : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
+    );
+    const { result } = renderHook(() => useLoginFlow(client, session, 'WEB'), { wrapper });
+    await act(() => result.current.askForCode('+919876543210'));
+    await act(() => result.current.sendAgain());
+    await act(() => result.current.submitCode('654321'));
+    const login = fetch.mock.calls.map((c) => c[0]).find((r) => r.url.endsWith('/auth/login'))!;
+    expect(((await login.clone().json()) as { codeRequestId: string }).codeRequestId).toBe(ID2);
+    // the id is in the memory of the hook only
+    expect(JSON.stringify(result.current.step)).not.toContain(ID2);
   });
 });

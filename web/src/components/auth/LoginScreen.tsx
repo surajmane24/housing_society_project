@@ -217,6 +217,9 @@ function CodeStep({
           {t('code.change')}
         </Button>
       </div>
+      <p data-testid="several-codes-hint" className="text-muted-foreground text-sm">
+        {t('code.severalCodes')}
+      </p>
     </form>
   );
 }

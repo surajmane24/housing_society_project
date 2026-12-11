@@ -73,7 +73,7 @@ public class AuthController {
     @PostMapping("/login")
     @PublicEndpoint
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-        LoginOutcome outcome = codes.login(MobileNumber.of(request.mobile()), request.code(), request.client());
+        LoginOutcome outcome = codes.login(request.codeRequestId(), MobileNumber.of(request.mobile()), request.code(), request.client());
         // Thrown here, after the transaction ended, so the attempt counter stays counted (trap 1)
         if (outcome instanceof LoginOutcome.Incorrect incorrect) {
             throw new HspException(ErrorCode.OTP_INCORRECT, "Wrong code").with("triesLeft", incorrect.triesLeft());

@@ -25,6 +25,7 @@ import com.nimbusds.jwt.SignedJWT;
 import java.time.Duration;
 import java.util.Date;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,19 +104,33 @@ class LoginSecurityIT extends AbstractIntegrationTest {
         assertThat(me(hs256(claims))).isEqualTo(200);
     }
 
-    /** SEC-12: five wrong codes from a stranger make the code of the real owner useless, and nothing slows the stranger. */
+    /**
+     * SEC-12 (fixed in FR-1, turned round from knownGap_): a stranger asks for codes again and again and sends wrong codes,
+     * with and without the id of his own request. The code of the real owner still works afterwards.
+     */
     @Test
-    void knownGap_aStrangerUsesUpTheTriesOfEveryCodeOfAVictim() throws Exception {
+    void aStrangerCannotUseUpTheTriesOrTheCodeOfAVictim() throws Exception {
         MobileNumber victim = activePerson();
-        for (int round = 0; round < 3; round++) {
-            api.requestCode(victim, TestLogin.randomAddress()).andExpect(status().isAccepted());
-            for (int i = 0; i < 5; i++) {
-                api.login(victim, wrongCodeFor(victim), "WEB").andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
-            }
-            api.login(victim, sender.lastCode(victim).orElseThrow(), "WEB").andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+        api.requestCode(victim, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String victimId = api.lastRequestId(victim);
+        String victimCode = sender.lastCode(victim).orElseThrow();
+        for (int round = 0; round < 4; round++) { // 5 codes an hour: the person asked once, the stranger 4 times
             clock.advance(Duration.ofSeconds(61));
+            api.requestCode(victim, TestLogin.randomAddress()).andExpect(status().isAccepted());
+            String strangerId = api.lastRequestId(victim);
+            String wrong = victimCode.equals("000000") || sender.lastCode(victim).orElseThrow().equals("000000") ? "111111" : "000000";
+            for (int i = 0; i < 5; i++) {
+                api.loginWithId(strangerId, victim, wrong, "WEB", TestLogin.randomAddress())
+                        .andExpect(jsonPath("$.code").value("OTP_INCORRECT"));
+            }
+            api.loginWithId(strangerId, victim, wrong, "WEB", TestLogin.randomAddress())
+                    .andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+            // without the right id nothing can be guessed and nothing is used up
+            api.loginWithId(UUID.randomUUID().toString(), victim, victimCode, "WEB", TestLogin.randomAddress())
+                    .andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
         }
+        assertThat(jdbc.queryForObject("select attempts from login_code where id = ?::uuid", Integer.class, victimId)).isZero();
+        api.loginWithId(victimId, victim, victimCode, "WEB", TestLogin.randomAddress()).andExpect(status().isOk());
     }
 
     /** SEC-13: one address may guess five times on every one of its 30 codes an hour; no limit counts wrong codes. */

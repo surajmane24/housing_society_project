@@ -5,7 +5,12 @@ import { LoginScreen } from './LoginScreen';
 
 const OTP = 'POST /api/v1/auth/otp';
 const LOGIN = 'POST /api/v1/auth/login';
-const otpOk = () => json({ maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 }, 202);
+const CODE_REQUEST_ID = '11111111-1111-4111-8111-111111111111';
+const otpOk = () =>
+  json(
+    { codeRequestId: CODE_REQUEST_ID, maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 },
+    202,
+  );
 
 async function toCodeScreen(server: ReturnType<typeof fakeServer>) {
   const app = await renderApp(<LoginScreen />, { fetch: server.fetch, start: true });
@@ -32,6 +37,13 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     expect(screen.getByTestId('code-sent-to').props.children).toBe('Code sent to +91 ******3210');
     expect(screen.getByTestId('send-again').props.accessibilityState.disabled).toBe(true);
     expect(screen.getByTestId('send-again').props.accessibilityLabel).toMatch(/Send again in (1:00|0:5\d)/);
+  });
+
+  it('the code screen always shows the hint about several codes (SEC-12)', async () => {
+    await toCodeScreen(fakeServer({ [OTP]: otpOk }));
+    expect(screen.getByTestId('several-codes-hint').props.children).toBe(
+      'Got more than one code? Use the one you asked for on this screen.',
+    );
   });
 
   it('the code field asks for the number pad and the one-time-code autofill (DC-3, prepared)', async () => {
@@ -91,6 +103,7 @@ describe('login screen, code step (AC-1.2, 1.5, 1.6)', () => {
     await act(async () => fireEvent.press(screen.getByTestId('submit-code')));
     await waitFor(() => expect(session.getState().status).toBe('signedIn'));
     expect(server.calls.find((c) => c.key === LOGIN)?.body).toEqual({
+      codeRequestId: CODE_REQUEST_ID,
       mobile: '+919876543210',
       code: '123456',
       client: 'MOBILE',

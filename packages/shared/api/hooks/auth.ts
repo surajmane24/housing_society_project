@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCountdown } from '../../auth/useCountdown';
 import type { Session } from '../../auth/session';
 import {
@@ -26,7 +26,7 @@ export function useRequestCode(client: HspClient) {
 export function useLogin(client: HspClient, session: Session, clientType: ClientType) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { mobile: string; code: string }) => {
+    mutationFn: async (input: { codeRequestId: string; mobile: string; code: string }) => {
       const tokens = await loginWithCode(client, { ...input, client: clientType });
       await session.signIn(tokens);
       queryClient.removeQueries({ queryKey: meQueryKey });
@@ -81,21 +81,26 @@ export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; mas
  * The state of the login screens (S-1, S-2), the same for web and mobile: which step is shown, asking for a code, the
  * countdown for "Send again", and entering the code. The screens only draw it. `askForCode` and `submitCode` throw the
  * `ApiError` of the server, so each screen shows it next to the right field.
+ *
+ * The id of the code request (SEC-12) lives only here, in the memory of this screen: not in the address, not in storage.
+ * "Send again" replaces it; a reload loses it on purpose, so the code screen is gone too.
  */
 export function useLoginFlow(client: HspClient, session: Session, clientType: ClientType) {
   const [step, setStep] = useState<LoginStep>({ kind: 'mobile' });
   const countdown = useCountdown();
   const request = useRequestCode(client);
   const login = useLogin(client, session, clientType);
+  const codeRequestId = useRef<string | null>(null);
 
   const askForCode = async (mobile: string) => {
     const answer = await request.mutateAsync(mobile);
+    codeRequestId.current = answer.codeRequestId;
     countdown.start(answer.resendAfterSeconds);
     setStep({ kind: 'code', mobile, masked: answer.maskedMobile });
   };
   const submitCode = async (code: string) => {
-    if (step.kind !== 'code') throw new Error('No code was asked for yet');
-    await login.mutateAsync({ mobile: step.mobile, code });
+    if (step.kind !== 'code' || !codeRequestId.current) throw new Error('No code was asked for yet');
+    await login.mutateAsync({ codeRequestId: codeRequestId.current, mobile: step.mobile, code });
   };
   return {
     step,
@@ -103,6 +108,9 @@ export function useLoginFlow(client: HspClient, session: Session, clientType: Cl
     askForCode,
     sendAgain: () => (step.kind === 'code' ? askForCode(step.mobile) : Promise.resolve()),
     submitCode,
-    changeNumber: () => setStep({ kind: 'mobile' }),
+    changeNumber: () => {
+      codeRequestId.current = null;
+      setStep({ kind: 'mobile' });
+    },
   };
 }

@@ -186,6 +186,9 @@ function CodeStep({
         onPress={() => void sendAgain()}
       />
       <Button testID="change-number" variant="link" label={t('code.change')} onPress={onChangeNumber} />
+      <Text testID="several-codes-hint" style={styles.hint}>
+        {t('code.severalCodes')}
+      </Text>
     </View>
   );
 }
@@ -195,6 +198,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '600', color: colors.text },
   form: { gap: 16 },
   muted: { color: colors.muted },
+  hint: { color: colors.muted, fontSize: 13 },
   language: { gap: 8, paddingTop: 8 },
   code: { fontSize: 24, letterSpacing: 8, textAlign: 'center' },
 });

@@ -181,6 +181,8 @@ export interface components {
             /** @enum {string} */
             client: "WEB" | "MOBILE";
             code: string;
+            /** Format: uuid */
+            codeRequestId: string;
             mobile: string;
         };
         MeDto: {
@@ -205,6 +207,8 @@ export interface components {
             mobile: string;
         };
         OtpResponse: {
+            /** Format: uuid */
+            codeRequestId: string;
             /** Format: int64 */
             expiresInSeconds: number;
             maskedMobile: string;

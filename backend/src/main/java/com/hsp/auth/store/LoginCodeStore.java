@@ -44,13 +44,16 @@ public class LoginCodeStore {
                 .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
     }
 
-    /** The newest code of a number, locked until the end of the transaction, so two checks cannot use it at once (AC-1.9). */
-    public Optional<Row> lockNewest(String mobileHash) {
+    /**
+     * The code with this id AND this number, locked until the end of the transaction, so two checks cannot use it at once
+     * (AC-1.9). The id selects the code; "the newest" no longer decides (SEC-12, design 14.2).
+     */
+    public Optional<Row> lockByIdAndMobile(UUID id, String mobileHash) {
         return jdbc.sql("""
                 select id, code_hash, deliverable, attempts, created_at, expires_at, used_at
-                from login_code where mobile_hash = :h order by created_at desc, id desc limit 1 for update
+                from login_code where id = :id and mobile_hash = :h for update
                 """)
-                .param("h", mobileHash)
+                .param("id", id).param("h", mobileHash)
                 .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("code_hash").trim(), rs.getBoolean("deliverable"),
                         rs.getInt("attempts"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("expires_at").toInstant(),
                         rs.getTimestamp("used_at") == null ? null : rs.getTimestamp("used_at").toInstant()))
