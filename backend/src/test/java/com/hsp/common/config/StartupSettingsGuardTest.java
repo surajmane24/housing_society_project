@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -27,8 +28,17 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.auth.hash-key", HASH);
         env.setProperty("hsp.auth.cookie-secure", "true");
         env.setProperty("hsp.auth.code-delivery", "sms");
-        env.setProperty("hsp.auth.access-ttl", "10m");
-        env.setProperty("hsp.auth.code-max-tries", "5");
+        // all limits as in application.yml: in strict mode a blank limit is refused
+        Map.ofEntries(Map.entry("code-ttl", "5m"), Map.entry("code-max-tries", "5"), Map.entry("resend-after", "60s"),
+                Map.entry("codes-per-number-hour", "5"), Map.entry("codes-per-number-day", "10"),
+                Map.entry("codes-per-address-hour", "30"), Map.entry("wrong-codes-per-address-hour", "20"),
+                Map.entry("wrong-codes-per-address-day", "60"), Map.entry("wrong-codes-warn-day", "100"),
+                Map.entry("access-ttl", "10m"), Map.entry("reuse-window", "30s"), Map.entry("reuse-max-uses", "10"),
+                Map.entry("idle-web", "7d"), Map.entry("idle-mobile", "30d"), Map.entry("session-max", "90d"),
+                Map.entry("invite-ttl", "30d"))
+                .forEach((k, v) -> env.setProperty("hsp.auth." + k, v));
+        env.setProperty("hsp.security.public-paths[0]", "/actuator/health/**");
+        env.setProperty("server.forward-headers-strategy", "none");
         env.setProperty("hsp.web-app-url", "https://app.example.in");
         env.setProperty("hsp.cors.allowed-origins", "https://app.example.in");
         return env;
@@ -77,6 +87,28 @@ class StartupSettingsGuardTest {
                 refusal("bad duration", e -> e.setProperty("hsp.auth.code-ttl", "soon"), "code-ttl is not a valid duration"),
                 refusal("zero tries", e -> e.setProperty("hsp.auth.code-max-tries", "0"), "code-max-tries must be positive"),
                 refusal("tries not a number", e -> e.setProperty("hsp.auth.codes-per-number-day", "many"), "must be a whole number"),
+                refusal("code valid too long", e -> e.setProperty("hsp.auth.code-ttl", "1h"), "code-ttl must be at most"),
+                refusal("a million tries per code", e -> e.setProperty("hsp.auth.code-max-tries", "1000000"), "code-max-tries must be at most 10"),
+                refusal("codes per number and hour", e -> e.setProperty("hsp.auth.codes-per-number-hour", "11"), "codes-per-number-hour must be at most 10"),
+                refusal("codes per number and day", e -> e.setProperty("hsp.auth.codes-per-number-day", "21"), "codes-per-number-day must be at most 20"),
+                refusal("codes per address", e -> e.setProperty("hsp.auth.codes-per-address-hour", "301"), "codes-per-address-hour must be at most 300"),
+                refusal("wrong codes per address and hour", e -> e.setProperty("hsp.auth.wrong-codes-per-address-hour", "101"), "wrong-codes-per-address-hour must be at most 100"),
+                refusal("wrong codes per address and day", e -> e.setProperty("hsp.auth.wrong-codes-per-address-day", "301"), "wrong-codes-per-address-day must be at most 300"),
+                refusal("warning limit", e -> e.setProperty("hsp.auth.wrong-codes-warn-day", "1001"), "wrong-codes-warn-day must be at most 1000"),
+                refusal("reuse window of 90 days", e -> e.setProperty("hsp.auth.reuse-window", "90d"), "reuse-window must be at most"),
+                refusal("reuse uses", e -> e.setProperty("hsp.auth.reuse-max-uses", "21"), "reuse-max-uses must be at most 20"),
+                refusal("web idle", e -> e.setProperty("hsp.auth.idle-web", "31d"), "idle-web must be at most"),
+                refusal("mobile idle", e -> e.setProperty("hsp.auth.idle-mobile", "91d"), "idle-mobile must be at most"),
+                refusal("session max", e -> e.setProperty("hsp.auth.session-max", "181d"), "session-max must be at most"),
+                refusal("invite ttl", e -> e.setProperty("hsp.auth.invite-ttl", "91d"), "invite-ttl must be at most"),
+                refusal("resend after too short", e -> e.setProperty("hsp.auth.resend-after", "5s"), "resend-after must be at least 30 seconds"),
+                refusal("blank count", e -> e.setProperty("hsp.auth.code-max-tries", " "), "code-max-tries must not be blank"),
+                refusal("blank duration", e -> e.setProperty("hsp.auth.code-ttl", ""), "code-ttl must not be blank"),
+                refusal("an extra public path", e -> e.setProperty("hsp.security.public-paths[1]", "/v3/api-docs/**"), "only /actuator/health"),
+                refusal("a public path that only starts like health", e -> e.setProperty("hsp.security.public-paths[0]", "/actuator/health,/swagger-ui/**"), "swagger-ui"),
+                refusal("forward headers framework", e -> e.setProperty("server.forward-headers-strategy", "framework"), "framework is not allowed"),
+                refusal("remoteip header without native", e -> e.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For"), "remote-ip-header is only allowed"),
+                refusal("remoteip protocol header with strategy none", e -> e.setProperty("server.tomcat.remoteip.protocol-header", "X-Forwarded-Proto"), "protocol-header is only allowed"),
                 refusal("local together with prod", e -> e.setActiveProfiles("prod", "local"), "cannot be combined"),
                 refusal("test together with staging", e -> e.setActiveProfiles("staging", "test"), "cannot be combined"));
     }
@@ -94,6 +126,28 @@ class StartupSettingsGuardTest {
         assertThat(problems).anyMatch(p -> p.contains(expectedText));
         // the message never shows a secret value
         assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH);
+    }
+
+    @Test
+    void nativeForwardingWithTheRemoteIpHeaderIsAllowedBehindAProxy() {
+        MockEnvironment env = strict();
+        env.setProperty("server.forward-headers-strategy", "native");
+        env.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For");
+        assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+    }
+
+    @Test
+    void frameworkIsRefusedInEveryProfileAndTheLimitsAreNotCheckedAgainstMaximaOutsideStrictMode() {
+        MockEnvironment local = new MockEnvironment();
+        local.setActiveProfiles("local");
+        local.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp");
+        local.setProperty("hsp.auth.cookie-secure", "false");
+        local.setProperty("hsp.auth.code-delivery", "mail-catcher");
+        local.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
+        local.setProperty("hsp.auth.code-max-tries", "50");
+        assertThat(StartupSettingsGuard.problems(local)).isEmpty();
+        local.setProperty("server.forward-headers-strategy", "framework");
+        assertThat(StartupSettingsGuard.problems(local)).anyMatch(p -> p.contains("framework is not allowed"));
     }
 
     @Test

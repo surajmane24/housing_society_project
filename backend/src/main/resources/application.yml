@@ -31,6 +31,9 @@ spring:
 
 server:
   port: 8080
+  # The caller address is the direct connection only. A proxy is set up at the first deployment (B-004), together with
+  # "native" and the remoteip settings; StartupSettingsGuard refuses "framework" and a lone remoteip header.
+  forward-headers-strategy: none
   error:
     include-stacktrace: never
     include-message: never

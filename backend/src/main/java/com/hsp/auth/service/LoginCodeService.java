@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -62,13 +63,13 @@ public class LoginCodeService {
     private final HspAuthProperties props;
     private final Clock clock;
     private final TransactionTemplate tx;
-    private final LoginCodeSender sender;
+    private final ObjectProvider<LoginCodeSender> sender;
     private final LoginCodeDispatcher dispatcher;
     private final WrongCodeWatch watch;
 
     public LoginCodeService(LoginCodeStore store, AccessDirectory directory, SessionService sessions, AdvisoryLock locks,
             AuditLog audit, HmacHasher hasher, HspAuthProperties props, Clock clock, TransactionTemplate tx,
-            LoginCodeSender sender, LoginCodeDispatcher dispatcher, WrongCodeWatch watch) {
+            ObjectProvider<LoginCodeSender> sender, LoginCodeDispatcher dispatcher, WrongCodeWatch watch) {
         this.store = store;
         this.directory = directory;
         this.sessions = sessions;
@@ -204,7 +205,13 @@ public class LoginCodeService {
     /** E-1: a failure is logged without the number and the code; the person sees the normal screen. */
     private void sendQuietly(MobileNumber mobile, String code) {
         try {
-            sender.send(mobile, code);
+            LoginCodeSender available = sender.getIfAvailable();
+            if (available == null) {
+                // AC-8.3: LoginCodeSenderGuard stops strict starts; here it is treated like a failed sending (E-1)
+                log.warn("A login code could not be sent (no sender)");
+                return;
+            }
+            available.send(mobile, code);
         } catch (RuntimeException e) {
             log.warn("A login code could not be sent ({})", e.getClass().getSimpleName());
         }

@@ -4,7 +4,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.convert.DurationStyle;
@@ -35,7 +38,18 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     private static final List<String> DURATIONS = List.of("code-ttl", "resend-after", "access-ttl", "reuse-window",
             "idle-web", "idle-mobile", "session-max", "invite-ttl");
     private static final List<String> COUNTS = List.of("code-max-tries", "codes-per-number-hour",
-            "codes-per-number-day", "codes-per-address-hour");
+            "codes-per-number-day", "codes-per-address-hour", "wrong-codes-per-address-hour", "wrong-codes-per-address-day",
+            "wrong-codes-warn-day", "reuse-max-uses");
+
+    /** Upper limits in strict mode (SEC-18, design 5.7): a limit that is switched off by a huge value is refused. */
+    private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15),
+            "reuse-window", Duration.ofMinutes(2), "idle-web", Duration.ofDays(30), "idle-mobile", Duration.ofDays(90),
+            "session-max", Duration.ofDays(180), "invite-ttl", Duration.ofDays(90));
+    private static final Duration MIN_RESEND_AFTER = Duration.ofSeconds(30);
+    private static final Map<String, Integer> MAX_COUNT = Map.of("code-max-tries", 10, "codes-per-number-hour", 10,
+            "codes-per-number-day", 20, "codes-per-address-hour", 300, "wrong-codes-per-address-hour", 100,
+            "wrong-codes-per-address-day", 300, "wrong-codes-warn-day", 1000, "reuse-max-uses", 20);
+    private static final Set<String> HEALTH_ONLY = Set.of("/actuator/health", "/actuator/health/**");
 
     @Override
     public int getOrder() {
@@ -70,17 +84,29 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
 
         // time and count limits
         for (String key : DURATIONS) {
+            if (strict && isBlank(env, AUTH + key)) {
+                out.add(AUTH + key + " must not be blank");
+            }
             Duration d = duration(env, AUTH + key, out);
             if (d != null && (d.isNegative() || d.isZero())) {
                 out.add(AUTH + key + " must be positive");
+            } else if (strict && d != null && MAX_DURATION.containsKey(key) && d.compareTo(MAX_DURATION.get(key)) > 0) {
+                out.add(AUTH + key + " must be at most " + MAX_DURATION.get(key));
+            } else if (strict && d != null && key.equals("resend-after") && d.compareTo(MIN_RESEND_AFTER) < 0) {
+                out.add(AUTH + "resend-after must be at least 30 seconds");
             }
         }
         for (String key : COUNTS) {
             String raw = read(env, AUTH + key, out);
-            if (raw != null && !raw.isBlank()) {
+            if (strict && (raw == null || raw.isBlank())) {
+                out.add(AUTH + key + " must not be blank");
+            } else if (raw != null && !raw.isBlank()) {
                 try {
-                    if (Integer.parseInt(raw.trim()) <= 0) {
+                    int n = Integer.parseInt(raw.trim());
+                    if (n <= 0) {
                         out.add(AUTH + key + " must be positive");
+                    } else if (strict && n > MAX_COUNT.get(key)) {
+                        out.add(AUTH + key + " must be at most " + MAX_COUNT.get(key));
                     }
                 } catch (NumberFormatException e) {
                     out.add(AUTH + key + " must be a whole number");
@@ -120,6 +146,29 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                 out.add("hsp.web-app-url (HSP_WEB_APP_URL) is required");
             } else if (!webUrl.trim().startsWith("https://")) {
                 out.add("hsp.web-app-url must start with https://");
+            }
+        }
+
+        // public paths (SEC-18): a YAML list is not visible to getProperty, so it is read with the Binder
+        if (strict) {
+            List<String> publicPaths = Binder.get(env).bind("hsp.security.public-paths", Bindable.listOf(String.class)).orElse(List.of());
+            for (String path : publicPaths) {
+                if (!HEALTH_ONLY.contains(path.trim())) {
+                    out.add("hsp.security.public-paths: only /actuator/health and /actuator/health/** may be public, not " + path.trim());
+                }
+            }
+        }
+
+        // forwarded addresses (SEC-14, design 14.6): the caller address is the direct connection unless a proxy is set up (B-004)
+        String strategy = blankToNull(read(env, "server.forward-headers-strategy", out));
+        if (strategy != null && strategy.equalsIgnoreCase("framework")) {
+            out.add("server.forward-headers-strategy: framework is not allowed (the caller address could be invented)");
+        }
+        if (strategy == null || !strategy.equalsIgnoreCase("native")) {
+            for (String key : List.of("server.tomcat.remoteip.remote-ip-header", "server.tomcat.remoteip.protocol-header")) {
+                if (blankToNull(read(env, key, out)) != null) {
+                    out.add(key + " is only allowed together with server.forward-headers-strategy: native");
+                }
             }
         }
 
@@ -176,6 +225,15 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         } catch (IllegalArgumentException e) {
             out.add(key + " is not a valid duration");
             return null;
+        }
+    }
+
+    private static boolean isBlank(Environment env, String key) {
+        try {
+            String v = env.getProperty(key);
+            return v == null || v.isBlank();
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 
