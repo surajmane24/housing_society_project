@@ -21,7 +21,7 @@ Everything except `/login` needs a login. The menu comes from one list in `@hsp/
 
 ## Browser tests (Playwright, F-002)
 
-They run in the installed Google Chrome (no browser download) against the **production build** and a running backend. They use their own database, never `hsp`.
+They run in the installed Google Chrome (no browser download) against the **production build** and a running backend. They use their own database, never `hsp`. The steps below start from a **new, empty database**: the example name is `hsp_f002_web`. If that name exists already, take another new name in every command (for example `hsp_f002_web2`) and set `E2E_DATABASE` to it for step 5. Nothing else has to be prepared by hand: the test people are created by the files in `web/e2e` (see below).
 
 ```
 # 1. services and a separate database
@@ -42,4 +42,4 @@ pnpm --filter @hsp/web build && pnpm --filter @hsp/web exec next start -p 3000
 pnpm --filter @hsp/web e2e
 ```
 
-Before each run `e2e/global-setup.ts` puts the test data back (resident `e2e/seed-resident.sql`, admin invited again, no sessions or codes, `e2e/reset.sql`). It talks to the database through `docker exec hsp-postgres-1 psql`; set `E2E_DATABASE`, `E2E_DB_CONTAINER` or `E2E_SKIP_RESET=1` to change that. The login code is read from Mailpit (`e2e/support.ts`, `E2E_MAILPIT_URL`). Screenshots at 1280 and 390 px are written to `docs/features/F-002-authentication-roles/screenshots/`. The tests fail on any CSP violation or console error.
+Before each run `e2e/global-setup.ts` creates the test people that are missing (the resident Ravi Kulkarni `9000000102` from `e2e/seed-resident.sql`, the six "QA Person 201" to "QA Person 206" with `9000000201` to `9000000206` from `e2e/seed-qa-people.sql`) and puts the data back (admin invited again, no sessions, no codes, no wrong-code records: `e2e/reset.sql`). The login limits per number and per address therefore start from zero in every run. It talks to the database through `docker exec hsp-postgres-1 psql`; set `E2E_DATABASE`, `E2E_DB_CONTAINER` or `E2E_SKIP_RESET=1` to change that. The login code is read from Mailpit (`e2e/support.ts`, `E2E_MAILPIT_URL`). Screenshots at 1280 and 390 px are written to `docs/features/F-002-authentication-roles/screenshots/`. The tests fail on any CSP violation or console error.

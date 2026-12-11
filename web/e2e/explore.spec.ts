@@ -12,7 +12,8 @@ import { expect, test, ADMIN, RESIDENT, knownMailIds, logInWithCode, newLoginCod
 const qa = (n: number) => ({ mobile: `9000000${n}`, digits: `919000000${n}` });
 
 function resetCodes() {
-  sql('delete from login_code');
+  // also the wrong codes per address (BR-6), otherwise repeated runs within an hour meet the limit
+  sql('delete from login_code; delete from login_failure');
 }
 function resetAdminInvited() {
   sql(readFileSync(path.resolve(import.meta.dirname, 'reset.sql'), 'utf8'));
