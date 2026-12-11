@@ -21,5 +21,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [{ source: '/((?!api|_next/static|_next/image|favicon.ico).*)' }],
+  // Excluded: the folder `api/` (with the slash, so `/apix` and `/api-keys` keep the policy), the built files of
+  // Next.js, the image route and the exact file `favicon.ico` (SEC-19)
+  matcher: [{ source: '/((?!api/|_next/static/|_next/image$|favicon\\.ico$).*)' }],
 };

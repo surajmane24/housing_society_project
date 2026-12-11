@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { safeReturnPath } from './returnPath';
 
 describe('safeReturnPath (AC-2.3)', () => {
-  it.each(['/people', '/people/123?tab=a#x', '/profile', '/'])('keeps the own path %s', (p) => {
-    expect(safeReturnPath(p)).toBe(p);
-  });
+  it.each(['/people', '/people/123?tab=a#x', '/profile', '/', '/a/../people', '/people/a.b'])(
+    'keeps the own path %s',
+    (p) => {
+      expect(safeReturnPath(p)).toBe(p);
+    },
+  );
 
   it.each([
     '//evil.example',
@@ -21,6 +24,13 @@ describe('safeReturnPath (AC-2.3)', () => {
     '/login',
     '/login?next=/people',
     '/welcome',
+    '/..//evil.example',
+    '/.//evil.example',
+    '/a/..//evil.example',
+    '/%2e%2e//evil.example',
+    '/%2E/%2e//evil.example',
+    '/people/../login',
+    '/./welcome',
   ])('refuses %j', (p) => {
     expect(safeReturnPath(p)).toBe('/');
   });
