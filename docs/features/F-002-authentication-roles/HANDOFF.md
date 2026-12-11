@@ -353,3 +353,51 @@ Waiting on the product owner: nothing.
 > 4. Your task: security-test slice A (login code, sessions and tokens, cookie and Origin checks, society isolation, guard rails, security headers, logs, dependency and secret scans) → deliver `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-1, US-2 (AC-2.6, 2.8), BR-5 to BR-9, BR-14, AC-8.1 to 8.4, SEC-1, SEC-2, SEC-7, SEC-8, SEC-9, SEC-11, B-003. Reuse: `web/e2e/support.ts` and `web/e2e/explore.spec.ts`, the backend `TestLogin` helpers, own database `hsp_f002_web` (never `hsp`), Mailpit `http://localhost:8025` for codes. Watch out: do not stop processes on ports 3000 and 8080 that you did not start; run `pnpm infra:up` first if the containers are not the pinned ones; timing of known and unknown numbers only indicated; address limit and `X-Forwarded-For` behind a proxy; `Secure` cookie flag only read, not seen; DC-1 to DC-6 and AC-8.9 never passed; slice B out of scope.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer for slice B, or the Manager).
+
+---
+## 2026-12-11 22:30 — security-tester → manager
+**Feature:** F-002 Authentication & roles, **slice A only** (T-1 to T-12)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: 0 Critical, 0 High, 4 Medium, 6 Low)
+**Plan status set to:** Security done (slice A)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (security-tester commit on top of `53a8978`)  **Pushed:** yes. CI run: see `gh run list --branch feature/F-002-authentication-roles`
+
+### What I did
+- Attacked the running system with my own scripts: tokens, sessions, cookie and Origin, CORS, limits, mass assignment, path tricks, 19 forms of `?next=`, storage, injected script, framing.
+- Measured answer times (2,000 code requests and 2,000 logins, four groups): known and unknown numbers cannot be told apart.
+- Tested the address limit behind a test proxy with four settings, the reuse window in real time, and the `Secure` cookie flag in real answers.
+- Tried 18 new bad examples against the build rules in a temporary copy: none was caught (SEC-15).
+- Scans: gitleaks (full history and tracked files, clean), osv-scanner (backend 0, npm 9 Moderate), `pnpm audit`, CI action hashes.
+- Added 8 integration tests (`LoginSecurityIT`, `ProductionCookieIT`). Full backend run: 83 + 200 tests, 0 failed; 21 of 21 browser tests pass.
+
+### Self-verification
+- Input items covered: all focus points of the tester's note (section 8 of the report).
+- ⚠️: mobile part of AC-2.8 only by tests and reading; SEC-1 and SEC-11 of F-001 are only partly closed (SEC-15). ⛔ DC-1 to DC-6 and AC-8.9 not passed. Not tested: real https, a real proxy or cloud platform, a phone, Safari.
+
+### Instructions for manager
+1. Read: `05-security-report.md` (verdict, section 2), `04-test-report.md` section 2.
+2. Do: (a) rule on BUG-2; (b) order one fix round before slice B: SEC-12, SEC-13, SEC-15, BUG-1 and the small SEC-16 to SEC-20; (c) SEC-12 changes the API contract and SEC-13 adds a number to BR-6, so let the architect confirm both first; (d) extend B-004 with SEC-14, add the E-10 review and section 5 of the report to the SMS work, close B-003.
+3. Reuse: the `knownGap_` tests; the developer turns them round with each fix.
+4. Watch out for: why a fix round now and not with slice B: SEC-15 protects exactly the code slice B will add, and SEC-12 is cheapest while no other client uses the API. SEC-21 can wait. F-002 is not finished: do not mark it Done.
+
+### Open questions / blockers
+- BUG-2, and the number for wrong codes per address (my proposal: 20 an hour, 60 a day) → manager, architect.
+- `explore.spec.ts` needs eight test people who are not in the seed files → developer, fix round.
+- Q9, Q13, DLT registration → product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (check of slice A, not the sign-off of F-002) |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` is done (PASS WITH RISKS, no Critical or High), status Security done (slice A) |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the Manager. Before real users: the SMS work and the DLT registration (Q1), review of E-10. Q9 and Q13 stay open |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-002 Authentication & roles, slice A** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (sections 3, 4, 8) → `02-design.md` (sections 5.3, 7, 9) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` → `03-dev-notes.md` (section 7) → `04-test-report.md` (section 2) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-11 22:30).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` exists, the plan status is Security done (slice A), the working tree is clean, CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: decide on slice A and order one short fix round before slice B → deliver `06-manager-review.md` (slice A), the updated `docs/PROJECT_PLAN.md` and the handoff, committed and pushed on the feature branch. Do not mark F-002 Done.
+> 5. Focus on: (a) ruling on BUG-2 (mobile opens the home screen after login, AC-2.3); (b) SEC-12 and SEC-13 change the API contract and BR-6: let the architect confirm the request id and the number for wrong codes per address, then the developer builds them; (c) fix round before slice B: SEC-12, SEC-13, SEC-15, BUG-1, and the small ones SEC-16 to SEC-20; (d) plan items: extend B-004 with SEC-14 (forwarded addresses), add the E-10 review and the sender points of section 5 to the SMS work, close B-003. Reuse: the `knownGap_` tests in `backend/src/test/java/com/hsp/auth/LoginSecurityIT.java`, which must be turned round by the fixes. Watch out: SEC-15 must be fixed before slice B, because slice B is the first code that lists people; after the fix round the tester and the security tester re-check only the fixed points; DC-1 to DC-6 and AC-8.9 are not passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: architect for the short decision on SEC-12 and SEC-13, then developer for the fix round, then developer for slice B).
