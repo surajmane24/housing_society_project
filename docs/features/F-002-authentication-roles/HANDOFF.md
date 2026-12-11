@@ -458,3 +458,61 @@ Waiting on the product owner: nothing.
 > 4. Your task: decide D-1 to D-5 of `06-manager-review.md` section 5.1 → deliver a new section 14 "Fix round" in `02-design.md` with the corrected sections, the amended ADR-006 and ADR-007, and the new rule texts in `01-requirements.md` (marked as proposed), committed and pushed on the feature branch. No product code.
 > 5. Focus on: D-1 request id for login codes (SEC-12), D-2 limit for wrong codes per address, default 20 an hour and 60 a day (SEC-13), D-3 reuse window (SEC-16), D-4 allowed lists of the build rules (SEC-15), D-5 corrections (trap 7, settings). Reuse: `AdvisoryLock`, `HmacHasher.addressKey`, `hsp.auth.*` settings. Watch out: never reveal known numbers (AC-1.4); it must work on two devices and after "Send again"; a stranger's code request must not make the person's code useless, so a request id alone is not enough; over the limit a correct code is refused too. Do not plan slice B work, and do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 6. Finish with `plan-check` (status "Rework – developer (slice A fix round)"), `handoff` and your own ▶ START NEXT AGENT block (next: developer for FR-1 to FR-11 of `06-manager-review.md` section 5.2, one commit per task; then tester and security tester for the re-check in section 5.3; then developer for slice B).
+
+---
+## 2026-12-11 22:50 — architect → product owner (Q14), then developer
+**Feature:** F-002 Authentication & roles, **slice A fix round**  **Stage result:** DONE (the next step waits for one answer)
+**Plan status set to:** Rework – developer (slice A fix round)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note, on top of `023b104`  **Pushed:** yes
+
+### What I did
+- Decided D-1 to D-5: new section 14 "Fix round" in `02-design.md`, corrected points marked (FR) in sections 3 to 9.
+- Amended ADR-006 (reuse window; login codes as a proposal) and ADR-007 (new lists for the build rules).
+- `01-requirements.md` 1.2: new texts for AC-1.6, AC-1.8, BR-5, BR-6 and E-10 next to the old ones, marked as proposed. New question Q14.
+- Two try-outs in throwaway copies, deleted afterwards: many tabs with and without Web Locks; the new build rules on the 18 cases and on the production classes.
+- **Changed against the review:** the reuse limit is 10, not 3, and does not end the session. With 3, a browser without Web Locks would log people out when four tabs open at once. FR-2 and FR-4 grow by 0.25 days each, so the round is 6.75 days.
+
+### Self-verification
+- Input items covered: D-1 to D-5, 5 of 5, with all conditions of review section 5.1 (design 14.10). FR-1 to FR-11 checked, changes in 14.8
+- Plan check: F-002 in scope ✅, F-001 Done ✅, branch ✅, status → Rework – developer (slice A fix round)
+- ⚠️ Not tried: parallel wrong codes at the new limit (same lock as `/auth/otp`; FR-2 must test it). The `server.tomcat.remoteip` behaviour was read in the class file, not run
+- ⚠️ **SEC-12 is only partly solved by this round.** Using up the code requests of a number (E-10) stays in F-025
+- ⛔ DC-1 to DC-6 and AC-8.9 are open, **not passed**. No product code was changed. Slice B is not started
+
+### Instructions for developer (only after a yes to Q14)
+1. Read: design section 14 first, then ADR-006 and ADR-007 ("Amended"), then review section 5.2.
+2. Do: record the answer to Q14, then FR-1 to FR-11 in this order, one commit per task. The order matters for the migration numbers V5, V6, V7.
+3. Reuse: `AdvisoryLock`, `HmacHasher.addressKey`, `LoginCodeStore` (also for `login_failure`), `AuthCleanupJob`, `StartupSettingsGuard`, `GuardRails`, `useLoginFlow`, `safeReturnPath`, the `knownGap_` tests as acceptance checks.
+4. Watch out for: the seven new traps in 14.8. The most expensive one: all integration tests log in from `127.0.0.1` and would reach the limit of 20 wrong codes together.
+5. Then: tester and security tester re-check only the points of review section 5.3. After that slice B starts.
+
+### Open questions / blockers
+- **Q14 (two changed login rules) → product owner. Blocks the developer.** Recommendation: yes to both.
+- Q13 (People and Invite on mobile now or in M2) → product owner, before slice B. Recommendation: now.
+- Q7, Q9 and the organisation for DLT → product owner, not blocking now.
+- For the Manager, at the next review: the fix round is 6.75 instead of 6.25 days. For F-025: a short mark in the SMS that also shows on the code screen would help people who get several codes.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (one yes or no), then `developer` for the fix round |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: the developer waits for **your answer to Q14**. Everything else is ready: design section 14 is written, status Rework – developer (slice A fix round) |
+| **Command** | Answer first. After that, run: `/next-step F-002` (→ `developer`), with your answer in the message |
+| **Waiting on you** | **Q14** (below). Not blocking now: Q13 (before slice B), Q7, Q9, the organisation for the DLT registration |
+
+**Q14, yes or no: may we change two login rules?**
+1. **A code works only on the screen where it was asked for, and a newer code no longer cancels it.** Today a stranger who knows a resident's number can make that resident's code useless. For residents: with two devices open, each device needs its own code.
+2. **After 20 wrong codes in an hour (60 in a day) from one internet connection, nobody on that connection can log in with a code until the waiting time is over.** Today somebody can guess codes for many residents without a limit per connection. For residents: rarely, they wait because of somebody else on the same Wi-Fi; mobile data works at once, and people already logged in notice nothing.
+
+**My recommendation: yes.** If you say no to one of them, run the `architect` again instead of the developer. Also with yes, a stranger can still block new logins of a number for up to 24 hours by asking for codes. That is planned with the real SMS (F-025), before the first real user.
+
+**Copy-paste prompt (write your answer into point 3):**
+> Use the **developer** agent for **F-002 Authentication & roles, slice A fix round** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (section 5.2) → `02-design.md` (section 14, then the points marked (FR) in sections 3 to 9) → `01-requirements.md` (AC-1.4 to 1.9, AC-2.2, 2.3, 2.6, BR-5, BR-6, Q14) → `docs/decisions/ADR-006-login-sessions-and-tokens.md`, `ADR-007-data-access-guards.md` (sections "Amended") → `05-security-report.md` (sections 2, 3.3, 3.4) → the latest note in `HANDOFF.md` (architect → product owner / developer, 2026-12-11).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`). Never commit to `housing_society_1`.
+> 3. The product owner's answer to Q14 is: **[write yes or no here]**. Check before starting: the answer is yes, section 14 of `02-design.md` exists, the plan status is "Rework – developer (slice A fix round)", the working tree is clean. If any is false, or no answer is written here, stop and report BLOCKED.
+> 4. Your task: record the answer word for word in Q14 of `01-requirements.md` and mark the proposed rule texts as accepted, then build **FR-1 to FR-11** in this order → deliver the code, the tests and a section "Fix round" in `03-dev-notes.md`, one commit per task, pushed on the feature branch.
+> 5. Focus on: SEC-12 to SEC-20, F-002/BUG-1, F-002/BUG-2 only. The acceptance checks are in review section 5.2, **changed by design section 14.8** (FR-4: 10 uses, not 3; 429 does not end the session). New migrations V5 (FR-2), V6 (FR-4), V7 (FR-5); never edit V1 to V4. Reuse: `AdvisoryLock`, `HmacHasher`, `LoginCodeStore`, `AuthCleanupJob`, `StartupSettingsGuard`, `GuardRails`, `useLoginFlow`, `safeReturnPath`, `describeError`, the `knownGap_` tests in `LoginSecurityIT`. Watch out: over the limit a right code is refused too; compare a typed code with one code only; never throw inside the login transaction; all integration tests log in from `127.0.0.1` and would reach the new limit together; the answers must not show which numbers are known. Do not start slice B, and do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with all tests green locally and in CI, `plan-check` (status "Dev done (slice A fix round)"), `handoff` and your own ▶ START NEXT AGENT block (next: tester, then security tester, for the re-check of review section 5.3 only; then developer for slice B).

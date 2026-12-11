@@ -1,11 +1,13 @@
 # F-002 Authentication & roles: Technical design
 **Author:** architect · **Date:** 2026-12-11 · **Based on:** 01-requirements.md v1.1 (8 stories, 61 ACs, Q1 to Q5 answered) · **Decisions:** ADR-006 (sessions and tokens), ADR-007 (data access guards)
 
+**Changed 2026-12-11 for the fix round of slice A:** section 14 is new. Points marked **(FR)** were corrected. The points from D-1 and D-2 wait for the product owner's answer to Q14.
+
 ## 0. Summary
 - Login with a code, then a 10-minute access token and a rotating renewal token. Every request checks session, status and roles in the database, so changes apply with the next request.
 - Web keeps the renewal token in a cookie that scripts cannot read; mobile keeps it in the phone's protected storage.
 - One person per mobile number (`person`), one membership per society (`society_member`) with roles. Today one membership per person; the model allows more later (Q4).
-- **Estimate: 25.5 developer days. Two slices are needed**, on the same branch: A "log in safely" 16.75 days, B "people" 8.75 days.
+- **Estimate: 25.5 developer days. Two slices are needed**, on the same branch: A "log in safely" 16.75 days, B "people" 8.75 days. The fix round adds 6.75 days (14.8), so about 32.25 in total.
 - Q6 to Q13 are not answered. The design uses the defaults.
 
 Choices I made that differ from a first reading of the requirements:
@@ -57,15 +59,15 @@ Base `/api/v1`. Errors are problem+json. All answers carry `Cache-Control: no-st
 ### 3.1 Auth
 | Method | Path | Permission | Request | Response | Errors |
 |---|---|---|---|---|---|
-| POST | `/auth/otp` | Public | `{mobile}` | 202 `{maskedMobile, expiresInSeconds, resendAfterSeconds}` | 400 `VALIDATION_FAILED`, 429 `RATE_LIMITED` + `retryAfterSeconds` |
-| POST | `/auth/login` | Public | `{mobile, code, client: WEB\|MOBILE}` | 200 `TokenResponse`; WEB: cookie | 400 `VALIDATION_FAILED`, 400 `OTP_INCORRECT` + `triesLeft`, 400 `OTP_NOT_VALID` |
-| POST | `/auth/refresh` | Public (needs the renewal token) | WEB: cookie, empty body. MOBILE: `{refreshToken}` | 200 `TokenResponse`; WEB: new cookie | 401 `UNAUTHORIZED` (and the cookie is cleared), 403 `FORBIDDEN` (cookie with a wrong or missing `Origin`) |
+| POST | `/auth/otp` | Public | `{mobile}` | 202 `{codeRequestId, maskedMobile, expiresInSeconds, resendAfterSeconds}` **(FR)** | 400 `VALIDATION_FAILED`, 429 `RATE_LIMITED` or `TOO_MANY_WRONG_CODES` **(FR)**, both + `retryAfterSeconds` |
+| POST | `/auth/login` | Public | `{codeRequestId, mobile, code, client: WEB\|MOBILE}` **(FR)** | 200 `TokenResponse`; WEB: cookie | 400 `VALIDATION_FAILED`, 400 `OTP_INCORRECT` + `triesLeft`, 400 `OTP_NOT_VALID`, 429 `TOO_MANY_WRONG_CODES` + `retryAfterSeconds` **(FR)** |
+| POST | `/auth/refresh` | Public (needs the renewal token) | WEB: cookie, empty body. MOBILE: `{refreshToken}` | 200 `TokenResponse`; WEB: new cookie | 401 `UNAUTHORIZED` (and the cookie is cleared), 403 `FORBIDDEN` (cookie with a wrong or missing `Origin`), 429 `RATE_LIMITED` + `retryAfterSeconds` (one token used too often, cookie **not** cleared) **(FR)** |
 | POST | `/auth/logout` | `SESSION_OWN` | none | 204, cookie cleared | 401 |
 | POST | `/auth/logout-all` | `SESSION_OWN` | none | 204, cookie cleared | 401 |
 
 `TokenResponse = {accessToken, expiresInSeconds, personId, refreshToken?}`. `refreshToken` is present only for MOBILE. The client type is fixed in the session: a cookie renews only WEB sessions, a body token only MOBILE sessions.
 
-`OTP_NOT_VALID` covers expired, used, replaced, no tries left and never requested. Unknown numbers follow the same path as known ones.
+`OTP_NOT_VALID` covers expired, used, no tries left, and an id that does not exist or belongs to another number **(FR)**. Unknown numbers follow the same path as known ones and get an id too. `codeRequestId` is a required UUID. It is not the `requestId` of the error format.
 
 ### 3.2 My profile
 | Method | Path | Permission | Request | Response | Errors |
@@ -105,7 +107,7 @@ Base `/api/v1`. Errors are problem+json. All answers carry `Cache-Control: no-st
 | roles | 1 or more of `SOCIETY_ADMIN, TREASURER, COMMITTEE_MEMBER, OWNER, TENANT, FAMILY_MEMBER`. Other values do not exist in the type, so they give 400 (AC-5.3) |
 | flatLabel | Trimmed, 1 to 30; required when roles contain `OWNER`, `TENANT` or `FAMILY_MEMBER` |
 
-New `ErrorCode`s: `OTP_INCORRECT` 400, `OTP_NOT_VALID` 400, `RATE_LIMITED` 429, `MOBILE_IN_USE`, `MOBILE_NOT_AVAILABLE`, `OWN_ACCESS`, `LAST_ADMIN`, `INVALID_STATE` 409. Texts in `messages.properties`; Hindi and Marathi fall back (Q9).
+New `ErrorCode`s: `OTP_INCORRECT` 400, `OTP_NOT_VALID` 400, `RATE_LIMITED` 429, `TOO_MANY_WRONG_CODES` 429 **(FR)**, `MOBILE_IN_USE`, `MOBILE_NOT_AVAILABLE`, `OWN_ACCESS`, `LAST_ADMIN`, `INVALID_STATE` 409. Texts in `messages.properties`; Hindi and Marathi fall back (Q9).
 
 ## 4. Data model
 "Std" is the standard column block of V1 (id, audit columns, soft delete, version).
@@ -116,15 +118,16 @@ New `ErrorCode`s: `OTP_INCORRECT` 400, `OTP_NOT_VALID` 400, `RATE_LIMITED` 429, 
 | `person` (platform-level, Std) | `name varchar(100)`, `mobile varchar(16)`, `email varchar(254) NULL`, `language varchar(5) DEFAULT 'en'` | UNIQUE `(mobile) WHERE deleted_at IS NULL` |
 | `society_member` (society table, Std) | `person_id uuid`, `roles varchar(32)[]`, `flat_label varchar(30) NULL`, `status varchar(20)`, `invited_by uuid NULL` (person; null = set-up), `invited_at`, `invite_expires_at`, `activated_at NULL`, `first_login_at NULL`, `last_login_at NULL` | FK `society_id → society`, `person_id → person`, `invited_by → person`. CHECK roles not empty and only known values; CHECK status. UNIQUE `(person_id) WHERE deleted_at IS NULL` (**drop this index** when several societies are allowed). INDEX `(society_id, status)` |
 | `login_code` (technical) | `id, mobile_hash char(64), address_hash char(64), code_hash char(64), deliverable boolean, attempts smallint DEFAULT 0, created_at, expires_at, used_at NULL` | INDEX `(mobile_hash, created_at DESC)`, `(address_hash, created_at)` |
+| `login_failure` (technical) **(FR)** | `id uuid, address_hash char(64), created_at`: one row per wrong code | INDEX `(address_hash, created_at)`, `(created_at)` |
 | `login_session` (technical) | `id, person_id, member_id, society_id, client varchar(10), created_at, last_used_at, expires_at, ended_at NULL, end_reason varchar(30) NULL` | FKs; INDEX `(person_id) WHERE ended_at IS NULL` |
-| `refresh_token` (technical) | `id, session_id, token_hash char(64), created_at, used_at NULL` | FK to session with ON DELETE CASCADE; UNIQUE `(token_hash)` |
+| `refresh_token` (technical) | `id, session_id, token_hash char(64), created_at, used_at NULL, uses smallint DEFAULT 0` **(FR)** | FK to session with ON DELETE CASCADE; UNIQUE `(token_hash)` |
 | `audit_log` (append-only) | `id, occurred_at, society_id NULL, action varchar(50), actor varchar(64), target_type varchar(40) NULL, target_id uuid NULL, request_id varchar(64) NULL, detail jsonb NULL` | INDEX `(society_id, occurred_at DESC)`, `(target_id)` |
 
-Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__audit_log.sql`. From now on every society table has a foreign key on `society_id`.
+Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__audit_log.sql`; fix round: V5 to V7, see 14.7. From now on every society table has a foreign key on `society_id`.
 
 - `mobile_hash` and `address_hash` are HMAC-SHA256 with `HSP_AUTH_HASH_KEY`, so numbers of strangers are not stored. `code_hash` is an HMAC over row id and code. IPv6 addresses are cut to /64 first.
 - **Roles array:** tested with Hibernate 7 and PostgreSQL 16. Map it as `Set<String>` with `@JdbcTypeCode(SqlTypes.ARRAY)` and `columnDefinition = "varchar(32)[]"`, and expose `Set<Role>` through methods. With an enum element type, `array_contains(m.roles, :role)` fails (`varchar[] @> smallint[]`). An optional parameter needs `cast(:role as String)`.
-- **Retention:** `login_code` 48 hours, ended or expired sessions 30 days.
+- **Retention:** `login_code` and `login_failure` 48 hours, ended or expired sessions 30 days.
 
 ## 5. Backend components
 
@@ -155,18 +158,18 @@ Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__
 ### 5.3 Codes
 **Request**, one transaction:
 1. Advisory locks on the number, then on the address (always in this order).
-2. Count rows of this number (60 s, 60 min, 24 h) and this address (60 min). Over a limit: 429. `retryAfterSeconds` is the longest wait of all limits that are hit. Refused requests are not stored.
+2. Wrong codes of this address at the limit: 429 `TOO_MANY_WRONG_CODES` **(FR)**. Then count rows of this number (60 s, 60 min, 24 h) and this address (60 min). Over a limit: 429. `retryAfterSeconds` is the longest wait of all limits that are hit. Refused requests are not stored.
 3. Store a row for **every** valid number. `deliverable` is true only if the person may log in. The code comes from `SecureRandom`.
 4. After commit and on another thread, send the code if `deliverable`. So the answer time does not depend on it. A failure is logged without number and code (E-1).
 
-**Check**, one transaction:
-1. Lock the newest row of the number (`FOR UPDATE`). None, used, expired or 5 attempts: `OTP_NOT_VALID`.
-2. Compare in constant time. Success needs a match, `deliverable`, **and** a person who may log in now. Otherwise add 1 to `attempts` and answer `OTP_INCORRECT` with `triesLeft`.
+**Check**, one transaction **(FR: D-1 and D-2, details in 14.2 and 14.3)**:
+1. Lock the row with this id **and** this number (`FOR UPDATE`). If it can still be used, take the address lock. Address at its limit for wrong codes: `TOO_MANY_WRONG_CODES`. Row missing, used, expired or 5 attempts: `OTP_NOT_VALID`.
+2. Compare in constant time. Success needs a match, `deliverable`, **and** a person who may log in now. Otherwise add 1 to `attempts`, store a `login_failure` row and answer `OTP_INCORRECT` with `triesLeft`.
 3. On success: set `used_at`, create the session and the first renewal token, write `first_login_at` and `last_login_at`.
 4. The method **returns** a result. The controller throws the error after the commit; an exception inside would undo the attempt counter.
 
 ### 5.4 Renewal and logout
-- Lock the session row, then look at the token: unknown → 401. Unused → mark used, issue a new one. Used up to 30 s ago → issue another new one. Used earlier → end the session (`REUSED`), commit, then 401.
+- Lock the session row, then look at the token: unknown → 401. Unused → mark used, issue a new one. Used up to 30 s ago → issue another new one and record `SESSION_RENEWED_AGAIN`; at most 10 uses per token, then 429 without ending the session **(FR, 14.4)**. Used earlier → end the session (`REUSED`), commit, then 401.
 - Each renewal sets `last_used_at` and checks the idle limit (web 7 days, mobile 30 days) and the 90-day limit. The cookie's `Max-Age` is the shorter of the two.
 - "Without use" is therefore measured from the last renewal, up to 10 minutes before the last click.
 
@@ -181,7 +184,7 @@ Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__
 
 ### 5.6 Set-up by the operator
 - `java -jar hsp-backend.jar setup` reads `HSP_SETUP_SOCIETY_NAME`, `HSP_SETUP_ADMIN_NAME` and `HSP_SETUP_ADMIN_MOBILE`. Locally: `pnpm setup:first-society` asks for the three values and starts it, so nobody fights with quotes on Windows.
-- `main` recognises the first argument, starts with `server.port=-1` (tested: no port is opened), runs the command and exits. Exit code 0 for "created" and "already set up", 2 for invalid input.
+- `main` recognises the first argument, starts with `server.port=-1` (tested: no port is opened), runs the command and exits. It also runs in strict mode without a code sender, because it sends no codes **(FR)**. Exit code 0 for "created" and "already set up", 2 for invalid input.
 - "Already set up" = a society exists, checked under an advisory lock. Inputs are validated with the normal validators first.
 - All in one transaction inside `SocietyContext.runAs(newId)`. `SocietyStore` inserts the society with that id by direct SQL first, because Hibernate fixes the society when the transaction starts.
 - `change-mobile` (`HSP_SETUP_OLD_MOBILE`, `HSP_SETUP_NEW_MOBILE`) covers E-6 with the same service as the admin function. Both are recorded with actor `operator`.
@@ -189,12 +192,15 @@ Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__
 ### 5.7 Settings (`hsp.auth.*`, each with an environment variable)
 | Setting | Default | Strict mode |
 |---|---|---|
-| `code-ttl` 5m, `code-max-tries` 5, `resend-after` 60s, `codes-per-number-hour` 5, `codes-per-number-day` 10, `codes-per-address-hour` 30 | BR-5, BR-6 | Must be positive |
-| `access-ttl` 10m, `reuse-window` 30s, `idle-web` 7d, `idle-mobile` 30d, `session-max` 90d, `invite-ttl` 30d | BR-8, BR-12 | Must be positive; `access-ttl` at most 15m |
+| `code-ttl` 5m, `code-max-tries` 5, `resend-after` 60s, `codes-per-number-hour` 5, `codes-per-number-day` 10, `codes-per-address-hour` 30 | BR-5, BR-6 | Positive, not blank. **(FR)** At most 15m, 10 tries, 10 an hour, 20 a day, 300 an hour; `resend-after` at least 30s |
+| **(FR)** `wrong-codes-per-address-hour` 20, `wrong-codes-per-address-day` 60, `wrong-codes-warn-day` 100 | BR-6 (proposed) | Positive, at most 100, 300 and 1000 |
+| `access-ttl` 10m, `reuse-window` 30s, `reuse-max-uses` 10 **(FR)**, `idle-web` 7d, `idle-mobile` 30d, `session-max` 90d, `invite-ttl` 30d | BR-8, BR-12 | Positive, not blank. **(FR)** At most 15m, 2m, 20 uses, 30d, 90d, 180d, 90d |
 | `jwt-secret` (`HSP_JWT_SECRET`), `hash-key` (`HSP_AUTH_HASH_KEY`) | None; `local` and `test` have a marked local value | Required in `dev` and strict: 32 bytes or more, not the local value, not equal |
 | `cookie-secure` | `true`; `local` and `test`: `false` | Must be `true` |
 | `code-delivery` | None; `local`, `test`, `dev`: `mail-catcher` | `mail-catcher` refused |
 | `hsp.web-app-url` (`HSP_WEB_APP_URL`) | `local`: `http://localhost:3000` | Required, `https://` |
+| **(FR)** `hsp.security.public-paths` | Health | Only `/actuator/health` and `/actuator/health/**` |
+| **(FR)** `server.forward-headers-strategy` | `none`, in `application.yml` | `framework` refused in every profile. `native` only behind a proxy (B-004). See 14.6 for `server.tomcat.remoteip` |
 | `hsp.cors.allowed-origins` | as today | Not empty, no `*`, no `${`, `https://` only (SEC-6) |
 
 - Strict = the active profiles contain none of `local`, `test`, `dev`. `local` or `test` together with `staging` or `prod` is refused. The guard reports all problems in one message.
@@ -210,7 +216,7 @@ Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__
 | `api/client.ts` | New option `session`. On 401 for a request **that carried a token**: renew once, send the cloned request again. `credentials: 'include'` only for auth paths on web. No `Authorization` header on public auth calls |
 | `api/hooks` | `useRequestCode, useLogin, useLogout, useLogoutAll, useMe, useUpdateMe, useActivate, usePeople, usePerson, useInvite, useUpdatePerson, useChangeMobile, usePersonAction` |
 | `api/errors.ts` | `ApiError.details`; `describeError(error, t)`: translation key `errors.<CODE>`, then the server text |
-| `validation` | `mobileSchema, codeSchema, inviteSchema, personSchema, profileSchema`. Call `z.config({ jitless: true })` once, see traps |
+| `validation` | `mobileSchema, codeSchema, inviteSchema, personSchema, profileSchema`. **(FR)** Every schema file, also in the apps, imports `z` from `validation/zod.ts` (`@hsp/shared/validation`), never from `zod`. That file sets `jitless`, see trap 7 |
 | `auth/returnPath.ts` | `safeReturnPath(next)`: accepts only a path that starts with one `/`; no `//`, no `\` |
 | `auth/inviteText.ts` | Text from a translation key, society name and `webAppUrl` |
 
@@ -242,6 +248,7 @@ Migrations: `V2__society_person_member.sql`, `V3__login_code_session.sql`, `V4__
 - **Save the new renewal token before using the new access token.** Delete it on logout.
 - Code field: `textContentType="oneTimeCode"`, `autoComplete="sms-otp"`, number pad. `KeyboardAvoidingView` on forms.
 - Language choice: saved profile language after login, device language before.
+- **Wanted page (FR, AC-2.3, F-002/BUG-2):** the root layout remembers, in memory only, the path that was open when the session ended, or that was asked for at the start without a session. After login, and after the welcome step if there is one, it opens `safeReturnPath(path)`. A normal logout forgets the path.
 
 ### 6.4 Language
 Login screen choice, then after login `me.language` wins on both apps (AC-7.3). The welcome step saves the language chosen there.
@@ -262,15 +269,18 @@ Login screen choice, then after login `me.language` wins on both apps (AC-7.3). 
 | Treasurer | + `PEOPLE_VIEW, PEOPLE_VIEW_MOBILE` |
 | Society Admin | + `PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE` |
 
-- **Build rules (ArchUnit, production classes):** every handler method has `@PreAuthorize` or `@PublicEndpoint` (AC-3.6); direct SQL only in the approved list (AC-3.7); `@SQLRestriction` on every entity (AC-6.8); `PersonRepository` only in `people.service`. Each rule has a small bad example in `src/test` that proves it fails. A test compares `@PublicEndpoint` with `PublicApi`.
-- **Caller address:** `request.getRemoteAddr()` only. `X-Forwarded-For` is not trusted. A trusted proxy is set up at the first deployment, together with B-004; without it all users would share one address behind a proxy.
+- **Build rules (ArchUnit, production classes; extended in the fix round, lists in ADR-007) (FR):** every handler method has `@PreAuthorize` or `@PublicEndpoint` (AC-3.6); direct SQL only in the approved list (AC-3.7); `@SQLRestriction` on every entity (AC-6.8); `PersonRepository` only in `people.service`. Each rule has a small bad example in `src/test` that proves it fails. A test compares `@PublicEndpoint` with `PublicApi`.
+- **Caller address:** `request.getRemoteAddr()` only. `X-Forwarded-For` is not trusted. A trusted proxy is set up at the first deployment, together with B-004; without it all users would share one address behind a proxy. Setting and start-up check: 5.7 **(FR)**.
 - **Logs:** value types mask themselves in `toString()`. The request log has no query string, so a searched number is not in it. No code, token or full number in `audit_log`.
 
 **Accepted risks:**
 
 | Risk | Size | Why accepted |
 |---|---|---|
-| E-10: someone uses up the 10 codes a day of another number | That person cannot start a new login for up to 24 hours | Existing sessions work (mobile 30 days). Needs the number; 30 requests per address and hour. Review with the SMS work |
+| E-10: someone uses up the 10 codes a day of another number | That person cannot start a new login for up to 24 hours. **The fix of SEC-12 does not change this (FR)** | Existing sessions work (mobile 30 days). Needs the number; 30 requests per address and hour. Must be solved in F-025, before the first real user |
+| **(FR)** Someone sends 60 wrong codes from a shared address | New logins from that address are blocked for up to 24 hours | Sessions work, another connection works, the limit is a setting |
+| **(FR)** Guessing with many addresses | 60 tries a day per address | Warning from 100 wrong codes a day in the whole system |
+| **(FR)** A copied renewal token used within 30 s | Access for up to 90 days | Recorded; "Log out of all devices" ends it (ADR-006) |
 | Guessing | At most 10 codes × 5 tries a day per number: 0.005 % | Limits cannot be lower without hurting real users |
 | Many people behind one address (mobile operators share addresses) | More than 30 codes an hour are refused | Setting can be raised without new code |
 
@@ -280,7 +290,7 @@ Login screen choice, then after login `me.language` wins on both apps (AC-7.3). 
 | Clean-up | `AuthCleanupJob`, daily 03:30 Asia/Kolkata, deletes by the retention times in section 4. Safe to run twice, so no ShedLock yet. Off in tests |
 | Code delivery | `LoginCodeSender.send(MobileNumber, code)`. F-002: mail to `<number>@otp.hsp.local` on Mailpit, text from section 7 of the requirements, English only. SMS later adds one class |
 | Invite | No message by the system (Q6) |
-| Audit events | `SETUP, INVITE, INVITE_RENEWED, INVITE_CANCELLED, ACTIVATED, ROLES_CHANGED, PERSON_CHANGED, DEACTIVATED, REACTIVATED, MOBILE_CHANGED, LOGIN, LOGIN_FAILED, LOGOUT, LOGOUT_ALL, SESSION_REUSED`. A failed login of an unknown number is stored with the masked number only |
+| Audit events | `SETUP, INVITE, INVITE_RENEWED, INVITE_CANCELLED, ACTIVATED, ROLES_CHANGED, PERSON_CHANGED, DEACTIVATED, REACTIVATED, MOBILE_CHANGED, LOGIN, LOGIN_FAILED, LOGOUT, LOGOUT_ALL, SESSION_REUSED, SESSION_RENEWED_AGAIN` **(FR)**. A failed login of an unknown number is stored with the masked number only, every failed login also with the hash of the address **(FR)** |
 
 ## 9. Task breakdown for developer
 One commit per task. **Slice A** is T-1 to T-12, **slice B** is T-13 to T-19.
@@ -317,7 +327,7 @@ One commit per task. **Slice A** is T-1 to T-12, **slice B** is T-13 to T-19.
 4. **`new SocietyContextFilter()` inside `SecurityConfig`.** As a `@Component`, Spring Boot would register it a second time outside the security chain. It must leave the context alone when nobody is logged in, or the `X-Test-Society` tests break.
 5. **A bad `Authorization` header gives 401 also on public paths.** Never send one to `/auth/otp`, `/auth/login` or `/auth/refresh`.
 6. **CORS:** register `/api/v1/auth/**` before `/**`; the first match wins. `credentialedCorsIsNotAllowed` must stay green.
-7. **zod tries `new Function`** once, which the browser reports as a CSP error (AC-8.1). `jitless` prevents it.
+7. **zod tries `new Function`** once, which the browser reports as a CSP error (AC-8.1). `jitless` prevents it, but only if it is set **before the first schema is built**. So it is in `packages/shared/validation/zod.ts`, and every schema file imports `z` from there, never from `zod`. A call in `index.ts` runs too late **(FR)**.
 8. **All integration tests share one database and `127.0.0.1`.** Use a random address and number per test, or the limit of 30 is reached.
 9. **`mailpit` ports** are bound to `127.0.0.1` after T-1. Good: codes cannot be read from the Wi-Fi.
 10. `docker compose up` re-creates the local containers after T-1. Data stays in the volumes. Do not run `down -v`.
@@ -407,5 +417,183 @@ BR-1 T-2, 13; BR-2 T-2; BR-3 T-5; BR-4 T-3; BR-5 to 7 T-5; BR-8, 9 T-4, 6; BR-10
 | Estimate and slices | ✅ | Sections 0 and 9 |
 | DC-1 to DC-6 not passed | ✅ | Section 10 |
 
+## 14. Fix round for slice A (D-1 to D-5 of `06-manager-review.md`)
+**Author:** architect · **Date:** 2026-12-11 · **Covers:** SEC-12 to SEC-20, F-002/BUG-1, F-002/BUG-2 · **Not covered:** slice B, SEC-21
+
+**D-1 and D-2 change agreed rules (AC-1.6, AC-1.8, BR-5, BR-6). The product owner has not agreed yet (Q14). The fix round starts only after that answer.** Sections 3.1, 4, 5.3 to 5.7, 6.1, 6.3, 7, 8 and trap 7 already describe the new state.
+
+### 14.1 Decisions in short
+| ID | Decision | Differs from the Manager's proposal? |
+|---|---|---|
+| D-1 | `/auth/otp` returns `codeRequestId`; `/auth/login` requires it. The id selects the code, no longer "the newest". Every code lives its own 5 minutes | No. The name is `codeRequestId`, because `requestId` already means the number of a request in errors and logs |
+| D-2 | 20 wrong codes per address in 60 minutes and 60 in 24 hours. Over the limit every login **and** every code request from that address is refused. Own error code `TOO_MANY_WRONG_CODES` | Numbers confirmed. New: the code request is refused too, so nobody gets a code they cannot use |
+| D-3 | At most **10** uses of one token inside the window, not 3. Over the limit: refuse with 429, do **not** end the session, do not clear the cookie | **Yes.** 3 would log honest people out (14.4) |
+| D-4 | New lists in ADR-007. Tried: all 18 cases are caught, production passes | One more case added (14.5) |
+| D-5 | Trap 7, section 6.1, upper limits, `forward-headers-strategy` | One more setting checked (14.6) |
+
+### 14.2 D-1: the code belongs to the request (SEC-12)
+**How it works**
+- `codeRequestId` is the `id` of the `login_code` row: a random UUID (122 random bits). **No migration needed.** Every valid number gets a row, so every valid number gets an id.
+- `/auth/login` looks for the row by id **and** number, and locks it. No such row: `OTP_NOT_VALID`, no try used, nothing recorded.
+- A missing id is an ordinary `VALIDATION_FAILED`, an unreadable one `BAD_REQUEST`. Both are answered before the number is looked at, so they are the same for all numbers.
+- The id lives only in the memory of the screen (`useLoginFlow`). Not in an address, log, audit row, `localStorage` or `sessionStorage`. `toString()` of both DTOs hides it.
+
+**Case by case**
+| Case | What happens |
+|---|---|
+| Two devices: laptop asks (code A), phone asks 60 s later (code B) | Both codes work, each on its own device. Today A would be dead |
+| Code B typed on the laptop | "Wrong code. Tries left: 4." One try of A is used; A still works on the laptop, B on the phone |
+| "Send again" | The screen keeps only the new id. The new code works; the older one counts as a wrong code on this screen |
+| A stranger asked **before** the person | The person waits up to 60 s, as today (E-10). Then their own code works |
+| A stranger asks **between** the person's request and the typing | The person's code still works. The person gets a second message with a code that does not work on their screen. The hint text below helps |
+| A stranger asks **after** the person logged in | No effect on the session. It uses up one of the code requests of the number (E-10) |
+| A stranger sends wrong codes without the id | Refused. The person's tries stay untouched |
+| Page reload, or app closed, on the code screen | The id is lost and the number screen shows, as today. The old code cannot be used any more. Asking again works after the rest of the 60 s. The id is not stored on purpose: on a shared computer it would leave a trace |
+| The same code twice at the same moment | The row lock lets one through (200). The other gets `OTP_NOT_VALID` (AC-1.9) |
+| Other open codes after a login | They stay valid until their 5 minutes end, so the second device can still log in. Each works once, and only with its own id |
+| Person deactivated, or number changed, after the request | Refused as today: access is checked again at login |
+| Old app version without the id | Cannot log in until it is updated. No version was released, so nobody is affected. A web page left open during the update needs one reload |
+
+**Hint on the code screen (web and mobile):** new key `code.severalCodes`: "Got more than one code? Use the one you asked for on this screen." Always visible, small text.
+
+**Guessing:** unchanged, at most 10 codes × 5 tries a day per number (0.005 %). One typed code is compared with **one** code only. Never compare it with all open codes of the number: each guess would be up to five times as good.
+
+**What stays open. SEC-12 is not completely solved:**
+- Fixed: a stranger can no longer destroy a code that the person already has.
+- **Not fixed:** a stranger who knows a number can still use up the 60-second wait, the 5 codes an hour and the 10 codes a day. Ten requests can still block **new** logins of that number for up to 24 hours. This is E-10. It stays in **F-025** and must be solved before the first real user. Existing sessions keep working.
+
+### 14.3 D-2: limit for wrong codes per address (SEC-13)
+**Numbers: 20 in 60 minutes, 60 in 24 hours, as settings**
+| Question | Reasoning |
+|---|---|
+| Does it stop guessing? | The example of the security report (300 known numbers, 5 addresses): from 1.5 % to 0.03 % a day, from 36 % to about 0.9 % in 30 days (calculated) |
+| Does it hurt honest people behind one address? | The hour limit hardly: an address gets at most 30 codes an hour, so 20 wrong ones would mean two mistakes in every three logins. The day limit could be reached by about 300 logins in one day with 20 % mistakes, for example when a whole society starts on its own Wi-Fi. The setting can be raised for such a day |
+| Why not only the hour limit? | It would allow 480 guesses a day and address, eight times as many |
+| What can a stranger on the same network do? | 20 wrong codes block new logins from that address for up to an hour, 60 for up to 24 hours. This is a new way to annoy people, accepted: sessions keep working, and mobile data instead of Wi-Fi gets around it |
+| What remains? | Somebody with many addresses is not stopped, only noticed (rule 6). IPv6 counts per /64, so a large IPv6 network has many |
+
+How many subscribers share one address at Indian mobile operators is an assumption, not measured.
+
+**Rules**
+1. Counted: every `OTP_INCORRECT`, for known and unknown numbers. **Not** counted: `OTP_NOT_VALID`, because without the id or with a dead code nothing can be guessed, and an honest person with an old code should not use up the shared limit.
+2. Order inside the login transaction:
+   - a. Lock the code row (id and number). This is the "number" part of the lock order.
+   - b. Only if the code can still be used: advisory lock on the address, the same key as in `/auth/otp`.
+   - c. Count the wrong codes of the address. At the limit: `TOO_MANY_WRONG_CODES`, **whether or not the code is right**. No try is used and nothing is stored.
+   - d. Code not usable: `OTP_NOT_VALID`.
+   - e. Compare. Wrong: add the try, store the wrong code, write the audit row, all in this transaction.
+   - The lock in b makes c and e exact for parallel requests. `/auth/otp` already works like this, and the security tester saw exactly 30 of 60 parallel requests pass.
+3. `/auth/otp` checks the same limit after its two locks, before the other limits, and answers `TOO_MANY_WRONG_CODES` too.
+4. Stored in a new technical table `login_failure` (section 4), not read from `audit_log`: the audit log has no index for it and is never cleaned. Only `LoginCodeStore` touches it. The clean-up job deletes rows after 48 hours. A restart changes nothing.
+5. `LOGIN_FAILED` gets `addressHash` in its detail: the same keyed hash as in `login_code`, never the address itself. With the key, an operator can check a suspected address against it.
+6. **Warning:** after the commit of a wrong code, count the wrong codes of the whole system in 24 hours. From **100** on, write one `WARN` line, at most once an hour: "Many wrong login codes: 100 in 24 hours from 7 addresses". Only numbers, no hash and no mobile number. 100 is above the normal mistakes of a few societies, and an attacker who stays below it has a chance of at most 0.01 % a day.
+
+**What the honest person sees** (HTTP 429, `retryAfterSeconds`, `Retry-After`; key `errors.TOO_MANY_WRONG_CODES`):
+> "Too many wrong codes came from your internet connection, maybe from other people who share it. Please try again in 50 minutes, or use another connection, for example mobile data instead of Wi-Fi."
+
+A code that is still valid stays usable: the person can switch to mobile data and enter it there on the same screen.
+
+### 14.4 D-3: reuse window (SEC-16)
+**Try-out (Chrome, small stand-in server, deleted afterwards).** Tabs opened at the same moment with one cookie. The table shows how many renewals carried the same token:
+
+| Tabs | Without Web Locks | With Web Locks |
+|---|---|---|
+| 2 | 2 | 1 |
+| 5 | 5 | 1 |
+| 10 | 10 | 1 |
+| 20 | 20 | 1 |
+
+- A limit of 3 would refuse the fourth tab of a session restore. Today a refusal also deletes the shared cookie, so **all** tabs would be logged out.
+- The risk is small, because Next.js 16 builds for Chrome, Edge and Firefox 111 and Safari 16.4 or newer, and these have Web Locks. But a phone that loses several answers in a row has the same problem.
+- A higher limit costs little safety: a thief needs one use, not ten. What helps is the record.
+
+**Decision**
+1. Setting `reuse-max-uses`, default **10** uses of one token in total. Column `refresh_token.uses`.
+2. Every second and later use inside the window writes `SESSION_RENEWED_AGAIN` (`client`, `use`).
+3. Use number 11: **429 `RATE_LIMITED`, `retryAfterSeconds: 1`**. The session lives, no new token, no `Set-Cookie`. The first refusal of a token is recorded with `refused: true`, later ones are not, so nobody can fill the audit log.
+4. Why not end the session: an extra tab is far more likely than a thief who tries eleven times. After the 30 seconds any further use ends the session anyway (AC-2.6).
+5. Client (`createSession`): 429 does not mean "signed out". Wait `retryAfterSeconds`, then renew once more; on web the cookie is new by then. If that fails too: `unreachable` with "Try again".
+6. **Still open:** a copied token used once within 30 seconds gives access for up to 90 days after the login. It is now recorded, but nobody is told. "Log out of all devices" ends it. Written into ADR-006.
+
+### 14.5 D-4: build rules (SEC-15)
+The lists are in ADR-007, section "Amended". Tried in a copy of the backend with ArchUnit 1.5.1 (deleted afterwards): **18 of 18 cases caught, all production classes pass.** Hints:
+- Method references are `JavaCodeUnitAccess`, not `JavaCall`. This is why `em::createNativeQuery` slipped through.
+- ArchUnit does not see texts inside a method, so `em.createQuery("… Person …")` can be caught only by forbidding the entity manager. Only two classes of `common.entity` use it today. Features use repository methods with `@Query` and `@Lock`.
+- A platform id written by hand is caught where it is used: `runAs` and `set` are on a list.
+- **Case 19, added by me:** `@Query("select … from Member m, Person p …")` in an ordinary repository. The text of an annotation is visible, so `Person` and `Society` as a query root are refused outside their own repository. `join m.person p` stays allowed.
+
+### 14.6 D-5: corrections
+- **zod:** trap 7 and section 6.1 now name `validation/zod.ts`.
+- **Settings:** section 5.7 has upper limits for strict mode. A blank value is refused there too.
+- **Forwarded addresses:** `server.forward-headers-strategy: none` in `application.yml`. `StartupSettingsGuard` refuses `framework` in **every** profile. It also refuses `server.tomcat.remoteip.remote-ip-header` and `protocol-header` unless the strategy is `native`: Spring Boot 4.2 uses forwarded addresses as soon as one of them is set, even with `none` (read in its class file, not run).
+- **Public paths:** strict mode allows only `/actuator/health` and `/actuator/health/**`. Read the list with Spring's `Binder`: `env.getProperty` gives null for a YAML list, so the check would see nothing.
+- **Message without a sender (AC-8.3):** `LoginCodeService` takes `ObjectProvider<LoginCodeSender>`, so Spring starts far enough for `LoginCodeSenderGuard` to speak. Then the `setup` command also runs in strict mode, which is wanted. Without a sender at run time: treat it like a failed sending (E-1).
+
+### 14.7 Migrations
+V1 to V4 stay unchanged. Build the tasks in this order, so the numbers fit.
+
+| File | Task | Content |
+|---|---|---|
+| `V5__login_failure.sql` | FR-2 | Table `login_failure (id uuid PK, address_hash char(64) NOT NULL, created_at timestamptz NOT NULL)`, indexes `(address_hash, created_at)` and `(created_at)` |
+| `V6__refresh_token_uses.sql` | FR-4 | `refresh_token.uses smallint NOT NULL DEFAULT 0`; rows with `used_at` get 1 |
+| `V7__audit_log_no_truncate.sql` | FR-5 | `BEFORE TRUNCATE … FOR EACH STATEMENT` trigger with the function of V4 |
+
+`HealthAndFlywayIT` checks the versions and needs V5 to V7.
+
+### 14.8 Tasks: what changes against the Manager's table
+The acceptance checks of review section 5.2 apply, with these changes. One commit per task, in this order.
+
+| Task | Change | Days |
+|---|---|---|
+| FR-1 | Field name `codeRequestId`. Extra checks: code B typed on device A uses one try of A only; a missing id gives `VALIDATION_FAILED`; ids of known and unknown numbers are all random UUIDs; the id is in no log line. Hint text on both code screens. No migration | 1.0 |
+| FR-2 | V5. Extra checks: `/auth/otp` is refused over the limit; `OTP_NOT_VALID` is not counted; the clean-up job deletes old rows; the day limit refuses after 60 | **1.25** (was 1.0) |
+| FR-3 | 19 bad examples instead of 18, lists of ADR-007 | 1.5 |
+| FR-4 | V6. **Changed check:** 10 uses pass; use 11 gives 429 without `Set-Cookie`, the session lives and the newest token still works. Shared test: 429 does not sign out | **0.75** (was 0.5) |
+| FR-5 | V7. `FirstSetupIT` no longer empties `audit_log` and counts only the rows of its own society or person (`society_id`, `target_id`). Do not switch the trigger off in tests | 0.25 |
+| FR-6 | Limits of 5.7, the two `remoteip` settings, 14.6 | 0.5 |
+| FR-7 | As ordered | 0.25 |
+| FR-8 | Up to 90 s: seconds, rounded up to the next 5. Up to 90 min: minutes. Above: "about N hours". So a singular never appears and no plural rules are needed. Used by `RATE_LIMITED` and `TOO_MANY_WRONG_CODES` | 0.25 |
+| FR-9 | As ordered; design in 6.3 | 0.5 |
+| FR-10 | `reset.sql` **and** `resetCodes()` in `explore.spec.ts` also empty `login_failure`. Otherwise repeated runs within an hour meet the new limit | 0.25 |
+| FR-11 | Registry: `login_failure`, the limits, the build rule lists. Record the answer to Q14 | 0.25 |
+| | **Sum** | **6.75** (was 6.25) |
+
+**New traps**
+1. **The integration tests share one database and all log in from `127.0.0.1`.** Their wrong codes can add up to more than 20. `AuthApi.login` needs a caller address, random by default.
+2. `AuthApi` and `TestLogin` should remember the id of the last code request per number. Otherwise every existing login call in the tests has to change.
+3. The test that compares whole answers for known and unknown numbers must replace the id first.
+4. Never throw inside the login transaction (trap 1). `TOO_MANY_WRONG_CODES` is another outcome of the method.
+5. Lock order: code row, then address. In `/auth/otp`: number, then address. Never take the number lock after the address.
+6. `pnpm api:sync` after FR-1, FR-2 and FR-4.
+7. The warning keeps the time of its last line in memory. `MutableClock` can jump back in tests: a last time in the future counts as "never".
+
+### 14.9 Coverage
+| Finding / AC | Task | Endpoint, screen or rule |
+|---|---|---|
+| SEC-12; AC-1.4 to 1.6, 1.9 | FR-1 | `/auth/otp`, `/auth/login`; S-2 |
+| SEC-13; AC-1.4, 1.8 | FR-2, FR-8 | `/auth/login`, `/auth/otp`; S-1, S-2 |
+| SEC-14 (setting), SEC-18; AC-8.2, 8.3 | FR-6 | `StartupSettingsGuard`, `LoginCodeSenderGuard` |
+| SEC-15; AC-3.6, 3.7, 6.8 | FR-3 | Build rules |
+| SEC-16; AC-2.2, 2.6 | FR-4 | `/auth/refresh` |
+| SEC-17, SEC-20 | FR-5 | V7, `JwtConfig` |
+| SEC-19; AC-8.1 | FR-7 | `proxy.ts`, `returnPath.ts` |
+| F-002/BUG-1; AC-1.8 | FR-8 | S-1, S-2 |
+| F-002/BUG-2; AC-2.3 | FR-9 | Mobile navigation |
+| AC-8.6, 8.8 | FR-10, FR-11 | Test data, translation keys |
+
+**Not passed by this round:** DC-1 to DC-6 and AC-8.9 stay open.
+
+### 14.10 Self-verification
+| Instruction | Status | Evidence |
+|---|---|---|
+| D-1, conditions 1 to 6 | ✅ decided | 14.2 |
+| D-2, conditions 1 to 4 | ✅ decided | 14.3 |
+| D-3, many tabs without Web Locks | ✅ tried, number changed to 10 | 14.4, ADR-006 |
+| D-4, lists | ✅ tried | 14.5, ADR-007 |
+| D-5 | ✅ corrected; the `remoteip` part was read, not run | 14.6 |
+| Parallel wrong codes at the limit | ⚠️ not tried | Same lock as `/auth/otp`; the test in FR-2 must prove it |
+| New rule texts marked as proposed | ✅ | Requirements: AC-1.6, 1.8, BR-5, BR-6, E-10, Q14 |
+| No product code, no slice B planning | ✅ | Documents only |
+
 ## ▶ START NEXT AGENT
-See the block at the end of the latest note in `HANDOFF.md`. Next: `developer`, slice A (T-1 to T-12).
+See the block at the end of the latest note in `HANDOFF.md`. Next: **You, the product owner** (Q14, one yes or no), then `developer` for FR-1 to FR-11.

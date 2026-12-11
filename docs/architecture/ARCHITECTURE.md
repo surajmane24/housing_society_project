@@ -1,5 +1,5 @@
 # HSP — Architecture overview
-Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-002 design; ADR-006, ADR-007).
+Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-002 fix round; ADR-006 and ADR-007 amended).
 
 ## 1. High level
 ```
@@ -13,7 +13,7 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-00
 - **One API for all clients.** The OpenAPI spec is the contract. The backend exports it to `packages/shared/api/openapi.json`; openapi-typescript generates the types and openapi-fetch is the runtime client (ADR-004). CI fails if the committed client is out of date.
 - **Modular monolith**: one deployable Spring Boot app, packages by feature (`com.hsp.billing`, `com.hsp.complaint` …). Modules talk through services or Spring application events, never through each other's repositories (checked by ArchUnit).
 - **Multi-tenant by `societyId`** on every business table, enforced by Hibernate `@TenantId` with a fail-closed `SocietyTenantResolver` and a `SocietyContext` (ADR-005). Cross-society code must use `SocietyContext.runAsPlatform(...)` explicitly. From F-002 every society table has a foreign key to `society`. Platform-level entities: `Society`, `Person` (one per mobile number); `Member` links a person to a society.
-- **Direct SQL** bypasses the society filter. It is allowed only in the classes listed in `ArchitectureRulesTest` (ADR-007). PostgreSQL row-level security follows before F-004.
+- **Direct SQL** bypasses the society filter. It is allowed only in the classes listed in `GuardRails` (ADR-007). The entity manager and changing the society (`runAs`, `set`) have their own short lists there. Features use repository methods with `@Query`. PostgreSQL row-level security follows before F-004.
 
 ## 2. Why this front-end
 - **Next.js (React + TS)** for web: strong admin-dashboard ecosystem (tables, charts, forms); large talent pool.

@@ -1,5 +1,5 @@
 # ADR-006: Login sessions and tokens
-**Status:** Accepted · **Date:** 2026-12-11 · **Author:** architect · **Feature:** F-002
+**Status:** Accepted · **Date:** 2026-12-11 · **Author:** architect · **Feature:** F-002 · **Amended:** 2026-12-11, fix round of slice A (last section)
 
 ## Context
 The stack fixes "Spring Security, JWT + refresh tokens". F-002 adds four demands that a plain JWT setup does not meet together:
@@ -33,4 +33,31 @@ The stack fixes "Spring Security, JWT + refresh tokens". F-002 adds four demands
 - Web and API must share the same site in every environment (`app.example.in` and `api.example.in`). On another domain the cookie is not sent.
 - Local work must use `http://localhost:3000`, not `127.0.0.1`.
 - Changing `HSP_JWT_SECRET` logs nobody out: clients renew once.
-- A thief who uses a stolen renewal token within 30 seconds of its real use is not detected by rotation. Accepted: "Log out of all devices", deactivation and the 90-day limit still work.
+- A thief who uses a stolen renewal token within 30 seconds of its real use is not detected by rotation. Accepted: "Log out of all devices", deactivation and the 90-day limit still work. **That access can last until 90 days after the login.** From the fix round on it is recorded.
+
+## Amended 2026-12-11 (fix round, SEC-12, SEC-13, SEC-16)
+**A. Reuse window (changes point 4). Accepted.**
+- One token can be used at most **10 times** in total inside the 30 seconds (setting `hsp.auth.reuse-max-uses`).
+- Each use after the first writes `SESSION_RENEWED_AGAIN` to the audit log.
+- Over the limit: 429, no new token, the cookie stays, **the session does not end**. The client waits a second and renews again.
+- After the 30 seconds nothing changes: the session ends (`SESSION_REUSED`).
+
+Why 10 and not 3: in a try-out with Chrome without Web Locks, 5, 10 and 20 tabs opened at once used the same token 5, 10 and 20 times; with Web Locks always once. A limit of 3 would log honest people out. A thief needs only one use, so a low limit does not stop him. The record is what helps.
+
+| Alternative | Why not |
+|---|---|
+| End the session at the limit | Punishes many tabs or a weak network, gains nothing against a thief |
+| End the session when two tokens from one reuse are both used later | Would really find a thief, but needs links between tokens and more cases. Later, if the records show a need |
+
+**B. Login codes (API contract). Proposed, waits for the product owner's answer to Q14 of F-002.**
+- `POST /auth/otp` returns `codeRequestId` (random UUID) for every valid number. `POST /auth/login` requires it. It selects the code; "only the newest code" ends.
+- Wrong codes are limited per address: 20 in 60 minutes, 60 in 24 hours. Over the limit every code is refused, also a correct one (`TOO_MANY_WRONG_CODES`, 429).
+
+| Alternative | Why not |
+|---|---|
+| Id required, but still only the newest code | A stranger's request would still replace the person's code |
+| Compare a typed code with all open codes of the number | Each guess would be up to five times as good |
+| Keep the id in browser storage, so a reload keeps the code screen | Leaves a trace on shared computers; asking again takes at most 60 seconds |
+| A limit for wrong codes over the whole system | One attacker could lock everybody out. It only writes a warning |
+
+**Not solved by B:** using up the code requests of a number (E-10). Planned in F-025.
