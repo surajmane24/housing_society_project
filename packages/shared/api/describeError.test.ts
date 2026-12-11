@@ -15,7 +15,7 @@ describe('describeError (AC-8.8)', () => {
     });
     expect(describeError(wrong, t)).toBe('Wrong code. Tries left: 3.');
     const limit = new ApiError({ status: 429, code: 'RATE_LIMITED', message: 'x', details: { retryAfterSeconds: 42 } });
-    expect(describeError(limit, t)).toBe('Please wait 42 seconds before you ask for a new code.');
+    expect(describeError(limit, t)).toBe('Please wait 45 seconds before you ask for a new code.');
   });
 
   it('falls back to the text of the server for a code without translation', () => {

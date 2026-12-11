@@ -39,6 +39,17 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     expect(screen.getByTestId('send-again').props.accessibilityLabel).toMatch(/Send again in (1:00|0:5\d)/);
   });
 
+  it('too many wrong codes from the connection say how long to wait (AC-1.8, BR-6)', async () => {
+    const server = fakeServer({
+      [OTP]: otpOk,
+      [LOGIN]: () => problem(429, 'TOO_MANY_WRONG_CODES', { retryAfterSeconds: 2999 }),
+    });
+    await toCodeScreen(server);
+    await act(async () => fireEvent.changeText(screen.getByTestId('code-input'), '123456'));
+    await act(async () => fireEvent.press(screen.getByTestId('submit-code')));
+    expect(await screen.findByText(/Please try again in 50 minutes, or use another connection/)).toBeTruthy();
+  });
+
   it('the code screen always shows the hint about several codes (SEC-12)', async () => {
     await toCodeScreen(fakeServer({ [OTP]: otpOk }));
     expect(screen.getByTestId('several-codes-hint').props.children).toBe(
@@ -60,7 +71,7 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     await renderApp(<LoginScreen />, { fetch: server.fetch, start: true });
     await act(async () => fireEvent.changeText(screen.getByTestId('mobile-input'), '9876543210'));
     await act(async () => fireEvent.press(screen.getByTestId('send-code')));
-    expect(await screen.findByText('Please wait 42 seconds before you ask for a new code.')).toBeTruthy();
+    expect(await screen.findByText('Please wait 45 seconds before you ask for a new code.')).toBeTruthy();
   });
 
   it('says "Please log in again" when the stored session was refused (AC-2.3)', async () => {

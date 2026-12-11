@@ -54,7 +54,7 @@ describe('login screen, number step (AC-1.1, 1.3, 1.8)', () => {
     renderApp(<LoginScreen />, { fetch: server.fetch, signedIn: false });
     await user.type(await screen.findByLabelText('Mobile number'), '9876543210');
     await user.click(screen.getByRole('button', { name: 'Send code' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait 42 seconds');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait 45 seconds');
   });
 
   it('says "Please log in again" when the session of this device ended (AC-2.3)', async () => {
@@ -77,6 +77,19 @@ describe('login screen, code step (AC-1.2, 1.5, 1.6)', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByText('Wrong code. Tries left: 4.')).toBeInTheDocument();
     expect(screen.getByLabelText('Code')).toHaveValue('');
+  });
+
+  it('too many wrong codes from the connection say how long to wait and what to do (AC-1.8, BR-6)', async () => {
+    const server = fakeServer({
+      [OTP]: otpOk,
+      [LOGIN]: () => problem(429, 'TOO_MANY_WRONG_CODES', { retryAfterSeconds: 2999 }),
+    });
+    const user = await toCodeScreen(server);
+    await user.type(screen.getByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Please try again in 50 minutes, or use another connection, for example mobile data instead of Wi-Fi.',
+    );
   });
 
   it('a code that cannot be used says to ask for a new one (AC-1.6)', async () => {

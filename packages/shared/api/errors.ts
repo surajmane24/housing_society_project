@@ -1,3 +1,5 @@
+import { formatWait } from '../format/wait';
+
 export interface ApiFieldError {
   field: string;
   messageKey: string;
@@ -98,7 +100,14 @@ export type Translate = (...args: any[]) => any;
  */
 export function describeError(error: unknown, t: Translate): string {
   if (error instanceof ApiError) {
-    return t(`errors.${error.code}`, { defaultValue: error.message || t('errors.UNKNOWN_ERROR'), ...error.details });
+    // a waiting time is always shown by the one formatter (F-002/BUG-1), as `{{wait}}` in the text
+    const seconds = Number(error.details.retryAfterSeconds);
+    const wait = Number.isFinite(seconds) ? { wait: formatWait(seconds, t) } : {};
+    return t(`errors.${error.code}`, {
+      defaultValue: error.message || t('errors.UNKNOWN_ERROR'),
+      ...error.details,
+      ...wait,
+    });
   }
   return t('errors.UNKNOWN_ERROR');
 }
