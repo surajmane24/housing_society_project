@@ -1,11 +1,12 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
 import { Button } from '@/components/form/Button';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { Loading } from '@/components/layout/Loading';
+import { wantedPage } from '@/navigation/wantedPage';
 import { Providers, useAuth, useSessionState } from '@/providers';
 
 export default function RootLayout() {
@@ -26,6 +27,25 @@ function Navigation() {
   const { session, ensureStarted } = useAuth();
   const state = useSessionState();
   useEffect(() => ensureStarted(), [ensureStarted]);
+
+  // The wanted page (AC-2.3): the page that was open when the session ended, or that was asked for at the start without
+  // a session. A normal logout forgets it. It is opened after login by the (app) layout.
+  const pathname = usePathname();
+  const lastAppPath = useRef<string | null>(null);
+  const before = useRef(state.status);
+  useEffect(() => {
+    if (state.status === 'signedIn') {
+      lastAppPath.current = pathname;
+    } else if (state.status === 'signedOut') {
+      if (before.current === 'signedIn') {
+        if (state.reason === 'expired') wantedPage.remember(lastAppPath.current);
+        else wantedPage.forget();
+      } else if (before.current === 'starting' && state.reason !== 'loggedOut' && !wantedPage.peek()) {
+        wantedPage.remember(pathname);
+      }
+    }
+    before.current = state.status;
+  }, [state, pathname]);
 
   if (state.status === 'starting') return <Loading />;
   if (state.status === 'unreachable') {

@@ -1,5 +1,6 @@
-import { act, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
+import { wantedPage } from '@/navigation/wantedPage';
 import { fakeServer, json, ME, problem } from '@/test/server';
 
 import path from 'node:path';
@@ -28,7 +29,10 @@ async function open(routes: Record<string, () => Response>, path = '/') {
 }
 
 describe('navigation guards (AC-2.7, 3.2, 5.6)', () => {
-  beforeEach(() => mockSecure.clear());
+  beforeEach(() => {
+    mockSecure.clear();
+    wantedPage.forget();
+  });
 
   it('without a stored token only the login screen can be opened, whatever the address', async () => {
     await open({}, '/profile');
@@ -74,5 +78,125 @@ describe('navigation guards (AC-2.7, 3.2, 5.6)', () => {
         screen.getByLabelText('Try again').props.onClick?.() ?? screen.getByLabelText('Try again').props.onPress?.(),
     );
     await waitFor(() => expect(screen.getByTestId('greeting')).toBeTruthy());
+  });
+});
+
+describe('the wanted page after login (AC-2.3, F-002/BUG-2)', () => {
+  beforeEach(() => {
+    mockSecure.clear();
+    wantedPage.forget();
+  });
+
+  /** Types the number and the code on the real login screen. */
+  async function logInOnScreen() {
+    await act(async () => fireEvent.changeText(await screen.findByTestId('mobile-input'), '9876543210'));
+    await act(async () => fireEvent.press(screen.getByTestId('send-code')));
+    await act(async () => fireEvent.changeText(await screen.findByTestId('code-input'), '123456'));
+    await act(async () => fireEvent.press(screen.getByTestId('submit-code')));
+  }
+
+  const otp = () =>
+    json(
+      {
+        codeRequestId: '11111111-1111-4111-8111-111111111111',
+        maskedMobile: '+91 ******3210',
+        expiresInSeconds: 300,
+        resendAfterSeconds: 60,
+      },
+      202,
+    );
+
+  /** A server whose first renewal gives a 31 second access token, so the second renewal (after 1 s) ends the session. */
+  function endingSession(me: () => Response) {
+    let renewals = 0;
+    return fakeServer({
+      'POST /api/v1/auth/refresh': () =>
+        ++renewals === 1
+          ? json({ accessToken: 'a1', expiresInSeconds: 31, personId: ME.personId, refreshToken: 'r2' })
+          : problem(401, 'UNAUTHORIZED'),
+      'GET /api/v1/me': me,
+      'POST /api/v1/auth/otp': otp,
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'a3', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r3' }),
+    });
+  }
+
+  it('a session that ends on Profile leads to login and then back to Profile', async () => {
+    mockSecure.set('hsp.refreshToken', 'r1');
+    global.fetch = endingSession(() => json(ME)).fetch;
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    expect(await screen.findByTestId('profile-name')).toBeTruthy();
+    expect(await screen.findByText('Please log in again.', {}, { timeout: 5000 })).toBeTruthy();
+    await logInOnScreen();
+    expect(await screen.findByTestId('profile-name')).toBeTruthy();
+    expect(screen.queryByTestId('greeting')).toBeNull();
+  });
+
+  it('a page asked for at the start without a session opens after login', async () => {
+    global.fetch = fakeServer({
+      'POST /api/v1/auth/otp': otp,
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'a3', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r3' }),
+      'GET /api/v1/me': () => json(ME),
+    }).fetch;
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await logInOnScreen();
+    expect(await screen.findByTestId('profile-name')).toBeTruthy();
+  });
+
+  it('after a normal logout the person lands on the home screen, not on the page left', async () => {
+    mockSecure.set('hsp.refreshToken', 'r1');
+    const server = fakeServer({
+      'POST /api/v1/auth/refresh': () =>
+        json({ accessToken: 'a1', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r2' }),
+      'GET /api/v1/me': () => json(ME),
+      'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+      'POST /api/v1/auth/otp': otp,
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'a3', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r3' }),
+    });
+    global.fetch = server.fetch;
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await act(async () => fireEvent.press(await screen.findByTestId('logout')));
+    await logInOnScreen();
+    expect(await screen.findByTestId('greeting')).toBeTruthy();
+    expect(screen.queryByTestId('profile-name')).toBeNull();
+  });
+
+  it('an invited person sees the welcome step first and then the wanted page', async () => {
+    mockSecure.set('hsp.refreshToken', 'r1');
+    let invited = false;
+    // wraps the ending-session server: login makes the person invited, the welcome step activates
+    const inner = endingSession(() => json({ ...ME, status: invited ? 'INVITED' : 'ACTIVE' }));
+    const wrapped = fakeServer({
+      'POST /api/v1/auth/refresh': async (r) => inner.fetch(r),
+      'GET /api/v1/me': async (r) => inner.fetch(r),
+      'POST /api/v1/auth/otp': async (r) => inner.fetch(r),
+      'POST /api/v1/auth/login': async (r) => {
+        invited = true;
+        return inner.fetch(r);
+      },
+      'POST /api/v1/me/activation': () => {
+        invited = false;
+        return json({ ...ME, status: 'ACTIVE' });
+      },
+    });
+    global.fetch = wrapped.fetch;
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    expect(await screen.findByTestId('profile-name')).toBeTruthy();
+    expect(await screen.findByText('Please log in again.', {}, { timeout: 5000 })).toBeTruthy();
+    await logInOnScreen();
+    expect(await screen.findByTestId('privacy-note')).toBeTruthy();
+    expect(screen.queryByTestId('profile-name')).toBeNull();
+    await act(async () => fireEvent.press(screen.getByTestId('continue')));
+    expect(await screen.findByTestId('profile-name')).toBeTruthy();
+  });
+
+  it('the wanted page is kept in memory only and never outside the own pages', async () => {
+    wantedPage.remember('/..//evil.example');
+    expect(wantedPage.take()).toBeNull();
+    wantedPage.remember('/profile');
+    expect(wantedPage.take()).toBe('/profile');
+    expect(wantedPage.take()).toBeNull();
   });
 });

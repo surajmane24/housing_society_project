@@ -1,11 +1,12 @@
 import { useMe } from '@hsp/shared/api';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { Loading } from '@/components/layout/Loading';
+import { wantedPage } from '@/navigation/wantedPage';
 import { useHspClient } from '@/providers';
 
 /**
@@ -19,6 +20,15 @@ export default function AppLayout() {
   useEffect(() => {
     if (language && language !== i18n.language) void i18n.changeLanguage(language);
   }, [language, i18n]);
+
+  // After login, and after the welcome step if there is one, the wanted page opens (AC-2.3)
+  const router = useRouter();
+  const ready = me.data !== undefined && me.data.status !== 'INVITED';
+  useEffect(() => {
+    if (!ready) return;
+    const page = wantedPage.take();
+    if (page) router.replace(page as never);
+  }, [ready, router]);
 
   if (me.isError) {
     return (
