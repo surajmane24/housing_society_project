@@ -11,7 +11,7 @@ const row = (n: number, extra: Record<string, unknown> = {}) => ({
   id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
   name: `Person ${n}`,
   maskedMobile: `+91 ******12${String(n).padStart(2, '0')}`,
-  flatLabel: `A-${n}`,
+  flatLabels: [`A-${n}`],
   roles: ['OWNER'],
   status: 'ACTIVE',
   invitedAt: '2026-12-01T05:00:00Z',
@@ -103,8 +103,8 @@ describe('people list on the phone (AC-6.1, 3.2)', () => {
     await screen.findByText('Person 1');
     await fireEvent.press(screen.getByTestId('sort-name'));
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'name,desc' }));
-    await fireEvent.press(screen.getByTestId('sort-flatLabel'));
-    await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'flatLabel,asc' }));
+    await fireEvent.press(screen.getByTestId('sort-invitedAt'));
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'invitedAt,asc' }));
   });
 
   it('pages with Previous and Next', async () => {

@@ -8,6 +8,7 @@ import {
   personChoiceSchema,
   pastDateSchema,
   tenancySchema,
+  toChoice,
   transferSchema,
 } from './households';
 
@@ -95,5 +96,16 @@ describe('forms of the households', () => {
     expect(messages(linkDatesSchema(today).safeParse({ movedInOn: '2020-01-01', movedOutOn: '2019-01-01' }))).toEqual([
       'movedOutOn:validation.dateOrder',
     ]);
+  });
+});
+
+describe('toChoice', () => {
+  it('sends an existing person by id, a new person by name and the +91 number', () => {
+    expect(toChoice({ memberId: 'm', reactivate: true })).toEqual({ memberId: 'm', reactivate: true });
+    expect(toChoice({ memberId: 'm' })).toEqual({ memberId: 'm' });
+    expect(toChoice({ name: ' Asha Patil ', mobile: '98765 43210' })).toEqual({
+      name: 'Asha Patil',
+      mobile: '+919876543210',
+    });
   });
 });

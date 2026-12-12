@@ -52,6 +52,7 @@ const flatDetails = {
   ownerLivesHere: true,
   occupancy: 'VACANT',
   hasHistory: false,
+  ownerHousehold: { members: [] },
   version: 4,
 };
 const body = (s: ReturnType<typeof fakeServer>, key: string) => s.calls.find((c) => c.key === key)?.body;

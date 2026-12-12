@@ -527,6 +527,7 @@
       "newOwners": "New owners",
       "addAnotherOwner": "Add another owner",
       "removePerson": "Remove",
+      "datePlaceholder": "yyyy-mm-dd",
       "moveOutTitle": "Tenants move out of {{label}}",
       "moveOutDate": "Move-out date",
       "movedInOn": "Move-in date",

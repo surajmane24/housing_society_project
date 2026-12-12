@@ -10,10 +10,11 @@ import { confirmAction } from '@/components/form/confirm';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
+import { HouseholdsSection } from '@/components/households/HouseholdsSection';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-/** S-13: one flat with its data. The households and the history come with slice B. */
+/** S-13: one flat with its data. The households and the history are in HouseholdsSection (slice B). */
 export function FlatScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -82,6 +83,7 @@ export function FlatScreen({ id }: { id: string }) {
         {t('flats.details.title', { label: f.label })}
       </Text>
       <DetailsList rows={rows} />
+      <HouseholdsSection flat={f} canManage={Boolean(me && hasPermission(me.permissions, 'RESIDENTS_MANAGE'))} />
       {failure !== null ? (
         <FormAlert>
           {failure instanceof ApiError && failure.code === 'FLAT_HAS_HISTORY'

@@ -58,6 +58,14 @@ export default function AppLayout() {
         <Stack.Screen name="flats/new" />
         <Stack.Screen name="flats/[id]/index" />
         <Stack.Screen name="flats/[id]/edit" />
+        <Stack.Screen name="flats/link-residents" />
+        <Stack.Screen name="flats/[id]/owners/new" />
+        <Stack.Screen name="flats/[id]/tenancy/new" />
+        <Stack.Screen name="flats/[id]/tenancy/tenants/new" />
+        <Stack.Screen name="flats/[id]/family/new" />
+        <Stack.Screen name="flats/[id]/transfer" />
+        <Stack.Screen name="flats/[id]/move-out" />
+        <Stack.Screen name="my-flat" />
       </Stack.Protected>
     </Stack>
   );

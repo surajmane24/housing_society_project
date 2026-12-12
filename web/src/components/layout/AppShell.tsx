@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const me = useMe(useHspClient()).data;
-  const items = visibleMenu(me?.permissions ?? [], { platform: 'web' });
+  const items = visibleMenu(me?.permissions ?? [], { platform: 'web', hasFlat: (me?.flatLabels.length ?? 0) > 0 });
   return (
     <div className="min-h-screen">
       <header className="border-b">

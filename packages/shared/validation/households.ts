@@ -1,6 +1,6 @@
 import { z } from './zod';
-import { mobileSchema, nameSchema } from './mobile';
-import { FAMILY_RELATIONS, POLICE_VERIFICATIONS } from '../api/households';
+import { mobileSchema, nameSchema, normalizeMobile } from './mobile';
+import { FAMILY_RELATIONS, POLICE_VERIFICATIONS, type PersonChoice } from '../api/households';
 import { todayIst } from '../format/date';
 
 /** The earliest date the server accepts (design 5.3): before 1950 is a typing mistake. */
@@ -119,4 +119,11 @@ export function linkDatesSchema(today: () => string = () => todayIst()) {
       ctx.addIssue({ code: 'custom', path: ['movedOutOn'], message: 'validation.dateOrder' });
     }
   });
+}
+
+/** The person of a form as the API wants it: an existing member, or name and normalised number; empty parts are left out. */
+export function toChoice(value: PersonChoiceInput): PersonChoice {
+  if (value.memberId) return { memberId: value.memberId, ...(value.reactivate ? { reactivate: true } : {}) };
+  const mobile = value.mobile?.trim() ?? '';
+  return { name: value.name?.trim() ?? '', mobile: normalizeMobile(mobile) ?? mobile };
 }

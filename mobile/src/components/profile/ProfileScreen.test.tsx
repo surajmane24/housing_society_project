@@ -6,7 +6,7 @@ import { ProfileScreen } from './ProfileScreen';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
-const me = { 'GET /api/v1/me': () => json({ ...ME, email: 'asha@example.test', flatLabel: 'A-302' }) };
+const me = { 'GET /api/v1/me': () => json({ ...ME, email: 'asha@example.test', flatLabels: ['A-302'] }) };
 const refresh = {
   'POST /api/v1/auth/refresh': () =>
     json({ accessToken: 'a', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r2' }),

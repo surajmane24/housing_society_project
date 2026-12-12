@@ -1,4 +1,12 @@
-import { ApiError, ROLES, describeError, fieldErrorTexts, useInvite, useMe, type PersonDetails } from '@hsp/shared/api';
+import {
+  ApiError,
+  COMMITTEE_ROLES,
+  describeError,
+  fieldErrorTexts,
+  useInvite,
+  useMe,
+  type PersonDetails,
+} from '@hsp/shared/api';
 import { buildInviteText } from '@hsp/shared/auth';
 import { inviteSchema, normalizeMobile } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,8 +23,8 @@ import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-type FormValues = { name: string; mobile: string; roles: (typeof ROLES)[number][]; flatLabel: string };
-const EMPTY: FormValues = { name: '', mobile: '', roles: [], flatLabel: '' };
+type FormValues = { name: string; mobile: string; roles: (typeof COMMITTEE_ROLES)[number][] };
+const EMPTY: FormValues = { name: '', mobile: '', roles: [] };
 
 /** S-6: invite a person (AC-5.1 to 5.5). The system sends nothing: the admin shares the text (Q6), here with the phone's share sheet. */
 export function InviteScreen() {
@@ -40,12 +48,11 @@ export function InviteScreen() {
           name: values.name,
           mobile: normalizeMobile(values.mobile) ?? values.mobile,
           roles: values.roles,
-          flatLabel: values.flatLabel,
         }),
       );
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'mobile', 'roles', 'flatLabel'] as const) {
+      for (const field of ['name', 'mobile', 'roles'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) {
@@ -137,30 +144,25 @@ export function InviteScreen() {
           <CheckboxGroup
             testID="invite-roles"
             legend={t('people.form.roles')}
-            options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
+            options={COMMITTEE_ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
             value={field.value}
             onChange={(v) => {
               field.onChange(v);
-              if (form.formState.isSubmitted) void form.trigger(['roles', 'flatLabel']);
+              if (form.formState.isSubmitted) void form.trigger('roles');
             }}
             error={msg(errors.roles?.message)}
           />
         )}
       />
-      <Controller
-        control={form.control}
-        name="flatLabel"
-        render={({ field }) => (
-          <TextField
-            testID="invite-flat"
-            label={t('people.form.flat')}
-            value={field.value}
-            onChangeText={field.onChange}
-            error={msg(errors.flatLabel?.message)}
-          />
-        )}
+      <Text style={styles.muted} testID="residents-on-flat">
+        {t('people.residentsOnFlat')}
+      </Text>
+      <Button
+        testID="invite-to-flats"
+        variant="link"
+        label={t('people.goToFlats')}
+        onPress={() => router.push('/flats')}
       />
-      <Text style={styles.muted}>{t('people.form.flatHint')}</Text>
       {failure ? (
         <View style={styles.failure}>
           <FormAlert>{failure.text}</FormAlert>

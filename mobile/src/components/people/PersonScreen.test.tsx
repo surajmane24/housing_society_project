@@ -24,7 +24,8 @@ const person = (extra: Record<string, unknown> = {}) => ({
   name: 'Eva Menon',
   maskedMobile: '+91 ******4321',
   mobile: '+919876544321',
-  flatLabel: 'C-3',
+  flatLabels: ['C-3'],
+  residences: [] as unknown[],
   roles: ['OWNER'],
   status: 'ACTIVE',
   invitedAt: '2026-12-01T05:00:00Z',
@@ -89,7 +90,7 @@ describe('person on the phone (S-7)', () => {
     expect(screen.queryByTestId('person-deactivate')).toBeNull();
     expect(screen.queryByTestId('person-change-mobile')).toBeNull();
     await fireEvent.press(screen.getByTestId('person-edit'));
-    expect((await screen.findByTestId('edit-roles-OWNER')).props.accessibilityState.disabled).toBe(true);
+    expect((await screen.findByTestId('edit-roles-TREASURER')).props.accessibilityState.disabled).toBe(true);
   });
 
   it('renews and cancels an invite; a cancel returns to the list (AC-5.7, 5.8)', async () => {
@@ -121,8 +122,7 @@ describe('person on the phone (S-7)', () => {
     expect(await screen.findByText(/Someone changed this/)).toBeTruthy();
     expect(body(s, `PUT /api/v1/people/${ID}`)).toEqual({
       name: 'Eva M.',
-      roles: ['OWNER', 'TREASURER'],
-      flatLabel: 'C-3',
+      roles: ['TREASURER'],
       version: 4,
     });
     stale = false;
@@ -131,14 +131,23 @@ describe('person on the phone (S-7)', () => {
     expect((await screen.findByTestId('person-name')).props.children).toBe('Eva M.');
   });
 
-  it('refuses a flat-less resident role on the field before sending', async () => {
-    const s = setup(admin, person({ roles: ['TREASURER'], flatLabel: undefined }));
+  it('shows the flats of the person and "Not linked" for a resident without one; the edit form has committee roles only (F-003 AC-8.4, 10.3, 10.6)', async () => {
+    const residences = [
+      { flatId: 'f1', label: 'C-3', relation: 'OWNER', household: 'OWNER', movedInOn: '2020-01-05', current: true },
+    ];
+    const s = setup(admin, person({ residences }));
     await renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
-    await fireEvent.press(await screen.findByTestId('person-edit'));
-    await fireEvent.press(await screen.findByTestId('edit-roles-TENANT'));
-    await fireEvent.press(screen.getByTestId('edit-save'));
-    expect(await screen.findByText('Enter the flat for this role')).toBeTruthy();
-    expect(s.count(`PUT /api/v1/people/${ID}`)).toBe(0);
+    expect(await screen.findByTestId('person-residences')).toBeTruthy();
+    expect(screen.getByText('C-3 · Owner · 05-Jan-2020 · Current')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('person-edit'));
+    expect(screen.queryByTestId('edit-roles-OWNER')).toBeNull();
+    expect(screen.queryByTestId('edit-flat')).toBeNull();
+  });
+
+  it('shows "Not linked" with the old text for a resident who is not linked yet (AC-10.3)', async () => {
+    const s = setup(admin, person({ flatLabels: [], legacyFlatLabel: 'Z 9' }));
+    await renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
+    expect(await screen.findByText('Not linked: Z 9')).toBeTruthy();
   });
 
   it('changes the number after the question; a bad number is refused first; a taken number shows the server message (AC-6.6)', async () => {
