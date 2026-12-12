@@ -34,7 +34,8 @@
     "filtersCleared": "Clear filters",
     "pageOf": "Page {{page}} of {{pages}}",
     "items": "{{count}} entries",
-    "sortBy": "Sort by {{field}}"
+    "sortBy": "Sort by {{field}}",
+    "change": "Change"
   },
   "login": {
     "title": "Log in",

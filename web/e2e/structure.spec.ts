@@ -12,7 +12,11 @@ const reset = () =>
       locality = NULL, city = NULL, state_code = NULL, pin_code = NULL, email = NULL, phone = NULL, pan = NULL,
       gstin = NULL, area_basis = 'CARPET';
   `);
-test.beforeAll(reset);
+// a login code per hour and number is limited (BR-6): earlier tests of the run have used some
+test.beforeAll(() => {
+  reset();
+  sql('delete from login_code; delete from login_failure');
+});
 test.afterAll(reset);
 
 test('S-10 to S-13: profile, wings, flats', async ({ page, request }) => {
