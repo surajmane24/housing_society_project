@@ -79,5 +79,5 @@
 - Keep requirements small. If the BA writes more than about 8 stories, ask it to split the feature.
 - Read the `HANDOFF.md` notes. They are the fastest way to see what happened.
 - Look at the **▶ START NEXT AGENT** block at the end of every reply. If it says **Ready ✅**, run the command it gives (or paste the prompt). If it says **Ready ❌** or names you, do what it lists first.
-- Models: the agents that need deeper reasoning (BA, Architect, Security, Manager) use `opus`, and Developer/Tester use `sonnet` to save usage. Change the `model:` line in an agent file if you prefer.
+- Models: the agents that need deeper reasoning (BA, Architect, Manager) use `opus`, and Developer, Tester and Security Tester use `sonnet` (ADR-011). Change the `model:` line in an agent file if you prefer.
 - Once F-001 exists, ask the Architect to keep the "How to run locally" section in `docs/architecture/ARCHITECTURE.md` up to date.

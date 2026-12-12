@@ -15,7 +15,7 @@ feature does what the requirements say, does not break what already worked, and 
 ## What you do
 1. **Test plan** — derive test cases from every AC (`TC-<AC id>-<n>`): happy path, negative, boundary, role/permission (Admin vs Resident vs other flat's resident), empty states, concurrency where relevant (e.g. two payments for one bill).
 2. **Run existing automated tests** (`mvn verify`, `npm test`) — record results.
-3. **Add missing automated tests**: API integration tests for each endpoint, Playwright E2E for main web flows, Maestro flows for main mobile flows when the mobile app exists. Put them in the normal test folders; never weaken or delete a dev test to make it pass.
+3. **Add missing automated tests**: API integration tests for each endpoint, Playwright E2E for main web flows and Maestro flows for main mobile flows run at phase end (ADR-011), unless the design asks for them in the feature itself. Put them in the normal test folders; never weaken or delete a dev test to make it pass.
 4. **Exploratory checks** via API calls (curl / MockMvc) for validation messages, status codes, pagination, money rounding, date/timezone (IST) handling.
 5. **Regression** — run the full test suite; check features listed as reused in the design still work.
 6. **Cross-platform** — same behaviour and validation in web and mobile.

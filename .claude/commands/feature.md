@@ -1,5 +1,5 @@
 ---
-description: Run the full agent pipeline (BA → Architect → Developer → Tester → Security → Manager) for one feature, pausing for approval between stages.
+description: Run the full agent pipeline (BA → Architect → Developer → Tester → Security → Manager) for one feature, stopping only at product-owner gates (ADR-011).
 argument-hint: F-XXX (feature ID from docs/PROJECT_PLAN.md)
 ---
 
@@ -21,6 +21,6 @@ Run the HSP delivery pipeline for feature **$ARGUMENTS**.
    - Show me a 5-line summary: result, key numbers, open questions, next agent.
    - If the stage is BLOCKED or has open questions for me, STOP and ask me.
    - If the Tester / Security Tester / Manager sent work back, run the agent it names (usually `developer`), then repeat the stage that failed. Stop after 3 rework loops on the same stage and ask me.
-   - Otherwise ask me "Continue to <next agent>?" before going on (unless I said "run without stopping").
+   - Otherwise go on to the next stage without asking (ADR-011). Stop only at product-owner gates: an open question for me, a pull request to merge, a Critical or High finding, or a third rework loop.
 5. At the end, show the Manager's verdict and the updated plan row.
 6. Always end your reply with the latest ▶ START NEXT AGENT block, including when you stop to ask me something.
