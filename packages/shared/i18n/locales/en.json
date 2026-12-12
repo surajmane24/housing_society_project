@@ -244,8 +244,7 @@
       "done": "Done"
     },
     "stale": "Someone changed this person while you were editing. Please reload and try again.",
-    "reload": "Reload",
-    "comingSoon": "The people list is added in the next step."
+    "reload": "Reload"
   },
   "shell": {
     "menu": "Main menu",

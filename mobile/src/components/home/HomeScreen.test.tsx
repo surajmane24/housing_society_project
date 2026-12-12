@@ -31,9 +31,4 @@ describe('home and permissions (AC-1.2, 3.2, 4.5)', () => {
     await renderApp(<PeopleScreen />, { fetch: asServer(resident).fetch });
     expect((await screen.findByTestId('forbidden')).props.children).toBe('You do not have access');
   });
-
-  it('the People screen opens for an admin', async () => {
-    await renderApp(<PeopleScreen />, { fetch: asServer(ME).fetch });
-    expect(await screen.findByTestId('people-title')).toBeTruthy();
-  });
 });

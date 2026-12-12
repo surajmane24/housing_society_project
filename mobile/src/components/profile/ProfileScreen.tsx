@@ -1,10 +1,12 @@
 import { ApiError, describeError, useLogout, useLogoutAll, useMe } from '@hsp/shared/api';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { useAuth, useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
@@ -21,7 +23,7 @@ function Row({ label, value, testID }: { label: string; value: string; testID?: 
 
 const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'हिन्दी', mr: 'मराठी' };
 
-/** S-8, slice A: view the own data, log out, log out of all devices (AC-2.4, 2.5, 7.1). Editing comes in slice B. */
+/** S-8: view and edit the own data, log out, log out of all devices (AC-2.4, 2.5, 7.1, 7.2). */
 export function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -30,6 +32,7 @@ export function ProfileScreen() {
   const me = useMe(client).data;
   const logout = useLogout(client, session);
   const logoutAll = useLogoutAll(client, session);
+  const [editing, setEditing] = useState(false);
   if (!me) return null;
 
   const failure = logout.error ?? logoutAll.error;
@@ -55,6 +58,11 @@ export function ProfileScreen() {
         <Row label={t('profile.roles')} value={me.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row label={t('profile.status')} value={t(`member.status.${me.status}`)} />
       </View>
+      {editing ? (
+        <ProfileEditForm me={me} onDone={() => setEditing(false)} />
+      ) : (
+        <Button testID="profile-edit" variant="outline" label={t('profile.edit')} onPress={() => setEditing(true)} />
+      )}
       {failure && (
         <FormAlert>
           {failure instanceof ApiError && failure.isNetworkError

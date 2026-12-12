@@ -71,4 +71,55 @@ describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
     expect(server.count('POST /api/v1/auth/logout-all')).toBe(1);
     alert.mockRestore();
   });
+
+  describe('edit (AC-7.2, 7.4, 7.5)', () => {
+    it('saves name, email and language with the version and shows the new values', async () => {
+      let saved = false;
+      const server = fakeServer({
+        'GET /api/v1/me': () =>
+          json(
+            saved
+              ? { ...ME, name: 'Asha P', email: 'a@b.in', language: 'hi', version: 4 }
+              : { ...ME, email: 'old@b.in' },
+          ),
+        'PUT /api/v1/me': () => {
+          saved = true;
+          return json({ ...ME, name: 'Asha P', email: 'a@b.in', language: 'hi', version: 4 });
+        },
+      });
+      await renderApp(<ProfileScreen />, { fetch: server.fetch });
+      await fireEvent.press(await screen.findByTestId('profile-edit'));
+      await fireEvent.changeText(await screen.findByTestId('profile-edit-name'), 'Asha P');
+      await fireEvent.changeText(screen.getByTestId('profile-edit-email'), 'a@b.in');
+      await fireEvent.press(screen.getByTestId('profile-edit-save'));
+      await waitFor(() => expect(screen.getByTestId('profile-name').props.children).toBe('Asha P'));
+      expect(server.calls.find((c) => c.key === 'PUT /api/v1/me')!.body).toEqual({
+        name: 'Asha P',
+        email: 'a@b.in',
+        language: 'en',
+        version: 3,
+      });
+      expect(screen.queryByTestId('profile-edit-form')).toBeNull();
+    });
+
+    it('shows an error on the field and sends nothing for an empty name or a bad email', async () => {
+      const server = fakeServer({ ...me, 'PUT /api/v1/me': () => json(ME) });
+      await renderApp(<ProfileScreen />, { fetch: server.fetch });
+      await fireEvent.press(await screen.findByTestId('profile-edit'));
+      await fireEvent.changeText(await screen.findByTestId('profile-edit-name'), '');
+      await fireEvent.changeText(screen.getByTestId('profile-edit-email'), 'nope');
+      await fireEvent.press(screen.getByTestId('profile-edit-save'));
+      expect(await screen.findByTestId('profile-edit-name-error')).toBeTruthy();
+      expect(await screen.findByText('Enter a valid email address')).toBeTruthy();
+      expect(server.count('PUT /api/v1/me')).toBe(0);
+    });
+
+    it('has no field for the number, roles or flat (AC-7.4) and shows the hint', async () => {
+      await renderApp(<ProfileScreen />, { fetch: fakeServer(me).fetch });
+      await fireEvent.press(await screen.findByTestId('profile-edit'));
+      expect(await screen.findByTestId('profile-edit-form')).toBeTruthy();
+      expect(screen.queryByLabelText('Flat')).toBeNull();
+      expect(screen.getByText('To change your mobile number, ask a Society Admin.')).toBeTruthy();
+    });
+  });
 });

@@ -50,6 +50,8 @@ export default function AppLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="status" />
         <Stack.Screen name="people/index" />
+        <Stack.Screen name="people/invite" />
+        <Stack.Screen name="people/[id]" />
       </Stack.Protected>
     </Stack>
   );
