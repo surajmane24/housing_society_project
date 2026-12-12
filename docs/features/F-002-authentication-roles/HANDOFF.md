@@ -716,7 +716,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 ## 2026-12-12 09:35 — security-tester → manager (then developer for slice B)
 **Feature:** F-002 Authentication & roles (re-check of SEC-22 and SEC-23, round 3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium, SEC-25 Low)
 **Plan status set to:** Security done (round 3, re-check of SEC-22 and SEC-23, 2026-12-12; Manager decides on SEC-24, then slice B)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `F-002: security — round 3 re-check of SEC-22 and SEC-23` (CI run id: see the next line added after the run)  **Pushed:** yes
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `ec82922` F-002: security — round 3 re-check of SEC-22 and SEC-23 (CI run `48928791207` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes
 
 ### What I did
 - SEC-22: ran my 22 round-2 examples against the new `GuardRails` (each alone, every rule, temporary copy outside the repository): **21 of 21 non-reflection examples fail the build**; reflection stays a declared limit. 38 new variants: 21 caught, **17 pass, plus 2 resource forms** (`META-INF/orm.xml`, `jpa-named-queries.properties`) → **SEC-24 (Medium)**; the important forms Ran against Hibernate 7.4.15 / Spring Data (composed `@Query` with `@AliasFor` read 3 people of all societies, `'#{'` and `"'"` tricks ran `set_config`, an `AbstractController` bean answered 200 to a resident without a permission rule).
@@ -745,7 +745,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 | **Next agent** | `manager` (decide how SEC-24 is handled before slice B), then `developer` for slice B "people" (T-13 to T-19), starting with the short SEC-24 fix if the Manager agrees |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit (run id in `HANDOFF.md`), plan status "Security done (round 3 …)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit `ec82922` (run `48928791207`), plan status "Security done (round 3 …)" |
 | **Command** | `/next-step F-002` |
 | **Waiting on you** | One decision, for you and the Manager: (A, my recommendation) the developer does the short SEC-24 fix of report R3.2 (ordinary group, cheap normalisation, longer function list; about half a day) as the first task of slice B, with no further security round for it, and the rest goes to ADR-007 "Limits"; or (B) accept SEC-24 as a risk and start slice B directly, relying on review and F-024. Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25 (B-004 or F-010) |
 

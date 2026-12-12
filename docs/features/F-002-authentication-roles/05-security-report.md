@@ -339,7 +339,7 @@ Set-up: jar of `c002f7f`, `local` profile, own database `hsp_f002_sec3` (V1 to V
 | Runtime probes (temporary copy, Testcontainers, Hibernate 7.4.15) | as in R3.2 and R3.4 |
 | SEC-23 against the jar of `c002f7f` (own database `hsp_f002_sec3`, dropped) | as in R3.3; about 660 renewals and logins, no 500 |
 | Backend `./mvnw.cmd -B verify` with my tests | BUILD SUCCESS: 175 unit tests (158 + my 17 known-gap cases) and 225 integration tests (221 + my 4), 0 failures, 0 skipped |
-| CI on my commit | CI_RESULT |
+| CI on my commit `ec82922` | Run `48928791207`: success, backend and frontend (the next commit adds only this run id) |
 
 ### R3.8 Not tested
 Slice B (does not exist yet); `@Generated(sql)`, `@HQLSelect`, `StatementInspector`, `cb.function` and `JpaSort.unsafe` against the database (Read only; the mechanism of each is standard Hibernate or Spring Data); a real phone (DC-1 to DC-6); AC-8.9.
@@ -362,7 +362,7 @@ Slice B (does not exist yet); `@Generated(sql)`, `@HQLSelect`, `StatementInspect
 | **Next agent** | `manager` (decide how SEC-24 is handled before slice B), then `developer` for slice B "people" (T-13 to T-19), starting with the short SEC-24 fix if the Manager agrees |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit (run id in `HANDOFF.md`), plan status "Security done (round 3 …)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit `ec82922` (run `48928791207`), plan status "Security done (round 3 …)" |
 | **Command** | `/next-step F-002` |
 | **Waiting on you** | One decision, for you and the Manager: (A, my recommendation) the developer does the short SEC-24 fix of report R3.2 (ordinary group, cheap normalisation, longer function list; about half a day) as the first task of slice B, with no further security round for it, and the rest goes to ADR-007 "Limits"; or (B) accept SEC-24 as a risk and start slice B directly, relying on review and F-024. Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25 (B-004 or F-010) |
 
