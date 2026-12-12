@@ -13,11 +13,13 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 180_000,
-  reporter: [['list']],
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   outputDir: 'test-results',
   use: {
     baseURL: process.env.E2E_WEB_URL ?? 'http://localhost:3000',
     channel: process.env.E2E_BROWSER_CHANNEL ?? 'chrome',
-    trace: 'off',
+    // In CI a failed test keeps its trace and a screenshot (artifact of the e2e job); locally nothing is kept (B-009)
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    screenshot: process.env.CI ? 'only-on-failure' : 'off',
   },
 });
