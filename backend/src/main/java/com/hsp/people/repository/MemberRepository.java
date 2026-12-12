@@ -2,13 +2,11 @@ package com.hsp.people.repository;
 
 import com.hsp.common.entity.HspRepository;
 import com.hsp.people.entity.Member;
-import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /**
@@ -40,7 +38,6 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
     @Query("select count(m) from Member m where m.status = com.hsp.people.entity.MemberStatus.ACTIVE and array_contains(m.roles, :role) and m.id <> :except")
     long countActiveWithRoleExcept(String role, UUID except);
 
-    /** Loads the member and raises its version now, so a change of the person alone (name, number) is a change of the member. */
-    @Lock(LockModeType.PESSIMISTIC_FORCE_INCREMENT)
-    Optional<Member> findForUpdateById(UUID id);
+    /** The membership of a person in this society, if any (the society filter hides every other). */
+    Optional<Member> findByPerson_Id(UUID personId);
 }
