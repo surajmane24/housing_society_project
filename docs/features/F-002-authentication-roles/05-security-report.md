@@ -204,7 +204,7 @@ Real https, a real proxy or cloud platform, a real phone, Safari, load attacks, 
 | Run | Result |
 |---|---|
 | Backend `./mvnw.cmd -B verify` with my tests | BUILD SUCCESS: 155 unit tests (136 + my 19 known-gap cases) and 221 integration tests (219 + my 2), 0 failures, 0 skipped. A first run failed because of two mistakes in my own examples (G14 outside the people package; `delete Person` is caught by `ArchitectureRulesTest`); both corrected, see SEC-22 |
-| CI on my commit | See the latest note in `HANDOFF.md` (run id of my commit) |
+| CI on my commit `cc2423c` | Run `48922448991`: success, backend and frontend |
 | Web production build | ok |
 
 ### R2.6 Not tested
@@ -231,7 +231,7 @@ A request from a non-private source address behind a real proxy; real https; a r
 | **Next agent** | `developer` (fix SEC-22 before slice B; SEC-23 optional), then `security-tester` (re-check SEC-22 and SEC-23 only), then `developer` for slice B |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit (run id in the latest `HANDOFF.md` note), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit `cc2423c` (run `48922448991`), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
 | **Command** | `/next-step F-002` |
 | **Waiting on you** | Nothing blocks the developer. If you or the Manager prefer to accept SEC-22 and start slice B, say so; my recommendation is to fix it first (same reason as SEC-15). Still open, not blocking: E-10 with real SMS (F-025), the iPhone check (Q7), AC-8.9, Q9 |
 

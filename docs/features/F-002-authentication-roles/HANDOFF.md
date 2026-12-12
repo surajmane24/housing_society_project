@@ -631,7 +631,7 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 ## 2026-12-12 08:45 — security-tester → developer (then security-tester, then manager)
 **Feature:** F-002 Authentication & roles (slice A fix round, re-check of review section 5.3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 Medium and SEC-23 Low open)
 **Plan status set to:** Rework – developer (SEC-22 before slice B; slice A fix round re-checked)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the commit "F-002: security — round 2 re-check of SEC-12 to SEC-20" (see `git log -1`; its CI run id is added in the next commit "F-002: security — CI run id")  **Pushed:** yes
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `cc2423c` F-002: security — round 2 re-check of SEC-12 to SEC-20 (CI run `48922448991` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes
 
 ### What I did
 - Re-ran the attack of every finding SEC-12 to SEC-20 myself against the jar of `bd0ce16` (local profile, own database `hsp_f002_sec2` with 40 invented residents, dropped at the end), the production web build in Chrome, and strict starts of the jar; results per finding in `05-security-report.md` section "Round 2", R2.1 (Ran / Test / Read and Closed / Partly).
@@ -660,7 +660,7 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 | **Next agent** | `developer` (fix SEC-22 before slice B; SEC-23 optional), then `security-tester` (re-check SEC-22 and SEC-23 only), then `developer` for slice B |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit (run id in the latest `HANDOFF.md` note), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit `cc2423c` (run `48922448991`), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
 | **Command** | `/next-step F-002` |
 | **Waiting on you** | Nothing blocks the developer. If you or the Manager prefer to accept SEC-22 and start slice B, say so; my recommendation is to fix it first (same reason as SEC-15). Still open, not blocking: E-10 with real SMS (F-025), the iPhone check (Q7), AC-8.9, Q9 |
 
