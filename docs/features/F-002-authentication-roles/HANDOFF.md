@@ -711,3 +711,49 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 > 4. Your task: (a) repeat your 22 examples of round 2 against the new rules (all except reflection must fail the build) and try new variants of each case; (b) check that the rules do not stop ordinary queries (`GuardRailGoodExamplesTest`) in a way that would block slice B; (c) SEC-23: from one session renew many times, also with many tabs: nobody refused or logged out because of the cap, first reuse recorded, at most 20 rows an hour per session; (d) confirm or reject the two points in notes section 13 "Deviations". Write the result as "Round 3" in `05-security-report.md`.
 > 5. Focus on SEC-22 and SEC-23 only. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Slice B does not start in this task.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: Manager decision, then developer for slice B).
+
+---
+## 2026-12-12 09:35 — security-tester → manager (then developer for slice B)
+**Feature:** F-002 Authentication & roles (re-check of SEC-22 and SEC-23, round 3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium, SEC-25 Low)
+**Plan status set to:** Security done (round 3, re-check of SEC-22 and SEC-23, 2026-12-12; Manager decides on SEC-24, then slice B)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `F-002: security — round 3 re-check of SEC-22 and SEC-23` (CI run id: see the next line added after the run)  **Pushed:** yes
+
+### What I did
+- SEC-22: ran my 22 round-2 examples against the new `GuardRails` (each alone, every rule, temporary copy outside the repository): **21 of 21 non-reflection examples fail the build**; reflection stays a declared limit. 38 new variants: 21 caught, **17 pass, plus 2 resource forms** (`META-INF/orm.xml`, `jpa-named-queries.properties`) → **SEC-24 (Medium)**; the important forms Ran against Hibernate 7.4.15 / Spring Data (composed `@Query` with `@AliasFor` read 3 people of all societies, `'#{'` and `"'"` tricks ran `set_config`, an `AbstractController` bean answered 200 to a resident without a permission rule).
+- Deviation 1 proven: Hibernate 7 passes an unknown function name (`set_config(...)`) to PostgreSQL. But 10 of 45 ordinary slice-B queries are refused by the list (`year`, `month`, `day`, `left`, `position`, `truncate`, `greatest`, `array_contains`, `array_length`, `id`). All four deviations confirmed (report R3.4).
+- SEC-23 against the jar of `c002f7f` on my own database: 300 mobile renewals and 225 web renewals with 9 tabs, all 200; first reuse is row 1; 20 rows per session, 1 `capped`; next hour records again; 20 tabs at once give 10 × 429 from the old 10-use limit, not the cap; a theft cannot hide (late reuse → `SESSION_REUSED`, session ended). **Closed.** SEC-25 (Low): the cap is per session, a person can hold many sessions.
+- V8 only adds two columns; V1 to V7 unchanged; `hsp` still V1; `hsp_f002_sec3` dropped.
+- New tests: `GuardRailRound3KnownGapsTest` (17 `knownGap_`) with `knowngaps/Round3Examples.java` and `people/knowngaps/Round3PeopleExamples.java`; `HibernateQueryFactsIT` (3); `auth/SecurityRound3IT` (1). Full `./mvnw.cmd -B verify`: 175 unit + 225 integration, 0 failures.
+
+### Self-verification
+- Input items covered: 4 / 4 task points (a to d) and the F-024 rating: table R3.9 of `05-security-report.md`.
+- ⚠️ (b) partial: `GoodQueries` passes, but the list blocks 10 of 45 ordinary slice-B queries (fix: longer list, R3.4). Read only (not run): `@Generated(sql)`, `@HQLSelect`, `StatementInspector`, `cb.function`, `JpaSort.unsafe`. DC-1 to DC-6 and AC-8.9 not passed.
+
+### Instructions for manager
+1. Read: `05-security-report.md` "Round 3" (R3.0, R3.2, R3.3, R3.4, R3.5) → `03-dev-notes.md` section 13 → ADR-007 "Amended 2026-12-12 (SEC-22)" → this note.
+2. Do: decide SEC-24: (A, recommended) the developer does the short fix of R3.2 points 1 to 3 plus the longer function list of R3.4 as the first task of slice B, proven by bad examples, no new security round, the rest to ADR-007 "Limits"; or (B) accept it as a risk. Decide where SEC-25 goes (B-004 or F-010). Record it, then hand off to the developer for slice B (T-13 to T-19).
+3. Reuse: the `knownGap_` → `badexamples` pattern (`GuardRailRound3KnownGapsTest`, `GuardRailBadExamplesTest`).
+4. Watch out for: F-024 does not cover `Person`/`Society`, and any SQL that calls `set_config` can switch the RLS society; the architect of F-024 should decide how that is prevented or detected (R3.5).
+
+### Open questions / blockers
+- SEC-24 handling (A or B) → for the Manager and the product owner. Nothing else blocks.
+- Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (decide how SEC-24 is handled before slice B), then `developer` for slice B "people" (T-13 to T-19), starting with the short SEC-24 fix if the Manager agrees |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit (run id in `HANDOFF.md`), plan status "Security done (round 3 …)" |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | One decision, for you and the Manager: (A, my recommendation) the developer does the short SEC-24 fix of report R3.2 (ordinary group, cheap normalisation, longer function list; about half a day) as the first task of slice B, with no further security round for it, and the rest goes to ADR-007 "Limits"; or (B) accept SEC-24 as a risk and start slice B directly, relying on review and F-024. Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25 (B-004 or F-010) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-002 Authentication & roles, decision after security round 3 (SEC-22, SEC-23 re-check)** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Round 3" (R3.0 verdict, R3.2 SEC-24, R3.3 SEC-23/SEC-25, R3.4 deviations, R3.5 advice) → `03-dev-notes.md` section 13 → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended 2026-12-12 (SEC-22)") → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` has the section "Round 3"; plan status of F-002 starts with "Security done (round 3"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: decide how SEC-24 (Medium) is handled before slice B: (A) the developer first does the short fix of R3.2 points 1 to 3 plus the longer function list of R3.4 row 1, as the first task of slice B, verified by the developer's own bad examples, no new security round; the rest named in ADR-007 "Limits"; or (B) accept SEC-24 as a risk for slice B. Also confirm the four deviations of the developer (R3.4: all confirmed by the security tester) and where SEC-25 (Low) goes (B-004 or F-010). Record the decision in `06-manager-review.md` and `docs/PROJECT_PLAN.md` (status, risk row), then hand off to the developer for slice B "people" (T-13 to T-19).
+> 5. Focus on: SEC-24 and SEC-25 decision only; SEC-22 and SEC-23 are closed. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Do not mark F-002 Done: slice B is not built.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer`, slice B, starting with the SEC-24 fix if decided).

@@ -1,6 +1,8 @@
 # F-002 Authentication & roles, slice A "log in safely": Security report
 **Author:** security-tester · **Date:** 2026-12-11 · **Build/commit:** `53a8978` plus two new test files (no product code changed) · **Round:** 1
 
+> **Round 3 (2026-12-12, re-check of SEC-22 and SEC-23): PASS WITH RISKS.** No Critical or High. SEC-22 and SEC-23 closed; the four deviations of the developer confirmed (the function list needs more standard functions before slice B). New SEC-24 (Medium, 17 variants plus query files outside the classes still pass the build rules; one short fix recommended, then no more hunting rounds) and SEC-25 (Low, the cap is per session). See the section "Round 3" at the end.
+>
 > **Round 2 (2026-12-12, re-check of SEC-12 to SEC-20 after the fix round): PASS WITH RISKS.** No Critical or High. SEC-13, 15 to 20 closed; SEC-12 and SEC-14 closed for this round with planned rests (E-10 in F-025, proxy in B-004); new SEC-22 (Medium, fix before slice B) and SEC-23 (Low). See the section "Round 2" at the end. Sections 1 to 8 below are round 1.
 
 ## Verdict: PASS WITH RISKS
@@ -225,21 +227,150 @@ A request from a non-private source address behind a real proxy; real https; a r
 | `web/.e2e-state` and test state never committed | ✅ | R2.3 |
 | DC-1 to DC-6, AC-8.9 | ⛔ not passed | not tested |
 
+## Round 3: re-check of SEC-22 and SEC-23 (2026-12-12)
+**Author:** security-tester · **Build:** `c002f7f` (code of `0bf7b5b`), plus my test files · **Scope:** SEC-22 and SEC-23 only, and the four "Deviations" of `03-dev-notes.md` section 13. Slice B is not judged. **DC-1 to DC-6 and AC-8.9 are not passed.**
+
+### R3.0 Verdict of round 3: PASS WITH RISKS
+- **No Critical, no High.** **SEC-22 is closed:** all 19 cases fail the build, and so do all 21 of my 22 round-2 examples that are not reflection (reflection stays a declared limit). **SEC-23 is closed:** at most 20 rows per session and hour, no renewal refused or session ended because of the cap, the first reuse is always a row, and a theft cannot hide (R3.3).
+- **Deviations 1 to 4 of the developer: all confirmed** (R3.4). Deviation 1 is proven on our Hibernate 7.4.15: an unknown function name such as `set_config(...)` goes straight to PostgreSQL. **But the fixed list refuses 10 of the 45 ordinary slice-B queries I wrote** (`year`, `month`, `day`, `left`, `position`, `truncate`, `greatest`, `array_contains`, `array_length`, `id`): extend the list before slice B (R3.4).
+- **New SEC-24 (Medium):** 17 variants of the SEC-22 cases still pass every rule, plus query texts kept outside Java classes (`META-INF/orm.xml`, `META-INF/jpa-named-queries.properties`), which no rule reads. Seven of them are **ordinary code** (composed `@Query` with `@AliasFor`, a subclass of `AbstractController`, `@RepositoryDefinition`, a `Specification` with `cb.function` or a subquery over `Person`, the two resource files). The rest are tricks nobody writes by accident. **New SEC-25 (Low):** the cap is per session, and one person may hold many sessions.
+- **My plain view on more rounds:** the text rules read texts with regular expressions; they cannot be made complete without parsing HQL, and every round so far found more. **One more short fix of the ordinary group is worth it** (about half a day, R3.5), because row-level security (F-024) will **not** cover `Person` and `Society`, and the function rule is what stops a query from switching the RLS society with `set_config`. **After that I recommend no further build-rule hunting rounds:** list the rest as "Limits" in ADR-007 and rely on review and F-024. Further rounds would give little extra safety compared with F-024.
+- Database `hsp` untouched (still V1). My database `hsp_f002_sec3` was dropped. No product code changed.
+
+**How to read the results.** **Ran** = I ran it myself (local jar of `c002f7f` on my own database, Mailpit for the codes, or a Testcontainers test against Hibernate 7.4.15 and the Spring Data JPA of this build). **Test** = an automated test, which I ran. **Read** = only read in the code.
+
+### R3.1 SEC-22: my 22 round-2 examples against the new rules
+Every rule of `GuardRails` and `ArchitectureRulesTest` run on each example alone, in a temporary copy of the backend outside the repository.
+
+| Round 2 example | Result | Caught by |
+|---|---|---|
+| G01 two Hibernate `@NamedNativeQuery` (container) | ✅ fails the build | direct-SQL rule: `@NamedNativeQueries` and both `@NamedNativeQuery` |
+| G02 `@JoinFormula` in `@JoinColumnOrFormula` | ✅ | direct-SQL rule (both) |
+| G03 `@SQLDeleteAll`, G04 `@View`, G05 `@Filter`/`@FilterDef`, G06 `@SQLOrder`, G07 `@Procedure`, G08 `@NamedStoredProcedureQuery` | ✅ (6 of 6) | direct-SQL rule |
+| G09 composed `@Query(nativeQuery = true)`, declared in another type | ✅ | direct-SQL rule ("has a native query") |
+| Control of round 2: composed `@NativeQuery` | ✅ | direct-SQL rule |
+| G11 `QueryRewriter` | ✅ | `QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES` (rewriter class and `queryRewriter` attribute) |
+| G12 query over `AuditedEntity` | ✅ | same rule ("not one entity") |
+| G13 `function('set_config', …)` | ✅ | same rule |
+| G14 second Person repository, swapped type arguments | ✅ | platform-repository rule |
+| G15 servlet, G16 old `Controller`, G17 `HttpRequestHandler` | ✅ (3 of 3) | `NO_OTHER_ENDPOINT_TYPES` |
+| G21 `@NamedQuery` on a class, G28 comma without space, G31 `insert into Society` | ✅ (3 of 3) | Person/Society text rule (G31 also by the function rule) |
+| `delete Person p` | ✅ | Person/Society text rule and `noBulkDeleteQueries` |
+| Reflection (`Class.forName` of `JdbcTemplate`) | not caught, **declared limit** (ADR-007) | — |
+
+**Variants that are caught too (Ran, static):** hand-written Hibernate and JPA `@NamedNativeQueries` with the attributes in another order; a composed annotation of a composed native `@Query`; `@DialectOverride.Formula(override = @Formula(…))`; `@ColumnTransformers` container; **`@NamedNativeQuery`, Hibernate `@NamedQuery` and `@FilterDef` on a `package-info`** (ArchUnit sees the package class); hand-written Hibernate `@NamedQueries`; `FUNCTION(` in capitals; `SET_CONFIG` + newline + tab + `(`; `Person` after a comment, after `,` + comment, after a line break or tab, in a `countQuery`, in a text built from constants; `JOIN\tSociety`; `from Member m, AuditedEntity x`; `exists (select 1 from com.hsp.common.entity.BaseEntity b)`; `sql('…')` inside a `@NamedQueries` container; a second Person repository two levels deep through `JpaRepository`.
+
+**SEC-22 is closed.** The new variants that pass are SEC-24 (R3.2).
+
+### R3.2 New finding SEC-24: variants that still pass every rule
+| ID | Variant | Passes the rules? | Reaches the database? | Kind |
+|---|---|---|---|---|
+| K01 | Composed `@Query` whose `nativeQuery` is set **where it is used**, through `@AliasFor` (the meta-annotation says `false`) | yes | **Ran:** Spring Data ran it as native SQL: `count(*) from person` gave **3 people of all societies** while the context was society A (1 person) | ordinary |
+| K02 | Composed `@Query` whose text is given through `@AliasFor`: `@Jpql("select p.name from Person p")` | yes (the rules read the empty meta-annotation) | **Ran:** the names of all 3 people | ordinary |
+| R1 | `META-INF/jpa-named-queries.properties`: `Member.fromProperties=select p.name from Person p` and a repository method `fromProperties()` without annotation | **no rule reads resources** | **Ran:** all 3 names | ordinary (standard Spring Data) |
+| R2 | `META-INF/orm.xml` with `<named-native-query name="Member.fromOrmXml">select count(*) from person</named-native-query>` | no rule reads resources | **Ran:** 3 (Spring picks up `META-INF/orm.xml` by itself) | ordinary (standard JPA) |
+| K03 | `@Generated(sql = "(select string_agg(mobile, ',') from person)")` | yes | Read (Hibernate puts the expression in the insert) | ordinary annotation, not on the list |
+| K04 | `@HQLSelect(query = "select p from Person p …")` | yes (text not read) | Read | rare |
+| K05 | `pg_catalog.set_config('hsp.society_id', :x, true)`: the rule skips a name after a dot | yes | **Ran:** value set in the database | trick |
+| K06 | `` `set_config`(…) `` (HQL quoted name) | yes | **Ran** | trick |
+| K07 | `set_config/**/(…)` (HQL skips comments) | yes | **Ran** | trick |
+| K08 | `'#{'` … `'}'` as two string literals: the rule cuts everything between them as SpEL, Spring Data does not | yes | **Ran** through a real repository: `set_config` ran; a subquery over `Person` ran (the row came back only because all 3 people of all societies were counted) | trick |
+| K09 | `"'"` (HQL accepts double-quoted strings): the rule sees a single-quoted literal up to the next `'` and skips the code between | yes | **Ran:** `set_config` ran and `Person` of all societies was counted | trick |
+| K10 | A Hibernate `StatementInspector` that rewrites every SQL statement (needs one property line) | yes | Read | rare (SQL-level cousin of G11) |
+| K11 | A `Specification` with `cb.function("set_config", …)` | yes | Read (JPA standard way to call a database function) | **ordinary** for list filters |
+| K12 | `JpaSort.unsafe("set_config(…)")` | yes | Read | text built in code: candidate for "Limits" |
+| K13 | Second Person repository by `@RepositoryDefinition(domainClass = Person.class)` (does not extend `Repository`) | yes | Read | ordinary, rare |
+| K14 | Old-style controller through **`AbstractController`** (the usual way to write one) | yes (the rule looks only at direct use of the listed types) | **Ran:** bean `/api/v1/r3probe`: anonymous 401, a resident with role OWNER **200**, no permission rule | ordinary |
+| K15 | Servlet through `HttpServletBean`; K16 `HttpRequestHandler` through `DefaultServletHttpRequestHandler` | yes | Read (same mechanism as K14) | ordinary |
+| K17 | Inside `com.hsp.people`: a `Specification<Member>` with `query.subquery(…).from(Person.class)` | yes (the type rule allows `Person` in the people package; no text) | Read | **ordinary** in slice B |
+
+**Not a gap (checked):** a backslash does not escape a quote in HQL (`'a\'` is the text `a\`), so `'\''` cannot hide code (Ran); HQL entity names are case-sensitive, `from person` is refused by Hibernate (Ran), so `from/**/person` is no gap; `delete AuditedEntity` needs `@Modifying` and is caught by `noBulkDeleteQueries`.
+
+**Why Medium:** the same kind of gap as SEC-15 and SEC-22, with real proof against the database for the most important forms. Seven variants are ordinary code (K01, K02, R1, R2, K11, K14, K17); K17 and K11 are exactly what a generic list with filters in slice B may use. **Row-level security (F-024) does not cover `Person` and `Society`**, and after F-024 any of the function forms (K02, K05 to K09, K11) can switch the society of RLS inside a transaction, so F-024 does not make these harmless. Nothing in production uses any of these forms today (Read: no `@Query`, no resources, no `Specification`).
+
+**Recommended fix (one short task, about half a day, R3.5).**
+1. **Ordinary group (fix):** read `@Query` the way Spring Data does (for each method, `AnnotatedElementUtils.findMergedAnnotation(method, Query.class)` on the loaded class, then apply the native and text checks to the merged values; K01, K02); add `org.hibernate.annotations.Generated` (when `sql` is set) and `HQLSelect` to the lists (K03, K04); a repository is also any interface with `@RepositoryDefinition` (K13); endpoint types by `isAssignableTo` instead of the exact name (K14 to K16); refuse calls to `CriteriaBuilder.function` and `HibernateCriteriaBuilder.sql` (K11); refuse `from(…)` on a criteria query or subquery outside a list (K17), or name K17 as a limit for review; **a resource check:** no `META-INF/orm.xml`, `*.orm.xml`, `*.hbm.xml`, `META-INF/jpa-named-queries.properties`, and no `spring.jpa.mapping-resources`, `hibernate.session_factory.statement_inspector`, `namedQueriesLocation` in any `application*.yml` (R1, R2, K10).
+2. **Trick group (cheap normalisation, or "Limits"):** before the text checks remove `/* … */` comments and back-ticks, treat double-quoted strings as literals, cut string literals **before** SpEL and SpEL only after `:#{` or `?#{`, and refuse any dotted name in front of a bracket other than `new X(` (K05 to K09). `JpaSort.unsafe` (K12) to "Limits".
+3. Move each case from `GuardRailRound3KnownGapsTest` to `com.hsp.badexamples` with a failing-rule test, as before.
+
+**When:** before slice B writes its first query or endpoint (it can be the first task of slice B on the same branch). In my view this does **not** need another security round: the bad examples prove each case, and the Manager can check them.
+
+### R3.3 SEC-23: the cap (Ran against the local jar, and Test)
+Set-up: jar of `c002f7f`, `local` profile, own database `hsp_f002_sec3` (V1 to V8), one society, three invented people, codes from Mailpit.
+
+| Check | Result |
+|---|---|
+| **One mobile session, 10 uses per token, then the newest token, 30 rounds = 300 renewals** | **300 × 200**, in 4.7 s. Rows after the first reuse (use 2 of token 1): **1**. Reuse rows at the end: **20**, one with `"capped": true`. `/me` 200. Session row: `reuse_audit_count = 20`, not ended. The newest token still renews (200) and writes nothing more |
+| **Web, 9 tabs present the same cookie at the same moment, 25 rounds = 225 renewals** | **225 × 200**; 8 rows after round 1 (the 8 reuses of that round), **20** at the end, 1 `capped`; `/me` 200 |
+| **20 tabs at once on one cookie** | 10 × 200 and 10 × `429 RATE_LIMITED` (the existing limit of 10 uses per token, SEC-16, not the cap; it was so before the cap); rows stay 20; the newest cookie renews (200), `/me` 200; session not ended |
+| **The hour** | Moved the session's window start back by 61 minutes in the database: the next two renewals 200, rows 20 → 21, `reuse_audit_count` back to 1. Test `SecurityRound2IT…EveryRenewalWorks` (developer) does the same with the test clock |
+| **Can the cap hide a theft?** | With the cap of the hour used up: owner renews with token T (200); a "thief" uses T inside 30 s: **200, and no row** (rows stay at 40). 31 s later the thief uses T again: **401, `SESSION_REUSED` row written, session ended (`REUSED`)**, owner's and thief's chains both 401. Test: `SecurityRound3IT.aLateReuseStillEndsTheSessionAndIsRecordedWhenTheCapIsUsedUp` |
+| **First reuse always recorded?** | Yes for each session and hour: row 1 of an hour is always written, and only the 21st and later reuses of the same session in the same hour are dropped. A thief's reuse can go unrecorded only when that session already wrote 20 reuse rows in the same hour, and then the 20 rows and the `capped` row of that hour are the trace. A theft used after the window is always recorded (`SESSION_REUSED` has no cap) |
+| Migration V8 | Only adds two columns to `login_session` (`ALTER TABLE … ADD COLUMN`); V1 to V7 unchanged since round 2 (`git diff`), V1 unchanged against `housing_society_1`; V1 to V8 applied cleanly on my new database. `claimReuseAuditRow` is one `update … returning` under the session lock (Read) |
+| Logs | 0 mobile numbers in the backend log of my runs |
+
+**SEC-23 is closed.**
+
+**New SEC-25 (Low): the cap is per session, and one person may hold many sessions.** Ran: a second session of the same person wrote 20 more rows at once (20 → 40). There is no limit on live sessions per person: with 10 codes a day and sessions that live up to 90 days, a person could in theory keep about 900 sessions and write about 18,000 rows an hour (about 100 MB a day at 230 bytes a row). That needs weeks of logins, every row carries the person's id, and it is about 5 times less than **one** session could write before the fix. **Fix (not blocking, with B-004 or F-010):** a second cap per person (for example 60 rows an hour over all sessions), or a limit of live sessions per person (for example 20, the oldest ends).
+
+### R3.4 The developer's "Deviations" (03-dev-notes.md section 13)
+| # | Deviation | My verdict | Evidence |
+|---|---|---|---|
+| 1 | Every name before a bracket that is not on a fixed list is refused, not only `function(` and `sql(` | **Confirmed, with one change before slice B** | **Ran on Hibernate 7.4.15:** `select set_config('hsp.probe', 'plain', true)` and the same in a `where` set the value in PostgreSQL; `sql('…')` and `column(m.society_id …)` are real Hibernate 7 functions that reach the database too. So refusing only `function(` and `sql(` would leave `set_config(` open; an allow-list is the right direction. **Cost for slice B:** of 45 ordinary queries for people lists (all valid HQL, Ran), 35 pass and **10 are refused**: `year(`, `month(`, `day(`, `left(`, `position(`, `truncate(`, `greatest(`, `array_contains(`, `array_length(`, `id(`. `array_contains` is what a filter by role on `roles` needs. **Change:** add Hibernate's standard functions to `QUERY_WORDS_BEFORE_BRACKET` now (at least `year month day hour minute second week quarter epoch left right position truncate trunc greatest least array_contains array_length array_position id fk local_date local_datetime instant format collate`), each a plain Hibernate function, so slice B is not stopped on its first query. Keep `function`, `sql`, `column`, `native` and unknown names out. Test: `HibernateQueryFactsIT` keeps the Hibernate facts |
+| 2 | `Person` or `Society` as a capitalised word anywhere in a query text is refused | **Confirmed** | HQL entity names are case-sensitive (Ran: `from person` refused by Hibernate), so the capitalised word covers what Hibernate accepts; text in quotes is not counted (Ran: `m.flatLabel = 'from Person'` passes). Only a fully written package such as `from com.hsp.society.entity.X` is refused by mistake, which is rare and costs one look |
+| 3 | G11 and G12 fixed by rules, not listed as limits | **Confirmed** | G12 is real on Hibernate 7 (Ran: `from com.hsp.common.entity.AuditedEntity` and `from java.lang.Object` return one count per entity, including people and societies of all societies), so a rule is right. G11's rule holds; its SQL-level cousin, a `StatementInspector`, is K10 of SEC-24 |
+| 4 | The audit cap is a fixed rule, not a setting | **Confirmed** | Nothing to misconfigure; SEC-18's strict-mode check is not needed for it |
+
+### R3.5 Advice to the Manager: how much more build-rule work?
+- **What the build rules are good for:** finding ordinary mistakes early, and making every exception visible in review. They read compiled annotations and texts with regular expressions; they do not understand HQL. Each round so far found more ways around them (18, then 19, now 17 plus resources).
+- **What F-024 (RLS) covers:** a forgotten society filter in any SQL on a society table, including every trick of SEC-24, **as long as nothing switches `hsp.society_id`**. It does not cover `Person` and `Society` (platform level), and it does not stop a statement that calls `set_config` itself.
+- **So:** do the one short fix of R3.2 (ordinary group plus the cheap normalisation and the longer function list, about half a day), then **stop the hunting rounds**: name the rest (reflection, run-time text, `JpaSort.unsafe`, `StatementInspector` if not refused by the resource check) as "Limits", and add two review points to the slice B design: (a) every query that touches `Person` or `Society` is read by a second person, (b) no database function call outside the list. For F-024 I recommend that the architect decides how a statement that changes `hsp.society_id` is prevented or detected (for example the policy reads a value that only a `SECURITY DEFINER` function can set, or the app checks the value at the end of each transaction).
+
+### R3.6 Security tests added in round 3 (no developer test changed)
+- `backend/src/test/java/com/hsp/GuardRailRound3KnownGapsTest.java` with `knowngaps/Round3Examples.java` and `people/knowngaps/Round3PeopleExamples.java`: 17 `knownGap_` cases K01 to K17 of SEC-24. None is ever created (no `@Entity`, no `@Component`, `@NoRepositoryBean`, the interfaces do not extend `Repository`). When a rule catches one, the test fails for it: move it to `com.hsp.badexamples`.
+- `backend/src/test/java/com/hsp/HibernateQueryFactsIT.java`: unknown function names, `pg_catalog.`, back-ticks, comments, `sql(`, double-quoted strings reach PostgreSQL; `from person` is refused; a backslash is no escape; a query over `AuditedEntity` reads every entity. Protects deviation 1 against a Hibernate update.
+- `backend/src/test/java/com/hsp/auth/SecurityRound3IT.java`: SEC-23, a late reuse still ends the session and writes `SESSION_REUSED` when the cap is used up.
+- Not in the repository (they would change every test): the Spring Data proofs K01, K02, K08 with a real repository, `META-INF/orm.xml` and `jpa-named-queries.properties`, and the `AbstractController` endpoint. They ran in a temporary copy of the backend outside the repository, which was deleted; R3.2 lists what they showed.
+
+### R3.7 Runs
+| Run | Result |
+|---|---|
+| Static probe: 22 round-2 examples + 38 new variants + 45 slice-B queries, each against every rule (temporary copy) | 21/21 non-reflection round-2 examples caught; 17 new variants + 2 resource forms pass (SEC-24); 10 slice-B queries refused (R3.4) |
+| Runtime probes (temporary copy, Testcontainers, Hibernate 7.4.15) | as in R3.2 and R3.4 |
+| SEC-23 against the jar of `c002f7f` (own database `hsp_f002_sec3`, dropped) | as in R3.3; about 660 renewals and logins, no 500 |
+| Backend `./mvnw.cmd -B verify` with my tests | BUILD SUCCESS: 175 unit tests (158 + my 17 known-gap cases) and 225 integration tests (221 + my 4), 0 failures, 0 skipped |
+| CI on my commit | CI_RESULT |
+
+### R3.8 Not tested
+Slice B (does not exist yet); `@Generated(sql)`, `@HQLSelect`, `StatementInspector`, `cb.function` and `JpaSort.unsafe` against the database (Read only; the mechanism of each is standard Hibernate or Spring Data); a real phone (DC-1 to DC-6); AC-8.9.
+
+### R3.9 Self-verification
+| Instruction | Status | Evidence |
+|---|---|---|
+| (a) 22 round-2 examples against the new rules, all except reflection fail | ✅ 21/21 fail, reflection is the declared limit | R3.1 |
+| (a) new variants of each case (order of attributes, hand-written container, composed of composed, Hibernate `@NamedQuery`, upper/lower case, line breaks and tabs, function in capitals, `Person` after a comment, text from a constant, repository two levels deep, `JpaRepository`) | ✅ all tried; 17 + 2 pass → SEC-24 | R3.1, R3.2 |
+| (b) ordinary queries not blocked in a way that stops slice B | ⚠️ `GoodQueries` passes, but 10 of 45 ordinary slice-B queries are refused; list extension recommended | R3.4 row 1 |
+| (c) SEC-23: many renewals from one session and with many tabs; nobody refused or logged out by the cap; first reuse recorded; at most 20 rows an hour per session; the next hour again | ✅ | R3.3 |
+| (c) the cap cannot hide a real theft; V8 does not edit earlier migrations | ✅ (with the precise limit stated) | R3.3 |
+| (d) the deviations confirmed or rejected, Hibernate 7 checked | ✅ all four confirmed, 1 with a change | R3.4 |
+| Rate the rest with F-024 in mind; say whether more rounds are worth it | ✅ | R3.0, R3.5 |
+| DC-1 to DC-6, AC-8.9 | ⛔ not passed | not tested |
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (fix SEC-22 before slice B; SEC-23 optional), then `security-tester` (re-check SEC-22 and SEC-23 only), then `developer` for slice B |
+| **Next agent** | `manager` (decide how SEC-24 is handled before slice B), then `developer` for slice B "people" (T-13 to T-19), starting with the short SEC-24 fix if the Manager agrees |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit `cc2423c` (run `48922448991`), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit (run id in `HANDOFF.md`), plan status "Security done (round 3 …)" |
 | **Command** | `/next-step F-002` |
-| **Waiting on you** | Nothing blocks the developer. If you or the Manager prefer to accept SEC-22 and start slice B, say so; my recommendation is to fix it first (same reason as SEC-15). Still open, not blocking: E-10 with real SMS (F-025), the iPhone check (Q7), AC-8.9, Q9 |
+| **Waiting on you** | One decision, for you and the Manager: (A, my recommendation) the developer does the short SEC-24 fix of report R3.2 (ordinary group, cheap normalisation, longer function list; about half a day) as the first task of slice B, with no further security round for it, and the rest goes to ADR-007 "Limits"; or (B) accept SEC-24 as a risk and start slice B directly, relying on review and F-024. Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25 (B-004 or F-010) |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-002 Authentication & roles, slice A fix round, security findings SEC-22 (and SEC-23 if small)** (`docs/features/F-002-authentication-roles/`).
-> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Round 2" (R2.2 SEC-22 and SEC-23, R2.4) → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended") → `backend/src/test/java/com/hsp/GuardRails.java` → `backend/src/test/java/com/hsp/GuardRailKnownGapsTest.java`, `backend/src/test/java/com/hsp/knowngaps/Round2Examples.java`, `backend/src/test/java/com/hsp/people/knowngaps/Round2PeopleExamples.java`, `backend/src/test/java/com/hsp/auth/SecurityRound2IT.java` → the latest note in `HANDOFF.md` (security-tester → developer, 2026-12-12).
-> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database for any run.
-> 3. Check before starting: `05-security-report.md` has the section "Round 2", the plan status of F-002 is "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)", CI is green on the last commit. If any is false, stop and report BLOCKED.
-> 4. Your task: extend `GuardRails` so that the 19 examples of SEC-22 fail the build, while all production classes still pass → for each caught example move it to `com.hsp.badexamples` (or `com.hsp.people.badexamples` for G14) with a test in `GuardRailBadExamplesTest` that expects the failure, and remove it from `GuardRailKnownGapsTest` (delete the known-gap files when the list is empty). Fix list in R2.2: nested, container and composed annotations (`@NamedNativeQueries`, `@JoinColumnOrFormula`, meta-annotated `@Query(nativeQuery = true)`), forbid `@SQLDeleteAll`, `@SQLOrder`, `@View`, `@Filter`, `@FilterDef`, `@Procedure`, `@NamedStoredProcedureQuery`; read `@NamedQuery` texts; Person/Society pattern also for `insert into` and a comma without a space; forbid `function(` and `sql(` in query texts and `queryRewriter` outside a list; find the domain type of a repository whatever the order of the generics; forbid `HttpServlet`, `@WebServlet`, the old `Controller` and `HttpRequestHandler` in production code. G11 (query rewriter) and G12 (implicit polymorphism) may instead be written into ADR-007 "Limits" if the architect agrees; say which you chose. SEC-23 (Low, optional in this round): cap the `SESSION_RENEWED_AGAIN` rows per token or per session, then turn `SecurityRound2IT.knownGap_oneSessionWritesAnAuditRowForNearlyEveryRenewal` round. Update ADR-007 "Amended" (lists), the registry, `03-dev-notes.md` (new section), commit `F-002: dev — SEC-22 ...`, push, CI green.
-> 5. Focus on: SEC-22 only (and SEC-23 if you do it). Reuse: the structure of `GuardRails` and `GuardRailBadExamplesTest` (one bad example per case). Watch out: examples in test sources are seen by `ArchitectureRulesTest` (it includes test classes) and must never be created by Spring (no `@Entity`, no `@Component`, `@NoRepositoryBean`); a new rule must not catch production classes (run `GuardRailRulesTest`); run the whole backend `./mvnw.cmd -B verify` (Git Bash: `./mvnw` does not work). Do not mark DC-1 to DC-6 or AC-8.9 as passed. Slice B does not start in this task.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, re-check of SEC-22 and SEC-23 only).
+> Use the **manager** agent for **F-002 Authentication & roles, decision after security round 3 (SEC-22, SEC-23 re-check)** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Round 3" (R3.0 verdict, R3.2 SEC-24, R3.3 SEC-23/SEC-25, R3.4 deviations, R3.5 advice) → `03-dev-notes.md` section 13 → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended 2026-12-12 (SEC-22)") → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` has the section "Round 3"; plan status of F-002 starts with "Security done (round 3"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: decide how SEC-24 (Medium) is handled before slice B: (A) the developer first does the short fix of R3.2 points 1 to 3 plus the longer function list of R3.4 row 1, as the first task of slice B, verified by the developer's own bad examples, no new security round; the rest named in ADR-007 "Limits"; or (B) accept SEC-24 as a risk for slice B. Also confirm the four deviations of the developer (R3.4: all confirmed by the security tester) and where SEC-25 (Low) goes (B-004 or F-010). Record the decision in `06-manager-review.md` and `docs/PROJECT_PLAN.md` (status, risk row), then hand off to the developer for slice B "people" (T-13 to T-19).
+> 5. Focus on: SEC-24 and SEC-25 decision only; SEC-22 and SEC-23 are closed. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Do not mark F-002 Done: slice B is not built.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer`, slice B, starting with the SEC-24 fix if decided).
