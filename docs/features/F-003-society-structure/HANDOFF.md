@@ -145,3 +145,19 @@
 > 2. Work on branch `feature/F-003-society-structure`. Use your own new database; never `hsp`; leave `hsp_f002_dev` and `hsp_f002_web`. Stop only processes you started.
 > 3. Test every AC of slices 0 and A, the B-012 items (BUG-4, BUG-6, BUG-7, BUG-8, SEC-26, SEC-27, SEC-28, SEC-30, O-S1, O-B7), the permission matrix and society B isolation, web at 1280 and 390 px (screenshots into the F-003 folder), mobile by automated tests only. Do not claim a phone check.
 > 4. Write `04-test-report.md` for slices 0 and A, say what remains for slices B, C and End, and end with the handoff block (next: security tester).
+
+
+---
+## Tester to security tester, 2026-12-13 (slices 0 and A of F-003)
+
+**Verdict: PASS WITH MINOR ISSUES.** `04-test-report.md`. No Critical or Major; 4 Minor: BUG-1 short values (flat `C-501`, wing code) break mid-word on phones (`DataTable` `overflow-wrap:anywhere`), BUG-2 society name `"  A  "` stored as `A`, BUG-3 web lists hide occupancy, floor, use on phones, BUG-4 every full e2e run rewrites the signed-off F-002 screenshots (`web/e2e/support.ts` default folder; use `E2E_SCREENSHOT_DIR`). All B-012 items verified (BUG-8 60/60, SEC-26/27/30 tests assert the fix, SEC-28 live race clean log, O-S1 on all name fields, B-009 proven by both CI logs). AC-3.5, 4.4, 4.6 are ⚠ for slice B only. Tests added: `StructureTesterIT` (13), `structure-tester.spec.ts` (4, 22 screenshots). Backend 272+329 tests twice, front-end and Playwright 52 then 56, all green. No phone check. Slices B, C and End untested (not built).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Ready to start?** | ✅ Yes (slices 0 and A) |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Slice decision and D-1, D-2 (Manager); BUG-1 to BUG-4 for the developer |
+
+Prompt: see the end of `04-test-report.md`.
