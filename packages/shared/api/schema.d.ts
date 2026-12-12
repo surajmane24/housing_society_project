@@ -4,2561 +4,2517 @@
  */
 
 export interface paths {
-  '/actuator': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/actuator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Actuator root web endpoint */
+        get: operations["links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Actuator root web endpoint */
-    get: operations['links'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/actuator/health': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/actuator/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Actuator web endpoint 'health' */
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Actuator web endpoint 'health' */
-    get: operations['health'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/auth/login': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['login'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/auth/logout': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['logout'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/auth/logout-all': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['logoutAll'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/auth/otp': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['requestCode'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/auth/refresh': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['refresh'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flat-link-proposals': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flat-link-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_4'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flat-link-proposals/confirm': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flat-link-proposals/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['confirm'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_2'];
-    put?: never;
-    post: operations['create_1'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/end-preview': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/end-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['endPreview'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/family': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addFamily_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['addFamily_1'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/links/{linkId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeByMistake"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete: operations['removeByMistake'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/links/{linkId}/dates': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/links/{linkId}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["correctDates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put: operations['correctDates'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/links/{linkId}/end': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/links/{linkId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['endLink'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/links/{linkId}/primary': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/links/{linkId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makePrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['makePrimary'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/owners': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['addOwner'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/tenancy': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/tenancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startTenancy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['startTenancy'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/tenancy/{tenancyId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTenancy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put: operations['updateTenancy'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/tenancy/{tenancyId}/move-out': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/move-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['moveOut'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/tenancy/{tenancyId}/tenants': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addCoTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['addCoTenant'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{flatId}/transfer': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{flatId}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['transfer'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put: operations["update_4"];
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_3'];
-    put: operations['update_4'];
-    post?: never;
-    delete: operations['delete_1'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/flats/{id}/history': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/flats/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['history'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me"];
+        put: operations["update_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['me'];
-    put: operations['update_3'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/me/activation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/me/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['activate'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/my-flats': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/my-flats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_3'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/my-flats/{flatId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/my-flats/{flatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_4'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/my-flats/{flatId}/family': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/my-flats/{flatId}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addFamily"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['addFamily'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/my-flats/{flatId}/family/{linkId}/end': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/my-flats/{flatId}/family/{linkId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endFamily"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['endFamily'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list_1'];
-    put?: never;
-    post: operations['invite'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_2'];
-    put: operations['update_2'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}/deactivate': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['deactivate'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}/invite/cancel': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}/invite/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['cancelInvite'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}/invite/renew': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}/invite/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["renewInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['renewInvite'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}/mobile': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeMobile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put: operations['changeMobile'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/people/{id}/reactivate': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/people/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['reactivate'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/society': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/society": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get_1'];
-    put: operations['update_1'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/wings': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/wings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['list'];
-    put?: never;
-    post: operations['create'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/wings/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/v1/wings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['get'];
-    put: operations['update'];
-    post?: never;
-    delete: operations['delete'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ActivationRequest: {
-      language: string;
-      name: string;
-      /** Format: int64 */
-      version: number;
+    schemas: {
+        ActivationRequest: {
+            language: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        AddOwnerRequest: {
+            /** Format: int64 */
+            flatVersion: number;
+            /** Format: date */
+            ownerSince: string;
+            person: components["schemas"]["PersonChoice"];
+            primary?: boolean;
+        };
+        ChangeMobileRequest: {
+            mobile: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CoTenantRequest: {
+            /** Format: date */
+            movedInOn: string;
+            person: components["schemas"]["PersonChoice"];
+            /** Format: int64 */
+            version: number;
+        };
+        ConfirmLinksRequest: {
+            items: components["schemas"]["Item"][];
+        };
+        ConfirmLinksResult: {
+            /** Format: int32 */
+            linked: number;
+        };
+        DatedVersionRequest: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EndPreview: {
+            endingLinks: components["schemas"]["LinkView"][];
+            losingAccess: components["schemas"]["Person"][];
+        };
+        EndPreviewRequest: {
+            /** Format: uuid */
+            linkId?: string;
+            /** @enum {string} */
+            scope: "OWNER_HOUSEHOLD" | "TENANT_HOUSEHOLD" | "LINK" | "REMOVE_LINK";
+        };
+        FamilyAddRequest: {
+            /** @enum {string} */
+            familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: date */
+            movedInOn?: string;
+            person: components["schemas"]["PersonChoice"];
+        };
+        FieldError: {
+            field: string;
+            message: string;
+            messageKey: string;
+        };
+        FlatDetails: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            /** Format: int32 */
+            floor: number;
+            hasHistory: boolean;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            number: string;
+            /** @enum {string} */
+            occupancy: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            ownerHousehold: components["schemas"]["OwnerHousehold"];
+            ownerLivesHere: boolean;
+            shareCertificateNo?: string;
+            tenantHousehold?: components["schemas"]["TenantHousehold"];
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version: number;
+            wing: components["schemas"]["WingRef"];
+        };
+        FlatListItem: {
+            agreementExpired: boolean;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** Format: int32 */
+            floor: number;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @enum {string} */
+            occupancy: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            primaryOwnerName?: string;
+            tenantName?: string;
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version: number;
+            /** Format: uuid */
+            wingId: string;
+        };
+        FlatRequest: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** Format: int32 */
+            floor: number;
+            number: string;
+            ownerLivesHere: boolean;
+            shareCertificateNo?: string;
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version?: number;
+            /** Format: uuid */
+            wingId: string;
+        };
+        Health: {
+            /** @description Component names with their status. Shown in local/dev/test only. */
+            components?: {
+                [key: string]: Record<string, never>;
+            };
+            /** @example UP */
+            status: string;
+        };
+        InviteRequest: {
+            mobile: string;
+            name: string;
+            roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
+        };
+        Item: {
+            /** @enum {string} */
+            familyRelation?: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** Format: uuid */
+            flatId: string;
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: uuid */
+            memberId: string;
+            /** Format: int64 */
+            memberVersion: number;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
+        };
+        Link: {
+            href?: string;
+            templated?: boolean;
+        };
+        LinkDatesRequest: {
+            /** Format: date */
+            movedInOn: string;
+            /** Format: date */
+            movedOutOn?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        LinkResult: {
+            flat: components["schemas"]["FlatDetails"];
+            invited: boolean;
+            link: components["schemas"]["LinkView"];
+        };
+        LinkView: {
+            addedByName?: string;
+            /** Format: date-time */
+            addedOn: string;
+            /** @enum {string} */
+            endReason?: "MOVED_OUT" | "TRANSFER" | "LEFT";
+            /** @enum {string} */
+            familyRelation?: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: uuid */
+            linkId: string;
+            maskedMobile: string;
+            /** Format: uuid */
+            memberId: string;
+            memberStatus: string;
+            mobile?: string;
+            /** Format: date */
+            movedInBefore?: string;
+            /** Format: date */
+            movedInOn?: string;
+            /** Format: date */
+            movedOutOn?: string;
+            name: string;
+            primary: boolean;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
+            /** Format: int64 */
+            version: number;
+        };
+        LoginRequest: {
+            /** @enum {string} */
+            client: "WEB" | "MOBILE";
+            code: string;
+            /** Format: uuid */
+            codeRequestId: string;
+            mobile: string;
+        };
+        MeDto: {
+            email?: string;
+            flatLabels: string[];
+            language: string;
+            /** Format: uuid */
+            memberId: string;
+            mobile: string;
+            name: string;
+            permissions: string[];
+            /** Format: uuid */
+            personId: string;
+            roles: string[];
+            society: components["schemas"]["SocietyRef"];
+            status: string;
+            /** Format: int64 */
+            version: number;
+            webAppUrl: string;
+        };
+        MyFamilyRequest: {
+            /** @enum {string} */
+            familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            mobile: string;
+            /** Format: date */
+            movedInOn?: string;
+            name: string;
+        };
+        MyFamilyResult: {
+            flat: components["schemas"]["MyFlat"];
+            invited: boolean;
+        };
+        MyFlat: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            /** Format: uuid */
+            flatId: string;
+            /** Format: int32 */
+            floor: number;
+            head: boolean;
+            household: components["schemas"]["LinkView"][];
+            label: string;
+            /** @enum {string} */
+            myHousehold: "OWNER" | "TENANT";
+            /** Format: uuid */
+            myLinkId: string;
+            /** @enum {string} */
+            myRelation: "OWNER" | "TENANT" | "FAMILY";
+            primary: boolean;
+            primaryOwnerMaskedMobile?: string;
+            primaryOwnerName?: string;
+            primaryTenantMaskedMobile?: string;
+            primaryTenantName?: string;
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            wingName: string;
+        };
+        OtpRequest: {
+            mobile: string;
+        };
+        OtpResponse: {
+            /** Format: uuid */
+            codeRequestId: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+            maskedMobile: string;
+            /** Format: int64 */
+            resendAfterSeconds: number;
+        };
+        OwnerHousehold: {
+            members: components["schemas"]["LinkView"][];
+        };
+        PageResponseFlatListItem: {
+            items: components["schemas"]["FlatListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseLinkView: {
+            items: components["schemas"]["LinkView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponsePersonListItem: {
+            items: components["schemas"]["PersonListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseProposal: {
+            items: components["schemas"]["Proposal"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseWingItem: {
+            items: components["schemas"]["WingItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        Person: {
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        PersonChoice: {
+            /** Format: uuid */
+            memberId?: string;
+            mobile?: string;
+            name?: string;
+            reactivate?: boolean;
+        };
+        PersonDetails: {
+            /** Format: date-time */
+            firstLoginAt?: string;
+            flatLabels: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            inviteValidUntil?: string;
+            /** Format: date-time */
+            invitedAt: string;
+            invitedByName?: string;
+            /** Format: date-time */
+            lastLoginAt?: string;
+            legacyFlatLabel?: string;
+            maskedMobile: string;
+            mobile?: string;
+            name: string;
+            residences: components["schemas"]["Residence"][];
+            roles: string[];
+            self: boolean;
+            /** @enum {string} */
+            status: "INVITED" | "INVITE_EXPIRED" | "ACTIVE" | "DEACTIVATED";
+            /** Format: int64 */
+            version: number;
+        };
+        PersonListItem: {
+            flatLabels: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            invitedAt: string;
+            invitedByName?: string;
+            legacyFlatLabel?: string;
+            maskedMobile: string;
+            name: string;
+            roles: string[];
+            /** @enum {string} */
+            status: "INVITED" | "INVITE_EXPIRED" | "ACTIVE" | "DEACTIVATED";
+        };
+        Problem: {
+            /** @example VALIDATION_FAILED */
+            code: string;
+            detail?: string;
+            fieldErrors?: components["schemas"]["FieldError"][];
+            instance?: string;
+            requestId?: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+            /** @example urn:hsp:problem:validation-failed */
+            type: string;
+        };
+        Proposal: {
+            droppedRoles: string[];
+            legacyFlatLabel?: string;
+            maskedMobile: string;
+            /** Format: int32 */
+            matchCount: number;
+            /** Format: uuid */
+            memberId: string;
+            /** Format: int64 */
+            memberVersion: number;
+            name: string;
+            proposedFlat?: components["schemas"]["ProposedFlat"];
+            /** @enum {string} */
+            proposedHousehold: "OWNER" | "TENANT";
+            /** @enum {string} */
+            proposedRelation: "OWNER" | "TENANT" | "FAMILY";
+            roles: string[];
+        };
+        ProposedFlat: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        RefreshRequest: {
+            refreshToken?: string;
+        };
+        Residence: {
+            current: boolean;
+            /** Format: uuid */
+            flatId: string;
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            label: string;
+            /** Format: date */
+            movedInBefore?: string;
+            /** Format: date */
+            movedInOn?: string;
+            /** Format: date */
+            movedOutOn?: string;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
+        };
+        SocietyProfile: {
+            addressLine1: string;
+            addressLine2?: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            city: string;
+            email?: string;
+            gstin?: string;
+            /** Format: uuid */
+            id: string;
+            locality?: string;
+            name: string;
+            pan?: string;
+            phone?: string;
+            pinCode: string;
+            profileComplete: boolean;
+            /** Format: date */
+            registrationDate?: string;
+            registrationNo?: string;
+            stateCode: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SocietyProfileUpdate: {
+            addressLine1: string;
+            addressLine2?: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            city: string;
+            /** Format: email */
+            email?: string;
+            gstin?: string;
+            locality?: string;
+            name: string;
+            pan?: string;
+            phone?: string;
+            pinCode: string;
+            /** Format: date */
+            registrationDate?: string;
+            registrationNo?: string;
+            stateCode: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SocietyRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        TenancyRequest: {
+            /** Format: date */
+            agreementEnd?: string;
+            /** Format: date */
+            agreementStart?: string;
+            /** Format: int64 */
+            flatVersion: number;
+            /** Format: date */
+            movedInOn: string;
+            /** @enum {string} */
+            policeVerification?: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: int32 */
+            primaryIndex?: number;
+            tenants: components["schemas"]["PersonChoice"][];
+        };
+        TenancyUpdate: {
+            /** Format: date */
+            agreementEnd?: string;
+            /** Format: date */
+            agreementStart?: string;
+            /** @enum {string} */
+            policeVerification: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TenantHousehold: {
+            /** Format: date */
+            agreementEnd?: string;
+            agreementExpired: boolean;
+            /** Format: date */
+            agreementStart?: string;
+            members: components["schemas"]["LinkView"][];
+            /** Format: date */
+            movedInOn: string;
+            /** @enum {string} */
+            policeVerification: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: uuid */
+            tenancyId: string;
+            /** Format: int64 */
+            version: number;
+        };
+        TokenResponse: {
+            accessToken: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+            /** Format: uuid */
+            personId: string;
+            refreshToken?: string;
+        };
+        TransferRequest: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            flatVersion: number;
+            newOwners: components["schemas"]["PersonChoice"][];
+            /** Format: int32 */
+            primaryIndex?: number;
+        };
+        UpdateMeRequest: {
+            /** Format: email */
+            email?: string;
+            language: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdatePersonRequest: {
+            name: string;
+            roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
+            /** Format: int64 */
+            version: number;
+        };
+        VersionOnly: {
+            /** Format: int64 */
+            version: number;
+        };
+        VersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        WingCreate: {
+            code: string;
+            name?: string;
+        };
+        WingItem: {
+            code: string;
+            /** Format: int64 */
+            flatCount: number;
+            /** Format: uuid */
+            id: string;
+            name?: string;
+            /** Format: int64 */
+            occupiedFlatCount: number;
+            /** Format: int64 */
+            version: number;
+        };
+        WingRef: {
+            code: string;
+            /** Format: uuid */
+            id: string;
+            name?: string;
+        };
+        WingUpdate: {
+            code: string;
+            name?: string;
+            /** Format: int64 */
+            version: number;
+        };
     };
-    AddOwnerRequest: {
-      /** Format: int64 */
-      flatVersion: number;
-      /** Format: date */
-      ownerSince: string;
-      person: components['schemas']['PersonChoice'];
-      primary?: boolean;
-    };
-    ChangeMobileRequest: {
-      mobile: string;
-      /** Format: int64 */
-      version: number;
-    };
-    CoTenantRequest: {
-      /** Format: date */
-      movedInOn: string;
-      person: components['schemas']['PersonChoice'];
-      /** Format: int64 */
-      version: number;
-    };
-    ConfirmLinksRequest: {
-      items: components['schemas']['Item'][];
-    };
-    ConfirmLinksResult: {
-      /** Format: int32 */
-      linked: number;
-    };
-    DatedVersionRequest: {
-      /** Format: date */
-      date: string;
-      /** Format: int64 */
-      version: number;
-    };
-    EndPreview: {
-      endingLinks: components['schemas']['LinkView'][];
-      losingAccess: components['schemas']['Person'][];
-    };
-    EndPreviewRequest: {
-      /** Format: uuid */
-      linkId?: string;
-      /** @enum {string} */
-      scope: 'OWNER_HOUSEHOLD' | 'TENANT_HOUSEHOLD' | 'LINK' | 'REMOVE_LINK';
-    };
-    FamilyAddRequest: {
-      /** @enum {string} */
-      familyRelation: 'SPOUSE' | 'SON' | 'DAUGHTER' | 'FATHER' | 'MOTHER' | 'BROTHER' | 'SISTER' | 'OTHER_RELATIVE';
-      /** @enum {string} */
-      household: 'OWNER' | 'TENANT';
-      /** Format: date */
-      movedInOn?: string;
-      person: components['schemas']['PersonChoice'];
-    };
-    FieldError: {
-      field: string;
-      message: string;
-      messageKey: string;
-    };
-    FlatDetails: {
-      /**
-       * Format: decimal
-       * @description Money as a decimal string (never a JSON number). Currency INR.
-       * @example 1234.50
-       */
-      area: string;
-      /** @enum {string} */
-      areaBasis: 'CARPET' | 'BUILT_UP' | 'SUPER_BUILT_UP';
-      /** Format: int32 */
-      floor: number;
-      hasHistory: boolean;
-      /** Format: uuid */
-      id: string;
-      label: string;
-      number: string;
-      /** @enum {string} */
-      occupancy: 'OWNER_OCCUPIED' | 'RENTED' | 'VACANT';
-      ownerHousehold: components['schemas']['OwnerHousehold'];
-      ownerLivesHere: boolean;
-      shareCertificateNo?: string;
-      tenantHousehold?: components['schemas']['TenantHousehold'];
-      /** @enum {string} */
-      type:
-        | 'ONE_RK'
-        | 'ONE_BHK'
-        | 'TWO_BHK'
-        | 'THREE_BHK'
-        | 'FOUR_BHK'
-        | 'FIVE_BHK_PLUS'
-        | 'PENTHOUSE'
-        | 'ROW_HOUSE'
-        | 'SHOP'
-        | 'OFFICE'
-        | 'OTHER';
-      /** @enum {string} */
-      use: 'RESIDENTIAL' | 'COMMERCIAL';
-      /** Format: int64 */
-      version: number;
-      wing: components['schemas']['WingRef'];
-    };
-    FlatListItem: {
-      agreementExpired: boolean;
-      /**
-       * Format: decimal
-       * @description Money as a decimal string (never a JSON number). Currency INR.
-       * @example 1234.50
-       */
-      area: string;
-      /** Format: int32 */
-      floor: number;
-      /** Format: uuid */
-      id: string;
-      label: string;
-      /** @enum {string} */
-      occupancy: 'OWNER_OCCUPIED' | 'RENTED' | 'VACANT';
-      primaryOwnerName?: string;
-      tenantName?: string;
-      /** @enum {string} */
-      type:
-        | 'ONE_RK'
-        | 'ONE_BHK'
-        | 'TWO_BHK'
-        | 'THREE_BHK'
-        | 'FOUR_BHK'
-        | 'FIVE_BHK_PLUS'
-        | 'PENTHOUSE'
-        | 'ROW_HOUSE'
-        | 'SHOP'
-        | 'OFFICE'
-        | 'OTHER';
-      /** @enum {string} */
-      use: 'RESIDENTIAL' | 'COMMERCIAL';
-      /** Format: int64 */
-      version: number;
-      /** Format: uuid */
-      wingId: string;
-    };
-    FlatRequest: {
-      /**
-       * Format: decimal
-       * @description Money as a decimal string (never a JSON number). Currency INR.
-       * @example 1234.50
-       */
-      area: string;
-      /** Format: int32 */
-      floor: number;
-      number: string;
-      ownerLivesHere: boolean;
-      shareCertificateNo?: string;
-      /** @enum {string} */
-      type:
-        | 'ONE_RK'
-        | 'ONE_BHK'
-        | 'TWO_BHK'
-        | 'THREE_BHK'
-        | 'FOUR_BHK'
-        | 'FIVE_BHK_PLUS'
-        | 'PENTHOUSE'
-        | 'ROW_HOUSE'
-        | 'SHOP'
-        | 'OFFICE'
-        | 'OTHER';
-      /** @enum {string} */
-      use: 'RESIDENTIAL' | 'COMMERCIAL';
-      /** Format: int64 */
-      version?: number;
-      /** Format: uuid */
-      wingId: string;
-    };
-    Health: {
-      /** @description Component names with their status. Shown in local/dev/test only. */
-      components?: {
-        [key: string]: Record<string, never>;
-      };
-      /** @example UP */
-      status: string;
-    };
-    InviteRequest: {
-      mobile: string;
-      name: string;
-      roles: ('SOCIETY_ADMIN' | 'TREASURER' | 'COMMITTEE_MEMBER' | 'OWNER' | 'TENANT' | 'FAMILY_MEMBER')[];
-    };
-    Item: {
-      /** @enum {string} */
-      familyRelation?: 'SPOUSE' | 'SON' | 'DAUGHTER' | 'FATHER' | 'MOTHER' | 'BROTHER' | 'SISTER' | 'OTHER_RELATIVE';
-      /** Format: uuid */
-      flatId: string;
-      /** @enum {string} */
-      household: 'OWNER' | 'TENANT';
-      /** Format: uuid */
-      memberId: string;
-      /** Format: int64 */
-      memberVersion: number;
-      /** @enum {string} */
-      relation: 'OWNER' | 'TENANT' | 'FAMILY';
-    };
-    Link: {
-      href?: string;
-      templated?: boolean;
-    };
-    LinkDatesRequest: {
-      /** Format: date */
-      movedInOn: string;
-      /** Format: date */
-      movedOutOn?: string;
-      /** Format: int64 */
-      version: number;
-    };
-    LinkResult: {
-      flat: components['schemas']['FlatDetails'];
-      invited: boolean;
-      link: components['schemas']['LinkView'];
-    };
-    LinkView: {
-      addedByName?: string;
-      /** Format: date-time */
-      addedOn: string;
-      /** @enum {string} */
-      endReason?: 'MOVED_OUT' | 'TRANSFER' | 'LEFT';
-      /** @enum {string} */
-      familyRelation?: 'SPOUSE' | 'SON' | 'DAUGHTER' | 'FATHER' | 'MOTHER' | 'BROTHER' | 'SISTER' | 'OTHER_RELATIVE';
-      /** @enum {string} */
-      household: 'OWNER' | 'TENANT';
-      /** Format: uuid */
-      linkId: string;
-      maskedMobile: string;
-      /** Format: uuid */
-      memberId: string;
-      memberStatus: string;
-      mobile?: string;
-      /** Format: date */
-      movedInBefore?: string;
-      /** Format: date */
-      movedInOn?: string;
-      /** Format: date */
-      movedOutOn?: string;
-      name: string;
-      primary: boolean;
-      /** @enum {string} */
-      relation: 'OWNER' | 'TENANT' | 'FAMILY';
-      /** Format: int64 */
-      version: number;
-    };
-    LoginRequest: {
-      /** @enum {string} */
-      client: 'WEB' | 'MOBILE';
-      code: string;
-      /** Format: uuid */
-      codeRequestId: string;
-      mobile: string;
-    };
-    MeDto: {
-      email?: string;
-      flatLabels: string[];
-      language: string;
-      /** Format: uuid */
-      memberId: string;
-      mobile: string;
-      name: string;
-      permissions: string[];
-      /** Format: uuid */
-      personId: string;
-      roles: string[];
-      society: components['schemas']['SocietyRef'];
-      status: string;
-      /** Format: int64 */
-      version: number;
-      webAppUrl: string;
-    };
-    MyFamilyRequest: {
-      /** @enum {string} */
-      familyRelation: 'SPOUSE' | 'SON' | 'DAUGHTER' | 'FATHER' | 'MOTHER' | 'BROTHER' | 'SISTER' | 'OTHER_RELATIVE';
-      mobile: string;
-      /** Format: date */
-      movedInOn?: string;
-      name: string;
-    };
-    MyFamilyResult: {
-      flat: components['schemas']['MyFlat'];
-      invited: boolean;
-    };
-    MyFlat: {
-      /**
-       * Format: decimal
-       * @description Money as a decimal string (never a JSON number). Currency INR.
-       * @example 1234.50
-       */
-      area: string;
-      /** @enum {string} */
-      areaBasis: 'CARPET' | 'BUILT_UP' | 'SUPER_BUILT_UP';
-      /** Format: uuid */
-      flatId: string;
-      /** Format: int32 */
-      floor: number;
-      head: boolean;
-      household: components['schemas']['LinkView'][];
-      label: string;
-      /** @enum {string} */
-      myHousehold: 'OWNER' | 'TENANT';
-      /** Format: uuid */
-      myLinkId: string;
-      /** @enum {string} */
-      myRelation: 'OWNER' | 'TENANT' | 'FAMILY';
-      primary: boolean;
-      primaryOwnerMaskedMobile?: string;
-      primaryOwnerName?: string;
-      primaryTenantMaskedMobile?: string;
-      primaryTenantName?: string;
-      /** @enum {string} */
-      type:
-        | 'ONE_RK'
-        | 'ONE_BHK'
-        | 'TWO_BHK'
-        | 'THREE_BHK'
-        | 'FOUR_BHK'
-        | 'FIVE_BHK_PLUS'
-        | 'PENTHOUSE'
-        | 'ROW_HOUSE'
-        | 'SHOP'
-        | 'OFFICE'
-        | 'OTHER';
-      wingName: string;
-    };
-    OtpRequest: {
-      mobile: string;
-    };
-    OtpResponse: {
-      /** Format: uuid */
-      codeRequestId: string;
-      /** Format: int64 */
-      expiresInSeconds: number;
-      maskedMobile: string;
-      /** Format: int64 */
-      resendAfterSeconds: number;
-    };
-    OwnerHousehold: {
-      members: components['schemas']['LinkView'][];
-    };
-    PageResponseFlatListItem: {
-      items: components['schemas']['FlatListItem'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      size: number;
-      /** Format: int64 */
-      totalItems: number;
-    };
-    PageResponseLinkView: {
-      items: components['schemas']['LinkView'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      size: number;
-      /** Format: int64 */
-      totalItems: number;
-    };
-    PageResponsePersonListItem: {
-      items: components['schemas']['PersonListItem'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      size: number;
-      /** Format: int64 */
-      totalItems: number;
-    };
-    PageResponseProposal: {
-      items: components['schemas']['Proposal'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      size: number;
-      /** Format: int64 */
-      totalItems: number;
-    };
-    PageResponseWingItem: {
-      items: components['schemas']['WingItem'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      size: number;
-      /** Format: int64 */
-      totalItems: number;
-    };
-    Person: {
-      /** Format: uuid */
-      memberId: string;
-      name: string;
-    };
-    PersonChoice: {
-      /** Format: uuid */
-      memberId?: string;
-      mobile?: string;
-      name?: string;
-      reactivate?: boolean;
-    };
-    PersonDetails: {
-      /** Format: date-time */
-      firstLoginAt?: string;
-      flatLabels: string[];
-      /** Format: uuid */
-      id: string;
-      /** Format: date-time */
-      inviteValidUntil?: string;
-      /** Format: date-time */
-      invitedAt: string;
-      invitedByName?: string;
-      /** Format: date-time */
-      lastLoginAt?: string;
-      legacyFlatLabel?: string;
-      maskedMobile: string;
-      mobile?: string;
-      name: string;
-      residences: components['schemas']['Residence'][];
-      roles: string[];
-      self: boolean;
-      /** @enum {string} */
-      status: 'INVITED' | 'INVITE_EXPIRED' | 'ACTIVE' | 'DEACTIVATED';
-      /** Format: int64 */
-      version: number;
-    };
-    PersonListItem: {
-      flatLabels: string[];
-      /** Format: uuid */
-      id: string;
-      /** Format: date-time */
-      invitedAt: string;
-      invitedByName?: string;
-      legacyFlatLabel?: string;
-      maskedMobile: string;
-      name: string;
-      roles: string[];
-      /** @enum {string} */
-      status: 'INVITED' | 'INVITE_EXPIRED' | 'ACTIVE' | 'DEACTIVATED';
-    };
-    Problem: {
-      /** @example VALIDATION_FAILED */
-      code: string;
-      detail?: string;
-      fieldErrors?: components['schemas']['FieldError'][];
-      instance?: string;
-      requestId?: string;
-      /** Format: int32 */
-      status: number;
-      title: string;
-      /** @example urn:hsp:problem:validation-failed */
-      type: string;
-    };
-    Proposal: {
-      droppedRoles: string[];
-      legacyFlatLabel?: string;
-      maskedMobile: string;
-      /** Format: int32 */
-      matchCount: number;
-      /** Format: uuid */
-      memberId: string;
-      /** Format: int64 */
-      memberVersion: number;
-      name: string;
-      proposedFlat?: components['schemas']['ProposedFlat'];
-      /** @enum {string} */
-      proposedHousehold: 'OWNER' | 'TENANT';
-      /** @enum {string} */
-      proposedRelation: 'OWNER' | 'TENANT' | 'FAMILY';
-      roles: string[];
-    };
-    ProposedFlat: {
-      /** Format: uuid */
-      id: string;
-      label: string;
-    };
-    RefreshRequest: {
-      refreshToken?: string;
-    };
-    Residence: {
-      current: boolean;
-      /** Format: uuid */
-      flatId: string;
-      /** @enum {string} */
-      household: 'OWNER' | 'TENANT';
-      label: string;
-      /** Format: date */
-      movedInBefore?: string;
-      /** Format: date */
-      movedInOn?: string;
-      /** Format: date */
-      movedOutOn?: string;
-      /** @enum {string} */
-      relation: 'OWNER' | 'TENANT' | 'FAMILY';
-    };
-    SocietyProfile: {
-      addressLine1: string;
-      addressLine2?: string;
-      /** @enum {string} */
-      areaBasis: 'CARPET' | 'BUILT_UP' | 'SUPER_BUILT_UP';
-      city: string;
-      email?: string;
-      gstin?: string;
-      /** Format: uuid */
-      id: string;
-      locality?: string;
-      name: string;
-      pan?: string;
-      phone?: string;
-      pinCode: string;
-      profileComplete: boolean;
-      /** Format: date */
-      registrationDate?: string;
-      registrationNo?: string;
-      stateCode: string;
-      /** Format: int64 */
-      version: number;
-    };
-    SocietyProfileUpdate: {
-      addressLine1: string;
-      addressLine2?: string;
-      /** @enum {string} */
-      areaBasis: 'CARPET' | 'BUILT_UP' | 'SUPER_BUILT_UP';
-      city: string;
-      /** Format: email */
-      email?: string;
-      gstin?: string;
-      locality?: string;
-      name: string;
-      pan?: string;
-      phone?: string;
-      pinCode: string;
-      /** Format: date */
-      registrationDate?: string;
-      registrationNo?: string;
-      stateCode: string;
-      /** Format: int64 */
-      version: number;
-    };
-    SocietyRef: {
-      /** Format: uuid */
-      id: string;
-      name: string;
-    };
-    TenancyRequest: {
-      /** Format: date */
-      agreementEnd?: string;
-      /** Format: date */
-      agreementStart?: string;
-      /** Format: int64 */
-      flatVersion: number;
-      /** Format: date */
-      movedInOn: string;
-      /** @enum {string} */
-      policeVerification?: 'NOT_RECORDED' | 'PENDING' | 'DONE';
-      /** Format: date */
-      policeVerifiedOn?: string;
-      /** Format: int32 */
-      primaryIndex?: number;
-      tenants: components['schemas']['PersonChoice'][];
-    };
-    TenancyUpdate: {
-      /** Format: date */
-      agreementEnd?: string;
-      /** Format: date */
-      agreementStart?: string;
-      /** @enum {string} */
-      policeVerification: 'NOT_RECORDED' | 'PENDING' | 'DONE';
-      /** Format: date */
-      policeVerifiedOn?: string;
-      /** Format: int64 */
-      version: number;
-    };
-    TenantHousehold: {
-      /** Format: date */
-      agreementEnd?: string;
-      agreementExpired: boolean;
-      /** Format: date */
-      agreementStart?: string;
-      members: components['schemas']['LinkView'][];
-      /** Format: date */
-      movedInOn: string;
-      /** @enum {string} */
-      policeVerification: 'NOT_RECORDED' | 'PENDING' | 'DONE';
-      /** Format: date */
-      policeVerifiedOn?: string;
-      /** Format: uuid */
-      tenancyId: string;
-      /** Format: int64 */
-      version: number;
-    };
-    TokenResponse: {
-      accessToken: string;
-      /** Format: int64 */
-      expiresInSeconds: number;
-      /** Format: uuid */
-      personId: string;
-      refreshToken?: string;
-    };
-    TransferRequest: {
-      /** Format: date */
-      date: string;
-      /** Format: int64 */
-      flatVersion: number;
-      newOwners: components['schemas']['PersonChoice'][];
-      /** Format: int32 */
-      primaryIndex?: number;
-    };
-    UpdateMeRequest: {
-      /** Format: email */
-      email?: string;
-      language: string;
-      name: string;
-      /** Format: int64 */
-      version: number;
-    };
-    UpdatePersonRequest: {
-      name: string;
-      roles: ('SOCIETY_ADMIN' | 'TREASURER' | 'COMMITTEE_MEMBER' | 'OWNER' | 'TENANT' | 'FAMILY_MEMBER')[];
-      /** Format: int64 */
-      version: number;
-    };
-    VersionOnly: {
-      /** Format: int64 */
-      version: number;
-    };
-    VersionRequest: {
-      /** Format: int64 */
-      version: number;
-    };
-    WingCreate: {
-      code: string;
-      name?: string;
-    };
-    WingItem: {
-      code: string;
-      /** Format: int64 */
-      flatCount: number;
-      /** Format: uuid */
-      id: string;
-      name?: string;
-      /** Format: int64 */
-      occupiedFlatCount: number;
-      /** Format: int64 */
-      version: number;
-    };
-    WingRef: {
-      code: string;
-      /** Format: uuid */
-      id: string;
-      name?: string;
-    };
-    WingUpdate: {
-      code: string;
-      name?: string;
-      /** Format: int64 */
-      version: number;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  links: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': {
-            [key: string]: {
-              [key: string]: components['schemas']['Link'];
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: components["schemas"]["Link"];
+                        };
+                    };
+                    "application/vnd.spring-boot.actuator.v2+json": {
+                        [key: string]: {
+                            [key: string]: components["schemas"]["Link"];
+                        };
+                    };
+                    "application/vnd.spring-boot.actuator.v3+json": {
+                        [key: string]: {
+                            [key: string]: components["schemas"]["Link"];
+                        };
+                    };
+                };
             };
-          };
-          'application/vnd.spring-boot.actuator.v2+json': {
-            [key: string]: {
-              [key: string]: components['schemas']['Link'];
+        };
+    };
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                    "application/vnd.spring-boot.actuator.v2+json": components["schemas"]["Health"];
+                    "application/vnd.spring-boot.actuator.v3+json": components["schemas"]["Health"];
+                };
             };
-          };
-          'application/vnd.spring-boot.actuator.v3+json': {
-            [key: string]: {
-              [key: string]: components['schemas']['Link'];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
             };
-          };
-        };
-      };
-    };
-  };
-  health: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Health'];
-          'application/vnd.spring-boot.actuator.v2+json': components['schemas']['Health'];
-          'application/vnd.spring-boot.actuator.v3+json': components['schemas']['Health'];
-        };
-      };
-    };
-  };
-  login: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['LoginRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['TokenResponse'];
-        };
-      };
-    };
-  };
-  logout: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  logoutAll: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  requestCode: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['OtpRequest'];
-      };
-    };
-    responses: {
-      /** @description Accepted */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['OtpResponse'];
-        };
-      };
-    };
-  };
-  refresh: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        'application/json': components['schemas']['RefreshRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['TokenResponse'];
-        };
-      };
-    };
-  };
-  list_4: {
-    parameters: {
-      query?: {
-        /** @description Page number, starting at 0 */
-        page?: number;
-        /** @description Page size, 1 to 100 */
-        size?: number;
-        /** @description field,asc or field,desc; repeatable */
-        sort?: string[];
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PageResponseProposal'];
-        };
-      };
-    };
-  };
-  confirm: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ConfirmLinksRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['ConfirmLinksResult'];
-        };
-      };
-    };
-  };
-  list_2: {
-    parameters: {
-      query?: {
-        /** @description Page number, starting at 0 */
-        page?: number;
-        /** @description Page size, 1 to 100 */
-        size?: number;
-        /** @description field,asc or field,desc; repeatable */
-        sort?: string[];
-        search?: string;
-        wingId?: string;
-        type?: string;
-        use?: string;
-        occupancy?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PageResponseFlatListItem'];
-        };
-      };
-    };
-  };
-  create_1: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['FlatRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  endPreview: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['EndPreviewRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['EndPreview'];
-        };
-      };
-    };
-  };
-  addFamily_1: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['FamilyAddRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['LinkResult'];
-        };
-      };
-    };
-  };
-  removeByMistake: {
-    parameters: {
-      query: {
-        version: number;
-      };
-      header?: never;
-      path: {
-        flatId: string;
-        linkId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  correctDates: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        linkId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['LinkDatesRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  endLink: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        linkId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DatedVersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  makePrimary: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        linkId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VersionOnly'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  addOwner: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AddOwnerRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['LinkResult'];
-        };
-      };
-    };
-  };
-  startTenancy: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenancyRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  updateTenancy: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        tenancyId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenancyUpdate'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  moveOut: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        tenancyId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DatedVersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  addCoTenant: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        tenancyId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CoTenantRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['LinkResult'];
-        };
-      };
-    };
-  };
-  transfer: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TransferRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  get_3: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  update_4: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['FlatRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['FlatDetails'];
-        };
-      };
-    };
-  };
-  delete_1: {
-    parameters: {
-      query: {
-        version: number;
-      };
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  history: {
-    parameters: {
-      query?: {
-        /** @description Page number, starting at 0 */
-        page?: number;
-        /** @description Page size, 1 to 100 */
-        size?: number;
-        /** @description field,asc or field,desc; repeatable */
-        sort?: string[];
-      };
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PageResponseLinkView'];
-        };
-      };
-    };
-  };
-  me: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MeDto'];
-        };
-      };
-    };
-  };
-  update_3: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateMeRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MeDto'];
-        };
-      };
-    };
-  };
-  activate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ActivationRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MeDto'];
-        };
-      };
-    };
-  };
-  list_3: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MyFlat'][];
-        };
-      };
-    };
-  };
-  get_4: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MyFlat'];
-        };
-      };
-    };
-  };
-  addFamily: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MyFamilyRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MyFamilyResult'];
-        };
-      };
-    };
-  };
-  endFamily: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        flatId: string;
-        linkId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DatedVersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['MyFlat'];
-        };
-      };
-    };
-  };
-  list_1: {
-    parameters: {
-      query?: {
-        /** @description Page number, starting at 0 */
-        page?: number;
-        /** @description Page size, 1 to 100 */
-        size?: number;
-        /** @description field,asc or field,desc; repeatable */
-        sort?: string[];
-        search?: string;
-        role?: string;
-        status?: string;
-        linked?: boolean;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PageResponsePersonListItem'];
-        };
-      };
-    };
-  };
-  invite: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['InviteRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  get_2: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  update_2: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdatePersonRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  deactivate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  cancelInvite: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  renewInvite: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  changeMobile: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ChangeMobileRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  reactivate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VersionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PersonDetails'];
-        };
-      };
-    };
-  };
-  get_1: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['SocietyProfile'];
-        };
-      };
-    };
-  };
-  update_1: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SocietyProfileUpdate'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['SocietyProfile'];
-        };
-      };
-    };
-  };
-  list: {
-    parameters: {
-      query?: {
-        /** @description Page number, starting at 0 */
-        page?: number;
-        /** @description Page size, 1 to 100 */
-        size?: number;
-        /** @description field,asc or field,desc; repeatable */
-        sort?: string[];
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['PageResponseWingItem'];
-        };
-      };
-    };
-  };
-  create: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['WingCreate'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['WingItem'];
-        };
-      };
-    };
-  };
-  get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['WingItem'];
-        };
-      };
-    };
-  };
-  update: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['WingUpdate'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['WingItem'];
-        };
-      };
-    };
-  };
-  delete: {
-    parameters: {
-      query: {
-        version: number;
-      };
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logoutAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OtpResponse"];
+                };
+            };
+        };
+    };
+    refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProposal"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLinksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConfirmLinksResult"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                search?: string;
+                wingId?: string;
+                type?: string;
+                use?: string;
+                occupancy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseFlatListItem"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    endPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EndPreview"];
+                };
+            };
+        };
+    };
+    addFamily_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyAddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    removeByMistake: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    correctDates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    endLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    makePrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionOnly"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    addOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    startTenancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenancyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    updateTenancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenancyUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    moveOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    addCoTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseLinkView"];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"][];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"];
+                };
+            };
+        };
+    };
+    addFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyFamilyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFamilyResult"];
+                };
+            };
+        };
+    };
+    endFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                search?: string;
+                role?: string;
+                status?: string;
+                linked?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePersonListItem"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePersonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    cancelInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    renewInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    changeMobile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeMobileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    reactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocietyProfile"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocietyProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocietyProfile"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseWingItem"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WingCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WingUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
 }
