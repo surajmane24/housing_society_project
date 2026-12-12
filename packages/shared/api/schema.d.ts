@@ -150,6 +150,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flats/{flatId}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addFamily_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flats/{flatId}/links/{linkId}/end": {
         parameters: {
             query?: never;
@@ -320,6 +336,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-flats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-flats/{flatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-flats/{flatId}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addFamily"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-flats/{flatId}/family/{linkId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endFamily"];
         delete?: never;
         options?: never;
         head?: never;
@@ -532,6 +612,15 @@ export interface components {
             /** @enum {string} */
             scope: "OWNER_HOUSEHOLD" | "TENANT_HOUSEHOLD" | "LINK" | "REMOVE_LINK";
         };
+        FamilyAddRequest: {
+            /** @enum {string} */
+            familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: date */
+            movedInOn?: string;
+            person: components["schemas"]["PersonChoice"];
+        };
         FieldError: {
             field: string;
             message: string;
@@ -692,6 +781,49 @@ export interface components {
             /** Format: int64 */
             version: number;
             webAppUrl: string;
+        };
+        MyFamilyRequest: {
+            /** @enum {string} */
+            familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            mobile: string;
+            /** Format: date */
+            movedInOn?: string;
+            name: string;
+        };
+        MyFamilyResult: {
+            flat: components["schemas"]["MyFlat"];
+            invited: boolean;
+        };
+        MyFlat: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            /** Format: uuid */
+            flatId: string;
+            /** Format: int32 */
+            floor: number;
+            head: boolean;
+            household: components["schemas"]["LinkView"][];
+            label: string;
+            /** @enum {string} */
+            myHousehold: "OWNER" | "TENANT";
+            /** Format: uuid */
+            myLinkId: string;
+            /** @enum {string} */
+            myRelation: "OWNER" | "TENANT" | "FAMILY";
+            primary: boolean;
+            primaryOwnerMaskedMobile?: string;
+            primaryOwnerName?: string;
+            primaryTenantMaskedMobile?: string;
+            primaryTenantName?: string;
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            wingName: string;
         };
         OtpRequest: {
             mobile: string;
@@ -1217,6 +1349,32 @@ export interface operations {
             };
         };
     };
+    addFamily_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyAddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
     endLink: {
         parameters: {
             query?: never;
@@ -1564,6 +1722,101 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"][];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"];
+                };
+            };
+        };
+    };
+    addFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyFamilyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFamilyResult"];
+                };
+            };
+        };
+    };
+    endFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyFlat"];
                 };
             };
         };

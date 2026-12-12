@@ -6,6 +6,7 @@ import com.hsp.flat.dto.CoTenantRequest;
 import com.hsp.flat.dto.DatedVersionRequest;
 import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
+import com.hsp.flat.dto.FamilyAddRequest;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.LinkResult;
 import com.hsp.flat.dto.TenancyRequest;
@@ -52,33 +53,40 @@ public class HouseholdController {
         return commands.transfer(CurrentUser.require(), flatId, request);
     }
 
-@PostMapping("/tenancy")
-@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
-public ResponseEntity<FlatDetails> startTenancy(@PathVariable UUID flatId, @Valid @RequestBody TenancyRequest request) {
-    FlatDetails details = commands.startTenancy(CurrentUser.require(), flatId, request);
-    return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(details);
-}
+    @PostMapping("/tenancy")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public ResponseEntity<FlatDetails> startTenancy(@PathVariable UUID flatId, @Valid @RequestBody TenancyRequest request) {
+        FlatDetails details = commands.startTenancy(CurrentUser.require(), flatId, request);
+        return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(details);
+    }
 
-@PutMapping("/tenancy/{tenancyId}")
-@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
-public FlatDetails updateTenancy(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody TenancyUpdate request) {
-    return commands.updateTenancy(CurrentUser.require(), flatId, tenancyId, request);
-}
+    @PutMapping("/tenancy/{tenancyId}")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public FlatDetails updateTenancy(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody TenancyUpdate request) {
+        return commands.updateTenancy(CurrentUser.require(), flatId, tenancyId, request);
+    }
 
-@PostMapping("/tenancy/{tenancyId}/tenants")
-@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
-public ResponseEntity<LinkResult> addCoTenant(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody CoTenantRequest request) {
-    LinkResult result = commands.addCoTenant(CurrentUser.require(), flatId, tenancyId, request);
-    return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
-}
+    @PostMapping("/tenancy/{tenancyId}/tenants")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public ResponseEntity<LinkResult> addCoTenant(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody CoTenantRequest request) {
+        LinkResult result = commands.addCoTenant(CurrentUser.require(), flatId, tenancyId, request);
+        return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
+    }
 
-@PostMapping("/tenancy/{tenancyId}/move-out")
-@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
-public FlatDetails moveOut(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody DatedVersionRequest request) {
-    return commands.moveOut(CurrentUser.require(), flatId, tenancyId, request);
-}
+    @PostMapping("/tenancy/{tenancyId}/move-out")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public FlatDetails moveOut(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody DatedVersionRequest request) {
+        return commands.moveOut(CurrentUser.require(), flatId, tenancyId, request);
+    }
 
-@PostMapping("/links/{linkId}/end")
+    @PostMapping("/family")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public ResponseEntity<LinkResult> addFamily(@PathVariable UUID flatId, @Valid @RequestBody FamilyAddRequest request) {
+        LinkResult result = commands.addFamily(CurrentUser.require(), flatId, request);
+        return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
+    }
+
+    @PostMapping("/links/{linkId}/end")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public FlatDetails endLink(@PathVariable UUID flatId, @PathVariable UUID linkId, @Valid @RequestBody DatedVersionRequest request) {
         return commands.endLink(CurrentUser.require(), flatId, linkId, request);

@@ -118,6 +118,27 @@
         "required" : [ "scope" ],
         "type" : "object"
       },
+      "FamilyAddRequest" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/PersonChoice"
+          }
+        },
+        "required" : [ "familyRelation", "household", "person" ],
+        "type" : "object"
+      },
       "FieldError" : {
         "properties" : {
           "field" : {
@@ -511,6 +532,111 @@
           }
         },
         "required" : [ "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "type" : "object"
+      },
+      "MyFamilyRequest" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "mobile" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          }
+        },
+        "required" : [ "familyRelation", "mobile", "name" ],
+        "type" : "object"
+      },
+      "MyFamilyResult" : {
+        "properties" : {
+          "flat" : {
+            "$ref" : "#/components/schemas/MyFlat"
+          },
+          "invited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "flat", "invited" ],
+        "type" : "object"
+      },
+      "MyFlat" : {
+        "properties" : {
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "floor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "head" : {
+            "type" : "boolean"
+          },
+          "household" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "myHousehold" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "myLinkId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "myRelation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "primaryOwnerMaskedMobile" : {
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "primaryTenantMaskedMobile" : {
+            "type" : "string"
+          },
+          "primaryTenantName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ONE_RK", "ONE_BHK", "TWO_BHK", "THREE_BHK", "FOUR_BHK", "FIVE_BHK_PLUS", "PENTHOUSE", "ROW_HOUSE", "SHOP", "OFFICE", "OTHER" ],
+            "type" : "string"
+          },
+          "wingName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "area", "areaBasis", "flatId", "floor", "head", "household", "label", "myHousehold", "myLinkId", "myRelation", "primary", "type", "wingName" ],
         "type" : "object"
       },
       "OtpRequest" : {
@@ -1591,6 +1717,43 @@
         "tags" : [ "household-controller" ]
       }
     },
+    "/api/v1/flats/{flatId}/family" : {
+      "post" : {
+        "operationId" : "addFamily_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyAddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
     "/api/v1/flats/{flatId}/links/{linkId}/end" : {
       "post" : {
         "operationId" : "endLink",
@@ -2085,6 +2248,136 @@
           }
         },
         "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/my-flats" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyFlat"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFlat"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}/family" : {
+      "post" : {
+        "operationId" : "addFamily",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyFamilyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFamilyResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}/family/{linkId}/end" : {
+      "post" : {
+        "operationId" : "endFamily",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatedVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFlat"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
       }
     },
     "/api/v1/people" : {

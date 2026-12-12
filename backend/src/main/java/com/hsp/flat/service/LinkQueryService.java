@@ -113,7 +113,7 @@ public class LinkQueryService {
     }
 
     /** Primary first, then owners or tenants, then family by name (design 3.3). */
-    private static final Comparator<LinkView> ORDER = Comparator.comparing((LinkView v) -> !v.primary())
+    static final Comparator<LinkView> ORDER = Comparator.comparing((LinkView v) -> !v.primary())
             .thenComparing(v -> v.relation() == LinkRelation.FAMILY)
             .thenComparing(LinkView::name, String.CASE_INSENSITIVE_ORDER);
 }

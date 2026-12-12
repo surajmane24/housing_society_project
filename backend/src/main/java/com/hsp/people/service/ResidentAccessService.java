@@ -185,6 +185,12 @@ public class ResidentAccessService {
         return out;
     }
 
+    /** The member of this society with this number, if any (a person of another society is not found). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> findMemberIdByMobile(MobileNumber mobile) {
+        return persons.findByMobile(mobile.e164()).flatMap(p -> members.findByPerson_Id(p.getId())).map(Member::getId);
+    }
+
     /** True when the person has a resident role set by hand and is not yet governed by links (the "Not linked" set, AC-10.5). */
     @Transactional(readOnly = true)
     public Map<UUID, Boolean> followsLinks(Collection<UUID> memberIds) {

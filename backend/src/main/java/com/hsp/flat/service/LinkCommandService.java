@@ -5,6 +5,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
+import com.hsp.common.error.ForbiddenException;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
@@ -17,8 +18,12 @@ import com.hsp.flat.dto.CoTenantRequest;
 import com.hsp.flat.dto.DatedVersionRequest;
 import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
+import com.hsp.flat.dto.FamilyAddRequest;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.LinkResult;
+import com.hsp.flat.dto.MyFamilyRequest;
+import com.hsp.flat.dto.MyFamilyResult;
+import com.hsp.flat.dto.MyFlat;
 import com.hsp.flat.dto.PersonChoice;
 import com.hsp.flat.dto.TenancyRequest;
 import com.hsp.flat.dto.TenancyUpdate;
@@ -78,9 +83,12 @@ public class LinkCommandService {
     private final FlatQueryService query;
     private final LinkQueryService linkQuery;
     private final Clock clock;
+    private final MyFlatService myFlats;
+    private final int maxFamily;
 
     public LinkCommandService(FlatLinkRepository links, TenancyRepository tenancies, FlatRepository flats, ResidentAccessService access,
-            SocietyService societies, CallerCheck callers, AuditLog audit, FlatQueryService query, LinkQueryService linkQuery, Clock clock) {
+            SocietyService societies, CallerCheck callers, AuditLog audit, FlatQueryService query, LinkQueryService linkQuery, Clock clock, MyFlatService myFlats,
+            @org.springframework.beans.factory.annotation.Value("${hsp.flat.max-family-per-household:20}") int maxFamily) {
         this.links = links;
         this.tenancies = tenancies;
         this.flats = flats;
@@ -91,6 +99,8 @@ public class LinkCommandService {
         this.query = query;
         this.linkQuery = linkQuery;
         this.clock = clock;
+        this.myFlats = myFlats;
+        this.maxFamily = Math.max(1, Math.min(50, maxFamily)); // design 4.4: 1 to 50
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -390,6 +400,100 @@ public class LinkCommandService {
                 throw invalid("policeVerifiedOn", "validation.invalid");
             }
             pastDate(verifiedOn, "policeVerifiedOn");
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Family (US-7)
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** AC-7.8: an admin adds a family member to the owner or the tenant household (existing or new person). */
+    @Transactional
+    public LinkResult addFamily(CurrentUser caller, UUID flatId, FamilyAddRequest request) {
+        Flat flat = begin(caller, flatId, null);
+        LocalDate movedIn = request.movedInOn() == null ? BusinessTime.today(clock) : pastDate(request.movedInOn(), "movedInOn");
+        List<FlatLink> current = links.findCurrentOfFlat(flatId);
+        Tenancy tenancy = requireHousehold(flat, current, request.household());
+        requireRoom(current, request.household());
+        Who who = resolve(caller, request.person(), Role.FAMILY_MEMBER);
+        FlatLink link = create(flat, who, tenancy, LinkRelation.FAMILY, request.household(), request.familyRelation(), false, movedIn, caller.memberId());
+        flats.forceIncrementVersion(flat);
+        syncRoles(List.of(who.memberId()), reactivation(who));
+        return new LinkResult(linkQuery.views(List.of(link), caller.can(Permission.PEOPLE_VIEW_MOBILE)).get(0), who.invited(), query.details(caller, flat));
+    }
+
+    /**
+     * AC-7.1 to 7.7: an Owner or Tenant adds a family member to <b>his own household</b>. A family member of the flat may not (403). A
+     * number that is already in HSP is refused with the neutral answer (decision D-1), except a person already linked to this flat
+     * (AC-7.6): the resident learns nothing about who else is in the society.
+     */
+    @Transactional
+    public MyFamilyResult addFamilyAsResident(CurrentUser caller, UUID flatId, MyFamilyRequest request) {
+        FlatLink mine = beginResident(caller, flatId);
+        Flat flat = mine.getFlat();
+        LocalDate movedIn = request.movedInOn() == null ? BusinessTime.today(clock) : pastDate(request.movedInOn(), "movedInOn");
+        MobileNumber mobile = MobileNumber.of(request.mobile());
+        List<FlatLink> current = links.findCurrentOfFlat(flatId);
+        access.findMemberIdByMobile(mobile).ifPresent(existing -> {
+            if (current.stream().anyMatch(l -> l.getMemberId().equals(existing))) {
+                throw new HspException(ErrorCode.ALREADY_LINKED, "The person already lives in this flat");
+            }
+        });
+        requireRoom(current, mine.getHousehold());
+        Who who = resolve(caller, new PersonChoice(null, request.name(), request.mobile(), null), Role.FAMILY_MEMBER, true);
+        create(flat, who, mine.getTenancy(), LinkRelation.FAMILY, mine.getHousehold(), request.familyRelation(), false, movedIn, caller.memberId());
+        flats.forceIncrementVersion(flat);
+        syncRoles(List.of(who.memberId()), Set.of());
+        return new MyFamilyResult(myFlats.get(caller, flatId), who.invited());
+    }
+
+    /** AC-7.4, 7.5: the head of a household ends a family member of his own household; never his own link and never another household's. */
+    @Transactional
+    public MyFlat endFamilyAsResident(CurrentUser caller, UUID flatId, UUID linkId, DatedVersionRequest request) {
+        FlatLink mine = beginResident(caller, flatId);
+        Flat flat = mine.getFlat();
+        FlatLink target = links.findById(linkId).orElseThrow(() -> new NotFoundException("Link not found"));
+        boolean sameHousehold = target.getHousehold() == mine.getHousehold()
+                && java.util.Objects.equals(target.getTenancy() == null ? null : target.getTenancy().getId(), mine.getTenancy() == null ? null : mine.getTenancy().getId());
+        if (!target.getFlat().getId().equals(flatId) || !target.isCurrent() || target.getRelation() != LinkRelation.FAMILY || !sameHousehold) {
+            throw new NotFoundException("Link not found");
+        }
+        target.requireVersion(request.version());
+        LocalDate date = pastDate(request.date(), "date");
+        requireNotBefore(target.getMovedInOn(), date, "date");
+        Set<UUID> affected = endAll(flat, List.of(target), date, EndReason.LEFT);
+        flats.forceIncrementVersion(flat);
+        syncRoles(affected, Set.of());
+        return myFlats.get(caller, flatId);
+    }
+
+    /** Society lock, the caller once more with the right to change family, then his own current link to the flat; a family member gets 403. */
+    private FlatLink beginResident(CurrentUser caller, UUID flatId) {
+        societies.lock(caller.societyId());
+        callers.requireStillAllowed(caller, Permission.HOUSEHOLD_FAMILY);
+        FlatLink mine = myFlats.myLink(caller, flatId);
+        if (mine.getRelation() == LinkRelation.FAMILY) {
+            throw new ForbiddenException("A family member cannot change the household");
+        }
+        return mine;
+    }
+
+    /** The household must exist: an owner household needs a current owner, a tenant household a current tenancy. */
+    private Tenancy requireHousehold(Flat flat, List<FlatLink> current, Household household) {
+        if (household == Household.OWNER) {
+            if (current.stream().noneMatch(l -> l.getHousehold() == Household.OWNER && l.getRelation() == LinkRelation.OWNER)) {
+                throw new HspException(ErrorCode.INVALID_STATE, "The flat has no current owner");
+            }
+            return null;
+        }
+        return tenancies.findByFlat_IdAndMovedOutOnIsNull(flat.getId()).orElseThrow(() -> new HspException(ErrorCode.INVALID_STATE, "The flat has no current tenancy"));
+    }
+
+    /** BR-12: a household has at most the number of family members the settings allow. */
+    private void requireRoom(List<FlatLink> current, Household household) {
+        long family = current.stream().filter(l -> l.getHousehold() == household && l.getRelation() == LinkRelation.FAMILY).count();
+        if (family >= maxFamily) {
+            throw new HspException(ErrorCode.FAMILY_LIMIT, "The household has the most family members", List.of(), maxFamily).with("limit", maxFamily);
         }
     }
 

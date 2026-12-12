@@ -74,6 +74,9 @@ springdoc:
   group-configs: []
 
 hsp:
+  flat:
+    # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
+    max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}
   security:
     # Paths that need no login. Profiles that expose API docs list the whole set again (lists are not merged).
     public-paths:
