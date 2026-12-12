@@ -230,3 +230,4 @@ About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **
 - Results: `pnpm test` shared 189/189, web 52/52, mobile 55 (no failures); lint, format:check, typecheck clean. Browser tests on the new database `hsp_f002_bug3` (README steps, dropped afterwards): 43 of 43, including "one 429: the client waits and renews once more". Backend untouched, not re-run.
 - O-4 (mobile retry after a 429 sends the same stored token): only noted, not changed. The token is read once per attempt, a simple correct fix needs a design decision (re-read the store before the retry), so it stays open for the Manager.
 - Registry: no new reusable piece. DC-1 to DC-6 and AC-8.9 stay open.
+- CI on commit 4b216fd: run 48865737492, green.
