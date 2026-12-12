@@ -65,7 +65,7 @@
 ## 2026-12-12 18:32 — architect → developer
 **Feature:** F-003 Society structure & residents  **Stage result:** DONE
 **Plan status set to:** Design done
-**Branch:** `feature/F-003-society-structure`  **Last commit:** see the commit "F-003: design — 02-design.md, ADR-009, ADR-010, ADR-007 amended, ARCHITECTURE.md, SEC-26 note" (hash in the git log; this note is part of that commit)  **Pushed:** yes
+**Branch:** `feature/F-003-society-structure`  **Last commit:** `ed96a98` F-003: design — 02-design.md, ADR-009, ADR-010, ADR-007 amended, ARCHITECTURE.md, SEC-26 note  **Pushed:** yes
 
 ### What I did
 - Wrote `docs/features/F-003-society-structure/02-design.md`: reuse plan, generic pieces, API (sections 3.1 to 3.10, F-002 changes marked ⚠), data model V9 to V11 with composite society keys (F-024 ready), backend, web and mobile, security (permission table, scoping, 4 new guard rails with bad and good examples), CI job for B-009, **35 tasks, 35.85 developer days**: slice 0 4.6, A 7.75, B 14.75, C 6.0, end 2.75; cut options in 9.2.
