@@ -4,6 +4,8 @@ import com.hsp.society.entity.Society;
 import com.hsp.society.repository.SocietyRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Reads of the society for other features (the profile shows its name). F-003 adds the rest. */
 @Service
@@ -17,5 +19,14 @@ public class SocietyService {
 
     public String nameOf(UUID societyId) {
         return societies.findById(societyId).map(Society::getName).orElse("");
+    }
+
+    /**
+     * Locks the society row until the end of the transaction. Every change of people takes this lock first (design 5.5),
+     * so two admins cannot change the same society at the same moment.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(UUID societyId) {
+        societies.findWithLockById(societyId);
     }
 }
