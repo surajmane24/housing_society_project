@@ -14,22 +14,33 @@ public class HspRepositoryImpl<T extends AuditedEntity, ID> extends SimpleJpaRep
 
     private final Clock clock;
     private final AuditorAware<String> auditor;
+    private final EntityManager entityManager;
 
     public HspRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager em, Clock clock,
             AuditorAware<String> auditor) {
         super(entityInformation, em);
         this.clock = clock;
         this.auditor = auditor;
+        this.entityManager = em;
+    }
+
+    @Override
+    @Transactional
+    public void forceIncrementVersion(T entity) {
+        entityManager.lock(entity, jakarta.persistence.LockModeType.PESSIMISTIC_FORCE_INCREMENT);
     }
 
     @Override
     @Transactional
     public void delete(T entity) {
-        if (entity.isDeleted()) {
+        // a lazy reference (member.getPerson()) is a proxy: the mark must be set on the real object, not on the proxy
+        @SuppressWarnings("unchecked")
+        T real = (T) org.hibernate.Hibernate.unproxy(entity);
+        if (real.isDeleted()) {
             return;
         }
-        entity.markDeleted(clock.instant(), auditor.getCurrentAuditor().orElse("system"));
-        save(entity);
+        real.markDeleted(clock.instant(), auditor.getCurrentAuditor().orElse("system"));
+        save(real);
     }
 
     @Override

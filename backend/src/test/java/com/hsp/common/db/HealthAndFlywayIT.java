@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** AC-2.2 (health), AC-3.1 (Flyway history), AC-3.3 (real Postgres 16), AC-3.5 (V1 has no tables). */
+/** AC-2.2 (health), AC-3.1 (Flyway history), AC-3.3 (real Postgres 16), AC-3.5 (V1 itself has no tables; F-002 adds V2 and later). */
 class HealthAndFlywayIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
@@ -43,15 +43,16 @@ class HealthAndFlywayIT extends AbstractIntegrationTest {
     void flywayRecordedBaselineAndTestMigrationSuccessfully() {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select version, description, success from flyway_schema_history order by installed_rank");
-        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "9000");
+        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9000");
         assertThat(rows).extracting(r -> r.get("success")).containsOnly(true);
         assertThat(rows.get(0).get("description")).isEqualTo("baseline");
     }
 
     @Test
-    void onlyTestTableExistsBesidesFlywayHistory_baselineCreatesNoBusinessTable() {
+    void tablesAreTheFeatureTablesAndTheTestTable() {
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
-        assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "test_record");
+        assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "test_record", "society", "person", "society_member",
+                "login_code", "login_failure", "login_session", "refresh_token", "audit_log");
     }
 }

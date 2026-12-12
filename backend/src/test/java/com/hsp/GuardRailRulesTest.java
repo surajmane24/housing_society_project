@@ -1,0 +1,59 @@
+package com.hsp;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+/**
+ * The F-002 build rules on the production classes only (no test classes). See {@link GuardRails}. No production class is
+ * excluded from any rule except through the lists of ADR-007.
+ */
+@AnalyzeClasses(packages = "com.hsp", importOptions = {ImportOption.DoNotIncludeJars.class, ImportOption.DoNotIncludeTests.class})
+class GuardRailRulesTest {
+
+    @ArchTest
+    static final ArchRule everyHandlerHasAPermissionRule = GuardRails.EVERY_HANDLER_HAS_A_PERMISSION_RULE;
+
+    @ArchTest
+    static final ArchRule preAuthorizeIsExactlyAPermission = GuardRails.PRE_AUTHORIZE_IS_EXACTLY_A_PERMISSION;
+
+    @ArchTest
+    static final ArchRule noFunctionalEndpoints = GuardRails.NO_FUNCTIONAL_ENDPOINTS;
+
+    @ArchTest
+    static final ArchRule directSqlOnlyInTheApprovedList = GuardRails.DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST;
+
+    @ArchTest
+    static final ArchRule entityManagerOnlyInTheApprovedList = GuardRails.ENTITY_MANAGER_ONLY_IN_THE_APPROVED_LIST;
+
+    @ArchTest
+    static final ArchRule societyContextChangedOnlyInTheApprovedList = GuardRails.SOCIETY_CONTEXT_CHANGED_ONLY_IN_THE_APPROVED_LIST;
+
+    @ArchTest
+    static final ArchRule everyAuditedEntityCarriesTheSoftDeleteFilter = GuardRails.EVERY_AUDITED_ENTITY_CARRIES_THE_SOFT_DELETE_FILTER;
+
+    @ArchTest
+    static final ArchRule sqlRestrictionIsExactlyTheSoftDeleteText = GuardRails.SQL_RESTRICTION_IS_EXACTLY_THE_SOFT_DELETE_TEXT;
+
+    @ArchTest
+    static final ArchRule everyEntityExtendsBaseEntity = GuardRails.EVERY_ENTITY_EXTENDS_BASE_ENTITY;
+
+    @ArchTest
+    static final ArchRule platformEntitiesHaveOnlyTheirOwnRepository = GuardRails.PLATFORM_ENTITIES_HAVE_ONLY_THEIR_OWN_REPOSITORY;
+
+    @ArchTest
+    static final ArchRule personOnlyInThePeoplePackage = GuardRails.PERSON_ONLY_IN_THE_PEOPLE_PACKAGE;
+
+    @ArchTest
+    static final ArchRule personRepositoryOnlyInPeopleService = GuardRails.PERSON_REPOSITORY_ONLY_IN_PEOPLE_SERVICE;
+
+    @ArchTest
+    static final ArchRule noQueryFromAPlatformEntityOutsideItsRepository = GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY;
+
+    @ArchTest
+    static final ArchRule noOtherEndpointTypes = GuardRails.NO_OTHER_ENDPOINT_TYPES;
+
+    @ArchTest
+    static final ArchRule queryTextsArePlainEntityQueries = GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES;
+}

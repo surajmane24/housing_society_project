@@ -1,0 +1,101 @@
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import path from 'node:path';
+
+export const API = process.env.E2E_API_URL ?? 'http://localhost:8080';
+export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
+export const SCREENSHOTS =
+  process.env.E2E_SCREENSHOT_DIR ??
+  path.resolve(import.meta.dirname, '../../docs/features/F-002-authentication-roles/screenshots');
+
+/** Invented people of the test data (see seed-resident.sql and the set-up command in web/README.md). */
+export const ADMIN = {
+  mobile: '+91 90000 00101',
+  digits: '919000000101',
+  name: 'Asha Patil',
+  society: 'Green Meadows Society',
+};
+export const RESIDENT = { mobile: '9000000102', digits: '919000000102', name: 'Ravi Kulkarni' };
+
+interface MailpitMessage {
+  ID: string;
+  Snippet: string;
+}
+
+async function mailsTo(request: APIRequestContext, digits: string): Promise<MailpitMessage[]> {
+  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${digits}@otp.hsp.local` } });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { messages?: MailpitMessage[] }).messages ?? [];
+}
+
+/** IDs of the mails for a number that exist now, so a NEW code can be told apart afterwards. */
+export async function knownMailIds(request: APIRequestContext, digits: string): Promise<Set<string>> {
+  return new Set((await mailsTo(request, digits)).map((m) => m.ID));
+}
+
+/** Waits for a login code that arrived after `known` was taken and returns its six digits (AC-8.5, Q1). */
+export async function newLoginCode(request: APIRequestContext, digits: string, known: Set<string>): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const fresh = (await mailsTo(request, digits)).find((m) => !known.has(m.ID));
+    const code = fresh?.Snippet.match(/\b(\d{6})\b/)?.[1];
+    if (code) return code;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('No login code arrived in Mailpit');
+}
+
+/** Asks for a code on the login page and logs in with the code from Mailpit. Ends when the login page is left. */
+export async function logInWithCode(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
+  const known = await knownMailIds(request, who.digits);
+  await page.getByLabel('Mobile number').fill(who.mobile);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByTestId('code-sent-to')).toBeVisible();
+  const code = await newLoginCode(request, who.digits, known);
+  await page.getByLabel('Code', { exact: true }).fill(code);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).not.toHaveURL(/\/login(\?|$)/);
+}
+
+/** A screenshot of the page as it is, at desktop width (1280) and at phone width (390), AC-8.6. */
+export async function shot(page: Page, name: string) {
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(SCREENSHOTS, `${name}-${width}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+/**
+ * Every page of every test is watched: a content security policy violation, or any console error other than the
+ * browser's own "Failed to load resource" line for an expected 401, fails the test (AC-8.1).
+ */
+export const test = base.extend<{ watch: string[] }>({
+  watch: [
+    async ({ context }, use) => {
+      const problems: string[] = [];
+      await context.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (e) => {
+          console.error(
+            `CSP-VIOLATION ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${e.sample}`,
+          );
+        });
+      });
+      const watchPage = (page: Page) => {
+        page.on('console', (m) => {
+          if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(m.text());
+        });
+        page.on('pageerror', (e) => problems.push(`pageerror ${e.message}`));
+      };
+      context.on('page', watchPage);
+      context.pages().forEach(watchPage);
+      await use(problems);
+      expect(problems, 'console errors and CSP violations').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

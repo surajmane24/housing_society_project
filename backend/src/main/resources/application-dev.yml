@@ -1,3 +1,7 @@
+spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_SMTP_PORT:1025}
 # Shared development server. All values from environment variables.
 management:
   endpoint:
@@ -16,3 +20,5 @@ hsp:
       - /v3/api-docs/**
       - /swagger-ui/**
       - /swagger-ui.html
+  auth:
+    code-delivery: mail-catcher

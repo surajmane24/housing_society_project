@@ -10,6 +10,7 @@ F-001 US-8 needs CI to build and test backend, shared, web and mobile on every p
 - Two parallel jobs: `backend` (Java 21, `mvn verify`, then the API-contract drift check) and `frontend` (pnpm install, lint, type-check and unit tests for shared, web and mobile). A `secrets` step runs gitleaks.
 - Dependabot watches Maven, npm and the GitHub Actions versions, weekly.
 - Merge gate: branch protection on `housing_society_1` requires both jobs to pass. This is a GitHub repository setting, so the **product owner** must enable it.
+  - **Note, 2026-12-10 (Manager):** this gate is not active. The repository is private on the free plan, and GitHub applies branch rules there only with a paid plan. The product owner accepted this risk (F-001 PO-3, choice C; SEC-3) and merges only when both jobs are green on the pull request. The decision itself stays: turn the gate on when the plan allows it.
 - No deployment and no production secrets in CI (Q5 default).
 
 ## Alternatives

@@ -69,6 +69,8 @@ Business Analyst → Architect/TL → Developer → Tester → Security Tester �
 ```
 The Manager may also be called **at any point** to check status or verify a single stage.
 
+**Delivery unit: the phase (ADR-008).** Features are built in batches of two to four inside one phase, in dependency order (a feature joins a batch only when the features it depends on are Done or in an earlier batch). Each feature still runs every stage above on its own branch, with its own commits. Each phase ends with one phase-end test run and one Manager sign-off, listed under *Phase-end checks* in `docs/PROJECT_PLAN.md` §3. **Blocking rule:** only Critical and High security findings, and Critical or Major defects, block a sign-off. Medium and Low findings go to the backlog with a planned phase.
+
 Stage outputs live in `docs/features/F-XXX-<slug>/`:
 | File | Written by |
 |---|---|
@@ -90,7 +92,7 @@ Stage outputs live in `docs/features/F-XXX-<slug>/`:
 7. **Never silently change a decision.** Stack, API contract, DB schema or scope changes need an ADR (`docs/decisions/`) or a note to the Manager.
 8. **Security is not optional.** Every endpoint is authenticated and role-checked unless the design explicitly says public. Residents only see their own flat's data. No secrets in code.
 9. **Keep the registry current.** Whoever creates a reusable piece (Developer mostly) adds it to `docs/FEATURE_REGISTRY.md` in the same stage.
-10. **Small, reviewable steps.** One feature at a time; one stage at a time; commit per stage on the feature branch with a clear message (`F-003: dev — maintenance billing service`). See section 3a.
+10. **Small, reviewable steps.** One phase at a time, with features in dependency-ordered batches inside it (ADR-008); one stage at a time; commit per stage on the feature branch with a clear message (`F-003: dev — maintenance billing service`). See section 3a.
 
 11. **End every output with the start instructions for the next agent.** The last thing in every agent's reply is the `▶ START NEXT AGENT` block from the `handoff` skill. It gives the next agent's name, whether it is ready to start, the exact command, a copy-paste prompt, what to read first, and anything waiting on the product owner. The same block goes at the end of the agent's `HANDOFF.md` note. If the next step is the product owner's (a question or a decision), the block says so and names the agent to run afterwards. Never start an agent whose block says **Ready: ❌**.
 

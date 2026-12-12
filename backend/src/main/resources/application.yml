@@ -1,10 +1,10 @@
-# Common configuration. Profiles: local (default) | test | dev | staging | prod  (SPRING_PROFILES_ACTIVE).
+# Common configuration. Profiles: local | test | dev | staging | prod  (SPRING_PROFILES_ACTIVE).
+# There is NO default profile: a jar started without one is "strict" and refuses weak settings (ADR-007, SEC-2).
+# `./mvnw spring-boot:run` activates `local` through the Maven plugin configuration.
 # Every environment-specific value comes from an environment variable; only the `local` profile has defaults.
 spring:
   application:
     name: hsp-backend
-  profiles:
-    default: local
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -31,6 +31,9 @@ spring:
 
 server:
   port: 8080
+  # The caller address is the direct connection only. A proxy is set up at the first deployment (B-004), together with
+  # "native" and the remoteip settings; StartupSettingsGuard refuses "framework" and a lone remoteip header.
+  forward-headers-strategy: none
   error:
     include-stacktrace: never
     include-message: never
@@ -50,11 +53,13 @@ management:
   health:
     defaults:
       enabled: true
+    mail:
+      enabled: false
 
 springdoc:
   show-actuator: true
   writer-with-order-by-keys: true
-  paths-to-exclude: /api/v1/_test/**
+  paths-to-exclude: /api/v1/_test/**,/api/v1/_probe/**
   group-configs: []
 
 hsp:
@@ -64,3 +69,31 @@ hsp:
       - /actuator/health/**
   cors:
     allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS}
+  web-app-url: ${HSP_WEB_APP_URL:}
+  auth:
+    # Login codes (BR-5, BR-6)
+    code-ttl: 5m
+    code-max-tries: 5
+    resend-after: 60s
+    codes-per-number-hour: 5
+    codes-per-number-day: 10
+    codes-per-address-hour: 30
+    # Wrong codes per network address (BR-6, SEC-13); over the limit every code and every code request is refused
+    wrong-codes-per-address-hour: 20
+    wrong-codes-per-address-day: 60
+    # From this many wrong codes in the system in 24 hours one WARN line an hour is written
+    wrong-codes-warn-day: 100
+    # Sessions (BR-8, BR-12)
+    access-ttl: 10m
+    reuse-window: 30s
+    # How often one renewal token may be used in total; use number 11 is refused with 429 and the session lives (design 14.4)
+    reuse-max-uses: 10
+    idle-web: 7d
+    idle-mobile: 30d
+    session-max: 90d
+    invite-ttl: 30d
+    # No defaults for secrets: only the local and test profiles have a marked local value
+    jwt-secret: ${HSP_JWT_SECRET:}
+    hash-key: ${HSP_AUTH_HASH_KEY:}
+    cookie-secure: true
+    code-delivery: ${HSP_CODE_DELIVERY:}

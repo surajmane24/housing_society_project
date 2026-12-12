@@ -5,11 +5,11 @@
 | Component | Location | What it does / how to reuse | Added in |
 |---|---|---|---|
 | BaseEntity / AuditedEntity | `com.hsp.common.entity` | Extend `BaseEntity` for every society table (id, societyId, audit, soft delete, version; `requireVersion` for client updates). `AuditedEntity` is for platform-level tables only. Add `@SQLRestriction("deleted_at IS NULL")` | F-001 |
-| HspRepository | `com.hsp.common.entity` | Extend for every repository: all `delete*` methods are soft deletes. Derived `deleteBy…` and delete queries are forbidden | F-001 |
+| HspRepository | `com.hsp.common.entity` | Extend for every repository: all `delete*` methods are soft deletes. Derived `deleteBy…` and delete queries are forbidden. `forceIncrementVersion(entity)` raises the version of a row whose own columns did not change (used when only the Person changes) | F-001, F-002 slice B |
 | SocietyContext | `com.hsp.common.tenancy` | Current society. `runAs(id, …)` for jobs and tests, outside a transaction; `runAsPlatform` to read across societies | F-001 |
 | Reference CRUD (test only) | `src/test/java/com/hsp/testrecord` | Copy its shape (controller, service, repository, mapper, DTOs) for a new feature | F-001 |
 | GlobalExceptionHandler, HspException, ErrorCode | `com.hsp.common.error` | RFC 7807 errors. Throw `NotFoundException`, `ConflictException`, `ForbiddenException` or `HspException(code, …)` | F-001 |
-| PageQuery / PageResponse / @SortableFields | `com.hsp.common.paging` | Standard pagination + sort params, rejected (not clamped) when out of range | F-001 |
+| PageQuery / PageResponse / @SortableFields | `com.hsp.common.paging` | Standard pagination + sort params, rejected (not clamped) when out of range. `toPageable(paths, defaultSort, tieBreaker)` maps the public sort names to entity paths; `@PagingParameters` documents page, size and sort in OpenAPI | F-001, F-002 slice B |
 | RequestIdFilter, CorsConfig | `com.hsp.common.web` | `X-Request-Id` in/out, MDC `requestId` on every log line. CORS allow-list from `HSP_CORS_ALLOWED_ORIGINS` | F-001 |
 | SecurityConfig, HspSecurityProperties, problem handlers | `com.hsp.common.security` | Default-deny; public paths per profile in `hsp.security.public-paths`; 401/403 as problem+json. F-002 extends, never replaces | F-001 |
 | MoneyJacksonConfig, OpenApiConfig | `com.hsp.common.json` | BigDecimal is a JSON string and an OpenAPI `string/decimal`; `Problem`, `FieldError`, `Health` schemas | F-001 |
@@ -17,7 +17,20 @@
 | I18nConfig + messages(_hi,_mr).properties | `com.hsp.common.i18n` | Accept-Language en/hi/mr, UTF-8 message bundles for errors | F-001 |
 | AbstractIntegrationTest, MutableClock, ArchitectureRulesTest | `src/test/java/com/hsp/common/testsupport`, `com.hsp` | Base class for every integration test (Testcontainers PostgreSQL 16); ArchUnit rules for entities, repositories, money, deletes | F-001 |
 | OpenApiSpecExportIT | `src/test/java/com/hsp/common/json` | Writes `packages/shared/api/openapi.json` (run by `pnpm api:sync`) | F-001 |
-| _(planned)_ CurrentUser / SocietyScope | `com.hsp.common.security` | Current user, role and society/flat scoping helpers | F-002 |
+| CurrentUser, Permission, Role, RolePermissions, @PublicEndpoint + PublicApi | `com.hsp.common.security` | Who is asking and what they may do. A new feature adds permissions and one line per role in `RolePermissions`; every handler has `@PreAuthorize` or `@PublicEndpoint` (build rule). `SessionAuthenticator` (in `auth`) checks session, status and roles in the database on every request | F-002 |
+| AuditLog, AuditAction | `com.hsp.common.audit` | Append-only `audit_log` (V4): `AuditLog.record(action, societyId, target, detail)`. No codes, tokens or full numbers in `detail` | F-002 |
+| MobileNumber, @ValidMobile | `com.hsp.common.contact` | One format (`+919876543210`), masked `toString()`; same test data file as the TS `normalizeMobile` | F-002 |
+| AdvisoryLock | `com.hsp.common.db` | Database lock by key inside a transaction (code requests, first set-up) | F-002 |
+| StartupSettingsGuard | `com.hsp.common.config` | Refuses weak settings at start in strict profiles. A feature with new settings adds its checks here | F-002 |
+| Society, Person, Member, AccessDirectory | `com.hsp.society`, `com.hsp.people` | Person (one per number), membership with roles per society, the only cross-society reads (`findByMobile`, `loadAccess`). `MeController`: `GET /me`, `POST /me/activation` | F-002 |
+| Login codes, sessions, refresh tokens | `com.hsp.auth` | `/auth/otp`, `/auth/login`, `/auth/refresh`, `/auth/logout[-all]`; `LoginCodeSender` is the one place to add SMS later (`MailCatcherLoginCodeSender` for local) | F-002 |
+| Set-up commands | `com.hsp.setup` | `setup` and `change-mobile` run by the operator (`pnpm setup:first-society`); no endpoint | F-002 |
+| Wrong-code limit, `LoginCodeStore.login_failure`, `WrongCodeWatch` | `com.hsp.auth.store`, `com.hsp.auth.service` | BR-6 (fix round): `hsp.auth.wrong-codes-per-address-hour/-day` (20/60) count wrong codes per address (keyed hash); `LoginCodeService.login` takes the address lock after the code-row lock and refuses everything over the limit with `TOO_MANY_WRONG_CODES`. `WrongCodeWatch` writes one WARN line an hour from `wrong-codes-warn-day` (100) wrong codes in the system. Reuse the pattern (store + lock + `waitFor`) for any limit per address | F-002 fix round |
+| `codeRequestId` | `OtpResponse`, `LoginRequest`, `LoginCodeStore.lockByIdAndMobile` | A login code belongs to its request: the id (the `login_code` row id) selects the code, so a newer code never cancels it. Never log it | F-002 fix round |
+| Renewal reuse limit | `SessionService`, `refresh_token.uses`, `hsp.auth.reuse-max-uses` | At most 10 uses of one renewal token in the window; use 11 gives 429 `RATE_LIMITED` and the session lives; `SESSION_RENEWED_AGAIN` is recorded | F-002 fix round |
+| GuardRails (build rules) | `src/test/java/com/hsp/GuardRails.java`, `GuardRailBadExamplesTest`, `GuardRailGoodExamplesTest`, `com.hsp.badexamples`, `com.hsp.goodexamples`, `ResourceRules` | 15 ArchUnit rules (SEC-24 added: merged `@Query`, normalised query text, criteria and `StatementInspector` checks, query files and settings; SEC-22 round: annotations read nested, in containers and composed; query texts incl. `@NamedQuery`, functions, supertypes, rewriter; repository domain type by `ResolvableType`; servlets and old controllers) with the allowed lists of ADR-007 (direct SQL, entity manager, `SocietyContext` calls, platform entities and repositories, `Person`, `@Query` roots, `@SQLRestriction`, `@PreAuthorize`, functional endpoints). Each rule has bad examples that must fail; a new allowed class goes into the list and into the feature design | F-002 fix round |
+| TestLogin, AuthApi, RecordingLoginCodeSender | `src/test/java/com/hsp/common/testsupport` | Log a test user in (token for a person with given roles) in integration tests | F-002 |
+| `AuthApi` remembers the last `codeRequestId` per number | `src/test/java/com/hsp/common/testsupport` | `api.login(mobile, code, client)` uses the id of the last code request and a new random address; `api.login(..., address)` and `loginWithId(...)` for attacks. Integration tests must not share one address for wrong codes (limit of 20 an hour) | F-002 fix round |
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
 | _(planned)_ NotificationService | `com.hsp.notification` | Push / email / in-app through one API + templates | F-010 |
@@ -30,6 +43,14 @@
 | PAGE_SIZE_*, BUSINESS_TIME_ZONE, SUPPORTED_LANGUAGES, REQUEST_ID_HEADER | `packages/shared/constants` | Shared constants | F-001 |
 | createI18n, LANGUAGES, locales/*.json | `packages/shared/i18n` | i18next setup, English fallback, one list of languages. New language = JSON file + one entry | F-001 |
 | formatInr, formatDate, formatTime, formatDateTime | `packages/shared/format` | ₹1,23,456.50 from a decimal string; dates in IST (10-Dec-2026, 12:30 PM) | F-001 |
+| createSession, useLoginFlow, useCountdown, safeReturnPath, MENU / visibleMenu / hasPermission, buildInviteText | `packages/shared/auth`, `api/hooks/auth.ts` | Login session with renewal (memory token, one renewal at a time, Web Locks hook, secure store hook), the state of the login screens, resend countdown, safe `?next=`, the one menu list with permissions | F-002 |
+| `waitAmount`, `formatWait` | `packages/shared/format/wait.ts` | The one formatter for waiting times (seconds in steps of 5, minutes, "about N hours", always rounded up). `describeError` gives it to every message as `{{wait}}` (`RATE_LIMITED`, `TOO_MANY_WRONG_CODES`) | F-002 fix round |
+| Auth calls and hooks (`requestCode`, `loginWithCode`, `renewWithToken`, `useMe`, `useActivate`, `useLogout[All]`…) | `packages/shared/api/auth.ts`, `hooks/auth.ts` | Typed login/profile API for both apps | F-002 |
+| describeError, fieldErrorTexts, ApiError.details | `packages/shared/api/errors.ts` | Error text from `errors.<CODE>` (with `triesLeft`…) and field errors as texts | F-002 |
+| mobileSchema, codeSchema, nameSchema, profileSchema, `z` | `packages/shared/validation` | Form rules as translation keys. **Import `z` from here, never from `zod`** (jitless, no CSP error; ESLint enforces it in apps) | F-002 |
+| People calls and hooks (`listPeople`, `usePeople`, `usePerson`, `useInvite`, `useUpdatePerson`, `useChangeMobile`, `usePersonAction`, `useUpdateMe`), `ROLES`, `PERSON_STATUSES` | `packages/shared/api/people.ts`, `hooks/people.ts` | Typed people API for both apps; every write sends the version (AC-6.7) | F-002 slice B |
+| useListState, nextSort, pageCount | `packages/shared/list` | State of any list: filters, sort, page (back to page 0 on a filter or sort change), the query for the API. Not in the page address | F-002 slice B |
+| inviteSchema, personSchema, profileEditSchema, changeMobileSchema, needsFlatLabel | `packages/shared/validation/people.ts` | Same people form rules as the server (flat needed for resident roles) | F-002 slice B |
 | ESLint rule "no direct network access" | `eslint.config.mjs` | Web, mobile and shared (except api/) cannot use fetch, axios, ky, openapi-fetch | F-001 |
 
 ## Web (`web/`)
@@ -37,16 +58,40 @@
 |---|---|---|---|
 | shadcn card, badge, select; `cn()` | `web/src/components/ui`, `web/src/lib/utils.ts` | Base UI pieces; add more with shadcn | F-001 |
 | Providers, useHspClient | `web/src/app/providers.tsx` | Query client, i18n, API client for every page | F-001 |
-| _(planned)_ DataTable / ListPage | `web/src/components/list` | Paginated, filterable, sortable list | F-003 |
-| _(planned)_ FormBuilder helpers | `web/src/components/form` | react-hook-form + zod wrappers | F-003 |
+| ListPage, DataTable, FilterBar (SearchFilter, SelectFilter), Pagination | `web/src/components/list` | One generic list page for every list: title with action, filters, sortable table (columns as data, `hideOnSmall`), paging, loading / error with "Try again" / empty / no-match states. Use with `useListState` and a query hook (see `PeopleListScreen`) | F-002 slice B |
+| CheckboxGroup, NativeSelect | `web/src/components/form` | Several-choices group with legend, hint and error; plain select with the form look | F-002 slice B |
+| PersonStatusBadge, PeopleListScreen, InviteScreen, PersonScreen, ProfileEditForm | `web/src/components/people`, `components/profile` | The people screens S-5 to S-8 (list, invite, person with edit / number change / deactivate / renew / cancel, profile edit) | F-002 slice B |
+| shadcn table | `web/src/components/ui/table.tsx` | Base table pieces | F-002 slice B |
+| FormField, TextField, FormAlert, LanguageSelect, ConfirmDialog | `web/src/components/form` | react-hook-form + zod form pieces: label, control, error with `aria-*`; `ConfirmDialog` takes any trigger button | F-002 |
+| AppShell, RequireSession, RequirePermission | `web/src/components/layout` | Page frame with the menu of allowed items; login guard (also the welcome step and the language of the profile); permission guard ("You do not have access") | F-002 |
+| shadcn button, input, label, alert-dialog | `web/src/components/ui` | More base UI pieces | F-002 |
+| Providers, useAuth, useSessionState, broadcastLogout | `web/src/app/providers.tsx` | API client with session and cookie, Web Locks, tab sync on logout (`BroadcastChannel('hsp-auth')`) | F-002 |
+| proxy.ts, buildCsp | `web/src/proxy.ts`, `web/src/lib/csp.ts` | Content security policy with a nonce per request. Root layout must keep `await connection()` | F-002 |
+| Playwright set-up: login helper reading Mailpit, `shot()`, console and CSP watcher | `web/e2e` | Browser tests on the production build; `shot(page, name)` writes 1280 and 390 px screenshots | F-002 |
+| renderApp, fakeServer (tests) | `web/src/test`, `mobile/src/test` | Render a screen with a session on a fake server | F-002 |
 
 ## Mobile (`mobile/`)
 | Component | Location | What it does | Added in |
 |---|---|---|---|
 | Providers, useHspClient, resolveApiBaseUrl | `mobile/src/providers.tsx`, `mobile/src/config` | Same three providers as web; API address works on a real phone, emulator and tunnel | F-001 |
-| _(planned)_ ListScreen | `mobile/src/components/list` | Infinite-scroll list with filters | F-003 |
+| wantedPage | `mobile/src/navigation/wantedPage.ts`, used in `app/_layout.tsx` and `app/(app)/_layout.tsx` | Remembers in memory (never stored) the page a person was on when the session ended or that was asked for at the start; opens it after login (after the welcome step for an invited person). Uses `safeReturnPath`. A normal logout forgets it | F-002 fix round |
+| TextField, Button, FormAlert, LanguageChoice | `mobile/src/components/form` | Form pieces for react-hook-form `Controller` | F-002 |
+| AppScreen, Loading | `mobile/src/components/layout` | Safe area, scrolling, keyboard avoiding; neutral loading state | F-002 |
+| createSecureTokenStore | `mobile/src/lib/secureTokenStore.ts` | The only code that uses expo-secure-store (renewal token, this device only). A test blocks other storage | F-002 |
+| Providers, useAuth, useSessionState; route guards | `mobile/src/providers.tsx`, `mobile/app/_layout.tsx` | Session for mobile; `Stack.Protected` for logged out / invited / active | F-002 |
+| ListScreen, SearchFilter, ChoiceFilter | `mobile/src/components/list` | The phone twin of ListPage: title with action, filters (search with pause, chips), sort buttons, rows by `renderRow`, previous / next paging, the same states. Same `useListState` as the web | F-002 slice B |
+| CheckboxGroup, confirmAction | `mobile/src/components/form` | Several-choices group; "Are you sure?" through `Alert.alert` (twin of the web `ConfirmDialog`) | F-002 slice B |
+| PeopleScreen, InviteScreen, PersonScreen, PersonStatusBadge, ProfileEditForm | `mobile/src/components/home`, `people`, `profile` | People list, invite (share sheet for the invitation text), person with actions, profile edit | F-002 slice B |
 
 ## Database tables
 | Table | Purpose | Migration | Added in |
 |---|---|---|---|
-| | | | |
+| society | The society (platform-level). F-003 adds its details | V2 | F-002 |
+| person | One person per mobile number (platform-level) | V2 | F-002 |
+| society_member | Membership of a person in a society: roles, flat label, status, invite times | V2 | F-002 |
+| login_code, login_session, refresh_token | Login codes (hashed), sessions, renewal tokens (hashed). Technical tables, cleaned by `AuthCleanupJob` | V3 | F-002 |
+| login_failure | One row per wrong login code (keyed hash of the address, time), deleted after 48 hours by `AuthCleanupJob`; only `LoginCodeStore` touches it | V5 | F-002 fix round |
+| refresh_token.uses | How often a renewal token was used (column) | V6 | F-002 fix round |
+| audit_log trigger | `BEFORE TRUNCATE` trigger: the audit log cannot be emptied either | V7 | F-002 fix round |
+| login_session.reuse_audit_count, reuse_audit_window_start | At most 20 `SESSION_RENEWED_AGAIN` audit rows per session and hour (`SessionStore.claimReuseAuditRow`); the renewal is never refused because of it | V8 | F-002 SEC-23 |
+| audit_log | Append-only record of who did what | V4 | F-002 |

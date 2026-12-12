@@ -1,0 +1,11 @@
+-- Puts the test data back to "just after the set-up step": the first admin is Invited again, all sessions and login
+-- codes are gone (so the limits of BR-6 start from zero). The audit log is append-only and stays.
+DELETE FROM refresh_token;
+DELETE FROM login_session;
+DELETE FROM login_code;
+DELETE FROM login_failure; -- the wrong codes per network address (BR-6): without this, repeated runs in one hour meet the limit
+UPDATE person SET name = 'Asha Patil', language = 'en', email = NULL WHERE mobile = '+919000000101';
+UPDATE society_member
+   SET status = 'INVITED', activated_at = NULL, first_login_at = NULL, last_login_at = NULL,
+       invite_expires_at = now() + interval '30 days'
+ WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000101');

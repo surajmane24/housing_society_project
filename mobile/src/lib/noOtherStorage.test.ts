@@ -1,0 +1,30 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return name === 'node_modules' ? [] : sourceFiles(full);
+    return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) ? [full] : [];
+  });
+}
+
+describe('nothing is written to ordinary storage (AC-2.8)', () => {
+  const root = path.resolve(__dirname, '../..');
+  const files = [...sourceFiles(path.join(root, 'src')), ...sourceFiles(path.join(root, 'app'))];
+
+  it('the app code does not use AsyncStorage, MMKV, localStorage, SQLite or the file system', () => {
+    expect(files.length).toBeGreaterThan(10);
+    const offenders = files.filter((f) =>
+      /AsyncStorage|react-native-mmkv|localStorage|sessionStorage|expo-sqlite|expo-file-system/.test(
+        readFileSync(f, 'utf8'),
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('expo-secure-store is imported in exactly one file', () => {
+    const users = files.filter((f) => readFileSync(f, 'utf8').includes("'expo-secure-store'"));
+    expect(users.map((f) => path.basename(f))).toEqual(['secureTokenStore.ts']);
+  });
+});

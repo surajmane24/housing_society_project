@@ -1,0 +1,90 @@
+# ADR-007: Guards for direct SQL, technical tables, and row-level security
+**Status:** Accepted · **Date:** 2026-12-11 · **Author:** architect · **Feature:** F-002 · **Extends:** ADR-005 · **Closes:** SEC-1 (a, c), SEC-2, SEC-11 · **Amended:** 2026-12-11, fix round of slice A, SEC-15 (last section)
+
+## Context
+The society filter works only for queries that go through Hibernate entities (SEC-1). F-002 itself needs direct SQL: the login happens before a society is known, and codes and tokens need atomic updates and real deletion. ADR-005 says every entity is audited and soft-deleted, which is wrong for codes and tokens.
+
+## Decision
+1. **Direct SQL only in an approved list.** An ArchUnit rule on production classes forbids these outside the list in `GuardRails.DIRECT_SQL_ALLOWED` (`src/test`): `JdbcTemplate`, `NamedParameterJdbcTemplate`, `JdbcClient`, `java.sql` statements and connections, `DataSource`, `createNativeQuery`, `createNativeMutationQuery`, `doWork`, stored procedures, `@NativeQuery`, `@NamedNativeQuery`, `@Query(nativeQuery = true)`. `SocietyContext.runAsPlatform` and `PLATFORM` follow the same list. F-002 list: `AccessDirectory`, `LoginCodeStore`, `SessionStore`, `AuditLog`, `AdvisoryLock`, `SocietyStore`. A new entry needs a line in the feature's design.
+2. **Technical tables.** Short-lived security records (`login_code`, `login_failure`, `login_session`, `refresh_token`) and the append-only `audit_log` are not JPA entities. They have no soft delete, no version and no audit columns, and only their store class touches them. All except `audit_log` are really deleted after their retention time.
+3. **Soft-delete rule** covers every `@Entity` that extends `AuditedEntity`, not only `BaseEntity` (SEC-11). Direct SQL must write `deleted_at IS NULL` itself.
+4. **Platform-level entities** (ADR-005 asks to name them): `Society`, `Person`. `PersonRepository` is used only inside `com.hsp.people.service`.
+5. **Row-level security (RLS): yes, before F-004, not in F-002.** It is a separate work item between F-003 and F-004, about 2 days:
+   - The app connects with its own database role that does not own the tables; Flyway keeps the owner role.
+   - Policy on every society table: `society_id = current_setting('hsp.society_id', true)::uuid`.
+   - The value is set per transaction with `set_config(..., true)`. It ends with the transaction, so it is safe with pooled connections. This answers the concern in ADR-005.
+   - The `knownGap_` tests of `NativeSqlTenancyIT` are then turned round.
+6. **Safe start (SEC-2).** The jar has no default profile. Everything except `local`, `test` and `dev` counts as strict, also "no profile". In strict mode the server does not start with a missing or weak setting or without a real code sender.
+
+## Why not RLS now
+F-002 has one society table (`society_member`), and login must read it before the society is known, so the policy would need an exception on its first day. F-003 brings the tables that show what the policy must cover. Money starts with F-004: the second guard must be there by then.
+
+## Consequences
+- Reports and jobs with direct SQL need a list entry, so they are seen in review.
+- Until the RLS item is done, a listed class with a forgotten `society_id` can still leak. The list is short on purpose.
+- The Manager must add the RLS item to the plan and make it an entry condition of F-004.
+
+## Amended 2026-12-11 (fix round, SEC-15)
+The first rules missed 18 ordinary ways to write the same mistake. The rules now forbid whole groups and allow only named classes. **These lists replace the texts in points 1 and 4 where they differ.** A new entry needs a line in the design of its feature.
+
+| Rule (production classes) | Allowed |
+|---|---|
+| **Direct SQL:** any type of `org.springframework.jdbc..`, `java.sql..`, `javax.sql..`; the methods `createNativeQuery`, `createNativeMutationQuery`, `getNamedNativeQuery`, `doWork`, `doReturningWork`, `createStoredProcedureQuery`, `createNamedStoredProcedureQuery`, `createStoredProcedureCall`, `getNamedProcedureCall`, called or as a method reference | `AccessDirectory`, `LoginCodeStore` (also for `login_failure`), `SessionStore`, `AuditLog`, `AdvisoryLock`, `SocietyStore` |
+| **SQL in annotations:** native queries as today, and `@Formula`, `@JoinFormula`, `@DiscriminatorFormula`, `@Subselect`, `@SQLSelect`, `@SQLInsert`, `@SQLUpdate`, `@SQLDelete`, `@ColumnTransformer`, `@SQLJoinTableRestriction` | Nobody |
+| **Entity manager:** `EntityManager`, `EntityManagerFactory`, Hibernate `Session`, `StatelessSession`, `SessionFactory`, `SharedSessionContract` | `HspRepositoryImpl`, `HspRepositoryFactoryBean` |
+| **Changing the society:** `SocietyContext.set`, `clear`, `runAs`, `runAsPlatform`, `PLATFORM`, called or as a method reference | The package `com.hsp.common.tenancy` itself; `SocietyContextFilter`: `set`, `clear`; `FirstSetupService`: `runAs`. Nobody has `runAsPlatform` yet. Jobs of F-004 add their entry |
+| **Every `@Entity` extends `BaseEntity`**, except platform-level entities | `Society`, `Person` |
+| **Repository of a platform-level entity** | `SocietyRepository`, `PersonRepository`, one each |
+| **`Person` as a type** | Package `com.hsp.people`. `PersonRepository` only in `com.hsp.people.service`, as today |
+| **`@Query` that starts from `Person` or `Society`** (`from Person`, `, Person p`) | Their own repository. `join m.person p` is fine: `Member` carries the society filter |
+| **`@SQLRestriction`** | Exactly `deleted_at IS NULL` |
+| **`@PreAuthorize`** | Exactly `hasAuthority('X')`, where X is a `Permission` |
+| **Functional endpoints:** types of `org.springframework.web.servlet.function..` and `org.springframework.web.reactive.function.server..` | Nobody |
+
+Tried in a copy of the backend on 2026-12-11 (ArchUnit 1.5.1): all 18 cases and one new case are caught, and the production classes of slice A pass with exactly these lists.
+
+**Limits of these rules:** they look at compiled classes, not at texts inside methods, and reflection gets around them. A wrong statement inside a listed class is not found. Row-level security (point 5, F-024) covers that.
+
+## Amended 2026-12-12 (SEC-22, second fix round, developer)
+The security tester's round 2 found 19 more ordinary ways (SEC-22). **All 19 are now caught by the build; none was moved to "Limits"** (the product owner chose the full fix; G11 and G12 were not given up). The additions below extend the table above; nothing was removed from it. Each rule has a bad example in `com.hsp.badexamples` (G14 in `com.hsp.people.badexamples`) with a test in `GuardRailBadExamplesTest` that expects the failure, and `GuardRailRulesTest` runs every rule on all production classes.
+
+| Rule (production classes) | What is new | Allowed |
+|---|---|---|
+| **SQL in annotations** (also nested, in containers and composed) | Annotations are read **with everything inside them**: values (also in arrays, so `@NamedNativeQueries` and `@JoinColumnOrFormula` show their content) and the annotations of the annotation's own type (a composed annotation). `@Query(nativeQuery = true)` is found through a composed annotation too. New on the list: Hibernate `@NamedNativeQueries`, `@JoinColumnOrFormula`, `@JoinColumnsOrFormulas`, `@SQLDeleteAll`, `@SQLOrder`, `@View`, `@Filter`, `@Filters`, `@FilterDef`, `@FilterDefs`, `@FilterJoinTable`, `@FilterJoinTables`, `@SQLInserts`, `@SQLUpdates`, `@SQLDeletes`; Spring Data `@Procedure`; JPA `@NamedStoredProcedureQuery`, `@NamedStoredProcedureQueries` | Nobody (the six classes of the direct-SQL list are exempt, as before) |
+| **Query texts** (`@Query`, JPA and Hibernate `@NamedQuery`, nested or composed; string literals and SpEL are ignored) | A text that mentions `Person` or `Society` is refused after `from`, `join`, `update`, `into` or a comma (with or without a space), and as a capitalised word anywhere. `join m.person p` is still fine | Their own repository |
+| **Query texts, second rule** (`QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES`) | (a) A name in front of a bracket must be a keyword or a standard function from a fixed list (`count`, `lower`, `coalesce`, `size` ...). So `function(`, `sql(` and any name that Hibernate may pass on to the database (`set_config(`) are refused. (b) After `from`, `join`, `update`, `into` or a comma the name must not be `Object`, `Serializable`, `java.*`, `jakarta.*`, `org.*` or a class that an entity extends or implements and that is not itself an entity (`AuditedEntity`, `BaseEntity`): this is implicit polymorphism (G12). The set of such classes is computed from the production classes. (c) `queryRewriter` other than the default, and any class that implements `QueryRewriter`, are refused (G11) | Nobody. A new function name needs a line in `GuardRails.QUERY_WORDS_BEFORE_BRACKET` and a review |
+| **Repository of a platform-level entity** | The domain type is found the way Spring Data finds it (`ResolvableType.as(Repository.class)`), whatever the order and the depth of the type arguments (G14) | `SocietyRepository`, `PersonRepository` |
+| **Other endpoint types:** `jakarta.servlet.Servlet`, `GenericServlet`, `HttpServlet`, `@WebServlet`, `org.springframework.web.servlet.mvc.Controller`, `org.springframework.web.HttpRequestHandler`, `ServletRegistrationBean` (G15 to G17) | New rule `NO_OTHER_ENDPOINT_TYPES`. Servlet filters (`OncePerRequestFilter`, `HttpServletRequest`) are not affected | Nobody |
+
+**Limits that remain (unchanged in kind):** reflection; a query text built at run time (a rewriter is refused, a string put together in a method is not seen); a function that Hibernate has registered under a standard name that is on the list; an annotation type that is not on the classpath of the build. The query-text rules read texts, they do not understand JPQL: a new construct that they refuse by mistake costs one line in the list and a review, a construct they let through is a gap to report. RLS (F-024) stays the second guard.
+
+**Point for the security tester and the Manager to confirm:** the architect was not available in this round. The extension is the same kind of change as the fix round of SEC-15 (more groups forbidden, same lists of allowed classes, no new entry). The one decision that goes beyond the report's list is (a): refusing every name before a bracket that is not on a fixed list, instead of only `function(` and `sql(`, because Hibernate is documented to pass a function name that it does not know on to the database (I did not run this against our Hibernate 7; the rule is closed on the safe side).
+
+## Amended 2026-12-12 (SEC-24, S24-1, developer)
+The security tester's round 3 found 17 variants and two query files that passed the build rules (SEC-24, Medium). The product owner chose option A (a short fix as the first task of slice B, then no more hunting rounds). **16 of the 17 cases and both query files are now caught by the build, each with a bad example that fails and a test that expects the failure; the 17th (K12) is a named limit.** No new allowed class was added and no list entry was added to the direct-SQL, entity-manager or society lists: the rules only got stricter.
+
+| Rule | What is new | Allowed |
+|---|---|---|
+| **Function list** (`QUERY_WORDS_BEFORE_BRACKET`) | Added Hibernate's standard functions: `year month day hour minute second week quarter epoch left right position truncate trunc greatest least array_contains array_length array_position id fk local_date local_datetime instant format collate`. `function`, `sql`, `column`, `native` and every unknown name stay refused. **Proof in the repo:** `goodexamples/GoodSliceBQueries` (the people list with search and role filter, and one query for each function the review asked for) passes every rule (`GuardRailGoodExamplesTest`) | A new name needs a line in the design and in the list |
+| **`@Query` as Spring Data reads it** (K01, K02) | The merged annotation of each method (`AnnotatedElementUtils.findMergedAnnotation`), so `@AliasFor` on a composed annotation gives its text and its `nativeQuery` flag to the rules | Nobody |
+| **More SQL annotations** (K03, K04) | `@HQLSelect` and `@GeneratedColumn` on the list; `@Generated` only with an empty `sql` | Nobody |
+| **`@RepositoryDefinition`** (K13) | Counts as a repository: `PersonRepository` and `SocietyRepository` stay the only ones for their entity | Their own repository |
+| **Endpoint types** (K14 to K16) | A class that **is** a `Servlet`, an old-style `Controller` or an `HttpRequestHandler` through any Spring base class (`AbstractController`, `HttpServletBean`, `DefaultServletHttpRequestHandler`) is refused (`isAssignableTo`, not only a direct use of the type) | Nobody |
+| **Criteria API** (K11, K17) | Calls of `CriteriaBuilder.function`, `sql`, `functionAggregate` (also through `HibernateCriteriaBuilder`) are refused. A class that uses the Criteria API or `Specification` **and** `Person` or `Society` is refused (a `from(Person.class)` in a subquery); `PersonRepository` and `SocietyRepository` are exempt. Lists of people in a society are built from `Member` and read `person` through the join | Nobody. A real need (K17) needs a line in the design and an entry here |
+| **Normalised query text** (K05 to K09) | One pass from left to right like the parser: `'...'` and `"..."` are literals (also with `#{`, `}` or the other quote inside); `/* ... */` becomes a space; back-ticks are dropped; SpEL is cut only after `:#{` or `?#{`, `#{#entityName}` becomes a name, **any other `#{` is refused**; a double-quoted word in front of a bracket counts as a name. The whole dotted name before a bracket must be on the list, so `pg_catalog.set_config(` is refused (only `new a.b.C(` is skipped) | Nobody |
+| **StatementInspector** (K10) | A class that implements or uses `org.hibernate.resource.jdbc.spi.StatementInspector` is refused | Nobody |
+| **Resource check** (R1, R2, K10) | `ResourceRulesTest` fails when `src/main/resources` holds `META-INF/orm.xml`, `*.orm.xml`, `*.hbm.xml`, `META-INF/jpa-named-queries.properties` or `META-INF/persistence.xml`, or when an `application*.yml/.yaml/.properties` sets `mapping-resources`, `statement_inspector`, `namedQueriesLocation`, `import_files` or `sql-load-script-source` (compared without case, dashes, dots and underscores). **Own failing example:** the same check runs on a temporary folder that holds each forbidden file and each setting and must find it | Nobody |
+
+Each case is a class in `com.hsp.badexamples` (K13 and K17 in `com.hsp.people.badexamples`) with a test `sec24_*` in `GuardRailBadExamplesTest`. The known-gap files of the security tester were emptied: `knowngaps/Round3Examples` keeps only K12, `people/knowngaps` was deleted.
+
+### Limits (SEC-24, accepted)
+These forms are not caught by the build. Each stays a review item, and row-level security (F-024) is the second guard for the society.
+1. **K12, `JpaSort.unsafe(text)`:** the text is a run-time value. It keeps its `knownGap_` test (`GuardRailRound3KnownGapsTest`), so a rule that catches it later turns that test red.
+2. **Reflection** (`Class.forName`, `Method.invoke`) and **text put together at run time** (a string built in a method and passed to a query): the rules read compiled annotations and class dependencies, not what a method computes.
+3. **A `StatementInspector` set in Java code** by a name, not by type (`properties.put("hibernate.session_factory.statement_inspector", "a.B")` in a `HibernatePropertiesCustomizer`): the class `B` is refused by type, the string is only found in the resource files. `TenancyHibernateConfig` is the one allowed customizer and is read in review.
+4. **Criteria API reaching a platform entity without naming its class** (`query.from(entityManagerMetamodelEntity)`, a `Root` taken from a generic helper) and **the Criteria API in a class that does not mention `Person` or `Society`**: K17 is refused only when the class names the entity.
+5. **Query files outside the folder checked**: only `src/main/resources` is read; a file added by a build plug-in or an extra resource folder is not.
+6. **Functions on the list that Hibernate maps to something dangerous in a future version**: the list is a snapshot of Hibernate 7.4 (`HibernateQueryFactsIT`).
+7. Anything the earlier limits already name (a wrong statement inside a listed class; a type that is not on the build classpath).
+
+The rules still look at texts and compiled classes, they do not understand JPQL. No further hunting round for SEC-24 is planned; the normal security stage of slice B only checks that every case of `Round3Examples`, `Round3PeopleExamples`, R1 and R2 is a failing bad example or named above. The Manager checks this section at the F-002 sign-off.

@@ -7,7 +7,7 @@ export default defineConfig({
     exclude: ['node_modules', 'coverage', 'test-fixtures'],
     coverage: {
       provider: 'v8',
-      include: ['api/**', 'validation/**', 'i18n/**', 'format/**'],
+      include: ['api/**', 'auth/**', 'validation/**', 'i18n/**', 'format/**'],
       exclude: ['api/schema.d.ts', '**/*.test.*'],
       reporter: ['text', 'lcov'],
     },

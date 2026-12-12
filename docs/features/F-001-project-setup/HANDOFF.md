@@ -675,3 +675,74 @@ Least sure about: the owner's own working tree still has an old `web/AGENTS.md` 
 > 4. Your task: close F-001. If both checks were green and the pull request is merged, record the CI run as the proof for AC-8.1, close M-6, record PO-3 for SEC-3, mark F-001 Done in the plan, and create `docs/features/F-002-authentication-roles/HANDOFF.md` with the start note for the business analyst. Commit and push on the F-002 branch.
 > 5. Focus on: M-6, AC-8.1 and SEC-3 only. Watch out: if a check was red, do not mark F-001 Done and do not start another rework loop without asking me. Put the plan section "Carried into F-002" and its question about the mobile login screens into the note for the business analyst.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-10 23:52 — manager → business-analyst (F-002)
+**Feature:** F-001 Project setup  **Stage result:** DONE (final sign-off, round 5: closed)
+**Plan status set to:** Done
+**Branch:** this closing note is on `feature/F-002-authentication-roles`, because F-001 is merged and nobody commits to `housing_society_1`  **Last commit:** the `F-001: manager` commit that contains this note  **Pushed:** yes
+
+### What I did
+- Checked on GitHub that pull request #1 is merged (`e492647`) and that CI on it is green: run 48610435727, event `pull_request`, commit `0d9d5d5`, 116 backend and 62 front-end tests, secret scan without findings. This proves AC-8.1 and closes M-6.
+- Checked that CI on `housing_society_1` after the merge is green (run 48613383507).
+- Recorded PO-3: choice C. SEC-3 is a risk the product owner accepts; it is not fixed. ADR-002 and `ARCHITECTURE.md` no longer say that GitHub enforces the merge gate.
+- Set F-001 to Done, and added B-005 for the Dependabot pull requests #2 to #8.
+- Wrote the start note for F-002 in `docs/features/F-002-authentication-roles/HANDOFF.md`.
+
+### Self-verification
+- ACs: 44 of 47 ✅. ⏭️ deferred to F-002, not tested: AC-1.6, 7.3 and the phone part of 7.5
+- I did not run the tests locally in this round. The merged content is identical to what CI tested
+
+### Instructions for business-analyst
+1. Nothing is left to do on F-001.
+2. Follow the start note in `docs/features/F-002-authentication-roles/HANDOFF.md`.
+
+### Open questions / blockers
+- Dependabot pull requests #2 to #8 (B-005) → for the product owner; does not block F-002
+- The two `throwaway/F-001-ci-proof-*` branches can be deleted → for the product owner, when convenient
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `business-analyst` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: F-001 is Done and merged, the F-002 branch is pushed, and the start note is in `HANDOFF.md` |
+| **Command** | `/feature F-002` |
+| **Waiting on you** | Nothing that blocks the start. 1. Are the mobile login screens part of F-002, or do they wait for M2? If you do not answer, the business analyst lists it as an open question and you answer before the design. 2. Dependabot pull requests #2 to #8 (backlog B-005): I recommend that you merge none of them now |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-002 Authentication & roles** (`docs/features/F-002-authentication-roles/`).
+> My answer on the mobile login screens (optional): <part of F-002, or wait for M2>.
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (sections 2 and 3, with "Carried into F-002") → `docs/FEATURE_REGISTRY.md` → `docs/features/F-001-project-setup/05-security-report.md` section 2 (SEC-1, SEC-2, SEC-7, SEC-11) → `docs/templates/REQUIREMENT_TEMPLATE.md` → the latest note in `HANDOFF.md` (manager → business-analyst, 2026-12-10 23:52).
+> 2. Work on branch `feature/F-002-authentication-roles`. Never commit to `housing_society_1`. You have no shell: check the branch by reading `.git/HEAD`. The main session commits and pushes your files as `F-002: requirements — 01-requirements.md`.
+> 3. Check before starting: F-001 is Done in the plan, and the F-002 `HANDOFF.md` has the start note. If not, stop and report BLOCKED.
+> 4. Your task: turn the F-002 scope into clear, testable requirements → deliver `01-requirements.md` in the F-002 folder.
+> 5. Focus on: the five scope points (OTP login, JWT and refresh, roles and permissions, invite resident, profile) and every row of "Carried into F-002". Reuse: the F-001 pieces listed in the start note. Watch out: do not decide the open business questions yourself; list them with a proposed default. Keep to 8 stories or fewer, or propose a split.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-11 00:06 — manager → business-analyst (F-002), correction
+**Feature:** F-001 Project setup  **Stage result:** DONE (closed, unchanged)
+
+The Dependabot pull requests #2 to #8 are no longer open: they were merged into `housing_society_1` from the product owner's GitHub account after the note above. CI there is green (run 48616716774). Pull request #8 brought one minor issue, M-8 (line endings of `backend/mvnw.cmd`), which is in backlog item B-003. Nothing is left to do on F-001.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `business-analyst` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: F-001 is Done and merged, the F-002 branch is pushed, and the start note is in `HANDOFF.md` |
+| **Command** | `/feature F-002` |
+| **Waiting on you** | Nothing that blocks the start. One question: are the mobile login screens part of F-002, or do they wait for M2? If you do not answer now, the business analyst lists it as an open question and you answer before the design |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-002 Authentication & roles** (`docs/features/F-002-authentication-roles/`).
+> My answer on the mobile login screens (optional): <part of F-002, or wait for M2>.
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (sections 2 and 3, with "Carried into F-002") → `docs/FEATURE_REGISTRY.md` → `docs/features/F-001-project-setup/05-security-report.md` section 2 (SEC-1, SEC-2, SEC-7, SEC-11) → `docs/templates/REQUIREMENT_TEMPLATE.md` → both manager notes in `HANDOFF.md`: the start note (2026-12-10 23:52) and the correction (2026-12-11 00:06).
+> 2. Work on branch `feature/F-002-authentication-roles`. Never commit to `housing_society_1`. You have no shell: check the branch by reading `.git/HEAD`. The main session commits and pushes your files as `F-002: requirements — 01-requirements.md`.
+> 3. Check before starting: F-001 is Done in the plan, and the F-002 `HANDOFF.md` has the start note. If not, stop and report BLOCKED.
+> 4. Your task: turn the F-002 scope into clear, testable requirements → deliver `01-requirements.md` in the F-002 folder.
+> 5. Focus on: the five scope points (OTP login, JWT and refresh, roles and permissions, invite resident, profile) and every row of "Carried into F-002". Reuse: the F-001 pieces listed in the start note. Watch out: do not decide the open business questions yourself; list them with a proposed default. Keep to 8 stories or fewer, or propose a split.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

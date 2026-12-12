@@ -1,5 +1,8 @@
 # Used by automated tests. The database comes from Testcontainers (@ServiceConnection).
 spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_SMTP_PORT:1025}
   datasource:
     url: ${DB_URL:jdbc:postgresql://unused:5432/unused}
     username: ${DB_USERNAME:unused}
@@ -27,3 +30,12 @@ hsp:
       - /swagger-ui.html
   cors:
     allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
+  auth:
+    # Published local-only values (the guard refuses the marker outside local and test)
+    jwt-secret: local-only-test-jwt-secret-0123456789abcdef
+    hash-key: local-only-test-hash-key-0123456789abcdef
+    cookie-secure: false
+    cleanup-enabled: false
+    async-send: false
+    code-delivery: mail-catcher

@@ -1,5 +1,8 @@
 # Local development. Reads ../.env (the same file Docker Compose uses) when it exists; defaults match .env.example.
 spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_SMTP_PORT:1025}
   config:
     import: "optional:file:../.env[.properties]"
   datasource:
@@ -25,3 +28,10 @@ hsp:
       - /swagger-ui.html
   cors:
     allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
+  auth:
+    # Published local-only values (the guard refuses the marker outside local and test)
+    jwt-secret: local-only-jwt-secret-0123456789abcdef-hsp
+    hash-key: local-only-hash-key-0123456789abcdef-hsp
+    cookie-secure: false
+    code-delivery: mail-catcher

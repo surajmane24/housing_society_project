@@ -1,0 +1,45 @@
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { colors } from '@/theme';
+
+/** A labelled text input with its error, for react-hook-form's `Controller` (generic for every form of the app). */
+export function TextField({
+  label,
+  error,
+  style,
+  testID,
+  ...input
+}: TextInputProps & { label: string; error?: string | undefined; testID: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        testID={testID}
+        accessibilityLabel={label}
+        placeholderTextColor={colors.muted}
+        style={[styles.input, error ? styles.invalid : null, style]}
+        {...input}
+      />
+      {error ? (
+        <Text testID={`${testID}-error`} accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { gap: 6 },
+  label: { fontSize: 14, fontWeight: '500', color: colors.text },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
+    color: colors.text,
+  },
+  invalid: { borderColor: colors.danger },
+  error: { color: colors.danger, fontSize: 14 },
+});
