@@ -197,3 +197,95 @@ Status set to: **Design done (slice B next: developer, S24-1 then T-13 to T-19; 
 
 ## ▶ START NEXT AGENT
 See the block at the end of the latest note in `HANDOFF.md` (manager → developer, 2026-12-12). Next: `developer`, slice B, first task S24-1, then T-13 to T-19.
+
+---
+
+# Round 3: final sign-off of F-002 (slice B review after the security stage)
+**Author:** manager · **Date:** 2026-12-12 · **Mode:** B (stage verification of slice B: developer, tester, security tester) and C (final sign-off) · **Commit reviewed:** `d0a683e` (code of `a9d3aeb`) · **Round:** 3
+**Product owner's instruction for this run, word for word:** "if all ok provide the sign-off"
+
+## Verdict: APPROVED and SIGNED OFF → F-002 Done; pull request to `housing_society_1` prepared (the product owner reviews and merges)
+- **Slice B is APPROVED** (developer T-13 to T-19 and S24-1, tester "Slice B", security tester "Slice B"). 0 Critical and 0 Major defects; 0 Critical and 0 High security findings. Under ADR-008 nothing open blocks the sign-off.
+- **No fix round before the sign-off.** SEC-26 (Medium) together with BUG-4, the test flake F-002/BUG-8 and the small items are fixed as **backlog B-012, the first developer task of F-003, inside Phase 0 and before the Phase 0 sign-off** (section 4). The tester and the security tester of F-003 check them in their normal stages, so no extra review loop is needed.
+- **F-002 is Done.** **DC-1 to DC-6, AC-8.9, AC-7.3 (Hindi and Marathi texts) and the phone part of AC-8.7 are NOT passed.** Under ADR-008 points 5 and 6 they are Phase 0 phase-end checks (PROJECT_PLAN.md section 3): F-002 Done does not need them, the Phase 0 sign-off does.
+
+### Why SEC-26 does not hold up the sign-off (my reasoning, stated plainly)
+SEC-26 is real: I read `PeopleQueryService.mobilePattern` (line 143: without `PEOPLE_VIEW_MOBILE` a complete number is matched exactly, and with the last four digits shown, a guess of the first six digits is confirmed), and the security tester's `knownGap_aCommitteeMemberConfirmsAGuessedFullNumberAndSoLearnsIt` passes in my run, so the gap is open. I still sign off, for four reasons:
+1. **The rule.** ADR-008 point 4, decided by the product owner: only Critical and High security findings block. SEC-26 is Medium. It gets a backlog item with a planned phase (B-012), which is what point 4 asks for.
+2. **No real person is exposed before the fix.** The project is a full-scale demo with invented data. Staging and production refuse to start without a real SMS sender (AC-8.3), and that sender is F-025 (Phase 1). So no real resident can log in, and no real number can be guessed, before B-012 is done in Phase 0.
+3. **Who can do it.** Only a Committee member of the same society: a person the society appointed, with a logged-in session. Another society's numbers stay unreachable (security report B.2, `aCommitteeMemberNeverFindsAPersonOfAnotherSocietyByTheFullNumberOrTheLastDigits`).
+4. **A deadline stricter than the security tester's fall-back.** The security tester offered "Phase 1, before the first real user". I plan it in Phase 0, as the first developer task of F-003, before the Phase 0 sign-off. A separate fix round now would add developer, tester, security tester and manager runs for about an hour of code. Avoiding such loops is why ADR-008 was written.
+
+**How it is fixed (decided):** option (a) of the security report. Without `PEOPLE_VIEW_MOBILE`, the number search accepts **only the last 4 digits or fewer**; a complete number finds nobody. This changes one line of design section 0 ("People without the right to full numbers find only by the complete number or by its last 4 digits or fewer"). The F-003 architect adds a dated note to `02-design.md` section 0 of F-002 when writing the F-003 design. AC-6.1 ("search by name or number") still holds. In the same method, BUG-4 is fixed: with the right, the number is parsed like the login does (AC-1.3) and compared on the 10 digits, so `09000000201` finds the person and `91` does not match everybody. Then the `knownGap_` test is turned round.
+
+## 1. Instruction compliance (slice B)
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules (reuse, generic, self-verify, registry, handoff) | Notes |
+|---|---|---|---|---|
+| Developer (S24-1, T-13 to T-19, `0e1ad6e` … `a9d3aeb`) | ✅ review round 2 section 5 (S24-1 first) and review points (a), (b) | ✅ S24-1 steps 1 to 7; T-13 to T-19; 25 slice-B ACs (notes 15.6) | ✅ generic `ListPage`/`ListScreen` kits, `forceIncrementVersion`; registry updated; 9 deviations reported (15.7); every query on `Person`/`Society` listed (15.3); CI `48945512536` | Found and fixed a real soft-delete bug (`HspRepositoryImpl.delete` on a lazy proxy) |
+| Tester (slice B, `a4350ac`) | ✅ | ✅ 25 ACs, 8 roles × 9 actions, second society, races | ✅ 10 + 6 + 3 new tests, 28 screenshots, 4 Playwright runs on a new database | `PeopleTesterIT.withoutTheRight…` is flaky (see F-002/BUG-8) |
+| Security tester (slice B, `4142b3c`, `d0a683e`) | ✅ | ✅ 15/15 instructions (B.11); S24-1 confirmed complete (B.5) | ✅ 5 new tests, every finding with a "When" | Edited earlier handoff notes by mistake in `9c9f5e3`; restored in `d0a683e` (the main session confirmed no earlier line differs). SEC-30 text contains this PC's internal network address (section 4, last row) |
+
+## 2. Traceability (mode C)
+Requirements: 8 user stories, 61 ACs. **Result: 58 met, 2 partly (AC-7.3, AC-8.7), 1 open (AC-8.9).** The three are Phase 0 phase-end items, not passed. DC-1 to DC-6 not passed.
+
+| Request point | US | AC | Task | Code / endpoint | Test case | Result |
+|---|---|---|---|---|---|---|
+| Mobile-number OTP login | US-1 | 1.1 to 1.9 | T-3, T-5, T-9 to T-11, FR-1, FR-2, FR-8 | `POST /auth/otp`, `POST /auth/login`; `LoginCodeService`, `MobileNumber`, `login_failure` (V5) | `LoginCodeIT`, `WrongCodeLimitIT`, `LoginSecurityIT`; tester TC-1.x, R2 TC-R2-1 to 12; `explore.spec.ts` | ✅ 9/9 (web proven; phone part = DC) |
+| JWT + refresh, logout | US-2 | 2.1 to 2.8 | T-4, T-6, T-9 to T-11, FR-4, FR-9, BUG-3 fix | `POST /auth/refresh`, `/auth/logout`, `/auth/logout-all`; `SessionService`, `session.ts` | `RefreshAndLogoutIT`, `SessionAuthenticationIT`, `SecurityRound2IT`; `session.weblock429.test.ts`; E2E two tabs; mobile navigation tests | ✅ 8/8 (mobile by jest; real restart = DC-4) |
+| Roles & permissions | US-3 | 3.1 to 3.8 | T-2, T-3, T-4, FR-3, S24-1, T-14 | `RolePermissions`, `@PreAuthorize` on 9 people endpoints, `@TenantId`, `GuardRails` | `PermissionMatrixIT` (8 roles × 9 actions), `RolePermissionsTest`, `GuardRail*Test`, `ArchitectureRulesTest`, `SecuritySliceBIT` (E-4, O-B6) | ✅ 8/8 (AC-3.1 with BUG-5, Minor) |
+| First society and first admin | US-4 | 4.1 to 4.5 | T-7, T-8, T-10, T-13 | `setup:first-society` command, `GET /me`, home with People | `FirstSetupIT`, E2E `auth.spec.ts`, `people.spec.ts` | ✅ 5/5 |
+| Invite resident by admin | US-5 | 5.1 to 5.8 | T-8, T-14, T-16 to T-18 | `POST /people`, `…/invite/renew`, `…/invite/cancel`, `POST /me/activation` | `PeopleWriteIT`, `PeopleTesterIT`, `InviteScreen.test` (web, mobile), `people-tester.spec.ts` | ✅ 8/8 |
+| Admin manages people | US-6 | 6.1 to 6.8 | T-13, T-14, T-16 to T-18 | `GET /people`, `GET/PUT /people/{id}`, `…/mobile`, `…/deactivate`, `…/reactivate`; `SocietyService.lock`, `forceIncrementVersion` | `PeopleListIT`, `PeopleWriteIT`, `PeopleTesterIT` (races ×5, ×3), `PeopleCommandServiceTest`, `PersonScreen.test`; tester TC-6.x | ✅ 8/8 (AC-6.1 with BUG-4, BUG-7, Minor; SEC-26) |
+| Profile | US-7 | 7.1 to 7.6 | T-8, T-10, T-11, T-15 | `GET /me`, `PUT /me`; `ProfileService` | `MeIT`, `ProfileUpdateIT`, `ProfileScreen.test` | ✅ 5/6; ⚠️ AC-7.3 (language works, Hindi and Marathi texts missing, Q9 → B-002) |
+| Safe by default (SEC-1, 2, 7, 11 from F-001) | US-8 | 8.1 to 8.9 | T-1, T-2, T-10, T-12, FR-5, FR-6, FR-7, FR-10 | `StartupSettingsGuard`, CSP proxy, `AuditLog`, Mailpit sender | `StartupSettingsGuardTest`, `ProductionCookieIT`, `proxy.test.ts`, `keys.test.ts`, log searches | ✅ 7/9; ⚠️ AC-8.7 (mobile by tests only); ⛔ AC-8.9 open |
+| F-001 AC-7.3, 7.5 phone part; F-001 AC-1.6 | – | DC-1, DC-2; AC-8.9 | – | – | – | ⛔ not passed, Phase 0 phase-end checks |
+| B-003, B-011 (SEC-24) | – | – | T-1, S24-1 | CI, `GuardRails`, `ResourceRulesTest` | security B.5 | ✅ closed |
+
+## 3. Evidence I checked myself (2026-12-12)
+| Check | Result |
+|---|---|
+| Git | Branch `feature/F-002-authentication-roles`, tree clean, HEAD `d0a683e` = origin; `origin/housing_society_1` (`7273c37`) is contained (`git merge-base --is-ancestor`). 68 commits ahead |
+| CI | `gh run list`: `48952746717` on `d0a683e` success; `48952421282` on `4142b3c` success; `48952723831` cancelled (superseded) |
+| Backend `./mvnw.cmd -B verify` (full) | 190 unit tests pass; 273 integration tests: **1 failure, the known flake** `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` ("search for '9'", random number `9875525869`: first and last digit both 9), 2 skipped (BUG-4, BUG-5). This is a test defect, not a product defect: by design a search of 4 digits or fewer matches the end of the number. I logged it as **F-002/BUG-8** |
+| Re-run of the people tests (`PeopleTesterIT`, `SecuritySliceBIT`, `PeopleListIT`, `PeopleWriteIT`, `PermissionMatrixIT`) | 43 tests, 0 failures, 2 skipped, BUILD SUCCESS. The three `knownGap_` tests of `SecuritySliceBIT` pass, so SEC-26, SEC-27 and SEC-30 are open as reported |
+| `pnpm test` | shared 208, web 76, mobile 82: all pass (run on its own). **Note:** my first run, made while the backend suite was running, had 2 mobile failures; two runs on their own were 82/82. Watch item M-9 (section 4) |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | clean |
+| Code read | `PeopleQueryService.mobilePattern` (SEC-26 and BUG-4 confirmed, lines 134-144); `PeopleTesterIT` lines 67-87 (cause of BUG-8: the pieces `n.substring(0, 1)` and `"91"` can be the end of the random number) |
+| Docs | ADR-007 "Amended 2026-12-12 (SEC-24)" with "Limits" (asked in review round 2): present. `FEATURE_REGISTRY.md`: `ListPage`, `ListScreen`, people components, `HspRepository` changes present. **`docs/architecture/ARCHITECTURE.md` was last updated 2026-12-11 and has no line on the people module, the society row lock or the list kits** (gap, given to the F-003 architect in B-012) |
+
+**Not checked by me:** the browser tests (tester: 50 of 50 twice on a new database), the live attack scripts, the screenshots. I rely on the reports.
+
+## 4. Open items
+| ID | Type | Decision |
+|---|---|---|
+| **SEC-26** | sec, Medium | **Backlog B-012, Phase 0, first developer task of F-003, before the Phase 0 sign-off.** Option (a): without `PEOPLE_VIEW_MOBILE`, number search only by the last 4 digits or fewer. Design note on F-002 `02-design.md` section 0 by the F-003 architect. Turn `knownGap_aCommitteeMemberConfirms…` round. Reasoning above |
+| F-002/BUG-4 | Minor | B-012, with SEC-26 (same method); remove `@Disabled` from the tester's test |
+| **F-002/BUG-8** (new) | Minor (test) | `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` fails about 1 run in 10. B-012, first item: leave out pieces that the random number ends with, or use a fixed number. **Until then a red CI on this test only is a known flake: run CI again** |
+| F-002/BUG-5 | Minor (Low from the security side) | **Backlog B-013, Phase 1, with B-006** (configurable permissions touch the same checks). No data leaks; a well-formed request gets 403 before any lookup |
+| F-002/BUG-6, BUG-7 | Minor | B-012 (`DataTable` and the list columns are reused by every F-003 list, so fix them there) |
+| SEC-27 | sec, Low | B-012: F-003 replaces the free flat label by flats; whatever links a person to a flat writes an audit row (`PERSON_CHANGED` with `field`, `from`, `to`) |
+| SEC-28 | sec, Low | Application part (translate the `ux_person_mobile` violation into `MOBILE_NOT_AVAILABLE`/`MOBILE_IN_USE`, Hibernate SQL error log level) in B-012. Database part (`log_error_verbosity = terse`) in **B-004** |
+| SEC-29 | sec, Low | **Backlog B-014: Phase 1 with F-025** (limit of invites and number changes per admin, reviewed with the SMS budget); the "hold numbers" part when a second real society joins (F-023, Phase 3, Q4) |
+| SEC-30 | sec, Low | B-012 (one line: `UuidGenerator.Style.RANDOM` or `VERSION_7`; new rows only, no migration) |
+| SEC-31 | sec, Low | **B-004** (body limit in the proxy and in the app) |
+| O-S1, O-S2 | observation | B-012 for F-003 (names and flat labels refuse Unicode groups Cc and Cf; bulk import and export neutralise `=`, `+`, `-`, `@` at the start). Note for the **F-010** design (texts in SMS, e-mail, WhatsApp). Both written in PROJECT_PLAN.md "Carried into F-003 / F-010" |
+| O-B7 | doc | B-012 (`web/README.md` still calls `/people` a placeholder) |
+| ARCHITECTURE.md | doc | B-012, F-003 architect: add the people module, the society row lock, the list kits |
+| M-9 (new) | watch | Two mobile jest failures under heavy load (backend suite in parallel), 82/82 alone. The F-003 tester runs the mobile suite while the backend runs once and names the tests if it repeats |
+| **O-4** | design | **Decided now:** the phone reads the stored renewal token again before the retry after a 429 (the security tester's advice; today it fails closed but can end a session as `REUSED`, a false theft signal). Planned in **B-007** with the device checks, before any mobile release. Until then `SESSION_REUSED` rows may come from honest phones |
+| Q9 Hindi and Marathi texts | open | **B-002, Phase 0, before the Phase 0 sign-off.** Who writes them is the product owner's choice. Manager default (to be confirmed by the product owner): the developer drafts the texts for every key of F-001 and F-002 inside F-003; the product owner, or a native speaker he names, approves them. Texts not approved stay in English (AC-7.3 stays partly; not blocking under ADR-008) |
+| B-001 | backlog | **Phase 2**, first batch (needs F-010 in Phase 1 and the provider work of F-025) |
+| SEC-24 limit K12, SEC-25, B-011 | accepted / planned | Unchanged: K12 in ADR-007 "Limits"; SEC-25 in B-004; B-011 closed by S24-1 (security B.5) |
+| F-024 | design input | Unchanged: F-024 must protect `Person`/`Society` and prevent or detect `set_config` |
+| E-10 | sec | Unchanged: F-025 |
+| DC-1 to DC-6, AC-8.9 (Q12), F-001 AC-1.6, AC-7.3/7.5 phone part, iPhone check (Q7), B-009 | phase-end checks | **Not passed.** Phase 0 phase-end checks (PROJECT_PLAN.md section 3). B-009 (Playwright in CI) is planned with F-003 |
+| Internal network address in `05-security-report.md` (SEC-30 row) | note | The address is a private LAN address of this PC, and the repository is private, so no action now. **Redact it (for example "a private LAN address") before the repository or the reports are shared more widely.** The same address is inside every entity id created so far (ids in screenshots and test reports); the SEC-30 fix stops it for new rows only |
+
+## 5. Fix list
+Not sent back. The work for F-003 is listed in B-012 (PROJECT_PLAN.md section 5) and in "Carried into F-003", so the F-003 Business Analyst and Architect include it.
+
+## 6. Plan update
+Status set to: **Done** (F-002) · Backlog: B-012 (F-002 carry-over into F-003, Phase 0), B-013 (BUG-5, Phase 1), B-014 (SEC-29, Phase 1 with F-025) new; B-001 Phase 2; B-002 Phase 0 (Q9 texts); B-004 extended (SEC-28 database part, SEC-31); B-007 extended (O-4); B-011 closed · Risks: SEC-26 row decided; AC-8.9 row moved to the Phase 0 phase-end checks; B-001/B-002 row resolved; new row for the flaky tests · Status log row added · Next feature: **F-003** (Business Analyst), after the product owner merges the pull request.
+
+## ▶ START NEXT AGENT
+See the block at the end of the latest note in `HANDOFF.md` (manager → product owner, then business-analyst for F-003, 2026-12-12).

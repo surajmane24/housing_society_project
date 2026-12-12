@@ -916,3 +916,49 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 > 4. Your task: review slice B and decide, with the product owner, whether a short fix round comes before the F-002 sign-off: SEC-26 (Medium, recommended before the sign-off together with BUG-4, needs a note on design section 0), SEC-27, SEC-28 (application part), SEC-30, and BUG-4 to BUG-7; place everything not fixed now in `PROJECT_PLAN.md` with a phase (SEC-29 with F-025; SEC-31 and the database part of SEC-28 in B-004; O-S2 as a note for the F-003 and F-010 designs). Record the decision in `06-manager-review.md` and `PROJECT_PLAN.md`, then hand off (developer for the fix round, or the final sign-off steps).
 > 5. Focus on: SEC-26 to SEC-31 and BUG-4 to BUG-7 only; SEC-22 to SEC-25 stay as decided; S24-1 is complete (B.5). Watch out: the tester's test `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` fails at random (about 1 run in 10: its search for "9" matches a random number that ends in 9); hand it to the tester or the developer of the fix round. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` if a fix round is decided, else the sign-off steps).
+
+---
+## 2026-12-12 — manager → product owner (merge the pull request), then business-analyst (F-003)
+**Feature:** F-002 Authentication & roles  **Stage result:** DONE (final sign-off, `06-manager-review.md` round 3)
+**Plan status set to:** Done
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `F-002: manager — final sign-off ...` (the commits that carry this note)  **Pushed:** yes
+
+### What I did
+- Reviewed slice B (developer, tester, security tester): APPROVED. 0 Critical or Major defects, 0 Critical or High findings. Product owner's instruction: "if all ok provide the sign-off". Under ADR-008 nothing blocks, so **F-002 is Done**.
+- **SEC-26 (Medium): no fix round now.** Reasoning in `06-manager-review.md` round 3: ADR-008 blocks only Critical and High; demo data only and no real user can log in before F-025; only a Committee member of the same society can do it; fixed in Phase 0 anyway as **B-012, the first developer task of F-003**, before the Phase 0 sign-off. Fix decided: without `PEOPLE_VIEW_MOBILE`, number search only by the last 4 digits or fewer (design section 0 note by the F-003 architect), together with BUG-4.
+- Ran myself: backend `./mvnw.cmd -B verify`: 190 unit, 273 integration, **1 failure = the known flake, now F-002/BUG-8** (number `98…69`, search "9"), 2 skipped; people tests re-run 43/43 green; `pnpm test` shared 208, web 76, mobile 82 (2 mobile failures once under load, M-9); lint, typecheck, format clean. CI `48952746717` green.
+- Placed everything open: B-012 (F-003 carry-over: BUG-8, SEC-26, BUG-4, SEC-30, SEC-28 app part, SEC-27, BUG-6, BUG-7, O-B7, O-S1/O-S2, ARCHITECTURE.md), B-013 (BUG-5, Phase 1), B-014 (SEC-29, F-025), B-004 (SEC-28 database part, SEC-31), B-007 (O-4 decided: re-read the stored token before the retry), B-002 (Q9 texts, Phase 0), B-001 (Phase 2), B-011 closed. "Carried into F-003 and F-010" table in `PROJECT_PLAN.md`.
+- Prepared the pull request `feature/F-002-authentication-roles` → `housing_society_1` (number in the status log and in the next commit). I did not merge it.
+
+### Self-verification
+- Mode C items: traceability 58/61 ACs met, 2 partly (AC-7.3, AC-8.7), 1 open (AC-8.9) ✅ table in round 3 section 2; no Critical/Major or Critical/High open ✅; registry and ADR-007 "Limits" ✅, `ARCHITECTURE.md` ⚠️ not updated for slice B (in B-012 for the F-003 architect); tests green ⚠️ except the known flake BUG-8 (re-run green); PR prepared ✅.
+- Task items: SEC-26 to SEC-31 and BUG-4 to BUG-7 each decided ✅; SEC-29 with F-025, SEC-31 and SEC-28 database part in B-004, O-S2 for F-003 and F-010 ✅; flaky test handed on (B-012 item 1) ✅; O-4 decided ✅; Q9 planned ✅; B-001/B-002 dated ✅; internal address note ✅ (round 3 section 4, last row).
+- **Not passed, not marked passed:** DC-1 to DC-6, AC-8.9, AC-7.3 texts, phone part of AC-8.7, iPhone check (Q7).
+
+### Instructions for the product owner, then business-analyst
+1. Product owner: review pull request "F-002: Authentication & roles" and merge it when both CI checks are green. If only `PeopleTesterIT.withoutTheRight…` is red, it is the known flake BUG-8: re-run the job, do not merge red.
+2. Product owner, three answers (defaults apply if you say nothing): (a) B-002: the developer drafts Hindi and Marathi texts in F-003 and you (or someone you name) approve them; (b) Phase 0 phase-end checks list the device checks that you deferred to the end of Phase 1: should the Phase 0 sign-off wait for them, or do they move to Phase 1? (default: move to Phase 1, Manager records it at the next status review); (c) Q12: who runs the clean-machine setup AC-8.9, on which PC.
+3. Business analyst, F-003: after the merge, branch `feature/F-003-society-structure` from the latest `origin/housing_society_1`. Include B-012 and the rows of "Carried into F-003 and F-010" in `PROJECT_PLAN.md` §3 in the requirements (B-012 is the first developer task).
+4. Watch out: B-012 changes F-002 code (`PeopleQueryService`, `AuditedEntity`, list components). F-003 lists (flats, residents) reuse `ListPage`/`ListScreen`; fix BUG-6 and BUG-7 there once. Never use the database `hsp`.
+
+### Open questions / blockers
+- (a), (b), (c) above → for the product owner. None blocks the merge or the start of F-003.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**: review and merge the pull request `feature/F-002-authentication-roles` → `housing_society_1`. Then `business-analyst` for F-003 Society structure & residents |
+| **Feature** | F-003 Society structure & residents, folder `docs/features/F-003-society-structure/` (created by the business analyst) |
+| **Branch** | `feature/F-003-society-structure` (create from the latest `origin/housing_society_1` after the merge) |
+| **Ready to start?** | ✅ Yes for you: F-002 is Done and the pull request exists. ❌ Not yet for the business analyst: waiting on your merge of the F-002 pull request |
+| **Command** | `/feature F-003` (after the merge) |
+| **Waiting on you** | Merge the F-002 pull request (re-run CI if only BUG-8 is red). Answers (a) Hindi/Marathi texts, (b) device checks in Phase 0 or Phase 1, (c) Q12; the defaults apply if you say nothing |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-003 Society structure & residents** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (F-003 row, "Carried into F-003 and F-010", backlog B-012, B-002, B-009, B-008) → `docs/features/F-002-authentication-roles/06-manager-review.md` round 3 → `docs/features/F-002-authentication-roles/01-requirements.md` (BR, section 4a permissions) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/ADR-007-data-access-guards.md` and `ADR-008-phase-delivery-and-blocking-rule.md` → the latest note in `docs/features/F-002-authentication-roles/HANDOFF.md` (manager → product owner, then business-analyst, 2026-12-12).
+> 2. Work on branch `feature/F-003-society-structure`: `git fetch origin`, then `git switch -c feature/F-003-society-structure origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: F-002 is Done in `PROJECT_PLAN.md` and the F-002 pull request is merged (`origin/housing_society_1` contains the F-002 commits, e.g. `git merge-base --is-ancestor origin/feature/F-002-authentication-roles origin/housing_society_1`). If not, stop and report BLOCKED.
+> 4. Your task: write `docs/features/F-003-society-structure/01-requirements.md` (society profile, wings/blocks, flats with area and type, owners/tenants, family members, move-in/move-out, bulk import from Excel), committed and pushed on the feature branch.
+> 5. Focus on: the F-003 scope of the plan, plus B-012 as the first developer task (SEC-26 first, BUG-8, BUG-4, SEC-30, SEC-28 application part, SEC-27, BUG-6, BUG-7, O-B7), O-S1/O-S2 for names, flat labels and the Excel import/export, B-009 (Playwright in CI), B-002 (Hindi and Marathi texts, if the product owner confirms). Reuse: `ListPage`/`ListScreen`, people module, `AuditLog`, `PageQuery`. Watch out: flats replace the free flat label of F-002 (migration of existing labels), residents see only their own flat's data, F-024 (row-level security) follows F-003. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
