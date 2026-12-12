@@ -4,7 +4,7 @@
 ## 2026-12-10 23:52 — manager → business-analyst
 **Feature:** F-002 Authentication & roles  **Stage result:** DONE (kick-off)
 **Plan status set to:** Not started (Owner/Stage: Business Analyst, requirements)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note  **Pushed:** yes
 
 ### What I did
 - Closed F-001: it is Done and merged into `housing_society_1` (`e492647`), so the only dependency of F-002 is met.
@@ -82,7 +82,7 @@
 ## 2026-12-11 00:06 — manager → business-analyst (correction to the start note)
 **Feature:** F-002 Authentication & roles  **Stage result:** DONE (kick-off, corrected)
 **Plan status set to:** Not started (unchanged)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note  **Pushed:** yes
 
 ### What changed since 23:52
 - Dependabot pull requests #2 to #8 were merged into `housing_society_1` from the product owner's GitHub account between 23:56 and 23:59. Backlog item B-005 is decided. CI on `housing_society_1` is green with all of them (run 48616716774, commit `7273c37`).
@@ -189,7 +189,7 @@
 ## 2026-12-11 00:42 — architect → developer
 **Feature:** F-002 Authentication & roles  **Stage result:** DONE
 **Plan status set to:** Design done
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note  **Pushed:** yes
 
 ### What I did
 - Wrote the product owner's answers to Q1 to Q5 into section 10 of `01-requirements.md`. All match the defaults, so no story or AC changed. Q6 to Q13 are not answered; the defaults apply.
@@ -406,7 +406,7 @@ Waiting on the product owner: nothing.
 ## 2026-12-11 22:32 — manager → architect
 **Feature:** F-002 Authentication & roles, **slice A** (T-1 to T-12)  **Stage result:** SENT BACK (short decisions, then a fix round before slice B)
 **Plan status set to:** Rework – architect, then developer (slice A fix round)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note, on top of `aeb38ed`  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: manager` commit that contains this note, on top of `aeb38ed`  **Pushed:** yes
 
 ### What I did
 - Reviewed slice A and wrote `06-manager-review.md`: 33 of 42 ACs of slice A are met, no Critical or High finding.
@@ -463,7 +463,7 @@ Waiting on the product owner: nothing.
 ## 2026-12-11 22:50 — architect → product owner (Q14), then developer
 **Feature:** F-002 Authentication & roles, **slice A fix round**  **Stage result:** DONE (the next step waits for one answer)
 **Plan status set to:** Rework – developer (slice A fix round)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note, on top of `023b104`  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the `F-002: design` commit that contains this note, on top of `023b104`  **Pushed:** yes
 
 ### What I did
 - Decided D-1 to D-5: new section 14 "Fix round" in `02-design.md`, corrected points marked (FR) in sections 3 to 9.
@@ -562,7 +562,7 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 ## 2026-12-12 · tester → developer (then security-tester) · F-002 slice A fix round, round 2
 **Feature:** F-002 Authentication & roles (slice A fix round)  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES, one Minor defect open)
 **Plan status set to:** Testing done (slice A fix round), one Minor defect open
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (the commit "F-002: test — fix round re-test"; its CI run id is in the reply and in the plan note)  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `git log -1` (the commit "F-002: test — fix round re-test"; its CI run id is in the reply and in the plan note)  **Pushed:** yes
 
 ### What I did
 - Re-tested FR-1 to FR-11 against review 5.2 as changed by design 14.8, and AC-1.4 to 1.9, 2.2, 2.3, 2.6, 8.3, plus one regression run. Section "Round 2" of `04-test-report.md`.
@@ -631,7 +631,7 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 ## 2026-12-12 08:45 — security-tester → developer (then security-tester, then manager)
 **Feature:** F-002 Authentication & roles (slice A fix round, re-check of review section 5.3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 Medium and SEC-23 Low open)
 **Plan status set to:** Rework – developer (SEC-22 before slice B; slice A fix round re-checked)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `cc2423c` F-002: security — round 2 re-check of SEC-12 to SEC-20 (CI run `48922448991` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `cc2423c` F-002: security — round 2 re-check of SEC-12 to SEC-20 (CI run `48922448991` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes
 
 ### What I did
 - Re-ran the attack of every finding SEC-12 to SEC-20 myself against the jar of `bd0ce16` (local profile, own database `hsp_f002_sec2` with 40 invented residents, dropped at the end), the production web build in Chrome, and strict starts of the jar; results per finding in `05-security-report.md` section "Round 2", R2.1 (Ran / Test / Read and Closed / Partly).
@@ -716,7 +716,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 ## 2026-12-12 09:35 — security-tester → manager (then developer for slice B)
 **Feature:** F-002 Authentication & roles (re-check of SEC-22 and SEC-23, round 3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium, SEC-25 Low)
 **Plan status set to:** Security done (round 3, re-check of SEC-22 and SEC-23, 2026-12-12; Manager decides on SEC-24, then slice B)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `ec82922` F-002: security — round 3 re-check of SEC-22 and SEC-23 (CI run `48928791207` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** `ec82922` F-002: security — round 3 re-check of SEC-22 and SEC-23 (CI run `48928791207` green, backend and frontend; the next commit adds only this run id)  **Pushed:** yes
 
 ### What I did
 - SEC-22: ran my 22 round-2 examples against the new `GuardRails` (each alone, every rule, temporary copy outside the repository): **21 of 21 non-reflection examples fail the build**; reflection stays a declared limit. 38 new variants: 21 caught, **17 pass, plus 2 resource forms** (`META-INF/orm.xml`, `jpa-named-queries.properties`) → **SEC-24 (Medium)**; the important forms Ran against Hibernate 7.4.15 / Spring Data (composed `@Query` with `@AliasFor` read 3 people of all societies, `'#{'` and `"'"` tricks ran `set_config`, an `AbstractController` bean answered 200 to a resident without a permission rule).
@@ -762,7 +762,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 ## 2026-12-12 11:50 — manager → developer
 **Feature:** F-002 Authentication & roles (decision after security round 3; start of slice B)  **Stage result:** DONE (security round 3 APPROVED; SEC-24 option A; SEC-25 into B-004)
 **Plan status set to:** Design done (slice B next: developer, S24-1 then T-13 to T-19; slice A security round 3 approved by the Manager 2026-12-12)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see the commit `F-002: manager — decision after security round 3 (SEC-24 option A, SEC-25 to B-004)`  **Pushed:** yes (CI on `4142b3c`: run `48952421282` green)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see the commit `F-002: manager — decision after security round 3 (SEC-24 option A, SEC-25 to B-004)`  **Pushed:** yes
 
 ### What I did
 - Verified security round 3 and wrote `06-manager-review.md` "Round 2": **APPROVED**, no Critical or High; SEC-22 and SEC-23 closed; the developer's four deviations confirmed.
