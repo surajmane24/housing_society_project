@@ -626,3 +626,49 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 > 2. Work on branch `feature/F-002-authentication-roles` (working tree must be clean). Never commit to `housing_society_1`. Never use database `hsp`; use your own new database. Stop only processes you started.
 > 3. Task: re-check SEC-12 to SEC-20 and write round 2 into `05-security-report.md` with ids for any finding. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 4. Run `plan-check`, append your handoff note to `HANDOFF.md`, end with your own ▶ START NEXT AGENT block (next: `manager` for the sign-off of the fix round, or `developer` if findings are open).
+
+---
+## 2026-12-12 08:45 — security-tester → developer (then security-tester, then manager)
+**Feature:** F-002 Authentication & roles (slice A fix round, re-check of review section 5.3)  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS: no Critical or High; SEC-22 Medium and SEC-23 Low open)
+**Plan status set to:** Rework – developer (SEC-22 before slice B; slice A fix round re-checked)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** the commit "F-002: security — round 2 re-check of SEC-12 to SEC-20" (see `git log -1`; its CI run id is added in the next commit "F-002: security — CI run id")  **Pushed:** yes
+
+### What I did
+- Re-ran the attack of every finding SEC-12 to SEC-20 myself against the jar of `bd0ce16` (local profile, own database `hsp_f002_sec2` with 40 invented residents, dropped at the end), the production web build in Chrome, and strict starts of the jar; results per finding in `05-security-report.md` section "Round 2", R2.1 (Ran / Test / Read and Closed / Partly).
+- SEC-13, 15 to 20 closed. SEC-12 closed for the round-1 attack (stranger without the id cannot touch the person's code; ids not in logs, audit, addresses, storage), **E-10 stays open (F-025)**. SEC-14 setting closed; **B-004 must also refuse `internal-proxies`/`trusted-proxies` that match everything** (with `native`, 30 wrong codes with invented `X-Forwarded-For` from one loopback source were all counted, none refused).
+- 22 new bad examples in a temporary copy of the backend: 21 pass `GuardRails`; minus reflection (declared limit) and `delete Person` (caught by `ArchitectureRulesTest`) → **SEC-22 (Medium), 19 gaps**. **SEC-23 (Low):** one session writes about one `SESSION_RENEWED_AGAIN` row per request (300 requests → 270 rows).
+- New tests: `GuardRailKnownGapsTest` (19 `knownGap_` cases) with `knowngaps/Round2Examples.java` and `people/knowngaps/Round2PeopleExamples.java`; `auth/SecurityRound2IT.java` (SEC-23 `knownGap_`, SEC-12 protection). Full `./mvnw.cmd -B verify`: 155 unit + 221 integration, 0 failures.
+- Plan: F-002 status and notes updated, one risk row added (SEC-22, and the B-004 addition).
+
+### Self-verification
+- Input items covered: 9 / 9 findings (SEC-12 to SEC-20) and the 10 focus points of the task: table R2.7 of `05-security-report.md`.
+- ⚠️ SEC-12 partly (E-10, F-025), SEC-14 partly (B-004). Not tried: a non-private source address behind a real proxy. DC-1 to DC-6 and AC-8.9 not passed.
+
+### Instructions for developer
+1. Read: `05-security-report.md` "Round 2" (R2.2, R2.4) → ADR-007 "Amended" → `GuardRails.java` → the known-gap tests and examples named above → this note.
+2. Do: make the 19 SEC-22 examples fail the build without catching production classes; move each caught one to `com.hsp.badexamples` (G14 to `com.hsp.people.badexamples`) with a failing-rule test in `GuardRailBadExamplesTest`, and take it out of `GuardRailKnownGapsTest`. G11 and G12 may go into ADR-007 "Limits" instead, if the architect agrees. SEC-23 optional: cap the reuse audit rows, then turn `SecurityRound2IT.knownGap_oneSessionWritesAnAuditRowForNearlyEveryRenewal` round. Update ADR-007, the registry, `03-dev-notes.md`.
+3. Reuse: `GuardRails` structure, `GuardRailBadExamplesTest` pattern (one example per case).
+4. Watch out for: `ArchitectureRulesTest` also checks test classes; examples must never be created by Spring (no `@Entity`, no `@Component`, `@NoRepositoryBean`); run the full `./mvnw.cmd -B verify`; never the database `hsp`.
+
+### Open questions / blockers
+- Whether SEC-22 must be fixed before slice B → for the Manager (my recommendation: yes, same reason as SEC-15). Nothing blocks the developer.
+- O-4 (mobile retry with the same stored token): no security weakness, fails closed; may end a session as `REUSED` with a false theft signal → design decision for the architect/Manager, not urgent.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (fix SEC-22 before slice B; SEC-23 optional), then `security-tester` (re-check SEC-22 and SEC-23 only), then `developer` for slice B |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has round 2 (PASS WITH RISKS, no Critical or High, SEC-22 Medium and SEC-23 Low open), the `knownGap_` tests are committed and pushed, CI green on my commit (run id in the latest `HANDOFF.md` note), plan status "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)" |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the developer. If you or the Manager prefer to accept SEC-22 and start slice B, say so; my recommendation is to fix it first (same reason as SEC-15). Still open, not blocking: E-10 with real SMS (F-025), the iPhone check (Q7), AC-8.9, Q9 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-002 Authentication & roles, slice A fix round, security findings SEC-22 (and SEC-23 if small)** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Round 2" (R2.2 SEC-22 and SEC-23, R2.4) → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended") → `backend/src/test/java/com/hsp/GuardRails.java` → `backend/src/test/java/com/hsp/GuardRailKnownGapsTest.java`, `backend/src/test/java/com/hsp/knowngaps/Round2Examples.java`, `backend/src/test/java/com/hsp/people/knowngaps/Round2PeopleExamples.java`, `backend/src/test/java/com/hsp/auth/SecurityRound2IT.java` → the latest note in `HANDOFF.md` (security-tester → developer, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database for any run.
+> 3. Check before starting: `05-security-report.md` has the section "Round 2", the plan status of F-002 is "Rework – developer (SEC-22 before slice B; slice A fix round re-checked)", CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: extend `GuardRails` so that the 19 examples of SEC-22 fail the build, while all production classes still pass → for each caught example move it to `com.hsp.badexamples` (or `com.hsp.people.badexamples` for G14) with a test in `GuardRailBadExamplesTest` that expects the failure, and remove it from `GuardRailKnownGapsTest` (delete the known-gap files when the list is empty). Fix list in R2.2: nested, container and composed annotations (`@NamedNativeQueries`, `@JoinColumnOrFormula`, meta-annotated `@Query(nativeQuery = true)`), forbid `@SQLDeleteAll`, `@SQLOrder`, `@View`, `@Filter`, `@FilterDef`, `@Procedure`, `@NamedStoredProcedureQuery`; read `@NamedQuery` texts; Person/Society pattern also for `insert into` and a comma without a space; forbid `function(` and `sql(` in query texts and `queryRewriter` outside a list; find the domain type of a repository whatever the order of the generics; forbid `HttpServlet`, `@WebServlet`, the old `Controller` and `HttpRequestHandler` in production code. G11 (query rewriter) and G12 (implicit polymorphism) may instead be written into ADR-007 "Limits" if the architect agrees; say which you chose. SEC-23 (Low, optional in this round): cap the `SESSION_RENEWED_AGAIN` rows per token or per session, then turn `SecurityRound2IT.knownGap_oneSessionWritesAnAuditRowForNearlyEveryRenewal` round. Update ADR-007 "Amended" (lists), the registry, `03-dev-notes.md` (new section), commit `F-002: dev — SEC-22 ...`, push, CI green.
+> 5. Focus on: SEC-22 only (and SEC-23 if you do it). Reuse: the structure of `GuardRails` and `GuardRailBadExamplesTest` (one bad example per case). Watch out: examples in test sources are seen by `ArchitectureRulesTest` (it includes test classes) and must never be created by Spring (no `@Entity`, no `@Component`, `@NoRepositoryBean`); a new rule must not catch production classes (run `GuardRailRulesTest`); run the whole backend `./mvnw.cmd -B verify` (Git Bash: `./mvnw` does not work). Do not mark DC-1 to DC-6 or AC-8.9 as passed. Slice B does not start in this task.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, re-check of SEC-22 and SEC-23 only).
