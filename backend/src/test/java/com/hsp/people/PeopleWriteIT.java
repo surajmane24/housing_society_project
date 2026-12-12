@@ -41,9 +41,8 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         return mvc.perform(b.header("Authorization", in.bearer()).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    private ResultActions invite(LoggedIn in, String name, String mobile, String roles, String flat) throws Exception {
-        String flatJson = flat == null ? "" : ",\"flatLabel\":\"" + flat + "\"";
-        return send(post("/api/v1/people"), in, "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\",\"roles\":" + roles + flatJson + "}");
+    private ResultActions invite(LoggedIn in, String name, String mobile, String roles) throws Exception {
+        return send(post("/api/v1/people"), in, "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\",\"roles\":" + roles + "}");
     }
 
     private ResultActions action(LoggedIn in, UUID id, String path, long version) throws Exception {
@@ -68,10 +67,10 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     void anAdminInvitesAPersonWhoShowsInTheListAsInvitedWithTheInviterAndTheDate() throws Exception {
         LoggedIn admin = admin();
         String mobile = TestLogin.randomMobile().e164();
-        MvcResult created = invite(admin, "  Kavita Rao  ", mobile.substring(3), "[\"OWNER\",\"COMMITTEE_MEMBER\"]", " B-12 ")
+        MvcResult created = invite(admin, "  Kavita Rao  ", mobile.substring(3), "[\"TREASURER\",\"COMMITTEE_MEMBER\"]")
                 .andExpect(status().isCreated()).andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/api/v1/people/")))
                 .andExpect(jsonPath("$.name").value("Kavita Rao")).andExpect(jsonPath("$.status").value("INVITED"))
-                .andExpect(jsonPath("$.flatLabel").value("B-12")).andExpect(jsonPath("$.mobile").value(mobile))
+                .andExpect(jsonPath("$.flatLabels.length()").value(0)).andExpect(jsonPath("$.mobile").value(mobile))
                 .andExpect(jsonPath("$.invitedByName").value("Test Person")).andExpect(jsonPath("$.inviteValidUntil").isNotEmpty())
                 .andReturn();
         String id = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
@@ -85,27 +84,30 @@ class PeopleWriteIT extends AbstractIntegrationTest {
                 .as("no number in the audit row").isEqualTo(0);
     }
 
+    /** F-003 AC-10.6: residents get their roles from flat links; the people invite takes committee roles only. */
     @Test
-    void aFlatLabelIsRequiredForResidentsAndOptionalForCommitteeRoles() throws Exception {
+    void aResidentRoleCannotBeInvitedHereAndCommitteeRolesNeedNoFlat() throws Exception {
         LoggedIn admin = admin();
-        invite(admin, "No Flat", TestLogin.randomMobile().e164(), "[\"TENANT\"]", null).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("flatLabel"));
-        invite(admin, "Blank Flat", TestLogin.randomMobile().e164(), "[\"FAMILY_MEMBER\"]", "   ").andExpect(status().isBadRequest());
-        invite(admin, "Committee Only", TestLogin.randomMobile().e164(), "[\"COMMITTEE_MEMBER\"]", null).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.flatLabel").doesNotExist());
-        invite(admin, "Too Long", TestLogin.randomMobile().e164(), "[\"OWNER\"]", "x".repeat(31)).andExpect(status().isBadRequest());
+        for (String role : List.of("TENANT", "OWNER", "FAMILY_MEMBER")) {
+            invite(admin, "Resident Role", TestLogin.randomMobile().e164(), "[\"" + role + "\"]").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("roles")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.residentRoleViaFlat"));
+        }
+        invite(admin, "Mixed Roles", TestLogin.randomMobile().e164(), "[\"TREASURER\",\"OWNER\"]").andExpect(status().isBadRequest());
+        invite(admin, "Committee Only", TestLogin.randomMobile().e164(), "[\"COMMITTEE_MEMBER\"]").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flatLabels.length()").value(0)).andExpect(jsonPath("$.legacyFlatLabel").doesNotExist());
+        assertThat(jdbc.queryForObject("select count(*) from society_member where society_id = ? and 'OWNER' = any(roles)", Integer.class, admin.society().getId())).isZero();
     }
 
     @Test
     void onlyTheSixRolesExistAndAtLeastOneIsNeeded() throws Exception {
         LoggedIn admin = admin();
-        invite(admin, "Super", TestLogin.randomMobile().e164(), "[\"SUPER_ADMIN\"]", "A-1").andExpect(status().isBadRequest());
-        invite(admin, "Guard", TestLogin.randomMobile().e164(), "[\"SECURITY_GUARD\"]", "A-1").andExpect(status().isBadRequest());
-        invite(admin, "Nothing", TestLogin.randomMobile().e164(), "[]", "A-1").andExpect(status().isBadRequest());
-        invite(admin, "Short", TestLogin.randomMobile().e164(), "[\"OWNER\"]", "A-1").andExpect(status().isCreated());
-        invite(admin, "A", TestLogin.randomMobile().e164(), "[\"OWNER\"]", "A-1").andExpect(status().isBadRequest())
+        invite(admin, "Super", TestLogin.randomMobile().e164(), "[\"SUPER_ADMIN\"]").andExpect(status().isBadRequest());
+        invite(admin, "Guard", TestLogin.randomMobile().e164(), "[\"SECURITY_GUARD\"]").andExpect(status().isBadRequest());
+        invite(admin, "Nothing", TestLogin.randomMobile().e164(), "[]").andExpect(status().isBadRequest());
+        invite(admin, "Short", TestLogin.randomMobile().e164(), "[\"TREASURER\"]").andExpect(status().isCreated());
+        invite(admin, "A", TestLogin.randomMobile().e164(), "[\"TREASURER\"]").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
-        invite(admin, "Bad Number", "12345", "[\"OWNER\"]", "A-1").andExpect(status().isBadRequest())
+        invite(admin, "Bad Number", "12345", "[\"TREASURER\"]").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("mobile"));
     }
 
@@ -113,7 +115,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     void aNumberOfMySocietyIsRefusedWithTheNameAndTheIdOfTheExistingEntry() throws Exception {
         LoggedIn admin = admin();
         Member existing = login.member(admin.society(), MobileNumber.of("9123456789"), "Existing Eva", Set.of(Role.OWNER), MemberStatus.DEACTIVATED);
-        invite(admin, "Someone", "+91 91234 56789", "[\"OWNER\"]", "A-1").andExpect(status().isConflict())
+        invite(admin, "Someone", "+91 91234 56789", "[\"TREASURER\"]").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MOBILE_IN_USE")).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Existing Eva")))
                 .andExpect(jsonPath("$.existingPersonId").value(existing.getId().toString())).andExpect(jsonPath("$.existingName").value("Existing Eva"));
     }
@@ -122,7 +124,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     void aNumberOfAnotherSocietyIsRefusedNeutrally() throws Exception {
         LoggedIn admin = admin();
         LoggedIn other = admin();
-        invite(admin, "Someone", other.person().getMobile().e164(), "[\"OWNER\"]", "A-1").andExpect(status().isConflict())
+        invite(admin, "Someone", other.person().getMobile().e164(), "[\"TREASURER\"]").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE"))
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Test Person"))))
                 .andExpect(jsonPath("$.existingPersonId").doesNotExist());
@@ -135,14 +137,14 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         LoggedIn admin = admin();
         LoggedIn eva = login.active(admin.society(), Set.of(Role.OWNER));
         mvc.perform(get("/api/v1/people").header("Authorization", eva.bearer())).andExpect(status().isForbidden());
-        send(put("/api/v1/people/" + eva.member().getId()), admin, "{\"name\":\"Eva Menon\",\"roles\":[\"OWNER\",\"COMMITTEE_MEMBER\"],\"flatLabel\":\"C-3\",\"version\":"
+        send(put("/api/v1/people/" + eva.member().getId()), admin, "{\"name\":\"Eva Menon\",\"roles\":[\"COMMITTEE_MEMBER\"],\"version\":"
                 + version(eva.member().getId()) + "}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles[0]").value("COMMITTEE_MEMBER")).andExpect(jsonPath("$.roles[1]").value("OWNER"))
-                .andExpect(jsonPath("$.name").value("Eva Menon")).andExpect(jsonPath("$.flatLabel").value("C-3"));
+                .andExpect(jsonPath("$.name").value("Eva Menon"));
         // same token, no new login (AC-3.5)
         mvc.perform(get("/api/v1/people").header("Authorization", eva.bearer())).andExpect(status().isOk());
         assertThat(audit("ROLES_CHANGED", eva.member().getId())).isEqualTo(1);
-        assertThat(audit("PERSON_CHANGED", eva.member().getId())).as("one row for the name and one for the flat label (SEC-27)").isEqualTo(2);
+        assertThat(audit("PERSON_CHANGED", eva.member().getId())).as("one row for the name").isEqualTo(1);
     }
 
     @Test
@@ -150,7 +152,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         LoggedIn admin = admin();
         LoggedIn eva = login.active(admin.society(), Set.of(Role.OWNER));
         long v = version(eva.member().getId());
-        String body = "{\"name\":\"Only Name Changed\",\"roles\":[\"OWNER\"],\"flatLabel\":\"A-101\",\"version\":" + v + "}";
+        String body = "{\"name\":\"Only Name Changed\",\"roles\":[],\"version\":" + v + "}";
         MvcResult first = send(put("/api/v1/people/" + eva.member().getId()), admin, body).andExpect(status().isOk()).andReturn();
         long returned = ((Number) com.jayway.jsonpath.JsonPath.read(first.getResponse().getContentAsString(), "$.version")).longValue();
         assertThat(returned).isGreaterThan(v).isEqualTo(version(eva.member().getId()));
@@ -161,13 +163,13 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void anAdminCannotChangeHisOwnRolesButMayChangeHisFlatLabel() throws Exception {
+    void anAdminCannotChangeHisOwnRolesButMayChangeHisName() throws Exception {
         LoggedIn a1 = admin();
         LoggedIn a2 = login.active(a1.society(), Set.of(Role.SOCIETY_ADMIN));
         long v = version(a1.member().getId());
         send(put("/api/v1/people/" + a1.member().getId()), a1, "{\"name\":\"Test Person\",\"roles\":[\"TREASURER\"],\"version\":" + v + "}")
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OWN_ACCESS"));
-        send(put("/api/v1/people/" + a1.member().getId()), a1, "{\"name\":\"Test Person\",\"roles\":[\"SOCIETY_ADMIN\"],\"flatLabel\":\"A-1\",\"version\":" + v + "}")
+        send(put("/api/v1/people/" + a1.member().getId()), a1, "{\"name\":\"Test Person\",\"roles\":[\"SOCIETY_ADMIN\"],\"version\":" + v + "}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.self").value(true));
         // another admin may take the admin role away, because one admin remains
         send(put("/api/v1/people/" + a2.member().getId()), a1, "{\"name\":\"Test Person\",\"roles\":[\"TREASURER\"],\"version\":" + version(a2.member().getId()) + "}")
@@ -180,7 +182,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         LoggedIn b = admin();
         long v = version(b.member().getId());
         String id = b.member().getId().toString();
-        send(put("/api/v1/people/" + id), a, "{\"name\":\"Hacked\",\"roles\":[\"OWNER\"],\"flatLabel\":\"A\",\"version\":" + v + "}").andExpect(status().isNotFound());
+        send(put("/api/v1/people/" + id), a, "{\"name\":\"Hacked\",\"roles\":[\"TREASURER\"],\"version\":" + v + "}").andExpect(status().isNotFound());
         send(put("/api/v1/people/" + id + "/mobile"), a, "{\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"version\":" + v + "}").andExpect(status().isNotFound());
         action(a, b.member().getId(), "/deactivate", v).andExpect(status().isNotFound());
         action(a, b.member().getId(), "/reactivate", v).andExpect(status().isNotFound());
@@ -205,11 +207,24 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         assertThat(audit("DEACTIVATED", eva.member().getId())).isEqualTo(1);
         action(admin, eva.member().getId(), "/deactivate", version(eva.member().getId())).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        jdbc.update("update society_member set activated_at = now() where id = ?", eva.member().getId());
         action(admin, eva.member().getId(), "/reactivate", version(eva.member().getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.roles[0]").value("COMMITTEE_MEMBER"));
         assertThat(audit("REACTIVATED", eva.member().getId())).isEqualTo(1);
         action(admin, eva.member().getId(), "/reactivate", version(eva.member().getId())).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    /** F-003 BR-11, AC-10.4: a person whose last link ended has no role; he cannot be reactivated without a flat; one who never logged in is invited again. */
+    @Test
+    void aPersonWithoutAnyRoleCannotBeReactivatedAndOneWhoNeverLoggedInIsInvitedAgain() throws Exception {
+        LoggedIn admin = admin();
+        Member gone = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.DEACTIVATED);
+        jdbc.update("update society_member set roles = '{}', roles_follow_links = true where id = ?", gone.getId());
+        action(admin, gone.getId(), "/reactivate", version(gone.getId())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        Member never = login.member(admin.society(), Set.of(Role.TREASURER), MemberStatus.DEACTIVATED);
+        action(admin, never.getId(), "/reactivate", version(never.getId())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("INVITED"))
+                .andExpect(jsonPath("$.inviteValidUntil").isNotEmpty());
     }
 
     @Test
@@ -272,14 +287,14 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     void aCancelledInviteIsGoneAndTheNumberCanBeInvitedAgain() throws Exception {
         LoggedIn admin = admin();
         String mobile = TestLogin.randomMobile().e164();
-        MvcResult created = invite(admin, "Cancel Me", mobile, "[\"TENANT\"]", "D-4").andExpect(status().isCreated()).andReturn();
+        MvcResult created = invite(admin, "Cancel Me", mobile, "[\"TREASURER\"]").andExpect(status().isCreated()).andReturn();
         String id = com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
         long v = ((Number) com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.version")).longValue();
         action(admin, UUID.fromString(id), "/invite/cancel", v).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/people/" + id).header("Authorization", admin.bearer())).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/people").param("search", "Cancel Me").header("Authorization", admin.bearer())).andExpect(jsonPath("$.totalItems").value(0));
         assertThat(audit("INVITE_CANCELLED", UUID.fromString(id))).isEqualTo(1);
-        invite(admin, "Cancel Me Again", mobile, "[\"TENANT\"]", "D-4").andExpect(status().isCreated());
+        invite(admin, "Cancel Me Again", mobile, "[\"TREASURER\"]").andExpect(status().isCreated());
         LoggedIn active = login.active(admin.society(), Set.of(Role.OWNER));
         action(admin, active.member().getId(), "/invite/cancel", version(active.member().getId())).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));

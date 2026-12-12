@@ -18,6 +18,13 @@ public interface GoodSliceBQueries {
             + "or lower(coalesce(m.flatLabel, '')) like lower(concat('%', :text, '%')))")
     List<Member> list(String text, String role, String status);
 
+    /** F-003 (T-24): the people list as the real MemberRepository has it: filter on linked / not linked, legacy label only for the not linked. */
+    @Query("select m from Member m join m.person p where (:linked = 0 or (:linked = 1 and m.rolesFollowLinks = true) "
+            + "or (:linked = 2 and m.rolesFollowLinks = false and (array_contains(m.roles, 'OWNER') or array_contains(m.roles, 'TENANT')))) "
+            + "and (:text = '' or lower(p.name) like :pattern escape '\\\\' "
+            + "or (m.rolesFollowLinks = false and lower(coalesce(m.flatLabel, '')) like :pattern escape '\\\\'))")
+    List<Member> listLinked(int linked, String text, String pattern);
+
     @Query("select m from Member m where year(m.invitedAt) = :year and month(m.invitedAt) = :month and day(m.invitedAt) = :day")
     List<Member> invitedOn(int year, int month, int day);
 

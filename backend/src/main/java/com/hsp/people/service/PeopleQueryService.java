@@ -43,20 +43,22 @@ public class PeopleQueryService {
     static final int MAX_SEARCH = 100;
     private static final Set<String> STATUSES = Set.of("INVITED", "INVITE_EXPIRED", "ACTIVE", "DEACTIVATED");
     /** The API sort names and the entity paths behind them. */
-    static final Map<String, String> SORT_PATHS = Map.of("name", "person.name", "flatLabel", "flatLabel", "invitedAt", "invitedAt");
+    static final Map<String, String> SORT_PATHS = Map.of("name", "person.name", "invitedAt", "invitedAt");
 
     private final MemberRepository members;
     private final PersonRepository persons;
     private final Clock clock;
+    private final ResidenceLookup residences;
 
-    public PeopleQueryService(MemberRepository members, PersonRepository persons, Clock clock) {
+    public PeopleQueryService(MemberRepository members, PersonRepository persons, Clock clock, ResidenceLookup residences) {
         this.members = members;
         this.persons = persons;
         this.clock = clock;
+        this.residences = residences;
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<PersonListItem> list(CurrentUser caller, String search, String role, String status, PageQuery page) {
+    public PageResponse<PersonListItem> list(CurrentUser caller, String search, String role, String status, Boolean linked, PageQuery page) {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.trim();
         if (text.length() > MAX_SEARCH) {
@@ -77,11 +79,13 @@ public class PeopleQueryService {
         String stored = statusName.equals("INVITE_EXPIRED") ? "INVITED" : statusName;
         int expired = statusName.equals("INVITE_EXPIRED") ? 1 : statusName.equals("INVITED") ? 2 : 0;
         Instant now = clock.instant();
-        Page<Member> found = members.search(stored, expired, now, roleName, text, namePattern(text),
+        int linkedFilter = linked == null ? 0 : linked ? 1 : 2;
+        Page<Member> found = members.search(stored, linkedFilter, expired, now, roleName, text, namePattern(text),
                 MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)),
                 page.toPageable(SORT_PATHS, Sort.by(Sort.Order.asc("person.name").ignoreCase()), "id"));
         Map<UUID, String> inviters = inviterNames(found.getContent());
-        return PageResponse.of(found, m -> PeopleMapper.toListItem(m, now, inviters.get(m.getInvitedBy())));
+        Map<UUID, List<String>> labels = residences.currentFlatLabels(found.getContent().stream().map(Member::getId).toList());
+        return PageResponse.of(found, m -> PeopleMapper.toListItem(m, now, inviters.get(m.getInvitedBy()), labels.getOrDefault(m.getId(), List.of())));
     }
 
     @Transactional(readOnly = true)
@@ -93,8 +97,9 @@ public class PeopleQueryService {
     /** The details of one member for the answer of a read or a change. */
     PersonDetails details(CurrentUser caller, Member m) {
         Map<UUID, String> inviters = inviterNames(List.of(m));
+        List<String> labels = residences.currentFlatLabels(List.of(m.getId())).getOrDefault(m.getId(), List.of());
         return PeopleMapper.toDetails(m, clock.instant(), inviters.get(m.getInvitedBy()), caller.can(Permission.PEOPLE_VIEW_MOBILE),
-                caller.memberId());
+                caller.memberId(), labels, residences.residencesOf(m.getId()));
     }
 
     /** Names of the people who invited, in one query. A person who was deleted has no name any more. */

@@ -36,9 +36,6 @@ class NameTextRulesIT extends AbstractIntegrationTest {
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                     .andExpect(jsonPath("$.fieldErrors[0].field").value("name")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.text"));
         }
-        mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Asha Patil\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"OWNER\"],\"flatLabel\":\"A\\u200b-1\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("flatLabel"));
     }
 
     @Test

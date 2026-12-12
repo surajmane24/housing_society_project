@@ -25,15 +25,21 @@ public final class PeopleMapper {
         return m.getRoles().stream().map(Enum::name).sorted().toList();
     }
 
-    public static PersonListItem toListItem(Member m, Instant now, String invitedByName) {
-        return new PersonListItem(m.getId(), m.getPerson().getName(), m.getPerson().getMobile().masked(), m.getFlatLabel(),
+    /** The old free label of F-002: shown only while the person is not linked to a flat (AC-10.3). */
+    public static String legacyFlatLabel(Member m) {
+        return m.isRolesFollowLinks() ? null : m.getFlatLabel();
+    }
+
+    public static PersonListItem toListItem(Member m, Instant now, String invitedByName, List<String> flatLabels) {
+        return new PersonListItem(m.getId(), m.getPerson().getName(), m.getPerson().getMobile().masked(), flatLabels, legacyFlatLabel(m),
                 roles(m), status(m, now), m.getInvitedAt(), invitedByName);
     }
 
     /** {@code mobile} is filled only when the caller may see full numbers. */
-    public static PersonDetails toDetails(Member m, Instant now, String invitedByName, boolean mayViewMobile, UUID callerMemberId) {
+    public static PersonDetails toDetails(Member m, Instant now, String invitedByName, boolean mayViewMobile, UUID callerMemberId,
+            List<String> flatLabels, List<com.hsp.people.dto.Residence> residences) {
         return new PersonDetails(m.getId(), m.getPerson().getName(), m.getPerson().getMobile().masked(),
-                mayViewMobile ? m.getPerson().getMobile().e164() : null, m.getFlatLabel(), roles(m), status(m, now),
+                mayViewMobile ? m.getPerson().getMobile().e164() : null, flatLabels, legacyFlatLabel(m), residences, roles(m), status(m, now),
                 m.getInvitedAt(), invitedByName, m.getStatus() == MemberStatus.INVITED ? m.getInviteExpiresAt() : null,
                 m.getFirstLoginAt(), m.getLastLoginAt(), m.getId().equals(callerMemberId), m.getVersion());
     }

@@ -173,8 +173,6 @@ class StructureTesterIT extends AbstractIntegrationTest {
             assertRefusedWithFieldError(mvc.perform(put("/api/v1/me").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"" + x + "\",\"language\":\"en\",\"version\":0}")), "profile " + what, "name");
             assertRefusedWithFieldError(doPost(admin, "/api/v1/me/activation", "{\"name\":\"" + x + "\",\"language\":\"en\",\"version\":0}"), "welcome " + what, "name");
-            assertRefusedWithFieldError(doPost(admin, "/api/v1/people", "{\"name\":\"Asha Patil\",\"mobile\":\"" + TestLogin.randomMobile().e164()
-                    + "\",\"roles\":[\"COMMITTEE_MEMBER\"],\"flatLabel\":\"A" + bad[0] + "1\"}"), "invite flat label " + what, "flatLabel");
             // F-003 endpoints
             assertRefusedWithFieldError(doPost(admin, "/api/v1/wings", "{\"code\":\"W9\",\"name\":\"Tower" + bad[0] + "X\"}"), "wing name " + what, "name");
             assertRefusedWithFieldError(doPut(admin, "/api/v1/wings/" + wingId, "{\"code\":\"N\",\"name\":\"Tower" + bad[0] + "X\",\"version\":" + wingVersion(wingId) + "}"),

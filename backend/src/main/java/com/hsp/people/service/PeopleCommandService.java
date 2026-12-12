@@ -114,28 +114,36 @@ public class PeopleCommandService {
     @Transactional
     public PersonDetails invite(CurrentUser caller, InviteRequest request) {
         String name = cleanName(request.name());
-        String flat = cleanFlat(request.flatLabel(), request.roles());
+        requireCommitteeRolesOnly(request.roles());
         MobileNumber mobile = MobileNumber.of(request.mobile());
         Member admin = activeAdmin(caller);
         refuseNumberInUse(mobile, null);
         Instant now = clock.instant();
         Person person = persons.save(new Person(name, mobile));
-        Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), flat, MemberStatus.INVITED,
+        Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
                 admin.getPersonId(), now, now.plus(inviteTtl)));
         audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles())));
         return query.details(caller, member);
     }
 
-    /** AC-6.2: name, roles and flat label. */
+    /**
+     * AC-6.2, F-003 AC-10.6: name and committee roles. The resident roles of the person come from his flat links and stay as they are;
+     * a resident role in the request is a 400. At least one role must remain.
+     */
     @Transactional
     public PersonDetails update(CurrentUser caller, UUID id, UpdatePersonRequest request) {
         String name = cleanName(request.name());
-        String flat = cleanFlat(request.flatLabel(), request.roles());
+        requireCommitteeRolesOnly(request.roles());
         Member admin = activeAdmin(caller);
         Member target = load(id);
         target.requireVersion(request.version());
-        Set<Role> newRoles = EnumSet.copyOf(request.roles());
         Set<Role> oldRoles = target.getRoles();
+        Set<Role> newRoles = EnumSet.noneOf(Role.class);
+        newRoles.addAll(request.roles());
+        oldRoles.stream().filter(Role::isResident).forEach(newRoles::add);
+        if (newRoles.isEmpty()) {
+            throw new ValidationFailedException("no role left", List.of(new FieldViolation("roles", "validation.required")));
+        }
         boolean rolesChanged = !oldRoles.equals(newRoles);
         if (rolesChanged && target.getId().equals(admin.getId())) {
             throw new HspException(ErrorCode.OWN_ACCESS, "An admin cannot change his own roles");
@@ -147,11 +155,8 @@ public class PeopleCommandService {
         Member m = target;
         members.forceIncrementVersion(m);
         boolean nameChanged = !m.getPerson().getName().equals(name);
-        String oldFlat = m.getFlatLabel();
-        boolean flatChanged = !java.util.Objects.equals(oldFlat, flat);
         m.getPerson().setName(name);
         m.setRoles(newRoles);
-        m.setFlatLabel(flat);
         members.saveAndFlush(m);
         if (rolesChanged) {
             audit.record(AuditAction.ROLES_CHANGED, m.getSocietyId(), target(m),
@@ -159,14 +164,6 @@ public class PeopleCommandService {
         }
         if (nameChanged) {
             audit.record(AuditAction.PERSON_CHANGED, m.getSocietyId(), target(m), Map.of("field", "name"));
-        }
-        if (flatChanged) {
-            // SEC-27 (BR-16): a change of the flat label alone is recorded too; the labels are not numbers, null means "none"
-            Map<String, Object> detail = new java.util.LinkedHashMap<>();
-            detail.put("field", "flatLabel");
-            detail.put("from", oldFlat);
-            detail.put("to", flat);
-            audit.record(AuditAction.PERSON_CHANGED, m.getSocietyId(), target(m), detail);
         }
         return query.details(caller, m);
     }
@@ -220,7 +217,16 @@ public class PeopleCommandService {
         Member target = load(id);
         target.requireVersion(version);
         requireState(target, MemberStatus.DEACTIVATED);
-        target.setStatus(MemberStatus.ACTIVE);
+        if (target.getRoles().isEmpty()) {
+            // F-003 BR-11: his last flat link ended and he has no committee role; a new link gives him access again
+            throw new HspException(ErrorCode.INVALID_STATE, "The person has no role and no current flat link");
+        }
+        if (target.getActivatedAt() == null) {
+            target.setStatus(MemberStatus.INVITED);
+            target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
+        } else {
+            target.setStatus(MemberStatus.ACTIVE);
+        }
         members.saveAndFlush(target);
         audit.record(AuditAction.REACTIVATED, target.getSocietyId(), target(target), Map.of());
         return query.details(caller, target);
@@ -319,19 +325,11 @@ public class PeopleCommandService {
         return name;
     }
 
-    /** AC-5.2: a resident role needs a flat label; for committee roles alone it is optional. */
-    private static String cleanFlat(String raw, Set<Role> roles) {
-        String flat = raw == null ? "" : raw.trim();
-        if (flat.length() > 30) {
-            throw new ValidationFailedException("flat too long", List.of(new FieldViolation("flatLabel", "validation.size")));
+    /** F-003 AC-10.6: residents get their roles from flat links; here only the committee roles can be given. */
+    private static void requireCommitteeRolesOnly(Set<Role> roles) {
+        if (roles != null && roles.stream().anyMatch(Role::isResident)) {
+            throw new ValidationFailedException("resident role", List.of(new FieldViolation("roles", "validation.residentRoleViaFlat")));
         }
-        if (flat.isEmpty()) {
-            if (roles.stream().anyMatch(Role::isResident)) {
-                throw new ValidationFailedException("flat required", List.of(new FieldViolation("flatLabel", "validation.required")));
-            }
-            return null;
-        }
-        return flat;
     }
 
     private static AuditLog.Target target(Member m) {

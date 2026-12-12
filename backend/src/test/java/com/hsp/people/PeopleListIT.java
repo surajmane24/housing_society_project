@@ -51,7 +51,8 @@ class PeopleListIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.items[2].maskedMobile").value(zed.getPerson().getMobile().masked()))
                 .andExpect(jsonPath("$.items[2].roles[0]").value("OWNER"))
                 .andExpect(jsonPath("$.items[2].status").value("ACTIVE"))
-                .andExpect(jsonPath("$.items[2].flatLabel").value("A-101"))
+                .andExpect(jsonPath("$.items[2].flatLabels.length()").value(0))
+                .andExpect(jsonPath("$.items[2].legacyFlatLabel").value("A-101"))
                 .andExpect(jsonPath("$.items[2].mobile").doesNotExist());
     }
 
@@ -106,7 +107,8 @@ class PeopleListIT extends AbstractIntegrationTest {
         list(admin, "?page=1").andExpect(jsonPath("$.items.length()").value(5)).andExpect(jsonPath("$.page").value(1));
         list(admin, "?size=5&sort=name,desc").andExpect(jsonPath("$.items[0].name").value("Test Person"))
                 .andExpect(jsonPath("$.items[1].name").value("Person 23"));
-        list(admin, "?size=3&sort=invitedAt,desc&sort=flatLabel").andExpect(status().isOk());
+        list(admin, "?size=3&sort=invitedAt,desc&sort=name").andExpect(status().isOk());
+        list(admin, "?sort=flatLabel").andExpect(status().isBadRequest()); // the old free label is not a sort key any more (F-003 design 3.9)
         list(admin, "?sort=mobile").andExpect(status().isBadRequest());
         list(admin, "?sort=person.name").andExpect(status().isBadRequest());
         list(admin, "?size=101").andExpect(status().isBadRequest());

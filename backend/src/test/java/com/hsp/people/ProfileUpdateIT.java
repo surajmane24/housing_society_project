@@ -56,7 +56,7 @@ class ProfileUpdateIT extends AbstractIntegrationTest {
         update(in, "{\"name\":\"Asha Patil\",\"language\":\"en\",\"version\":" + version(in) + ",\"mobile\":\"+919000000001\",\"roles\":[\"SOCIETY_ADMIN\"],"
                 + "\"flatLabel\":\"Z-9\",\"status\":\"DEACTIVATED\",\"societyId\":\"" + UUID.randomUUID() + "\",\"id\":\"" + UUID.randomUUID() + "\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.mobile").value(in.person().getMobile().e164()))
-                .andExpect(jsonPath("$.roles[0]").value("OWNER")).andExpect(jsonPath("$.flatLabel").value("A-101"))
+                .andExpect(jsonPath("$.roles[0]").value("OWNER")).andExpect(jsonPath("$.flatLabels[0]").value("A-101"))
                 .andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.society.id").value(in.society().getId().toString()));
         assertThat(jdbc.queryForObject("select mobile from person where id = ?", String.class, in.person().getId())).isEqualTo(in.person().getMobile().e164());
     }

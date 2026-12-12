@@ -760,7 +760,6 @@ export interface components {
             status: string;
         };
         InviteRequest: {
-            flatLabel?: string;
             mobile: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
@@ -822,7 +821,7 @@ export interface components {
         };
         MeDto: {
             email?: string;
-            flatLabel?: string;
+            flatLabels: string[];
             language: string;
             /** Format: uuid */
             memberId: string;
@@ -947,7 +946,7 @@ export interface components {
         PersonDetails: {
             /** Format: date-time */
             firstLoginAt?: string;
-            flatLabel?: string;
+            flatLabels: string[];
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -957,9 +956,11 @@ export interface components {
             invitedByName?: string;
             /** Format: date-time */
             lastLoginAt?: string;
+            legacyFlatLabel?: string;
             maskedMobile: string;
             mobile?: string;
             name: string;
+            residences: components["schemas"]["Residence"][];
             roles: string[];
             self: boolean;
             /** @enum {string} */
@@ -968,12 +969,13 @@ export interface components {
             version: number;
         };
         PersonListItem: {
-            flatLabel?: string;
+            flatLabels: string[];
             /** Format: uuid */
             id: string;
             /** Format: date-time */
             invitedAt: string;
             invitedByName?: string;
+            legacyFlatLabel?: string;
             maskedMobile: string;
             name: string;
             roles: string[];
@@ -995,6 +997,22 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken?: string;
+        };
+        Residence: {
+            current: boolean;
+            /** Format: uuid */
+            flatId: string;
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            label: string;
+            /** Format: date */
+            movedInBefore?: string;
+            /** Format: date */
+            movedInOn?: string;
+            /** Format: date */
+            movedOutOn?: string;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
         };
         SocietyProfile: {
             addressLine1: string;
@@ -1118,7 +1136,6 @@ export interface components {
             version: number;
         };
         UpdatePersonRequest: {
-            flatLabel?: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
             /** Format: int64 */
@@ -1980,6 +1997,7 @@ export interface operations {
                 search?: string;
                 role?: string;
                 status?: string;
+                linked?: boolean;
             };
             header?: never;
             path?: never;

@@ -13,4 +13,7 @@ public interface ResidenceLookup {
 
     /** The labels of the current flats of each person (e.g. {@code A-302, B-101}, ordered by label). People without a link are absent. */
     Map<UUID, List<String>> currentFlatLabels(Collection<UUID> memberIds);
+
+    /** Every flat of one person, current first, then the past ones newest first (AC-8.4). */
+    List<com.hsp.people.dto.Residence> residencesOf(UUID memberId);
 }

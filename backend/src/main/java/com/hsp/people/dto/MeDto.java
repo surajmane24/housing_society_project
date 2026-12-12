@@ -17,7 +17,7 @@ public record MeDto(
         String email,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String language,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SocietyRef society,
-        String flatLabel,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> flatLabels,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> roles,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> permissions,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String status,

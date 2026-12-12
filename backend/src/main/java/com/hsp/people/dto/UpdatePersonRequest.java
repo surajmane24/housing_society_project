@@ -8,9 +8,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.Set;
 
-/** Change name, roles and flat label of a person (AC-6.2). At least one role must remain. */
+/**
+ * Change the name and the committee roles of a person (AC-6.2, F-003 AC-10.6). {@code roles} are committee roles only; the resident roles of the
+ * person come from his flat links and are kept as they are. At least one role must remain in the end.
+ */
 public record UpdatePersonRequest(
         @NotBlank(message = "{validation.required}") @Size(min = 2, max = 100, message = "{validation.size}") @SafeText(startsWithLetterOrDigit = true) String name,
-        @NotEmpty(message = "{validation.required}") Set<Role> roles,
-        @Size(max = 30, message = "{validation.size}") @SafeText(startsWithLetterOrDigit = true) String flatLabel,
+        @NotNull(message = "{validation.required}") Set<Role> roles,
         @NotNull(message = "{validation.required}") Long version) {}

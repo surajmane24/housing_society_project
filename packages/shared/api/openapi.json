@@ -336,11 +336,6 @@
       },
       "InviteRequest" : {
         "properties" : {
-          "flatLabel" : {
-            "maxLength" : 30,
-            "minLength" : 0,
-            "type" : "string"
-          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -503,8 +498,11 @@
           "email" : {
             "type" : "string"
           },
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "language" : {
             "type" : "string"
@@ -549,7 +547,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "required" : [ "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
         "type" : "object"
       },
       "MyFamilyRequest" : {
@@ -835,8 +833,11 @@
             "format" : "date-time",
             "type" : "string"
           },
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "id" : {
             "format" : "uuid",
@@ -857,6 +858,9 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "legacyFlatLabel" : {
+            "type" : "string"
+          },
           "maskedMobile" : {
             "type" : "string"
           },
@@ -865,6 +869,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "residences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Residence"
+            },
+            "type" : "array"
           },
           "roles" : {
             "items" : {
@@ -884,13 +894,16 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "invitedAt", "maskedMobile", "name", "roles", "self", "status", "version" ],
+        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
         "type" : "object"
       },
       "PersonListItem" : {
         "properties" : {
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "id" : {
             "format" : "uuid",
@@ -901,6 +914,9 @@
             "type" : "string"
           },
           "invitedByName" : {
+            "type" : "string"
+          },
+          "legacyFlatLabel" : {
             "type" : "string"
           },
           "maskedMobile" : {
@@ -920,7 +936,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
+        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
       "Problem" : {
@@ -965,6 +981,42 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "Residence" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "movedInBefore" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedOutOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "current", "flatId", "household", "label", "relation" ],
         "type" : "object"
       },
       "SocietyProfile" : {
@@ -1300,11 +1352,6 @@
       },
       "UpdatePersonRequest" : {
         "properties" : {
-          "flatLabel" : {
-            "maxLength" : 30,
-            "minLength" : 0,
-            "type" : "string"
-          },
           "name" : {
             "maxLength" : 100,
             "minLength" : 2,
@@ -1315,7 +1362,6 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
-            "minItems" : 1,
             "type" : "array",
             "uniqueItems" : true
           },
@@ -2629,6 +2675,13 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "linked",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
           }
         } ],
         "responses" : {

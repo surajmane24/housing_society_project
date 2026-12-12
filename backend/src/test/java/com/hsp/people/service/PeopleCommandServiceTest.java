@@ -81,7 +81,7 @@ class PeopleCommandServiceTest {
     @Test
     void theAdminRoleCannotBeTakenFromTheLastActiveAdmin() {
         when(members.countActiveWithRoleExcept(Role.SOCIETY_ADMIN.name(), target.getId())).thenReturn(0L);
-        var request = new UpdatePersonRequest("Name Here", Set.of(Role.TREASURER), null, 0L);
+        var request = new UpdatePersonRequest("Name Here", Set.of(Role.TREASURER), 0L);
         assertThatThrownBy(() -> service.update(user, target.getId(), request)).isInstanceOfSatisfying(HspException.class,
                 e -> assertThat(e.code()).isEqualTo(ErrorCode.LAST_ADMIN));
     }

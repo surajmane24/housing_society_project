@@ -82,26 +82,22 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         }
     }
 
-    // ---- SEC-27 (Low, F-002 part fixed in F-003 T-6): a change of the flat label is recorded ----
+    // ---- SEC-27 (Low, F-002 part fixed in F-003 T-6): a change of the flat label is recorded; since F-003 T-24 the label cannot be changed here ----
 
-    /** SEC-27 (turned round from knownGap_). BR-16 records every admin change of a person; the flat label alone writes a row too, with from and to. */
+    /**
+     * SEC-27 follow-up (F-003 design 3.9). The free flat label of F-002 is no longer part of the edit request; a label that is still sent is
+     * ignored: nothing changes, no audit row is written, and the old label stays as it was.
+     */
     @Test
-    void aChangeOfTheFlatLabelAloneWritesAnAuditRowWithFromAndTo() throws Exception {
+    void aFlatLabelSentWithAnEditIsIgnoredAndWritesNothing() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         Member owner = login.member(admin.society(), TestLogin.randomMobile(), "Flat Owner", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         int before = auditRows(owner.getId());
         mvc.perform(put("/api/v1/people/" + owner.getId()).header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Flat Owner\",\"roles\":[\"OWNER\"],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.flatLabel").value("Z-999"));
-        assertThat(auditRows(owner.getId())).as("audit rows after the flat label changed").isEqualTo(before + 1);
-        String detail = jdbc.queryForObject("select detail::text from audit_log where target_id = ? and action = 'PERSON_CHANGED' order by occurred_at desc limit 1",
-                String.class, owner.getId());
-        assertThat(detail).contains("flatLabel").contains("A-101").contains("Z-999");
-        // the same label again changes nothing and writes nothing
-        mvc.perform(put("/api/v1/people/" + owner.getId()).header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Flat Owner\",\"roles\":[\"OWNER\"],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
-                .andExpect(status().isOk());
-        assertThat(auditRows(owner.getId())).isEqualTo(before + 1);
+                .content("{\"name\":\"Flat Owner\",\"roles\":[],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.legacyFlatLabel").value("A-101")).andExpect(jsonPath("$.roles[0]").value("OWNER"));
+        assertThat(auditRows(owner.getId())).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select flat_label from society_member where id = ?", String.class, owner.getId())).isEqualTo("A-101");
     }
 
     // ---- SEC-30 (Low, fixed in F-003 T-4): entity ids carried the server address and the order of creation ----
