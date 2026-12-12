@@ -4,3 +4,4 @@ export * from './mobile';
 export * from './people';
 export * from './text';
 export * from './structure';
+export * from './households';

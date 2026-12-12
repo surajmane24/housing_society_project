@@ -31,6 +31,7 @@ export const FLAT_TYPES: readonly FlatType[] = [
   'OTHER',
 ];
 export const FLAT_USES: readonly FlatUse[] = ['RESIDENTIAL', 'COMMERCIAL'];
+export const OCCUPANCIES: readonly Occupancy[] = ['OWNER_OCCUPIED', 'RENTED', 'VACANT'];
 export const AREA_BASES: readonly AreaBasis[] = ['CARPET', 'BUILT_UP', 'SUPER_BUILT_UP'];
 
 /** What the flat form fills in for the use when the type changes; the admin may change it (the server only checks the value). */
@@ -83,6 +84,7 @@ export interface FlatFilters {
   wingId?: string;
   type?: string;
   use?: string;
+  occupancy?: string;
   page?: number;
   size?: number;
   /** `label`, `floor`, `area` or `type`, with `,asc` or `,desc`. */
@@ -136,7 +138,7 @@ export async function deleteWing(client: HspClient, id: string, version: number)
 }
 
 export async function listFlats(client: HspClient, filters: FlatFilters): Promise<FlatPage> {
-  const { search, wingId, type, use, page, size, sort } = filters;
+  const { search, wingId, type, use, occupancy, page, size, sort } = filters;
   const { data } = await client.GET('/api/v1/flats', {
     params: {
       query: {
@@ -144,6 +146,7 @@ export async function listFlats(client: HspClient, filters: FlatFilters): Promis
         ...(wingId ? { wingId } : {}),
         ...(type ? { type } : {}),
         ...(use ? { use } : {}),
+        ...(occupancy ? { occupancy } : {}),
         ...(page ? { page } : {}),
         ...(size ? { size } : {}),
         ...(sort ? { sort: [sort] } : {}),

@@ -27,3 +27,29 @@ export function formatTime(iso: string): string {
 export function formatDateTime(iso: string): string {
   return `${formatDate(iso)}, ${formatTime(iso)}`;
 }
+
+/** The business date today in IST as `yyyy-mm-dd` (the server counts the same way, so "not in the future" agrees). */
+export function todayIst(now: Date = new Date()): string {
+  const d = new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000);
+  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+}
+
+/** "2026-12-10" -> "10-Dec-2026". A date without a time: it is not shifted by a time zone. */
+export function formatDateOnly(date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) throw new RangeError(`Not a valid date: "${date}"`);
+  return `${m[3]}-${MONTHS[Number(m[2]) - 1]}-${m[1]}`;
+}
+
+/**
+ * The move-in of a link (design 6.1): the date, or "before <date of the link>" when the link was made by the upgrade (US-10) and the
+ * real date is not known, or an empty text.
+ */
+export function formatMovedIn(
+  link: { movedInOn?: string | null; movedInBefore?: string | null },
+  beforeWord = 'before',
+): string {
+  if (link.movedInOn) return formatDateOnly(link.movedInOn);
+  if (link.movedInBefore) return `${beforeWord} ${formatDateOnly(link.movedInBefore)}`;
+  return '';
+}

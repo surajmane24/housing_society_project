@@ -8,3 +8,6 @@ export * from './hooks/structure';
 export * from './structure';
 export * from './people';
 export type { paths, components } from './schema';
+export * from './households';
+export * from './myFlats';
+export * from './hooks/households';

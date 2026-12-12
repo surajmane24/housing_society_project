@@ -16,6 +16,16 @@ describe('menu (AC-3.2)', () => {
     expect(paths).toEqual(['/', '/people', '/flats', '/wings', '/society', '/profile']);
   });
 
+  it('link residents needs RESIDENTS_MANAGE and my flat needs a flat of the person (F-003 AC-9.5, AC-10.1)', () => {
+    expect(visibleMenu(['RESIDENTS_MANAGE']).map((i) => i.path)).toContain('/flats/link-residents');
+    expect(visibleMenu(['FLATS_VIEW']).map((i) => i.path)).not.toContain('/flats/link-residents');
+    expect(visibleMenu(['MY_FLAT'], { hasFlat: true }).map((i) => i.path)).toContain('/my-flat');
+    expect(visibleMenu(['MY_FLAT'], { hasFlat: false }).map((i) => i.path)).not.toContain('/my-flat');
+    expect(
+      visibleMenu(['MY_FLAT', 'RESIDENTS_MANAGE'], { hasFlat: true, platform: 'mobile' }).map((i) => i.path),
+    ).toEqual(['/', '/flats/link-residents', '/my-flat', '/profile']);
+  });
+
   it('hasPermission: no permission needed means yes', () => {
     expect(hasPermission([], undefined)).toBe(true);
     expect(hasPermission([], 'PEOPLE_VIEW')).toBe(false);
