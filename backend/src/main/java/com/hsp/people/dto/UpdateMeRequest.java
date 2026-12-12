@@ -13,6 +13,6 @@ import jakarta.validation.constraints.Size;
  */
 public record UpdateMeRequest(
         @NotBlank(message = "{validation.required}") @Size(min = 2, max = 100, message = "{validation.size}") @SafeText(startsWithLetterOrDigit = true) String name,
-        @Size(max = 254, message = "{validation.size}") @Email(message = "{validation.invalid}") String email,
+        @Size(max = 254, message = "{validation.size}") @Email(message = "{validation.invalid}") @SafeText String email,
         @NotBlank(message = "{validation.required}") @Pattern(regexp = "en|hi|mr", message = "{validation.invalid}") String language,
         @NotNull(message = "{validation.required}") Long version) {}

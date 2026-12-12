@@ -80,6 +80,7 @@ export const societySchema = z.object({
     .string()
     .trim()
     .max(254, { error: 'validation.size' })
+    .refine(isSafeText, { error: 'validation.text' })
     .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { error: 'validation.email' }),
   phone: z
     .string()

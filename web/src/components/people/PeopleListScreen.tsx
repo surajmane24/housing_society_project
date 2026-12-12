@@ -45,7 +45,13 @@ export function PeopleListScreen() {
       stackOnSmall: true,
       cell: (p) => <span className="whitespace-nowrap">{p.maskedMobile}</span>,
     },
-    { key: 'flat', header: t('people.columns.flat'), sortField: 'flatLabel', cell: (p) => p.flatLabel ?? '' },
+    {
+      key: 'flat',
+      header: t('people.columns.flat'),
+      sortField: 'flatLabel',
+      wrap: 'nowrap',
+      cell: (p) => p.flatLabel ?? '',
+    },
     {
       key: 'roles',
       header: t('people.columns.roles'),

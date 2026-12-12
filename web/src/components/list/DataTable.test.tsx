@@ -28,6 +28,22 @@ describe('DataTable on small screens (BUG-6, BUG-7)', () => {
     expect(cell.className).toContain('min-w-0');
   });
 
+  it('keeps a short value in one piece with wrap nowrap (F-003/BUG-1)', () => {
+    renderApp(<DataTable columns={columns({ wrap: 'nowrap' })} rows={rows} rowKey={(r) => r.id} />, {
+      fetch: fetchStub,
+    });
+    const cell = within(screen.getAllByRole('row')[1]!).getAllByRole('cell')[1]!;
+    expect(cell.className).toContain('whitespace-nowrap');
+    expect(cell.className).not.toContain('[overflow-wrap:anywhere]');
+  });
+
+  it('shows the header before a stacked value with stackLabel (F-003/BUG-3)', () => {
+    renderApp(<DataTable columns={columns({ stackLabel: true })} rows={rows} rowKey={(r) => r.id} />, {
+      fetch: fetchStub,
+    });
+    expect(document.querySelector('[data-stacked="number"]')).toHaveTextContent('Mobile: +91 ******1201');
+  });
+
   it('shows a stacked column as a second line in the first cell and hides its own column on small screens', () => {
     renderApp(<DataTable columns={columns()} rows={rows} rowKey={(r) => r.id} />, { fetch: fetchStub });
     const [first, second] = within(screen.getAllByRole('row')[1]!).getAllByRole('cell');

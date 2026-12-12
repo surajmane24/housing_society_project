@@ -84,6 +84,10 @@ public class SocietyProfileService {
         if (stateCode != null && !IndianState.isCode(stateCode)) {
             errors.add(new FieldViolation("stateCode", "validation.invalid"));
         }
+        String name = clean(request.name());
+        if (name != null && name.length() < 2) { // F-003/BUG-2: the length counts the stripped text
+            errors.add(new FieldViolation("name", "validation.size"));
+        }
         String phone = clean(request.phone());
         if (phone != null && IndianPhone.normalise(phone).isEmpty()) {
             errors.add(new FieldViolation("phone", "validation.phone"));

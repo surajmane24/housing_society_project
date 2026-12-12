@@ -37,6 +37,8 @@ logging:
   level:
     # SEC-28: Hibernate would log the database error text with the value; GlobalExceptionHandler logs the constraint name instead
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+    # F-003/SEC-2: Hibernate 7 writes the same database error under this category
+    org.hibernate.orm.jdbc.error: "OFF"
 
 server:
   port: 8080

@@ -122,28 +122,33 @@ class SecurityStructureIT extends AbstractIntegrationTest {
     // ---------- O-S1 on the society e-mail (design 3.1: "email: empty or valid") ----------
 
     /**
-     * F-003/SEC-1 (Low). The e-mail of the society is the one text field of the profile without {@code @SafeText}: the
-     * e-mail check lets right-to-left override and zero-width characters through, so the e-mail every member sees can be
-     * shown reversed or contain hidden text; it also takes the C1 control NEL (U+0085). Turns red when the field refuses them (400 with a field error on {@code email}).
+     * F-003/SEC-1 (fixed in T-B0). The e-mail of the society and the own e-mail of PUT /me carry {@code @SafeText}: right-to-left
+     * override, zero-width characters and the C1 control NEL are refused with a field error on {@code email}.
      */
     @Test
-    void knownGap_theSocietyEmailAcceptsHiddenAndDirectionCharacters() throws Exception {
+    void theEmailFieldsRefuseHiddenAndDirectionCharacters() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID id = admin.society().getId();
+        long before = societyVersion(id);
         for (String email : List.of("\"off\\u202Eice@lotus.example\"", "\"off\\u200Bice@lotus.example\"", "\"office@lo\\u200Btus.example\"",
                 "\"off\\u2066ice@lotus.example\"", "\"off\\u00ADice@lotus.example\"", "\"\\u202Eoffice@lotus.example\"",
                 "\"off\\u0085ice@lotus.example\"")) {
-            int code = doPut(admin, "/api/v1/society", profile(societyVersion(id), email)).andReturn().getResponse().getStatus();
-            assertThat(code).as("email %s", email).isEqualTo(200);
+            doPut(admin, "/api/v1/society", profile(societyVersion(id), email)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field=='email')]").isNotEmpty());
         }
-        // the last one, with the control character NEL (U+0085), is stored as sent and every member reads it
-        String stored = jdbc.queryForObject("select email from society where id = ?", String.class, id);
-        assertThat(stored).isEqualTo("off\u0085ice@lotus.example");
+        assertThat(societyVersion(id)).isEqualTo(before);
         LoggedIn tenant = login.active(admin.society(), Set.of(Role.TENANT));
-        doGet(tenant, "/api/v1/society").andExpect(jsonPath("$.email").value("off\u0085ice@lotus.example"));
-        // the own e-mail of PUT /me (F-002) has the same rule: the text passes the field checks and only the stale version stops it
         doPut(tenant, "/api/v1/me", "{\"name\":\"Asha Patil\",\"email\":\"off\\u202Eice@lotus.example\",\"language\":\"en\",\"version\":999}")
-                .andExpect(status().isConflict());
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[?(@.field=='email')]").isNotEmpty());
+    }
+
+    /** F-003/BUG-2 (fixed in T-B0): the length of the society name counts the stripped text. */
+    @Test
+    void theSocietyNameLengthCountsTheStrippedText() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        long v = societyVersion(admin.society().getId());
+        doPut(admin, "/api/v1/society", profile(v, "\"x@y.example\"").replace("\"name\":\"Lotus Heights Society\"", "\"name\":\"  A  \""))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -218,17 +223,15 @@ class SecurityStructureIT extends AbstractIntegrationTest {
     }
 
     /**
-     * F-003/SEC-2 (Low). SEC-28 switches off {@code org.hibernate.engine.jdbc.spi.SqlExceptionHelper}, but Hibernate 7 writes
-     * the database error under {@code org.hibernate.orm.jdbc.error}, so the database text of every duplicate still reaches the
-     * log. Today it carries no value only because of the driver setting {@code logServerErrorDetail=false}. Turns red when
-     * the right category is switched off (no line of that logger any more); the "no Detail" part must stay true.
+     * F-003/SEC-2 (fixed in T-B0). Hibernate 7 writes the database error under {@code org.hibernate.orm.jdbc.error}; that
+     * category is switched off too, so neither the database text nor a value of a duplicate reaches the log.
      */
     @Test
-    void knownGap_theDatabaseErrorTextOfADuplicateStillReachesTheLogUnderTheHibernate7Category(CapturedOutput output) throws Exception {
+    void theDatabaseErrorTextOfADuplicateDoesNotReachTheLog(CapturedOutput output) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         wing(admin, "Q7");
         doPost(admin, "/api/v1/wings", "{\"code\":\"q7\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_VALUE"));
-        assertThat(output.getAll()).contains("org.hibernate.orm.jdbc.error").contains("duplicate key value violates unique constraint \"ux_wing_code\"");
+        assertThat(output.getAll()).doesNotContain("org.hibernate.orm.jdbc.error").doesNotContain("duplicate key value");
         assertThat(output.getAll()).doesNotContain("Detail:").doesNotContain("Key (");
     }
 

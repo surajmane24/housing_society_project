@@ -36,7 +36,7 @@ describe('flats list (S-12, AC-4.4)', () => {
     const link = await screen.findByRole('link', { name: 'Open flat A-302' });
     expect(link).toHaveAttribute('href', '/flats/00000000-0000-4000-8000-000000000201');
     expect(screen.getAllByText('850.50 sq.ft').length).toBeGreaterThan(0);
-    expect(screen.getByText('Agreement expired')).toBeInTheDocument();
+    expect(screen.getAllByText('Agreement expired')[0]).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add flat' })).toHaveAttribute('href', '/flats/new');
   });
 

@@ -3,13 +3,13 @@ import path from 'node:path';
 
 export const API = process.env.E2E_API_URL ?? 'http://localhost:8080';
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
-export const SCREENSHOTS =
-  process.env.E2E_SCREENSHOT_DIR ??
-  path.resolve(import.meta.dirname, '../../docs/features/F-002-authentication-roles/screenshots');
-/** Where the screenshots of F-003 go (pass it to `shot`). */
-export const SCREENSHOTS_F003 =
-  process.env.E2E_SCREENSHOT_DIR ??
-  path.resolve(import.meta.dirname, '../../docs/features/F-003-society-structure/screenshots');
+/**
+ * Where `shot()` writes screenshots. Default: a git-ignored folder, so a normal run never changes the evidence of a feature
+ * that was signed off (F-003/BUG-4). To write into a feature folder on purpose, set `E2E_SCREENSHOT_DIR` (see web/README.md).
+ */
+export const SCREENSHOTS = process.env.E2E_SCREENSHOT_DIR ?? path.resolve(import.meta.dirname, '../e2e-screenshots');
+/** Where the screenshots of F-003 go (pass it to `shot`): the same rule as `SCREENSHOTS`. */
+export const SCREENSHOTS_F003 = SCREENSHOTS;
 
 /** Invented people of the test data (see seed-resident.sql and the set-up command in web/README.md). */
 export const ADMIN = {

@@ -104,6 +104,8 @@ describe('societySchema (AC-2.1)', () => {
     ['pinCode', '011001'],
     ['pinCode', '41100'],
     ['email', 'no-at'],
+    ['email', 'off\u202Eice@lotus.example'],
+    ['email', 'office@lo\u200Btus.example'],
     ['phone', '12345'],
     ['pan', 'ABCDE12345'],
     ['gstin', '27ABCDE1234F1'],

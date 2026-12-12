@@ -48,6 +48,11 @@ describe('other schemas', () => {
       'name:validation.required',
     );
   });
+  it('profileEditSchema refuses hidden and direction characters in the email (F-003/SEC-1)', () => {
+    for (const email of ['off\u202Eice@a.in', 'off\u200Bice@a.in', 'off\u0085ice@a.in']) {
+      expect(profileEditSchema.safeParse({ name: 'Asha', email, language: 'en' }).success).toBe(false);
+    }
+  });
   it('changeMobileSchema checks the number', () => {
     expect(changeMobileSchema.safeParse({ mobile: '+91 98765 43210' }).success).toBe(true);
     expect(changeMobileSchema.safeParse({ mobile: '0' }).success).toBe(false);

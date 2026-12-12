@@ -93,7 +93,7 @@ export function SocietyScreen() {
   }
 
   const rows = [
-    { key: 'name', label: t('society.fields.name'), value: profile.name, testId: 'society-name' },
+    { key: 'name', label: t('society.fields.name'), value: profile.name, testId: 'society-profile-name' },
     { key: 'registrationNo', label: t('society.fields.registrationNo'), value: given(profile.registrationNo) },
     {
       key: 'registrationDate',

@@ -24,7 +24,7 @@ describe('society profile (S-10, AC-2.1 to 2.3)', () => {
   it('shows the profile with the state by name and the tax numbers to somebody who may see them', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/society': () => json(profile) });
     renderApp(<SocietyScreen />, { fetch: s.fetch });
-    expect(await screen.findByTestId('society-name')).toHaveTextContent('Green Meadows Society');
+    expect(await screen.findByTestId('society-profile-name')).toHaveTextContent('Green Meadows Society');
     expect(screen.getByText('12 Lake Road, Pune, Maharashtra, 411001')).toBeInTheDocument();
     expect(screen.getByText('ABCDE1234F')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('society profile (S-10, AC-2.1 to 2.3)', () => {
       'GET /api/v1/society': () => json({ ...profile, pan: undefined }),
     });
     renderApp(<SocietyScreen />, { fetch: s.fetch });
-    await screen.findByTestId('society-name');
+    await screen.findByTestId('society-profile-name');
     expect(screen.queryByText('PAN')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument();
   });

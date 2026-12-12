@@ -25,7 +25,7 @@ test('S-10 to S-13: profile, wings, flats', async ({ page, request }) => {
 
   // S-10: the profile is not complete, the admin fills it
   await page.goto('/society');
-  await expect(page.getByTestId('society-name')).toBeVisible();
+  await expect(page.getByTestId('society-profile-name')).toBeVisible();
   await expect(page.getByText(/The profile is not complete/)).toBeVisible();
   await shot(page, 'S-10-society-incomplete', SCREENSHOTS_F003);
   await page.getByRole('button', { name: 'Edit profile' }).click();

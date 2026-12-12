@@ -30,6 +30,7 @@ export function FlatsListScreen() {
       key: 'flat',
       header: t('flats.columns.flat'),
       sortField: 'label',
+      wrap: 'nowrap',
       cell: (f) => (
         <Link
           href={`/flats/${f.id}`}
@@ -40,7 +41,15 @@ export function FlatsListScreen() {
         </Link>
       ),
     },
-    { key: 'floor', header: t('flats.columns.floor'), sortField: 'floor', hideOnSmall: true, cell: (f) => f.floor },
+    {
+      key: 'floor',
+      header: t('flats.columns.floor'),
+      sortField: 'floor',
+      stackOnSmall: true,
+      stackLabel: true,
+      wrap: 'nowrap',
+      cell: (f) => f.floor,
+    },
     {
       key: 'type',
       header: t('flats.columns.type'),
@@ -48,7 +57,13 @@ export function FlatsListScreen() {
       stackOnSmall: true,
       cell: (f) => t(`structure.flatType.${f.type}`),
     },
-    { key: 'use', header: t('flats.columns.use'), hideOnSmall: true, cell: (f) => t(`structure.flatUse.${f.use}`) },
+    {
+      key: 'use',
+      header: t('flats.columns.use'),
+      stackOnSmall: true,
+      stackLabel: true,
+      cell: (f) => t(`structure.flatUse.${f.use}`),
+    },
     {
       key: 'area',
       header: t('flats.columns.area'),
@@ -59,7 +74,8 @@ export function FlatsListScreen() {
     {
       key: 'occupancy',
       header: t('flats.columns.occupancy'),
-      hideOnSmall: true,
+      stackOnSmall: true,
+      stackLabel: true,
       cell: (f) => (
         <span className="flex flex-wrap items-center gap-2">
           {t(`structure.occupancy.${f.occupancy}`)}

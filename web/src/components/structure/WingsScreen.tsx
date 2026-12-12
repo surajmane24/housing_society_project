@@ -50,11 +50,19 @@ export function WingsScreen() {
       key: 'code',
       header: t('wings.columns.code'),
       sortField: 'code',
+      wrap: 'nowrap',
       cell: (w) => <span className="font-medium">{w.code}</span>,
     },
     { key: 'name', header: t('wings.columns.name'), sortField: 'name', cell: (w) => w.name ?? '' },
     { key: 'flats', header: t('wings.columns.flats'), cell: (w) => w.flatCount },
-    { key: 'occupied', header: t('wings.columns.occupied'), hideOnSmall: true, cell: (w) => w.occupiedFlatCount },
+    {
+      key: 'occupied',
+      header: t('wings.columns.occupied'),
+      stackOnSmall: true,
+      stackLabel: true,
+      wrap: 'nowrap',
+      cell: (w) => w.occupiedFlatCount,
+    },
     ...(canEdit
       ? [
           {

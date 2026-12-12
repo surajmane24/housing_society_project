@@ -17,6 +17,13 @@ export interface Column<T> {
    * person needs is lost on a phone (BUG-7). Wins over `hideOnSmall`. Never use it on the first column.
    */
   stackOnSmall?: boolean;
+  /**
+   * How the cell wraps. `anywhere` (default): long unbroken text such as a name breaks inside the cell, so it never widens
+   * the page (BUG-6). `nowrap`: short values that must stay in one piece (a flat label, a wing code, a number) (F-003/BUG-1).
+   */
+  wrap?: 'anywhere' | 'nowrap';
+  /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
+  stackLabel?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -77,12 +84,16 @@ export function DataTable<T>({
                 <TableCell
                   key={c.key}
                   // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
-                  className={cn('min-w-0 [overflow-wrap:anywhere]', hiddenOnSmall(c) && 'hidden sm:table-cell')}
+                  className={cn(
+                    c.wrap === 'nowrap' ? 'whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]',
+                    hiddenOnSmall(c) && 'hidden sm:table-cell',
+                  )}
                 >
                   {c.cell(row)}
                   {index === 0 &&
                     stacked.map((s) => (
                       <div key={s.key} className="text-muted-foreground mt-1 text-xs sm:hidden" data-stacked={s.key}>
+                        {s.stackLabel && <span>{s.header}: </span>}
                         {s.cell(row)}
                       </div>
                     ))}
