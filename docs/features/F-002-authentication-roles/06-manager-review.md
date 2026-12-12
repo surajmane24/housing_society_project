@@ -204,7 +204,7 @@ See the block at the end of the latest note in `HANDOFF.md` (manager → develop
 **Author:** manager · **Date:** 2026-12-12 · **Mode:** B (stage verification of slice B: developer, tester, security tester) and C (final sign-off) · **Commit reviewed:** `d0a683e` (code of `a9d3aeb`) · **Round:** 3
 **Product owner's instruction for this run, word for word:** "if all ok provide the sign-off"
 
-## Verdict: APPROVED and SIGNED OFF → F-002 Done; pull request to `housing_society_1` prepared (the product owner reviews and merges)
+## Verdict: APPROVED and SIGNED OFF → F-002 Done; pull request #9 to `housing_society_1` opened (the product owner reviews and merges)
 - **Slice B is APPROVED** (developer T-13 to T-19 and S24-1, tester "Slice B", security tester "Slice B"). 0 Critical and 0 Major defects; 0 Critical and 0 High security findings. Under ADR-008 nothing open blocks the sign-off.
 - **No fix round before the sign-off.** SEC-26 (Medium) together with BUG-4, the test flake F-002/BUG-8 and the small items are fixed as **backlog B-012, the first developer task of F-003, inside Phase 0 and before the Phase 0 sign-off** (section 4). The tester and the security tester of F-003 check them in their normal stages, so no extra review loop is needed.
 - **F-002 is Done.** **DC-1 to DC-6, AC-8.9, AC-7.3 (Hindi and Marathi texts) and the phone part of AC-8.7 are NOT passed.** Under ADR-008 points 5 and 6 they are Phase 0 phase-end checks (PROJECT_PLAN.md section 3): F-002 Done does not need them, the Phase 0 sign-off does.

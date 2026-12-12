@@ -928,7 +928,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 - **SEC-26 (Medium): no fix round now.** Reasoning in `06-manager-review.md` round 3: ADR-008 blocks only Critical and High; demo data only and no real user can log in before F-025; only a Committee member of the same society can do it; fixed in Phase 0 anyway as **B-012, the first developer task of F-003**, before the Phase 0 sign-off. Fix decided: without `PEOPLE_VIEW_MOBILE`, number search only by the last 4 digits or fewer (design section 0 note by the F-003 architect), together with BUG-4.
 - Ran myself: backend `./mvnw.cmd -B verify`: 190 unit, 273 integration, **1 failure = the known flake, now F-002/BUG-8** (number `98…69`, search "9"), 2 skipped; people tests re-run 43/43 green; `pnpm test` shared 208, web 76, mobile 82 (2 mobile failures once under load, M-9); lint, typecheck, format clean. CI `48952746717` green.
 - Placed everything open: B-012 (F-003 carry-over: BUG-8, SEC-26, BUG-4, SEC-30, SEC-28 app part, SEC-27, BUG-6, BUG-7, O-B7, O-S1/O-S2, ARCHITECTURE.md), B-013 (BUG-5, Phase 1), B-014 (SEC-29, F-025), B-004 (SEC-28 database part, SEC-31), B-007 (O-4 decided: re-read the stored token before the retry), B-002 (Q9 texts, Phase 0), B-001 (Phase 2), B-011 closed. "Carried into F-003 and F-010" table in `PROJECT_PLAN.md`.
-- Prepared the pull request `feature/F-002-authentication-roles` → `housing_society_1` (number in the status log and in the next commit). I did not merge it.
+- Prepared the pull request `feature/F-002-authentication-roles` → `housing_society_1` (#9, https://github.com/surajmane24/housing_society_project/pull/9). I did not merge it.
 
 ### Self-verification
 - Mode C items: traceability 58/61 ACs met, 2 partly (AC-7.3, AC-8.7), 1 open (AC-8.9) ✅ table in round 3 section 2; no Critical/Major or Critical/High open ✅; registry and ADR-007 "Limits" ✅, `ARCHITECTURE.md` ⚠️ not updated for slice B (in B-012 for the F-003 architect); tests green ⚠️ except the known flake BUG-8 (re-run green); PR prepared ✅.
@@ -947,7 +947,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | **You, the product owner**: review and merge the pull request `feature/F-002-authentication-roles` → `housing_society_1`. Then `business-analyst` for F-003 Society structure & residents |
+| **Next agent** | **You, the product owner**: review and merge pull request #9 (`feature/F-002-authentication-roles` → `housing_society_1`). Then `business-analyst` for F-003 Society structure & residents |
 | **Feature** | F-003 Society structure & residents, folder `docs/features/F-003-society-structure/` (created by the business analyst) |
 | **Branch** | `feature/F-003-society-structure` (create from the latest `origin/housing_society_1` after the merge) |
 | **Ready to start?** | ✅ Yes for you: F-002 is Done and the pull request exists. ❌ Not yet for the business analyst: waiting on your merge of the F-002 pull request |
