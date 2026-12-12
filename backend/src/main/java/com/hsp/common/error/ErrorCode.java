@@ -23,6 +23,10 @@ public enum ErrorCode {
     OWN_ACCESS(HttpStatus.CONFLICT),
     LAST_ADMIN(HttpStatus.CONFLICT),
     INVALID_STATE(HttpStatus.CONFLICT),
+    /** F-003: a unique value (wing code, flat number) is already taken; the field error names the field. */
+    DUPLICATE_VALUE(HttpStatus.CONFLICT),
+    WING_HAS_FLATS(HttpStatus.CONFLICT),
+    FLAT_HAS_HISTORY(HttpStatus.CONFLICT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

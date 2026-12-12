@@ -1,0 +1,114 @@
+package com.hsp.flat.service;
+
+import com.hsp.common.error.FieldViolation;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.paging.PageResponse;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.flat.dto.FlatDetails;
+import com.hsp.flat.dto.FlatListItem;
+import com.hsp.flat.dto.Occupancy;
+import com.hsp.flat.entity.Flat;
+import com.hsp.flat.entity.FlatType;
+import com.hsp.flat.entity.FlatUse;
+import com.hsp.flat.mapper.FlatMapper;
+import com.hsp.flat.repository.FlatRepository;
+import com.hsp.society.service.SocietyService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reads of the flats of the caller's society (F-003 US-4). A flat of another society, or one that does not exist, is "not found".
+ * The list is filtered by wing, type and use and searched by label; owners, tenants and occupancy come with the links (T-23).
+ */
+@Service
+public class FlatQueryService {
+
+    static final int MAX_SEARCH = 100;
+    /** The API sort names and the entity paths behind them; the label sorts by wing code, then by number. */
+    static final Map<String, List<String>> SORT_PATHS = Map.of("label", List.of("wing.code", "number"), "floor", List.of("floor"),
+            "area", List.of("area"), "type", List.of("type"));
+    private static final UUID NO_WING = new UUID(0L, 0L);
+
+    private final FlatRepository flats;
+    private final SocietyService societies;
+    private final FlatUsage usage;
+
+    public FlatQueryService(FlatRepository flats, SocietyService societies, FlatUsage usage) {
+        this.flats = flats;
+        this.societies = societies;
+        this.usage = usage;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<FlatListItem> list(String search, UUID wingId, String type, String use, PageQuery page) {
+        List<FieldViolation> errors = new ArrayList<>();
+        String text = search == null ? "" : search.strip();
+        if (text.length() > MAX_SEARCH) {
+            errors.add(new FieldViolation("search", "validation.size"));
+        }
+        String typeName = blank(type);
+        if (!typeName.isEmpty() && !isType(typeName)) {
+            errors.add(new FieldViolation("type", "validation.invalid"));
+        }
+        String useName = blank(use);
+        if (!useName.isEmpty() && !isUse(useName)) {
+            errors.add(new FieldViolation("use", "validation.invalid"));
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationFailedException("invalid flat list filters", errors);
+        }
+        Page<Flat> found = flats.search(wingId == null ? NO_WING : wingId, NO_WING, typeName, useName, text, likePattern(text),
+                page.toPageableByPaths(SORT_PATHS, Sort.by("wing.code", "number"), "id"));
+        return PageResponse.of(found, f -> FlatMapper.toListItem(f, Occupancy.VACANT));
+    }
+
+    @Transactional(readOnly = true)
+    public FlatDetails get(CurrentUser caller, UUID id) {
+        Flat flat = flats.findById(id).orElseThrow(() -> new NotFoundException("Flat not found"));
+        return details(caller.societyId(), flat);
+    }
+
+    /** The details of a flat for an answer; the households are added when the links exist (T-23). */
+    FlatDetails details(UUID societyId, Flat flat) {
+        return FlatMapper.toDetails(flat, societies.areaBasisOf(societyId), Occupancy.VACANT, usage.hasHistory(flat.getId()));
+    }
+
+    /** {@code %text%}, lower case, with the characters of LIKE escaped. Empty text gives an unused pattern. */
+    static String likePattern(String text) {
+        if (text.isEmpty()) {
+            return "%";
+        }
+        return "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
+    private static String blank(String s) {
+        return s == null || s.isBlank() ? "" : s.strip();
+    }
+
+    private static boolean isType(String name) {
+        try {
+            FlatType.valueOf(name);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static boolean isUse(String name) {
+        try {
+            FlatUse.valueOf(name);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+}

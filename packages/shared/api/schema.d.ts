@@ -118,6 +118,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put: operations["update_4"];
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -126,7 +158,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -157,7 +189,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post: operations["invite"];
         delete?: never;
@@ -173,8 +205,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
-        put: operations["update_1"];
+        get: operations["get_2"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -269,10 +301,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get: operations["get_1"];
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get: operations["get"];
         put: operations["update"];
         post?: never;
-        delete?: never;
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -297,6 +361,81 @@ export interface components {
             field: string;
             message: string;
             messageKey: string;
+        };
+        FlatDetails: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area?: string;
+            /** @enum {string} */
+            areaBasis?: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            /** Format: int32 */
+            floor?: number;
+            hasHistory?: boolean;
+            /** Format: uuid */
+            id?: string;
+            label?: string;
+            number?: string;
+            /** @enum {string} */
+            occupancy?: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            ownerLivesHere?: boolean;
+            shareCertificateNo?: string;
+            /** @enum {string} */
+            type?: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use?: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version?: number;
+            wing?: components["schemas"]["WingRef"];
+        };
+        FlatListItem: {
+            agreementExpired?: boolean;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area?: string;
+            /** Format: int32 */
+            floor?: number;
+            /** Format: uuid */
+            id?: string;
+            label?: string;
+            /** @enum {string} */
+            occupancy?: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            primaryOwnerName?: string;
+            tenantName?: string;
+            /** @enum {string} */
+            type?: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use?: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version?: number;
+            /** Format: uuid */
+            wingId?: string;
+        };
+        FlatRequest: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            area: string;
+            /** Format: int32 */
+            floor: number;
+            number: string;
+            ownerLivesHere: boolean;
+            shareCertificateNo?: string;
+            /** @enum {string} */
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            /** @enum {string} */
+            use: "RESIDENTIAL" | "COMMERCIAL";
+            /** Format: int64 */
+            version?: number;
+            /** Format: uuid */
+            wingId: string;
         };
         Health: {
             /** @description Component names with their status. Shown in local/dev/test only. */
@@ -354,8 +493,26 @@ export interface components {
             /** Format: int64 */
             resendAfterSeconds: number;
         };
+        PageResponseFlatListItem: {
+            items: components["schemas"]["FlatListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponsePersonListItem: {
             items: components["schemas"]["PersonListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseWingItem: {
+            items: components["schemas"]["WingItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -488,6 +645,34 @@ export interface components {
             version: number;
         };
         VersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        WingCreate: {
+            code: string;
+            name?: string;
+        };
+        WingItem: {
+            code?: string;
+            /** Format: int64 */
+            flatCount?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int64 */
+            occupiedFlatCount?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        WingRef: {
+            code?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        WingUpdate: {
+            code: string;
+            name?: string;
             /** Format: int64 */
             version: number;
         };
@@ -664,6 +849,131 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                search?: string;
+                wingId?: string;
+                type?: string;
+                use?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseFlatListItem"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -684,7 +994,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -732,7 +1042,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -786,7 +1096,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -808,7 +1118,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -962,7 +1272,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -982,7 +1292,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1003,6 +1313,127 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SocietyProfile"];
                 };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseWingItem"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WingCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WingUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WingItem"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

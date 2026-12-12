@@ -172,7 +172,7 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   await expect(page.getByTestId('invite-text')).not.toContainText('undefined');
   await shot(page, 'tb-admin-invite-keyboard');
   await page.goto('/people');
-  await page.getByLabel('Search by name, flat or mobile number').fill(`Board ${stamp}`);
+  await page.getByLabel('Search by name, flat or mobile number').fill(stamp);
   await expect(page.getByRole('row').nth(1)).toContainText('Key <b>Board</b>');
   expect(await page.locator('table b').count()).toBe(0);
   await shot(page, 'tb-admin-long-name-list');

@@ -21,6 +21,11 @@ public class SocietyService {
         return societies.findById(societyId).map(Society::getName).orElse("");
     }
 
+    /** What the area of a flat means in this society (Q2); shown next to every area. */
+    public com.hsp.society.entity.AreaBasis areaBasisOf(UUID societyId) {
+        return societies.findById(societyId).map(Society::getAreaBasis).orElse(com.hsp.society.entity.AreaBasis.CARPET);
+    }
+
     /**
      * Locks the society row until the end of the transaction. Every change of people takes this lock first (design 5.5),
      * so two admins cannot change the same society at the same moment.

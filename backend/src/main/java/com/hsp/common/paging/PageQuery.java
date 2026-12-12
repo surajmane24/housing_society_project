@@ -31,4 +31,20 @@ public record PageQuery(int page, int size, Sort sort) {
                 .toList());
         return PageRequest.of(page, size, mapped.and(Sort.by(tieBreaker)));
     }
+
+    /**
+     * Like {@link #toPageable(Map, Sort, String)} but one API sort name may stand for several entity paths, in this order: the
+     * label of a flat is sorted by the wing code, then by the number ({@code label} gives {@code wing.code, number}). The
+     * direction of the client applies to every path.
+     */
+    public Pageable toPageableByPaths(Map<String, java.util.List<String>> paths, Sort defaultSort, String tieBreaker) {
+        Sort base = sort.isUnsorted() ? defaultSort : sort;
+        java.util.List<Sort.Order> orders = new java.util.ArrayList<>();
+        for (Sort.Order o : base) {
+            for (String path : paths.getOrDefault(o.getProperty(), java.util.List.of(o.getProperty()))) {
+                orders.add(o.withProperty(path));
+            }
+        }
+        return PageRequest.of(page, size, Sort.by(orders).and(Sort.by(tieBreaker)));
+    }
 }

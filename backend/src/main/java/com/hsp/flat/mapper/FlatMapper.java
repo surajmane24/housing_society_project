@@ -1,0 +1,26 @@
+package com.hsp.flat.mapper;
+
+import com.hsp.flat.dto.FlatDetails;
+import com.hsp.flat.dto.FlatListItem;
+import com.hsp.flat.dto.Occupancy;
+import com.hsp.flat.dto.WingRef;
+import com.hsp.flat.entity.Flat;
+import com.hsp.society.entity.AreaBasis;
+
+/** Flat entity to the answers of the API. */
+public final class FlatMapper {
+
+    private FlatMapper() {
+    }
+
+    public static FlatListItem toListItem(Flat f, Occupancy occupancy) {
+        return new FlatListItem(f.getId(), f.getLabel(), f.getWing().getId(), f.getFloor(), f.getType(), f.getUse(), f.getArea(), occupancy,
+                null, null, false, f.getVersion());
+    }
+
+    public static FlatDetails toDetails(Flat f, AreaBasis areaBasis, Occupancy occupancy, boolean hasHistory) {
+        return new FlatDetails(f.getId(), f.getLabel(), new WingRef(f.getWing().getId(), f.getWing().getCode(), f.getWing().getName()),
+                f.getNumber(), f.getFloor(), f.getType(), f.getUse(), f.getArea(), areaBasis, f.getShareCertificateNo(), f.isOwnerLivesHere(),
+                occupancy, hasHistory, f.getVersion());
+    }
+}

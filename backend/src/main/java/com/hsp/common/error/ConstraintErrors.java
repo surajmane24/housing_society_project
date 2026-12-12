@@ -14,7 +14,9 @@ import java.util.Optional;
 public record ConstraintErrors(ErrorCode code, String field) {
 
     private static final Map<String, ConstraintErrors> KNOWN = Map.of(
-            "ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null));
+            "ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null),
+            "ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code"),
+            "ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number"));
 
     /** The answer for a constraint name, if it is known (names are compared in lower case). */
     public static Optional<ConstraintErrors> lookup(String constraintName) {
