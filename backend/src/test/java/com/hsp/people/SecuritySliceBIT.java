@@ -95,20 +95,27 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         assertThat(auditRows(owner.getId())).as("audit rows after the flat label changed").isEqualTo(before);
     }
 
-    // ---- SEC-30 (Low): entity ids carry the server address and the order of creation ----
+    // ---- SEC-30 (Low, fixed in F-003 T-4): entity ids carried the server address and the order of creation ----
 
     /**
-     * SEC-30 (tester's O-B10). {@code @UuidGenerator(style = TIME)} gives version-1 ids whose first eight hex digits are the
-     * IPv4 address of the server and whose last part counts up. Not a way into another society (every lookup is filtered),
-     * but it shows the internal address to every client. Turns red when the ids are random (version 4) or version 7.
+     * SEC-30 (tester's O-B10, turned round from knownGap_). {@code @UuidGenerator(style = TIME)} gave version-1 ids whose first
+     * eight hex digits are the IPv4 address of the server and whose last part counts up. Now the ids are random (version 4):
+     * 1,000 new ids all have version 4 and variant 2, and the first eight hex digits are not the same for all of them.
      */
     @Test
-    void knownGap_entityIdsAreTimeBasedAndShareTheServerPart() {
+    void entityIdsAreRandomAndShowNothingOfTheServerOrTheTimeOfCreation() {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
-        Member a = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        Member b = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        assertThat(a.getId().version()).isEqualTo(1);
-        assertThat(a.getId().toString().substring(0, 8)).isEqualTo(b.getId().toString().substring(0, 8));
+        java.util.Set<String> firstParts = new java.util.HashSet<>();
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            UUID id = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE).getId();
+            assertThat(id.version()).isEqualTo(4);
+            assertThat(id.variant()).isEqualTo(2);
+            firstParts.add(id.toString().substring(0, 8));
+            ids.add(id);
+        }
+        assertThat(ids).hasSize(1000);
+        assertThat(firstParts.size()).as("different first parts among 1,000 ids").isGreaterThan(990);
     }
 
     // ---- protection: the neutral answer for a number of another society (E-4) ----
