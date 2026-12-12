@@ -74,8 +74,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Object> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        log.warn("Data integrity violation: {}", ex.getClass().getSimpleName());
+        // SEC-28: only the name of the constraint is logged, never the database's text (it names the value)
+        String constraint = constraintNameOf(ex);
+        log.warn("Data integrity violation constraint={}", constraint == null ? "unknown" : constraint);
+        var known = ConstraintErrors.lookup(constraint);
+        if (known.isPresent()) {
+            ConstraintErrors mapped = known.get();
+            List<FieldErrorDto> fields = mapped.field() == null ? List.of()
+                    : List.of(new FieldErrorDto(mapped.field(), "validation.duplicate", problems.message("validation.duplicate", request)));
+            return respond(problems.create(mapped.code(), request, fields));
+        }
         return respond(problems.create(ErrorCode.CONFLICT, request));
+    }
+
+    /** The constraint name Hibernate found, looking through the causes; null when there is none. */
+    static String constraintNameOf(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve && cve.getConstraintName() != null) {
+                return cve.getConstraintName();
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler(AccessDeniedException.class)

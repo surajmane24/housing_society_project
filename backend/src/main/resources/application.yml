@@ -9,6 +9,10 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # SEC-28: the server must not put the offending value (a mobile number) into error texts that reach logs
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
@@ -28,6 +32,11 @@ spring:
     fallback-to-system-locale: false
   web:
     locale: en
+
+logging:
+  level:
+    # SEC-28: Hibernate would log the database error text with the value; GlobalExceptionHandler logs the constraint name instead
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
 
 server:
   port: 8080
