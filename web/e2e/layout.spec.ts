@@ -36,7 +36,7 @@ test('S-5 at 390 px: a 100 character name wraps, number and roles stay visible',
       await page.goto('/people');
     });
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
-  await page.getByLabel('Search by name, flat or mobile number').fill('Subramaniam');
+  await page.getByLabel('Search by name or mobile number').fill('Subramaniam');
   const link = page.getByRole('link', { name: `Open ${LONG_NAME}` });
   await expect(link).toBeVisible();
 

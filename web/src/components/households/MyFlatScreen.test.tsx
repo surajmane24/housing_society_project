@@ -36,6 +36,8 @@ const mine = (extra: Record<string, unknown> = {}) => ({
   primary: true,
   head: true,
   household: [member(1), member(2)],
+  primaryOwnerName: 'Asha Patil',
+  primaryOwnerMaskedMobile: '+91 ******0001',
   primaryTenantName: 'Nisha Iyer',
   primaryTenantMaskedMobile: '+91 ******6780',
   ...extra,
@@ -111,7 +113,7 @@ describe('my flat (S-18, US-9)', () => {
     renderApp(<MyFlatScreen />, { fetch: s.fetch });
     await user.click(await screen.findByRole('button', { name: 'Remove Family 2' }));
     await user.type(screen.getByLabelText('Last day'), '2026-12-10');
-    await user.click(screen.getByRole('button', { name: 'Remove', exact: true }));
+    await user.click(screen.getByRole('button', { name: /^Remove$/ }));
     await waitFor(() => expect(s.count(`POST /api/v1/my-flats/${FLAT}/family/l2/end`)).toBe(1));
     expect(s.calls.find((c) => c.key.endsWith('/end'))!.body).toEqual({ date: '2026-12-10', version: 2 });
   });

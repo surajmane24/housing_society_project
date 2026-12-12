@@ -45,6 +45,11 @@
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
 | _(planned)_ NotificationService | `com.hsp.notification` | Push / email / in-app through one API + templates | F-010 |
+| `ResidentAccessService` | `com.hsp.people.service` | The ONLY writer of `society_member.roles` and `status` for residents (ADR-009): `grant`, `endOfLink` (BR-11: nobody loses access while another link or a committee role remains), `unlinkedResidents`, `requireUnlinked`. Called inside the link transaction, after `saveAndFlush`, with the society lock held. Guard rail G-F3-2 | F-003 T-19 |
+| `ResidenceLookup` (`FlatResidenceLookup`) | `com.hsp.people` (interface), `com.hsp.flat.service` | Lets the people module read a person's flats without a `Person` or `Flat` import across modules: `residencesOf`, `flatLabelsOf` | F-003 T-19, T-24 |
+| `LinkCommandService` | `com.hsp.flat.service` | Every change of `flat_link` and `tenancy`: add owner, transfer, tenancy, co-tenant, family, end, make primary, correct dates, remove by mistake, end preview. Society lock first. Guard rail G-F3-3: nobody else writes the two repositories | F-003 T-19 to T-23 |
+| `LinkQueryService`, `LinkProposalService`, `MyFlatService` | `com.hsp.flat.service` | Households and history of a flat, row facts for the flat list (occupancy, primary owner, tenant, agreement expired); US-10 proposals and all-or-nothing confirm; "My flat" for residents and the family rules (D-1) | F-003 T-22 to T-25 |
+| `FlatApi` | `src/test/java/com/hsp/flat/testsupport` | Test helper: create wing and flat, add owner or tenant or family through the API | F-003 T-20 |
 
 ## Shared front-end (`packages/shared`)
 | Component | Location | What it does | Added in |
@@ -68,6 +73,9 @@
 | formatArea | `packages/shared/format/area.ts` | "850.00" gives "850.00 sq.ft" | F-003 T-16 |
 | `visibleMenu(permissions, { platform, hasFlat })`, menu options `webOnly`, `requiresFlat` | `packages/shared/auth/menu.ts` | The one menu list per platform: import and export are web only, "My flat" needs a flat | F-003 T-12 |
 | ESLint rule "no direct network access" | `eslint.config.mjs` | Web, mobile and shared (except api/) cannot use fetch, axios, ky, openapi-fetch | F-001 |
+| `api/households.ts`, `api/myFlats.ts`, `api/hooks/households.ts` | `packages/shared/api` | Calls and TanStack hooks for owners, transfer, tenancy, co-tenant, family, end, correct dates, remove, end preview, history, my flats, proposals. One `useAfterLinkChange` refreshes flat, list, people and me | F-003 T-26 |
+| `personChoiceSchema`, `ownerSchema`, `tenancySchema`, `familySchema`, `transferSchema`, `endSchema`, `linkDatesSchema`, `myFamilySchema`, `toChoice` | `packages/shared/validation/households.ts` | The rules of every household form, the same on web and phone | F-003 T-26 |
+| `residenceText`, `formatDateOnly`, `formatMovedIn`, `todayIst` | `packages/shared/format` | "A-302, B-101" or "Not linked: old text"; business dates as dd-MMM-yyyy; "before 13-Dec-2026" for an unknown move-in | F-003 T-26 |
 
 ## Web (`web/`)
 | Component | Location | What it does | Added in |
@@ -89,6 +97,8 @@
 | DetailsList, DetailsRow | `web/src/components/list/DetailsList.tsx` | Labelled values in two columns: society, flat, person | F-003 T-17 |
 | SocietyScreen, WingsScreen, FlatsListScreen, FlatFormScreen, FlatScreen | `web/src/components/society`, `structure` | S-10 to S-13 (flat data part); pages under `web/src/app/(app)/society`, `wings`, `flats` | F-003 T-17 |
 | e2e helpers `logInAsAdmin`, `fitsTheWidth`, `SCREENSHOTS_F003`, `shot(page, name, dir)` | `web/e2e/support.ts` | Log in as the first admin, check that nothing scrolls sideways, screenshots into a feature folder. The `e2e` job of `.github/workflows/ci.yml` runs them on every push | F-003 T-7, T-11 |
+| `HouseholdsSection`, `LinkFormScreen`, `PersonPicker`, `DateField`, `AccessLossSummary`, `MyFlatScreen`, `LinkResidentsScreen` | `web/src/components/households` | Households, history and actions of a flat; one form screen for every household form; person chooser (existing or new, reactivate); "these people lose access" list from the server; S-18; S-16 | F-003 T-27 |
+| DataTable `wrap`, `stackLabel` | `web/src/components/list/DataTable.tsx` | `wrap="nowrap"` keeps a short value in one piece; `stackLabel` shows the header before a stacked value | F-003 T-B0 |
 
 ## Mobile (`mobile/`)
 | Component | Location | What it does | Added in |
@@ -104,6 +114,7 @@
 | PeopleScreen, InviteScreen, PersonScreen, PersonStatusBadge, ProfileEditForm | `mobile/src/components/home`, `people`, `profile` | People list, invite (share sheet for the invitation text), person with actions, profile edit | F-002 slice B |
 | ChoiceField, DetailsList, RequirePermission | `mobile/src/components/form`, `list`, `layout` | One choice in a form (chips; a long list collapses to "Change"), labelled values, a screen that needs one permission | F-003 T-18 |
 | SocietyScreen, WingsScreen, FlatsListScreen, FlatFormScreen, FlatScreen | `mobile/src/components/society`, `structure` | S-10 to S-13 (flat data part); routes `mobile/app/(app)/society`, `wings`, `flats` | F-003 T-18 |
+| `HouseholdsSection`, `LinkFormScreen`, `PersonPicker`, `DateField`, `AccessLossSummary`, `MyFlatScreen`, `LinkResidentsScreen`, `useSimpleForm` | `mobile/src/components/households` | Phone twins of the web households screens; `useSimpleForm` runs a shared zod schema for small forms | F-003 T-28 |
 
 ## Database tables
 | Table | Purpose | Migration | Added in |
@@ -119,3 +130,4 @@
 | audit_log | Append-only record of who did what | V4 | F-002 |
 | society (columns) | Registration, address, contact, PAN, GSTIN, area basis; CHECKs for PIN, PAN, GSTIN, state | V9 | F-003 T-13 |
 | wing, flat | Wings (unique code ignoring case) and flats (unique number per wing ignoring case); composite foreign keys keep a flat in the society of its wing | V10 | F-003 T-14 |
+| tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |

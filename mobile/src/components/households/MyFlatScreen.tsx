@@ -106,15 +106,16 @@ function FlatCard({ flat }: { flat: MyFlat }) {
       {flat.head && flat.household.every((m) => m.relation !== 'FAMILY') ? (
         <Text style={styles.muted}>{t('myFlat.noFamily')}</Text>
       ) : null}
-      {flat.primaryOwnerName || flat.primaryTenantName ? (
+      {(flat.primaryOwnerName && flat.myHousehold !== 'OWNER') ||
+      (flat.primaryTenantName && flat.myHousehold !== 'TENANT') ? (
         <View testID="other-household">
           <Text style={styles.heading}>{t('myFlat.otherHousehold')}</Text>
-          {flat.primaryOwnerName ? (
+          {flat.primaryOwnerName && flat.myHousehold !== 'OWNER' ? (
             <Text>
               {t('myFlat.primaryOwner', { name: flat.primaryOwnerName, mobile: flat.primaryOwnerMaskedMobile ?? '' })}
             </Text>
           ) : null}
-          {flat.primaryTenantName ? (
+          {flat.primaryTenantName && flat.myHousehold !== 'TENANT' ? (
             <Text>
               {t('myFlat.primaryTenant', {
                 name: flat.primaryTenantName,

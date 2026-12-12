@@ -1,4 +1,4 @@
-# F-003 Society structure & residents: dev notes (slices 0 and A)
+# F-003 Society structure & residents: dev notes (slices 0, A and B; slice B is section 10)
 
 Developer, 2026-12-12. Branch `feature/F-003-society-structure`. **Scope of this round: slice 0 (T-1 to T-11) and slice A (T-12 to T-18).** Slices B (T-19 to T-28), C (T-29 to T-33) and End (T-34, T-35) are **not built**: there is no recorded Manager slice decision, and D-1, D-2 and the slice split are not yet confirmed (design 9.2). The next step is the Tester for slices 0 + A.
 
@@ -122,3 +122,116 @@ CI run `48980863521` (first push of the `e2e` job): backend and frontend green, 
 
 ### 9.2 Tasks
 All of T-1 to T-18 are ✅ as in section 1. Guard rail G-F3-1: bad example `society.badexamples.BadSocietyRepositoryUser` (test `theSocietyRepositoryOutsideTheSocietyServiceIsRefused`) and good example `GoodSocietyRead`. G-F3-2 to G-F3-4 belong to T-19 and T-29 (not built).
+
+---
+
+# 10. Slice B: T-B0 and T-19 to T-28 (residents)
+
+Developer, 2026-12-13. Same branch. Slices C (T-29 to T-33) and End (T-34, T-35) are **not built**. DC-1 to DC-7 and F-002 AC-8.9 stay **not passed**; no phone was used (mobile is covered by jest tests and `expo export` only). F-003 is not Done.
+
+## 10.1 Task checklist
+| Task | Status | Commit |
+|---|---|---|
+| T-B0 F-003/SEC-1 (`@SafeText` on both email fields and the TS twin), SEC-2 (`org.hibernate.orm.jdbc.error` OFF), the two `knownGap_` tests turned round, BUG-1 (`DataTable wrap`), BUG-2 (name length on the stripped value), BUG-3 (`stackOnSmall`), BUG-4 (screenshots to a git-ignored folder, `E2E_SCREENSHOT_DIR`, README), O-F3-6 (`society-profile-name` test id) | done | `a40d5f0` |
+| T-19 V11 (`tenancy`, `flat_link`, `roles_follow_links`), `ResidentAccessService`, `ResidenceLookup`, guard rails G-F3-2 and G-F3-3, O-F3-3 (`CallerCheck.requireStillAllowed` returns nothing) | done | `7c7a12c` |
+| T-20 owners, transfer, end link, make primary, end preview (`HouseholdController`) | done | `33394a8` |
+| T-21 tenancy, co-tenant, move-out, agreement | done | `30040b0` |
+| T-22 family by admin and by resident, `MyFlatService`, `MyFlatController`, D-1 | done | `8cccd9c` |
+| T-23 flat history, correction of dates, removal by mistake, flat list (occupancy, owner, tenant, wing counts), O-F3-4 (`MobileSearch.pattern(text, caller.can(PEOPLE_VIEW_MOBILE))` on the flat search) | done | `7d69372` |
+| T-24 F-002 API changes of design 3.9, D-2 | done | `ef1b275` |
+| T-25 US-10 link residents (proposals, confirm all or nothing) | done | `1c17023` |
+| T-26 shared layer (api, hooks, schemas, format, menu, texts) | done | `a31ca7d` |
+| T-27 web: households, forms, access-loss list, my flat, link residents, people screens, Playwright `residents.spec.ts` with screenshots | done | `a6a626b`, the closing commit of this round |
+| T-28 mobile: the same screens, jest, `expo export` | done | `ac9d916`, closing commit |
+
+## 10.2 Files (main ones)
+**Backend** (`com.hsp.flat`): `entity/Tenancy`, `entity/FlatLink`, `service/LinkCommandService`, `LinkQueryService`, `LinkProposalService`, `MyFlatService`, `FlatResidenceLookup`, `controller/HouseholdController`, `MyFlatController`, `LinkProposalController`, DTOs (`LinkView`, `Household`, `MyFlat`, `Proposal`, `ConfirmLinksRequest`, ...), migration `V11__tenancy_flat_link.sql`. `com.hsp.people`: `service/ResidentAccessService`, `ResidenceLookup`, `Residence` DTO; `PersonListItem`, `PersonDetails`, `MeDto` get `flatLabels`; `MemberRepository.search` gets `linked`. `GuardRails` G-F3-2 and G-F3-3 with bad and good examples.
+**Shared**: `api/households.ts`, `api/myFlats.ts`, `api/hooks/households.ts`, `validation/households.ts`, `format/flats.ts`, `format/date.ts`, `auth/menu.ts`, `i18n/locales/en.json`, regenerated `openapi.json` and `schema.d.ts`.
+**Web**: `components/households/*` (7 components, 4 test files), 8 new routes (`flats/[id]/owners/new`, `tenancy/new`, `tenancy/tenants/new`, `family/new`, `transfer`, `move-out`, `flats/link-residents`, `my-flat`), changed people, profile, flats and home screens, `AppShell`, `e2e/residents.spec.ts`; three older specs adapted (see 10.7).
+**Mobile**: `src/components/households/*` (7 files + `Households.test.tsx`), 8 new routes, changed people, profile, flat and home screens.
+**Docs**: `FEATURE_REGISTRY.md` updated (yes), 16 new screens as 32 screenshots (1280 and 390 px) in `screenshots/`, each looked at.
+
+## 10.3 Reuse
+`MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `DetailsList`, `AuditLog`, `SocietyService.lock`, `TextRules`/`SafeText`, `FormAlert`, `ConfirmDialog`, `confirmAction`, `ChoiceField`, `CheckboxGroup`, shared `describeError`/`fieldErrorTexts`. New reusable pieces are in the registry (yes).
+
+## 10.4 How to run
+- Backend: `cd backend && ./mvnw.cmd -B verify` (Docker needed). Single IT: `./mvnw.cmd -B verify -Dtest=NoSuch -Dit.test='OwnerLinkIT' -Dsurefire.failIfNoSpecifiedTests=false`.
+- Front end: `pnpm --filter @hsp/shared test`, `pnpm --filter @hsp/web test`, `pnpm --filter @hsp/mobile test`, then `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
+- Browser tests: as in `web/README.md` with a NEW database (I used `hsp_f003_devb`, dropped at the end). The residents test needs nothing else: the seed people (Ravi Kulkarni with old flat text B-101, QA Person 201 to 206 with C-201 to C-206) come from `global-setup`. Screenshots go to `web/e2e-screenshots/` unless `E2E_SCREENSHOT_DIR` is set; for the F-003 folder: `E2E_SCREENSHOT_DIR=docs/features/F-003-society-structure/screenshots` and only the F-003 specs.
+- Test users: admin `9000000101` Asha Patil, resident `9000000102` Ravi Kulkarni; login codes in Mailpit (`http://localhost:8025`). The residents spec creates `9000000501` to `9000000503` and deletes them again.
+
+## 10.5 Build and test results (final run, this branch)
+| Check | Result |
+|---|---|
+| `./mvnw.cmd -B verify` | BUILD SUCCESS: 284 unit tests, 369 integration tests, 0 failed, 1 skipped (BUG-5, B-013) |
+| shared / web / mobile tests | 352 / 133 / 123 passed, 0 failed |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | clean |
+| `expo export` (Android, iOS) | exported |
+| Playwright (local production build, own database) | 57 tests; the full run before the last two spec fixes: 56 passed, 1 failed (`structure-tester` at 390 px, see 10.7); after the fix that test and `residents.spec.ts` pass; people, layout and structure specs pass |
+New in slice B: 15 integration test classes or more (`OwnerLinkIT` 8, `TenancyLinkIT` 5, `FamilyLinkIT` 5, `FlatHistoryAndListIT` 5, `LinkProposalIT` 4, `MyFlatsAndPeopleIT` 2, ...), guard rail tests, 23 web and 16 mobile household tests, 20 shared tests.
+
+## 10.6 Deviations from the design
+1. `FlatLink` has a split mapping: a writable `memberId` column plus a read-only `Member` relation (the flat module must not import `Person`).
+2. `MyFlat.household` is `List<LinkView>` (one type for admin and resident views; the number is masked by the caller's right).
+3. `hsp.flat.max-family-per-household` default 20, clamped to 1..50 in code.
+4. `CallerCheck.requireStillAllowed` returns void (O-F3-3).
+5. A committee member without a resident role gets 403 on `/my-flats` (AC-7.3, AC-9.5).
+6. US-10: a tenant is confirmed into the current tenancy of the flat, or a new one starting today; links are created with `moved_in_on` null ("before <date>").
+7. The tenancy form takes one tenant person; more tenants are added with the co-tenant form (S-14 co-tenant).
+8. `PersonChoice` error paths are at the root of `person` in the zod schemas.
+9. **Phone limits:** correcting dates and editing the agreement are web only (design 6.2 allows the rare admin flows to be cut on the phone); the mobile flat screen offers end, make primary, remove by mistake, and the add and transfer forms.
+10. `MyFlatScreen` (web and phone) shows the other household's primary person only; the backend returns both primaries, the screens hide the caller's own household (found in the screenshot).
+11. Defect found and fixed in my own T-27: the menu was built without `hasFlat`, so "My flat" never showed; web and phone now pass `me.flatLabels.length > 0`.
+
+## 10.7 Older tests changed because of the API changes (not new scope)
+`people.spec.ts`, `people-tester.spec.ts`, `layout.spec.ts`: the invite and edit forms have committee roles only and no flat field; the search label is "Search by name or mobile number"; `people-tester` puts QA Person 201 back with SQL after it gave it a committee role. `structure-tester.spec.ts` (390 px): with `stackOnSmall` (BUG-3) the wing code cell also holds the stacked counts, so the test finds the cell by its start and measures only the code. F-002 screenshots are untouched.
+
+## 10.8 Known limitations
+- Mobile screens are checked by jest only; no phone check (DC-1 to DC-7, iPhone, F-002 AC-8.9 stay not passed).
+- Hindi and Marathi texts for the new keys are missing (B-002); English only.
+- The date fields on the phone are typed `yyyy-mm-dd` (no date picker).
+- US-10 matches the normalised wing code plus flat number against the normalised old text; two matches give no proposal (the admin chooses).
+- `mobile` coverage of `PersonPicker` is through the owner and transfer form tests only.
+
+## 10.9 Self-verification (slice B)
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.x (T-B0): SEC-1, SEC-2, BUG-1 to 4, O-F3-6 | ✅ | `SecurityStructureIT` (the two former `knownGap_` tests now assert the fix), `SocietyProfileIT`, `DataTable.test.tsx`, `web/README.md`, `society-profile-name` in `structure.spec.ts` |
+| AC-3.5 occupied counts | ✅ | `FlatHistoryAndListIT` (wing counts), `WingIT` |
+| AC-4.4 list: occupancy, owner, tenant | ✅ | `FlatHistoryAndListIT`, `FlatsListScreen.test.tsx`, `S-12-flats-residents-*.png` |
+| AC-4.6 delete refused with history | ✅ | `FlatHistoryAndListIT`, `Structure.test.tsx` |
+| AC-4.7 flat details with households | ✅ | `OwnerLinkIT`, `TenancyLinkIT`, `HouseholdsSection.test.tsx`, `S-13-flat-households-*.png` |
+| AC-5.1 to 5.4 owners (existing or new person, co-owner, other society refused) | ✅ | `OwnerLinkIT`, `LinkForms.test.tsx`, `Households.test.tsx` (mobile) |
+| AC-5.5 occupancy follows owner lives here | ✅ | `OwnerLinkIT`, `FlatHistoryAndListIT` |
+| AC-5.6, 5.7 transfer, co-owner leaves | ✅ | `OwnerLinkIT` (transfer, end, make primary), `S-15-transfer-*.png` |
+| AC-5.8, BR-11 last link, nobody loses access | ✅ | `OwnerLinkIT`, `LinkProposalIT`, `ResidentAccessServiceTest`, `AccessLossSummary` in `S-15-*.png` |
+| AC-6.1 to 6.6 tenancy, move-out, dates, agreement expired | ✅ | `TenancyLinkIT`, `LinkForms.test.tsx`, `S-14-tenancy-form-*.png`, `S-13-flat-tenant-*.png` |
+| AC-7.1, 7.2 family by resident and admin | ✅ | `FamilyLinkIT`, `MyFlatScreen.test.tsx`, `S-14-family-invited-*.png` |
+| AC-7.3, 7.4 who may add or remove | ✅ | `FamilyLinkIT` (family member, treasurer, tenant-household rule), `MyFlatsAndPeopleIT` |
+| AC-7.5 remove with a date | ✅ | `FamilyLinkIT`, `MyFlatScreen.test.tsx`, mobile `Households.test.tsx` |
+| AC-7.6 number already linked to this flat | ✅ | `FamilyLinkIT` (`ALREADY_LINKED`); other numbers give `MOBILE_NOT_AVAILABLE` (D-1) |
+| AC-7.7 maximum family | ✅ | `FamilyLinkIT` |
+| AC-7.8 admin sees resident-added family | ✅ | `FamilyLinkIT`, `HouseholdsSection.test.tsx` |
+| AC-8.1 past residents | ✅ | `FlatHistoryAndListIT`, `S-13-flat-history-*.png` |
+| AC-8.2 correct dates | ✅ | `FlatHistoryAndListIT`, `HouseholdsSection.test.tsx` (web only) |
+| AC-8.3 remove by mistake | ✅ | `FlatHistoryAndListIT`, `HouseholdsSection.test.tsx`, mobile `Households.test.tsx` |
+| AC-8.4 past flats on the person | ✅ | `MyFlatsAndPeopleIT`, `PersonScreen.test.tsx` (web, mobile) |
+| AC-9.1 to 9.3 my flat, numbers, other household | ✅ | `MyFlatsAndPeopleIT`, `FamilyLinkIT`, `MyFlatScreen.test.tsx`, `S-18-my-flat-*.png` |
+| AC-9.4 no other flat | ✅ | `MyFlatsAndPeopleIT`, `SecuritySliceBIT` (404 for a flat of another household or society) |
+| AC-9.5 menu | ✅ | `menu.test.ts`, mobile `Households.test.tsx` (menu), `residents.spec.ts` |
+| AC-9.6 profile flat labels | ✅ | `MeIT`, `ProfileScreen.test.tsx` (web, mobile) |
+| AC-10.1 to 10.3 proposals, not linked text | ✅ | `LinkProposalIT`, `LinkResidentsScreen.test.tsx`, `S-16-*.png` |
+| AC-10.4 nobody loses access | ✅ | `LinkProposalIT` (roles and status unchanged) |
+| AC-10.5 filter "Not linked" | ✅ | `PeopleListIT`, `MyFlatsAndPeopleIT`, `PeopleListScreen.test.tsx`, `S-5-people-flats-*.png` |
+| AC-10.6 invite and edit without flat text | ✅ | `PeopleWriteIT`, `InviteScreen.test.tsx`, `S-6-invite-committee-only-*.png` |
+| AC-13.2 permission matrix and society B for slice B endpoints | ⚠️ | `FlatPermissionMatrixIT` covers flats, wings, society; the new endpoints are checked in `OwnerLinkIT`, `TenancyLinkIT`, `FamilyLinkIT`, `LinkProposalIT`, `MyFlatsAndPeopleIT`, `SecuritySliceBIT` (role and other-society cases), not as rows of the matrix class. Tester to confirm or ask for the rows |
+| AC-13.3 guard rails | ✅ | G-F3-2, G-F3-3 in `GuardRails` with bad and good examples |
+| AC-13.5 Playwright with screenshots, slice B | ✅ | `residents.spec.ts` (1 long test), 32 screenshots at 1280 and 390 px, each looked at |
+| AC-13.6 jest, `expo export`, slice B | ✅ | `Households.test.tsx` (16), changed people, profile and flat tests; `expo export` |
+| AC-13.7 texts | ⚠️ | English texts and `messages.properties` done; Hindi and Marathi only with B-002 |
+| AC-13.8 residents see only their flat | ✅ | `MyFlatsAndPeopleIT`, `SecuritySliceBIT` |
+| D-1, D-2 | ✅ | `FamilyLinkIT` (neutral answer), `MyFlatsAndPeopleIT` / `PeopleListIT` (current labels not searched) |
+| AC-11.x, 12.x (import, export) | not built | slice C |
+
+Tasks T-B0 and T-19 to T-28: all ✅ as in 10.1.
+**Least sure about (for the tester):** the US-10 matching rule with unusual labels; the access-loss list on every ending (transfer, move-out, end, remove); `PersonPicker` with a deactivated person ("give access back"); concurrency of two admins on one flat (society lock and versions); the mobile screens (tests only).

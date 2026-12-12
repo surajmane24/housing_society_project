@@ -108,15 +108,16 @@ function FlatCard({ flat }: { flat: MyFlat }) {
             <p className="text-muted-foreground mt-2 text-sm">{t('myFlat.noFamily')}</p>
           )}
         </div>
-        {(flat.primaryOwnerName || flat.primaryTenantName) && (
+        {((flat.primaryOwnerName && flat.myHousehold !== 'OWNER') ||
+          (flat.primaryTenantName && flat.myHousehold !== 'TENANT')) && (
           <div data-testid="other-household">
             <h3 className="mb-1 font-medium">{t('myFlat.otherHousehold')}</h3>
-            {flat.primaryOwnerName && (
+            {flat.primaryOwnerName && flat.myHousehold !== 'OWNER' && (
               <p className="text-sm">
                 {t('myFlat.primaryOwner', { name: flat.primaryOwnerName, mobile: flat.primaryOwnerMaskedMobile ?? '' })}
               </p>
             )}
-            {flat.primaryTenantName && (
+            {flat.primaryTenantName && flat.myHousehold !== 'TENANT' && (
               <p className="text-sm">
                 {t('myFlat.primaryTenant', {
                   name: flat.primaryTenantName,

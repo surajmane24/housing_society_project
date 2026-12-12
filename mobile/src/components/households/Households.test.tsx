@@ -202,6 +202,8 @@ const mine = (extra: Record<string, unknown> = {}) => ({
   primary: true,
   head: true,
   household: [link(1), link(2, { relation: 'FAMILY', familyRelation: 'SON' })],
+  primaryOwnerName: 'Asha Patil',
+  primaryOwnerMaskedMobile: '+91 ******0001',
   primaryTenantName: 'Nisha Iyer',
   primaryTenantMaskedMobile: '+91 ******6780',
   ...extra,
@@ -215,6 +217,7 @@ describe('my flat (S-18, phone)', () => {
     expect(screen.getByText('Resident 2')).toBeTruthy();
     expect(screen.getByTestId('other-household')).toBeTruthy();
     expect(screen.getByText(/Nisha Iyer/)).toBeTruthy();
+    expect(screen.queryByText(/Owner: Asha Patil/)).toBeNull();
   });
 
   it('a family member has no buttons to add or remove', async () => {

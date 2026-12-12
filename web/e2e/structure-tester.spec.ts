@@ -293,11 +293,20 @@ test('Admin at 390 px: wings, flats, one flat, the forms and the profile fit the
     expect.soft(lines, `label ${label} is on ${lines} lines`).toBe(1);
   }
   await page.goto('/wings');
-  await expect(page.getByRole('cell', { name: LONG_CODE, exact: true })).toBeVisible();
-  const codeLines = await page.getByRole('cell', { name: 'TQA', exact: true }).evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
-  });
+  await expect(
+    page
+      .getByRole('cell')
+      .filter({ hasText: new RegExp(`^${LONG_CODE}`) })
+      .first(),
+  ).toBeVisible(); // on a phone the cell also holds the stacked counts (F-003/BUG-3)
+  const codeLines = await page
+    .getByRole('cell')
+    .filter({ hasText: /^TQA/ })
+    .first()
+    .evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.firstChild ?? el); // the code itself, not the stacked counts under it
+      return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
+    });
   expect.soft(codeLines, 'a three letter wing code is on one line').toBe(1);
 });

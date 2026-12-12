@@ -244,3 +244,34 @@ Prompt: see the end of `04-test-report.md`.
 > 4. Your task: first **T-B0** (one commit per item or one for the group, `F-003: dev — T-B0 …`): F-003/SEC-1 (`@SafeText` on `SocietyProfileUpdate.email`, `UpdateMeRequest.email` and the TS twin), F-003/SEC-2 (`logging.level.org.hibernate.orm.jdbc.error: "OFF"`), turning the two `knownGap_` tests of `SecurityStructureIT` round in the same commit; BUG-1 (`DataTable` column wrap option), BUG-2 (society name length on the stripped value), BUG-3 (`stackOnSmall` for floor, use, wing occupied), BUG-4 (screenshots default to a git-ignored folder, feature folder only with `E2E_SCREENSHOT_DIR`, README), O-F3-6 (scope the `society-name` selector). Then **T-19 to T-28** with O-F3-3 in T-19 (`CallerCheck.requireStillAllowed` returns nothing, or G-F3-2 covers it) and O-F3-4 in T-23 (`MobileSearch.pattern(text, caller.can(PEOPLE_VIEW_MOBILE))` on the flat search). D-1 = yes (T-22), D-2 = yes (T-24). → deliver code, tests, screenshots and an updated `03-dev-notes.md` (slice B section), committed per task and pushed.
 > 5. Focus on: design 9.3 traps (role sync in the same transaction after flush, society lock first, no `Person` in the flat module, `saveAndFlush` before the role sync), BR-8, BR-11, US-10 (nobody loses access), the F-002 API changes of design 3.9. Reuse: `MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `DetailsList`, `AuditLog`. Watch out: never the database `hsp`; restore F-002 screenshots before committing until BUG-4 is fixed; slices C and End are not part of this round; DC-1 to DC-7 and F-002 AC-8.9 stay not passed; F-003 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester` for slice B, T-B0 included).
+
+---
+
+## Handoff: developer → tester (2026-12-13), F-003 slice B
+
+**Done:** T-B0 and T-19 to T-28, committed per task and pushed on `feature/F-003-society-structure`. Details, files, results, deviations and the AC table: `03-dev-notes.md` section 10. Registry updated. Slices C and End are **not** built. F-003 is **not Done**. DC-1 to DC-7 and F-002 AC-8.9 stay **not passed**; no phone was used.
+
+**Results:** `./mvnw.cmd -B verify` BUILD SUCCESS (284 unit, 369 integration, 1 skipped); shared 352, web 133, mobile 123 passed; lint, format and typecheck clean; `expo export` ok; Playwright 57 tests (see notes 10.5 and 10.7 for the three older specs I had to adapt).
+
+**Instructions for tester**
+1. Read `03-dev-notes.md` section 10, then `02-design.md` 3.4 to 3.6, 3.9, 4.3, 5.2 to 5.4, 7 and ADR-009.
+2. Test slice B: T-B0 items (SEC-1, SEC-2, BUG-1 to BUG-4, O-F3-6) and T-19 to T-28 against AC-3.5, 4.4, 4.6, 4.7, 5.x to 10.x, 13.2, 13.3, 13.5 to 13.8, plus D-1 and D-2. Write `04-test-report.md` (a slice B part).
+3. Run: backend `./mvnw.cmd -B verify`; front end as in 10.4; browser tests against a NEW database (never `hsp`), with `E2E_SCREENSHOT_DIR` only if you want evidence in the feature folder.
+4. Test data: admin `9000000101`, resident Ravi Kulkarni `9000000102` (old flat text B-101), QA Person 201 to 206 (C-201 to C-206); codes in Mailpit.
+5. Least sure about: US-10 matching with unusual labels; the access-loss list on transfer, move-out, end and removal; `PersonPicker` with a deactivated person; two admins changing one flat at once; mobile screens (jest only); the permission matrix rows for the new endpoints (AC-13.2 is ⚠️ in my table).
+
+### Open questions / blockers
+- None blocking. Hindi and Marathi texts for the new keys wait for B-002. Phone checks stay with B-007.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-003 Society structure & residents, slice B (T-B0 included), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: slice B is built, pushed and documented (`03-dev-notes.md` section 10) |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing blocking |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-003 Society structure & residents**, **slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 10, `02-design.md` (3.4 to 3.6, 3.9, 4.3, 5.2 to 5.4, 7), ADR-009 and the latest `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`. Test T-B0 and T-19 to T-28 against the ACs and D-1, D-2; use a new database, never `hsp`; look at every screenshot you make. Write the slice B part of `04-test-report.md`, then run `plan-check` and `handoff` (next: security tester). DC-1 to DC-7 and F-002 AC-8.9 stay not passed; slices C and End are not built.
