@@ -168,6 +168,7 @@ Developer, 2026-12-13. Same branch. Slices C (T-29 to T-33) and End (T-34, T-35)
 | `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | clean |
 | `expo export` (Android, iOS) | exported |
 | Playwright (local production build, own database) | 57 tests; the full run before the last two spec fixes: 56 passed, 1 failed (`structure-tester` at 390 px, see 10.7); after the fix that test and `residents.spec.ts` pass; people, layout and structure specs pass |
+| CI run `49036937339` on `8a28035` | success: backend, frontend, e2e. Note: the CI runs before it were red (contract not regenerated after slice B API changes; I had also reformatted `packages/shared/api` with prettier, which CI treats as drift). Fixed by `pnpm api:sync` output, never run prettier on `packages/shared/api` |
 New in slice B: 15 integration test classes or more (`OwnerLinkIT` 8, `TenancyLinkIT` 5, `FamilyLinkIT` 5, `FlatHistoryAndListIT` 5, `LinkProposalIT` 4, `MyFlatsAndPeopleIT` 2, ...), guard rail tests, 23 web and 16 mobile household tests, 20 shared tests.
 
 ## 10.6 Deviations from the design
