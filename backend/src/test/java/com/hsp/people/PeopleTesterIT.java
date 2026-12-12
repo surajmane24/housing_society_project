@@ -114,17 +114,31 @@ class PeopleTesterIT extends AbstractIntegrationTest {
     /**
      * BUG-4 (Minor): an admin who types the number the way the login accepts it (leading 0) finds nobody, although the
      * committee member (without the right) does; and "91" (the country code) finds every person. Written for the fixed
-     * behaviour, switched off until the developer fixes it; remove @Disabled then.
+     * behaviour; fixed in F-003 T-3 (the @Disabled was removed).
      */
     @Test
-    @Disabled("BUG-4: search by number with a leading 0 finds nobody for an admin, and '91' matches every number")
     void anAdminFindsAPersonByTheNumberInEveryFormOfAC13AndTheCountryCodeIsNotSearched() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
-        String n = TestLogin.randomMobile().e164().substring(3);
+        // numbers without "91" inside the ten digits: only the country code could match "91" (the admin's own number is random)
+        String n = numberWithout("91");
+        String other = numberWithout("91");
         login.member(admin.society(), MobileNumber.of(n), "Findable Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        login.member(admin.society(), TestLogin.randomMobile(), "Other Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        list(admin, "?search=0" + n).andExpect(jsonPath("$.items[?(@.name=='Findable Person')]").exists());
-        list(admin, "?search=91").andExpect(jsonPath("$.totalItems").value(0));
+        login.member(admin.society(), MobileNumber.of(other), "Other Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        for (String form : new String[] {n, "0" + n, "91" + n, "+91 " + n, "+91 " + n.substring(0, 5) + " " + n.substring(5), n.substring(2, 7)}) {
+            String body = list(admin, "?search=" + java.net.URLEncoder.encode(form, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for '%s'", form).contains("Findable Person");
+        }
+        String body = list(admin, "?search=91").andReturn().getResponse().getContentAsString();
+        assertThat(body).as("'91' is the country code and is not searched").doesNotContain("Findable Person").doesNotContain("Other Person");
+    }
+
+    private static String numberWithout(String piece) {
+        String n;
+        do {
+            n = TestLogin.randomMobile().e164().substring(3);
+        } while (n.contains(piece));
+        return n;
     }
 
     // ---- two admins and the last admin (AC-6.5) ----

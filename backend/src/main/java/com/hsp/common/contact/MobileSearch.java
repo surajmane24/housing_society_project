@@ -6,7 +6,8 @@ package com.hsp.common.contact;
  * number must not be searched (the query then ignores it). Only digits go into a pattern, so nothing needs escaping.
  *
  * <p>Without the right to see full numbers the search accepts only the last 4 digits or fewer: a search by a complete
- * number would confirm a guess of the six digits that are hidden (SEC-26).
+ * number would confirm a guess of the six digits that are hidden (SEC-26). With the right, a text that the login accepts as a
+ * number (AC-1.3) is compared on the whole number, other digits are searched inside the ten digits (BUG-4).
  */
 public final class MobileSearch {
 
@@ -25,7 +26,18 @@ public final class MobileSearch {
         if (!mayViewMobile) {
             return digits.length() <= MAX_DIGITS_WITHOUT_RIGHT ? "%" + digits : "";
         }
-        return "%" + digits + "%";
+        if (text.trim().equals("+91")) {
+            return ""; // only the country code
+        }
+        // with the right: what the login accepts as a number is compared whole; other digits are searched inside the 10 digits
+        // only, never in the country code, so "91" does not find everybody (BUG-4)
+        return MobileNumber.parse(text).map(MobileNumber::e164).orElse("+91%" + withoutCountryCode(text, digits) + "%");
+    }
+
+    /** An explicit "+91" at the start is the country code and is not searched: "+91 98765" finds the numbers with 98765. */
+    private static String withoutCountryCode(String text, String digits) {
+        String t = text.trim();
+        return t.startsWith("+91") && digits.length() > 2 ? digits.substring(2) : digits;
     }
 
     /** The digits of {@code text} after removing spaces, {@code -} and {@code +}; "" when anything else is in it. */
