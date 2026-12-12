@@ -368,53 +368,53 @@ export interface components {
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            area?: string;
+            area: string;
             /** @enum {string} */
-            areaBasis?: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
             /** Format: int32 */
-            floor?: number;
-            hasHistory?: boolean;
+            floor: number;
+            hasHistory: boolean;
             /** Format: uuid */
-            id?: string;
-            label?: string;
-            number?: string;
+            id: string;
+            label: string;
+            number: string;
             /** @enum {string} */
-            occupancy?: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
-            ownerLivesHere?: boolean;
+            occupancy: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            ownerLivesHere: boolean;
             shareCertificateNo?: string;
             /** @enum {string} */
-            type?: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
             /** @enum {string} */
-            use?: "RESIDENTIAL" | "COMMERCIAL";
+            use: "RESIDENTIAL" | "COMMERCIAL";
             /** Format: int64 */
-            version?: number;
-            wing?: components["schemas"]["WingRef"];
+            version: number;
+            wing: components["schemas"]["WingRef"];
         };
         FlatListItem: {
-            agreementExpired?: boolean;
+            agreementExpired: boolean;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
              * @example 1234.50
              */
-            area?: string;
+            area: string;
             /** Format: int32 */
-            floor?: number;
+            floor: number;
             /** Format: uuid */
-            id?: string;
-            label?: string;
+            id: string;
+            label: string;
             /** @enum {string} */
-            occupancy?: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            occupancy: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
             primaryOwnerName?: string;
             tenantName?: string;
             /** @enum {string} */
-            type?: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
+            type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
             /** @enum {string} */
-            use?: "RESIDENTIAL" | "COMMERCIAL";
+            use: "RESIDENTIAL" | "COMMERCIAL";
             /** Format: int64 */
-            version?: number;
+            version: number;
             /** Format: uuid */
-            wingId?: string;
+            wingId: string;
         };
         FlatRequest: {
             /**
@@ -573,27 +573,27 @@ export interface components {
             refreshToken?: string;
         };
         SocietyProfile: {
-            addressLine1?: string;
+            addressLine1: string;
             addressLine2?: string;
             /** @enum {string} */
-            areaBasis?: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
-            city?: string;
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            city: string;
             email?: string;
             gstin?: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             locality?: string;
-            name?: string;
+            name: string;
             pan?: string;
             phone?: string;
-            pinCode?: string;
-            profileComplete?: boolean;
+            pinCode: string;
+            profileComplete: boolean;
             /** Format: date */
             registrationDate?: string;
             registrationNo?: string;
-            stateCode?: string;
+            stateCode: string;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         SocietyProfileUpdate: {
             addressLine1: string;
@@ -653,21 +653,21 @@ export interface components {
             name?: string;
         };
         WingItem: {
-            code?: string;
+            code: string;
             /** Format: int64 */
-            flatCount?: number;
+            flatCount: number;
             /** Format: uuid */
-            id?: string;
+            id: string;
             name?: string;
             /** Format: int64 */
-            occupiedFlatCount?: number;
+            occupiedFlatCount: number;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         WingRef: {
-            code?: string;
+            code: string;
             /** Format: uuid */
-            id?: string;
+            id: string;
             name?: string;
         };
         WingUpdate: {

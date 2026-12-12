@@ -4,5 +4,7 @@ export * from './auth';
 export * from './hooks/useHealth';
 export * from './hooks/auth';
 export * from './hooks/people';
+export * from './hooks/structure';
+export * from './structure';
 export * from './people';
 export type { paths, components } from './schema';

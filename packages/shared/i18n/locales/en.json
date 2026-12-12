@@ -145,7 +145,21 @@
     "email": "Enter a valid email address",
     "rolesRequired": "Choose at least one role",
     "flatRequired": "Enter the flat for this role",
-    "flatLength": "The flat must have at most 30 characters"
+    "flatLength": "The flat must have at most 30 characters",
+    "size": "This text is too long or too short",
+    "invalid": "This value is not valid",
+    "duplicate": "This value is already used",
+    "min": "This number is too small",
+    "max": "This number is too large",
+    "wingCode": "Use 1 to 10 letters or digits, no spaces",
+    "flatNumber": "Use 1 to 10 letters or digits, with / or - inside, and no spaces",
+    "floor": "Enter a whole number from -3 to 200",
+    "area": "Enter the area in square feet: more than 0, at most 99999.99, up to 2 decimals",
+    "pin": "Enter a 6-digit PIN code that does not start with 0",
+    "pan": "Enter a valid PAN (5 letters, 4 digits, 1 letter)",
+    "gstin": "Enter a valid GSTIN (15 characters)",
+    "phone": "Enter a valid phone number (10 digits, with or without +91 or 0)",
+    "dateFuture": "The date must not be in the future"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -169,7 +183,10 @@
     "MOBILE_NOT_AVAILABLE": "This mobile number cannot be used here.",
     "OWN_ACCESS": "You cannot change your own access. Ask another Society Admin.",
     "LAST_ADMIN": "The society must keep at least one active Society Admin.",
-    "CONFLICT": "This conflicts with an existing entry."
+    "CONFLICT": "This conflicts with an existing entry.",
+    "DUPLICATE_VALUE": "This value is already used. Choose another one.",
+    "WING_HAS_FLATS": "A wing that has flats cannot be deleted. Delete or move its flats first.",
+    "FLAT_HAS_HISTORY": "A flat that has or had residents cannot be deleted."
   },
   "people": {
     "title": "People",
@@ -253,5 +270,173 @@
   "shell": {
     "menu": "Main menu",
     "signedInAs": "Signed in as {{name}}"
+  },
+  "structure": {
+    "notGiven": "Not given",
+    "areaBasis": {
+      "CARPET": "Carpet area",
+      "BUILT_UP": "Built-up area",
+      "SUPER_BUILT_UP": "Super built-up area"
+    },
+    "flatType": {
+      "ONE_RK": "1 RK",
+      "ONE_BHK": "1 BHK",
+      "TWO_BHK": "2 BHK",
+      "THREE_BHK": "3 BHK",
+      "FOUR_BHK": "4 BHK",
+      "FIVE_BHK_PLUS": "5 BHK or more",
+      "PENTHOUSE": "Penthouse",
+      "ROW_HOUSE": "Row house",
+      "SHOP": "Shop",
+      "OFFICE": "Office",
+      "OTHER": "Other"
+    },
+    "flatUse": {
+      "RESIDENTIAL": "Residential",
+      "COMMERCIAL": "Commercial"
+    },
+    "occupancy": {
+      "OWNER_OCCUPIED": "Owner-occupied",
+      "RENTED": "Rented",
+      "VACANT": "Vacant"
+    }
+  },
+  "society": {
+    "title": "Society profile",
+    "edit": "Edit profile",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "The society profile is saved.",
+    "cancel": "Cancel",
+    "incomplete": "The profile is not complete. Please add the address: line 1, city, state and PIN code.",
+    "loadFailed": "The society profile could not be loaded.",
+    "sectionBasic": "Society",
+    "sectionAddress": "Address",
+    "sectionContact": "Contact",
+    "sectionTax": "Tax",
+    "fields": {
+      "name": "Society name",
+      "registrationNo": "Registration number",
+      "registrationDate": "Registration date",
+      "addressLine1": "Address line 1",
+      "addressLine2": "Address line 2",
+      "locality": "Locality",
+      "city": "City",
+      "state": "State",
+      "pinCode": "PIN code",
+      "email": "Email",
+      "phone": "Phone",
+      "pan": "PAN",
+      "gstin": "GSTIN",
+      "areaBasis": "Area is measured as"
+    },
+    "hints": {
+      "registrationDate": "Format: year-month-day, for example 2015-04-01",
+      "areaBasis": "Shown next to every flat area."
+    },
+    "choose": "Choose"
+  },
+  "wings": {
+    "title": "Wings",
+    "add": "Add wing",
+    "edit": "Edit",
+    "delete": "Delete",
+    "empty": "No wings yet. Add the first wing of the society.",
+    "noMatch": "No wing found.",
+    "loadFailed": "The wings could not be loaded.",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "flats": "Flats",
+      "occupied": "Occupied",
+      "actions": "Actions"
+    },
+    "form": {
+      "addTitle": "Add wing",
+      "editTitle": "Edit wing",
+      "code": "Wing code",
+      "codeHint": "1 to 10 letters or digits, for example A or B2",
+      "name": "Wing name (optional)",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "relabelTitle": "Change the wing code?",
+    "relabelText_one": "The label of 1 flat changes from {{old}}-… to {{new}}-… everywhere.",
+    "relabelText_other": "The labels of {{count}} flats change from {{old}}-… to {{new}}-… everywhere.",
+    "relabelConfirm": "Change the code",
+    "deleteTitle": "Delete wing {{code}}?",
+    "deleteText": "The wing is removed. This cannot be undone.",
+    "deleteConfirm": "Delete wing",
+    "deleteHasFlats": "This wing has flats. Delete or move its flats first."
+  },
+  "flats": {
+    "title": "Flats",
+    "add": "Add flat",
+    "empty": "No flats yet. Add the first flat of the society.",
+    "noMatch": "No flat found.",
+    "loadFailed": "The flats could not be loaded.",
+    "noWings": "Add a wing first, then you can add flats.",
+    "goToWings": "Go to wings",
+    "searchLabel": "Search by flat",
+    "searchPlaceholder": "Search by flat, for example A-302",
+    "filterWing": "Wing",
+    "filterType": "Type",
+    "filterUse": "Use",
+    "columns": {
+      "flat": "Flat",
+      "floor": "Floor",
+      "type": "Type",
+      "use": "Use",
+      "area": "Area",
+      "occupancy": "Occupancy"
+    },
+    "open": "Open flat {{label}}",
+    "agreementExpired": "Agreement expired",
+    "form": {
+      "addTitle": "Add flat",
+      "editTitle": "Edit flat {{label}}",
+      "wing": "Wing",
+      "chooseWing": "Choose a wing",
+      "number": "Flat number",
+      "numberHint": "1 to 10 letters or digits, with / or - inside, no spaces",
+      "floor": "Floor",
+      "floorHint": "0 is the ground floor, negative numbers are below it",
+      "type": "Type",
+      "use": "Use",
+      "area": "Area (sq.ft)",
+      "areaHint": "Up to 2 decimals. The society measures the area as: {{basis}}.",
+      "shareCertificateNo": "Share certificate number (optional)",
+      "ownerLivesHere": "The owner lives here",
+      "save": "Save flat",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "details": {
+      "title": "Flat {{label}}",
+      "data": "Flat data",
+      "wing": "Wing",
+      "number": "Number",
+      "floor": "Floor",
+      "type": "Type",
+      "use": "Use",
+      "area": "Area",
+      "areaBasis": "Area is measured as",
+      "shareCertificateNo": "Share certificate",
+      "ownerLivesHere": "Owner lives here",
+      "occupancy": "Occupancy",
+      "yes": "Yes",
+      "no": "No",
+      "edit": "Edit flat",
+      "delete": "Delete flat",
+      "back": "Back to flats"
+    },
+    "deleteTitle": "Delete flat {{label}}?",
+    "deleteText": "The flat is removed. This cannot be undone.",
+    "deleteConfirm": "Delete flat",
+    "deleteHasHistory": "This flat has or had residents, so it cannot be deleted.",
+    "conflict": "Someone changed this flat. Please reload and try again.",
+    "notFound": "This flat does not exist.",
+    "saved": "The flat is saved."
   }
 }

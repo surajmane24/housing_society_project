@@ -105,6 +105,7 @@
             "$ref" : "#/components/schemas/WingRef"
           }
         },
+        "required" : [ "area", "areaBasis", "floor", "hasHistory", "id", "label", "number", "occupancy", "ownerLivesHere", "type", "use", "version", "wing" ],
         "type" : "object"
       },
       "FlatListItem" : {
@@ -156,6 +157,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "agreementExpired", "area", "floor", "id", "label", "occupancy", "type", "use", "version", "wingId" ],
         "type" : "object"
       },
       "FlatRequest" : {
@@ -638,6 +640,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "addressLine1", "areaBasis", "city", "id", "name", "pinCode", "profileComplete", "stateCode", "version" ],
         "type" : "object"
       },
       "SocietyProfileUpdate" : {
@@ -853,6 +856,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "code", "flatCount", "id", "occupiedFlatCount", "version" ],
         "type" : "object"
       },
       "WingRef" : {
@@ -868,6 +872,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "code", "id" ],
         "type" : "object"
       },
       "WingUpdate" : {
