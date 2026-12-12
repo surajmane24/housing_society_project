@@ -40,6 +40,7 @@
 - **O-F3-5 (design note):** `PUT /society` without `pan`/`gstin` clears them. Correct today, because only the Society Admin writes and he sees them. If `SOCIETY_EDIT` is ever given without `SOCIETY_VIEW_TAX`, the form would wipe them; keep the two permissions together.
 - **BUG-2 from the security side: no effect.** `@SafeText` checks the first character on the stripped text and the stored text is stripped, so `"  =x"` is refused and `"  A  "` only breaks the 2-character length rule (data quality). The same holds for wing names and flat numbers (`\s*` in the patterns, stripped before storing).
 - The `GSTIN` and e-mail accept values without checksum or real domain (tester's observation): data quality, not security.
+- **O-F3-6 (test, not security):** the CI `e2e` job of my commit `f5b1c21` (run 49014229682, attempt 1) failed once in the developer's `web/e2e/structure.spec.ts:28`: `getByTestId('society-name')` matched two elements, the header's society name (`AppShell.tsx:25`) and the profile's (`SocietyScreen.tsx:96`). It passes only when the header renders later than the profile, so it depends on timing. My commit changed no web code. Fix in the test (`page.getByRole('main').getByTestId('society-name')`) or give one of the two its own test id; for the developer with BUG-1 to BUG-4.
 
 ## 3. What I tried
 ### 3.1 Access control and society isolation
@@ -89,7 +90,7 @@ Ran and Test: Admin and Treasurer see both; Committee, Owner, Tenant, Family mem
 | Live probes against the jar of `e197be0` on `hsp_f003_sec` | about 80 requests (3.5), no 500; database dropped, server stopped |
 | `pnpm audit` (all levels) | no known vulnerabilities |
 | CI run 49011863667 on `e197be0` | backend (osv-scanner: no issues; `pnpm audit` clean), frontend, e2e: success |
-| CI on my commit | see the HANDOFF note |
+| CI run 49014229682 on my commit `f5b1c21` | attempt 1: backend (with my 9 tests) and frontend success, e2e 55 passed, 1 failed (O-F3-6, timing); attempt 2 (failed job re-run): **all three jobs success** |
 
 No browser run was needed (the tester's 56 Playwright tests cover the screens; I read the code for HTML sinks and storage), so no screenshot changed. Database `hsp` untouched; `hsp_f002_dev` and `hsp_f002_web` untouched.
 

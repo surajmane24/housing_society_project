@@ -161,3 +161,40 @@
 | **Waiting on you** | Slice decision and D-1, D-2 (Manager); BUG-1 to BUG-4 for the developer |
 
 Prompt: see the end of `04-test-report.md`.
+
+---
+## 2026-12-13 01:10 — security-tester → manager
+**Feature:** F-003 Society structure & residents (slices 0 and A, T-1 to T-18)  **Stage result:** DONE WITH ISSUES (2 Low, nothing blocks)
+**Plan status set to:** Security done for slices 0 and A (test: PASS WITH MINOR ISSUES, 4 Minor; security: PASS WITH RISKS, 0 Critical or High, 2 Low); B, C and End not built
+**Branch:** `feature/F-003-society-structure`  **Last commit:** `f5b1c21 F-003: security — slices 0 and A: 05-security-report …` (this note follows in the next commit)  **Pushed:** yes; CI run 49014229682 on `f5b1c21`: green on attempt 2 (attempt 1: one timing failure in `structure.spec.ts`, O-F3-6; backend with my tests green on both)
+
+### What I did
+- `05-security-report.md`: **PASS WITH RISKS**. 0 Critical, 0 High, 0 Medium, 2 Low. Numbering per feature: `F-003/SEC-n`.
+- **F-003/SEC-1 (Low):** `SocietyProfileUpdate.email` and `UpdateMeRequest.email` have no `@SafeText`: right-to-left override, zero-width, isolate, soft hyphen and NEL (a control character) are stored and shown to every member. Fix: `@SafeText` on both, plus the TS twin.
+- **F-003/SEC-2 (Low):** SEC-28's `SqlExceptionHelper: OFF` names a logger Hibernate 7 no longer uses; the database text of every duplicate is logged under `org.hibernate.orm.jdbc.error` (60 lines in my live race run). No value leaks today only because of `logServerErrorDetail=false`. Fix: `logging.level.org.hibernate.orm.jdbc.error: "OFF"`.
+- B-012 closed: SEC-26, SEC-27, SEC-30, O-S1 (names), SEC-28 for the application (residual SEC-2). Society isolation, PAN/GSTIN by role (also not in audit, logs, errors, OpenAPI), G-F3-1, V9/V10 and F-024 fit, dependency audit (pnpm all levels, osv-scanner in CI): all clean.
+- Test `backend/src/test/java/com/hsp/flat/SecurityStructureIT.java` (9 tests: 2 `knownGap_` for SEC-1 and SEC-2, 7 that protect what holds). Live probes on my database `hsp_f003_sec` (created, dropped; server stopped). No browser run, no screenshot changed; `hsp`, `hsp_f002_dev`, `hsp_f002_web` untouched. No product code changed.
+
+### Self-verification
+- Input items covered: 11 / 11 (report section 7). ⚠ SEC-26 on the flat search: nothing to find in slice A; to repeat in slice B (O-F3-4). Flat delete with history: slice B.
+
+### Instructions for manager
+1. Read: `05-security-report.md` (verdict, section 2 "When", observations O-F3-1 to O-F3-5) → `04-test-report.md` → design 9.2.
+2. Do: record the slice decision and D-1, D-2; place `F-003/SEC-1`, `F-003/SEC-2` (my recommendation: first slice B task, with BUG-1 to BUG-4), O-F3-1 (slice C export: neutralise a leading `=`, `+`, `-`, `@` in every text column), O-F3-2 (`retention-days: 7` on the e2e artifacts, backlog), O-F3-3 and O-F3-4 (slice B).
+3. Watch out for: F-003 is not Done; DC-1 to DC-7 and F-002 AC-8.9 not passed. When SEC-1 and SEC-2 are fixed, the two `knownGap_` tests of `SecurityStructureIT` turn red: turn them round in the same commit.
+
+### Open questions / blockers
+- Slice decision (design 9.2), D-1, D-2 → for the manager and the product owner.
+- O-F3-6: the developer's `web/e2e/structure.spec.ts:28` is timing-dependent (`society-name` test id is in the header and the profile); it failed once in CI on `f5b1c21` → developer, with BUG-1 to BUG-4.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-003 Society structure & residents, slices 0 and A, folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` (PASS WITH MINOR ISSUES) and `05-security-report.md` (PASS WITH RISKS, 0 Critical or High) exist, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | The slice decision (design 9.2) and D-1, D-2, so that the developer can start slice B; whether `F-003/SEC-1`, `F-003/SEC-2` and BUG-1 to BUG-4 go into the first slice B task (my recommendation) |
+
+**Copy-paste prompt:** see the end of `05-security-report.md`.
