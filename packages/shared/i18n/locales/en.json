@@ -138,6 +138,7 @@
     "mobile": "Enter a valid Indian mobile number (10 digits, starting with 6 to 9)",
     "code": "Enter the 6 digits of the code",
     "nameLength": "The name must have 2 to 100 characters",
+    "text": "This text contains characters that are not allowed",
     "email": "Enter a valid email address",
     "rolesRequired": "Choose at least one role",
     "flatRequired": "Enter the flat for this role",

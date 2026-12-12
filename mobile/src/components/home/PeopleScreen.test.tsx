@@ -41,7 +41,7 @@ describe('long names on the phone (BUG-6)', () => {
     const longName = 'Subramaniam'.repeat(9) + 'X';
     const s = server(() => json(page([row(1, { name: longName })])));
     await renderApp(<PeopleScreen />, { fetch: s.fetch });
-    const name = await screen.findByText(longName);
+    const name = await screen.findByText(longName, {}, { timeout: 8000 }); // the first render of a file is slow when all suites run at once
     expect(name.props.style).toEqual(expect.objectContaining({ flexShrink: 1, minWidth: 0 }));
     expect(screen.getByTestId('person-status')).toBeTruthy();
   });

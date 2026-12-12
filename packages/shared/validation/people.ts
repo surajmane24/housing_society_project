@@ -1,10 +1,16 @@
 import { z } from './zod';
 import { mobileSchema, nameSchema } from './mobile';
+import { isSafeText, startsWithLetterOrDigit } from './text';
 import { RESIDENT_ROLES, ROLES, type RoleName } from '../api/people';
 
 const roleSchema = z.enum(ROLES, { error: 'validation.required' });
 const rolesSchema = z.array(roleSchema).min(1, { error: 'validation.rolesRequired' });
-const flatLabelSchema = z.string().trim().max(30, { error: 'validation.flatLength' });
+const flatLabelSchema = z
+  .string()
+  .trim()
+  .max(30, { error: 'validation.flatLength' })
+  .refine(isSafeText, { error: 'validation.text' })
+  .refine((v) => v === '' || startsWithLetterOrDigit(v), { error: 'validation.text' });
 
 /** AC-5.2: a resident role needs a flat label; for committee roles alone it is optional. Same rule as the backend. */
 export function needsFlatLabel(roles: readonly RoleName[]): boolean {

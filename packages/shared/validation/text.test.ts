@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { nameSchema } from './mobile';
+import { isSafeText, startsWithLetterOrDigit } from './text';
+
+// The same file as the Java test TextRulesTest: one set of texts, the same answers (O-S1, AC-1.10)
+const data = JSON.parse(readFileSync(new URL('../test-fixtures/safe-text.json', import.meta.url), 'utf8')) as {
+  safe: Array<{ input: string; note: string }>;
+  unsafe: Array<{ input: string; note: string }>;
+  startsWithLetterOrDigit: { yes: string[]; no: string[] };
+};
+
+describe('isSafeText (shared test data with the backend)', () => {
+  it.each(data.safe)('accepts: $note', ({ input }) => {
+    expect(isSafeText(input)).toBe(true);
+  });
+  it.each(data.unsafe)('refuses: $note', ({ input }) => {
+    expect(isSafeText(input)).toBe(false);
+  });
+});
+
+describe('startsWithLetterOrDigit (shared test data with the backend)', () => {
+  it.each(data.startsWithLetterOrDigit.yes)('accepts %j', (input) => {
+    expect(startsWithLetterOrDigit(input)).toBe(true);
+  });
+  it.each(data.startsWithLetterOrDigit.no)('refuses %j', (input) => {
+    expect(startsWithLetterOrDigit(input)).toBe(false);
+  });
+});
+
+describe('nameSchema with the text rules', () => {
+  it('gives the key validation.text for a hidden character and for a name that does not start with a letter or digit', () => {
+    for (const bad of ['Asha​Patil', 'Asha\u0000Patil', '=SUM(A1)', '@home']) {
+      const result = nameSchema.safeParse(bad);
+      expect(result.success ? '' : result.error.issues.map((i) => i.message)).toContain('validation.text');
+    }
+    expect(nameSchema.safeParse('आशा पाटील').success).toBe(true);
+    expect(nameSchema.safeParse('  Asha Patil ').success).toBe(true);
+  });
+});

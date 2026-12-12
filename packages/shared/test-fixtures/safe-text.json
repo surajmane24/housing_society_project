@@ -1,0 +1,41 @@
+{
+  "_note": "Shared by the Java test TextRulesTest and the TypeScript test text.test.ts. Same file, same answers (O-S1, AC-1.10). Escapes are JSON \\u escapes so the file shows what is meant. Names are invented.",
+  "safe": [
+    { "input": "Asha Patil", "note": "plain" },
+    { "input": "Ravi Kulkarni", "note": "plain" },
+    { "input": "आशा पाटील", "note": "Marathi name" },
+    { "input": "रवि कुलकर्णी", "note": "Marathi name with conjunct" },
+    { "input": "क्‍ष", "note": "ZWJ between two Devanagari characters (half form)" },
+    { "input": "क्‌ष", "note": "ZWNJ between two Devanagari characters" },
+    { "input": "A-302", "note": "flat label" },
+    { "input": "O'Brien-Déjà", "note": "apostrophe and accents" },
+    { "input": "Dr. S. Rao", "note": "dots and spaces" },
+    { "input": "a b", "note": "no-break space is an ordinary space (Zs)" },
+    { "input": "", "note": "empty is safe, length is checked elsewhere" }
+  ],
+  "unsafe": [
+    { "input": "Asha\u0000Patil", "note": "NUL (Cc)" },
+    { "input": "Asha\tPatil", "note": "TAB (Cc)" },
+    { "input": "Asha\nPatil", "note": "line break (Cc)" },
+    { "input": "Asha\u007fPatil", "note": "DEL (Cc)" },
+    { "input": "Asha​Patil", "note": "zero-width space (Cf)" },
+    { "input": "Asha‎Patil", "note": "left-to-right mark (Cf)" },
+    { "input": "Asha‏Patil", "note": "right-to-left mark (Cf)" },
+    { "input": "‮Patil", "note": "right-to-left override (Cf)" },
+    { "input": "﻿Asha", "note": "byte order mark (Cf)" },
+    { "input": "Asha Patil", "note": "line separator (Zl)" },
+    { "input": "Asha Patil", "note": "paragraph separator (Zp)" },
+    { "input": "Asha\ud800Patil", "note": "lone high surrogate" },
+    { "input": "Asha\udc00Patil", "note": "lone low surrogate" },
+    { "input": "‍क्ष", "note": "ZWJ at the start" },
+    { "input": "क्ष‍", "note": "ZWJ at the end" },
+    { "input": "A‍B", "note": "ZWJ between Latin letters" },
+    { "input": "क‍B", "note": "ZWJ between Devanagari and Latin" },
+    { "input": "A‌क", "note": "ZWNJ between Latin and Devanagari" },
+    { "input": "क​‍ष", "note": "a ZWSP next to the joiner" }
+  ],
+  "startsWithLetterOrDigit": {
+    "yes": ["Asha", "A-302", "302", "आशा", "Éva", "9 Elms"],
+    "no": ["", "=SUM(A1)", "+91 98765", "-5", "@home", "\tx", " x", "'x", "(Dr) Rao", "ा"]
+  }
+}
