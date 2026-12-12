@@ -362,13 +362,12 @@
       "cancel": "Cancel"
     },
     "relabelTitle": "Change the wing code?",
-    "relabelText_one": "The label of 1 flat changes from {{old}}-… to {{new}}-… everywhere.",
-    "relabelText_other": "The labels of {{count}} flats change from {{old}}-… to {{new}}-… everywhere.",
     "relabelConfirm": "Change the code",
     "deleteTitle": "Delete wing {{code}}?",
     "deleteText": "The wing is removed. This cannot be undone.",
     "deleteConfirm": "Delete wing",
-    "deleteHasFlats": "This wing has flats. Delete or move its flats first."
+    "deleteHasFlats": "This wing has flats. Delete or move its flats first.",
+    "relabelText": "Flats in this wing: {{count}}. Their labels change from {{old}}-… to {{new}}-… everywhere."
   },
   "flats": {
     "title": "Flats",

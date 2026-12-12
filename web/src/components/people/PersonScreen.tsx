@@ -19,7 +19,7 @@ import { changeMobileSchema, normalizeMobile, personSchema } from '@hsp/shared/v
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -28,19 +28,9 @@ import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
+import { DetailsRow as Row } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-
-function Row({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
-  return (
-    <div>
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="font-medium" data-testid={testId}>
-        {children}
-      </dd>
-    </div>
-  );
-}
 
 /** S-7: one person. Details for everyone who may see people; edit, number change and state changes for a Society Admin. */
 export function PersonScreen({ id }: { id: string }) {
