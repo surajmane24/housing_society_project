@@ -692,3 +692,22 @@ FR-4 and FR-5 in one commit; extra browser spec and QA seed file (see notes). Qu
 
 ### Open questions / blockers
 None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check (Q7), AC-8.9, Q9, O-4.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (re-check of SEC-22 and SEC-23 only), then the Manager decides on slice B |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: code, tests, ADR-007, registry and notes are committed and pushed; CI green on `0bf7b5b` (run `48924288835`); local `./mvnw.cmd -B verify` green (158 unit, 221 integration) |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks. Two points are for the security tester and the Manager to confirm (notes section 13, "Deviations": unlisted function names refused; G11 and G12 fixed by rules, not listed as limits). Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4 |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-002 Authentication & roles, re-check of SEC-22 and SEC-23 only** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 13 → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended 2026-12-12 (SEC-22)") → `backend/src/test/java/com/hsp/GuardRails.java`, `GuardRailBadExamplesTest.java` (cases `sec22_`), `GuardRailGoodExamplesTest.java` → `backend/src/test/java/com/hsp/auth/SecurityRound2IT.java` → the latest note in `HANDOFF.md` (developer → security-tester, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database.
+> 3. Check before starting: CI is green on the last commit (run `48924288835` on `0bf7b5b`); plan status of F-002 is "Rework – security re-check of SEC-22 and SEC-23". If not, stop and report BLOCKED.
+> 4. Your task: (a) repeat your 22 examples of round 2 against the new rules (all except reflection must fail the build) and try new variants of each case; (b) check that the rules do not stop ordinary queries (`GuardRailGoodExamplesTest`) in a way that would block slice B; (c) SEC-23: from one session renew many times, also with many tabs: nobody refused or logged out because of the cap, first reuse recorded, at most 20 rows an hour per session; (d) confirm or reject the two points in notes section 13 "Deviations". Write the result as "Round 3" in `05-security-report.md`.
+> 5. Focus on SEC-22 and SEC-23 only. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Slice B does not start in this task.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: Manager decision, then developer for slice B).

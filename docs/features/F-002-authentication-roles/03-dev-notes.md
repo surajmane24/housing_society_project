@@ -262,7 +262,7 @@ About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **
 ### Results
 - `./mvnw.cmd -B verify` (whole backend): **BUILD SUCCESS**, unit tests 158 run, 0 failed; integration tests 221 run, 0 failed, 0 skipped (the 19 `knownGap_` cases are gone, 22 tests added in `GuardRail*`; the SEC-23 test replaced the old one). `GuardRailRulesTest` 15/15 on all production classes, `GuardRailBadExamplesTest` 43/43, `ArchitectureRulesTest` 7/7.
 - Database `hsp` not used (Testcontainers only). No web or mobile change, so `pnpm` tests were not run again.
-- CI: see the end of this section.
+- CI on commit `0bf7b5b`: run `48924288835`, success (backend and frontend).
 
 ### Deviations from the task, and points to confirm
 1. **Query rule wider than the report asked.** The report says "forbid `function(` and `sql(`". I refuse every name before a bracket that is not a keyword or a standard function on a list, because Hibernate is documented to pass an unknown function name on to the database, so `set_config(...)` without `function(` would be the next gap. I did not run this against Hibernate 7 here. **For the security tester and the Manager to confirm.** Cost: slice B may need to add a function name to the list.
