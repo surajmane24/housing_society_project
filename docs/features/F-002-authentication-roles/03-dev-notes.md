@@ -335,7 +335,7 @@ No `Specification` or Criteria code touches them (rule K17 would fail the build)
 - Test users: admin `9000000101` (Asha Patil), resident `9000000102`; codes via Mailpit `http://localhost:8025`.
 
 ### 15.5 Build and test results
-See 15.8 (filled with the numbers of the last run).
+Last run before the push (2026-12-12): backend `./mvnw.cmd -B verify` BUILD SUCCESS (190 unit tests and 258 integration tests, 0 failures); `pnpm --filter @hsp/shared test` 208 passed; web 76 passed; mobile 79 passed; `pnpm lint`, `pnpm format:check`, `pnpm typecheck` clean; Playwright 44 passed on a fresh database (3.4 minutes). CI: see section 15.9.
 
 ### 15.6 Self-verification: acceptance criteria
 | ID | Status | Evidence |

@@ -804,3 +804,26 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 > 4. Your task: first S24-1 (review round 2 section 5, steps 1 to 7: longer function list proven by good examples in the repo including `year`, `month`, `day`, `left`, `position`, `truncate`, `greatest`, `array_contains`, `array_length`, `id`; ordinary group K01 to K04, K11, K13 to K17; resource check with its own failing example; normalisation K05 to K09; each caught case moved from the known-gap files to `com.hsp.badexamples` with a failing-rule test; ADR-007 "Amended 2026-12-12 (SEC-24)" with "Limits"), commit `F-002: dev — S24-1 SEC-24 guard rules`, push, CI green. Then build slice B T-13 to T-19 as in `02-design.md`, one commit per task → `03-dev-notes.md` (sections 14 and 15), registry, all tests green locally and in CI.
 > 5. Focus on: S24-1, then AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8 (`02-design.md` section 12). Reuse: the `knownGap_` → `badexamples` pattern, `ListPage`/`ListScreen`, shared API hooks. Watch out: list every query or `Specification` touching `Person` or `Society` in the notes; no database function outside the list; a new list entry needs a design line; People and Invite on mobile now (Q13); English texts only (Q9). Do not mark DC-1 to DC-6 or AC-8.9 as passed; F-002 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester` for slice B).
+
+---
+## developer -> tester, 2026-12-12 (slice B "people": S24-1 and T-13 to T-19 done)
+
+**Done:** S24-1 (SEC-24 guard rules, commit `0e1ad6e`, CI green), T-13 to T-19 (one commit each, see `03-dev-notes.md` sections 14 and 15). Plan status set to "Dev done, slice B". F-002 is **not Done**: DC-1 to DC-6 and AC-8.9 are not passed.
+**Results:** backend `./mvnw.cmd -B verify` BUILD SUCCESS (190 unit, 258 integration, 0 failures); shared 208, web 76, mobile 79 tests pass; lint, format:check, typecheck clean; Playwright 44 passed on a fresh database.
+**Where to look:** `03-dev-notes.md` section 15 (task list, files, the list of every query touching `Person` or `Society` in 15.3, AC table with evidence in 15.6, deviations in 15.7). Screenshots `docs/features/F-002-authentication-roles/screenshots/S-5-*` to `S-8-*`.
+**Least sure about (please attack):** (1) the people search with and without `PEOPLE_VIEW_MOBILE` (digits, `%` and `_`, last 4 digits rule); (2) two admins changing the same person or deactivating each other (society row lock, version rules); (3) cancel invite soft-deletes the person (bug fixed in `HspRepositoryImpl.delete`: lazy proxy); (4) the phone screens (tests only, no device); (5) `MOBILE_IN_USE` shows the name of an existing person of the same society only, a person of another society gets the neutral message; (6) the guard rules of S24-1 (ADR-007 "Limits" lists what they do not catch).
+**How to run:** `web/README.md` for the browser stack (new database name, never `hsp`); codes via Mailpit `http://localhost:8025`; test users: admin `9000000101`, resident `9000000102`, "QA Person 201" to "206" with `9000000201` to `9000000206`. The Playwright spec `people.spec.ts` creates and cancels one invite per run.
+**Open:** the stray file `D:\tmp_verify.log` (a log of mine) could not be deleted by me; please delete it. Hindi and Marathi texts of the new keys wait for Q9.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (slice B), then `security-tester`, `manager` |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (pushed) |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` sections 14 and 15 and this note are committed and pushed |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the tester. Phone checks (DC-1 to DC-6) need a device and stay open |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-002 Authentication & roles, slice B "people"** (`docs/features/F-002-authentication-roles/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` section 12, `03-dev-notes.md` sections 14 and 15, and the last note in `HANDOFF.md`. Work on branch `feature/F-002-authentication-roles`, use your own new database (never `hsp`). Test AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8 on the API, web (screenshots at 1280 and 390 px) and mobile (automated tests only). Write `04-test-report.md` (slice B part) and end with the START NEXT AGENT block (next: `security-tester`). Do not mark DC-1 to DC-6 or AC-8.9 as passed.
