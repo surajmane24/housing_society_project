@@ -385,3 +385,6 @@ Last run before the push (2026-12-12): backend `./mvnw.cmd -B verify` BUILD SUCC
 - No phone check (DC-1 to DC-6 open). Mobile list is one page at a time with Previous and Next (not infinite scroll as the old registry line said).
 - Hindi and Marathi texts of the new keys are missing (Q9, English only until after slice B).
 - The Playwright spec needs the stack of `web/README.md` and about 20 seconds more.
+
+### 15.9 CI
+CI run `48945512536` on commit `a9d3aeb` (all slice B code and the handoff): completed, success (backend, format, lint, typecheck, tests, `next build`, `expo export`). The run of the T-19 commit was cancelled by the next push (the workflow cancels older runs).
