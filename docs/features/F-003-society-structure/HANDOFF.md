@@ -198,3 +198,49 @@ Prompt: see the end of `04-test-report.md`.
 | **Waiting on you** | The slice decision (design 9.2) and D-1, D-2, so that the developer can start slice B; whether `F-003/SEC-1`, `F-003/SEC-2` and BUG-1 to BUG-4 go into the first slice B task (my recommendation) |
 
 **Copy-paste prompt:** see the end of `05-security-report.md`.
+
+---
+## 2026-12-13 01:05 — manager → developer
+**Feature:** F-003 Society structure & residents (slices 0 and A reviewed)  **Stage result:** DONE (APPROVED)
+**Plan status set to:** Security done for slices 0 and A, approved by the Manager (…); slice B in Dev next; B, C and End not built
+**Branch:** `feature/F-003-society-structure`  **Last commit:** see the next commit `F-003: manager — slices 0 and A: 06-manager-review (APPROVED), slice decision, D-1, D-2, plan`  **Pushed:** yes
+
+### What I did
+- `06-manager-review.md` round 1: slices 0 and A **APPROVED**. 18 of 18 tasks; tester 4 Minor, security 2 Low; nothing blocks under ADR-008.
+- Re-ran 63 unit and 66 integration tests of slices 0 and A myself: all green (`BUILD SUCCESS`); CI 49015732178 on `a49eeb2` green. Confirmed SEC-1, SEC-2, BUG-1, BUG-4, O-F3-3, O-F3-6 in the code.
+- **Slice decision, D-1 yes, D-2 yes** (review section 6): Manager decisions on the defaults; the product owner has not explicitly confirmed them and can override before T-B0 / T-19.
+- Placed every open item (review section 4): T-B0 (SEC-1, SEC-2, BUG-1 to BUG-4, O-F3-6), T-19 (O-F3-3), T-23 (O-F3-4), slice C (O-F3-1), B-015 (O-F3-2), B-006 note (O-F3-5), B-016 (Q-M1).
+- `PROJECT_PLAN.md`: F-003 row, B-006, B-007 (DC-7), B-008 and B-009 closed, B-012 closed except SEC-2, B-015, B-016, two risk rows decided, one new risk row, status log.
+
+### Self-verification
+- Input items covered: 12 / 12 (verdict, SEC-1, SEC-2, BUG-1 to BUG-4, O-F3-1 to O-F3-6, slice decision, D-1, D-2) → review sections 4 and 6.
+- Not done on purpose: F-003 not Done; no full-suite re-run by me (CI covers it).
+
+### Instructions for developer
+1. Read: `06-manager-review.md` (4, 6) → `05-security-report.md` (2, O-F3-3, O-F3-4, O-F3-6) → `04-test-report.md` (BUG-1 to BUG-4) → `02-design.md` (9.1 T-19 to T-28, 9.3) → ADR-009.
+2. Do: T-B0 first, then T-19 to T-28, one commit per task, push after each.
+3. Reuse: `MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `DetailsList`, `AuditLog`.
+4. Watch out for: turning the two `knownGap_` tests round in the same commit as the SEC-1 and SEC-2 fixes; never `hsp`; F-002 screenshots until BUG-4 is fixed.
+
+### Open questions / blockers
+- Slice decision, D-1, D-2: Manager defaults, product owner may override (not blocking).
+- Q-M1 (B-016) Devanagari wing codes → product owner, default no (not blocking).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 Society structure & residents, slice B (T-B0, then T-19 to T-28), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices 0 and A approved (`06-manager-review.md` round 1), slice decision and D-1, D-2 recorded (section 6), plan status updated, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Optional, not blocking: the slice decision, D-1 (yes) and D-2 (yes) are **Manager decisions on the defaults**; you have not explicitly confirmed them. Override before the developer starts T-B0 / T-19 if you disagree (D-1 can still change until T-22, D-2 until T-24). Q-M1 (B-016): are wing codes in Devanagari wanted? Default: no. Still open from before: Q17 (who runs AC-8.9, which PC), approval of the Hindi and Marathi drafts after T-34 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 Society structure & residents**, **slice B** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 4 and 6: T-B0 list, slice decision, D-1, D-2) → `05-security-report.md` (section 2, F-003/SEC-1 and SEC-2; O-F3-3, O-F3-4, O-F3-6) → `04-test-report.md` (BUG-1 to BUG-4) → `02-design.md` sections 3.4 to 3.6, 3.9, 4.3, 5.2 to 5.4, 7, 9.1 (T-19 to T-28), 9.3 → ADR-009 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-13).
+> 2. Work on branch `feature/F-003-society-structure` (`git switch feature/F-003-society-structure`, working tree clean). Never commit to `housing_society_1`. `git fetch origin`; if `origin/housing_society_1` moved, merge it first.
+> 3. Check before starting: `06-manager-review.md` exists with verdict APPROVED and section 6 filled; plan status of F-003 says "approved by the Manager … slice B in Dev next". If any is false, stop and report BLOCKED.
+> 4. Your task: first **T-B0** (one commit per item or one for the group, `F-003: dev — T-B0 …`): F-003/SEC-1 (`@SafeText` on `SocietyProfileUpdate.email`, `UpdateMeRequest.email` and the TS twin), F-003/SEC-2 (`logging.level.org.hibernate.orm.jdbc.error: "OFF"`), turning the two `knownGap_` tests of `SecurityStructureIT` round in the same commit; BUG-1 (`DataTable` column wrap option), BUG-2 (society name length on the stripped value), BUG-3 (`stackOnSmall` for floor, use, wing occupied), BUG-4 (screenshots default to a git-ignored folder, feature folder only with `E2E_SCREENSHOT_DIR`, README), O-F3-6 (scope the `society-name` selector). Then **T-19 to T-28** with O-F3-3 in T-19 (`CallerCheck.requireStillAllowed` returns nothing, or G-F3-2 covers it) and O-F3-4 in T-23 (`MobileSearch.pattern(text, caller.can(PEOPLE_VIEW_MOBILE))` on the flat search). D-1 = yes (T-22), D-2 = yes (T-24). → deliver code, tests, screenshots and an updated `03-dev-notes.md` (slice B section), committed per task and pushed.
+> 5. Focus on: design 9.3 traps (role sync in the same transaction after flush, society lock first, no `Person` in the flat module, `saveAndFlush` before the role sync), BR-8, BR-11, US-10 (nobody loses access), the F-002 API changes of design 3.9. Reuse: `MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `DetailsList`, `AuditLog`. Watch out: never the database `hsp`; restore F-002 screenshots before committing until BUG-4 is fixed; slices C and End are not part of this round; DC-1 to DC-7 and F-002 AC-8.9 stay not passed; F-003 is not Done.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester` for slice B, T-B0 included).
