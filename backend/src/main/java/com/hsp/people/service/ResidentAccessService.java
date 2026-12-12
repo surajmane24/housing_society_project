@@ -1,0 +1,201 @@
+package com.hsp.people.service;
+
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.HspException;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.common.security.Role;
+import com.hsp.people.entity.Member;
+import com.hsp.people.entity.MemberStatus;
+import com.hsp.people.entity.Person;
+import com.hsp.people.event.AccessEnded;
+import com.hsp.people.mapper.PeopleMapper;
+import com.hsp.people.repository.MemberRepository;
+import com.hsp.people.repository.PersonRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The one place that changes the roles and the status of a person because of flat links (ADR-009, BR-8, BR-11). The flat module
+ * calls it from {@code LinkCommandService}, in the transaction of the link change and after the link is flushed. Nothing else may
+ * call {@code Member.setRoles}, {@code setStatus} or {@code setRolesFollowLinks} outside {@code com.hsp.people.service} (build rule
+ * G-F3-2). Gives the flat module names and masked numbers (it never touches a {@code Person}, build rule).
+ *
+ * <p>Roles stay stored in {@code society_member.roles}: the login check reads the same row as before. A person's roles are the
+ * committee roles he has (set by hand) plus the resident roles of his current links.
+ */
+@Service
+public class ResidentAccessService {
+
+    private static final Set<Role> COMMITTEE = EnumSet.of(Role.SOCIETY_ADMIN, Role.TREASURER, Role.COMMITTEE_MEMBER);
+
+    /** A member the flat module may link, with the name for messages. */
+    public record MemberRef(UUID memberId, String name, boolean invited) {}
+
+    /** What the flat screens show of a person; {@code mobile} is null unless the caller may see full numbers. */
+    public record MemberSummary(UUID memberId, String name, String maskedMobile, String mobile, String status) {}
+
+    private final MemberRepository members;
+    private final PersonRepository persons;
+    private final PeopleCommandService commands;
+    private final AuditLog audit;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+    private final Duration inviteTtl;
+
+    public ResidentAccessService(MemberRepository members, PersonRepository persons, PeopleCommandService commands, AuditLog audit,
+            ApplicationEventPublisher events, Clock clock, @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
+        this.members = members;
+        this.persons = persons;
+        this.commands = commands;
+        this.audit = audit;
+        this.events = events;
+        this.clock = clock;
+        this.inviteTtl = inviteTtl;
+    }
+
+    /**
+     * A new person for a flat, invited as in F-002 (status Invited, 30 days, no message, BR-17) with the resident role of the link.
+     * An existing number is refused: the admin gets the name of the person in his society (to use him instead), a resident
+     * ({@code neutral}) and everybody for a number of another society get the neutral answer (F-003 D-1, E-4).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, boolean neutral) {
+        if (!residentRole.isResident()) {
+            throw new IllegalArgumentException("Not a resident role: " + residentRole);
+        }
+        commands.refuseNumberInUse(mobile, null, neutral);
+        Instant now = clock.instant();
+        Person person = persons.save(new Person(name.strip(), mobile));
+        Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
+        member.setRolesFollowLinks(true);
+        member = members.saveAndFlush(member);
+        audit.record(AuditAction.INVITE, member.getSocietyId(), new AuditLog.Target("member", member.getId()),
+                Map.of("roles", List.of(residentRole.name()), "via", "flat"));
+        return new MemberRef(member.getId(), person.getName(), true);
+    }
+
+    /** The member of this society to link; a deactivated one needs the admin's confirmation (BR-11, Q7). 404 for any other id. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public MemberRef requireLinkable(UUID memberId, boolean reactivate) {
+        Member member = members.findById(memberId).orElseThrow(() -> new NotFoundException("Person not found"));
+        if (member.getStatus() == MemberStatus.DEACTIVATED && !reactivate) {
+            throw new HspException(ErrorCode.REACTIVATION_NEEDED, "The person is deactivated", List.of(), member.getPerson().getName())
+                    .with("existingName", member.getPerson().getName()).with("existingPersonId", member.getId());
+        }
+        return new MemberRef(member.getId(), member.getPerson().getName(), false);
+    }
+
+    /**
+     * Sets the resident roles of a person to those of his current links, keeping the committee roles (BR-8). Runs in the
+     * transaction of the link change, after the link was flushed. An empty result for an Active or Invited person ends his access
+     * (BR-11): status Deactivated, an audit row and {@link AccessEnded}, so his sessions end with the next request. A Deactivated
+     * person who gets a role back is Active again (Invited again with a new period when he never finished the welcome step) when
+     * {@code reactivate} says the admin confirmed it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyResidentRoles(UUID memberId, Set<Role> residentRoles, boolean reactivate) {
+        Member m = members.findById(memberId).orElseThrow(() -> new NotFoundException("Person not found"));
+        Set<Role> oldRoles = m.getRoles();
+        Set<Role> newRoles = EnumSet.noneOf(Role.class);
+        oldRoles.stream().filter(COMMITTEE::contains).forEach(newRoles::add);
+        newRoles.addAll(residentRoles);
+        boolean changed = !oldRoles.equals(newRoles) || !m.isRolesFollowLinks();
+        if (!changed && !(reactivate && m.getStatus() == MemberStatus.DEACTIVATED && !newRoles.isEmpty())) {
+            return;
+        }
+        m.setRoles(newRoles);
+        m.setRolesFollowLinks(true);
+        MemberStatus before = m.getStatus();
+        boolean ended = false;
+        boolean reactivated = false;
+        if (newRoles.isEmpty() && (before == MemberStatus.ACTIVE || before == MemberStatus.INVITED)) {
+            m.setStatus(MemberStatus.DEACTIVATED);
+            ended = true;
+        } else if (before == MemberStatus.DEACTIVATED && !newRoles.isEmpty() && reactivate) {
+            reactivated = true;
+            if (m.getActivatedAt() == null) {
+                m.setStatus(MemberStatus.INVITED);
+                m.setInviteExpiresAt(clock.instant().plus(inviteTtl));
+            } else {
+                m.setStatus(MemberStatus.ACTIVE);
+            }
+        }
+        members.saveAndFlush(m);
+        AuditLog.Target target = new AuditLog.Target("member", m.getId());
+        if (!oldRoles.equals(newRoles)) {
+            audit.record(AuditAction.ROLES_CHANGED, m.getSocietyId(), target,
+                    Map.of("from", roleNames(oldRoles), "to", roleNames(newRoles), "via", "flat links"));
+        }
+        if (ended) {
+            audit.record(AuditAction.DEACTIVATED, m.getSocietyId(), target, Map.of("reason", "LAST_LINK_ENDED"));
+            events.publishEvent(new AccessEnded(m.getPersonId(), "LAST_LINK_ENDED"));
+        }
+        if (reactivated) {
+            audit.record(AuditAction.REACTIVATED, m.getSocietyId(), target, Map.of("reason", "LINKED_AGAIN"));
+        }
+    }
+
+    /** The people who would lose access if their resident roles became these (the same rule as {@link #applyResidentRoles}, no change). */
+    @Transactional(readOnly = true)
+    public Set<UUID> wouldLoseAccess(Map<UUID, Set<Role>> residentRolesAfter) {
+        Set<UUID> losing = new HashSet<>();
+        for (Member m : members.findAllById(residentRolesAfter.keySet())) {
+            boolean hasCommittee = m.getRoles().stream().anyMatch(COMMITTEE::contains);
+            boolean live = m.getStatus() == MemberStatus.ACTIVE || m.getStatus() == MemberStatus.INVITED;
+            if (live && !hasCommittee && residentRolesAfter.get(m.getId()).isEmpty()) {
+                losing.add(m.getId());
+            }
+        }
+        return losing;
+    }
+
+    /** Name, numbers and status of people for the flat screens, in one query. A person of another society is simply absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, MemberSummary> summaries(Collection<UUID> memberIds, boolean mayViewMobile) {
+        Map<UUID, MemberSummary> out = new LinkedHashMap<>();
+        if (memberIds.isEmpty()) {
+            return out;
+        }
+        Instant now = clock.instant();
+        for (Member m : members.findAllById(new HashSet<>(memberIds))) {
+            MobileNumber mobile = m.getPerson().getMobile();
+            out.put(m.getId(), new MemberSummary(m.getId(), m.getPerson().getName(), mobile.masked(), mayViewMobile ? mobile.e164() : null,
+                    PeopleMapper.status(m, now)));
+        }
+        return out;
+    }
+
+    /** True when the person has a resident role set by hand and is not yet governed by links (the "Not linked" set, AC-10.5). */
+    @Transactional(readOnly = true)
+    public Map<UUID, Boolean> followsLinks(Collection<UUID> memberIds) {
+        Map<UUID, Boolean> out = new HashMap<>();
+        for (Member m : members.findAllById(new HashSet<>(memberIds))) {
+            out.put(m.getId(), m.isRolesFollowLinks());
+        }
+        return out;
+    }
+
+    private static List<String> roleNames(Set<Role> roles) {
+        return roles.stream().map(Enum::name).sorted().collect(Collectors.toList());
+    }
+}

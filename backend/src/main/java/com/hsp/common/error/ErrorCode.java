@@ -27,6 +27,16 @@ public enum ErrorCode {
     DUPLICATE_VALUE(HttpStatus.CONFLICT),
     WING_HAS_FLATS(HttpStatus.CONFLICT),
     FLAT_HAS_HISTORY(HttpStatus.CONFLICT),
+    /** F-003: the person already has a current link to this flat (BR-5). */
+    ALREADY_LINKED(HttpStatus.CONFLICT),
+    /** F-003: the flat already has a current tenancy (BR-4). */
+    TENANCY_EXISTS(HttpStatus.CONFLICT),
+    /** F-003: the primary person of a household cannot leave while others of the same relation stay; make another primary first. */
+    PRIMARY_MUST_CHANGE(HttpStatus.CONFLICT),
+    /** F-003: a household has the most family members the settings allow (BR-12). */
+    FAMILY_LIMIT(HttpStatus.CONFLICT),
+    /** F-003: the chosen person is deactivated; the admin must confirm that he gets access back. */
+    REACTIVATION_NEEDED(HttpStatus.CONFLICT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

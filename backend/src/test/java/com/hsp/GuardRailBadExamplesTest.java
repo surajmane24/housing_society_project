@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
-            "com.hsp.society.badexamples");
+            "com.hsp.society.badexamples", "com.hsp.flat.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -50,6 +50,18 @@ class GuardRailBadExamplesTest {
     @Test
     void theSocietyRepositoryOutsideTheSocietyServiceIsRefused() {
         fails(GuardRails.SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE, "BadSocietyRepositoryUser");
+    }
+
+    /** G-F3-2: roles and status of a member set from the flat module. */
+    @Test
+    void aRoleWrittenOutsideThePeopleServiceIsRefused() {
+        fails(GuardRails.MEMBER_ROLES_AND_STATUS_ONLY_SET_IN_PEOPLE_SERVICE, "BadRoleWriter");
+    }
+
+    /** G-F3-3: a link saved by a class that is not the link command service. */
+    @Test
+    void aLinkWrittenOutsideTheLinkCommandServiceIsRefused() {
+        fails(GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE, "BadLinkWriter");
     }
 
     // ---- Direct SQL (cases 1 to 7) ----

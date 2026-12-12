@@ -1,0 +1,52 @@
+package com.hsp.flat.repository;
+
+import com.hsp.common.entity.HspRepository;
+import com.hsp.flat.entity.FlatLink;
+import com.hsp.flat.entity.LinkRelation;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+
+/**
+ * Links of the society of the request. The write methods ({@code save*}, {@code delete*}, {@code forceIncrementVersion}) are
+ * called only by {@code LinkCommandService}, so the role sync and the audit row of a link always run (build rule G-F3-3).
+ */
+public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
+
+    /** The relations of the current links of one person, to compute his resident roles (BR-8). */
+    @Query("select l.relation from FlatLink l where l.member.id = :memberId and l.movedOutOn is null")
+    List<LinkRelation> currentRelationsOf(UUID memberId);
+
+    /** Member id, wing code and flat number of the current links of some people: the labels of their flats. */
+    @Query("select l.member.id, w.code, f.number from FlatLink l join l.flat f join f.wing w where l.member.id in :memberIds and l.movedOutOn is null")
+    List<Object[]> currentLabelsOf(Collection<UUID> memberIds);
+
+    /** Current links of a flat. */
+    @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is null")
+    List<FlatLink> findCurrentOfFlat(UUID flatId);
+
+    /** Current links of a page of flats. */
+    @Query("select l from FlatLink l where l.flat.id in :flatIds and l.movedOutOn is null")
+    List<FlatLink> findCurrentOfFlats(Collection<UUID> flatIds);
+
+    /** Current links of one person (My flat). */
+    @Query("select l from FlatLink l where l.member.id = :memberId and l.movedOutOn is null")
+    List<FlatLink> findCurrentOfMember(UUID memberId);
+
+    /** Ended links of a flat, newest move-out first (AC-8.1). */
+    @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is not null")
+    Page<FlatLink> findEndedOfFlat(UUID flatId, Pageable pageable);
+
+    /** All links of a flat that belong to one tenancy, current ones first is decided by the caller. */
+    List<FlatLink> findByTenancy_Id(UUID tenancyId);
+
+    /** True when a link exists for the flat, current or ended (a link removed by mistake is soft-deleted and does not count). */
+    boolean existsByFlat_Id(UUID flatId);
+
+    /** Current and ended links of one person (person details, AC-8.4). */
+    @Query("select l from FlatLink l where l.member.id = :memberId")
+    List<FlatLink> findAllOfMember(UUID memberId);
+}

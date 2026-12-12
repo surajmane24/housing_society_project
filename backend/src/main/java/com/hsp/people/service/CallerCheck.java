@@ -16,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
  * when it started; another admin may have deactivated the caller or taken a role while this request waited for the society
  * lock. So every write calls this <b>after</b> {@code SocietyService.lock}: it reads the caller's membership again and
  * checks that he is still active and that his roles, as they are now, still give the permission of the endpoint (the same
- * rule as F-002 {@code activeAdmin}, for any permission). The other features call this service; they never read members.
+ * rule as F-002 {@code activeAdmin}, for any permission). The other features call this service; they never read members, so it
+ * returns nothing (F-003 O-F3-3: the caller's entity never leaves the people module).
  */
 @Service
 public class CallerCheck {
@@ -29,11 +30,10 @@ public class CallerCheck {
 
     /** Needs the transaction of the change, with the society lock already taken. 403 when the caller no longer qualifies. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Member requireStillAllowed(CurrentUser caller, Permission needed) {
+    public void requireStillAllowed(CurrentUser caller, Permission needed) {
         Member me = members.findById(caller.memberId()).orElseThrow(() -> new ForbiddenException("The caller is gone"));
         if (me.getStatus() != MemberStatus.ACTIVE || !RolePermissions.of(me.getRoles()).contains(needed)) {
             throw new ForbiddenException("The caller no longer has " + needed);
         }
-        return me;
     }
 }

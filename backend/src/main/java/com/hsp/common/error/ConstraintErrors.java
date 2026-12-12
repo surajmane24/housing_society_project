@@ -16,7 +16,11 @@ public record ConstraintErrors(ErrorCode code, String field) {
     private static final Map<String, ConstraintErrors> KNOWN = Map.of(
             "ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null),
             "ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code"),
-            "ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number"));
+            "ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number"),
+            // F-003 slice B: a race between two admins on the same household or flat
+            "ux_flat_link_current", new ConstraintErrors(ErrorCode.ALREADY_LINKED, null),
+            "ux_flat_link_primary", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null),
+            "ux_tenancy_current", new ConstraintErrors(ErrorCode.TENANCY_EXISTS, null));
 
     /** The answer for a constraint name, if it is known (names are compared in lower case). */
     public static Optional<ConstraintErrors> lookup(String constraintName) {

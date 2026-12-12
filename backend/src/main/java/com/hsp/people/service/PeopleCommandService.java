@@ -288,9 +288,20 @@ public class PeopleCommandService {
 
     /** AC-5.4 and E-4: refused when the number belongs to someone. The own society gets the name, others a neutral text. */
     private void refuseNumberInUse(MobileNumber mobile, UUID exceptPersonId) {
+        refuseNumberInUse(mobile, exceptPersonId, false);
+    }
+
+    /**
+     * With {@code neutral} (a resident adds a family member, F-003 D-1) every existing number gets the same neutral answer, so
+     * the caller learns nothing about who is in the society.
+     */
+    void refuseNumberInUse(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
         Optional<Person> existing = persons.findByMobile(mobile.e164());
         if (existing.isEmpty() || existing.get().getId().equals(exceptPersonId)) {
             return;
+        }
+        if (neutral) {
+            throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number already in HSP (neutral answer)");
         }
         Optional<Member> inMySociety = members.findByPerson_Id(existing.get().getId());
         if (inMySociety.isPresent()) {

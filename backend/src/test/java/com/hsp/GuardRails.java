@@ -244,6 +244,34 @@ final class GuardRails {
             .should().dependOnClassesThat().haveFullyQualifiedName(SOCIETY_REPOSITORY)
             .allowEmptyShould(true);
 
+    /**
+     * G-F3-2 (ADR-009): roles, status and the follow-links flag of a member change only inside {@code com.hsp.people.service}, so the
+     * resident roles are written by {@code ResidentAccessService} and nowhere else.
+     */
+    static final ArchRule MEMBER_ROLES_AND_STATUS_ONLY_SET_IN_PEOPLE_SERVICE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.people.service..")
+            .and().doNotHaveFullyQualifiedName("com.hsp.people.entity.Member")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo(com.hsp.people.entity.Member.class)))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("setRoles|setStatus|setRolesFollowLinks"))))
+            .allowEmptyShould(true);
+
+    /**
+     * G-F3-3 (ADR-009): the write methods of the link and tenancy repositories are called only by {@code LinkCommandService}, so the
+     * role sync and the audit row of a link always run.
+     */
+    static final ArchRule LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE = noClasses()
+            .that().doNotHaveFullyQualifiedName("com.hsp.flat.service.LinkCommandService")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.flat.repository.FlatLinkRepository")
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.flat.repository.TenancyRepository"))))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
+            .allowEmptyShould(true);
+
     /** SEC-15, case 19: a {@code @Query} that starts from Person or Society reads people or societies of all societies. */
     static final ArchRule NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY = classes()
             .should(notQueryAPlatformEntityOutsideItsRepository())

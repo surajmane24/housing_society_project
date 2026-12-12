@@ -52,6 +52,12 @@ class GuardRailRulesTest {
     static final ArchRule societyRepositoryOnlyInSocietyService = GuardRails.SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE;
 
     @ArchTest
+    static final ArchRule memberRolesAndStatusOnlySetInPeopleService = GuardRails.MEMBER_ROLES_AND_STATUS_ONLY_SET_IN_PEOPLE_SERVICE;
+
+    @ArchTest
+    static final ArchRule linksWrittenOnlyByLinkCommandService = GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE;
+
+    @ArchTest
     static final ArchRule noQueryFromAPlatformEntityOutsideItsRepository = GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY;
 
     @ArchTest

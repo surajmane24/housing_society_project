@@ -187,7 +187,12 @@
     "CONFLICT": "This conflicts with an existing entry.",
     "DUPLICATE_VALUE": "This value is already used. Choose another one.",
     "WING_HAS_FLATS": "A wing that has flats cannot be deleted. Delete or move its flats first.",
-    "FLAT_HAS_HISTORY": "A flat that has or had residents cannot be deleted."
+    "FLAT_HAS_HISTORY": "A flat that has or had residents cannot be deleted.",
+    "ALREADY_LINKED": "This person already lives in this flat.",
+    "TENANCY_EXISTS": "This flat has tenants. Record their move-out first.",
+    "PRIMARY_MUST_CHANGE": "This is the primary person of the household. Make another person primary first.",
+    "FAMILY_LIMIT": "A household can have at most {{limit}} family members.",
+    "REACTIVATION_NEEDED": "{{existingName}} is deactivated. Confirm to give access back."
   },
   "people": {
     "title": "People",
