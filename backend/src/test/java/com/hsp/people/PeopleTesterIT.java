@@ -66,8 +66,15 @@ class PeopleTesterIT extends AbstractIntegrationTest {
     @Test
     void withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson() throws Exception {
         LoggedIn committee = login.active(Set.of(Role.COMMITTEE_MEMBER));
-        MobileNumber number = TestLogin.randomMobile();
-        String n = number.e164().substring(3); // ten digits
+        // BUG-8: a piece of 4 digits or fewer that happens to be the end of the number finds it, rightly. Draw again until
+        // none of the pieces of this test is the end of the number (a random number made the test fail now and then).
+        MobileNumber number;
+        String n;
+        do {
+            number = TestLogin.randomMobile();
+            n = number.e164().substring(3); // ten digits
+        } while (PeopleSearchTestData.anyPieceIsTheEndOf(n, n.substring(1, 5), n.substring(1, 6), n.substring(0, 6), n.substring(0, 4), "91", n.substring(0, 1), "+91",
+                n.substring(0, 8)));
         String last4 = n.substring(6);
         login.member(committee.society(), number, "Hidden Number", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         for (String piece : new String[] {n.substring(1, 5), n.substring(1, 6), n.substring(0, 6), n.substring(0, 4), "91", n.substring(0, 1), "+91", n.substring(0, 8)}) {
