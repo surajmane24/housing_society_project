@@ -827,3 +827,48 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-002 Authentication & roles, slice B "people"** (`docs/features/F-002-authentication-roles/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` section 12, `03-dev-notes.md` sections 14 and 15, and the last note in `HANDOFF.md`. Work on branch `feature/F-002-authentication-roles`, use your own new database (never `hsp`). Test AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8 on the API, web (screenshots at 1280 and 390 px) and mobile (automated tests only). Write `04-test-report.md` (slice B part) and end with the START NEXT AGENT block (next: `security-tester`). Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+
+---
+## 2026-12-12 14:10 — tester → security-tester
+**Feature:** F-002 Authentication & roles (slice B "people")  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES; no Critical or Major defect, four Minor)
+**Plan status set to:** Testing done, slice B (PASS WITH MINOR ISSUES, F-002/BUG-4 to BUG-7 Minor open; next: security-tester)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `F-002: test — slice B ...` (the commit that carries this note)  **Pushed:** yes (CI result in the last line of "Slice B" if added; check `gh run list`)
+
+### What I did
+- Tested 25 ACs (AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8) on the API (own scripts, 8 roles, second society "Blue Hills"), the web (Chrome, production build, 1280 and 390 px) and mobile (jest only). Details in `04-test-report.md` section "Slice B".
+- Runs: backend `verify` three times green (190 unit + 258 then 268 integration, 2 skipped = my switched-off bug tests); shared 208, web 76, mobile 82; lint, format, typecheck clean; Playwright 50 of 50 on the new database `hsp_f002_qa8` (clean twice in a row after I fixed a repeat-run bug in my own spec). Dropped my databases; `hsp` untouched (Flyway V1).
+- New tests: `backend/.../people/PeopleTesterIT.java` (10), `web/e2e/people-tester.spec.ts` (6) + `web/e2e/seed-qa-roles.sql`, `mobile/.../PersonScreen.roles.test.tsx` (3), 28 screenshots `tb-*`.
+- Defects (all Minor): **F-002/BUG-4** admin search by number (leading 0 finds nobody; "91" finds everybody); **F-002/BUG-5** 400 before 403 for a logged-in person without the right; **F-002/BUG-6** long name without spaces runs out of the screen at 390 px; **F-002/BUG-7** web list at 390 px hides masked number and roles. BUG-4 and BUG-5 have switched-off tests (`@Disabled`) ready.
+- Developer's doubts: search rule works as designed; mutual deactivate ×5, mutual demote ×3, parallel same-version edits: always exactly one winner and one active admin; cancel-invite soft delete works; `LAST_ADMIN` is really unreachable through the API (I tried every entry point); phone screens only by jest.
+
+### Self-verification
+- ACs covered: 25 / 25 asked. ✅ for 22, ⚠️ AC-3.1 (BUG-5), AC-6.1 (BUG-4, BUG-7), AC-8.7 (jest only, no device). DC-1 to DC-6 and AC-8.9 **not passed**.
+- Not tested: real phone, Firefox/Safari for the new screens, timing of known vs unknown numbers, bypass of the guard rules.
+
+### Instructions for security-tester
+1. Read: `05-security-report.md` (rounds 1 to 3), `02-design.md` sections 3.3, 5.5, 7, 12, `03-dev-notes.md` sections 14 and 15 (15.3 lists every query on `Person` or `Society`), `04-test-report.md` "Slice B" (BUG-4 to BUG-7, O-B6, O-B10), ADR-007 "Limits".
+2. Do: security test of slice B (people endpoints, `PUT /me`, society isolation with a second society, number oracle, society lock and versions, last admin / own access, session end on deactivate / number change / cancel / role change, injection and stored text, bypass of the S24-1 guard rules, audit rows). Decide the security severity of BUG-5. New finding ids start at SEC-26.
+3. Reuse: my bearer-token approach in `PeopleTesterIT` and `people-tester.spec.ts`; seed file `web/e2e/seed-qa-roles.sql` (second society).
+4. Watch out: use your own database (never `hsp`); codes in Mailpit; the login limits (60 s per number, 30 per address per hour) slow scripted logins: `DELETE FROM login_code` in your own database like `global-setup.ts` does.
+
+### Open questions / blockers
+- Whether BUG-4 to BUG-7 are fixed before the sign-off or go to the backlog → for the product owner and the Manager (ADR-008: Minor does not block).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (slice B), then `manager` for the final F-002 sign-off |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` has the section "Slice B" (PASS WITH MINOR ISSUES, no Critical or Major defect), my tests and screenshots are committed and pushed |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks. Four Minor defects (BUG-4 to BUG-7): you or the Manager decide whether they are fixed before the F-002 sign-off or go to the backlog. DC-1 to DC-6, AC-8.9, Q7 iPhone check and Q9 texts stay open |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-002 Authentication & roles, slice B "people"** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (rounds 1 to 3) → `02-design.md` sections 3.3, 5.5, 7 and 12 → `03-dev-notes.md` sections 14 and 15 (15.3) → `04-test-report.md` section "Slice B" (BUG-4 to BUG-7, O-B6, O-B10) → `docs/decisions/ADR-007-data-access-guards.md` ("Limits") → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Use your own new database (never `hsp`).
+> 3. Check before starting: `04-test-report.md` has "Slice B" with no Critical or Major defect; plan status of F-002 starts with "Testing done, slice B"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: security test of slice B: people endpoints and `PUT /me`, permission matrix and masked numbers, society isolation with a second society (ids, search, `MOBILE_IN_USE` vs `MOBILE_NOT_AVAILABLE` as an oracle), society lock and versions, last-admin and own-access rules, sessions ending on deactivation, number change, cancel and role change, injection in search and names, the S24-1 guard rules (try to bypass, ADR-007 "Limits"), audit rows, O-B6 and O-B10; decide the severity of BUG-5 from the security side. Write the slice B part of `05-security-report.md`.
+> 5. Focus on: new finding ids from SEC-26; SEC-22 to SEC-25 stay as decided. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` if findings or Minor defects are to be fixed first, else `manager`).
