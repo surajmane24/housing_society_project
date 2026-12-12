@@ -757,3 +757,50 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 > 4. Your task: decide how SEC-24 (Medium) is handled before slice B: (A) the developer first does the short fix of R3.2 points 1 to 3 plus the longer function list of R3.4 row 1, as the first task of slice B, verified by the developer's own bad examples, no new security round; the rest named in ADR-007 "Limits"; or (B) accept SEC-24 as a risk for slice B. Also confirm the four deviations of the developer (R3.4: all confirmed by the security tester) and where SEC-25 (Low) goes (B-004 or F-010). Record the decision in `06-manager-review.md` and `docs/PROJECT_PLAN.md` (status, risk row), then hand off to the developer for slice B "people" (T-13 to T-19).
 > 5. Focus on: SEC-24 and SEC-25 decision only; SEC-22 and SEC-23 are closed. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Do not mark F-002 Done: slice B is not built.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer`, slice B, starting with the SEC-24 fix if decided).
+
+---
+## 2026-12-12 11:50 — manager → developer
+**Feature:** F-002 Authentication & roles (decision after security round 3; start of slice B)  **Stage result:** DONE (security round 3 APPROVED; SEC-24 option A; SEC-25 into B-004)
+**Plan status set to:** Design done (slice B next: developer, S24-1 then T-13 to T-19; slice A security round 3 approved by the Manager 2026-12-12)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see the commit `F-002: manager — decision after security round 3 (SEC-24 option A, SEC-25 to B-004)`  **Pushed:** yes
+
+### What I did
+- Verified security round 3 and wrote `06-manager-review.md` "Round 2": **APPROVED**, no Critical or High; SEC-22 and SEC-23 closed; the developer's four deviations confirmed.
+- Re-ran the guard-rail tests myself: `GuardRailBadExamplesTest` 43/43, `GuardRailRulesTest` 15/15, `GuardRailGoodExamplesTest` 1/1, `GuardRailRound3KnownGapsTest` 17/17, `ArchitectureRulesTest` 7/7. CI on `83f095a` green (run `48938111379`).
+- Recorded the product owner's choices: **SEC-24 option A** (short fix S24-1 as the first task of slice B, no further hunting round, rest to ADR-007 "Limits" written by the developer); **SEC-25 into B-004** (default fix: 60 audit rows per person and hour over all sessions).
+- `PROJECT_PLAN.md`: F-002 status; B-011 planned (Phase 0, F-002 slice B, S24-1); B-004 planned (Phase 1, before the first deployment, at the latest with F-025) with SEC-25; F-024 row carries the R3.5 design question (`Person`/`Society` not under RLS, `set_config` can switch `hsp.society_id`); round-3 risk row decided; new risk row (B-001, B-002 have no planned phase); status log row.
+
+### Self-verification
+- Input items covered: 6 / 6 task points (verdict, SEC-24, SEC-25, B-011 date, status log, developer handoff) and the four carried points (a) to (d): `06-manager-review.md` round 2, sections 3 to 6.
+- ⚠️ Not done by me: the "10 of 45" queries and the database runs of K01, K02, K08, R1, R2, K14 (they ran only in a deleted copy); S24-1 steps 1 and 3 make them provable in the repo. DC-1 to DC-6 and AC-8.9 not passed.
+
+### Instructions for developer
+1. Read: `06-manager-review.md` "Round 2" (sections 4 and 5) → `05-security-report.md` R3.2 and R3.4 → ADR-007 (both "Amended" sections) → `backend/src/test/java/com/hsp/GuardRails.java` → `GuardRailRound3KnownGapsTest.java`, `knowngaps/Round3Examples.java`, `people/knowngaps/Round3PeopleExamples.java`, `goodexamples/GoodQueries.java` → `02-design.md` section 9 (T-13 to T-19) and sections 3.3, 5.5, 6.
+2. Do, in order:
+   - **S24-1 (first, about half a day; stop at 1 day and report):** (1) extend `QUERY_WORDS_BEFORE_BRACKET` with Hibernate's standard functions (list in review section 5 step 1) and **prove it in the repo** with good examples using `year`, `month`, `day`, `left`, `position`, `truncate`, `greatest`, `array_contains`, `array_length`, `id` plus a people list with search and role filter; (2) ordinary group K01 to K04, K11, K13 to K17; (3) a resource check for `META-INF/orm.xml`, `*.orm.xml`, `*.hbm.xml`, `META-INF/jpa-named-queries.properties` and the three settings, **with its own failing example** (R1 and R2 have no known-gap test today); (4) cheap normalisation K05 to K09; (5) move each caught case from the known-gap files to `com.hsp.badexamples` (K17 to `com.hsp.people.badexamples`) with a failing-rule test; (6) ADR-007 "Amended 2026-12-12 (SEC-24)" with the rules and the "Limits" (at least reflection, run-time text, `JpaSort.unsafe`, any form not fixed); registry; `03-dev-notes.md` section 14. Commit `F-002: dev — S24-1 SEC-24 guard rules`, push, CI green.
+   - **Then T-13 to T-19** as in `02-design.md` section 9, one commit per task. Product-owner decisions that apply: Q13 People and Invite on mobile now (T-18); Q14 new login rules (already built in slice A); Q9 Hindi and Marathi texts after slice B (English keys now).
+3. Reuse: the `knownGap_` → `badexamples` pattern; `GuardRailGoodExamplesTest`; the `ListPage`/`ListScreen` kit and shared hooks of `02-design.md` section 2.
+4. Watch out for: R3.5 review points — (a) list every query or `Specification` that touches `Person` or `Society` in `03-dev-notes.md` so the tester and security tester read them; (b) no database function outside the list. A new function name or a K17 exception needs a line in the design and the list, never a silent change. Examples must never be created by Spring. Run the whole `./mvnw.cmd -B verify` (Git Bash: `./mvnw` does not work). Never the database `hsp`; do not stop processes you did not start. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+
+### Open questions / blockers
+- None block the developer.
+- Still open, not blocking: E-10 (F-025), O-4 (decided at the F-002 sign-off), Q9 (after slice B), B-001/B-002 phases (next Manager status review). Phase-end checks of Phase 0: AC-7.3, AC-7.5 phone part, AC-1.6, AC-8.9, DC-1 to DC-6, Q7 iPhone check, browser tests (B-009).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice B "people": S24-1 first, then T-13 to T-19), then `tester`, `security-tester`, `manager` (final F-002 sign-off) |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `06-manager-review.md` "Round 2" (APPROVED, fix list S24-1) and this note are committed and pushed; `02-design.md` section 9 has T-13 to T-19; the known-gap files and `GoodQueries` exist; plan status "Design done (slice B next …)" |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | Nothing blocks the developer. Not blocking: E-10 (F-025), Q9 texts after slice B, phases for B-001 and B-002 at the next status review |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-002 Authentication & roles, slice B "people" (S24-1 first, then T-13 to T-19)** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` section "Round 2" (sections 4 and 5) → `05-security-report.md` R3.2 and R3.4 → `docs/decisions/ADR-007-data-access-guards.md` (both "Amended" sections) → `backend/src/test/java/com/hsp/GuardRails.java`, `GuardRailRound3KnownGapsTest.java`, `knowngaps/Round3Examples.java`, `people/knowngaps/Round3PeopleExamples.java`, `goodexamples/GoodQueries.java` → `02-design.md` section 9 (T-13 to T-19) → the latest note in `HANDOFF.md` (manager → developer, 2026-12-12 11:50).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`. Never use the database `hsp`; use your own new database for any run.
+> 3. Check before starting: `06-manager-review.md` has "Round 2" with verdict APPROVED; the plan status of F-002 starts with "Design done (slice B next"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: first S24-1 (review round 2 section 5, steps 1 to 7: longer function list proven by good examples in the repo including `year`, `month`, `day`, `left`, `position`, `truncate`, `greatest`, `array_contains`, `array_length`, `id`; ordinary group K01 to K04, K11, K13 to K17; resource check with its own failing example; normalisation K05 to K09; each caught case moved from the known-gap files to `com.hsp.badexamples` with a failing-rule test; ADR-007 "Amended 2026-12-12 (SEC-24)" with "Limits"), commit `F-002: dev — S24-1 SEC-24 guard rules`, push, CI green. Then build slice B T-13 to T-19 as in `02-design.md`, one commit per task → `03-dev-notes.md` (sections 14 and 15), registry, all tests green locally and in CI.
+> 5. Focus on: S24-1, then AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8 (`02-design.md` section 12). Reuse: the `knownGap_` → `badexamples` pattern, `ListPage`/`ListScreen`, shared API hooks. Watch out: list every query or `Specification` touching `Person` or `Society` in the notes; no database function outside the list; a new list entry needs a design line; People and Invite on mobile now (Q13); English texts only (Q9). Do not mark DC-1 to DC-6 or AC-8.9 as passed; F-002 is not Done.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester` for slice B).
