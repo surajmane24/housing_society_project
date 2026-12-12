@@ -4,7 +4,7 @@
 ## 2026-12-12 — business-analyst → product owner (blocking questions), then architect
 **Feature:** F-003 Society structure & residents  **Stage result:** DONE WITH ISSUES (7 open questions block the design; git steps not run by this agent, see below)
 **Plan status set to:** Requirements done
-**Branch:** `feature/F-003-society-structure`  **Last commit:** none yet: this agent had no shell. The main session must create the branch, commit `F-003: requirements — 01-requirements.md` and push  **Pushed:** no (no shell in this agent run)
+**Branch:** `feature/F-003-society-structure`  **Last commit:** `fa2c648` (committed and pushed by the main session; the business-analyst run had no shell)  **Pushed:** yes
 
 ### What I did
 - Checked the start conditions: F-002 is Done in `PROJECT_PLAN.md`; local `origin/housing_society_1` is at `9f81118` (merge of pull request #9). The `git merge-base --is-ancestor` check was run by the main session (facts in the start prompt); I could not run git myself.
