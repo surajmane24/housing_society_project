@@ -18,6 +18,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,8 +27,11 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.hibernate.annotations.SQLRestriction;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.core.ResolvableType;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.RepositoryDefinition;
 
 /**
  * The build rules of F-002 (ADR-007 and its section "Amended", AC-3.6, AC-3.7, AC-6.8) as plain objects.
@@ -95,7 +99,9 @@ final class GuardRails {
             "org.hibernate.annotations.FilterJoinTables", "org.hibernate.annotations.SQLInserts",
             "org.hibernate.annotations.SQLUpdates", "org.hibernate.annotations.SQLDeletes",
             "org.springframework.data.jpa.repository.query.Procedure", "jakarta.persistence.NamedStoredProcedureQuery",
-            "jakarta.persistence.NamedStoredProcedureQueries");
+            "jakarta.persistence.NamedStoredProcedureQueries",
+            // SEC-24: an HQL text on the entity that the query rules do not read, and a generated SQL column
+            "org.hibernate.annotations.HQLSelect", "org.hibernate.annotations.GeneratedColumn");
     private static final String QUERY = "org.springframework.data.jpa.repository.Query";
     private static final String QUERY_REWRITER = "org.springframework.data.jpa.repository.QueryRewriter";
     private static final String IDENTITY_REWRITER = QUERY_REWRITER + "$IdentityQueryRewriter";
@@ -120,10 +126,20 @@ final class GuardRails {
             "end", "escape", "of", "member", "new",
             "count", "sum", "avg", "min", "max", "lower", "upper", "coalesce", "nullif", "abs", "mod", "sqrt", "size",
             "length", "concat", "substring", "trim", "locate", "cast", "extract", "round", "ceiling", "floor", "exp",
-            "ln", "power", "sign", "replace", "index", "key", "value", "entry", "type", "str");
-    private static final Pattern STRING_LITERAL = Pattern.compile("'(?:[^']|'')*'");
-    private static final Pattern SPEL = Pattern.compile("#\\{[^}]*}");
-    private static final Pattern NAME_BEFORE_BRACKET = Pattern.compile("(?<![\\w.$:])([A-Za-z_][\\w$]*)\\s*\\(");
+            "ln", "power", "sign", "replace", "index", "key", "value", "entry", "type", "str",
+            // SEC-24 (S24-1): Hibernate's other standard functions, each shown by a good example in com.hsp.goodexamples
+            "year", "month", "day", "hour", "minute", "second", "week", "quarter", "epoch", "left", "right", "position",
+            "truncate", "trunc", "greatest", "least", "array_contains", "array_length", "array_position", "id", "fk",
+            "local_date", "local_datetime", "instant", "format", "collate");
+    private static final Pattern ENTITY_NAME_SPEL = Pattern.compile("#\\{\\s*#entityName\\s*}");
+    /** SEC-24: the whole dotted name before a bracket, so {@code pg_catalog.set_config(} is seen and not skipped after the dot. */
+    private static final Pattern NAME_BEFORE_BRACKET =
+            Pattern.compile("(?<![\\w.$:])([A-Za-z_][\\w$]*(?:\\s*\\.\\s*[A-Za-z_][\\w$]*)*)\\s*\\(");
+    /** SEC-24 (K11): Criteria API calls that put a database function or an SQL fragment into a query. */
+    private static final Set<String> CRITERIA_SQL_CALLS = Set.of("function", "sql", "functionAggregate");
+    private static final String CRITERIA_BUILDER = "jakarta.persistence.criteria.CriteriaBuilder";
+    private static final String STATEMENT_INSPECTOR = "org.hibernate.resource.jdbc.spi.StatementInspector";
+    private static final String REPOSITORY_DEFINITION = "org.springframework.data.repository.RepositoryDefinition";
     private static final Pattern NAME_AFTER_ENTITY_KEYWORD =
             Pattern.compile("(?:\\b(?:from|join|update|into)\\b|,)\\s*([\\w.$]+)", Pattern.CASE_INSENSITIVE);
     private static final Set<String> ENTITY_MANAGER_TYPES = Set.of(
@@ -308,6 +324,9 @@ final class GuardRails {
         return new ArchCondition<>("not use " + what) {
             @Override
             public void check(JavaClass c, ConditionEvents events) {
+                // SEC-24 (K14 to K16): a class that is one of these types through a Spring base class (AbstractController, HttpServletBean ...)
+                types.stream().filter(t -> c.isAssignableTo(t) && !c.getName().equals(t)).findFirst().ifPresent(t ->
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " is a " + t)));
                 c.getDirectDependenciesFromSelf().forEach(d -> {
                     if (types.contains(d.getTargetClass().getName())) {
                         events.add(SimpleConditionEvent.violated(c, c.getName() + " uses " + d.getTargetClass().getName()));
@@ -386,12 +405,25 @@ final class GuardRails {
                         events.add(SimpleConditionEvent.violated(c, c.getName() + " has SQL in @" + a.getRawType().getSimpleName()));
                     }
                 }
+                // SEC-24 (K03): @Generated(sql = "...") puts an SQL expression into the insert statement
+                for (JavaAnnotation<?> a : allAnnotations(c)) {
+                    if (a.getRawType().getName().equals("org.hibernate.annotations.Generated")
+                            && a.get("sql").filter(v -> v instanceof String s && !s.isBlank()).isPresent()) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " has SQL in @Generated"));
+                    }
+                }
                 for (JavaMember m : c.getMembers()) {
                     // also a composed annotation that carries @Query(nativeQuery = true) (Spring Data reads it as a merged annotation)
                     boolean nativeQuery = expandAll(m.getAnnotations()).stream()
                             .anyMatch(a -> a.getRawType().getName().equals(QUERY) && Boolean.TRUE.equals(a.get("nativeQuery").orElse(false)));
                     if (nativeQuery) {
                         events.add(SimpleConditionEvent.violated(m, m.getFullName() + " has a native query"));
+                    }
+                }
+                // SEC-24 (K01): the flag may be set through @AliasFor where the composed annotation is used; read it as Spring Data does
+                for (Map.Entry<Method, Query> e : mergedQueries(c).entrySet()) {
+                    if (e.getValue().nativeQuery()) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + "." + e.getKey().getName() + "() has a native query"));
                     }
                 }
             }
@@ -474,11 +506,15 @@ final class GuardRails {
         return new ArchCondition<>("be the one repository of a platform-level entity, and no other") {
             @Override
             public void check(JavaClass c, ConditionEvents events) {
-                if (!c.isAssignableTo("org.springframework.data.repository.Repository")) {
+                // SEC-24 (K13): @RepositoryDefinition makes a repository without extending Repository
+                RepositoryDefinition definition = c.isAnnotatedWith(REPOSITORY_DEFINITION)
+                        ? c.reflect().getAnnotation(RepositoryDefinition.class) : null;
+                if (!c.isAssignableTo("org.springframework.data.repository.Repository") && definition == null) {
                     return;
                 }
                 // SEC-22: the domain type as Spring Data finds it, whatever the order or the depth of the type arguments
-                Class<?> domain = ResolvableType.forClass(c.reflect()).as(Repository.class).getGeneric(0).resolve();
+                Class<?> domain = definition != null ? definition.domainClass()
+                        : ResolvableType.forClass(c.reflect()).as(Repository.class).getGeneric(0).resolve();
                 if (domain == null) {
                     return;
                 }
@@ -501,6 +537,29 @@ final class GuardRails {
         for (JavaMember m : c.getMembers()) {
             collectQueryTexts(m, m.getFullName(), m.getAnnotations(), out);
         }
+        // SEC-24 (K01, K02): a @Query given through @AliasFor of a composed annotation; Spring Data reads the merged annotation
+        for (Map.Entry<Method, Query> e : mergedQueries(c).entrySet()) {
+            if (!e.getKey().isAnnotationPresent(Query.class)) {
+                String owner = c.getName() + "." + e.getKey().getName() + "()";
+                for (String text : List.of(e.getValue().value(), e.getValue().countQuery())) {
+                    if (!text.isBlank()) {
+                        out.add(new QueryText(c, owner, "Query", text));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The {@code @Query} of each method as Spring Data reads it: merged, with {@code @AliasFor} and composed annotations. */
+    private static Map<Method, Query> mergedQueries(JavaClass c) {
+        Map<Method, Query> out = new java.util.LinkedHashMap<>();
+        for (Method m : c.reflect().getDeclaredMethods()) {
+            Query q = AnnotatedElementUtils.findMergedAnnotation(m, Query.class);
+            if (q != null) {
+                out.put(m, q);
+            }
+        }
         return out;
     }
 
@@ -513,9 +572,71 @@ final class GuardRails {
         }
     }
 
-    /** The text without string literals (what a person wrote inside quotes is data) and without SpEL. */
-    private static String withoutLiterals(String text) {
-        return STRING_LITERAL.matcher(SPEL.matcher(text).replaceAll(" ")).replaceAll("''");
+    /**
+     * SEC-24: the text as the checks read it, in one pass from left to right like the query parser: string literals
+     * ('...' and "...") become {@code ''} (what is inside quotes is data, also a '#{' or a quote of the other kind); a
+     * {@code /* ... *}{@code /} comment becomes a space; back-ticks are dropped; SpEL is cut only after {@code :#{} or
+     * {@code ?#{}, and {@code #{#entityName}} becomes a name. Any other {@code #{} stays in the text, where the rule refuses it.
+     * A double-quoted word in front of a bracket is kept as a name, so {@code "set_config"(} is seen.
+     */
+    static String normalise(String text) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        int n = text.length();
+        while (i < n) {
+            char ch = text.charAt(i);
+            if (ch == '\'' || ch == '"') {
+                int end = i + 1;
+                while (end < n) {
+                    if (text.charAt(end) == ch) {
+                        if (ch == '\'' && end + 1 < n && text.charAt(end + 1) == '\'') {
+                            end += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    end++;
+                }
+                int after = Math.min(end + 1, n);
+                int next = after;
+                while (next < n && Character.isWhitespace(text.charAt(next))) {
+                    next++;
+                }
+                if (ch == '"' && end < n && next < n && text.charAt(next) == '(') {
+                    out.append(text, i + 1, end);
+                } else {
+                    out.append("''");
+                }
+                i = after;
+            } else if (ch == '/' && i + 1 < n && text.charAt(i + 1) == '*' && text.indexOf("*/", i + 2) >= 0) {
+                out.append(' ');
+                i = text.indexOf("*/", i + 2) + 2;
+            } else if (ch == '`') {
+                i++;
+            } else if ((ch == ':' || ch == '?') && text.startsWith("#{", i + 1)) {
+                int depth = 0;
+                int end = i + 2;
+                for (; end < n; end++) {
+                    if (text.charAt(end) == '{') {
+                        depth++;
+                    } else if (text.charAt(end) == '}' && --depth == 0) {
+                        break;
+                    }
+                }
+                out.append(" :spel ");
+                i = Math.min(end + 1, n);
+            } else {
+                Matcher entity = ENTITY_NAME_SPEL.matcher(text).region(i, n);
+                if (ch == '#' && entity.lookingAt()) {
+                    out.append("EntityName");
+                    i = entity.end();
+                } else {
+                    out.append(ch);
+                    i++;
+                }
+            }
+        }
+        return out.toString();
     }
 
     private static ArchCondition<JavaClass> notQueryAPlatformEntityOutsideItsRepository() {
@@ -526,7 +647,7 @@ final class GuardRails {
                     return;
                 }
                 for (QueryText q : queryTexts(c)) {
-                    Matcher matcher = QUERY_FROM_PLATFORM_ENTITY.matcher(withoutLiterals(q.text()));
+                    Matcher matcher = QUERY_FROM_PLATFORM_ENTITY.matcher(normalise(q.text()));
                     if (matcher.find()) {
                         String entity = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
                         events.add(SimpleConditionEvent.violated(q.owner(), q.ownerName() + " has a @" + q.annotation() + " from "
@@ -544,8 +665,33 @@ final class GuardRails {
                 if (c.isAssignableTo(QUERY_REWRITER) && !c.getName().equals(QUERY_REWRITER) && !c.getName().equals(IDENTITY_REWRITER)) {
                     events.add(SimpleConditionEvent.violated(c, c.getName() + " is a query rewriter"));
                 }
+                // SEC-24 (K10): a statement inspector rewrites every SQL statement after the build has looked at it
+                if (c.isAssignableTo(STATEMENT_INSPECTOR)
+                        || c.getDirectDependenciesFromSelf().stream().anyMatch(d -> d.getTargetClass().getName().equals(STATEMENT_INSPECTOR))) {
+                    events.add(SimpleConditionEvent.violated(c, c.getName() + " uses a Hibernate StatementInspector"));
+                }
+                // SEC-24 (K11): a database function or an SQL fragment through the Criteria API
+                for (JavaAccess<?> access : c.getAccessesFromSelf()) {
+                    if (access instanceof JavaCodeUnitAccess<?> call && CRITERIA_SQL_CALLS.contains(call.getTarget().getName())
+                            && call.getTargetOwner().isAssignableTo(CRITERIA_BUILDER)) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " calls CriteriaBuilder." + call.getTarget().getName()
+                                + "(...), a database function in a query"));
+                    }
+                }
+                // SEC-24 (K17): a Criteria query or Specification that reaches a platform-level entity (people or societies of all societies)
+                if (!PLATFORM_REPOSITORIES.containsValue(c.getName())
+                        && c.getDirectDependenciesFromSelf().stream().anyMatch(d -> d.getTargetClass().getName().startsWith("jakarta.persistence.criteria.")
+                                || d.getTargetClass().getName().equals("org.springframework.data.jpa.domain.Specification"))) {
+                    c.getDirectDependenciesFromSelf().stream().map(d -> d.getTargetClass().getName()).filter(PLATFORM_ENTITIES::contains)
+                            .distinct().forEach(entity -> events.add(SimpleConditionEvent.violated(c,
+                                    c.getName() + " builds a Criteria query or Specification and uses " + entity)));
+                }
                 for (QueryText q : queryTexts(c)) {
-                    String text = withoutLiterals(q.text());
+                    String text = normalise(q.text());
+                    if (text.contains("#{")) {
+                        events.add(SimpleConditionEvent.violated(q.owner(), q.ownerName() + " has a @" + q.annotation()
+                                + " with SpEL that is not :#{...}, ?#{...} or #{#entityName}"));
+                    }
                     Matcher call = NAME_BEFORE_BRACKET.matcher(text.replaceAll("(?i)\\bnew\\s+[\\w.$]+\\s*\\(", " new ("));
                     while (call.find()) {
                         if (!QUERY_WORDS_BEFORE_BRACKET.contains(call.group(1).toLowerCase())) {

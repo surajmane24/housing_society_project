@@ -16,23 +16,19 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Security Tester, F-002 round 3 (SEC-24 of {@code 05-security-report.md}). Each example of
- * {@code com.hsp.knowngaps.Round3Examples} (K13 and K17 in {@code com.hsp.people.knowngaps.Round3PeopleExamples}) passes
- * every rule of {@link GuardRails} today. The test is named {@code knownGap_}: when a rule catches an example, this test
+ * {@code com.hsp.knowngaps.Round3Examples}  passes
+ * every rule of {@link GuardRails} today (SEC-24 "Limits": K12, text built at run time). The test is named {@code knownGap_}: when a rule catches an example, this test
  * fails for it; then move the example to {@code com.hsp.badexamples}, add a case to {@code GuardRailBadExamplesTest}, and
  * remove it from the list below (or name it in ADR-007 "Limits" if the Manager accepts it as a limit).
  */
 class GuardRailRound3KnownGapsTest {
 
-    private static final JavaClasses EXAMPLES = new ClassFileImporter().importPackages("com.hsp.knowngaps", "com.hsp.people.knowngaps");
+    private static final JavaClasses EXAMPLES = new ClassFileImporter().importPackages("com.hsp.knowngaps");
 
     @ParameterizedTest
-    @ValueSource(strings = {"K01AliasForNative", "K02AliasForText", "K03GeneratedSql", "K04HqlSelect", "K05QualifiedFunction",
-            "K06BacktickFunction", "K07CommentBeforeBracket", "K08SpelInLiterals", "K09DoubleQuotedLiteral",
-            "K10StatementInspector", "K11CriteriaFunction", "K12UnsafeSort", "K13RepositoryDefinition", "K14AbstractController",
-            "K15ServletBean", "K16RequestHandlerSubclass", "K17SpecificationOverPerson"})
+    @ValueSource(strings = {"K12UnsafeSort"})
     void knownGap_noRuleCatchesThisExample(String example) throws Exception {
-        boolean people = example.startsWith("K13") || example.startsWith("K17");
-        String name = (people ? "com.hsp.people.knowngaps.Round3PeopleExamples$" : "com.hsp.knowngaps.Round3Examples$") + example;
+        String name = "com.hsp.knowngaps.Round3Examples$" + example;
         JavaClasses only = EXAMPLES.that(new DescribedPredicate<JavaClass>("is " + example) {
             @Override
             public boolean test(JavaClass c) {

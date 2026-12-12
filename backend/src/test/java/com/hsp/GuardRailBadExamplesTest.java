@@ -261,6 +261,78 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadHttpRequestHandler uses org.springframework.web.HttpRequestHandler");
     }
 
+    // ---- SEC-24 (S24-1): the cases of security round 3 (K numbers are his). K12 is a named limit (ADR-007). ----
+
+
+    @Test
+    void sec24_k01_aNativeFlagGivenThroughAliasForIsRefused() {
+        fails(GuardRails.DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST, "BadAliasForNative.everyPerson() has a native query");
+    }
+
+    @Test
+    void sec24_k02_aQueryTextGivenThroughAliasForIsRead() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadAliasForText.switchRlsSociety() has a @Query that calls function(...)");
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadAliasForText.everyPersonName() has a @Query from Person");
+    }
+
+    @Test
+    void sec24_k03_generatedWithSqlIsRefused() {
+        directSql("BadGeneratedSql", "Generated");
+    }
+
+    @Test
+    void sec24_k04_hqlSelectIsRefused() {
+        directSql("BadHqlSelect", "HQLSelect");
+    }
+
+    @Test
+    void sec24_k05_toK09_hiddenFunctionCallsAndHiddenPersonAreRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.qualified(java.lang.String) has a @Query that calls pg_catalog.set_config(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.backticks(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.comment(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.spelCallInLiterals(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadQueryTricks.spelPersonInLiterals() has a @Query from Person");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.doubleQuoted(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadQueryTricks.doubleQuoted(java.lang.String) has a @Query from Person");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.doubleQuotedName(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryTricks.spelText() has a @Query with SpEL that is not");
+    }
+
+    @Test
+    void sec24_k10_aStatementInspectorIsRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadStatementInspector uses a Hibernate StatementInspector");
+    }
+
+    @Test
+    void sec24_k11_aCriteriaFunctionIsRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadCriteriaFunction calls CriteriaBuilder.function(...)");
+    }
+
+    @Test
+    void sec24_k13_aRepositoryDefinitionOfPersonIsRefused() {
+        fails(GuardRails.PLATFORM_ENTITIES_HAVE_ONLY_THEIR_OWN_REPOSITORY, "BadRepositoryDefinition is a repository of com.hsp.people.entity.Person");
+    }
+
+    @Test
+    void sec24_k14_toK16_endpointsThroughSpringBaseClassesAreRefused() {
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadAbstractController is a org.springframework.web.servlet.mvc.Controller");
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadServletBean is a jakarta.servlet.");
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadRequestHandlerSubclass is a org.springframework.web.HttpRequestHandler");
+    }
+
+    @Test
+    void sec24_k17_aSpecificationOverPersonIsRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES,
+                "BadSpecificationOverPerson builds a Criteria query or Specification and uses com.hsp.people.entity.Person");
+    }
+
+    @Test
+    void sec24_normaliseReadsTextLikeTheQueryParser() {
+        assertThat(GuardRails.normalise("a /* x */ b `c` 'it''s' \"q\" :#{[0]} #{#entityName}")).isEqualTo("a   b c '' ''  :spel  EntityName");
+        assertThat(GuardRails.normalise("x '#{' y '}' z")).isEqualTo("x '' y '' z");
+        assertThat(GuardRails.normalise("\"set_config\" ('a')")).isEqualTo("set_config ('')");
+    }
+
     /** A list entry that names no class would allow a future class of that name without anybody looking. */
     @Test
     void everyListedClassExists() {

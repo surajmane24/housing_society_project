@@ -274,3 +274,22 @@ About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **
 - Rules read compiled annotations and texts, not texts built at run time or reflection (ADR-007). RLS (F-024) stays the second guard.
 - With the cap, a thief who reuses a copied token more than 20 times in an hour leaves 20 rows and the `capped` marker; the session is still ended by the normal rule (AC-2.6) when the token is used after the window.
 - DC-1 to DC-6 and AC-8.9 are not passed; slice B did not start.
+
+## 14. S24-1: SEC-24 guard rules (2026-12-12, developer, first task of slice B)
+Time used: about half a day. Commit `F-002: dev — S24-1 SEC-24 guard rules`.
+
+| Step of review round 2, section 5 | Status | Evidence |
+|---|---|---|
+| 1 Longer function list, proven in the repo | ✅ | `GuardRails.QUERY_WORDS_BEFORE_BRACKET` (+32 names); `goodexamples/GoodSliceBQueries` (people list with search and role filter, one query for each of `year month day left position truncate greatest array_contains array_length id`, plus `right least trunc array_position local_date`); `GuardRailGoodExamplesTest` (3 tests: query rules, **every** rule, the functions are really used). All 10 names stay allowed; none had to stay refused |
+| 2 Ordinary group K01 to K04, K11, K13 to K17 | ✅ | `sec24_k01` ... `sec24_k17` in `GuardRailBadExamplesTest`; classes `BadAliasForNative`, `BadAliasForText`, `BadGeneratedSql`, `BadHqlSelect`, `BadCriteriaFunction`, `BadAbstractController`, `BadServletBean`, `BadRequestHandlerSubclass` in `com.hsp.badexamples`; `BadRepositoryDefinition`, `BadSpecificationOverPerson` in `com.hsp.people.badexamples` |
+| 3 Resource check with its own failing example | ✅ | `ResourceRules` + `ResourceRulesTest` (11 tests: production resources clean; each of 5 forbidden files and 4 settings found in a temporary folder; an ordinary folder clean) |
+| 4 Normalisation K05 to K09 | ✅ | `GuardRails.normalise`, test `sec24_normaliseReadsTextLikeTheQueryParser`, `BadQueryTricks` (9 queries incl. a double-quoted name and SpEL that writes text), `sec24_k05_toK09_...` |
+| 5 Cases moved | ✅ | `knowngaps/Round3Examples` keeps only K12, `people/knowngaps` deleted; `GuardRailRound3KnownGapsTest` has the one case K12 |
+| 6 ADR-007 "Amended 2026-12-12 (SEC-24)" with "Limits", registry, this section | ✅ | ADR-007; `FEATURE_REGISTRY.md` row GuardRails |
+| 7 Full verify | ✅ | below |
+
+- **K10 (StatementInspector):** refused by type (a class that implements or uses it) and by the resource check (the setting). `TenancyHibernateConfig` uses `HibernatePropertiesCustomizer`, so that type cannot be banned; it is the one customizer and is read in review (ADR-007 Limits, point 3).
+- **K17:** refused when a class uses the Criteria API or `Specification` and names `Person` or `Society` (platform repositories exempt). Slice B builds its lists from `Member` and reaches the person through `join`/path, so no exception was needed and **no list entry was added**.
+- **Reflection on class files:** two rules now call `JavaClass.reflect()` (`@Query` merged annotation, `@RepositoryDefinition`). They load the compiled class, as the platform-repository rule already did.
+- **Not proven by a database run:** the good queries were checked by the rules only, not parsed by Hibernate (`GoodSliceBQueries` is never created). The people list of slice B is run against PostgreSQL in its integration tests, so the functions it really uses are proven there.
+- **Results:** `./mvnw.cmd -B verify`: BUILD SUCCESS, unit tests 183 run, 0 failed; integration tests 225 run, 0 failed. `GuardRailBadExamplesTest` 54/54, `GuardRailRulesTest` 15/15, `GuardRailGoodExamplesTest` 3/3, `GuardRailRound3KnownGapsTest` 1/1, `ResourceRulesTest` 11/11, `ArchitectureRulesTest` 7/7.
