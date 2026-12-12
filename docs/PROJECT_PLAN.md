@@ -22,6 +22,8 @@ One platform where a society's committee runs money, communication and operation
 **Delivery order (product owner, 2026-12-10):** web app first, then the mobile app ("we now focus on web app first then we do the mobile app"). Mobile stays in scope: see milestones M1 (web) and M2 (Android + iOS).
 **Refined by the product owner, 2026-12-11:** "we will work on mobile and web together but for web we will verify with screeen shot but for the mobile this system not support the android studio we will check this after proper web app completion." So web and mobile screens are built together in each feature. Web is verified with screenshots. Mobile is verified by automated tests now; device checks are deferred until the web app is complete and never count as passed.
 
+**Delivery rules (ADR-008, 2026-12-12):** features are delivered by phase. Each phase is built in batches of two to four features, in dependency order, with one phase-end test run and one Manager sign-off. Only Critical and High security findings, and Critical or Major defects, block a sign-off; Medium and Low findings go to the backlog (section 5) with a planned batch.
+
 Status values: `Not started · Requirements done · Design done · Dev done · Testing done · Security done · Rework – <agent> · Blocked · Done`
 
 ### Phase 0: Foundation
@@ -42,6 +44,11 @@ Status values: `Not started · Requirements done · Design done · Dev done · T
 | B-003 | Hardening task | Proposed as the first developer task |
 
 Question for the product owner at the start of F-002: are the mobile login screens part of F-002, or do they wait for M2? **Answered 2026-12-11:** they are part of F-002 (see the delivery order above). The phone check of the starter screen (AC-7.3, 7.5) moves to the later device check.
+
+**Phase-end checks**
+- **Phase 0 (M0), run before the phase sign-off:** AC-7.3 and AC-7.5 (phone part: Android phone and iPhone 13, with the Hindi and Marathi test lines), AC-1.6 (README setup in under 30 minutes on a clean machine), AC-8.9 (clean machine), DC-1 to DC-6 (B-007), the iPhone check (Q7), and the browser end-to-end tests (B-009). Phase 0 is Done when these have run and no Critical or High item is open. Any other check not passed goes to the backlog with a date.
+- **Phase 1 (M1, web):** browser end-to-end tests across F-004 to F-012, and the web screenshot checks. Mobile device checks are set when Phase 1 starts.
+- **Phases 2 and 3:** checks are set when each phase starts.
 
 ### Phase 1: MVP (your core list)
 | ID | Feature | Key scope | Depends on | Status | Owner/Stage | Last update |
@@ -98,6 +105,7 @@ Question for the product owner at the start of F-002: are the mobile login scree
 | B-008 | SEC-21: Moderate npm advisories in `glob` and `minimatch` (test and build tools), fixed version for `postgres:16-alpine` | Security Tester | Low | With the next Dependabot round, at the latest with F-003 |
 | B-009 | Run the Playwright browser tests in CI | Architect, Developer | Medium | With F-003 |
 | B-010 | The invite of the first admin expires after 30 days and the operator cannot renew it | Developer, Manager | Low | With F-025, before the first real society |
+| B-011 | SEC-24 (Medium: 17 guard-rule variants and query files outside the classes) and SEC-25 (Low: audit cap per session), from F-002 security round 3. Not a sign-off blocker under ADR-008. Recommended fix before slice B (about half a day) | Security Tester, Developer | Medium | Manager places it in a batch (ADR-008) |
 
 ## 6. Risks & issues
 | Date | Risk / issue | Impact | Owner | Action |
@@ -145,3 +153,4 @@ Question for the product owner at the start of F-002: are the mobile login scree
 | 2026-12-10 | Manager closed F-001, round 5 (23:52): **DONE**. The product owner merged pull request #1; CI on it is green (run 48610435727), which proves AC-8.1 and closes M-6. 44 of 47 ACs proven, 3 deferred to F-002. PO-3 answered with C: SEC-3 is an accepted risk. New backlog item B-005 (Dependabot). Next: Business Analyst on F-002. |
 | 2026-12-11 | Manager update (00:06): Dependabot pull requests #2 to #8 were merged from the product owner's account. `housing_society_1` is at `7273c37` and CI is green. New minor issue M-8 (line endings) added to B-003. F-001 stays Done. Next: Business Analyst on F-002. |
 | 2026-12-11 | Manager review of F-002 slice A: SENT BACK for a fix round before slice B. 33 of 42 slice A ACs met; 0 Critical, 0 High. F-002/BUG-2 ruled: fix. Architect decides D-1 to D-5, developer builds FR-1 to FR-11 (6.25 days), then a re-check of only these points. Added F-024 (row-level security), F-025 (SMS), B-006 to B-010; B-003 closed, B-004 extended. Next: architect. |
+| 2026-12-12 | Product owner decision (ADR-008): delivery by phase. Features built in dependency-ordered batches of two to four inside a phase; one phase-end test run and one Manager sign-off per phase. Only Critical and High security findings, and Critical or Major defects, block sign-off; Medium and Low go to the backlog. Per-feature unit and integration tests stay. SEC-24 and SEC-25 do not block; logged as B-011. Changes in CLAUDE.md §4 and §5, ADR-008, manager agent section D. |

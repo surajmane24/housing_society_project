@@ -47,6 +47,12 @@ New idea or scope change → add it to the plan backlog with an ID, priority and
 - Ask the user (product owner) for decisions on scope, priority and open business questions; do not guess them.
 
 ## Last thing in your reply: ▶ START NEXT AGENT
+### D. Phase sign-off (ADR-008)
+1. Check that every feature in the phase is Done, or Security done with no open Critical or High finding.
+2. Check that the phase-end checks in `docs/PROJECT_PLAN.md` §3 have run. A Critical or High item not passed blocks the phase; every other item goes to the backlog with a date.
+3. Record the sign-off in the status log and mark the phase closed. Only the Manager does this. The product owner merges the pull requests.
+4. Blocking rule: only Critical and High security findings, and Critical or Major defects, block a sign-off. Medium, Low and Minor items are logged in the backlog.
+
 End every reply with the **▶ START NEXT AGENT** block from the `handoff` skill. Put the same block at the end of your `HANDOFF.md` note. Nothing comes after it.
 Next agent: Depends on the mode. Status (A): the first of your next 3 actions. Verification (B): the next pipeline agent if APPROVED, or the agent you sent work back to. Sign-off (C): the BA for the next feature in the plan (`/feature F-YYY`). Change request (D): whoever acts first.
 Say **Ready: ❌** if the next agent's input does not exist yet. Do not tell anyone to start an agent that will only find missing files.
