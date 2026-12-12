@@ -11,6 +11,7 @@ import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.RolePermissions;
 import com.hsp.people.dto.ActivationRequest;
 import com.hsp.people.dto.MeDto;
+import com.hsp.people.dto.UpdateMeRequest;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
@@ -77,6 +78,31 @@ public class ProfileService {
                 RolePermissions.of(member.getRoles())));
     }
 
+
+    /**
+     * AC-7.2, 7.4, 7.5: name, email and language of the logged-in person. The member comes from the session, never from
+     * the request; the number, roles, flat label, status and society are not in the request type, so they cannot change.
+     * Name and email belong to the person, so the version of the membership is raised on purpose (design 5.5).
+     */
+    @Transactional
+    public MeDto update(CurrentUser user, UpdateMeRequest request) {
+        String name = request.name() == null ? "" : request.name().trim();
+        if (name.length() < 2) {
+            throw new ValidationFailedException("Name too short", List.of(new FieldViolation("name", "validation.size")));
+        }
+        String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
+        Member checked = load(user);
+        checked.requireVersion(request.version());
+        Member member = checked;
+        members.forceIncrementVersion(member);
+        Person person = member.getPerson();
+        person.setName(name);
+        person.setEmail(email);
+        person.setLanguage(request.language());
+        members.saveAndFlush(member);
+        audit.record(AuditAction.PERSON_CHANGED, member.getSocietyId(), new AuditLog.Target("member", member.getId()), Map.of("field", "profile"));
+        return toDto(member, user);
+    }
     private Member load(CurrentUser user) {
         return members.findById(user.memberId()).orElseThrow(() -> new NotFoundException("Member of the session not found"));
     }
