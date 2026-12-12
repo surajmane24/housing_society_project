@@ -200,7 +200,7 @@ Proof tests, both written so that the suite stays green while the bug exists and
 - **O-8** The `fr-*` shots by the developer are exactly the five states asked for; none shows the iPhone.
 
 ## Slice B "people": test of S24-1 and T-13 to T-19 (2026-12-12)
-**Author:** tester · **Tested commit:** `4b32cbc` (code of `a9d3aeb`) plus my new test files · **CI on `4b32cbc`:** run `48945789830` green; CI on my test commit: see the end of this section.
+**Author:** tester · **Tested commit:** `4b32cbc` (code of `a9d3aeb`) plus my new test files · **CI on `4b32cbc`:** run `48945789830` green; CI on my test commit `a4350ac`: run `48950403259`, success (backend, lint, format, typecheck, tests, `next build`, `expo export`).
 
 ### B.0 Verdict, slice B: PASS WITH MINOR ISSUES
 No Critical and no Major defect. **Four new Minor defects: F-002/BUG-4 to F-002/BUG-7** (search by number, 400 before 403, long names on a phone-width screen, list columns at phone width). All 25 checked ACs behave as the requirements say, with those four exceptions noted in the table. Under ADR-008 Minor defects do not block. **DC-1 to DC-6 and AC-8.9 are not marked as passed** (no phone, no emulator, no clean-machine run). Mobile was tested by automated tests only. Database `hsp` was not touched (Flyway stays at V1, checked at the end).

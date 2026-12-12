@@ -832,7 +832,7 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 ## 2026-12-12 14:10 — tester → security-tester
 **Feature:** F-002 Authentication & roles (slice B "people")  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES; no Critical or Major defect, four Minor)
 **Plan status set to:** Testing done, slice B (PASS WITH MINOR ISSUES, F-002/BUG-4 to BUG-7 Minor open; next: security-tester)
-**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `F-002: test — slice B ...` (the commit that carries this note)  **Pushed:** yes (CI result in the last line of "Slice B" if added; check `gh run list`)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `F-002: test — slice B ...` (the commit that carries this note)  **Pushed:** yes (CI on `a4350ac`: run `48950403259` green)
 
 ### What I did
 - Tested 25 ACs (AC-3.1, 3.4, 3.5, 4.5, 5.1 to 5.5, 5.7, 5.8, 6.1 to 6.8, 7.2, 7.4, 7.5, 8.7, 8.8) on the API (own scripts, 8 roles, second society "Blue Hills"), the web (Chrome, production build, 1280 and 390 px) and mobile (jest only). Details in `04-test-report.md` section "Slice B".
