@@ -13,12 +13,15 @@ import com.hsp.common.security.Permission;
 import com.hsp.common.security.Role;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.dto.AddOwnerRequest;
+import com.hsp.flat.dto.CoTenantRequest;
 import com.hsp.flat.dto.DatedVersionRequest;
 import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.LinkResult;
 import com.hsp.flat.dto.PersonChoice;
+import com.hsp.flat.dto.TenancyRequest;
+import com.hsp.flat.dto.TenancyUpdate;
 import com.hsp.flat.dto.TransferRequest;
 import com.hsp.flat.dto.VersionOnly;
 import com.hsp.flat.entity.EndReason;
@@ -26,6 +29,7 @@ import com.hsp.flat.entity.Flat;
 import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.Household;
 import com.hsp.flat.entity.LinkRelation;
+import com.hsp.flat.entity.PoliceVerification;
 import com.hsp.flat.entity.Tenancy;
 import com.hsp.flat.repository.FlatLinkRepository;
 import com.hsp.flat.repository.FlatRepository;
@@ -270,6 +274,123 @@ public class LinkCommandService {
         Map<UUID, ResidentAccessService.MemberSummary> names = access.summaries(losing, false);
         List<EndPreview.Person> people = losing.stream().filter(names::containsKey).map(id -> new EndPreview.Person(id, names.get(id).name())).toList();
         return new EndPreview(linkQuery.views(ending, caller.can(Permission.PEOPLE_VIEW_MOBILE)), people);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Tenancy (US-6)
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** AC-6.1: tenants move in. The flat must have no current tenancy (BR-4); one tenant is primary. */
+    @Transactional
+    public FlatDetails startTenancy(CurrentUser caller, UUID flatId, TenancyRequest request) {
+        Flat flat = begin(caller, flatId, request.flatVersion());
+        LocalDate movedIn = pastDate(request.movedInOn(), "movedInOn");
+        checkAgreement(request.agreementStart(), request.agreementEnd(), request.policeVerification(), request.policeVerifiedOn());
+        int primaryIndex = request.primaryIndex() == null ? 0 : request.primaryIndex();
+        if (primaryIndex < 0 || primaryIndex >= request.tenants().size()) {
+            throw invalid("primaryIndex", "validation.invalid");
+        }
+        if (tenancies.findByFlat_IdAndMovedOutOnIsNull(flatId).isPresent()) {
+            throw new HspException(ErrorCode.TENANCY_EXISTS, "The flat has a current tenancy");
+        }
+        List<Who> tenants = new ArrayList<>();
+        Set<UUID> seen = new HashSet<>();
+        for (PersonChoice choice : request.tenants()) {
+            Who who = resolve(caller, choice, Role.TENANT);
+            if (!seen.add(who.memberId())) {
+                throw new HspException(ErrorCode.ALREADY_LINKED, "The same person twice in the tenants");
+            }
+            tenants.add(who);
+        }
+        Tenancy tenancy = new Tenancy(flat, movedIn);
+        tenancy.setAgreement(request.agreementStart(), request.agreementEnd(),
+                request.policeVerification() == null ? PoliceVerification.NOT_RECORDED : request.policeVerification(), request.policeVerifiedOn());
+        tenancy = tenancies.saveAndFlush(tenancy);
+        Set<UUID> reactivate = new HashSet<>();
+        for (int i = 0; i < tenants.size(); i++) {
+            create(flat, tenants.get(i), tenancy, LinkRelation.TENANT, Household.TENANT, null, i == primaryIndex, movedIn, caller.memberId());
+            reactivate.addAll(reactivation(tenants.get(i)));
+        }
+        auditTenancy(flat, tenancy, "moveIn");
+        flats.forceIncrementVersion(flat);
+        syncRoles(seen, reactivate);
+        return query.details(caller, flat);
+    }
+
+    /** AC-6.4: the agreement dates and the police verification of the current tenancy. {@code version} is the tenancy's. */
+    @Transactional
+    public FlatDetails updateTenancy(CurrentUser caller, UUID flatId, UUID tenancyId, TenancyUpdate request) {
+        Flat flat = begin(caller, flatId, null);
+        Tenancy tenancy = currentTenancy(flatId, tenancyId);
+        tenancy.requireVersion(request.version());
+        checkAgreement(request.agreementStart(), request.agreementEnd(), request.policeVerification(), request.policeVerifiedOn());
+        tenancy.setAgreement(request.agreementStart(), request.agreementEnd(), request.policeVerification(), request.policeVerifiedOn());
+        tenancies.saveAndFlush(tenancy);
+        auditTenancy(flat, tenancy, "agreement");
+        return query.details(caller, flat);
+    }
+
+    /** AC-6.2: one more tenant joins the current tenancy. */
+    @Transactional
+    public LinkResult addCoTenant(CurrentUser caller, UUID flatId, UUID tenancyId, CoTenantRequest request) {
+        Flat flat = begin(caller, flatId, null);
+        Tenancy tenancy = currentTenancy(flatId, tenancyId);
+        tenancy.requireVersion(request.version());
+        LocalDate movedIn = pastDate(request.movedInOn(), "movedInOn");
+        Who who = resolve(caller, request.person(), Role.TENANT);
+        FlatLink link = create(flat, who, tenancy, LinkRelation.TENANT, Household.TENANT, null, false, movedIn, caller.memberId());
+        tenancies.forceIncrementVersion(tenancy);
+        syncRoles(List.of(who.memberId()), reactivation(who));
+        return new LinkResult(linkQuery.views(List.of(link), caller.can(Permission.PEOPLE_VIEW_MOBILE)).get(0), who.invited(), query.details(caller, flat));
+    }
+
+    /** AC-6.3: the tenancy ends; every person of the tenant household moves out on the date. {@code version} is the tenancy's. */
+    @Transactional
+    public FlatDetails moveOut(CurrentUser caller, UUID flatId, UUID tenancyId, DatedVersionRequest request) {
+        Flat flat = begin(caller, flatId, null);
+        Tenancy tenancy = currentTenancy(flatId, tenancyId);
+        tenancy.requireVersion(request.version());
+        LocalDate date = pastDate(request.date(), "date");
+        requireNotBefore(tenancy.getMovedInOn(), date, "date");
+        List<FlatLink> ending = links.findCurrentOfFlat(flatId).stream().filter(l -> l.getHousehold() == Household.TENANT).toList();
+        requireNotBeforeMoveIn(ending, date, "date");
+        Set<UUID> affected = endAll(flat, ending, date, EndReason.MOVED_OUT);
+        tenancy.setMovedOutOn(date);
+        tenancies.saveAndFlush(tenancy);
+        auditTenancy(flat, tenancy, "moveOut");
+        flats.forceIncrementVersion(flat);
+        syncRoles(affected, Set.of());
+        return query.details(caller, flat);
+    }
+
+    private Tenancy currentTenancy(UUID flatId, UUID tenancyId) {
+        Tenancy tenancy = tenancies.findById(tenancyId).orElseThrow(() -> new NotFoundException("Tenancy not found"));
+        if (!tenancy.getFlat().getId().equals(flatId)) {
+            throw new NotFoundException("Tenancy not found");
+        }
+        if (!tenancy.isCurrent()) {
+            throw new HspException(ErrorCode.INVALID_STATE, "The tenancy has ended");
+        }
+        return tenancy;
+    }
+
+    /** AC-6.4, BR-6: the agreement ends after it starts; the police date only with "Done", not in the future. */
+    private void checkAgreement(LocalDate start, LocalDate end, PoliceVerification police, LocalDate verifiedOn) {
+        if (start != null && start.isBefore(EARLIEST)) {
+            throw invalid("agreementStart", "validation.dateOld");
+        }
+        if (end != null && end.isBefore(EARLIEST)) {
+            throw invalid("agreementEnd", "validation.dateOld");
+        }
+        if (start != null && end != null && !end.isAfter(start)) {
+            throw invalid("agreementEnd", "validation.dateOrder");
+        }
+        if (verifiedOn != null) {
+            if (police != PoliceVerification.DONE) {
+                throw invalid("policeVerifiedOn", "validation.invalid");
+            }
+            pastDate(verifiedOn, "policeVerifiedOn");
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------

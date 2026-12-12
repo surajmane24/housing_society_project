@@ -2,11 +2,14 @@ package com.hsp.flat.controller;
 
 import com.hsp.common.security.CurrentUser;
 import com.hsp.flat.dto.AddOwnerRequest;
+import com.hsp.flat.dto.CoTenantRequest;
 import com.hsp.flat.dto.DatedVersionRequest;
 import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.LinkResult;
+import com.hsp.flat.dto.TenancyRequest;
+import com.hsp.flat.dto.TenancyUpdate;
 import com.hsp.flat.dto.TransferRequest;
 import com.hsp.flat.dto.VersionOnly;
 import com.hsp.flat.service.LinkCommandService;
@@ -17,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,7 +52,33 @@ public class HouseholdController {
         return commands.transfer(CurrentUser.require(), flatId, request);
     }
 
-    @PostMapping("/links/{linkId}/end")
+@PostMapping("/tenancy")
+@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+public ResponseEntity<FlatDetails> startTenancy(@PathVariable UUID flatId, @Valid @RequestBody TenancyRequest request) {
+    FlatDetails details = commands.startTenancy(CurrentUser.require(), flatId, request);
+    return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(details);
+}
+
+@PutMapping("/tenancy/{tenancyId}")
+@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+public FlatDetails updateTenancy(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody TenancyUpdate request) {
+    return commands.updateTenancy(CurrentUser.require(), flatId, tenancyId, request);
+}
+
+@PostMapping("/tenancy/{tenancyId}/tenants")
+@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+public ResponseEntity<LinkResult> addCoTenant(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody CoTenantRequest request) {
+    LinkResult result = commands.addCoTenant(CurrentUser.require(), flatId, tenancyId, request);
+    return ResponseEntity.created(URI.create("/api/v1/flats/" + flatId)).body(result);
+}
+
+@PostMapping("/tenancy/{tenancyId}/move-out")
+@PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+public FlatDetails moveOut(@PathVariable UUID flatId, @PathVariable UUID tenancyId, @Valid @RequestBody DatedVersionRequest request) {
+    return commands.moveOut(CurrentUser.require(), flatId, tenancyId, request);
+}
+
+@PostMapping("/links/{linkId}/end")
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public FlatDetails endLink(@PathVariable UUID flatId, @PathVariable UUID linkId, @Valid @RequestBody DatedVersionRequest request) {
         return commands.endLink(CurrentUser.require(), flatId, linkId, request);

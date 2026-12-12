@@ -55,6 +55,23 @@
         "required" : [ "mobile", "version" ],
         "type" : "object"
       },
+      "CoTenantRequest" : {
+        "properties" : {
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/PersonChoice"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "movedInOn", "person", "version" ],
+        "type" : "object"
+      },
       "DatedVersionRequest" : {
         "properties" : {
           "date" : {
@@ -930,6 +947,74 @@
         "required" : [ "id", "name" ],
         "type" : "object"
       },
+      "TenancyRequest" : {
+        "properties" : {
+          "agreementEnd" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "agreementStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "policeVerification" : {
+            "enum" : [ "NOT_RECORDED", "PENDING", "DONE" ],
+            "type" : "string"
+          },
+          "policeVerifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "primaryIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tenants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonChoice"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "flatVersion", "movedInOn", "tenants" ],
+        "type" : "object"
+      },
+      "TenancyUpdate" : {
+        "properties" : {
+          "agreementEnd" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "agreementStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "policeVerification" : {
+            "enum" : [ "NOT_RECORDED", "PENDING", "DONE" ],
+            "type" : "string"
+          },
+          "policeVerifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "policeVerification", "version" ],
+        "type" : "object"
+      },
       "TenantHousehold" : {
         "properties" : {
           "agreementEnd" : {
@@ -1613,6 +1698,178 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/AddOwnerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy" : {
+      "post" : {
+        "operationId" : "startTenancy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TenancyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}" : {
+      "put" : {
+        "operationId" : "updateTenancy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TenancyUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/move-out" : {
+      "post" : {
+        "operationId" : "moveOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatedVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/tenants" : {
+      "post" : {
+        "operationId" : "addCoTenant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoTenantRequest"
               }
             }
           },

@@ -198,6 +198,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flats/{flatId}/tenancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startTenancy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTenancy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/move-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addCoTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flats/{flatId}/transfer": {
         parameters: {
             query?: never;
@@ -442,6 +506,13 @@ export interface components {
         };
         ChangeMobileRequest: {
             mobile: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CoTenantRequest: {
+            /** Format: date */
+            movedInOn: string;
+            person: components["schemas"]["PersonChoice"];
             /** Format: int64 */
             version: number;
         };
@@ -776,6 +847,35 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        TenancyRequest: {
+            /** Format: date */
+            agreementEnd?: string;
+            /** Format: date */
+            agreementStart?: string;
+            /** Format: int64 */
+            flatVersion: number;
+            /** Format: date */
+            movedInOn: string;
+            /** @enum {string} */
+            policeVerification?: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: int32 */
+            primaryIndex?: number;
+            tenants: components["schemas"]["PersonChoice"][];
+        };
+        TenancyUpdate: {
+            /** Format: date */
+            agreementEnd?: string;
+            /** Format: date */
+            agreementStart?: string;
+            /** @enum {string} */
+            policeVerification: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: int64 */
+            version: number;
         };
         TenantHousehold: {
             /** Format: date */
@@ -1183,6 +1283,113 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AddOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    startTenancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenancyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    updateTenancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenancyUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    moveOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    addCoTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                tenancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoTenantRequest"];
             };
         };
         responses: {
