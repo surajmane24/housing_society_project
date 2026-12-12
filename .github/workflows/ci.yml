@@ -85,8 +85,8 @@ jobs:
           cache: pnpm
       - name: contract · pnpm install
         run: pnpm install --frozen-lockfile
-      - name: dependencies · pnpm audit (fails on high or critical)
-        run: pnpm audit --audit-level high
+      - name: dependencies · pnpm audit (fails on moderate or higher)
+        run: pnpm audit --audit-level moderate
       - name: contract · regenerate TypeScript types from the exported spec
         run: pnpm --filter @hsp/shared gen:api
       - name: contract · API contract must be committed

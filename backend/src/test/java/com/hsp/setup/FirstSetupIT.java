@@ -40,7 +40,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class FirstSetupIT {
 
     @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(com.hsp.common.testsupport.TestImages.POSTGRES);
 
     static {
         POSTGRES.start();
