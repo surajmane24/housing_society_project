@@ -1,11 +1,49 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.FieldViolation;
+import com.hsp.common.error.HspException;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.common.security.Permission;
 import com.hsp.common.security.Role;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.flat.dto.AddOwnerRequest;
+import com.hsp.flat.dto.DatedVersionRequest;
+import com.hsp.flat.dto.EndPreview;
+import com.hsp.flat.dto.EndPreviewRequest;
+import com.hsp.flat.dto.FlatDetails;
+import com.hsp.flat.dto.LinkResult;
+import com.hsp.flat.dto.PersonChoice;
+import com.hsp.flat.dto.TransferRequest;
+import com.hsp.flat.dto.VersionOnly;
+import com.hsp.flat.entity.EndReason;
+import com.hsp.flat.entity.Flat;
+import com.hsp.flat.entity.FlatLink;
+import com.hsp.flat.entity.Household;
 import com.hsp.flat.entity.LinkRelation;
+import com.hsp.flat.entity.Tenancy;
 import com.hsp.flat.repository.FlatLinkRepository;
+import com.hsp.flat.repository.FlatRepository;
+import com.hsp.flat.repository.TenancyRepository;
+import com.hsp.people.service.CallerCheck;
 import com.hsp.people.service.ResidentAccessService;
+import com.hsp.people.service.ResidentAccessService.MemberRef;
+import com.hsp.society.service.SocietyService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -13,20 +51,47 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The only writer of links and tenancies (build rule G-F3-3). After every change, in the same transaction and after the flush
- * (the unique indexes fire at the flush), it calls {@link #syncRoles} so the resident roles of every person whose links changed
- * follow his current links (ADR-009, BR-8) and BR-11 ends the access of a person whose last link ended.
+ * The only writer of links and tenancies (build rule G-F3-3). Every write runs in the order of design 5.3: society lock, the
+ * caller checked again, the flat (404), the version, the rules, the change, flush (the unique indexes fire now and
+ * {@code ConstraintErrors} turns them into answers), then the role sync of every person whose links changed (ADR-009, BR-8, BR-11),
+ * the audit rows, the answer. The roles are written by {@code ResidentAccessService}, never here (build rule G-F3-2).
  */
 @Service
 public class LinkCommandService {
 
-    private final FlatLinkRepository links;
-    private final ResidentAccessService access;
+    static final LocalDate EARLIEST = LocalDate.of(1950, 1, 1);
 
-    public LinkCommandService(FlatLinkRepository links, ResidentAccessService access) {
+    /** A person resolved for a link: an existing member or a newly invited one. */
+    record Who(UUID memberId, String name, boolean invited, boolean reactivate) {}
+
+    private final FlatLinkRepository links;
+    private final TenancyRepository tenancies;
+    private final FlatRepository flats;
+    private final ResidentAccessService access;
+    private final SocietyService societies;
+    private final CallerCheck callers;
+    private final AuditLog audit;
+    private final FlatQueryService query;
+    private final LinkQueryService linkQuery;
+    private final Clock clock;
+
+    public LinkCommandService(FlatLinkRepository links, TenancyRepository tenancies, FlatRepository flats, ResidentAccessService access,
+            SocietyService societies, CallerCheck callers, AuditLog audit, FlatQueryService query, LinkQueryService linkQuery, Clock clock) {
         this.links = links;
+        this.tenancies = tenancies;
+        this.flats = flats;
         this.access = access;
+        this.societies = societies;
+        this.callers = callers;
+        this.audit = audit;
+        this.query = query;
+        this.linkQuery = linkQuery;
+        this.clock = clock;
     }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Role sync (ADR-009)
+    // ---------------------------------------------------------------------------------------------------------------
 
     /**
      * Sets the resident roles of these people to those of their current links. The links must already be flushed. People in
@@ -35,12 +100,327 @@ public class LinkCommandService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void syncRoles(Collection<UUID> memberIds, Set<UUID> reactivate) {
         links.flush();
-        for (UUID memberId : memberIds) {
+        for (UUID memberId : new LinkedHashSet<>(memberIds)) {
             Set<Role> roles = EnumSet.noneOf(Role.class);
             for (LinkRelation relation : links.currentRelationsOf(memberId)) {
                 roles.add(relation.role());
             }
             access.applyResidentRoles(memberId, roles, reactivate.contains(memberId));
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Owners (US-5)
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** AC-5.1, 5.4: an owner joins the flat; the first owner is primary; a chosen primary replaces the old one. */
+    @Transactional
+    public LinkResult addOwner(CurrentUser caller, UUID flatId, AddOwnerRequest request) {
+        Flat flat = begin(caller, flatId, request.flatVersion());
+        LocalDate since = pastDate(request.ownerSince(), "ownerSince");
+        Who who = resolve(caller, request.person(), Role.OWNER);
+        List<FlatLink> current = links.findCurrentOfFlat(flatId);
+        FlatLink oldPrimary = primaryOf(current, Household.OWNER);
+        boolean primary = oldPrimary == null || Boolean.TRUE.equals(request.primary());
+        if (primary && oldPrimary != null) {
+            demote(flat, oldPrimary);
+        }
+        FlatLink link = create(flat, who, null, LinkRelation.OWNER, Household.OWNER, null, primary, since, caller.memberId());
+        flats.forceIncrementVersion(flat);
+        syncRoles(List.of(who.memberId()), reactivation(who));
+        return new LinkResult(linkQuery.views(List.of(link), caller.can(Permission.PEOPLE_VIEW_MOBILE)).get(0), who.invited(), query.details(caller, flat));
+    }
+
+    /**
+     * AC-5.6, E-8: the flat is sold on {@code date}. Every current owner link and every family link of the owner household ends on that
+     * date (reason TRANSFER); the new owners start the same day. A new owner who is a current tenant of the flat moves out of the
+     * tenancy on the same date first.
+     */
+    @Transactional
+    public FlatDetails transfer(CurrentUser caller, UUID flatId, TransferRequest request) {
+        Flat flat = begin(caller, flatId, request.flatVersion());
+        LocalDate date = pastDate(request.date(), "date");
+        int primaryIndex = request.primaryIndex() == null ? 0 : request.primaryIndex();
+        if (primaryIndex < 0 || primaryIndex >= request.newOwners().size()) {
+            throw invalid("primaryIndex", "validation.invalid");
+        }
+        List<FlatLink> current = links.findCurrentOfFlat(flatId);
+        List<FlatLink> leaving = current.stream().filter(l -> l.getHousehold() == Household.OWNER).toList();
+        requireNotBeforeMoveIn(leaving, date, "date");
+        // people first (a new person is invited, a deactivated one needs the confirmation), then the changes
+        List<Who> owners = new ArrayList<>();
+        Set<UUID> seen = new HashSet<>();
+        for (PersonChoice choice : request.newOwners()) {
+            Who who = resolve(caller, choice, Role.OWNER);
+            if (!seen.add(who.memberId())) {
+                throw new HspException(ErrorCode.ALREADY_LINKED, "The same person twice in the new owners");
+            }
+            owners.add(who);
+        }
+        Set<UUID> affected = new LinkedHashSet<>();
+        // E-8: a new owner who is a tenant of the flat leaves the tenancy on the same date
+        Tenancy tenancy = tenancies.findByFlat_IdAndMovedOutOnIsNull(flatId).orElse(null);
+        if (tenancy != null) {
+            List<FlatLink> tenantLinks = current.stream().filter(l -> l.getHousehold() == Household.TENANT).toList();
+            boolean newOwnerIsTenant = tenantLinks.stream().anyMatch(l -> seen.contains(l.getMemberId()) && l.getRelation() != LinkRelation.FAMILY);
+            if (newOwnerIsTenant) {
+                requireNotBeforeMoveIn(tenantLinks, date, "date");
+                requireNotBefore(tenancy.getMovedInOn(), date, "date");
+                affected.addAll(endAll(flat, tenantLinks, date, EndReason.MOVED_OUT));
+                tenancy.setMovedOutOn(date);
+                tenancies.saveAndFlush(tenancy);
+                auditTenancy(flat, tenancy, "moveOut");
+            }
+        }
+        affected.addAll(endAll(flat, leaving, date, EndReason.TRANSFER));
+        List<FlatLink> created = new ArrayList<>();
+        for (int i = 0; i < owners.size(); i++) {
+            created.add(create(flat, owners.get(i), null, LinkRelation.OWNER, Household.OWNER, null, i == primaryIndex, date, caller.memberId()));
+            affected.add(owners.get(i).memberId());
+        }
+        flats.forceIncrementVersion(flat);
+        Set<UUID> reactivate = new HashSet<>();
+        owners.forEach(o -> reactivate.addAll(reactivation(o)));
+        syncRoles(affected, reactivate);
+        return query.details(caller, flat);
+    }
+
+    /**
+     * AC-5.5, 5.7, 6.3: one person leaves. The last owner takes the owner household with him (family included); the last tenant
+     * ends the tenancy; the primary person cannot leave while others of the same relation stay (E-10).
+     */
+    @Transactional
+    public FlatDetails endLink(CurrentUser caller, UUID flatId, UUID linkId, DatedVersionRequest request) {
+        Flat flat = begin(caller, flatId, null);
+        FlatLink link = currentLink(flatId, linkId);
+        link.requireVersion(request.version());
+        LocalDate date = pastDate(request.date(), "date");
+        List<FlatLink> current = links.findCurrentOfFlat(flatId);
+        List<FlatLink> ending = endingWith(link, current);
+        requireNotBeforeMoveIn(ending, date, "date");
+        long tenantHousehold = current.stream().filter(l -> l.getHousehold() == Household.TENANT).count();
+        boolean endsTenancy = link.getHousehold() == Household.TENANT && link.getRelation() == LinkRelation.TENANT && ending.size() == tenantHousehold;
+        Tenancy tenancy = endsTenancy ? link.getTenancy() : null;
+        if (tenancy != null) {
+            requireNotBefore(tenancy.getMovedInOn(), date, "date");
+        }
+        EndReason reason = link.getRelation() == LinkRelation.FAMILY ? EndReason.LEFT : EndReason.MOVED_OUT;
+        Set<UUID> affected = endAll(flat, ending, date, reason);
+        if (tenancy != null) {
+            tenancy.setMovedOutOn(date);
+            tenancies.saveAndFlush(tenancy);
+            auditTenancy(flat, tenancy, "moveOut");
+        }
+        flats.forceIncrementVersion(flat);
+        syncRoles(affected, Set.of());
+        return query.details(caller, flat);
+    }
+
+    /** AC-5.4: another owner or tenant becomes the primary person of the household. */
+    @Transactional
+    public FlatDetails makePrimary(CurrentUser caller, UUID flatId, UUID linkId, VersionOnly request) {
+        Flat flat = begin(caller, flatId, null);
+        FlatLink link = currentLink(flatId, linkId);
+        link.requireVersion(request.version());
+        if (link.getRelation() == LinkRelation.FAMILY) {
+            throw new HspException(ErrorCode.INVALID_STATE, "A family member cannot be the primary person");
+        }
+        if (!link.isPrimary()) {
+            FlatLink old = primaryOf(links.findCurrentOfFlat(flatId), link.getHousehold());
+            if (old != null) {
+                demote(flat, old);
+            }
+            link.setPrimary(true);
+            links.saveAndFlush(link);
+            auditLink(AuditAction.LINK_PRIMARY_CHANGED, flat, link, Map.of("primary", false), Map.of("primary", true));
+            flats.forceIncrementVersion(flat);
+        }
+        return query.details(caller, flat);
+    }
+
+    /** S-15: what would happen, without changing anything: the links that would end and the people who would lose access (BR-11). */
+    @Transactional(readOnly = true)
+    public EndPreview endPreview(CurrentUser caller, UUID flatId, EndPreviewRequest request) {
+        Flat flat = flats.findById(flatId).orElseThrow(() -> new NotFoundException("Flat not found"));
+        List<FlatLink> current = links.findCurrentOfFlat(flat.getId());
+        List<FlatLink> ending;
+        switch (request.scope()) {
+            case OWNER_HOUSEHOLD -> ending = current.stream().filter(l -> l.getHousehold() == Household.OWNER).toList();
+            case TENANT_HOUSEHOLD -> ending = current.stream().filter(l -> l.getHousehold() == Household.TENANT).toList();
+            default -> {
+                if (request.linkId() == null) {
+                    throw invalid("linkId", "validation.required");
+                }
+                FlatLink link = currentLink(flatId, request.linkId());
+                ending = request.scope() == EndPreviewRequest.Scope.REMOVE_LINK ? List.of(link) : endingWith(link, current);
+            }
+        }
+        Set<UUID> endingIds = new HashSet<>();
+        ending.forEach(l -> endingIds.add(l.getId()));
+        Map<UUID, Set<Role>> after = new LinkedHashMap<>();
+        for (FlatLink l : ending) {
+            after.computeIfAbsent(l.getMemberId(), memberId -> {
+                Set<Role> roles = EnumSet.noneOf(Role.class);
+                links.findCurrentOfMember(memberId).stream().filter(other -> !endingIds.contains(other.getId()))
+                        .forEach(other -> roles.add(other.getRelation().role()));
+                return roles;
+            });
+        }
+        Set<UUID> losing = access.wouldLoseAccess(after);
+        Map<UUID, ResidentAccessService.MemberSummary> names = access.summaries(losing, false);
+        List<EndPreview.Person> people = losing.stream().filter(names::containsKey).map(id -> new EndPreview.Person(id, names.get(id).name())).toList();
+        return new EndPreview(linkQuery.views(ending, caller.can(Permission.PEOPLE_VIEW_MOBILE)), people);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Shared steps
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** Society lock first, then the caller once more, then the flat and its version (design 5.3, trap 2). */
+    Flat begin(CurrentUser caller, UUID flatId, Long flatVersion) {
+        societies.lock(caller.societyId());
+        callers.requireStillAllowed(caller, Permission.RESIDENTS_MANAGE);
+        Flat flat = flats.findById(flatId).orElseThrow(() -> new NotFoundException("Flat not found"));
+        if (flatVersion != null) {
+            flat.requireVersion(flatVersion);
+        }
+        return flat;
+    }
+
+    /** An existing person of this society, or a new one invited as in F-002 (no message is sent, BR-17). */
+    Who resolve(CurrentUser caller, PersonChoice choice, Role role) {
+        return resolve(caller, choice, role, false);
+    }
+
+    Who resolve(CurrentUser caller, PersonChoice choice, Role role, boolean neutral) {
+        boolean existing = choice.memberId() != null;
+        boolean fresh = choice.name() != null && !choice.name().isBlank() && choice.mobile() != null && !choice.mobile().isBlank();
+        if (existing == fresh) {
+            throw invalid("person", "validation.personChoice");
+        }
+        if (existing) {
+            MemberRef ref = access.requireLinkable(choice.memberId(), choice.reactivates());
+            return new Who(ref.memberId(), ref.name(), false, choice.reactivates());
+        }
+        MemberRef ref = access.inviteResident(caller, choice.name(), MobileNumber.of(choice.mobile()), role, neutral);
+        return new Who(ref.memberId(), ref.name(), true, false);
+    }
+
+    static Set<UUID> reactivation(Who who) {
+        return who.reactivate() ? Set.of(who.memberId()) : Set.of();
+    }
+
+    /** Saves a new link and flushes (the unique indexes fire here), then writes its audit row. */
+    FlatLink create(Flat flat, Who who, Tenancy tenancy, LinkRelation relation, Household household,
+            com.hsp.flat.entity.FamilyRelation familyRelation, boolean primary, LocalDate movedIn, UUID addedBy) {
+        FlatLink link = links.saveAndFlush(new FlatLink(flat, who.memberId(), tenancy, relation, household, familyRelation, primary, movedIn, addedBy));
+        auditLink(AuditAction.LINK_CREATED, flat, link, null, state(link));
+        return link;
+    }
+
+    /** Ends links on a date and writes one audit row each; returns the people they belong to. The caller syncs the roles. */
+    Set<UUID> endAll(Flat flat, Collection<FlatLink> ending, LocalDate date, EndReason reason) {
+        Set<UUID> affected = new LinkedHashSet<>();
+        for (FlatLink l : ending) {
+            Map<String, Object> from = state(l);
+            l.end(date, reason);
+            links.saveAndFlush(l);
+            auditLink(AuditAction.LINK_ENDED, flat, l, from, state(l));
+            affected.add(l.getMemberId());
+        }
+        return affected;
+    }
+
+    private void demote(Flat flat, FlatLink old) {
+        old.setPrimary(false);
+        links.saveAndFlush(old);
+        auditLink(AuditAction.LINK_PRIMARY_CHANGED, flat, old, Map.of("primary", true), Map.of("primary", false));
+    }
+
+    /** The links that end together with this one: itself, plus the whole household when it is the last owner or tenant (AC-5.5, 6.3). */
+    List<FlatLink> endingWith(FlatLink link, List<FlatLink> current) {
+        if (link.getRelation() == LinkRelation.FAMILY) {
+            return List.of(link);
+        }
+        boolean lastOfRelation = current.stream().noneMatch(l -> !l.getId().equals(link.getId()) && l.getHousehold() == link.getHousehold()
+                && l.getRelation() == link.getRelation());
+        if (!lastOfRelation) {
+            if (link.isPrimary()) {
+                throw new HspException(ErrorCode.PRIMARY_MUST_CHANGE, "The primary person cannot leave while others of the household stay");
+            }
+            return List.of(link);
+        }
+        return current.stream().filter(l -> l.getHousehold() == link.getHousehold()).toList();
+    }
+
+    FlatLink currentLink(UUID flatId, UUID linkId) {
+        FlatLink link = links.findById(linkId).orElseThrow(() -> new NotFoundException("Link not found"));
+        if (!link.getFlat().getId().equals(flatId) || !link.isCurrent()) {
+            throw new NotFoundException("Link not found");
+        }
+        return link;
+    }
+
+    static FlatLink primaryOf(List<FlatLink> current, Household household) {
+        return current.stream().filter(l -> l.getHousehold() == household && l.isPrimary()).findFirst().orElse(null);
+    }
+
+    LocalDate pastDate(LocalDate date, String field) {
+        if (date == null) {
+            throw invalid(field, "validation.required");
+        }
+        if (date.isAfter(BusinessTime.today(clock))) {
+            throw invalid(field, "validation.dateFuture");
+        }
+        if (date.isBefore(EARLIEST)) {
+            throw invalid(field, "validation.dateOld");
+        }
+        return date;
+    }
+
+    static void requireNotBefore(LocalDate start, LocalDate date, String field) {
+        if (start != null && date.isBefore(start)) {
+            throw invalid(field, "validation.dateOrder");
+        }
+    }
+
+    static void requireNotBeforeMoveIn(Collection<FlatLink> ending, LocalDate date, String field) {
+        for (FlatLink l : ending) {
+            requireNotBefore(l.getMovedInOn(), date, field);
+        }
+    }
+
+    static ValidationFailedException invalid(String field, String messageKey) {
+        return new ValidationFailedException("invalid " + field, List.of(new FieldViolation(field, messageKey)));
+    }
+
+    // ---- audit (SEC-27, BR-16): one row per link, with the state before and after; never a full number ----
+
+    static Map<String, Object> state(FlatLink l) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("relation", l.getRelation().name());
+        m.put("household", l.getHousehold().name());
+        m.put("movedInOn", l.getMovedInOn() == null ? null : l.getMovedInOn().toString());
+        m.put("movedOutOn", l.getMovedOutOn() == null ? null : l.getMovedOutOn().toString());
+        return m;
+    }
+
+    void auditLink(AuditAction action, Flat flat, FlatLink link, Map<String, ?> from, Map<String, ?> to) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("memberId", link.getMemberId());
+        detail.put("field", "residence");
+        detail.put("flat", flat.getLabel());
+        detail.put("from", from);
+        detail.put("to", to);
+        audit.record(action, flat.getSocietyId(), new AuditLog.Target("flat_link", link.getId()), detail);
+    }
+
+    void auditTenancy(Flat flat, Tenancy tenancy, String change) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("flat", flat.getLabel());
+        detail.put("change", change);
+        detail.put("movedInOn", tenancy.getMovedInOn().toString());
+        detail.put("movedOutOn", tenancy.getMovedOutOn() == null ? null : tenancy.getMovedOutOn().toString());
+        audit.record(AuditAction.TENANCY_CHANGED, flat.getSocietyId(), new AuditLog.Target("tenancy", tenancy.getId()), detail);
     }
 }

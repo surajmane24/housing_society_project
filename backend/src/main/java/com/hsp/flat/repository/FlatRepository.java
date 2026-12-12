@@ -30,6 +30,19 @@ public interface FlatRepository extends HspRepository<Flat, UUID> {
             """)
     Page<Flat> search(UUID wingId, UUID noWing, String type, String use, String text, String pattern, Pageable pageable);
 
+    /**
+     * Flats with people living in them, per wing (BR-9): a current tenancy, or an owner who lives there and a current owner link.
+     */
+    @Query("""
+            select f.wing.id, count(f) from Flat f
+            where f.wing.id in :wingIds
+              and (exists (select t.id from Tenancy t where t.flat = f and t.movedOutOn is null)
+                   or (f.ownerLivesHere = true and exists (select l.id from FlatLink l where l.flat = f
+                       and l.relation = com.hsp.flat.entity.LinkRelation.OWNER and l.movedOutOn is null)))
+            group by f.wing.id
+            """)
+    List<Object[]> countOccupiedPerWing(Collection<UUID> wingIds);
+
     /** Flat counts per wing for one page of wings: pairs of wing id and count. */
     @Query("select f.wing.id, count(f) from Flat f where f.wing.id in :wingIds group by f.wing.id")
     List<Object[]> countPerWing(Collection<UUID> wingIds);

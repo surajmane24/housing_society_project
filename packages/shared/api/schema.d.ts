@@ -134,6 +134,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flats/{flatId}/end-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/links/{linkId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/links/{linkId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makePrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flats/{id}": {
         parameters: {
             query?: never;
@@ -352,10 +432,34 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        AddOwnerRequest: {
+            /** Format: int64 */
+            flatVersion: number;
+            /** Format: date */
+            ownerSince: string;
+            person: components["schemas"]["PersonChoice"];
+            primary?: boolean;
+        };
         ChangeMobileRequest: {
             mobile: string;
             /** Format: int64 */
             version: number;
+        };
+        DatedVersionRequest: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EndPreview: {
+            endingLinks: components["schemas"]["LinkView"][];
+            losingAccess: components["schemas"]["Person"][];
+        };
+        EndPreviewRequest: {
+            /** Format: uuid */
+            linkId?: string;
+            /** @enum {string} */
+            scope: "OWNER_HOUSEHOLD" | "TENANT_HOUSEHOLD" | "LINK" | "REMOVE_LINK";
         };
         FieldError: {
             field: string;
@@ -380,8 +484,10 @@ export interface components {
             number: string;
             /** @enum {string} */
             occupancy: "OWNER_OCCUPIED" | "RENTED" | "VACANT";
+            ownerHousehold: components["schemas"]["OwnerHousehold"];
             ownerLivesHere: boolean;
             shareCertificateNo?: string;
+            tenantHousehold?: components["schemas"]["TenantHousehold"];
             /** @enum {string} */
             type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
             /** @enum {string} */
@@ -455,6 +561,41 @@ export interface components {
             href?: string;
             templated?: boolean;
         };
+        LinkResult: {
+            flat: components["schemas"]["FlatDetails"];
+            invited: boolean;
+            link: components["schemas"]["LinkView"];
+        };
+        LinkView: {
+            addedByName?: string;
+            /** Format: date-time */
+            addedOn: string;
+            /** @enum {string} */
+            endReason?: "MOVED_OUT" | "TRANSFER" | "LEFT";
+            /** @enum {string} */
+            familyRelation?: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: uuid */
+            linkId: string;
+            maskedMobile: string;
+            /** Format: uuid */
+            memberId: string;
+            memberStatus: string;
+            mobile?: string;
+            /** Format: date */
+            movedInBefore?: string;
+            /** Format: date */
+            movedInOn?: string;
+            /** Format: date */
+            movedOutOn?: string;
+            name: string;
+            primary: boolean;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
+            /** Format: int64 */
+            version: number;
+        };
         LoginRequest: {
             /** @enum {string} */
             client: "WEB" | "MOBILE";
@@ -493,6 +634,9 @@ export interface components {
             /** Format: int64 */
             resendAfterSeconds: number;
         };
+        OwnerHousehold: {
+            members: components["schemas"]["LinkView"][];
+        };
         PageResponseFlatListItem: {
             items: components["schemas"]["FlatListItem"][];
             /** Format: int32 */
@@ -519,6 +663,18 @@ export interface components {
             size: number;
             /** Format: int64 */
             totalItems: number;
+        };
+        Person: {
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        PersonChoice: {
+            /** Format: uuid */
+            memberId?: string;
+            mobile?: string;
+            name?: string;
+            reactivate?: boolean;
         };
         PersonDetails: {
             /** Format: date-time */
@@ -621,6 +777,24 @@ export interface components {
             id: string;
             name: string;
         };
+        TenantHousehold: {
+            /** Format: date */
+            agreementEnd?: string;
+            agreementExpired: boolean;
+            /** Format: date */
+            agreementStart?: string;
+            members: components["schemas"]["LinkView"][];
+            /** Format: date */
+            movedInOn: string;
+            /** @enum {string} */
+            policeVerification: "NOT_RECORDED" | "PENDING" | "DONE";
+            /** Format: date */
+            policeVerifiedOn?: string;
+            /** Format: uuid */
+            tenancyId: string;
+            /** Format: int64 */
+            version: number;
+        };
         TokenResponse: {
             accessToken: string;
             /** Format: int64 */
@@ -628,6 +802,15 @@ export interface components {
             /** Format: uuid */
             personId: string;
             refreshToken?: string;
+        };
+        TransferRequest: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            flatVersion: number;
+            newOwners: components["schemas"]["PersonChoice"][];
+            /** Format: int32 */
+            primaryIndex?: number;
         };
         UpdateMeRequest: {
             /** Format: email */
@@ -641,6 +824,10 @@ export interface components {
             flatLabel?: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
+            /** Format: int64 */
+            version: number;
+        };
+        VersionOnly: {
             /** Format: int64 */
             version: number;
         };
@@ -890,6 +1077,138 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FlatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    endPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EndPreview"];
+                };
+            };
+        };
+    };
+    endLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatedVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    makePrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionOnly"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    addOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferRequest"];
             };
         };
         responses: {

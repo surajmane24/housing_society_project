@@ -6,6 +6,7 @@ import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
+import com.hsp.common.security.Permission;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.FlatListItem;
 import com.hsp.flat.dto.Occupancy;
@@ -41,11 +42,13 @@ public class FlatQueryService {
     private final FlatRepository flats;
     private final SocietyService societies;
     private final FlatUsage usage;
+    private final LinkQueryService households;
 
-    public FlatQueryService(FlatRepository flats, SocietyService societies, FlatUsage usage) {
+    public FlatQueryService(FlatRepository flats, SocietyService societies, FlatUsage usage, LinkQueryService households) {
         this.flats = flats;
         this.societies = societies;
         this.usage = usage;
+        this.households = households;
     }
 
     @Transactional(readOnly = true)
@@ -74,12 +77,13 @@ public class FlatQueryService {
     @Transactional(readOnly = true)
     public FlatDetails get(CurrentUser caller, UUID id) {
         Flat flat = flats.findById(id).orElseThrow(() -> new NotFoundException("Flat not found"));
-        return details(caller.societyId(), flat);
+        return details(caller, flat);
     }
 
-    /** The details of a flat for an answer; the households are added when the links exist (T-23). */
-    FlatDetails details(UUID societyId, Flat flat) {
-        return FlatMapper.toDetails(flat, societies.areaBasisOf(societyId), Occupancy.VACANT, usage.hasHistory(flat.getId()));
+    /** The details of a flat for an answer, with both households. Full numbers only for a caller with the right (AC-8.3 of F-002). */
+    FlatDetails details(CurrentUser caller, Flat flat) {
+        return FlatMapper.toDetails(flat, societies.areaBasisOf(caller.societyId()),
+                households.households(flat, caller.can(Permission.PEOPLE_VIEW_MOBILE)), usage.hasHistory(flat.getId()));
     }
 
     /** {@code %text%}, lower case, with the characters of LIKE escaped. Empty text gives an unused pattern. */

@@ -58,7 +58,7 @@ public class FlatCommandService {
         Flat flat = flats.saveAndFlush(new Flat(wing, request.number().strip(), request.floor().shortValue(), request.type(), request.use(),
                 request.area(), clean(request.shareCertificateNo()), request.ownerLivesHere()));
         audit.record(AuditAction.FLAT_CREATED, flat.getSocietyId(), target(flat), Map.of("label", flat.getLabel()));
-        return query.details(caller.societyId(), flat);
+        return query.details(caller, flat);
     }
 
     @Transactional
@@ -86,7 +86,7 @@ public class FlatCommandService {
             }
             audit.record(AuditAction.FLAT_CHANGED, flat.getSocietyId(), target(flat), detail);
         }
-        return query.details(caller.societyId(), flat);
+        return query.details(caller, flat);
     }
 
     @Transactional

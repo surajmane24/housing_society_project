@@ -5,6 +5,7 @@ import com.hsp.flat.dto.FlatListItem;
 import com.hsp.flat.dto.Occupancy;
 import com.hsp.flat.dto.WingRef;
 import com.hsp.flat.entity.Flat;
+import com.hsp.flat.service.LinkQueryService;
 import com.hsp.society.entity.AreaBasis;
 
 /** Flat entity to the answers of the API. */
@@ -18,9 +19,9 @@ public final class FlatMapper {
                 null, null, false, f.getVersion());
     }
 
-    public static FlatDetails toDetails(Flat f, AreaBasis areaBasis, Occupancy occupancy, boolean hasHistory) {
+    public static FlatDetails toDetails(Flat f, AreaBasis areaBasis, LinkQueryService.Households households, boolean hasHistory) {
         return new FlatDetails(f.getId(), f.getLabel(), new WingRef(f.getWing().getId(), f.getWing().getCode(), f.getWing().getName()),
                 f.getNumber(), f.getFloor(), f.getType(), f.getUse(), f.getArea(), areaBasis, f.getShareCertificateNo(), f.isOwnerLivesHere(),
-                occupancy, hasHistory, f.getVersion());
+                households.occupancy(), hasHistory, f.getVersion(), households.owner(), households.tenant());
     }
 }

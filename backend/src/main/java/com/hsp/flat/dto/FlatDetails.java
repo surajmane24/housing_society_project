@@ -8,8 +8,7 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 /**
- * One flat with its data (F-003 design 3.3). The households and the history flag come with the links (T-19 to T-23); until then
- * {@code hasHistory} is false and the owner household is empty.
+ * One flat with its data (F-003 design 3.3). The owner household is the current owners and their family; the tenant household is the current tenancy, or null.
  */
 public record FlatDetails(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String label,
@@ -24,4 +23,6 @@ public record FlatDetails(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) U
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean ownerLivesHere,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Occupancy occupancy,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean hasHistory,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {}
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OwnerHousehold ownerHousehold,
+        TenantHousehold tenantHousehold) {}

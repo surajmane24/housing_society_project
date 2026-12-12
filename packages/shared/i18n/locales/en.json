@@ -160,7 +160,11 @@
     "pan": "Enter a valid PAN (5 letters, 4 digits, 1 letter)",
     "gstin": "Enter a valid GSTIN (15 characters)",
     "phone": "Enter a valid phone number (10 digits, with or without +91 or 0)",
-    "dateFuture": "The date must not be in the future"
+    "dateFuture": "The date must not be in the future",
+    "dateOld": "The date is too long ago",
+    "dateOrder": "This date must not be before the move-in date",
+    "personChoice": "Choose a person from the list, or enter a name and a mobile number",
+    "residentRoleViaFlat": "Residents are added on the flat, not here"
   },
   "wait": {
     "seconds": "{{amount}} seconds",

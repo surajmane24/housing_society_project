@@ -28,9 +28,13 @@ public class FlatLink extends BaseEntity {
     @JoinColumn(name = "flat_id", nullable = false, updatable = false)
     private Flat flat;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "member_id", nullable = false, updatable = false)
+    /** Read-only view of the member for joins (the flat search); the column is written through {@code memberId}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", insertable = false, updatable = false)
     private Member member;
+
+    @Column(name = "member_id", nullable = false, updatable = false)
+    private UUID memberId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tenancy_id", updatable = false)
@@ -67,10 +71,10 @@ public class FlatLink extends BaseEntity {
 
     protected FlatLink() {}
 
-    public FlatLink(Flat flat, Member member, Tenancy tenancy, LinkRelation relation, Household household, FamilyRelation familyRelation,
+    public FlatLink(Flat flat, UUID memberId, Tenancy tenancy, LinkRelation relation, Household household, FamilyRelation familyRelation,
             boolean primary, LocalDate movedInOn, UUID addedByMemberId) {
         this.flat = flat;
-        this.member = member;
+        this.memberId = memberId;
         this.tenancy = tenancy;
         this.relation = relation;
         this.household = household;
@@ -85,7 +89,7 @@ public class FlatLink extends BaseEntity {
     }
 
     public UUID getMemberId() {
-        return member.getId();
+        return memberId;
     }
 
     public Tenancy getTenancy() {
