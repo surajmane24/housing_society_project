@@ -215,22 +215,6 @@
         "required" : [ "codeRequestId", "expiresInSeconds", "maskedMobile", "resendAfterSeconds" ],
         "type" : "object"
       },
-      "PageQuery" : {
-        "properties" : {
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          }
-        },
-        "type" : "object"
-      },
       "PageResponsePersonListItem" : {
         "properties" : {
           "items" : {
@@ -403,20 +387,6 @@
           }
         },
         "required" : [ "id", "name" ],
-        "type" : "object"
-      },
-      "SortObject" : {
-        "properties" : {
-          "empty" : {
-            "type" : "boolean"
-          },
-          "sorted" : {
-            "type" : "boolean"
-          },
-          "unsorted" : {
-            "type" : "boolean"
-          }
-        },
         "type" : "object"
       },
       "TokenResponse" : {
@@ -770,6 +740,37 @@
       "get" : {
         "operationId" : "list",
         "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
           "in" : "query",
           "name" : "search",
           "required" : false,
@@ -789,13 +790,6 @@
           "required" : false,
           "schema" : {
             "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "page",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/PageQuery"
           }
         } ],
         "responses" : {

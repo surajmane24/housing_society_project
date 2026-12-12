@@ -21,7 +21,20 @@
     "tryAgain": "Try again",
     "save": "Save",
     "cancel": "Cancel",
-    "back": "Back"
+    "back": "Back",
+    "edit": "Edit",
+    "search": "Search",
+    "all": "All",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "noResults": "Nothing found",
+    "filtersCleared": "Clear filters",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "items": "{{count}} entries",
+    "sortBy": "Sort by {{field}}"
   },
   "login": {
     "title": "Log in",
@@ -83,13 +96,22 @@
     "systemStatus": "System status",
     "logoutAllConfirmTitle": "Log out of all devices?",
     "logoutAllConfirmText": "Every session of yours ends, on this and on all other devices. You will have to log in again with a code.",
-    "loggingOut": "Logging out…"
+    "loggingOut": "Logging out…",
+    "edit": "Edit profile",
+    "editTitle": "Edit my profile",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "emailHint": "Optional.",
+    "numberHint": "To change your mobile number, ask a Society Admin."
   },
   "member": {
     "status": {
       "INVITED": "Invited",
       "ACTIVE": "Active",
-      "DEACTIVATED": "Deactivated"
+      "DEACTIVATED": "Deactivated",
+      "INVITE_EXPIRED": "Invite expired"
     }
   },
   "roles": {
@@ -116,7 +138,10 @@
     "mobile": "Enter a valid Indian mobile number (10 digits, starting with 6 to 9)",
     "code": "Enter the 6 digits of the code",
     "nameLength": "The name must have 2 to 100 characters",
-    "email": "Enter a valid email address"
+    "email": "Enter a valid email address",
+    "rolesRequired": "Choose at least one role",
+    "flatRequired": "Enter the flat for this role",
+    "flatLength": "The flat must have at most 30 characters"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -135,10 +160,91 @@
     "CONCURRENT_MODIFICATION": "Someone changed this. Please reload and try again.",
     "INVALID_STATE": "This is not possible in the current state.",
     "NOT_FOUND": "Not found.",
-    "UNKNOWN_ERROR": "Something went wrong. Please try again."
+    "UNKNOWN_ERROR": "Something went wrong. Please try again.",
+    "MOBILE_IN_USE": "This mobile number already belongs to {{name}}. Edit that entry instead.",
+    "MOBILE_NOT_AVAILABLE": "This mobile number cannot be used here.",
+    "OWN_ACCESS": "You cannot change your own access. Ask another Society Admin.",
+    "LAST_ADMIN": "The society must keep at least one active Society Admin.",
+    "CONFLICT": "This conflicts with an existing entry."
   },
   "people": {
     "title": "People",
+    "invite": "Invite person",
+    "searchLabel": "Search by name, flat or mobile number",
+    "searchPlaceholder": "Name, flat or number",
+    "roleFilter": "Role",
+    "statusFilter": "Status",
+    "empty": "No people yet. Invite the first person.",
+    "noMatch": "No person matches these filters.",
+    "loadFailed": "The list could not be loaded.",
+    "columns": {
+      "name": "Name",
+      "mobile": "Mobile number",
+      "flat": "Flat",
+      "roles": "Roles",
+      "status": "Status",
+      "invited": "Invited"
+    },
+    "invitedBy": "by {{name}}",
+    "open": "Open {{name}}",
+    "details": {
+      "title": "Person",
+      "loadFailed": "This person could not be loaded.",
+      "back": "Back to the list",
+      "self": "This is you"
+    },
+    "invitedOn": "Invited on {{date}}",
+    "inviteValidUntil": "Invite valid until {{date}}",
+    "lastLogin": "Last login",
+    "firstLogin": "First login",
+    "never": "Never",
+    "fullNumberHidden": "The full number is shown to the Society Admin and the Treasurer only.",
+    "form": {
+      "inviteTitle": "Invite a person",
+      "editTitle": "Edit this person",
+      "name": "Name",
+      "mobile": "Mobile number",
+      "mobileHint": "The person logs in with this number.",
+      "roles": "Roles",
+      "flat": "Flat",
+      "flatHint": "For example A-302. Needed for owners, tenants and family members.",
+      "save": "Save",
+      "saving": "Saving…",
+      "invite": "Invite",
+      "inviting": "Inviting…",
+      "cancel": "Cancel"
+    },
+    "invited": {
+      "title": "Invitation saved",
+      "text": "{{name}} is invited. Nothing was sent. Copy the invitation text and send it yourself, for example on WhatsApp.",
+      "copy": "Copy invitation text",
+      "copied": "Invitation text copied",
+      "another": "Invite another person",
+      "toList": "Back to the list",
+      "preview": "Invitation text"
+    },
+    "actions": {
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "renew": "Renew invite",
+      "cancelInvite": "Cancel invite",
+      "changeMobile": "Change mobile number",
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateText": "The person is logged out on every device and cannot log in until you reactivate them.",
+      "reactivateTitle": "Reactivate {{name}}?",
+      "reactivateText": "The person can log in again with the same roles.",
+      "renewTitle": "Renew the invite of {{name}}?",
+      "renewText": "The invite is valid for another 30 days.",
+      "cancelTitle": "Cancel the invite of {{name}}?",
+      "cancelText": "The person is removed from the list and cannot log in. You can invite the same number again later.",
+      "mobileTitle": "New mobile number for {{name}}",
+      "mobileText": "All sessions of the person end and the old number stops working. The person logs in with the new number.",
+      "mobileConfirm": "Change number",
+      "confirm": "Yes, continue",
+      "done": "Done"
+    },
+    "stale": "Someone changed this person while you were editing. Please reload and try again.",
+    "reload": "Reload",
     "comingSoon": "The people list is added in the next step."
   },
   "shell": {

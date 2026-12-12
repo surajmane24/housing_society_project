@@ -2,6 +2,7 @@ package com.hsp.people.controller;
 
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
+import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.people.dto.ChangeMobileRequest;
@@ -12,6 +13,7 @@ import com.hsp.people.dto.UpdatePersonRequest;
 import com.hsp.people.dto.VersionRequest;
 import com.hsp.people.service.PeopleCommandService;
 import com.hsp.people.service.PeopleQueryService;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -41,9 +43,10 @@ public class PeopleController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PEOPLE_VIEW')")
+    @PagingParameters
     public PageResponse<PersonListItem> list(@RequestParam(required = false) String search,
             @RequestParam(required = false) String role, @RequestParam(required = false) String status,
-            @SortableFields({"name", "flatLabel", "invitedAt"}) PageQuery page) {
+            @Parameter(hidden = true) @SortableFields({"name", "flatLabel", "invitedAt"}) PageQuery page) {
         return query.list(CurrentUser.require(), search, role, status, page);
     }
 
