@@ -14,9 +14,9 @@ public final class FlatMapper {
     private FlatMapper() {
     }
 
-    public static FlatListItem toListItem(Flat f, Occupancy occupancy) {
-        return new FlatListItem(f.getId(), f.getLabel(), f.getWing().getId(), f.getFloor(), f.getType(), f.getUse(), f.getArea(), occupancy,
-                null, null, false, f.getVersion());
+    public static FlatListItem toListItem(Flat f, LinkQueryService.RowFacts facts) {
+        return new FlatListItem(f.getId(), f.getLabel(), f.getWing().getId(), f.getFloor(), f.getType(), f.getUse(), f.getArea(), facts.occupancy(),
+                facts.primaryOwnerName(), facts.tenantName(), facts.agreementExpired(), f.getVersion());
     }
 
     public static FlatDetails toDetails(Flat f, AreaBasis areaBasis, LinkQueryService.Households households, boolean hasHistory) {

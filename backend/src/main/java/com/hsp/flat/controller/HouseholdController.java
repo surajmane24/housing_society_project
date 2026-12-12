@@ -8,6 +8,7 @@ import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
 import com.hsp.flat.dto.FamilyAddRequest;
 import com.hsp.flat.dto.FlatDetails;
+import com.hsp.flat.dto.LinkDatesRequest;
 import com.hsp.flat.dto.LinkResult;
 import com.hsp.flat.dto.TenancyRequest;
 import com.hsp.flat.dto.TenancyUpdate;
@@ -19,11 +20,13 @@ import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -96,6 +99,18 @@ public class HouseholdController {
     @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
     public FlatDetails makePrimary(@PathVariable UUID flatId, @PathVariable UUID linkId, @Valid @RequestBody VersionOnly request) {
         return commands.makePrimary(CurrentUser.require(), flatId, linkId, request);
+    }
+
+    @PutMapping("/links/{linkId}/dates")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public FlatDetails correctDates(@PathVariable UUID flatId, @PathVariable UUID linkId, @Valid @RequestBody LinkDatesRequest request) {
+        return commands.correctDates(CurrentUser.require(), flatId, linkId, request);
+    }
+
+    @DeleteMapping("/links/{linkId}")
+    @PreAuthorize("hasAuthority('RESIDENTS_MANAGE')")
+    public FlatDetails removeByMistake(@PathVariable UUID flatId, @PathVariable UUID linkId, @RequestParam Long version) {
+        return commands.removeByMistake(CurrentUser.require(), flatId, linkId, version);
     }
 
     @PostMapping("/end-preview")

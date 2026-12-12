@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.contact.MobileSearch;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
@@ -52,7 +53,7 @@ public class FlatQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<FlatListItem> list(String search, UUID wingId, String type, String use, PageQuery page) {
+    public PageResponse<FlatListItem> list(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy, PageQuery page) {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.strip();
         if (text.length() > MAX_SEARCH) {
@@ -66,12 +67,18 @@ public class FlatQueryService {
         if (!useName.isEmpty() && !isUse(useName)) {
             errors.add(new FieldViolation("use", "validation.invalid"));
         }
+        String occupancyName = blank(occupancy);
+        if (!occupancyName.isEmpty() && !isOccupancy(occupancyName)) {
+            errors.add(new FieldViolation("occupancy", "validation.invalid"));
+        }
         if (!errors.isEmpty()) {
             throw new ValidationFailedException("invalid flat list filters", errors);
         }
-        Page<Flat> found = flats.search(wingId == null ? NO_WING : wingId, NO_WING, typeName, useName, text, likePattern(text),
+        Page<Flat> found = flats.search(wingId == null ? NO_WING : wingId, NO_WING, typeName, useName, occupancyName, text, likePattern(text),
+                MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)), // O-F3-4, SEC-26: the same rule as the people list
                 page.toPageableByPaths(SORT_PATHS, Sort.by("wing.code", "number"), "id"));
-        return PageResponse.of(found, f -> FlatMapper.toListItem(f, Occupancy.VACANT));
+        Map<UUID, LinkQueryService.RowFacts> facts = households.rowFacts(found.getContent());
+        return PageResponse.of(found, f -> FlatMapper.toListItem(f, facts.get(f.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -105,6 +112,22 @@ public class FlatQueryService {
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    private static boolean isOccupancy(String name) {
+        try {
+            Occupancy.valueOf(name);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** The history of a flat: ended links, newest move-out first (AC-8.1). 404 for a flat of another society. */
+    @Transactional(readOnly = true)
+    public PageResponse<com.hsp.flat.dto.LinkView> history(CurrentUser caller, UUID flatId, PageQuery page) {
+        flats.findById(flatId).orElseThrow(() -> new NotFoundException("Flat not found"));
+        return households.history(flatId, page, caller.can(Permission.PEOPLE_VIEW_MOBILE));
     }
 
     private static boolean isUse(String name) {

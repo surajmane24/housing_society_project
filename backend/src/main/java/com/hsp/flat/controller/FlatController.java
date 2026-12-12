@@ -8,6 +8,7 @@ import com.hsp.common.security.CurrentUser;
 import com.hsp.flat.dto.FlatDetails;
 import com.hsp.flat.dto.FlatListItem;
 import com.hsp.flat.dto.FlatRequest;
+import com.hsp.flat.dto.LinkView;
 import com.hsp.flat.service.FlatCommandService;
 import com.hsp.flat.service.FlatQueryService;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,9 +44,16 @@ public class FlatController {
     @PreAuthorize("hasAuthority('FLATS_VIEW')")
     @PagingParameters
     public PageResponse<FlatListItem> list(@RequestParam(required = false) String search, @RequestParam(required = false) UUID wingId,
-            @RequestParam(required = false) String type, @RequestParam(required = false) String use,
+            @RequestParam(required = false) String type, @RequestParam(required = false) String use, @RequestParam(required = false) String occupancy,
             @Parameter(hidden = true) @SortableFields({"label", "floor", "area", "type"}) PageQuery page) {
-        return query.list(search, wingId, type, use, page);
+        return query.list(CurrentUser.require(), search, wingId, type, use, occupancy, page);
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasAuthority('FLATS_VIEW')")
+    @PagingParameters
+    public PageResponse<LinkView> history(@PathVariable UUID id, @Parameter(hidden = true) @SortableFields({"movedOutOn"}) PageQuery page) {
+        return query.history(CurrentUser.require(), id, page);
     }
 
     @GetMapping("/{id}")

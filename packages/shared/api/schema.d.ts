@@ -166,6 +166,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flats/{flatId}/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeByMistake"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{flatId}/links/{linkId}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["correctDates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flats/{flatId}/links/{linkId}/end": {
         parameters: {
             query?: never;
@@ -305,6 +337,22 @@ export interface paths {
         put: operations["update_4"];
         post?: never;
         delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -721,6 +769,14 @@ export interface components {
             href?: string;
             templated?: boolean;
         };
+        LinkDatesRequest: {
+            /** Format: date */
+            movedInOn: string;
+            /** Format: date */
+            movedOutOn?: string;
+            /** Format: int64 */
+            version: number;
+        };
         LinkResult: {
             flat: components["schemas"]["FlatDetails"];
             invited: boolean;
@@ -842,6 +898,15 @@ export interface components {
         };
         PageResponseFlatListItem: {
             items: components["schemas"]["FlatListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseLinkView: {
+            items: components["schemas"]["LinkView"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1281,6 +1346,7 @@ export interface operations {
                 wingId?: string;
                 type?: string;
                 use?: string;
+                occupancy?: string;
             };
             header?: never;
             path?: never;
@@ -1371,6 +1437,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LinkResult"];
+                };
+            };
+        };
+    };
+    removeByMistake: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    correctDates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatDetails"];
                 };
             };
         };
@@ -1655,6 +1773,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseLinkView"];
+                };
             };
         };
     };

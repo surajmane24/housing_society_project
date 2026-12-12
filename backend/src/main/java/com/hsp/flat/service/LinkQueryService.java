@@ -38,6 +38,9 @@ public class LinkQueryService {
     /** The two households of a flat, ready for the answer. */
     public record Households(OwnerHousehold owner, TenantHousehold tenant, Occupancy occupancy) {}
 
+    /** What a list row of the flat list needs besides the flat: occupancy (BR-9), the primary owner, the primary tenant, the agreement state. */
+    public record RowFacts(Occupancy occupancy, String primaryOwnerName, String tenantName, boolean agreementExpired) {}
+
     private final FlatLinkRepository links;
     private final TenancyRepository tenancies;
     private final ResidentAccessService access;
@@ -62,6 +65,36 @@ public class LinkQueryService {
         return new Households(new OwnerHousehold(owner), tenantHousehold, occupancy(flat.isOwnerLivesHere(), hasOwner, tenancy.isPresent()));
     }
 
+    /** The facts of a page of flats in three queries: current links, current tenancies, names. */
+    @Transactional(readOnly = true)
+    public Map<UUID, RowFacts> rowFacts(List<Flat> page) {
+        Map<UUID, RowFacts> out = new java.util.HashMap<>();
+        if (page.isEmpty()) {
+            return out;
+        }
+        List<UUID> ids = page.stream().map(Flat::getId).toList();
+        Map<UUID, List<FlatLink>> byFlat = new java.util.HashMap<>();
+        links.findCurrentOfFlats(ids).forEach(l -> byFlat.computeIfAbsent(l.getFlat().getId(), k -> new ArrayList<>()).add(l));
+        Map<UUID, Tenancy> tenancyOf = new java.util.HashMap<>();
+        tenancies.findCurrentOf(ids).forEach(t -> tenancyOf.put(t.getFlat().getId(), t));
+        Set<UUID> primaries = new HashSet<>();
+        byFlat.values().forEach(list -> list.stream().filter(FlatLink::isPrimary).forEach(l -> primaries.add(l.getMemberId())));
+        Map<UUID, MemberSummary> names = access.summaries(primaries, false);
+        LocalDate today = BusinessTime.today(clock);
+        for (Flat f : page) {
+            List<FlatLink> current = byFlat.getOrDefault(f.getId(), List.of());
+            Tenancy tenancy = tenancyOf.get(f.getId());
+            boolean hasOwner = current.stream().anyMatch(l -> l.getRelation() == LinkRelation.OWNER);
+            String owner = current.stream().filter(l -> l.isPrimary() && l.getHousehold() == Household.OWNER).map(l -> names.get(l.getMemberId()))
+                    .filter(java.util.Objects::nonNull).map(MemberSummary::name).findFirst().orElse(null);
+            String tenant = current.stream().filter(l -> l.isPrimary() && l.getHousehold() == Household.TENANT).map(l -> names.get(l.getMemberId()))
+                    .filter(java.util.Objects::nonNull).map(MemberSummary::name).findFirst().orElse(null);
+            boolean expired = tenancy != null && tenancy.getAgreementEnd() != null && tenancy.getAgreementEnd().isBefore(today);
+            out.put(f.getId(), new RowFacts(occupancy(f.isOwnerLivesHere(), hasOwner, tenancy != null), owner, tenant, expired));
+        }
+        return out;
+    }
+
     /** BR-9: Rented with a current tenancy; Owner-occupied when the owner lives there and has a current link; else Vacant. */
     public static Occupancy occupancy(boolean ownerLivesHere, boolean hasOwner, boolean hasTenancy) {
         if (hasTenancy) {
@@ -73,7 +106,7 @@ public class LinkQueryService {
     /** Past residents of a flat, newest move-out first (AC-8.1, 8.2). */
     @Transactional(readOnly = true)
     public PageResponse<LinkView> history(UUID flatId, PageQuery page, boolean mayViewMobile) {
-        Page<FlatLink> found = links.findEndedOfFlat(flatId, page.toPageable(Map.of(), Sort.by(Sort.Order.desc("movedOutOn"), Sort.Order.desc("createdAt")), "id"));
+        Page<FlatLink> found = links.findEndedOfFlat(flatId, page.toPageable(Map.of("movedOutOn", "movedOutOn"), Sort.by(Sort.Order.desc("movedOutOn"), Sort.Order.desc("createdAt")), "id"));
         List<LinkView> views = views(found.getContent(), mayViewMobile);
         return new PageResponse<>(views, found.getNumber(), found.getSize(), found.getTotalElements());
     }

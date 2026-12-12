@@ -20,6 +20,7 @@ import com.hsp.flat.dto.EndPreview;
 import com.hsp.flat.dto.EndPreviewRequest;
 import com.hsp.flat.dto.FamilyAddRequest;
 import com.hsp.flat.dto.FlatDetails;
+import com.hsp.flat.dto.LinkDatesRequest;
 import com.hsp.flat.dto.LinkResult;
 import com.hsp.flat.dto.MyFamilyRequest;
 import com.hsp.flat.dto.MyFamilyResult;
@@ -495,6 +496,82 @@ public class LinkCommandService {
         if (family >= maxFamily) {
             throw new HspException(ErrorCode.FAMILY_LIMIT, "The household has the most family members", List.of(), maxFamily).with("limit", maxFamily);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Corrections (US-8)
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /**
+     * AC-8.2: correct the move-in and move-out dates of a link, also of an ended one. A current link keeps no move-out date (end it
+     * instead); an ended link keeps one. The move-out is on or after the move-in.
+     */
+    @Transactional
+    public FlatDetails correctDates(CurrentUser caller, UUID flatId, UUID linkId, LinkDatesRequest request) {
+        Flat flat = begin(caller, flatId, null);
+        FlatLink link = anyLink(flatId, linkId);
+        link.requireVersion(request.version());
+        LocalDate movedIn = pastDate(request.movedInOn(), "movedInOn");
+        LocalDate movedOut = request.movedOutOn();
+        if (link.isCurrent()) {
+            if (movedOut != null) {
+                throw invalid("movedOutOn", "validation.invalid");
+            }
+        } else {
+            movedOut = pastDate(movedOut, "movedOutOn");
+            requireNotBefore(movedIn, movedOut, "movedOutOn");
+        }
+        Map<String, Object> from = state(link);
+        link.setMovedInOn(movedIn);
+        link.setMovedOutOn(movedOut);
+        links.saveAndFlush(link);
+        auditLink(AuditAction.LINK_DATES_CORRECTED, flat, link, from, state(link));
+        return query.details(caller, flat);
+    }
+
+    /**
+     * AC-8.3: a link that was entered by mistake disappears from the flat and from the history (the audit row keeps what it was). The
+     * primary person cannot be removed while others of his relation stay; the last owner or tenant cannot be removed while family stays
+     * in his household. A tenancy whose last link is removed is removed too.
+     */
+    @Transactional
+    public FlatDetails removeByMistake(CurrentUser caller, UUID flatId, UUID linkId, Long version) {
+        Flat flat = begin(caller, flatId, null);
+        FlatLink link = anyLink(flatId, linkId);
+        link.requireVersion(version);
+        if (link.isCurrent() && link.getRelation() != LinkRelation.FAMILY) {
+            List<FlatLink> current = links.findCurrentOfFlat(flatId);
+            boolean othersOfRelation = current.stream().anyMatch(l -> !l.getId().equals(link.getId()) && l.getHousehold() == link.getHousehold()
+                    && l.getRelation() == link.getRelation());
+            if (othersOfRelation && link.isPrimary()) {
+                throw new HspException(ErrorCode.PRIMARY_MUST_CHANGE, "The primary person cannot be removed while others of the household stay");
+            }
+            boolean familyStays = current.stream().anyMatch(l -> l.getHousehold() == link.getHousehold() && l.getRelation() == LinkRelation.FAMILY);
+            if (!othersOfRelation && familyStays) {
+                throw new HspException(ErrorCode.INVALID_STATE, "Remove or end the family members of the household first");
+            }
+        }
+        Map<String, Object> from = state(link);
+        Tenancy tenancy = link.getTenancy();
+        links.delete(link);
+        links.flush();
+        auditLink(AuditAction.LINK_REMOVED_BY_MISTAKE, flat, link, from, null);
+        if (tenancy != null && links.findByTenancy_Id(tenancy.getId()).isEmpty()) {
+            tenancies.delete(tenancy);
+            tenancies.flush();
+            auditTenancy(flat, tenancy, "removedByMistake");
+        }
+        flats.forceIncrementVersion(flat);
+        syncRoles(List.of(link.getMemberId()), Set.of());
+        return query.details(caller, flat);
+    }
+
+    private FlatLink anyLink(UUID flatId, UUID linkId) {
+        FlatLink link = links.findById(linkId).orElseThrow(() -> new NotFoundException("Link not found"));
+        if (!link.getFlat().getId().equals(flatId)) {
+            throw new NotFoundException("Link not found");
+        }
+        return link;
     }
 
     // ---------------------------------------------------------------------------------------------------------------
