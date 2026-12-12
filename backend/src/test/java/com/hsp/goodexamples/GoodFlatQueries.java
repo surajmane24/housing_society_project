@@ -48,6 +48,9 @@ public interface GoodFlatQueries {
             """)
     List<Object[]> countOccupiedPerWing(Collection<UUID> wingIds);
 
+    @Query("select f from Flat f join fetch f.wing")
+    List<Flat> findAllWithWing();
+
     @Query("select f.wing.id, count(f) from Flat f where f.wing.id in :wingIds group by f.wing.id")
     List<Object[]> countPerWing(Collection<UUID> wingIds);
 }

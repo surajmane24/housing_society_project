@@ -58,6 +58,10 @@ public interface FlatRepository extends HspRepository<Flat, UUID> {
     List<Object[]> countOccupiedPerWing(Collection<UUID> wingIds);
 
     /** Flat counts per wing for one page of wings: pairs of wing id and count. */
+    /** Every flat of the society with its wing, for the matching of old flat labels (US-10). */
+    @Query("select f from Flat f join fetch f.wing")
+    List<Flat> findAllWithWing();
+
     @Query("select f.wing.id, count(f) from Flat f where f.wing.id in :wingIds group by f.wing.id")
     List<Object[]> countPerWing(Collection<UUID> wingIds);
 }

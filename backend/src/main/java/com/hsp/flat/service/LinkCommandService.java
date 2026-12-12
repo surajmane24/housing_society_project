@@ -54,6 +54,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -480,7 +481,7 @@ public class LinkCommandService {
     }
 
     /** The household must exist: an owner household needs a current owner, a tenant household a current tenancy. */
-    private Tenancy requireHousehold(Flat flat, List<FlatLink> current, Household household) {
+    Tenancy requireHousehold(Flat flat, List<FlatLink> current, Household household) {
         if (household == Household.OWNER) {
             if (current.stream().noneMatch(l -> l.getHousehold() == Household.OWNER && l.getRelation() == LinkRelation.OWNER)) {
                 throw new HspException(ErrorCode.INVALID_STATE, "The flat has no current owner");
@@ -490,8 +491,19 @@ public class LinkCommandService {
         return tenancies.findByFlat_IdAndMovedOutOnIsNull(flat.getId()).orElseThrow(() -> new HspException(ErrorCode.INVALID_STATE, "The flat has no current tenancy"));
     }
 
+    /** The current tenancy of the flat, or a new one that starts today when a person of the upgrade (US-10) is the first tenant; the row needs a date. */
+    Tenancy currentOrNewTenancy(Flat flat) {
+        Optional<Tenancy> current = tenancies.findByFlat_IdAndMovedOutOnIsNull(flat.getId());
+        if (current.isPresent()) {
+            return current.get();
+        }
+        Tenancy created = tenancies.saveAndFlush(new Tenancy(flat, BusinessTime.today(clock)));
+        auditTenancy(flat, created, "moveIn");
+        return created;
+    }
+
     /** BR-12: a household has at most the number of family members the settings allow. */
-    private void requireRoom(List<FlatLink> current, Household household) {
+    void requireRoom(List<FlatLink> current, Household household) {
         long family = current.stream().filter(l -> l.getHousehold() == household && l.getRelation() == LinkRelation.FAMILY).count();
         if (family >= maxFamily) {
             throw new HspException(ErrorCode.FAMILY_LIMIT, "The household has the most family members", List.of(), maxFamily).with("limit", maxFamily);

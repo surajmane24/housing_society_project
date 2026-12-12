@@ -72,6 +72,30 @@
         "required" : [ "movedInOn", "person", "version" ],
         "type" : "object"
       },
+      "ConfirmLinksRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "ConfirmLinksResult" : {
+        "properties" : {
+          "linked" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "linked" ],
+        "type" : "object"
+      },
       "DatedVersionRequest" : {
         "properties" : {
           "date" : {
@@ -356,6 +380,36 @@
           }
         },
         "required" : [ "mobile", "name", "roles" ],
+        "type" : "object"
+      },
+      "Item" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
         "type" : "object"
       },
       "Link" : {
@@ -770,6 +824,30 @@
         "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
+      "PageResponseProposal" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Proposal"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
       "PageResponseWingItem" : {
         "properties" : {
           "items" : {
@@ -973,6 +1051,69 @@
           }
         },
         "required" : [ "code", "status", "title", "type" ],
+        "type" : "object"
+      },
+      "Proposal" : {
+        "properties" : {
+          "droppedRoles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "legacyFlatLabel" : {
+            "type" : "string"
+          },
+          "maskedMobile" : {
+            "type" : "string"
+          },
+          "matchCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "proposedFlat" : {
+            "$ref" : "#/components/schemas/ProposedFlat"
+          },
+          "proposedHousehold" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "proposedRelation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "droppedRoles", "maskedMobile", "matchCount", "memberId", "memberVersion", "name", "proposedHousehold", "proposedRelation", "roles" ],
+        "type" : "object"
+      },
+      "ProposedFlat" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "label" ],
         "type" : "object"
       },
       "RefreshRequest" : {
@@ -1661,6 +1802,84 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/flat-link-proposals" : {
+      "get" : {
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseProposal"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "link-proposal-controller" ]
+      }
+    },
+    "/api/v1/flat-link-proposals/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmLinksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmLinksResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "link-proposal-controller" ]
       }
     },
     "/api/v1/flats" : {

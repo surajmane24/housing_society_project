@@ -118,6 +118,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flat-link-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-link-proposals/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flats": {
         parameters: {
             query?: never;
@@ -644,6 +676,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ConfirmLinksRequest: {
+            items: components["schemas"]["Item"][];
+        };
+        ConfirmLinksResult: {
+            /** Format: int32 */
+            linked: number;
+        };
         DatedVersionRequest: {
             /** Format: date */
             date: string;
@@ -763,6 +802,20 @@ export interface components {
             mobile: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
+        };
+        Item: {
+            /** @enum {string} */
+            familyRelation?: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
+            /** Format: uuid */
+            flatId: string;
+            /** @enum {string} */
+            household: "OWNER" | "TENANT";
+            /** Format: uuid */
+            memberId: string;
+            /** Format: int64 */
+            memberVersion: number;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
         };
         Link: {
             href?: string;
@@ -922,6 +975,15 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
+        PageResponseProposal: {
+            items: components["schemas"]["Proposal"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponseWingItem: {
             items: components["schemas"]["WingItem"][];
             /** Format: int32 */
@@ -994,6 +1056,29 @@ export interface components {
             title: string;
             /** @example urn:hsp:problem:validation-failed */
             type: string;
+        };
+        Proposal: {
+            droppedRoles: string[];
+            legacyFlatLabel?: string;
+            maskedMobile: string;
+            /** Format: int32 */
+            matchCount: number;
+            /** Format: uuid */
+            memberId: string;
+            /** Format: int64 */
+            memberVersion: number;
+            name: string;
+            proposedFlat?: components["schemas"]["ProposedFlat"];
+            /** @enum {string} */
+            proposedHousehold: "OWNER" | "TENANT";
+            /** @enum {string} */
+            proposedRelation: "OWNER" | "TENANT" | "FAMILY";
+            roles: string[];
+        };
+        ProposedFlat: {
+            /** Format: uuid */
+            id: string;
+            label: string;
         };
         RefreshRequest: {
             refreshToken?: string;
@@ -1346,6 +1431,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProposal"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLinksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConfirmLinksResult"];
                 };
             };
         };

@@ -54,6 +54,9 @@ public class ResidentAccessService {
     /** What the flat screens show of a person; {@code mobile} is null unless the caller may see full numbers. */
     public record MemberSummary(UUID memberId, String name, String maskedMobile, String mobile, String status) {}
 
+    /** A person with a resident role set by hand who is not yet governed by flat links (US-10); the number is masked. */
+    public record UnlinkedResident(UUID memberId, long version, String name, String maskedMobile, List<String> roles, String legacyFlatLabel) {}
+
     private final MemberRepository members;
     private final PersonRepository persons;
     private final PeopleCommandService commands;
@@ -199,6 +202,30 @@ public class ResidentAccessService {
             out.put(m.getId(), m.isRolesFollowLinks());
         }
         return out;
+    }
+
+    /** AC-10.1, 10.5: the people with a resident role and no link yet, by name. The paging and the sort come from the caller. */
+    @Transactional(readOnly = true)
+    public com.hsp.common.paging.PageResponse<UnlinkedResident> unlinkedResidents(com.hsp.common.paging.PageQuery page) {
+        var pageable = page.toPageable(Map.of("name", "person.name"), org.springframework.data.domain.Sort.by("person.name"), "id");
+        var found = members.search("", 2, 0, clock.instant(), "", "", "", "", pageable);
+        return com.hsp.common.paging.PageResponse.of(found, ResidentAccessService::unlinked);
+    }
+
+    /** One person for the confirmation: 404 when unknown, 409 when his version changed or he is linked already (nothing is saved then). */
+    @Transactional(readOnly = true)
+    public UnlinkedResident requireUnlinked(UUID memberId, long version) {
+        Member m = members.findById(memberId).orElseThrow(() -> new NotFoundException("Person not found"));
+        m.requireVersion(version);
+        if (m.isRolesFollowLinks()) {
+            throw new HspException(ErrorCode.ALREADY_LINKED, "The person is already linked to a flat");
+        }
+        return unlinked(m);
+    }
+
+    private static UnlinkedResident unlinked(Member m) {
+        List<String> roles = m.getRoles().stream().filter(Role::isResident).map(Enum::name).sorted().collect(Collectors.toList());
+        return new UnlinkedResident(m.getId(), m.getVersion(), m.getPerson().getName(), m.getPerson().getMobile().masked(), roles, m.getFlatLabel());
     }
 
     private static List<String> roleNames(Set<Role> roles) {
