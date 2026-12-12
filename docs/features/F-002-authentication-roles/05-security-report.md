@@ -1,6 +1,8 @@
 # F-002 Authentication & roles, slice A "log in safely": Security report
 **Author:** security-tester · **Date:** 2026-12-11 · **Build/commit:** `53a8978` plus two new test files (no product code changed) · **Round:** 1
 
+> **Slice B "people" (2026-12-12): PASS WITH RISKS.** No Critical or High. Society isolation, sessions, injection, mass assignment and S24-1 hold. New SEC-26 (Medium: a Committee member can guess a neighbour's full number through the search; recommended fix with BUG-4 before the sign-off) and SEC-27 to SEC-31 (Low: flat label not audited, full numbers in the log on a race, invite oracle and rate, time-based ids with the server address, no body-size limit). BUG-5 is Low from the security side. See the section "Slice B" at the end.
+>
 > **Round 3 (2026-12-12, re-check of SEC-22 and SEC-23): PASS WITH RISKS.** No Critical or High. SEC-22 and SEC-23 closed; the four deviations of the developer confirmed (the function list needs more standard functions before slice B). New SEC-24 (Medium, 17 variants plus query files outside the classes still pass the build rules; one short fix recommended, then no more hunting rounds) and SEC-25 (Low, the cap is per session). See the section "Round 3" at the end.
 >
 > **Round 2 (2026-12-12, re-check of SEC-12 to SEC-20 after the fix round): PASS WITH RISKS.** No Critical or High. SEC-13, 15 to 20 closed; SEC-12 and SEC-14 closed for this round with planned rests (E-10 in F-025, proxy in B-004); new SEC-22 (Medium, fix before slice B) and SEC-23 (Low). See the section "Round 2" at the end. Sections 1 to 8 below are round 1.
@@ -356,21 +358,168 @@ Slice B (does not exist yet); `@Generated(sql)`, `@HQLSelect`, `StatementInspect
 | Rate the rest with F-024 in mind; say whether more rounds are worth it | ✅ | R3.0, R3.5 |
 | DC-1 to DC-6, AC-8.9 | ⛔ not passed | not tested |
 
+
+## Slice B "people" (2026-12-12)
+**Author:** security-tester · **Build:** `1962a6d` (code of `a9d3aeb`), plus my test file `SecuritySliceBIT` · **Scope:** S24-1 and T-13 to T-19: `/people` (list, details, invite, edit, number, deactivate, reactivate, renew, cancel), `PUT /me`, the people queries, `forceIncrementVersion`, the `HspRepositoryImpl.delete` change. SEC-22 to SEC-25 stay as decided. **DC-1 to DC-6 and AC-8.9 are not passed.**
+
+### B.0 Verdict, slice B: PASS WITH RISKS
+- **No Critical, no High.** **1 Medium (SEC-26), 5 Low (SEC-27 to SEC-31).** Under ADR-008 none of them blocks the sign-off.
+- **The core holds (Ran):** a second society never sees or changes anything of the first one: 7 actions × 3 people + a person id, both directions, all **404**, nothing changed; search by name, flat, full number and last digits finds nobody of the other society, also for a Committee member (O-B6 stays inside the own society). Residents get 403 on every people endpoint. The answer for a number of another society names nobody, for every state of that person. Sessions end at once on deactivation, number change and cancelled invite (access and renewal token 401); a role change works with the next request of the same token. No injection in search, filters, sort or names. No mass assignment (`status`, `societyId`, `id`, `version`, `inviteExpiresAt`, `email` in the body are ignored). Audit rows for every people write that BR-13 lists, with actor, society and request id, and only masked numbers.
+- **SEC-26 (Medium), my recommendation: fix before the F-002 sign-off**, in the same few lines as BUG-4 (`PeopleQueryService.mobilePattern`): a Committee member gets the full number of any neighbour by guessing it through the search (the last four digits are shown, the search confirms a complete number, there is no limit): **Ran, found in 5 s** in a range of 1,500 guesses; the whole range for one person takes about 30 minutes. This defeats the design rule of section 0. If the product owner prefers to wait: Phase 1, before the first real user.
+- **BUG-5 from the security side: Low, not a finding of its own.** The 400 comes from checks that use no data (field rules, UUID format, page size); with a well-formed request the answer is 403 before any lookup. So a person without the right learns the field rules and nothing else, and there is no "exists / does not exist" answer. Fix when convenient (backlog, Phase 1); it does not need to block.
+- **S24-1:** every case of `Round3Examples`, `Round3PeopleExamples`, R1 and R2 is a failing bad example or named in ADR-007 "Limits" (B.5). Slice B's own new code opens no cross-society path (B.4).
+- Database `hsp` untouched (Flyway V1). My database `hsp_f002_sec4` was created, used and dropped; I stopped only the server I started. No product code changed.
+
+**How to read the results.** **Ran** = I ran it myself against the jar of `1962a6d` on my own database (`local` profile, Mailpit for the codes, two societies: "Green Meadows" with Admin, second Admin, Treasurer, Committee member, Tenant; "Blue Hills" with Admin and Owner; all invented). **Test** = an automated test, which I ran. **Read** = only read in the code.
+
+### B.1 Checklist
+| # | Item | Result | How |
+|---|---|---|---|
+| 1 | Access control, IDOR, society scope | ✅ with SEC-26 | Ran B.2; `@TenantId` on `Member` for every people query (Read B.4) |
+| 2 | Authentication: sessions after deactivate, number change, cancel, role change | ✅ | Ran B.3 |
+| 3 | Injection (JPQL, LIKE, sort, logs) | ✅ | Ran B.3 (search, `role`, `status`, `sort`, names with SQL, CR/LF, HTML) |
+| 4 | Input validation, mass assignment | ✅ (observations O-S1, O-S2) | Ran B.3 |
+| 5 | Sensitive data | ⚠️ SEC-26, SEC-28, SEC-30 | Ran |
+| 6 | Payments | N/A | no money in F-002 |
+| 7 | File uploads | N/A | no files in F-002 |
+| 8 | Rate limiting and abuse | ⚠️ SEC-26, SEC-29, SEC-31 | Ran: invites and searches have no limit |
+| 9 | Headers, CORS, token storage | ✅ unchanged | `Cache-Control: no-store` on `/people`; no new storage (web list state is not in the URL, no `dangerouslySetInnerHTML` in `web/src` or `mobile/src`) (Read) |
+| 10 | Dependencies | ✅ no High/Critical | slice B adds no dependency (`git diff ec82922..HEAD`: only an `exports` entry in `packages/shared/package.json`); `pnpm audit`: 9 moderate, all in build/test tools (`minimatch`, `glob` under jest and expo), 0 high |
+| 11 | Audit trail | ⚠️ SEC-27 | Ran B.3 |
+| — | Secrets in the slice B diff | ✅ none | search of the diff `ec82922..HEAD` (190 files) |
+
+### B.2 Access control and society isolation (Ran)
+| Check | Result |
+|---|---|
+| Blue Admin on three Green members (Admin, Treasurer, Tenant): `GET`, `PUT`, `PUT …/mobile`, `deactivate`, `reactivate`, `invite/renew`, `invite/cancel` | **21 × 404**, same text as an unknown id; Green rows unchanged |
+| Blue Admin with a Green **person** id (not a member id) | 404 |
+| Blue Admin list and search (`Asha`, `QA`, `9000000101`, `0101`, `+919000000301`, `Green`) | only Blue people; 0 hits for each search |
+| Green Committee member searches Blue numbers (full, last 4, last 3) | 0 hits (O-B6: the oracle stays inside the own society) |
+| Invite or number change to a number of the other society (both directions) | 409 `MOBILE_NOT_AVAILABLE`, "This mobile number cannot be used here.", no name, no id; to a number of the own society: `MOBILE_IN_USE` with name and member id (as designed, admin only). **Test** `SecuritySliceBIT.theAnswerForANumberOfAnotherSocietyIsTheSameForEveryStateAndNamesNobody`: the same answer for an active, deactivated, invited, expired and admin person of the other society, on invite and on number change |
+| Permission matrix | Tenant and Blue Owner 403 on list and details; Committee details: `mobile: null`, masked number; Treasurer: full number (as designed, AC-3.1). The tester's matrix (8 roles × 9 actions) was not repeated |
+| Two admins of different societies invite the same number at the same moment (10 rounds) | always one 201 and one 409 `CONFLICT` (unique index; the society locks are different), never 500; one person per number, no half-made rows |
+| Three requests of one admin for the same number at once (5 rounds) | always 201 + 2 × `MOBILE_IN_USE` (society lock) |
+| **Number oracle of the Committee member (O-B6)** | **SEC-26** |
+
+### B.3 Sessions, input, audit (Ran)
+| Check | Result |
+|---|---|
+| Deactivate a logged-in Tenant | old access token 401 at once, renewal token 401; after reactivation the old token stays 401 (new login needed) |
+| Number change of a logged-in Committee member | access 401, renewal 401; number changed back afterwards |
+| Cancel the invite of an invited person who has logged in once | access 401, renewal 401 |
+| Treasurer demoted to Owner, same token | list and details 403 on the next request |
+| Search with `' or 1=1--`, `%`, `_`, `\`, `\%`, `a' \|\| (select mobile from person limit 1) \|\| '`, `${7*7}`, `#{7*7}`, right-to-left mark, full-width letters | 200 and 0 hits each: the text is a bound parameter, `%`, `_` and `\` are escaped |
+| `role` / `status` with SQL or wrong case; `sort` = `person.mobile`, `id`, `mobile`, `person.name`, `name;drop table person`, `name,asc,x` | 400 each (allow-lists) |
+| Names: `<img src=x onerror=alert(1)>`, `Robert"); DROP TABLE person;--`, `{{constructor…}}`, CR/LF, right-to-left override, zero-width spaces | stored as text, returned as JSON text; React and React Native render text only (no `dangerouslySetInnerHTML`). Names never reach the backend log (searched). See O-S2 |
+| NUL character in name, flat label, `PUT /me` name, or search | 409 `CONFLICT` (PostgreSQL refuses `0x00`), no 500, nothing stored. See O-S1 |
+| Mass assignment on invite (`status: ACTIVE`, other `societyId`, `id`, `version: 99`, `inviteExpiresAt: 2099`, `email`) | all ignored: row is INVITED, own society, version 0, 30 days, no email. Duplicate JSON keys: the last one wins (admin's own request, no effect on rights). 100,000 roles in the array: accepted as one role |
+| `version` as text, as a number too large, negative | 400, 400, 409 |
+| `PUT /me` with CR/LF in the email | 400 |
+| Audit rows (every write above) | `INVITE`, `ROLES_CHANGED` (from, to), `PERSON_CHANGED` (`name` / `profile`), `INVITE_CANCELLED`, `DEACTIVATED`, `REACTIVATED`, `MOBILE_CHANGED` (masked old and new), each with actor (person id), society id and request id. **0 full numbers** in `audit_log.detail`. **Gap:** a change of the flat label (SEC-27) |
+| Backend log of the whole run (577 lines) | no codes, no tokens, no searched numbers (the request log has no query string); **full numbers in 10 lines** of the race test (SEC-28) |
+
+### B.4 Slice B's own queries and repository changes (Read, and Ran where stated)
+| Item | Verdict |
+|---|---|
+| `MemberRepository.search` (`join m.person p`, `lower`, `coalesce`, `cast`, `array_contains`, LIKE with `escape '\\'`) | Bound parameters only; `Member` carries `@TenantId`, so the join cannot leave the society (Ran B.2). The patterns are built in `PeopleQueryService` and escaped |
+| `countActiveWithRoleExcept`, `findByPerson_Id` | Derived from `Member`, filtered by the society |
+| `PersonRepository.findByMobile` (platform level) | Used for `refuseNumberInUse` and the code path; the answer for another society is neutral (Ran, Test). This is the one-bit oracle accepted by E-4; its rate is SEC-29 |
+| `PersonRepository.findAllById` for inviter names | ids come from `invited_by` of members of the own society; nothing a client sends |
+| `SocietyRepository.findWithLockById` | Locks the caller's own society id from the session; no client input |
+| Sort | Allow-list `name`, `flatLabel`, `invitedAt` mapped to entity paths in `PeopleQueryService.SORT_PATHS`; any other value 400 (Ran) |
+| `HspRepository.forceIncrementVersion` | `EntityManager.lock(entity, PESSIMISTIC_FORCE_INCREMENT)` on an entity already loaded through the society filter; it cannot load or reach another row |
+| `HspRepositoryImpl.delete` with `Hibernate.unproxy` | Marks the real object of an entity the caller already holds; it does not load by id, so no other society's row can be reached. Callers: `cancelInvite` (member and its person, both loaded through a member of the own society) |
+| `Specification` / Criteria in production | none (Read; rule K17 would refuse one that names `Person`) |
+| `AccessEnded` → `endAllSessions(personId)` | Runs inside the change's transaction, so the sessions end with the commit (Ran B.3) |
+
+**Result: no cross-society path in slice B's new code.**
+
+### B.5 S24-1: every case of round 3 is a failing bad example or a named limit (Read, and Test in the full run)
+| Case of round 3 | Now | Where |
+|---|---|---|
+| K01, K02 (`@AliasFor` native flag, text) | failing bad example | `BadAliasForNative`, `BadAliasForText`; `sec24_k01`, `sec24_k02` |
+| K03 `@Generated(sql)`, K04 `@HQLSelect` | failing bad example | `BadGeneratedSql`, `BadHqlSelect`; `sec24_k03`, `sec24_k04` |
+| K05 to K09 (qualified name, back-ticks, comment, `'#{'`, `"'"`) | failing bad examples (9 queries) | `BadQueryTricks`; `sec24_k05_toK09…`, `sec24_normalise…` |
+| K10 `StatementInspector` | failing bad example (by type) + resource check (setting); the Java-code variant is Limit 3 | `BadStatementInspector`; `ResourceRulesTest` |
+| K11 `cb.function` | failing bad example | `BadCriteriaFunction`; `sec24_k11` |
+| K12 `JpaSort.unsafe` | **named limit** (ADR-007 Limits 1), `knownGap_` kept | `GuardRailRound3KnownGapsTest` (1 case) |
+| K13 `@RepositoryDefinition` (was in `Round3PeopleExamples`) | failing bad example | `people/badexamples/BadRepositoryDefinition`; `sec24_k13` |
+| K14 to K16 (`AbstractController`, `HttpServletBean`, `DefaultServletHttpRequestHandler`) | failing bad examples | `BadAbstractController`, `BadServletBean`, `BadRequestHandlerSubclass`; `sec24_k14_toK16` |
+| K17 `Specification` with `from(Person.class)` (was in `Round3PeopleExamples`) | failing bad example; the variant without the class name is Limit 4 | `people/badexamples/BadSpecificationOverPerson`; `sec24_k17` |
+| R1 `META-INF/jpa-named-queries.properties`, R2 `META-INF/orm.xml` | failing resource check, each with its own failing example in a temporary folder | `ResourceRulesTest.aForbiddenFileIsFound` (5 files), `aForbiddenSettingIsFound` (4 settings) |
+
+`knowngaps/Round3Examples` holds only K12; `people/knowngaps` no longer exists. **S24-1 is complete as decided (option A).** No new variants were hunted.
+
+### B.6 Findings
+| ID | Severity | Title | Proof | Fix | When |
+|---|---|---|---|---|---|
+| **SEC-26** | **Medium** | A Committee member can learn any neighbour's full mobile number by guessing through the search | Design section 0 lets a caller without `PEOPLE_VIEW_MOBILE` search by "the complete number or its last 4 digits". The list shows the last 4 digits to him, so only the first 6 digits are unknown (first digit 6 to 9: at most 400,000 guesses). The search confirms a right guess and has no limit. **Ran:** Committee member, 8 parallel requests, **219 guesses a second**, the Tenant's full number found in **4.9 s** in a window of 1,500 guesses; a full range takes about 30 minutes per person, a whole society of 500 people a few days, from one ordinary session. Searches are not audited and the request log has no query string, so only the number of requests shows it. **Test:** `SecuritySliceBIT.knownGap_aCommitteeMemberConfirmsAGuessedFullNumberAndSoLearnsIt` | (a, recommended) Without `PEOPLE_VIEW_MOBILE`, search the number **only by its last 4 digits or fewer** (drop the complete-number match in `PeopleQueryService.mobilePattern`); needs one line in design section 0 (Manager or architect note). (b) Or keep it and limit number searches per person (for example 30 an hour), which makes a full range take years. Turn the `knownGap_` test round | **Before the F-002 sign-off, together with BUG-4** (same method, under an hour). If deferred: Phase 1, before the first real user |
+| **SEC-27** | Low | A change of the flat label is not recorded | `PUT /people/{id}` with only a new `flatLabel`: 200, no audit row (Ran: rows of the person before and after equal). With a role change in the same request the row says `ROLES_CHANGED` and nothing about the flat. Where a person lives will matter for bills (F-004). **Test:** `knownGap_aChangeOfTheFlatLabelAloneWritesNoAuditRow` | `PeopleCommandService.update`: when the flat label changes, record `PERSON_CHANGED` with `field: flatLabel`, `from`, `to` (flat labels are not secret) | Same fix round if there is one; else F-003 (flats replace the free label) |
+| **SEC-28** | Low | Full mobile numbers in the backend log and the database log when two invites race | Two admins of two societies invite the same number at once: the loser gets 409 `CONFLICT` (correct), but Hibernate logs `WARN … Detail: Key (mobile)=(+91…) already exists.` with the **full number** (10 lines in my run), and PostgreSQL logs the same `DETAIL` with the statement. AC-8.4 says no full number in logs. The tester's log search found none because the race was not part of his run | Translate the violation of `ux_person_mobile` into the normal `MOBILE_NOT_AVAILABLE` / `MOBILE_IN_USE` answer, and set `logging.level.org.hibernate.orm.jdbc.error` (or `SqlExceptionHelper`) to `ERROR` so the `DETAIL` line is not written; on the server set PostgreSQL `log_error_verbosity = terse` | Application part: same fix round, else B-004. Database setting: B-004 (first deployment) |
+| **SEC-29** | Low | Invites: a platform-wide "is this number in HSP?" answer, no limit, and numbers can be held | An admin gets `MOBILE_NOT_AVAILABLE` for a number of any other society and 201 for a free one (E-4 accepts the one bit, Ran). **No limit:** 200 invites by one admin in 9.6 s, all 201 (Ran). Each invited number can then be sent login codes by anybody (10 a day, F-025 cost). An invite never frees its number by itself (`INVITE_EXPIRED` is calculated), so an admin of one society can hold numbers that another society needs, until the operator acts. Needs the Society Admin role, which only the operator creates today | A limit of invites and number changes per admin (for example 50 an hour), counted in `login_failure`-style rows; an invite that expired more than N days ago frees its number (or the operator gets a list); review with F-025's SMS budget | Phase 1 with F-025 (before the first real SMS); the "hold" part when a second real society joins (Q4) |
+| **SEC-30** | Low | Entity ids show the server's internal address and the order of creation (O-B10) | `@UuidGenerator(style = TIME)` in `AuditedEntity` gives version-1 ids: `c0a800a6-a269-…` = **192.168.0.166**, the LAN address of this PC, in every id the API returns; the last part counts up (person …0016, member …0017). Guessing ids opens nothing (every lookup is filtered by society, B.2), but the address and the creation rate are visible to every client. Session, code and audit ids are random (`UUID.randomUUID`, Read). **Test:** `knownGap_entityIdsAreTimeBasedAndShareTheServerPart` | `UuidGenerator.Style.RANDOM` (or `VERSION_7` for index order) in `AuditedEntity`; only new rows change, no migration | Before the first deployment (B-004); a one-line change, can go with the fix round |
+| **SEC-31** | Low | No limit on the size of a request body | Anonymous `POST /auth/otp` with a 50 MB body: read and parsed (429/202 after 0.8 s); a logged-in Tenant's 50 MB `POST /people`: 400 after 1.3 s (BUG-5 order). 40 anonymous 90 MB requests at once (3.6 GB): all answered in 18 s, the server (2 GB heap) survived, health 200 (Ran). Bodies above Jackson's string limit get 400 and a closed connection. A larger burst or a smaller server may run out of memory | A body limit of about 64 KB for JSON in the proxy (B-004) and in the app (a filter that refuses `Content-Length` above the limit with 413, plus `StreamReadConstraints.maxStringLength`) | B-004 (first deployment) |
+
+**Not findings (checked):** BUG-5 (Low, see B.0); `MOBILE_IN_USE` names a person of the own society to its admin (AC-5.4, by design); the Committee member's full-number answer for the own society (O-B6) is accepted by design, and its misuse is SEC-26; `LAST_ADMIN` unreachable through the API (tester's result, I agree: the acting admin is re-checked under the society lock, so at least he remains); invite texts carry no code or token and the invite creates no link with a secret (Read, `buildInviteText`).
+
+### B.7 Observations (no finding)
+- **O-S1** A NUL character in a name, flat label or search with other text gives 409 `CONFLICT` ("conflicts with the current state") instead of 400 on the field. Nothing is stored. A field rule that refuses control characters fixes it together with O-S2.
+- **O-S2** Names and flat labels accept control and format characters (CR/LF, right-to-left override, zero-width space). Harmless in today's screens (text only) and logs (names are not logged), but **F-003** (bulk import and export: a name starting with `=`, `+`, `-` or `@` becomes a formula in a spreadsheet) and **F-010** (texts in SMS, e-mail, WhatsApp) should refuse or neutralise them. Proposed rule for `name` and `flatLabel`: no characters of the Unicode groups Cc and Cf.
+- **O-S3** The request log records `path` without the query string, so a burst of searches (SEC-26) shows only as many `GET /api/v1/people` lines.
+- **O-S4 (test, not security)** `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` fails at random: it expects the search "9" (first digit) to miss the person, but for a Committee member a search of 4 digits or fewer matches the **end** of the number, and `TestLogin.randomMobile()` ends in 9 about 1 time in 10. It failed in my first full run (number `…5589`) and passed in the second. Fix in the test (leave out one-digit pieces that the number ends with), by the tester or in the fix round.
+
+### B.8 Security tests added (no developer or tester test changed)
+`backend/src/test/java/com/hsp/people/SecuritySliceBIT.java` (5 tests):
+- `knownGap_aCommitteeMemberConfirmsAGuessedFullNumberAndSoLearnsIt` (SEC-26), `knownGap_aChangeOfTheFlatLabelAloneWritesNoAuditRow` (SEC-27), `knownGap_entityIdsAreTimeBasedAndShareTheServerPart` (SEC-30): pass while the gap is open, turn red when it is fixed; then turn them round and drop the prefix.
+- `theAnswerForANumberOfAnotherSocietyIsTheSameForEveryStateAndNamesNobody` and `aCommitteeMemberNeverFindsAPersonOfAnotherSocietyByTheFullNumberOrTheLastDigits`: protect E-4 and O-B6.
+- The attack scripts (Node, bearer tokens through the MOBILE login, codes from Mailpit) stayed in my scratch folder outside the repository. No code, token or full number of a test person is in this report beyond the invented test numbers.
+
+### B.9 Runs
+| Run | Result |
+|---|---|
+| Live probes against the jar of `1962a6d` on `hsp_f002_sec4` | about 1,500 requests (B.2, B.3, SEC-26, SEC-29, SEC-31), no 500 |
+| `SecuritySliceBIT` alone | 5 of 5 pass |
+| Backend `./mvnw.cmd -B verify` with my test, run 1 | 190 unit tests pass; 273 integration tests, **1 failure** in the tester's `PeopleTesterIT` (random, O-S4), 2 skipped (BUG-4, BUG-5); my 5 pass |
+| Backend `./mvnw.cmd -B verify`, run 2 | **BUILD SUCCESS**: 190 unit tests and 273 integration tests (268 + my 5), 0 failures, 2 skipped (the tester's switched-off BUG-4 and BUG-5 tests) |
+| CI on my commit | CI_PENDING |
+
+### B.10 Not tested
+A real phone (DC-1 to DC-6), AC-8.9; the web screens in a browser (the tester's 50 Playwright tests cover them; I read the code for HTML sinks only); the full role × action matrix again (tester, 0 wrong cells); timing differences between known and unknown numbers; OWASP ZAP; a non-private source address behind a proxy (B-004).
+
+### B.11 Self-verification
+| Instruction | Status | Evidence |
+|---|---|---|
+| Start conditions: test report "Slice B" without Critical or Major; plan status "Testing done, slice B"; CI green on the last commit | ✅ | `04-test-report.md` B.0; `PROJECT_PLAN.md` row F-002; run `48950667267` on `1962a6d` |
+| People endpoints and `PUT /me`, permission matrix, masked numbers | ✅ | B.2, B.3 |
+| Society isolation with a second society: ids, search, `MOBILE_IN_USE` vs `MOBILE_NOT_AVAILABLE` | ✅ | B.2; test |
+| Society lock and versions | ✅ | B.2 (races), B.3 (versions); the tester's 5 + 3 rounds of mutual deactivate and demote not repeated |
+| Last-admin and own-access rules | ✅ | B.6 "Not findings"; tester's TC-6.5 |
+| Sessions end on deactivation, number change, cancel; role change | ✅ | B.3 |
+| Injection in search and names | ✅ | B.3 |
+| S24-1: each case of `Round3Examples`, `Round3PeopleExamples`, R1, R2 a failing bad example or a named limit; slice B's own code opens no cross-society path | ✅ | B.5, B.4 |
+| Audit rows for every people write | ⚠️ SEC-27 | B.3 |
+| O-B6, O-B10 | ✅ | SEC-26 (O-B6 misuse), SEC-30 (O-B10) |
+| Invite texts and tokens not in logs or URLs; rate of invites | ✅ / ⚠️ SEC-29 | B.6 |
+| Severity of BUG-5 | ✅ Low | B.0 |
+| Per finding: before the sign-off or later, and where | ✅ | B.6 column "When" |
+| New ids from SEC-26; SEC-22 to SEC-25 unchanged | ✅ | B.6 |
+| DC-1 to DC-6, AC-8.9 | ⛔ not passed | not tested |
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `manager` (decide how SEC-24 is handled before slice B), then `developer` for slice B "people" (T-13 to T-19), starting with the short SEC-24 fix if the Manager agrees |
+| **Next agent** | `manager` (slice B review; decide whether a short fix round for SEC-26 with BUG-4, and the small ones, comes before the sign-off), then `developer` if a fix round is decided |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has "Round 3" (PASS WITH RISKS, no Critical or High; SEC-22 and SEC-23 closed; new SEC-24 Medium and SEC-25 Low), my tests are committed and pushed, CI green on my commit `ec82922` (run `48928791207`), plan status "Security done (round 3 …)" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has the section "Slice B" (PASS WITH RISKS, no Critical or High; SEC-26 Medium, SEC-27 to SEC-31 Low), my test `SecuritySliceBIT` is committed and pushed, plan status "Security done, slice B" |
 | **Command** | `/next-step F-002` |
-| **Waiting on you** | One decision, for you and the Manager: (A, my recommendation) the developer does the short SEC-24 fix of report R3.2 (ordinary group, cheap normalisation, longer function list; about half a day) as the first task of slice B, with no further security round for it, and the rest goes to ADR-007 "Limits"; or (B) accept SEC-24 as a risk and start slice B directly, relying on review and F-024. Still open, not blocking: E-10 (F-025), iPhone check (Q7), AC-8.9, Q9, O-4, SEC-25 (B-004 or F-010) |
+| **Waiting on you** | One decision for you and the Manager: (A, my recommendation) a short fix round before the sign-off: SEC-26 together with BUG-4 (same method; needs one line in design section 0: without the right to see numbers, search only by the last 4 digits), plus SEC-27, the application part of SEC-28 and SEC-30 (each a few lines), BUG-5 to BUG-7 as you decide; or (B) sign off and plan SEC-26 for Phase 1 before the first real user. SEC-29 (F-025), SEC-31 and the database part of SEC-28 (B-004) wait in any case. Still open, not blocking: DC-1 to DC-6, AC-8.9, iPhone check (Q7), Hindi and Marathi texts (Q9), E-10 (F-025) |
 
 **Copy-paste prompt:**
-> Use the **manager** agent for **F-002 Authentication & roles, decision after security round 3 (SEC-22, SEC-23 re-check)** (`docs/features/F-002-authentication-roles/`).
-> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Round 3" (R3.0 verdict, R3.2 SEC-24, R3.3 SEC-23/SEC-25, R3.4 deviations, R3.5 advice) → `03-dev-notes.md` section 13 → `docs/decisions/ADR-007-data-access-guards.md` (section "Amended 2026-12-12 (SEC-22)") → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-12).
+> Use the **manager** agent for **F-002 Authentication & roles, review of slice B "people" after the security stage** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Slice B" (B.0 verdict, B.6 findings with "When", B.5 S24-1) → `04-test-report.md` section "Slice B" (BUG-4 to BUG-7) → `03-dev-notes.md` section 15 → `docs/decisions/ADR-008-phase-delivery-and-blocking-rule.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-12).
 > 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`.
-> 3. Check before starting: `05-security-report.md` has the section "Round 3"; plan status of F-002 starts with "Security done (round 3"; CI is green on the last commit. If any is false, stop and report BLOCKED.
-> 4. Your task: decide how SEC-24 (Medium) is handled before slice B: (A) the developer first does the short fix of R3.2 points 1 to 3 plus the longer function list of R3.4 row 1, as the first task of slice B, verified by the developer's own bad examples, no new security round; the rest named in ADR-007 "Limits"; or (B) accept SEC-24 as a risk for slice B. Also confirm the four deviations of the developer (R3.4: all confirmed by the security tester) and where SEC-25 (Low) goes (B-004 or F-010). Record the decision in `06-manager-review.md` and `docs/PROJECT_PLAN.md` (status, risk row), then hand off to the developer for slice B "people" (T-13 to T-19).
-> 5. Focus on: SEC-24 and SEC-25 decision only; SEC-22 and SEC-23 are closed. Do not mark DC-1 to DC-6 or AC-8.9 as passed. Do not mark F-002 Done: slice B is not built.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer`, slice B, starting with the SEC-24 fix if decided).
+> 3. Check before starting: `05-security-report.md` has the section "Slice B" with no Critical or High; plan status of F-002 starts with "Security done, slice B"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: review slice B and decide, with the product owner, whether a short fix round comes before the F-002 sign-off: SEC-26 (Medium, recommended before the sign-off together with BUG-4, needs a note on design section 0), SEC-27, SEC-28 (application part), SEC-30, and BUG-4 to BUG-7; place everything not fixed now in `PROJECT_PLAN.md` with a phase (SEC-29 with F-025; SEC-31 and the database part of SEC-28 in B-004; O-S2 as a note for the F-003 and F-010 designs). Record the decision in `06-manager-review.md` and `PROJECT_PLAN.md`, then hand off (developer for the fix round, or the final sign-off steps).
+> 5. Focus on: SEC-26 to SEC-31 and BUG-4 to BUG-7 only; SEC-22 to SEC-25 stay as decided; S24-1 is complete (B.5). Watch out: the tester's test `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` fails at random (about 1 run in 10: its search for "9" matches a random number that ends in 9); hand it to the tester or the developer of the fix round. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` if a fix round is decided, else the sign-off steps).

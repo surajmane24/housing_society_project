@@ -872,3 +872,47 @@ None for the next step. Still open, not blocking: E-10 (F-025), the iPhone check
 > 4. Your task: security test of slice B: people endpoints and `PUT /me`, permission matrix and masked numbers, society isolation with a second society (ids, search, `MOBILE_IN_USE` vs `MOBILE_NOT_AVAILABLE` as an oracle), society lock and versions, last-admin and own-access rules, sessions ending on deactivation, number change, cancel and role change, injection in search and names, the S24-1 guard rules (try to bypass, ADR-007 "Limits"), audit rows, O-B6 and O-B10; decide the severity of BUG-5 from the security side. Write the slice B part of `05-security-report.md`.
 > 5. Focus on: new finding ids from SEC-26; SEC-22 to SEC-25 stay as decided. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` if findings or Minor defects are to be fixed first, else `manager`).
+
+---
+## 2026-12-12 — security-tester → manager
+**Feature:** F-002 Authentication & roles  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS, no Critical or High)
+**Plan status set to:** Security done, slice B (PASS WITH RISKS; SEC-26 Medium, SEC-27 to SEC-31 Low; next: manager)
+**Branch:** `feature/F-002-authentication-roles`  **Last commit:** see `F-002: security — slice B ...` (the commits that carry this note)  **Pushed:** yes
+
+### What I did
+- Security test of slice B against the jar of `1962a6d` on my own database `hsp_f002_sec4` (two societies, 7 invented people, about 1,500 requests; dropped afterwards; `hsp` untouched, Flyway V1). Details: `05-security-report.md` section "Slice B".
+- Holds: society isolation (21 × 404 cross-society, search finds nobody of the other society, also for a Committee member), neutral `MOBILE_NOT_AVAILABLE` for every state, sessions end on deactivate / number change / cancel, role change applies on the next request, no injection, no mass assignment, races give 409 not 500, audit rows with masked numbers only. S24-1: every round-3 case is a failing bad example or an ADR-007 limit (B.5); slice B's new code opens no cross-society path (B.4).
+- Findings: **SEC-26 (Medium)** a Committee member gets a neighbour's full number by guessing through the search (Ran: 219 guesses a second, found in 4.9 s; about 30 minutes per person); **SEC-27** flat label change not audited; **SEC-28** full numbers in the backend and database log on the unique-index race; **SEC-29** invite oracle, no invite limit, numbers held by expired invites; **SEC-30** time-based ids show the server's LAN address (O-B10); **SEC-31** no request body size limit (all Low). BUG-5: Low from the security side.
+- New test `backend/src/test/java/com/hsp/people/SecuritySliceBIT.java` (5: three `knownGap_` for SEC-26, SEC-27, SEC-30; two protection tests for E-4 and O-B6). Backend verify: run 1 had one random failure in the tester's `PeopleTesterIT` (O-S4), run 2 BUILD SUCCESS (190 unit, 273 integration, 2 skipped).
+
+### Self-verification
+- Instructions covered: 15 / 15 (table B.11). ⚠️ audit rows (SEC-27), invite rate (SEC-29). DC-1 to DC-6 and AC-8.9 **not passed**.
+- Not tested: phone, browser screens (read for HTML sinks only), full role × action matrix again (tester did it), timing of known vs unknown numbers, ZAP, a proxy.
+
+### Instructions for manager
+1. Read: `05-security-report.md` "Slice B" (B.0, B.6 with the column "When", B.7), `04-test-report.md` "Slice B", ADR-008.
+2. Do: decide with the product owner whether a short fix round comes before the sign-off. My recommendation: SEC-26 with BUG-4 (same method `PeopleQueryService.mobilePattern`; design section 0 needs one line: without `PEOPLE_VIEW_MOBILE` search only by the last 4 digits), plus SEC-27, the application part of SEC-28 and SEC-30 (a few lines each). Place the rest: SEC-29 with F-025, SEC-31 and the database part of SEC-28 in B-004, O-S2 as a note for the F-003 and F-010 designs, BUG-5 in the backlog.
+3. Reuse: the `knownGap_` tests in `SecuritySliceBIT` turn red when fixed; the developer turns them round.
+4. Watch out: `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` is flaky (about 1 in 10, O-S4); fix it in the fix round or by the tester, else CI fails at random.
+
+### Open questions / blockers
+- Fix round before the sign-off (A) or SEC-26 to Phase 1 (B)? → for the product owner and the Manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (slice B review; decide whether a short fix round for SEC-26 with BUG-4, and the small ones, comes before the sign-off), then `developer` if a fix round is decided |
+| **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
+| **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has the section "Slice B" (PASS WITH RISKS, no Critical or High; SEC-26 Medium, SEC-27 to SEC-31 Low), my test `SecuritySliceBIT` is committed and pushed, plan status "Security done, slice B" |
+| **Command** | `/next-step F-002` |
+| **Waiting on you** | One decision for you and the Manager: (A, my recommendation) a short fix round before the sign-off: SEC-26 together with BUG-4 (same method; needs one line in design section 0: without the right to see numbers, search only by the last 4 digits), plus SEC-27, the application part of SEC-28 and SEC-30 (each a few lines), BUG-5 to BUG-7 as you decide; or (B) sign off and plan SEC-26 for Phase 1 before the first real user. SEC-29 (F-025), SEC-31 and the database part of SEC-28 (B-004) wait in any case. Still open, not blocking: DC-1 to DC-6, AC-8.9, iPhone check (Q7), Hindi and Marathi texts (Q9), E-10 (F-025) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-002 Authentication & roles, review of slice B "people" after the security stage** (`docs/features/F-002-authentication-roles/`).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` section "Slice B" (B.0 verdict, B.6 findings with "When", B.5 S24-1) → `04-test-report.md` section "Slice B" (BUG-4 to BUG-7) → `03-dev-notes.md` section 15 → `docs/decisions/ADR-008-phase-delivery-and-blocking-rule.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-12).
+> 2. Work on branch `feature/F-002-authentication-roles` (`git switch feature/F-002-authentication-roles`, working tree must be clean). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` has the section "Slice B" with no Critical or High; plan status of F-002 starts with "Security done, slice B"; CI is green on the last commit. If any is false, stop and report BLOCKED.
+> 4. Your task: review slice B and decide, with the product owner, whether a short fix round comes before the F-002 sign-off: SEC-26 (Medium, recommended before the sign-off together with BUG-4, needs a note on design section 0), SEC-27, SEC-28 (application part), SEC-30, and BUG-4 to BUG-7; place everything not fixed now in `PROJECT_PLAN.md` with a phase (SEC-29 with F-025; SEC-31 and the database part of SEC-28 in B-004; O-S2 as a note for the F-003 and F-010 designs). Record the decision in `06-manager-review.md` and `PROJECT_PLAN.md`, then hand off (developer for the fix round, or the final sign-off steps).
+> 5. Focus on: SEC-26 to SEC-31 and BUG-4 to BUG-7 only; SEC-22 to SEC-25 stay as decided; S24-1 is complete (B.5). Watch out: the tester's test `PeopleTesterIT.withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson` fails at random (about 1 run in 10: its search for "9" matches a random number that ends in 9); hand it to the tester or the developer of the fix round. Do not mark DC-1 to DC-6 or AC-8.9 as passed.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` if a fix round is decided, else the sign-off steps).
