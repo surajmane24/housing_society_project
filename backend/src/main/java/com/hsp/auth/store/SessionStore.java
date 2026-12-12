@@ -71,6 +71,26 @@ public class SessionStore {
         jdbc.sql("update refresh_token set uses = uses + 1 where id = :id").param("id", id).update();
     }
 
+    /**
+     * SEC-23: takes one of the audit rows that a session may write inside the hour that starts at the first of them. Returns
+     * the number of this row (1 to {@code maxRows}), or empty when the session has used them up. Call it with the session
+     * row locked, as the renewal does; the statement is atomic anyway.
+     */
+    public Optional<Integer> claimReuseAuditRow(UUID id, Instant now, java.time.Duration window, int maxRows) {
+        Timestamp windowStart = Timestamp.from(now.minus(window));
+        return jdbc.sql("""
+                update login_session set
+                    reuse_audit_count = case when reuse_audit_window_start is null or reuse_audit_window_start <= :windowStart
+                                             then 1 else reuse_audit_count + 1 end,
+                    reuse_audit_window_start = case when reuse_audit_window_start is null or reuse_audit_window_start <= :windowStart
+                                             then :now else reuse_audit_window_start end
+                where id = :id and (reuse_audit_window_start is null or reuse_audit_window_start <= :windowStart
+                                    or reuse_audit_count < :max)
+                returning reuse_audit_count
+                """).param("id", id).param("now", Timestamp.from(now)).param("windowStart", windowStart).param("max", maxRows)
+                .query(Integer.class).optional();
+    }
+
     public void touch(UUID id, Instant now) {
         jdbc.sql("update login_session set last_used_at = :now where id = :id")
                 .param("id", id).param("now", Timestamp.from(now)).update();

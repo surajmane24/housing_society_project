@@ -41,29 +41,41 @@ class SecurityRound2IT extends AbstractIntegrationTest {
     }
 
     /**
-     * SEC-23: the owner of one session (any resident) writes one audit row for nearly every request, without a limit:
-     * use a token 10 times (9 rows), take one of the new tokens, repeat. The audit log is append-only and never cleaned.
-     * Turn round when the rows of {@code SESSION_RENEWED_AGAIN} per session are capped.
+     * SEC-23 (fixed in the SEC-22 round, turned round from knownGap_): one session writes at most 20 rows of
+     * {@code SESSION_RENEWED_AGAIN} an hour. The renewals themselves are never refused because of the cap (AC-2.2), the first
+     * reuse is recorded, the last row of the hour says "capped", and after an hour the session records again.
      */
     @Test
-    void knownGap_oneSessionWritesAnAuditRowForNearlyEveryRenewal() throws Exception {
+    void oneSessionWritesAtMostTwentyReuseRowsAnHourButEveryRenewalWorks() throws Exception {
         MobileNumber m = TestLogin.randomMobile();
         login.member(login.society(), m, "Neha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
         String token = refreshToken(api.login(m, sender.lastCode(m).orElseThrow(), "MOBILE").andReturn());
+        String rowsSql = "select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = "
+                + "(select id::text from person where mobile = ?)";
         int requests = 0;
         for (int round = 0; round < 10; round++) {
             String next = null;
             for (int use = 1; use <= 10; use++) {
                 next = refreshToken(api.refreshWithBody(token).andExpect(status().isOk()).andReturn());
                 requests++;
+                if (round == 0 && use == 2) {
+                    // the first reuse is recorded at once
+                    assertThat(jdbc.queryForObject(rowsSql, Integer.class, m.e164())).isEqualTo(1);
+                }
             }
             token = next;
         }
-        Integer rows = jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and actor = "
-                + "(select id::text from person where mobile = ?)", Integer.class, m.e164());
         assertThat(requests).isEqualTo(100);
-        assertThat(rows).as("one session, 100 renewals").isEqualTo(90);
+        assertThat(jdbc.queryForObject(rowsSql, Integer.class, m.e164())).as("one session, 100 renewals").isEqualTo(20);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SESSION_RENEWED_AGAIN' and detail ->> 'capped' = 'true' and actor = "
+                + "(select id::text from person where mobile = ?)", Integer.class, m.e164())).isEqualTo(1);
+        // an hour later the same session records again, and the token still renews
+        clock.advance(java.time.Duration.ofHours(1).plusSeconds(1));
+        String next = refreshToken(api.refreshWithBody(token).andExpect(status().isOk()).andReturn());
+        api.refreshWithBody(token).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject(rowsSql, Integer.class, m.e164())).isEqualTo(21);
+        assertThat(next).isNotBlank();
     }
 
     /** SEC-12 (round 2): wrong codes with invented request ids never touch the tries of the person's own code. */

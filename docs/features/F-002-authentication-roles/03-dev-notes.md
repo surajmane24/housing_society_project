@@ -231,3 +231,46 @@ About 10 minutes, iPhone 13, **Expo Go** from the App Store, the phone on the **
 - O-4 (mobile retry after a 429 sends the same stored token): only noted, not changed. The token is read once per attempt, a simple correct fix needs a design decision (re-read the store before the retry), so it stays open for the Manager.
 - Registry: no new reusable piece. DC-1 to DC-6 and AC-8.9 stay open.
 - CI on commit 4b216fd: run 48865737492, green.
+
+## 13. SEC-22 and SEC-23 (2026-12-12, developer)
+**Result:** all 19 examples of SEC-22 now fail the build, all production classes still pass, SEC-23 is fixed too. **G11 and G12 were fixed, not moved to "Limits"** (the product owner chose the full fix; the architect was not asked). ADR-007 has a new section "Amended 2026-12-12 (SEC-22)" with the lists and one **point to confirm by the security tester and the Manager** (see "Deviations").
+
+### Tasks
+| Task | Status | Evidence |
+|---|---|---|
+| S22-1 Read annotations nested, in containers and composed (`expand` in `GuardRails`) | ✅ | `sec22_g01`, `g02`, `g09` in `GuardRailBadExamplesTest` |
+| S22-2 Forbid `@SQLDeleteAll`, `@SQLOrder`, `@View`, `@Filter(s)`, `@FilterDef(s)`, `@FilterJoinTable(s)`, `@SQLInserts/Updates/Deletes`, `@Procedure`, `@NamedStoredProcedureQuery/Queries`, hibernate `@NamedNativeQueries`, `@JoinColumnOrFormula`, `@JoinColumnsOrFormulas` | ✅ | `sec22_g03` to `g08` |
+| S22-3 Read `@NamedQuery` texts (JPA and Hibernate); `Person`/`Society` also after `insert into` and a comma without a space | ✅ | `sec22_g21`, `g28`, `g31`; the old `case19_...` still passes |
+| S22-4 `function(`, `sql(` and any other unlisted name before a bracket; supertype of an entity in `from` (G12); `queryRewriter` and `QueryRewriter` classes (G11) | ✅ | `sec22_g13`, `g12`, `g11`; new rule `QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES` |
+| S22-5 Repository domain type by `ResolvableType.as(Repository.class)` | ✅ | `sec22_g14` (example in `com.hsp.people.badexamples`) |
+| S22-6 New rule `NO_OTHER_ENDPOINT_TYPES` (HttpServlet, `@WebServlet`, `Controller`, `HttpRequestHandler`, `ServletRegistrationBean`) | ✅ | `sec22_g15`, `g16`, `g17` |
+| S22-7 Known-gap files deleted (`GuardRailKnownGapsTest`, `knowngaps/`, `people/knowngaps/`); 19 examples moved to `com.hsp.badexamples` (G14: `com.hsp.people.badexamples`) | ✅ | files gone, `git status` |
+| S22-8 Control: ordinary queries must pass (`join m.person p`, `count`, `lower`, `concat`, `coalesce`, `size`, `select new ...(`, text in quotes) | ✅ | `GuardRailGoodExamplesTest` (checks that the example is imported, so it cannot pass empty) |
+| S23-1 At most 20 `SESSION_RENEWED_AGAIN` rows per session and hour; V8 adds two columns to `login_session`; `SessionStore.claimReuseAuditRow` is one atomic `update ... returning`; the 20th row of an hour carries `"capped": true` | ✅ | `SecurityRound2IT.oneSessionWritesAtMostTwentyReuseRowsAnHourButEveryRenewalWorks` (was `knownGap_...`, 100 renewals gave 90 rows, now 20) |
+| ADR-007 "Amended 2026-12-12", registry, this section, plan status | ✅ | files |
+
+### Files
+- **Backend main:** `auth/service/SessionService.java` (`recordReuse`), `auth/store/SessionStore.java` (`claimReuseAuditRow`), `db/migration/V8__session_reuse_audit_cap.sql`.
+- **Backend test:** `GuardRails.java` (rules), `GuardRailBadExamplesTest.java` (+19 `sec22_` tests, 43 in all), `GuardRailRulesTest.java` (+2 rules), `GuardRailGoodExamplesTest.java` and `goodexamples/GoodQueries.java` (new), 20 new files in `badexamples/` and `people/badexamples/BadSecondPersonRepository.java`, `auth/SecurityRound2IT.java` (SEC-23 turned round), `common/db/HealthAndFlywayIT.java` (expects V8). Deleted: `GuardRailKnownGapsTest.java`, `knowngaps/Round2Examples.java`, `people/knowngaps/Round2PeopleExamples.java`.
+- No web, mobile or shared change.
+
+### How the rules work (short)
+- `expand(annotation)` returns the annotation, the annotations inside its values (arrays too) and the annotations of its own type (composed), once per type. The direct-SQL rule, the native-query check and all query-text rules use it.
+- Query texts: string literals and SpEL are cut out first. Rule 1 (`NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY`): `Person` or `Society`. Rule 2 (`QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES`): names before a bracket must be on `QUERY_WORDS_BEFORE_BRACKET`; no `Object`, `java.*`, `jakarta.*`, `org.*` or entity supertype after `from`/`join`/`update`/`into`/comma; no query rewriter. Production code has no `@Query` yet, so the control test (`GoodQueries`) is the proof that ordinary queries pass. **Slice B will meet these rules first**: a query that is refused by mistake needs one line in the list and a review.
+- SEC-23: the audit decision is independent of the answer to the client: the renewal is never refused because the cap is reached (AC-2.2). The first reuse of a session is always recorded (it is row 1 of its hour); the refusal row of use 11 counts as one of the 20.
+
+### Results
+- `./mvnw.cmd -B verify` (whole backend): **BUILD SUCCESS**, unit tests 158 run, 0 failed; integration tests 221 run, 0 failed, 0 skipped (the 19 `knownGap_` cases are gone, 22 tests added in `GuardRail*`; the SEC-23 test replaced the old one). `GuardRailRulesTest` 15/15 on all production classes, `GuardRailBadExamplesTest` 43/43, `ArchitectureRulesTest` 7/7.
+- Database `hsp` not used (Testcontainers only). No web or mobile change, so `pnpm` tests were not run again.
+- CI: see the end of this section.
+
+### Deviations from the task, and points to confirm
+1. **Query rule wider than the report asked.** The report says "forbid `function(` and `sql(`". I refuse every name before a bracket that is not a keyword or a standard function on a list, because Hibernate is documented to pass an unknown function name on to the database, so `set_config(...)` without `function(` would be the next gap. I did not run this against Hibernate 7 here. **For the security tester and the Manager to confirm.** Cost: slice B may need to add a function name to the list.
+2. The platform-entity text rule was also widened (capitalised word `Person` or `Society` anywhere in a query text, outside their repository), not only after `from`/`join`/`update`/`into`/comma.
+3. No "Limits" entry was used for G11 or G12; no other case moved to "Limits".
+4. The audit cap is a fixed rule (20 per hour), not a setting, so there is nothing for the strict-mode check of SEC-18 to guard.
+
+### Known limitations (new or unchanged)
+- Rules read compiled annotations and texts, not texts built at run time or reflection (ADR-007). RLS (F-024) stays the second guard.
+- With the cap, a thief who reuses a copied token more than 20 times in an hour leaves 20 rows and the `capped` marker; the session is still ended by the normal rule (AC-2.6) when the token is used after the window.
+- DC-1 to DC-6 and AC-8.9 are not passed; slice B did not start.

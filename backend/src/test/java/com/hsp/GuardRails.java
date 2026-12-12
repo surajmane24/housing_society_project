@@ -12,18 +12,22 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnitAccess;
 import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.JavaMethod;
-import com.tngtech.archunit.core.domain.JavaParameterizedType;
-import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.hibernate.annotations.SQLRestriction;
+import org.springframework.core.ResolvableType;
+import org.springframework.data.repository.Repository;
 
 /**
  * The build rules of F-002 (ADR-007 and its section "Amended", AC-3.6, AC-3.7, AC-6.8) as plain objects.
@@ -81,7 +85,47 @@ final class GuardRails {
             "org.hibernate.annotations.DiscriminatorFormula", "org.hibernate.annotations.Subselect",
             "org.hibernate.annotations.SQLSelect", "org.hibernate.annotations.SQLInsert",
             "org.hibernate.annotations.SQLUpdate", "org.hibernate.annotations.SQLDelete",
-            "org.hibernate.annotations.ColumnTransformer", "org.hibernate.annotations.SQLJoinTableRestriction");
+            "org.hibernate.annotations.ColumnTransformer", "org.hibernate.annotations.SQLJoinTableRestriction",
+            // SEC-22: containers, and more annotations that carry SQL text or call a procedure
+            "org.hibernate.annotations.NamedNativeQueries", "org.hibernate.annotations.JoinColumnOrFormula",
+            "org.hibernate.annotations.JoinColumnsOrFormulas", "org.hibernate.annotations.SQLDeleteAll",
+            "org.hibernate.annotations.SQLOrder", "org.hibernate.annotations.View", "org.hibernate.annotations.Filter",
+            "org.hibernate.annotations.Filters", "org.hibernate.annotations.FilterDef",
+            "org.hibernate.annotations.FilterDefs", "org.hibernate.annotations.FilterJoinTable",
+            "org.hibernate.annotations.FilterJoinTables", "org.hibernate.annotations.SQLInserts",
+            "org.hibernate.annotations.SQLUpdates", "org.hibernate.annotations.SQLDeletes",
+            "org.springframework.data.jpa.repository.query.Procedure", "jakarta.persistence.NamedStoredProcedureQuery",
+            "jakarta.persistence.NamedStoredProcedureQueries");
+    private static final String QUERY = "org.springframework.data.jpa.repository.Query";
+    private static final String QUERY_REWRITER = "org.springframework.data.jpa.repository.QueryRewriter";
+    private static final String IDENTITY_REWRITER = QUERY_REWRITER + "$IdentityQueryRewriter";
+    /** Annotations with a query text, and the names of the properties that hold it. */
+    private static final Map<String, List<String>> QUERY_TEXT_ANNOTATIONS = Map.of(
+            QUERY, List.of("value", "countQuery"),
+            "jakarta.persistence.NamedQuery", List.of("query"),
+            "org.hibernate.annotations.NamedQuery", List.of("query"));
+    /** SEC-22: types that make an endpoint without a permission rule (each still needs a login). */
+    private static final Set<String> OTHER_ENDPOINT_TYPES = Set.of(
+            "jakarta.servlet.Servlet", "jakarta.servlet.GenericServlet", "jakarta.servlet.http.HttpServlet",
+            "jakarta.servlet.annotation.WebServlet", "org.springframework.web.servlet.mvc.Controller",
+            "org.springframework.web.HttpRequestHandler", "org.springframework.boot.web.servlet.ServletRegistrationBean");
+    /**
+     * SEC-22: the functions and keywords that may stand in front of a bracket in a query text. Hibernate passes a name that
+     * it does not know straight to the database, so every other name is refused (also function(...) and sql(...)).
+     */
+    private static final Set<String> QUERY_WORDS_BEFORE_BRACKET = Set.of(
+            "and", "or", "not", "in", "exists", "all", "any", "some", "where", "on", "from", "join", "select", "set",
+            "values", "when", "then", "else", "case", "like", "between", "is", "as", "distinct", "by", "having", "with",
+            "union", "intersect", "except", "over", "limit", "offset", "into", "update", "insert", "delete", "using",
+            "end", "escape", "of", "member", "new",
+            "count", "sum", "avg", "min", "max", "lower", "upper", "coalesce", "nullif", "abs", "mod", "sqrt", "size",
+            "length", "concat", "substring", "trim", "locate", "cast", "extract", "round", "ceiling", "floor", "exp",
+            "ln", "power", "sign", "replace", "index", "key", "value", "entry", "type", "str");
+    private static final Pattern STRING_LITERAL = Pattern.compile("'(?:[^']|'')*'");
+    private static final Pattern SPEL = Pattern.compile("#\\{[^}]*}");
+    private static final Pattern NAME_BEFORE_BRACKET = Pattern.compile("(?<![\\w.$:])([A-Za-z_][\\w$]*)\\s*\\(");
+    private static final Pattern NAME_AFTER_ENTITY_KEYWORD =
+            Pattern.compile("(?:\\b(?:from|join|update|into)\\b|,)\\s*([\\w.$]+)", Pattern.CASE_INSENSITIVE);
     private static final Set<String> ENTITY_MANAGER_TYPES = Set.of(
             "jakarta.persistence.EntityManager", "jakarta.persistence.EntityManagerFactory", "org.hibernate.Session",
             "org.hibernate.StatelessSession", "org.hibernate.SessionFactory", "org.hibernate.SharedSessionContract",
@@ -90,8 +134,10 @@ final class GuardRails {
     private static final List<String> FUNCTIONAL_ENDPOINT_PREFIXES = List.of(
             "org.springframework.web.servlet.function.", "org.springframework.web.reactive.function.server.");
     private static final String SOCIETY_CONTEXT = "com.hsp.common.tenancy.SocietyContext";
+    /** After from, join, update, into or a comma (with or without a space), or anywhere as a capitalised word. */
     private static final Pattern QUERY_FROM_PLATFORM_ENTITY = Pattern.compile(
-            "(?:(?i:\\bfrom|\\bjoin|\\bupdate)|,)\\s+(?:com\\.hsp\\.[\\w.]+\\.)?(Person|Society)\\b");
+            "(?:(?i:\\bfrom\\b|\\bjoin\\b|\\bupdate\\b|\\binto\\b)|,)\\s*(?:com\\.hsp\\.[\\w.]+\\.)?(?i:(person|society))\\b"
+                    + "|\\b(Person|Society)\\b");
     private static final Pattern HAS_AUTHORITY = Pattern.compile("hasAuthority\\('([A-Z_]+)'\\)");
 
     // ---- The rules ----
@@ -110,6 +156,16 @@ final class GuardRails {
     /** AC-3.6, SEC-15: no functional endpoints (RouterFunction); they have no permission rule. */
     static final ArchRule NO_FUNCTIONAL_ENDPOINTS = classes()
             .should(notUseTypesWithPrefix(FUNCTIONAL_ENDPOINT_PREFIXES, "a functional endpoint type"))
+            .allowEmptyShould(true);
+
+    /** SEC-22: no servlet, old-style Controller or HttpRequestHandler: they have no permission rule. */
+    static final ArchRule NO_OTHER_ENDPOINT_TYPES = classes()
+            .should(notUseTypes(OTHER_ENDPOINT_TYPES, "a servlet, an old-style Controller or an HttpRequestHandler"))
+            .allowEmptyShould(true);
+
+    /** SEC-22: query texts call no function (function(), sql(), a name Hibernate passes on), name no supertype of an entity, use no query rewriter. */
+    static final ArchRule QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES = classes()
+            .should(writeOnlyPlainQueries())
             .allowEmptyShould(true);
 
     /** AC-3.7, ADR-007: direct SQL (types, calls, method references, SQL in annotations) only in the approved list. */
@@ -248,13 +304,62 @@ final class GuardRails {
         };
     }
 
-    /** Annotations of the class, its fields, methods and constructors. */
+    private static ArchCondition<JavaClass> notUseTypes(Set<String> types, String what) {
+        return new ArchCondition<>("not use " + what) {
+            @Override
+            public void check(JavaClass c, ConditionEvents events) {
+                c.getDirectDependenciesFromSelf().forEach(d -> {
+                    if (types.contains(d.getTargetClass().getName())) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " uses " + d.getTargetClass().getName()));
+                    }
+                });
+            }
+        };
+    }
+
+    /** Annotations of the class, its fields, methods and constructors, each with what is inside (see {@link #expand}). */
     private static List<JavaAnnotation<?>> allAnnotations(JavaClass c) {
-        List<JavaAnnotation<?>> out = new ArrayList<>(c.getAnnotations());
+        List<JavaAnnotation<?>> out = new ArrayList<>(expandAll(c.getAnnotations()));
         for (JavaMember member : c.getMembers()) {
-            out.addAll(member.getAnnotations());
+            out.addAll(expandAll(member.getAnnotations()));
         }
         return out;
+    }
+
+    private static List<JavaAnnotation<?>> expandAll(Iterable<? extends JavaAnnotation<?>> annotations) {
+        List<JavaAnnotation<?>> out = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        for (JavaAnnotation<?> a : annotations) {
+            expand(a, out, visited);
+        }
+        return out;
+    }
+
+    /**
+     * SEC-22: an annotation and everything it carries: the annotations nested in its values (also in arrays, so a container
+     * such as {@code @NamedNativeQueries} shows its content) and the annotations on its own type (a composed annotation).
+     */
+    private static void expand(JavaAnnotation<?> a, List<JavaAnnotation<?>> out, Set<String> visitedTypes) {
+        out.add(a);
+        JavaClass type = a.getRawType();
+        if (!type.getName().startsWith("java.lang.annotation.") && visitedTypes.add(type.getName())) {
+            for (JavaAnnotation<?> meta : type.getAnnotations()) {
+                expand(meta, out, visitedTypes);
+            }
+        }
+        for (Object value : a.getProperties().values()) {
+            expandValue(value, out, visitedTypes);
+        }
+    }
+
+    private static void expandValue(Object value, List<JavaAnnotation<?>> out, Set<String> visitedTypes) {
+        if (value instanceof JavaAnnotation<?> nested) {
+            expand(nested, out, visitedTypes);
+        } else if (value instanceof Object[] array) {
+            for (Object element : array) {
+                expandValue(element, out, visitedTypes);
+            }
+        }
     }
 
     private static ArchCondition<JavaClass> notUseDirectSqlOutsideTheList() {
@@ -281,9 +386,10 @@ final class GuardRails {
                         events.add(SimpleConditionEvent.violated(c, c.getName() + " has SQL in @" + a.getRawType().getSimpleName()));
                     }
                 }
-                for (JavaMethod m : c.getMethods()) {
-                    boolean nativeQuery = m.tryGetAnnotationOfType(org.springframework.data.jpa.repository.Query.class)
-                            .map(org.springframework.data.jpa.repository.Query::nativeQuery).orElse(false);
+                for (JavaMember m : c.getMembers()) {
+                    // also a composed annotation that carries @Query(nativeQuery = true) (Spring Data reads it as a merged annotation)
+                    boolean nativeQuery = expandAll(m.getAnnotations()).stream()
+                            .anyMatch(a -> a.getRawType().getName().equals(QUERY) && Boolean.TRUE.equals(a.get("nativeQuery").orElse(false)));
                     if (nativeQuery) {
                         events.add(SimpleConditionEvent.violated(m, m.getFullName() + " has a native query"));
                     }
@@ -371,36 +477,130 @@ final class GuardRails {
                 if (!c.isAssignableTo("org.springframework.data.repository.Repository")) {
                     return;
                 }
-                for (JavaType type : c.getInterfaces()) {
-                    if (type instanceof JavaParameterizedType parameterized && !parameterized.getActualTypeArguments().isEmpty()) {
-                        String entity = parameterized.getActualTypeArguments().get(0).toErasure().getName();
-                        String own = PLATFORM_REPOSITORIES.get(entity);
-                        if (own != null && !own.equals(c.getName())) {
-                            events.add(SimpleConditionEvent.violated(c, c.getName() + " is a repository of " + entity + ", only " + own + " may be"));
-                        }
+                // SEC-22: the domain type as Spring Data finds it, whatever the order or the depth of the type arguments
+                Class<?> domain = ResolvableType.forClass(c.reflect()).as(Repository.class).getGeneric(0).resolve();
+                if (domain == null) {
+                    return;
+                }
+                String entity = domain.getName();
+                String own = PLATFORM_REPOSITORIES.get(entity);
+                if (own != null && !own.equals(c.getName())) {
+                    events.add(SimpleConditionEvent.violated(c, c.getName() + " is a repository of " + entity + ", only " + own + " may be"));
+                }
+            }
+        };
+    }
+
+    /** A query text found on an annotation, and where. */
+    private record QueryText(Object owner, String ownerName, String annotation, String text) {}
+
+    /** All query texts of the class and its members: @Query, @NamedQuery (both kinds), nested, in containers and composed. */
+    private static List<QueryText> queryTexts(JavaClass c) {
+        List<QueryText> out = new ArrayList<>();
+        collectQueryTexts(c, c.getName(), c.getAnnotations(), out);
+        for (JavaMember m : c.getMembers()) {
+            collectQueryTexts(m, m.getFullName(), m.getAnnotations(), out);
+        }
+        return out;
+    }
+
+    private static void collectQueryTexts(Object owner, String ownerName, Iterable<? extends JavaAnnotation<?>> annotations, List<QueryText> out) {
+        for (JavaAnnotation<?> a : expandAll(annotations)) {
+            for (String property : QUERY_TEXT_ANNOTATIONS.getOrDefault(a.getRawType().getName(), List.of())) {
+                a.get(property).filter(v -> v instanceof String).map(String.class::cast).filter(t -> !t.isBlank())
+                        .ifPresent(t -> out.add(new QueryText(owner, ownerName, a.getRawType().getSimpleName(), t)));
+            }
+        }
+    }
+
+    /** The text without string literals (what a person wrote inside quotes is data) and without SpEL. */
+    private static String withoutLiterals(String text) {
+        return STRING_LITERAL.matcher(SPEL.matcher(text).replaceAll(" ")).replaceAll("''");
+    }
+
+    private static ArchCondition<JavaClass> notQueryAPlatformEntityOutsideItsRepository() {
+        return new ArchCondition<>("not start a query from Person or Society outside their repository") {
+            @Override
+            public void check(JavaClass c, ConditionEvents events) {
+                if (PLATFORM_REPOSITORIES.containsValue(c.getName())) {
+                    return;
+                }
+                for (QueryText q : queryTexts(c)) {
+                    Matcher matcher = QUERY_FROM_PLATFORM_ENTITY.matcher(withoutLiterals(q.text()));
+                    if (matcher.find()) {
+                        String entity = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+                        events.add(SimpleConditionEvent.violated(q.owner(), q.ownerName() + " has a @" + q.annotation() + " from "
+                                + Character.toUpperCase(entity.charAt(0)) + entity.substring(1).toLowerCase()));
                     }
                 }
             }
         };
     }
 
-    private static ArchCondition<JavaClass> notQueryAPlatformEntityOutsideItsRepository() {
-        return new ArchCondition<>("not start a @Query from Person or Society outside their repository") {
+    private static ArchCondition<JavaClass> writeOnlyPlainQueries() {
+        return new ArchCondition<>("write query texts that call no function, name no supertype of an entity and use no query rewriter") {
             @Override
             public void check(JavaClass c, ConditionEvents events) {
-                if (PLATFORM_REPOSITORIES.containsValue(c.getName())) {
-                    return;
+                if (c.isAssignableTo(QUERY_REWRITER) && !c.getName().equals(QUERY_REWRITER) && !c.getName().equals(IDENTITY_REWRITER)) {
+                    events.add(SimpleConditionEvent.violated(c, c.getName() + " is a query rewriter"));
                 }
-                for (JavaMethod m : c.getMethods()) {
-                    m.tryGetAnnotationOfType(org.springframework.data.jpa.repository.Query.class).ifPresent(q -> {
-                        var matcher = QUERY_FROM_PLATFORM_ENTITY.matcher(q.value());
-                        if (matcher.find()) {
-                            events.add(SimpleConditionEvent.violated(m, m.getFullName() + " has a @Query from " + matcher.group(1)));
+                for (QueryText q : queryTexts(c)) {
+                    String text = withoutLiterals(q.text());
+                    Matcher call = NAME_BEFORE_BRACKET.matcher(text.replaceAll("(?i)\\bnew\\s+[\\w.$]+\\s*\\(", " new ("));
+                    while (call.find()) {
+                        if (!QUERY_WORDS_BEFORE_BRACKET.contains(call.group(1).toLowerCase())) {
+                            events.add(SimpleConditionEvent.violated(q.owner(), q.ownerName() + " has a @" + q.annotation()
+                                    + " that calls " + call.group(1) + "(...)"));
                         }
-                    });
+                    }
+                    Set<String> supertypes = entitySupertypes();
+                    Matcher name = NAME_AFTER_ENTITY_KEYWORD.matcher(text);
+                    while (name.find()) {
+                        String id = name.group(1);
+                        String last = id.substring(id.lastIndexOf('.') + 1);
+                        if (supertypes.contains(id) || supertypes.contains(last) || id.startsWith("java.") || id.startsWith("jakarta.")
+                                || id.startsWith("javax.") || id.startsWith("org.")) {
+                            events.add(SimpleConditionEvent.violated(q.owner(), q.ownerName() + " has a @" + q.annotation()
+                                    + " over " + id + ", which is not one entity"));
+                        }
+                    }
+                }
+                // a rewriter changes the text after the build has looked at it
+                for (JavaAnnotation<?> a : allAnnotations(c)) {
+                    if (a.getRawType().getName().equals(QUERY)) {
+                        a.get("queryRewriter").filter(v -> v instanceof JavaClass).map(JavaClass.class::cast)
+                                .filter(r -> !r.getName().equals(IDENTITY_REWRITER))
+                                .ifPresent(r -> events.add(SimpleConditionEvent.violated(c, c.getName() + " has @Query with queryRewriter " + r.getName())));
+                    }
                 }
             }
         };
+    }
+
+    private static Set<String> entitySupertypesCache;
+
+    /**
+     * Names (simple and full) of what an entity extends or implements and is not an entity itself: a query over one of them
+     * reads every entity below it (implicit polymorphism). Computed from the production classes.
+     */
+    private static synchronized Set<String> entitySupertypes() {
+        if (entitySupertypesCache == null) {
+            Set<String> names = new HashSet<>(Set.of("Object", "java.lang.Object", "Serializable", "java.io.Serializable"));
+            new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("com.hsp").stream()
+                    .filter(c -> c.isAnnotatedWith("jakarta.persistence.Entity"))
+                    .forEach(entity -> {
+                        List<JavaClass> supers = new ArrayList<>(entity.getAllRawSuperclasses());
+                        supers.addAll(entity.getAllRawInterfaces());
+                        for (JavaClass s : supers) {
+                            if (!s.isAnnotatedWith("jakarta.persistence.Entity")) {
+                                names.add(s.getName());
+                                names.add(s.getSimpleName());
+                            }
+                        }
+                    });
+            entitySupertypesCache = names;
+        }
+        return entitySupertypesCache;
     }
 
     /** Classes of the lists must exist: a stale entry would silently allow a new class of the same name. */

@@ -32,6 +32,10 @@ public class SessionService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** SEC-23: at most this many {@code SESSION_RENEWED_AGAIN} rows per session and hour (a fixed rule, not a setting). */
+    static final int REUSE_AUDIT_ROWS_PER_WINDOW = 20;
+    static final java.time.Duration REUSE_AUDIT_WINDOW = java.time.Duration.ofHours(1);
+
     private final SessionStore sessions;
     private final AccessTokenService tokens;
     private final HspAuthProperties props;
@@ -129,19 +133,32 @@ public class SessionService {
             if (use > props.reuseMaxUses()) {
                 if (token.get().uses() == props.reuseMaxUses()) {
                     sessions.addTokenUse(token.get().id());
-                    audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()),
-                            Map.of("client", s.client(), "use", use, "refused", true), s.personId().toString());
+                    recordReuse(s, Map.of("client", s.client(), "use", use, "refused", true), now);
                 }
                 return new RenewalOutcome.TooManyUses(1);
             }
             sessions.addTokenUse(token.get().id());
-            audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()),
-                    Map.of("client", s.client(), "use", use), s.personId().toString());
+            recordReuse(s, Map.of("client", s.client(), "use", use), now);
         }
         sessions.touch(s.id(), now);
         String next = newRefreshToken(s.id(), now);
         return new RenewalOutcome.Renewed(new IssuedSession(s.id(), s.personId(), tokens.issue(s.personId(), s.id()),
                 tokens.expiresInSeconds(), next, client, refreshLifetime(client, now, s.createdAt())));
+    }
+
+    /**
+     * Writes the audit row of a reuse, unless the session has used up its rows of this hour (SEC-23: the audit log is append-only,
+     * so one session must not be able to fill it). The last row of the hour says so. The renewal itself never depends on this.
+     */
+    private void recordReuse(SessionStore.Session s, Map<String, Object> detail, Instant now) {
+        sessions.claimReuseAuditRow(s.id(), now, REUSE_AUDIT_WINDOW, REUSE_AUDIT_ROWS_PER_WINDOW).ifPresent(number -> {
+            Map<String, Object> row = new java.util.HashMap<>(detail);
+            if (number == REUSE_AUDIT_ROWS_PER_WINDOW) {
+                row.put("capped", true);
+            }
+            audit.record(AuditAction.SESSION_RENEWED_AGAIN, s.societyId(), new AuditLog.Target("member", s.memberId()), row,
+                    s.personId().toString());
+        });
     }
 
     /** Ends one session (logout). */

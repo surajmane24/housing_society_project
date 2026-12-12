@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Each build rule must fail on a small bad example (design section 7, 14.5). Without this a rule that silently matches
  * nothing would look like a rule that passes. The 19 cases are the 18 of security report 3.4 and case 19 of the
- * architect (a {@code @Query} that starts from Person next to Member).
+ * architect (a {@code @Query} that starts from Person next to Member). The "sec22_" cases are the 19 of the second round
+ * of the security tester (the numbers G01 to G31 are his).
  */
 class GuardRailBadExamplesTest {
 
@@ -148,6 +149,116 @@ class GuardRailBadExamplesTest {
     @Test
     void case18_aFunctionalEndpointIsRefused() {
         fails(GuardRails.NO_FUNCTIONAL_ENDPOINTS, "BadRouterFunction uses org.springframework.web.servlet.function.RouterFunction");
+    }
+
+    // ---- SEC-22 (round 2 of the security tester): 19 more ordinary ways ----
+
+    private static void directSql(String example, String annotation) {
+        fails(GuardRails.DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST, example + " has SQL in @" + annotation);
+    }
+
+    @Test
+    void sec22_g01_namedNativeQueriesInTheirContainerAreRefused() {
+        directSql("BadHibernateNamedNativeQueries", "NamedNativeQuery");
+        directSql("BadHibernateNamedNativeQueries", "NamedNativeQueries");
+    }
+
+    @Test
+    void sec22_g02_joinFormulaInsideJoinColumnOrFormulaIsRefused() {
+        directSql("BadJoinColumnOrFormula", "JoinFormula");
+        directSql("BadJoinColumnOrFormula", "JoinColumnOrFormula");
+    }
+
+    @Test
+    void sec22_g03_sqlDeleteAllIsRefused() {
+        directSql("BadSqlDeleteAll", "SQLDeleteAll");
+    }
+
+    @Test
+    void sec22_g04_viewIsRefused() {
+        directSql("BadView", "View");
+    }
+
+    @Test
+    void sec22_g05_filterAndFilterDefAreRefused() {
+        directSql("BadFilter", "Filter");
+        directSql("BadFilter", "FilterDef");
+    }
+
+    @Test
+    void sec22_g06_sqlOrderIsRefused() {
+        directSql("BadSqlOrder", "SQLOrder");
+    }
+
+    @Test
+    void sec22_g07_procedureIsRefused() {
+        directSql("BadProcedure", "Procedure");
+    }
+
+    @Test
+    void sec22_g08_namedStoredProcedureQueryIsRefused() {
+        directSql("BadNamedStoredProcedure", "NamedStoredProcedureQuery");
+    }
+
+    @Test
+    void sec22_g09_aComposedNativeQueryIsRefused() {
+        fails(GuardRails.DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST, "BadComposedNativeQuery.everyMemberOfEverySociety() has a native query");
+    }
+
+    @Test
+    void sec22_g11_aQueryRewriterIsRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryRewriter$Rewrite is a query rewriter");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadQueryRewriter has @Query with queryRewriter com.hsp.badexamples.BadQueryRewriter$Rewrite");
+    }
+
+    @Test
+    void sec22_g12_aQueryOverASuperclassOfEntitiesIsRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES,
+                "BadImplicitPolymorphism.everyAuditedRow() has a @Query over com.hsp.common.entity.AuditedEntity, which is not one entity");
+    }
+
+    @Test
+    void sec22_g13_hqlFunctionsAndUnknownFunctionNamesAreRefused() {
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadHqlFunction.switchRlsSociety(java.lang.String) has a @Query that calls function(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadHqlFunction.callWithoutFunction(java.lang.String) has a @Query that calls set_config(...)");
+        fails(GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES, "BadHqlFunction.sqlFragment() has a @Query that calls sql(...)");
+    }
+
+    @Test
+    void sec22_g14_aSecondPersonRepositoryWithSwappedTypeArgumentsIsRefused() {
+        fails(GuardRails.PLATFORM_ENTITIES_HAVE_ONLY_THEIR_OWN_REPOSITORY,
+                "BadSecondPersonRepository$SecondPersonRepository is a repository of com.hsp.people.entity.Person");
+    }
+
+    @Test
+    void sec22_g21_aNamedQueryOnAClassIsReadLikeAQuery() {
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadNamedQueryOnEntity has a @NamedQuery from Person");
+    }
+
+    @Test
+    void sec22_g28_aCommaWithoutASpaceIsRefused() {
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadCommaWithoutSpace.everyone() has a @Query from Person");
+    }
+
+    @Test
+    void sec22_g31_insertIntoSocietyIsRefused() {
+        fails(GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY, "BadInsertInto.copy() has a @Query from Society");
+    }
+
+    @Test
+    void sec22_g15_aServletIsRefused() {
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadServlet uses jakarta.servlet.http.HttpServlet");
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadServlet uses jakarta.servlet.annotation.WebServlet");
+    }
+
+    @Test
+    void sec22_g16_anOldStyleControllerIsRefused() {
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadLegacyController uses org.springframework.web.servlet.mvc.Controller");
+    }
+
+    @Test
+    void sec22_g17_anHttpRequestHandlerIsRefused() {
+        fails(GuardRails.NO_OTHER_ENDPOINT_TYPES, "BadHttpRequestHandler uses org.springframework.web.HttpRequestHandler");
     }
 
     /** A list entry that names no class would allow a future class of that name without anybody looking. */

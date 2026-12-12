@@ -50,4 +50,10 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule noQueryFromAPlatformEntityOutsideItsRepository = GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY;
+
+    @ArchTest
+    static final ArchRule noOtherEndpointTypes = GuardRails.NO_OTHER_ENDPOINT_TYPES;
+
+    @ArchTest
+    static final ArchRule queryTextsArePlainEntityQueries = GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES;
 }
