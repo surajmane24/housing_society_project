@@ -75,6 +75,9 @@
   "menu": {
     "home": "Home",
     "people": "People",
+    "flats": "Flats",
+    "wings": "Wings",
+    "society": "Society profile",
     "profile": "My profile",
     "status": "System status"
   },

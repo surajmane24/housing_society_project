@@ -13,5 +13,22 @@ public enum Permission {
     PEOPLE_VIEW_MOBILE,
     PEOPLE_INVITE,
     PEOPLE_EDIT,
-    PEOPLE_DEACTIVATE
+    PEOPLE_DEACTIVATE,
+    /** See the society profile (every member of the society). */
+    SOCIETY_VIEW,
+    /** See PAN and GSTIN of the society (Q12). */
+    SOCIETY_VIEW_TAX,
+    SOCIETY_EDIT,
+    /** See wings, flats, households and the history of a flat. */
+    FLATS_VIEW,
+    /** Create, change and delete wings and flats. */
+    FLATS_EDIT,
+    /** Owners, tenants and family members of any flat, and the upgrade of F-002 people to flats (US-10). */
+    RESIDENTS_MANAGE,
+    FLATS_IMPORT,
+    FLATS_EXPORT,
+    /** See the own flat and its household (a resident with a current link). */
+    MY_FLAT,
+    /** Add and remove family members of the own household (Owner and Tenant, not Family member). */
+    HOUSEHOLD_FAMILY
 }

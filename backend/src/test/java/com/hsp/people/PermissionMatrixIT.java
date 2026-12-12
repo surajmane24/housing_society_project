@@ -1,45 +1,24 @@
 package com.hsp.people;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.hsp.common.security.Permission;
-import com.hsp.common.security.Role;
-import com.hsp.common.security.RolePermissions;
-import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
 import com.hsp.common.testsupport.TestLogin;
-import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.Function;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * AC-3.1, BR-10: every cell of the permission table of design 4a. Each role calls each protected action of /people and
- * /me; an action the role may do is never answered with 401 or 403 (it may be 404, 409 and so on, because the target is
- * made up), and every other one is answered with exactly 403. The bodies are valid, because the body is checked before
- * the permission rule runs.
+ * AC-3.1, BR-10: every cell of the permission table of F-002 design 4a for /people and /me. The mechanism (six roles,
+ * unions, no login, invited admin) is in {@link AbstractPermissionMatrixIT}; F-003 has its own list in
+ * {@code FlatPermissionMatrixIT}.
  */
-class PermissionMatrixIT extends AbstractIntegrationTest {
+class PermissionMatrixIT extends AbstractPermissionMatrixIT {
 
-    @Autowired MockMvc mvc;
-    @Autowired TestLogin login;
-
-    private record Action(String name, Permission needed, Function<UUID, MockHttpServletRequestBuilder> request) {}
-
-    private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b, String body) {
-        return b.contentType(MediaType.APPLICATION_JSON).content(body);
-    }
-
-    private static List<Action> actions() {
+    @Override
+    protected List<Action> actions() {
         String version = "{\"version\":0}";
         List<Action> all = new ArrayList<>();
         all.add(new Action("GET /people", Permission.PEOPLE_VIEW, id -> get("/api/v1/people")));
@@ -60,56 +39,5 @@ class PermissionMatrixIT extends AbstractIntegrationTest {
         all.add(new Action("POST /me/activation", Permission.PROFILE_OWN, id -> json(post("/api/v1/me/activation"),
                 "{\"name\":\"Matrix Person\",\"language\":\"en\",\"version\":0}")));
         return all;
-    }
-
-    private void checkRoles(Set<Role> roles) throws Exception {
-        Set<Permission> allowed = RolePermissions.of(roles);
-        LoggedIn in = login.active(roles);
-        int cells = 0;
-        for (Action a : actions()) {
-            int code = mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", in.bearer())).andReturn().getResponse().getStatus();
-            if (allowed.contains(a.needed())) {
-                assertThat(code).as("%s may do %s", roles, a.name()).isNotIn(401, 403);
-            } else {
-                assertThat(code).as("%s may not do %s", roles, a.name()).isEqualTo(403);
-            }
-            cells++;
-        }
-        assertThat(cells).isEqualTo(actions().size());
-    }
-
-    @Test
-    void everyRoleMayDoExactlyWhatTheTableSays() throws Exception {
-        for (Role role : Role.values()) {
-            checkRoles(Set.of(role));
-        }
-    }
-
-    @Test
-    void aPersonWithSeveralRolesHasTheUnion() throws Exception {
-        checkRoles(Set.of(Role.OWNER, Role.COMMITTEE_MEMBER));
-        checkRoles(Set.of(Role.TREASURER, Role.TENANT));
-    }
-
-    @Test
-    void withoutALoginEveryActionIsAnswered401() throws Exception {
-        for (Action a : actions()) {
-            assertThat(mvc.perform(a.request().apply(UUID.randomUUID())).andReturn().getResponse().getStatus()).as(a.name()).isEqualTo(401);
-        }
-    }
-
-    /** An invited person has only the rights of everyone until the welcome step (AC-5.6), also an invited admin. */
-    @Test
-    void anInvitedAdminHasNoPeopleRightsYet() throws Exception {
-        var society = login.society();
-        LoggedIn invited = login.login(login.member(society, Set.of(Role.SOCIETY_ADMIN), com.hsp.people.entity.MemberStatus.INVITED), "WEB");
-        for (Action a : actions()) {
-            int code = mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", invited.bearer())).andReturn().getResponse().getStatus();
-            if (a.needed() == Permission.PROFILE_OWN) {
-                assertThat(code).as(a.name()).isNotIn(401, 403);
-            } else {
-                assertThat(code).as(a.name()).isEqualTo(403);
-            }
-        }
     }
 }

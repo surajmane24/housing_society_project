@@ -1,18 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { hasPermission, visibleMenu } from './menu';
+import { hasPermission, MENU, visibleMenu, type MenuItem } from './menu';
 
 describe('menu (AC-3.2)', () => {
-  it('a resident sees home and profile, not people', () => {
-    const paths = visibleMenu(['PROFILE_OWN', 'SESSION_OWN']).map((i) => i.path);
-    expect(paths).toEqual(['/', '/profile']);
+  it('a resident sees home, the society profile and the profile, not people or flats', () => {
+    const paths = visibleMenu(['PROFILE_OWN', 'SESSION_OWN', 'SOCIETY_VIEW']).map((i) => i.path);
+    expect(paths).toEqual(['/', '/society', '/profile']);
   });
 
   it('a person with PEOPLE_VIEW also sees people', () => {
     expect(visibleMenu(['PEOPLE_VIEW']).map((i) => i.path)).toContain('/people');
   });
 
+  it('a committee member sees flats and wings; the society profile needs SOCIETY_VIEW', () => {
+    const paths = visibleMenu(['PEOPLE_VIEW', 'FLATS_VIEW', 'SOCIETY_VIEW']).map((i) => i.path);
+    expect(paths).toEqual(['/', '/people', '/flats', '/wings', '/society', '/profile']);
+  });
+
   it('hasPermission: no permission needed means yes', () => {
     expect(hasPermission([], undefined)).toBe(true);
     expect(hasPermission([], 'PEOPLE_VIEW')).toBe(false);
+  });
+
+  it('every item has a path that starts with a slash and a label key under menu.', () => {
+    for (const item of MENU) {
+      expect(item.path.startsWith('/')).toBe(true);
+      expect(item.labelKey.startsWith('menu.')).toBe(true);
+    }
+  });
+});
+
+describe('menu options: webOnly and requiresFlat (F-003 AC-11.12, AC-9.5)', () => {
+  const menu: MenuItem[] = [
+    { labelKey: 'menu.home', path: '/' },
+    { labelKey: 'menu.myFlat', path: '/my-flat', permission: 'MY_FLAT', requiresFlat: true },
+    { labelKey: 'menu.import', path: '/flats/import', permission: 'FLATS_IMPORT', webOnly: true },
+  ];
+  const both = ['MY_FLAT', 'FLATS_IMPORT'];
+
+  it('an item for the web only is never shown on the phone, whatever the permissions', () => {
+    expect(visibleMenu(both, { platform: 'mobile', hasFlat: true }, menu).map((i) => i.path)).toEqual([
+      '/',
+      '/my-flat',
+    ]);
+    expect(visibleMenu(both, { platform: 'web', hasFlat: true }, menu).map((i) => i.path)).toEqual([
+      '/',
+      '/my-flat',
+      '/flats/import',
+    ]);
+    expect(visibleMenu(both, {}, menu).map((i) => i.path)).toContain('/flats/import');
+  });
+
+  it('"My flat" needs a current flat as well as the permission', () => {
+    expect(visibleMenu(both, { platform: 'web', hasFlat: false }, menu).map((i) => i.path)).toEqual([
+      '/',
+      '/flats/import',
+    ]);
+    expect(visibleMenu([], { hasFlat: true }, menu).map((i) => i.path)).toEqual(['/']);
   });
 });

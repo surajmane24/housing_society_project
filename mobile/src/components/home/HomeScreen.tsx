@@ -13,7 +13,7 @@ export function HomeScreen() {
   const router = useRouter();
   const me = useMe(useHspClient()).data;
   if (!me) return null;
-  const items = visibleMenu(me.permissions).filter((i) => i.path !== '/');
+  const items = visibleMenu(me.permissions, { platform: 'mobile' }).filter((i) => i.path !== '/');
   return (
     <AppScreen>
       <Text style={styles.title} testID="greeting">
