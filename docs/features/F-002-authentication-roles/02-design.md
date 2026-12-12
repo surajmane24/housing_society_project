@@ -17,9 +17,14 @@ Choices I made that differ from a first reading of the requirements:
 | `GET /me` and the welcome step (US-7, AC-5.6) | Built in slice A | The first admin is "Invited" and must pass the welcome screen before AC-4.5 |
 | Status screen S-9 | Needs a login; link on "My profile" | AC-2.7 allows no other page without login. DC-1 and DC-2 are done after login |
 | Code entry S-2 | One field styled as six places, not six fields | Pasting and autofill work, also for screen readers |
-| Search by number | People without the right to full numbers find only by the complete number or by its last 4 digits or fewer | Otherwise a committee member could find out a full number digit by digit |
+| Search by number | ~~People without the right to full numbers find only by the complete number or by its last 4 digits or fewer~~ **Replaced 2026-12-12, see the note below this table** | Otherwise a committee member could find out a full number digit by digit |
 | Email on person details | Not shown to others | Nothing in section 4a or S-7 allows it |
 | Change of one's own number by an admin | Refused, another admin does it | BR-11, and "changing one's own number" is out of scope |
+
+**Note 2026-12-12 (F-003 architect; SEC-26 and F-002/BUG-4, backlog B-012; decided by the Manager in `06-manager-review.md` round 3):** the row "Search by number" above is replaced.
+- **Without `PEOPLE_VIEW_MOBILE`** (Committee member): the number search accepts **only the last 4 digits or fewer** (digits only, after removing spaces, `-` and `+`). A complete number in any form (`9876543210`, `+91 98765 43210`, `09876543210`) and any search of 5 or more digits find nobody by number. Reason: with the last 4 digits shown, a full-number search confirmed a guess of the other six digits (SEC-26, Medium). Name search is unchanged.
+- **With `PEOPLE_VIEW_MOBILE`** (Society Admin, Treasurer): a text that the login accepts as a number (AC-1.3) is compared on the whole number; other digits are searched inside the 10 digits only, never in the country code, so `91` no longer finds everybody (BUG-4).
+- The rule lives in one class, `com.hsp.common.contact.MobileSearch`, used by the people list and, from F-003, by the flat list (F-003 E-17). AC-6.1 ("search by name or number") still holds. Design and tasks: F-003 `02-design.md` sections 0 and 9 (T-2, T-3).
 
 ## 1. Reuse plan
 Searched the registry and `backend/`, `web/`, `mobile/`, `packages/shared/`. No auth, person, society or form code exists.

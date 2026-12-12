@@ -60,3 +60,53 @@
 > 4. Your task: design F-003 → deliver `docs/features/F-003-society-structure/02-design.md` with tasks and estimates per slice, the dated SEC-26 note on F-002 `02-design.md` section 0, and the `ARCHITECTURE.md` update, committed and pushed on the feature branch.
 > 5. Focus on: US-1 (B-012) as the first tasks, in B-012 order; US-2 to US-13; BR-8 (roles follow links), BR-11 (access ends on last move-out), US-10 (upgrade of the F-002 flat labels), BR-13 to BR-15 (import all or nothing, formula rules, one generic spreadsheet component), B-009 in CI. Reuse: `ListPage`/`ListScreen`, `useListState`, `PageQuery`, people module, `AuditLog`, `RolePermissions`, `SocietyService.lock`. Watch out: `Society`/`Person` are platform-level (ADR-007); new tables must fit F-024; the SEC-26 search rule also on flat screens; do not mark DC-1 to DC-6 or F-002 AC-8.9 as passed; never use the database `hsp`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-12 18:32 — architect → developer
+**Feature:** F-003 Society structure & residents  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-003-society-structure`  **Last commit:** see the commit "F-003: design — 02-design.md, ADR-009, ADR-010, ADR-007 amended, ARCHITECTURE.md, SEC-26 note" (hash in the git log; this note is part of that commit)  **Pushed:** yes
+
+### What I did
+- Wrote `docs/features/F-003-society-structure/02-design.md`: reuse plan, generic pieces, API (sections 3.1 to 3.10, F-002 changes marked ⚠), data model V9 to V11 with composite society keys (F-024 ready), backend, web and mobile, security (permission table, scoping, 4 new guard rails with bad and good examples), CI job for B-009, **35 tasks, 35.85 developer days**: slice 0 4.6, A 7.75, B 14.75, C 6.0, end 2.75; cut options in 9.2.
+- New ADRs: ADR-009 (resident roles follow flat links, one writer, port for flat labels), ADR-010 (spreadsheets: Apache POI ≥ 5.4.0, no formulas, quote prefix, stateless preview, all or nothing). ADR-007 amended (G-F3-1 to G-F3-4; no new allowed entry, no direct SQL, no new query function).
+- Dated SEC-26 / BUG-4 note on F-002 `02-design.md` section 0 (old row struck through, new rule below the table).
+- `docs/architecture/ARCHITECTURE.md`: modules table (people module, society row lock, flat module), list kits, constraint mapping, text rules, number search, spreadsheets, i18n drafts, CI `e2e` job.
+- `docs/PROJECT_PLAN.md`: F-003 → Design done; Phase-end checks: phone checks moved from Phase 0 to Phase 1 (product owner "defaults OK" to Q18); two risk rows (estimate, decisions D-1/D-2); the Q18 risk row resolved.
+
+### Self-verification
+- Input items covered: 91 / 91 ACs mapped to tasks and endpoints, screens or rules (`02-design.md` section 12); all 18 BRs and 20 edge cases mapped below the table; self-check in section 13.
+- ⚠ Not verified by running code: POI limits against a crafted zip bomb (T-29 proves it) and the Chrome channel on the CI runner (T-11 proves it).
+- DC-1 to DC-6, DC-7 and F-002 AC-8.9 are not passed and not touched.
+
+### Instructions for the developer
+1. **Read:** `CLAUDE.md` → `docs/features/F-003-society-structure/02-design.md` (sections 0, 3, 4, 5, 7.3, 9 with the traps) → `01-requirements.md` (sections 3, 4, 4a, 5) → ADR-009, ADR-010, ADR-007 (last section) → F-002 `02-design.md` section 0 note → `docs/FEATURE_REGISTRY.md`.
+2. **Do:** T-1 to T-35 in order, one commit per task (`F-003: dev — T-n <what>`), push after each. **Slice 0 first, in the B-012 order:** T-1 BUG-8, T-2 SEC-26, T-3 BUG-4, T-4 SEC-30, T-5 SEC-28, T-6 SEC-27, T-7 BUG-6/BUG-7 (+ `ListPage.loadFailedText`), T-8 O-B7, T-9 O-S1, T-10 B-008, T-11 B-009. Then slice A (T-12 to T-18), stop and hand over if the Manager splits the stages there (design 9.2).
+3. **Reuse:** `SocietyService.lock`, `AdvisoryLock` (+`tryLock`), `PageQuery`/`PageResponse` (+ several paths per sort name), `ListPage`/`DataTable`/`FilterBar`, `ListScreen`, `useListState`, `requireVersion`/`forceIncrementVersion`, `AuditLog`, `RolePermissions`/`MENU`, `buildInviteText`, `MobileNumber`, the people invite rules (through the new `ResidentAccessService`), the `web/e2e` set-up and `shot()`.
+4. **Watch out for:** design 9.3 (15 traps). The most important: role sync in the same transaction after `flush` and only through `LinkCommandService`; society lock first; `Person` never in `com.hsp.flat`; composite FKs need `UNIQUE (id, society_id)` first; Excel numbers as plain strings; multipart limit 5 MB; IST dates from the `Clock`; tests independent of order and of random numbers (BUG-8); never the database `hsp`; F-002 API changes of section 3.9 change web and mobile in the same task.
+
+### Open questions / blockers
+- D-1 and D-2 (design section 11) → for the Manager to confirm; the design uses them, they are reversible.
+- Slices and stage order (design 9.2) → Manager. The developer starts with slice 0 either way.
+- Q17 (who runs F-002 AC-8.9, on which PC) → product owner; only the Phase 0 sign-off.
+- DC-7 → Manager adds it to B-007 (business analyst's request; not done by me).
+- B-002 approval of the Hindi and Marathi drafts → product owner, after T-34.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 Society structure & residents, folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` committed and pushed, status Design done |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | none to start. Later: Q17 (Phase 0 sign-off), approval of the Hindi and Marathi drafts (after T-34). The Manager may confirm D-1, D-2 and the slice split (design 9.2) at any time |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 Society structure & residents** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-003-society-structure/02-design.md` (sections 0, 3, 4, 5, 7.3, 9 with the traps in 9.3) → `01-requirements.md` (sections 3, 4, 4a, 5) → `docs/decisions/ADR-009-resident-roles-follow-flat-links.md`, `ADR-010-spreadsheet-import-export.md`, `ADR-007-data-access-guards.md` (section "Amended 2026-12-12 (F-003 design)") → F-002 `02-design.md` section 0 (note of 2026-12-12) → `docs/FEATURE_REGISTRY.md` → the latest note in `docs/features/F-003-society-structure/HANDOFF.md` (architect → developer, 2026-12-12 18:32).
+> 2. Work on branch `feature/F-003-society-structure` (`git switch feature/F-003-society-structure`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and the F-003 status in `docs/PROJECT_PLAN.md` is "Design done"; the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: build F-003 by the task list of design section 9.1, starting with slice 0 in the B-012 order (T-1 BUG-8, T-2 SEC-26, T-3 BUG-4, T-4 SEC-30, T-5 SEC-28, T-6 SEC-27, T-7 BUG-6/BUG-7, T-8 O-B7, T-9 O-S1, T-10 B-008, T-11 B-009), then slice A (T-12 to T-18) and onwards as the Manager's slice decision allows → deliver code, tests and `docs/features/F-003-society-structure/03-dev-notes.md`, one commit per task (`F-003: dev — T-n <what>`), pushed, CI green.
+> 5. Focus on: every AC of the tasks you build (design section 12); the ⚠ F-002 changes (design 3.9, 4.1, 4.3) with web and mobile changed in the same task; the four guard rails G-F3-1 to G-F3-4 each with a bad and a good example. Reuse: `SocietyService.lock`, `AdvisoryLock`, `PageQuery`, `ListPage`/`ListScreen`, `useListState`, `AuditLog`, `RolePermissions`, people invite rules, `buildInviteText`, `web/e2e`. Watch out: role sync only through `LinkCommandService` after `flush`; society lock first; `Person` never in `com.hsp.flat`; tests independent of order and random data; never the database `hsp`; DC-1 to DC-7 and F-002 AC-8.9 are not passed. Add every reusable piece to `docs/FEATURE_REGISTRY.md`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

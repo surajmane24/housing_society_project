@@ -88,3 +88,15 @@ These forms are not caught by the build. Each stays a review item, and row-level
 7. Anything the earlier limits already name (a wrong statement inside a listed class; a type that is not on the build classpath).
 
 The rules still look at texts and compiled classes, they do not understand JPQL. No further hunting round for SEC-24 is planned; the normal security stage of slice B only checks that every case of `Round3Examples`, `Round3PeopleExamples`, R1 and R2 is a failing bad example or named above. The Manager checks this section at the F-002 sign-off.
+
+## Amended 2026-12-12 (F-003 design, architect)
+F-003 adds four rules and **no new allowed entry** in the direct-SQL, entity-manager, society-context or platform lists. F-003 needs no `runAsPlatform`, no direct SQL outside the listed classes (`AdvisoryLock` gets `tryLock`, `AuditLog` new actions) and no new function name in `QUERY_WORDS_BEFORE_BRACKET`. Details and the bad and good example of each rule: F-003 `02-design.md` section 7.3.
+
+| Rule (production classes) | Allowed |
+|---|---|
+| G-F3-1: `SocietyRepository` as a type | `com.hsp.society.service` (as `PersonRepository` in `com.hsp.people.service`) |
+| G-F3-2: calls of `Member.setRoles`, `Member.setStatus`, `Member.setRolesFollowLinks` | `com.hsp.people.service` (ADR-009) |
+| G-F3-3: calls of the write methods (`save*`, `delete*`, `forceIncrementVersion`) of `FlatLinkRepository` and `TenancyRepository` | `com.hsp.flat.service.LinkCommandService` (ADR-009) |
+| G-F3-4: types of `org.apache.poi..`; any use of `FormulaEvaluator`, `createFormulaEvaluator`, `evaluate*`, `setCellFormula` | POI types only in `com.hsp.common.spreadsheet`; formula evaluation and writing formulas: nobody (ADR-010) |
+
+New tables `wing`, `flat`, `tenancy`, `flat_link` are society tables with composite foreign keys `(parent_id, society_id)`; F-024 covers them with the normal policy.
