@@ -115,7 +115,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         Member existing = login.member(admin.society(), MobileNumber.of("9123456789"), "Existing Eva", Set.of(Role.OWNER), MemberStatus.DEACTIVATED);
         invite(admin, "Someone", "+91 91234 56789", "[\"OWNER\"]", "A-1").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MOBILE_IN_USE")).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Existing Eva")))
-                .andExpect(jsonPath("$.existingPersonId").value(existing.getId().toString()));
+                .andExpect(jsonPath("$.existingPersonId").value(existing.getId().toString())).andExpect(jsonPath("$.existingName").value("Existing Eva"));
     }
 
     @Test

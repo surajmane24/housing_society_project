@@ -285,7 +285,7 @@ public class PeopleCommandService {
         Optional<Member> inMySociety = members.findByPerson_Id(existing.get().getId());
         if (inMySociety.isPresent()) {
             throw new HspException(ErrorCode.MOBILE_IN_USE, "Number already in this society", List.of(), existing.get().getName())
-                    .with("existingPersonId", inMySociety.get().getId());
+                    .with("existingPersonId", inMySociety.get().getId()).with("existingName", existing.get().getName());
         }
         throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
     }

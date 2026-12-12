@@ -1,11 +1,11 @@
 import { RequirePermission } from '@/components/layout/RequirePermission';
-import { PeoplePlaceholder } from '@/components/home/PeoplePlaceholder';
+import { PeopleListScreen } from '@/components/people/PeopleListScreen';
 
-/** S-5 is built in slice B (T-17). Until then this page only shows that the permission check works (AC-3.2). */
+/** S-5: the people list (AC-6.1). Somebody without PEOPLE_VIEW sees "You do not have access" (AC-3.2). */
 export default function PeoplePage() {
   return (
     <RequirePermission permission="PEOPLE_VIEW">
-      <PeoplePlaceholder />
+      <PeopleListScreen />
     </RequirePermission>
   );
 }

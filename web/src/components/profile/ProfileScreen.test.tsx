@@ -69,4 +69,62 @@ describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
     expect(server.count('POST /api/v1/auth/logout-all')).toBe(0);
     expect(replace).not.toHaveBeenCalled();
   });
+
+  describe('edit (AC-7.2, 7.4, 7.5)', () => {
+    it('saves name, email and language with the version, and shows the new values', async () => {
+      let saved = false;
+      const server = fakeServer({
+        'GET /api/v1/me': () =>
+          json(
+            saved
+              ? { ...ME, name: 'Asha P', email: 'a@b.in', language: 'hi', version: 4 }
+              : { ...ME, email: 'old@b.in' },
+          ),
+        'PUT /api/v1/me': () => {
+          saved = true;
+          return json({ ...ME, name: 'Asha P', email: 'a@b.in', language: 'hi', version: 4 });
+        },
+      });
+      const user = userEvent.setup();
+      renderApp(<ProfileScreen />, { fetch: server.fetch });
+      await user.click(await screen.findByRole('button', { name: 'Edit profile' }));
+      const name = screen.getByLabelText('Name');
+      await user.clear(name);
+      await user.type(name, 'Asha P');
+      const email = screen.getByLabelText('Email');
+      await user.clear(email);
+      await user.type(email, 'a@b.in');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.getByTestId('profile-name')).toHaveTextContent('Asha P'));
+      expect(server.calls.find((c) => c.key === 'PUT /api/v1/me')!.body).toEqual({
+        name: 'Asha P',
+        email: 'a@b.in',
+        language: 'en',
+        version: 3,
+      });
+      expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    });
+
+    it('shows an error on the field and sends nothing for an empty name or a bad email', async () => {
+      const server = fakeServer({ ...me, 'PUT /api/v1/me': () => json(ME) });
+      const user = userEvent.setup();
+      renderApp(<ProfileScreen />, { fetch: server.fetch });
+      await user.click(await screen.findByRole('button', { name: 'Edit profile' }));
+      await user.clear(screen.getByLabelText('Name'));
+      await user.clear(screen.getByLabelText('Email'));
+      await user.type(screen.getByLabelText('Email'), 'nope');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('This field is required')).toBeInTheDocument();
+      expect(screen.getByText('Enter a valid email address')).toBeInTheDocument();
+      expect(server.count('PUT /api/v1/me')).toBe(0);
+    });
+
+    it('has no field for the number, roles or flat (AC-7.4) and shows the hint', async () => {
+      renderApp(<ProfileScreen />, { fetch: fakeServer(me).fetch });
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Edit profile' }));
+      expect(screen.queryByLabelText('Mobile number')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Flat')).not.toBeInTheDocument();
+      expect(screen.getByText('To change your mobile number, ask a Society Admin.')).toBeInTheDocument();
+    });
+  });
 });

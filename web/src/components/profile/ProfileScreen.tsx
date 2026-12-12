@@ -2,9 +2,11 @@
 
 import { ApiError, describeError, useLogout, useLogoutAll, useMe } from '@hsp/shared/api';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { broadcastLogout, useAuth, useHspClient } from '@/app/providers';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
+import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { FormAlert } from '@/components/form/FormAlert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +23,7 @@ function Row({ label, value, testId }: { label: string; value: string; testId?: 
   );
 }
 
-/** S-8, slice A: view the own data, log out, log out of all devices (AC-2.4, 2.5, 7.1). Editing comes in slice B. */
+/** S-8: view and edit the own data, log out, log out of all devices (AC-2.4, 2.5, 7.1, 7.2). */
 export function ProfileScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -29,6 +31,7 @@ export function ProfileScreen() {
   const me = useMe(client).data;
   const logout = useLogout(client, session);
   const logoutAll = useLogoutAll(client, session);
+  const [editing, setEditing] = useState(false);
   if (!me) return null;
 
   const end = (action: typeof logout) => {
@@ -78,6 +81,13 @@ export function ProfileScreen() {
             ? t('profile.logoutFailed')
             : describeError(failure, t)}
         </FormAlert>
+      )}
+      {editing ? (
+        <ProfileEditForm me={me} onDone={() => setEditing(false)} />
+      ) : (
+        <Button variant="outline" className="w-fit" onClick={() => setEditing(true)}>
+          {t('profile.edit')}
+        </Button>
       )}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button variant="outline" disabled={busy} onClick={() => end(logout)}>

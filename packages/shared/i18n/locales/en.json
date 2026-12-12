@@ -161,7 +161,7 @@
     "INVALID_STATE": "This is not possible in the current state.",
     "NOT_FOUND": "Not found.",
     "UNKNOWN_ERROR": "Something went wrong. Please try again.",
-    "MOBILE_IN_USE": "This mobile number already belongs to {{name}}. Edit that entry instead.",
+    "MOBILE_IN_USE": "This mobile number already belongs to {{existingName}}. Edit that entry instead.",
     "MOBILE_NOT_AVAILABLE": "This mobile number cannot be used here.",
     "OWN_ACCESS": "You cannot change your own access. Ask another Society Admin.",
     "LAST_ADMIN": "The society must keep at least one active Society Admin.",

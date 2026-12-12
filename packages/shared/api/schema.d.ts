@@ -339,13 +339,13 @@ export interface components {
             resendAfterSeconds: number;
         };
         PageResponsePersonListItem: {
-            items?: components["schemas"]["PersonListItem"][];
+            items: components["schemas"]["PersonListItem"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalItems?: number;
+            totalItems: number;
         };
         PersonDetails: {
             /** Format: date-time */
