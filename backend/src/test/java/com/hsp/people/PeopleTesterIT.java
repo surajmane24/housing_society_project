@@ -83,14 +83,20 @@ class PeopleTesterIT extends AbstractIntegrationTest {
                     .andReturn().getResponse().getContentAsString();
             assertThat(body).as("search for '%s' (the number is %s)", piece, n).doesNotContain("Hidden Number");
         }
-        for (String found : new String[] {last4, last4.substring(1), last4.substring(3), n, "+91 " + n.substring(0, 5) + " " + n.substring(5), "91" + n, "0" + n}) {
+        for (String found : new String[] {last4, last4.substring(1), last4.substring(3)}) {
             String body = list(committee, "?search=" + java.net.URLEncoder.encode(found, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
                     .andReturn().getResponse().getContentAsString();
             assertThat(body).as("search for '%s' (the number is %s)", found, n).contains("Hidden Number");
         }
+        // SEC-26: a complete number in any form finds nobody by number (it would confirm a guess of the hidden digits)
+        for (String full : new String[] {n, "+91 " + n.substring(0, 5) + " " + n.substring(5), "91" + n, "0" + n}) {
+            String body = list(committee, "?search=" + java.net.URLEncoder.encode(full, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for '%s' (the number is %s)", full, n).doesNotContain("Hidden Number");
+        }
         // the answer never contains the number, for a viewer without the right
-        list(committee, "?search=" + n).andExpect(jsonPath("$.items[0].mobile").doesNotExist())
-                .andExpect(jsonPath("$.items[0].maskedMobile").value(number.masked()));
+        list(committee, "?search=" + last4).andExpect(jsonPath("$.items[?(@.name=='Hidden Number')].mobile").doesNotExist())
+                .andExpect(jsonPath("$.items[?(@.name=='Hidden Number')].maskedMobile").value(number.masked()));
     }
 
     @Test

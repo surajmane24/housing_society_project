@@ -121,9 +121,9 @@ class PeopleListIT extends AbstractIntegrationTest {
         String id = target.getId().toString();
         list(committee, "?search=5678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").exists());
         list(committee, "?search=78").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").exists());
-        list(committee, "?search=9812345678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").exists());
-        list(committee, "?search=%2B91%2098123%2045678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").exists());
-        // a part in the middle, or five digits, would let somebody find a number digit by digit
+        list(committee, "?search=9812345678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").doesNotExist());
+        list(committee, "?search=%2B91%2098123%2045678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").doesNotExist());
+        // SEC-26: the complete number in any form, a part in the middle or five digits would let somebody find a number digit by digit
         list(committee, "?search=2345").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").doesNotExist());
         list(committee, "?search=45678").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").doesNotExist());
         list(committee, "?search=981234567").andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").doesNotExist());

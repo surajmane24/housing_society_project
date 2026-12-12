@@ -1,6 +1,6 @@
 package com.hsp.people.service;
 
-import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.contact.MobileSearch;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.error.ValidationFailedException;
@@ -78,7 +78,7 @@ public class PeopleQueryService {
         int expired = statusName.equals("INVITE_EXPIRED") ? 1 : statusName.equals("INVITED") ? 2 : 0;
         Instant now = clock.instant();
         Page<Member> found = members.search(stored, expired, now, roleName, text, namePattern(text),
-                mobilePattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)),
+                MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)),
                 page.toPageable(SORT_PATHS, Sort.by(Sort.Order.asc("person.name").ignoreCase()), "id"));
         Map<UUID, String> inviters = inviterNames(found.getContent());
         return PageResponse.of(found, m -> PeopleMapper.toListItem(m, now, inviters.get(m.getInvitedBy())));
@@ -126,20 +126,4 @@ public class PeopleQueryService {
         return "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
-    /**
-     * What the number search may match. With {@code PEOPLE_VIEW_MOBILE}: any part of the number. Without it: only the
-     * complete number, or its last 4 digits or fewer, so nobody can find a full number digit by digit (design section 0).
-     * Empty means "do not search the number".
-     */
-    static String mobilePattern(String text, boolean mayViewMobile) {
-        String digits = text.replace(" ", "").replace("-", "").replace("+", "");
-        boolean onlyDigits = !digits.isEmpty() && digits.chars().allMatch(c -> c >= '0' && c <= '9');
-        if (mayViewMobile) {
-            return onlyDigits ? "%" + digits + "%" : "";
-        }
-        if (onlyDigits && digits.length() <= 4) {
-            return "%" + digits;
-        }
-        return MobileNumber.parse(text).map(MobileNumber::e164).orElse("");
-    }
 }

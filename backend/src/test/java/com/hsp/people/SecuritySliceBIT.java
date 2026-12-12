@@ -47,13 +47,12 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
     // ---- SEC-26 (Medium): the full-number search is an oracle that gives away the number ----
 
     /**
-     * SEC-26. A Committee member sees the last four digits of every number (masked) and may search by a complete number
-     * (design section 0). Trying complete numbers that end in those four digits tells him which one is right, without any
-     * limit: the full number is found by guessing the first six digits (at most 400,000 tries; measured: about 220 tries a
-     * second from one client). Turns red when a caller without PEOPLE_VIEW_MOBILE can no longer confirm a full number.
+     * SEC-26 (fixed in F-003 T-2, turned round from knownGap_). A Committee member sees the last four digits of every number
+     * (masked). Trying complete numbers that end in those four digits used to tell him which one is right (at most 400,000
+     * tries). Now a search by more than 4 digits finds nobody by number, so no guess is ever confirmed.
      */
     @Test
-    void knownGap_aCommitteeMemberConfirmsAGuessedFullNumberAndSoLearnsIt() throws Exception {
+    void aCommitteeMemberCannotConfirmAGuessedFullNumber() throws Exception {
         LoggedIn committee = login.active(Set.of(Role.COMMITTEE_MEMBER));
         MobileNumber secret = TestLogin.randomMobile();
         login.member(committee.society(), secret, "Secret Number", Set.of(Role.OWNER), MemberStatus.ACTIVE);
@@ -73,7 +72,13 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
                 hits.add(guess);
             }
         }
-        assertThat(hits).as("the guess that the search confirms").containsExactly(digits);
+        assertThat(hits).as("a guess that the search confirms").isEmpty();
+        // the real number itself, in the forms of AC-1.3, finds nobody either
+        for (String full : List.of(digits, "+91" + digits, "0" + digits, "91" + digits)) {
+            String body = mvc.perform(get("/api/v1/people").param("search", full).header("Authorization", committee.bearer()))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for the full number '%s'", full).doesNotContain("Secret Number");
+        }
     }
 
     // ---- SEC-27 (Low): a change of the flat label is not recorded ----
