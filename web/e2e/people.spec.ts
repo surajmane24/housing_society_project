@@ -97,17 +97,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('alertdialog').getByRole('button', { name: 'Renew invite' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
-  // ---- S-7 an active person: deactivate, reactivate, new number ----
-  await page.goto('/people');
-  await page.getByRole('link', { name: 'Open QA Person 202' }).click();
-  await page.getByRole('button', { name: 'Deactivate' }).click();
-  await shot(page, 'S-7-deactivate-confirm');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click();
-  await expect(page.getByTestId('person-status')).toHaveText('Deactivated');
-  await shot(page, 'S-7-person-deactivated');
-  await page.getByRole('button', { name: 'Reactivate' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Reactivate' }).click();
-  await expect(page.getByTestId('person-status')).toHaveText('Active');
+  // a new number for the invited person (AC-6.6)
   await page.getByRole('button', { name: 'Change mobile number' }).click();
   await page.getByLabel('Mobile number').fill('12345');
   await page.getByRole('button', { name: 'Change number' }).click();
@@ -118,7 +108,19 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await shot(page, 'S-7-change-number-confirm');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Change number' }).click();
-  await expect(page.getByTestId('person-mobile')).toHaveText(`+91 97${stamp}`.replace(' ', ''));
+  await expect(page.getByTestId('person-mobile')).toHaveText(`+9197${stamp}`);
+
+  // ---- S-7 an active person: deactivate, reactivate, new number ----
+  await page.goto('/people');
+  await page.getByRole('link', { name: 'Open QA Person 206' }).click();
+  await page.getByRole('button', { name: 'Deactivate' }).click();
+  await shot(page, 'S-7-deactivate-confirm');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click();
+  await expect(page.getByTestId('person-status')).toHaveText('Deactivated');
+  await shot(page, 'S-7-person-deactivated');
+  await page.getByRole('button', { name: 'Reactivate' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reactivate' }).click();
+  await expect(page.getByTestId('person-status')).toHaveText('Active');
 
   // the admin's own entry: no deactivate, no number change, roles locked (AC-6.5)
   await page.goto('/people');

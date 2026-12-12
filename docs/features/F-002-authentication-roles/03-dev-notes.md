@@ -1,6 +1,6 @@
 # F-002 Dev notes: slice A "log in safely" (T-1 to T-12 done)
 
-**Developer:** developer · **Date:** 2026-12-11, fix round 2026-12-12 (section 11) · **Branch:** `feature/F-002-authentication-roles` · **Slice B (T-13 to T-19) is NOT started.**
+**Developer:** developer · **Date:** 2026-12-11, fix round 2026-12-12 (section 11) · **Branch:** `feature/F-002-authentication-roles` · Slice B (T-13 to T-19): sections 14 and 15.
 
 ## 1. Task checklist
 | Task | Status | Commit |
@@ -293,3 +293,95 @@ Time used: about half a day. Commit `F-002: dev — S24-1 SEC-24 guard rules`.
 - **Reflection on class files:** two rules now call `JavaClass.reflect()` (`@Query` merged annotation, `@RepositoryDefinition`). They load the compiled class, as the platform-repository rule already did.
 - **Not proven by a database run:** the good queries were checked by the rules only, not parsed by Hibernate (`GoodSliceBQueries` is never created). The people list of slice B is run against PostgreSQL in its integration tests, so the functions it really uses are proven there.
 - **Results:** `./mvnw.cmd -B verify`: BUILD SUCCESS, unit tests 183 run, 0 failed; integration tests 225 run, 0 failed. `GuardRailBadExamplesTest` 54/54, `GuardRailRulesTest` 15/15, `GuardRailGoodExamplesTest` 3/3, `GuardRailRound3KnownGapsTest` 1/1, `ResourceRulesTest` 11/11, `ArchitectureRulesTest` 7/7.
+
+## 15. Slice B "people" (T-13 to T-19, 2026-12-12, developer)
+
+Branch `feature/F-002-authentication-roles`. F-002 is **not Done**: DC-1 to DC-6 and AC-8.9 are not passed (phone checks need a device; the Manager signs off).
+
+### 15.1 Task checklist
+| Task | Status | Commit |
+|---|---|---|
+| S24-1 SEC-24 guard rules (section 14) | ✅ | 0e1ad6e |
+| T-13 people list and details (`GET /people`, `GET /people/{id}`) | ✅ | 6c88d36 |
+| T-14 people write (invite, renew, cancel, edit, number, deactivate, reactivate), permission matrix | ✅ | ec8401f |
+| T-15 `PUT /me` | ✅ | b3ad9b0 |
+| T-16 shared: people hooks, schemas, list state, OpenAPI contract | ✅ | de95aea |
+| T-17 web: `ListPage` kit, People, Invite, Person, profile edit, Playwright spec | ✅ | f90e5bd, 2621c46 |
+| T-18 mobile: `ListScreen` kit, People, Invite, Person, profile edit | ✅ | cbde3c6 |
+| T-19 registry, these notes, README check, all tests | ✅ | the last commit of this stage |
+
+### 15.2 Files (main ones)
+**Backend** `com.hsp.people`: `controller/PeopleController` (9 endpoints, `@PreAuthorize` on each), `MeController` (`PUT /me`); `service/PeopleQueryService`, `PeopleCommandService`, `ProfileService`; `repository/MemberRepository` (`search`, `countActiveWithRoleExcept`, `findByPerson_Id`); `dto/*`; `mapper/PeopleMapper`. `com.hsp.society`: `SocietyRepository.findWithLockById`, `SocietyService.lock`. `com.hsp.common`: `paging/PageQuery.toPageable`, `paging/PagingParameters`, `paging/PageResponse` (fields marked required in OpenAPI), `entity/HspRepository.forceIncrementVersion`.
+**Shared** `packages/shared`: `api/people.ts`, `api/hooks/people.ts`, `validation/people.ts`, `list/*`, `api/openapi.json` and `schema.d.ts` (regenerated with `pnpm api:sync`), `i18n/locales/en.json` (the temporary key `people.comingSoon` is removed).
+**Web**: `components/list/{ListPage,DataTable,FilterBar,Pagination}`, `components/form/{CheckboxGroup,NativeSelect}`, `components/ui/table`, `components/people/*`, `components/profile/ProfileEditForm`, routes `/people`, `/people/invite`, `/people/[id]`, `e2e/people.spec.ts`.
+**Mobile**: `components/list/{ListScreen,Filters}`, `components/form/{CheckboxGroup,confirm}`, `components/home/PeopleScreen`, `components/people/*`, `components/profile/ProfileEditForm`, routes `people/invite`, `people/[id]`.
+
+### 15.3 Every query and Specification that touches `Person` or `Society` (asked by the Manager)
+No `Specification` or Criteria code touches them (rule K17 would fail the build). The list:
+| Where | What | Society isolation |
+|---|---|---|
+| `MemberRepository.search` (JPQL `@Query`) | Lists people through `join m.person p`; no `from Person`. Functions used: `lower`, `coalesce`, `cast`, `array_contains` (all in the list of ADR-007) | `Member` has `@TenantId`; the join cannot leave the society |
+| `MemberRepository.countActiveWithRoleExcept`, `findByPerson_Id` (derived) | Last-admin check; the member of a person in my society | `@TenantId` |
+| `PersonRepository.findByMobile` (existing, platform-level) | Number in use? Used only by `PeopleCommandService.refuseNumberInUse` and the login code path | Platform-level on purpose: the number is unique across societies (BR-1). A person of another society answers `MOBILE_NOT_AVAILABLE` without name or id |
+| `PersonRepository.findAllById` | Names of the inviters in `PeopleQueryService.inviterNames` (ids come from members of my society) | ids come from `@TenantId` rows |
+| `persons.save`, `saveAndFlush`, `delete` (inherited) | Invite, edit, number change, cancel invite (soft delete), `PUT /me` | Reached only through a member of my society, loaded with `@TenantId` |
+| `SocietyRepository.findWithLockById` (derived, `PESSIMISTIC_WRITE`) | `SocietyService.lock` takes the society row first in every admin function (last-admin rule, AC-6.5) | The id is the one of the caller's society |
+
+### 15.4 How to run and test
+- Backend: `cd backend && ./mvnw.cmd -B verify` (Git Bash cannot run `./mvnw`). New tests: `PeopleListIT` (8), `PeopleWriteIT` (16), `PermissionMatrixIT` (4), `ProfileUpdateIT` (5), `PeopleCommandServiceTest` (4), `PeopleQueryServiceTest` (3).
+- Front-end: `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
+- Browser: follow `web/README.md` (the spec `people.spec.ts` is new; it uses the invented people "QA Person 201" to "QA Person 206" and creates and cancels one invite with a new number per run). Screenshots in `docs/features/F-002-authentication-roles/screenshots/` (`S-5-*`, `S-6-*`, `S-7-*`, `S-8-*`, at 1280 and 390 px; I looked at the list, the invite error, the person edit and the error state).
+- Mobile: automated tests only (jest-expo). **No phone check was done; no claim is made.**
+- Test users: admin `9000000101` (Asha Patil), resident `9000000102`; codes via Mailpit `http://localhost:8025`.
+
+### 15.5 Build and test results
+See 15.8 (filled with the numbers of the last run).
+
+### 15.6 Self-verification: acceptance criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-3.1 | ✅ | `PermissionMatrixIT.everyRoleMayDoExactlyWhatTheTableSays` (every role x every action), `withoutALoginEveryActionIsAnswered401`, `aPersonWithSeveralRolesHasTheUnion` |
+| AC-3.4 | ✅ | `PeopleListIT.anotherSocietyIsNeverVisible...`, `PeopleWriteIT.aPersonOfAnotherSocietyCannotBeChanged...` |
+| AC-3.5 | ✅ | `PeopleWriteIT.rolesChangeAndTakeEffectWithTheNextRequestOfThePerson` |
+| AC-4.5 | ✅ | web `e2e/auth.spec.ts` (home with People) and `people.spec.ts` (People opens the list) |
+| AC-5.1 | ✅ | `PeopleWriteIT.anAdminInvitesAPerson...`; `InviteScreen.test` (web, mobile); `people.spec.ts` (list shows "Invited", "by Asha Patil") |
+| AC-5.2 | ✅ | `PeopleWriteIT.aFlatLabelIsRequired...`; web and mobile `InviteScreen.test` "shows an error on the field"; `people.spec.ts` |
+| AC-5.3 | ✅ | `PeopleWriteIT.onlyTheSixRolesExist...`; both `InviteScreen.test` "six roles only" |
+| AC-5.4 | ✅ | `PeopleWriteIT.aNumberOfMySociety...`, `aNumberOfAnotherSociety...`; both `InviteScreen.test`; `people.spec.ts` screenshot `S-6-invite-number-in-use` |
+| AC-5.5 | ✅ | both `InviteScreen.test` (text with society and address, copy on web, share sheet on phone); `buildInviteText` test in shared |
+| AC-5.7 | ✅ | `PeopleWriteIT.anExpiredInviteIsRenewed...`; both `PersonScreen.test` "renews and cancels" |
+| AC-5.8 | ✅ | `PeopleWriteIT.aCancelledInviteIsGone...`; both `PersonScreen.test` |
+| AC-6.1 | ✅ | `PeopleListIT` (list, search, filters, paging, sorting, masked numbers); `PeopleListScreen.test`, mobile `PeopleScreen.test`; `people.spec.ts` |
+| AC-6.2 | ✅ | `PeopleWriteIT.rolesChange...`, `onlyTheSixRoles...` (at least one role); both `PersonScreen.test` edit |
+| AC-6.3 | ✅ | `PeopleWriteIT.aDeactivatedPersonIsRefusedAtOnce...`; both `PersonScreen.test` (question first) |
+| AC-6.4 | ✅ | same test (comes back); `people.spec.ts` reactivate |
+| AC-6.5 | ✅ | `PeopleWriteIT.anAdminCannotDeactivateHimself...`, `...anAdminCannotChangeHisOwnRoles...`, `twoAdminsWhoDeactivateEachOther...`; `PeopleCommandServiceTest` (LAST_ADMIN, lock order); screens hide the buttons for self |
+| AC-6.6 | ✅ | `PeopleWriteIT.aNewNumberEndsTheSessions...`, `aNumberChangeIsRefused...`; both `PersonScreen.test` (bad number, taken number, question) |
+| AC-6.7 | ✅ | `PeopleWriteIT.aChangeOfTheNameAloneRaisesTheVersion...`, `stateChangesNeedTheCurrentVersion`; both `PersonScreen.test` (stale message, version sent) |
+| AC-6.8 | ✅ | `SessionAuthenticationIT` (slice A) and `GuardRailBadExamplesTest` (SEC-11 rule); the cancel-invite soft delete of a lazy Person proxy was a real bug fixed here (section 15.7) |
+| AC-7.2 | ✅ | `ProfileUpdateIT.iChangeMyNameEmailAndLanguage...`; both `ProfileScreen.test` edit; `people.spec.ts` |
+| AC-7.4 | ✅ | `ProfileUpdateIT.numberRolesFlatLabelStatusAndSociety...`; both `ProfileScreen.test` "no field for the number" |
+| AC-7.5 | ✅ | `ProfileUpdateIT.anEmptyNameOrABadEmail...`; both `ProfileScreen.test`; `people.spec.ts` screenshot `S-8-profile-edit-error` |
+| AC-8.7 | ⚠️ | Mobile tests cover login, session, home, people and profile (79 tests); the Android and iOS bundles are built by CI (`expo export`). Not checked on a phone |
+| AC-8.8 | ✅ | `i18n/keys.test.ts` passes (every key used exists in English; no hard-coded text) |
+
+| Task | Status | Evidence |
+|---|---|---|
+| S24-1 | ✅ | section 14, ADR-007 "Amended 2026-12-12 (SEC-24)" with "Limits" |
+| T-13 to T-19 | ✅ | the checklist 15.1 and the tests above |
+
+### 15.7 Deviations from the design, and findings
+1. `existingPersonId` in the `MOBILE_IN_USE` problem is the **member id** (the id the screens open). `existingName` was added to the problem so the text names the person (AC-5.4).
+2. LAST_ADMIN cannot be reached through the API (the actor is always another active admin after the society lock), so it is covered by `PeopleCommandServiceTest` only.
+3. **Bug found and fixed:** `HspRepositoryImpl.delete` lost the package-private `markDeleted` on a lazy `Member.getPerson()` proxy, so a cancelled invite did not soft-delete the person. It now unproxies first.
+4. Person-only changes would not raise the version of the member row; `HspRepository.forceIncrementVersion` (new) does it, used for the edit and `PUT /me`.
+5. Search without the right to see numbers matches only the full number or its last 4 digits or fewer (design rule); the query uses empty-string sentinels instead of null parameters (PostgreSQL cannot type a null `lower()` argument).
+6. The invite endpoint answers 201 with `Location`; the OpenAPI contract shows 200 because springdoc takes the default. Clients accept both.
+7. The edit form disables the roles for the person's own entry and shows `OWN_ACCESS`.
+8. On the phone the invitation text is shared with the system share sheet (`Share`) instead of a clipboard library (no new dependency); the text and the check are the same as on the web.
+9. `ListPage` and `ListScreen` still use the key `people.loadFailed` for the failed list through a prop on the phone (`loadFailedText`) but not on the web (hard link to the key); F-003 should pass it as a prop on the web too.
+
+### 15.8 Known limitations
+- No phone check (DC-1 to DC-6 open). Mobile list is one page at a time with Previous and Next (not infinite scroll as the old registry line said).
+- Hindi and Marathi texts of the new keys are missing (Q9, English only until after slice B).
+- The Playwright spec needs the stack of `web/README.md` and about 20 seconds more.

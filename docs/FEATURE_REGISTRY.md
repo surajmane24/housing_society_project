@@ -5,11 +5,11 @@
 | Component | Location | What it does / how to reuse | Added in |
 |---|---|---|---|
 | BaseEntity / AuditedEntity | `com.hsp.common.entity` | Extend `BaseEntity` for every society table (id, societyId, audit, soft delete, version; `requireVersion` for client updates). `AuditedEntity` is for platform-level tables only. Add `@SQLRestriction("deleted_at IS NULL")` | F-001 |
-| HspRepository | `com.hsp.common.entity` | Extend for every repository: all `delete*` methods are soft deletes. Derived `deleteBy…` and delete queries are forbidden | F-001 |
+| HspRepository | `com.hsp.common.entity` | Extend for every repository: all `delete*` methods are soft deletes. Derived `deleteBy…` and delete queries are forbidden. `forceIncrementVersion(entity)` raises the version of a row whose own columns did not change (used when only the Person changes) | F-001, F-002 slice B |
 | SocietyContext | `com.hsp.common.tenancy` | Current society. `runAs(id, …)` for jobs and tests, outside a transaction; `runAsPlatform` to read across societies | F-001 |
 | Reference CRUD (test only) | `src/test/java/com/hsp/testrecord` | Copy its shape (controller, service, repository, mapper, DTOs) for a new feature | F-001 |
 | GlobalExceptionHandler, HspException, ErrorCode | `com.hsp.common.error` | RFC 7807 errors. Throw `NotFoundException`, `ConflictException`, `ForbiddenException` or `HspException(code, …)` | F-001 |
-| PageQuery / PageResponse / @SortableFields | `com.hsp.common.paging` | Standard pagination + sort params, rejected (not clamped) when out of range | F-001 |
+| PageQuery / PageResponse / @SortableFields | `com.hsp.common.paging` | Standard pagination + sort params, rejected (not clamped) when out of range. `toPageable(paths, defaultSort, tieBreaker)` maps the public sort names to entity paths; `@PagingParameters` documents page, size and sort in OpenAPI | F-001, F-002 slice B |
 | RequestIdFilter, CorsConfig | `com.hsp.common.web` | `X-Request-Id` in/out, MDC `requestId` on every log line. CORS allow-list from `HSP_CORS_ALLOWED_ORIGINS` | F-001 |
 | SecurityConfig, HspSecurityProperties, problem handlers | `com.hsp.common.security` | Default-deny; public paths per profile in `hsp.security.public-paths`; 401/403 as problem+json. F-002 extends, never replaces | F-001 |
 | MoneyJacksonConfig, OpenApiConfig | `com.hsp.common.json` | BigDecimal is a JSON string and an OpenAPI `string/decimal`; `Problem`, `FieldError`, `Health` schemas | F-001 |
@@ -48,6 +48,9 @@
 | Auth calls and hooks (`requestCode`, `loginWithCode`, `renewWithToken`, `useMe`, `useActivate`, `useLogout[All]`…) | `packages/shared/api/auth.ts`, `hooks/auth.ts` | Typed login/profile API for both apps | F-002 |
 | describeError, fieldErrorTexts, ApiError.details | `packages/shared/api/errors.ts` | Error text from `errors.<CODE>` (with `triesLeft`…) and field errors as texts | F-002 |
 | mobileSchema, codeSchema, nameSchema, profileSchema, `z` | `packages/shared/validation` | Form rules as translation keys. **Import `z` from here, never from `zod`** (jitless, no CSP error; ESLint enforces it in apps) | F-002 |
+| People calls and hooks (`listPeople`, `usePeople`, `usePerson`, `useInvite`, `useUpdatePerson`, `useChangeMobile`, `usePersonAction`, `useUpdateMe`), `ROLES`, `PERSON_STATUSES` | `packages/shared/api/people.ts`, `hooks/people.ts` | Typed people API for both apps; every write sends the version (AC-6.7) | F-002 slice B |
+| useListState, nextSort, pageCount | `packages/shared/list` | State of any list: filters, sort, page (back to page 0 on a filter or sort change), the query for the API. Not in the page address | F-002 slice B |
+| inviteSchema, personSchema, profileEditSchema, changeMobileSchema, needsFlatLabel | `packages/shared/validation/people.ts` | Same people form rules as the server (flat needed for resident roles) | F-002 slice B |
 | ESLint rule "no direct network access" | `eslint.config.mjs` | Web, mobile and shared (except api/) cannot use fetch, axios, ky, openapi-fetch | F-001 |
 
 ## Web (`web/`)
@@ -55,7 +58,10 @@
 |---|---|---|---|
 | shadcn card, badge, select; `cn()` | `web/src/components/ui`, `web/src/lib/utils.ts` | Base UI pieces; add more with shadcn | F-001 |
 | Providers, useHspClient | `web/src/app/providers.tsx` | Query client, i18n, API client for every page | F-001 |
-| _(planned, slice B)_ DataTable / ListPage | `web/src/components/list` | Paginated, filterable, sortable list | F-002 (moved from F-003) |
+| ListPage, DataTable, FilterBar (SearchFilter, SelectFilter), Pagination | `web/src/components/list` | One generic list page for every list: title with action, filters, sortable table (columns as data, `hideOnSmall`), paging, loading / error with "Try again" / empty / no-match states. Use with `useListState` and a query hook (see `PeopleListScreen`) | F-002 slice B |
+| CheckboxGroup, NativeSelect | `web/src/components/form` | Several-choices group with legend, hint and error; plain select with the form look | F-002 slice B |
+| PersonStatusBadge, PeopleListScreen, InviteScreen, PersonScreen, ProfileEditForm | `web/src/components/people`, `components/profile` | The people screens S-5 to S-8 (list, invite, person with edit / number change / deactivate / renew / cancel, profile edit) | F-002 slice B |
+| shadcn table | `web/src/components/ui/table.tsx` | Base table pieces | F-002 slice B |
 | FormField, TextField, FormAlert, LanguageSelect, ConfirmDialog | `web/src/components/form` | react-hook-form + zod form pieces: label, control, error with `aria-*`; `ConfirmDialog` takes any trigger button | F-002 |
 | AppShell, RequireSession, RequirePermission | `web/src/components/layout` | Page frame with the menu of allowed items; login guard (also the welcome step and the language of the profile); permission guard ("You do not have access") | F-002 |
 | shadcn button, input, label, alert-dialog | `web/src/components/ui` | More base UI pieces | F-002 |
@@ -73,7 +79,9 @@
 | AppScreen, Loading | `mobile/src/components/layout` | Safe area, scrolling, keyboard avoiding; neutral loading state | F-002 |
 | createSecureTokenStore | `mobile/src/lib/secureTokenStore.ts` | The only code that uses expo-secure-store (renewal token, this device only). A test blocks other storage | F-002 |
 | Providers, useAuth, useSessionState; route guards | `mobile/src/providers.tsx`, `mobile/app/_layout.tsx` | Session for mobile; `Stack.Protected` for logged out / invited / active | F-002 |
-| _(planned, slice B)_ ListScreen | `mobile/src/components/list` | Infinite-scroll list with filters | F-002 (moved from F-003) |
+| ListScreen, SearchFilter, ChoiceFilter | `mobile/src/components/list` | The phone twin of ListPage: title with action, filters (search with pause, chips), sort buttons, rows by `renderRow`, previous / next paging, the same states. Same `useListState` as the web | F-002 slice B |
+| CheckboxGroup, confirmAction | `mobile/src/components/form` | Several-choices group; "Are you sure?" through `Alert.alert` (twin of the web `ConfirmDialog`) | F-002 slice B |
+| PeopleScreen, InviteScreen, PersonScreen, PersonStatusBadge, ProfileEditForm | `mobile/src/components/home`, `people`, `profile` | People list, invite (share sheet for the invitation text), person with actions, profile edit | F-002 slice B |
 
 ## Database tables
 | Table | Purpose | Migration | Added in |
