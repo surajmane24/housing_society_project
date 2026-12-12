@@ -147,7 +147,8 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   const stamp = String(Date.now()).slice(-7);
   await page.goto('/people/invite');
   await page.getByLabel('Name').focus();
-  await page.keyboard.type(`<b>Key</b> Board ${stamp} ${'Longname'.repeat(8)}`);
+  // BR-15 (F-003 T-9): a name must start with a letter or a digit, so the markup comes after the first word
+  await page.keyboard.type(`Key <b>Board</b> ${stamp} ${'Longname'.repeat(8)}`);
   await page.keyboard.press('Tab');
   await page.keyboard.type(`96${stamp}1`);
   await page.keyboard.press('Tab');
@@ -172,7 +173,7 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   await shot(page, 'tb-admin-invite-keyboard');
   await page.goto('/people');
   await page.getByLabel('Search by name, flat or mobile number').fill(`Board ${stamp}`);
-  await expect(page.getByRole('row').nth(1)).toContainText('<b>Key</b> Board');
+  await expect(page.getByRole('row').nth(1)).toContainText('Key <b>Board</b>');
   expect(await page.locator('table b').count()).toBe(0);
   await shot(page, 'tb-admin-long-name-list');
   // clean up: cancel this invite

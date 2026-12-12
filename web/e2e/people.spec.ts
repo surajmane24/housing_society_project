@@ -22,7 +22,8 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open QA Person 203' })).toBeVisible();
-  await expect(page.getByText('+91 ******0203')).toBeVisible(); // masked, never the full number
+  // the number is in its own column and, for phones, a second time under the name (BUG-7): the visible one is checked
+  await expect(page.getByText('+91 ******0203').locator('visible=true')).toBeVisible(); // masked, never the full number
   await expect(page.getByText('+919000000203')).toHaveCount(0);
   await shot(page, 'S-5-people-list');
 
