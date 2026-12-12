@@ -77,6 +77,7 @@ final class GuardRails {
 
     private static final String PERSON = "com.hsp.people.entity.Person";
     private static final String PERSON_REPOSITORY = "com.hsp.people.repository.PersonRepository";
+    private static final String SOCIETY_REPOSITORY = "com.hsp.society.repository.SocietyRepository";
 
     private static final List<String> SQL_TYPE_PREFIXES = List.of("org.springframework.jdbc.", "java.sql.", "javax.sql.");
     private static final Set<String> SQL_METHODS = Set.of("createNativeQuery", "createNativeMutationQuery",
@@ -234,6 +235,13 @@ final class GuardRails {
             .that().resideOutsideOfPackage("com.hsp.people.service..")
             .and().doNotHaveFullyQualifiedName(PERSON_REPOSITORY)
             .should().dependOnClassesThat().haveFullyQualifiedName(PERSON_REPOSITORY)
+            .allowEmptyShould(true);
+
+    /** G-F3-1 (ADR-007, amended for F-003): the society repository is used only by the society services; other features call {@code SocietyService}. */
+    static final ArchRule SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.society.service..")
+            .and().doNotHaveFullyQualifiedName(SOCIETY_REPOSITORY)
+            .should().dependOnClassesThat().haveFullyQualifiedName(SOCIETY_REPOSITORY)
             .allowEmptyShould(true);
 
     /** SEC-15, case 19: a {@code @Query} that starts from Person or Society reads people or societies of all societies. */

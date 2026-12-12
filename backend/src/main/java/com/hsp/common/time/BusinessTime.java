@@ -15,6 +15,11 @@ public class BusinessTime {
 
     public static final ZoneId ASIA_KOLKATA = ZoneId.of("Asia/Kolkata");
 
+    /** Today's business date in India. Use it for "not in the future" and for dates a person types (never {@code LocalDate.now()}). */
+    public static java.time.LocalDate today(Clock clock) {
+        return java.time.LocalDate.now(clock.withZone(ASIA_KOLKATA));
+    }
+
     @Bean
     public Clock clock() {
         return Clock.systemUTC();

@@ -126,7 +126,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -173,8 +173,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
-        put: operations["update"];
+        get: operations["get_1"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -256,6 +256,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/society": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -398,6 +414,50 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken?: string;
+        };
+        SocietyProfile: {
+            addressLine1?: string;
+            addressLine2?: string;
+            /** @enum {string} */
+            areaBasis?: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            city?: string;
+            email?: string;
+            gstin?: string;
+            /** Format: uuid */
+            id?: string;
+            locality?: string;
+            name?: string;
+            pan?: string;
+            phone?: string;
+            pinCode?: string;
+            profileComplete?: boolean;
+            /** Format: date */
+            registrationDate?: string;
+            registrationNo?: string;
+            stateCode?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        SocietyProfileUpdate: {
+            addressLine1: string;
+            addressLine2?: string;
+            /** @enum {string} */
+            areaBasis: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            city: string;
+            /** Format: email */
+            email?: string;
+            gstin?: string;
+            locality?: string;
+            name: string;
+            pan?: string;
+            phone?: string;
+            pinCode: string;
+            /** Format: date */
+            registrationDate?: string;
+            registrationNo?: string;
+            stateCode: string;
+            /** Format: int64 */
+            version: number;
         };
         SocietyRef: {
             /** Format: uuid */
@@ -624,7 +684,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -726,7 +786,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -748,7 +808,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -898,6 +958,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocietyProfile"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocietyProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocietyProfile"];
                 };
             };
         };

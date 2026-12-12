@@ -18,5 +18,7 @@ public enum AuditAction {
     LOGOUT_ALL,
     SESSION_REUSED,
     /** A renewal token was used again inside the reuse window (two tabs, a lost answer, or a copied token). */
-    SESSION_RENEWED_AGAIN
+    SESSION_RENEWED_AGAIN,
+    /** The official data of the society changed (F-003); the detail names the fields. */
+    SOCIETY_PROFILE_CHANGED
 }

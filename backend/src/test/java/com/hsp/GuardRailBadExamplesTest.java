@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
  */
 class GuardRailBadExamplesTest {
 
-    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples");
+    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
+            "com.hsp.society.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -43,6 +44,12 @@ class GuardRailBadExamplesTest {
     @Test
     void thePersonRepositoryOutsideThePeopleServiceIsRefused() {
         fails(GuardRails.PERSON_REPOSITORY_ONLY_IN_PEOPLE_SERVICE, "BadPersonRepositoryUser");
+    }
+
+    /** G-F3-1 (F-003): the society repository outside the society services. */
+    @Test
+    void theSocietyRepositoryOutsideTheSocietyServiceIsRefused() {
+        fails(GuardRails.SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE, "BadSocietyRepositoryUser");
     }
 
     // ---- Direct SQL (cases 1 to 7) ----
