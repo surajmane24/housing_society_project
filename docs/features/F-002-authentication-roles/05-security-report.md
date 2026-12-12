@@ -481,7 +481,7 @@ Slice B (does not exist yet); `@Generated(sql)`, `@HQLSelect`, `StatementInspect
 | `SecuritySliceBIT` alone | 5 of 5 pass |
 | Backend `./mvnw.cmd -B verify` with my test, run 1 | 190 unit tests pass; 273 integration tests, **1 failure** in the tester's `PeopleTesterIT` (random, O-S4), 2 skipped (BUG-4, BUG-5); my 5 pass |
 | Backend `./mvnw.cmd -B verify`, run 2 | **BUILD SUCCESS**: 190 unit tests and 273 integration tests (268 + my 5), 0 failures, 2 skipped (the tester's switched-off BUG-4 and BUG-5 tests) |
-| CI on my commit | CI_PENDING |
+| CI on my commit `4142b3c` | Run `48952421282`: success, backend and frontend (the next commit adds only this run id) |
 
 ### B.10 Not tested
 A real phone (DC-1 to DC-6), AC-8.9; the web screens in a browser (the tester's 50 Playwright tests cover them; I read the code for HTML sinks only); the full role × action matrix again (tester, 0 wrong cells); timing differences between known and unknown numbers; OWASP ZAP; a non-private source address behind a proxy (B-004).
@@ -511,7 +511,7 @@ A real phone (DC-1 to DC-6), AC-8.9; the web screens in a browser (the tester's 
 | **Next agent** | `manager` (slice B review; decide whether a short fix round for SEC-26 with BUG-4, and the small ones, comes before the sign-off), then `developer` if a fix round is decided |
 | **Feature** | F-002 Authentication & roles, folder `docs/features/F-002-authentication-roles/` |
 | **Branch** | `feature/F-002-authentication-roles` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `05-security-report.md` has the section "Slice B" (PASS WITH RISKS, no Critical or High; SEC-26 Medium, SEC-27 to SEC-31 Low), my test `SecuritySliceBIT` is committed and pushed, plan status "Security done, slice B" |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` has the section "Slice B" (PASS WITH RISKS, no Critical or High; SEC-26 Medium, SEC-27 to SEC-31 Low), my test `SecuritySliceBIT` is committed and pushed, plan status "Security done, slice B", CI green on `4142b3c` (run `48952421282`) |
 | **Command** | `/next-step F-002` |
 | **Waiting on you** | One decision for you and the Manager: (A, my recommendation) a short fix round before the sign-off: SEC-26 together with BUG-4 (same method; needs one line in design section 0: without the right to see numbers, search only by the last 4 digits), plus SEC-27, the application part of SEC-28 and SEC-30 (each a few lines), BUG-5 to BUG-7 as you decide; or (B) sign off and plan SEC-26 for Phase 1 before the first real user. SEC-29 (F-025), SEC-31 and the database part of SEC-28 (B-004) wait in any case. Still open, not blocking: DC-1 to DC-6, AC-8.9, iPhone check (Q7), Hindi and Marathi texts (Q9), E-10 (F-025) |
 
