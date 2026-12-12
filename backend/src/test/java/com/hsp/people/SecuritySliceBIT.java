@@ -25,7 +25,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Security tester, F-002 slice B (05-security-report.md, section "Slice B"). Tests named {@code knownGap_} prove a finding
+ * Security tester, F-002 slice B (05-security-report.md, section "Slice B"). SEC-26, SEC-27 (F-002 part) and SEC-30 were fixed in
+ * F-003 slice 0 (T-2, T-6, T-4) and their tests turned round. Tests named {@code knownGap_} prove a finding
  * and PASS while the gap is open: when the gap is fixed they turn red; then turn them round (assert the safe behaviour)
  * and drop the prefix. The other tests protect what the slice B round showed to be safe. Added by the security tester; no
  * developer or tester test was changed.
@@ -81,18 +82,26 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         }
     }
 
-    // ---- SEC-27 (Low): a change of the flat label is not recorded ----
+    // ---- SEC-27 (Low, F-002 part fixed in F-003 T-6): a change of the flat label is recorded ----
 
-    /** SEC-27. BR-13 records every admin change of a person; the flat label alone leaves no row. Turns red when it does. */
+    /** SEC-27 (turned round from knownGap_). BR-16 records every admin change of a person; the flat label alone writes a row too, with from and to. */
     @Test
-    void knownGap_aChangeOfTheFlatLabelAloneWritesNoAuditRow() throws Exception {
+    void aChangeOfTheFlatLabelAloneWritesAnAuditRowWithFromAndTo() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         Member owner = login.member(admin.society(), TestLogin.randomMobile(), "Flat Owner", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         int before = auditRows(owner.getId());
         mvc.perform(put("/api/v1/people/" + owner.getId()).header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Flat Owner\",\"roles\":[\"OWNER\"],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.flatLabel").value("Z-999"));
-        assertThat(auditRows(owner.getId())).as("audit rows after the flat label changed").isEqualTo(before);
+        assertThat(auditRows(owner.getId())).as("audit rows after the flat label changed").isEqualTo(before + 1);
+        String detail = jdbc.queryForObject("select detail::text from audit_log where target_id = ? and action = 'PERSON_CHANGED' order by occurred_at desc limit 1",
+                String.class, owner.getId());
+        assertThat(detail).contains("flatLabel").contains("A-101").contains("Z-999");
+        // the same label again changes nothing and writes nothing
+        mvc.perform(put("/api/v1/people/" + owner.getId()).header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Flat Owner\",\"roles\":[\"OWNER\"],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
+                .andExpect(status().isOk());
+        assertThat(auditRows(owner.getId())).isEqualTo(before + 1);
     }
 
     // ---- SEC-30 (Low, fixed in F-003 T-4): entity ids carried the server address and the order of creation ----

@@ -147,6 +147,8 @@ public class PeopleCommandService {
         Member m = target;
         members.forceIncrementVersion(m);
         boolean nameChanged = !m.getPerson().getName().equals(name);
+        String oldFlat = m.getFlatLabel();
+        boolean flatChanged = !java.util.Objects.equals(oldFlat, flat);
         m.getPerson().setName(name);
         m.setRoles(newRoles);
         m.setFlatLabel(flat);
@@ -157,6 +159,14 @@ public class PeopleCommandService {
         }
         if (nameChanged) {
             audit.record(AuditAction.PERSON_CHANGED, m.getSocietyId(), target(m), Map.of("field", "name"));
+        }
+        if (flatChanged) {
+            // SEC-27 (BR-16): a change of the flat label alone is recorded too; the labels are not numbers, null means "none"
+            Map<String, Object> detail = new java.util.LinkedHashMap<>();
+            detail.put("field", "flatLabel");
+            detail.put("from", oldFlat);
+            detail.put("to", flat);
+            audit.record(AuditAction.PERSON_CHANGED, m.getSocietyId(), target(m), detail);
         }
         return query.details(caller, m);
     }

@@ -142,7 +142,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         // same token, no new login (AC-3.5)
         mvc.perform(get("/api/v1/people").header("Authorization", eva.bearer())).andExpect(status().isOk());
         assertThat(audit("ROLES_CHANGED", eva.member().getId())).isEqualTo(1);
-        assertThat(audit("PERSON_CHANGED", eva.member().getId())).isEqualTo(1);
+        assertThat(audit("PERSON_CHANGED", eva.member().getId())).as("one row for the name and one for the flat label (SEC-27)").isEqualTo(2);
     }
 
     @Test
