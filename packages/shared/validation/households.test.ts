@@ -32,10 +32,10 @@ describe('personChoiceSchema', () => {
   it('takes an existing person or a new one, never both and never none', () => {
     expect(personChoiceSchema.safeParse({ memberId: 'abc' }).success).toBe(true);
     expect(personChoiceSchema.safeParse({ name: 'Asha Patil', mobile: '98765 43210' }).success).toBe(true);
-    expect(messages(personChoiceSchema.safeParse({}))).toEqual(['person:validation.personChoice']);
+    expect(messages(personChoiceSchema.safeParse({}))).toEqual([':validation.personChoice']);
     expect(
       messages(personChoiceSchema.safeParse({ memberId: 'abc', name: 'Asha Patil', mobile: '9876543210' })),
-    ).toEqual(['person:validation.personChoice']);
+    ).toEqual([':validation.personChoice']);
   });
   it('checks name and number of a new person', () => {
     expect(messages(personChoiceSchema.safeParse({ name: 'A', mobile: '12345' }))).toEqual([

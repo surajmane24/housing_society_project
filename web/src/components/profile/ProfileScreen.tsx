@@ -63,7 +63,7 @@ export function ProfileScreen() {
               value={me.language === 'en' ? 'English' : me.language === 'hi' ? 'हिन्दी' : 'मराठी'}
             />
             <Row label={t('profile.society')} value={me.society.name} />
-            {me.flatLabel && <Row label={t('profile.flat')} value={me.flatLabel} />}
+            {me.flatLabels.length > 0 && <Row label={t('profile.flat')} value={me.flatLabels.join(', ')} />}
             <Row label={t('profile.roles')} value={me.roles.map((r) => t(`roles.${r}`)).join(', ')} />
             <div>
               <dt className="text-muted-foreground text-sm">{t('profile.status')}</dt>

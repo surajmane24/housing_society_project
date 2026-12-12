@@ -21,8 +21,8 @@ export interface PeopleFilters {
   search?: string;
   role?: string;
   status?: string;
-  /** `true`: roles follow the flat links; `false`: "Not linked to a flat" (F-003 AC-10.5). */
-  linked?: boolean;
+  /** `'true'`: roles follow the flat links; `'false'`: "Not linked to a flat" (F-003 AC-10.5). */
+  linked?: string;
   page?: number;
   size?: number;
   /** `name` or `invitedAt`, with `,asc` or `,desc`. */
@@ -39,7 +39,7 @@ export async function listPeople(client: HspClient, filters: PeopleFilters): Pro
         ...(search ? { search } : {}),
         ...(role ? { role } : {}),
         ...(status ? { status } : {}),
-        ...(linked === undefined ? {} : { linked }),
+        ...(linked === 'true' || linked === 'false' ? { linked: linked === 'true' } : {}),
         ...(page ? { page } : {}),
         ...(size ? { size } : {}),
         ...(sort ? { sort: [sort] } : {}),

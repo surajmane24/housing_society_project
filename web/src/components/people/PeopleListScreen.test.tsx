@@ -9,7 +9,7 @@ const row = (n: number, extra: Record<string, unknown> = {}) => ({
   id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
   name: `Person ${n}`,
   maskedMobile: `+91 ******12${String(n).padStart(2, '0')}`,
-  flatLabel: `A-${n}`,
+  flatLabels: [`A-${n}`],
   roles: ['OWNER'],
   status: 'ACTIVE',
   invitedAt: '2026-12-01T05:00:00Z',
@@ -52,6 +52,26 @@ describe('people list (AC-6.1)', () => {
     expect(lastQuery(s)).toEqual({ size: '20', sort: 'name,asc' });
   });
 
+  it('shows the current flats, "Not linked: <old text>" for people who are not linked, and filters "Not linked to a flat" (F-003 AC-10.3, 10.5)', async () => {
+    const s = server(() =>
+      json(
+        page([
+          row(1, { flatLabels: ['A-1', 'B-2'] }),
+          row(2, { flatLabels: [], legacyFlatLabel: 'Z 9' }),
+          row(3, { flatLabels: [], roles: ['TENANT'] }),
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp(<PeopleListScreen />, { fetch: s.fetch });
+    const rows = await screen.findAllByRole('row');
+    expect(within(rows[1]!).getByText('A-1, B-2')).toBeInTheDocument();
+    expect(within(rows[2]!).getByText('Not linked: Z 9')).toBeInTheDocument();
+    expect(within(rows[3]!).getByText('Not linked')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Flat link'), 'Not linked to a flat');
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ linked: 'false' }));
+  });
+
   it('offers "Invite person" only to somebody who may invite', async () => {
     const withInvite = server(() => json(page([row(1)])));
     const { unmount } = renderApp(<PeopleListScreen />, { fetch: withInvite.fetch });
@@ -71,7 +91,7 @@ describe('people list (AC-6.1)', () => {
     const user = userEvent.setup();
     renderApp(<PeopleListScreen />, { fetch: s.fetch });
     await screen.findByRole('link', { name: 'Open Person 1' });
-    await user.type(screen.getByLabelText('Search by name, flat or mobile number'), 'meera');
+    await user.type(screen.getByLabelText('Search by name or mobile number'), 'meera');
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ search: 'meera' }));
     await user.selectOptions(screen.getByLabelText('Role'), 'TREASURER');
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ search: 'meera', role: 'TREASURER' }));
@@ -87,9 +107,10 @@ describe('people list (AC-6.1)', () => {
     await screen.findByRole('link', { name: 'Open Person 1' });
     await user.click(screen.getByRole('button', { name: 'Sort by Name' }));
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'name,desc' }));
-    await user.click(screen.getByRole('button', { name: 'Sort by Flat' }));
-    await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'flatLabel,asc' }));
-    expect(screen.getByRole('columnheader', { name: /Flat/ })).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(screen.getByRole('button', { name: 'Sort by Invited' }));
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ sort: 'invitedAt,asc' }));
+    expect(screen.getByRole('columnheader', { name: /Invited/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.queryByRole('button', { name: 'Sort by Flat' })).not.toBeInTheDocument();
   });
 
   it('pages with Previous and Next', async () => {

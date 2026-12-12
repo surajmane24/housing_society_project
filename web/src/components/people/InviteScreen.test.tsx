@@ -18,43 +18,41 @@ const created = {
 
 async function fill(
   user: ReturnType<typeof userEvent.setup>,
-  values: { name?: string; mobile?: string; roles?: string[]; flat?: string },
+  values: { name?: string; mobile?: string; roles?: string[] },
 ) {
   if (values.name !== undefined) await user.type(await screen.findByLabelText('Name'), values.name);
   if (values.mobile !== undefined) await user.type(screen.getByLabelText('Mobile number'), values.mobile);
   for (const role of values.roles ?? []) await user.click(screen.getByRole('checkbox', { name: role }));
-  if (values.flat !== undefined) await user.type(screen.getByLabelText('Flat'), values.flat);
 }
 
 describe('invite screen (AC-5.1 to 5.5)', () => {
-  it('asks for the six roles only (no Super Admin, no Security guard) (AC-5.3)', async () => {
+  it('asks for the committee roles only; residents are added on the flat (AC-5.3, F-003 AC-10.6)', async () => {
     renderApp(<InviteScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json(admin) }).fetch });
     await screen.findByLabelText('Name');
     expect(screen.getAllByRole('checkbox').map((c) => (c as HTMLInputElement).value)).toEqual([
       'SOCIETY_ADMIN',
       'TREASURER',
       'COMMITTEE_MEMBER',
-      'OWNER',
-      'TENANT',
-      'FAMILY_MEMBER',
     ]);
+    expect(screen.getByTestId('residents-on-flat')).toHaveTextContent('Residents are added on the flat, not here.');
+    expect(screen.getByRole('link', { name: 'Go to flats' })).toHaveAttribute('href', '/flats');
+    expect(screen.queryByLabelText('Flat')).not.toBeInTheDocument();
   });
 
-  it('shows an error on the field and sends nothing for a missing flat, role, name or a bad number (AC-5.2)', async () => {
+  it('shows an error on the field and sends nothing for a missing role, name or a bad number (AC-5.1)', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'POST /api/v1/people': () => json(created, 201) });
     const user = userEvent.setup();
     renderApp(<InviteScreen />, { fetch: s.fetch });
     await user.click(await screen.findByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('This field is required', { selector: '#name-error' })).toBeInTheDocument();
     expect(screen.getByText('Choose at least one role')).toBeInTheDocument();
-    await fill(user, { name: 'Kavita Rao', mobile: '12345', roles: ['Tenant'] });
+    await fill(user, { name: 'Kavita Rao', mobile: '12345', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText(/Enter a valid Indian mobile number/)).toBeInTheDocument();
-    expect(screen.getByText('Enter the flat for this role')).toBeInTheDocument();
     expect(s.count('POST /api/v1/people')).toBe(0);
   });
 
-  it('a committee role alone needs no flat', async () => {
+  it('a committee role needs no flat and none is sent', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),
       'POST /api/v1/people': () => json({ ...created, roles: ['TREASURER'] }, 201),
@@ -68,7 +66,6 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
       name: 'Kavita Rao',
       mobile: '+919876543210',
       roles: ['TREASURER'],
-      flatLabel: '',
     });
   });
 
@@ -76,7 +73,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'POST /api/v1/people': () => json(created, 201) });
     const user = userEvent.setup();
     renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Owner'], flat: 'B-12' });
+    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('Invitation saved')).toBeInTheDocument();
     const text =
@@ -98,7 +95,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     });
     const user = userEvent.setup();
     renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Owner'], flat: 'B-12' });
+    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText(/already belongs to Existing Eva/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Person' })).toHaveAttribute('href', '/people/abc-1');
@@ -111,7 +108,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     });
     const user = userEvent.setup();
     renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Owner'], flat: 'B-12' });
+    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('This mobile number cannot be used here.')).toBeInTheDocument();
   });

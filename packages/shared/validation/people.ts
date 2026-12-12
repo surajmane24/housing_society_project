@@ -1,6 +1,6 @@
 import { z } from './zod';
 import { mobileSchema, nameSchema } from './mobile';
-import { isSafeText, startsWithLetterOrDigit } from './text';
+import { isSafeText } from './text';
 import { COMMITTEE_ROLES, type RoleName } from '../api/people';
 
 // F-003 AC-10.6: a resident is added on the flat; here only the committee roles can be given. The server checks it again.

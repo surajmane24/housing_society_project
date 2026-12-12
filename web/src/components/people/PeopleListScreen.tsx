@@ -2,7 +2,7 @@
 
 import { PERSON_STATUSES, ROLES, usePeople, type PersonListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDate } from '@hsp/shared/format';
+import { formatDate, residenceText } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import { useMe } from '@hsp/shared/api';
 import Link from 'next/link';
@@ -14,7 +14,7 @@ import type { Column } from '@/components/list/DataTable';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 
-const INITIAL = { search: '', role: '', status: '' };
+const INITIAL = { search: '', role: '', status: '', linked: '' };
 
 /** S-5: the people of the society with search, filters, sorting and paging (AC-6.1). */
 export function PeopleListScreen() {
@@ -48,9 +48,8 @@ export function PeopleListScreen() {
     {
       key: 'flat',
       header: t('people.columns.flat'),
-      sortField: 'flatLabel',
       wrap: 'nowrap',
-      cell: (p) => p.flatLabel ?? '',
+      cell: (p) => residenceText(p, t),
     },
     {
       key: 'roles',
@@ -109,6 +108,16 @@ export function PeopleListScreen() {
             value={list.filters.status}
             options={PERSON_STATUSES.map((s) => ({ value: s, label: t(`member.status.${s}`) }))}
             onChange={(v) => list.setFilter('status', v)}
+          />
+          <SelectFilter
+            id="people-linked"
+            label={t('people.linkedFilter')}
+            value={list.filters.linked}
+            options={[
+              { value: 'true', label: t('people.linkedYes') },
+              { value: 'false', label: t('people.linkedNo') },
+            ]}
+            onChange={(v) => list.setFilter('linked', v)}
           />
         </FilterBar>
       }

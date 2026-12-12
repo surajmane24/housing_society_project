@@ -1,6 +1,6 @@
 'use client';
 
-import { FLAT_TYPES, FLAT_USES, useFlats, useMe, useWings, type FlatListItem } from '@hsp/shared/api';
+import { FLAT_TYPES, FLAT_USES, OCCUPANCIES, useFlats, useMe, useWings, type FlatListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatArea } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
@@ -13,7 +13,7 @@ import type { Column } from '@/components/list/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 
-const INITIAL = { search: '', wingId: '', type: '', use: '' };
+const INITIAL = { search: '', wingId: '', type: '', use: '', occupancy: '' };
 
 /** S-12: the flats with search and filters (AC-4.4). Occupancy, owners and tenants come with the households (slice B). */
 export function FlatsListScreen() {
@@ -72,6 +72,20 @@ export function FlatsListScreen() {
       cell: (f) => <span className="whitespace-nowrap">{formatArea(f.area)}</span>,
     },
     {
+      key: 'owner',
+      header: t('flats.columns.owner'),
+      stackOnSmall: true,
+      stackLabel: true,
+      cell: (f) => f.primaryOwnerName ?? '',
+    },
+    {
+      key: 'tenant',
+      header: t('flats.columns.tenant'),
+      stackOnSmall: true,
+      stackLabel: true,
+      cell: (f) => f.tenantName ?? '',
+    },
+    {
       key: 'occupancy',
       header: t('flats.columns.occupancy'),
       stackOnSmall: true,
@@ -124,6 +138,13 @@ export function FlatsListScreen() {
             value={list.filters.type}
             options={FLAT_TYPES.map((x) => ({ value: x, label: t(`structure.flatType.${x}`) }))}
             onChange={(v) => list.setFilter('type', v)}
+          />
+          <SelectFilter
+            id="flats-occupancy"
+            label={t('flats.filterOccupancy')}
+            value={list.filters.occupancy}
+            options={OCCUPANCIES.map((x) => ({ value: x, label: t(`structure.occupancy.${x}`) }))}
+            onChange={(v) => list.setFilter('occupancy', v)}
           />
           <SelectFilter
             id="flats-use"

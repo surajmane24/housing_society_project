@@ -2,3 +2,4 @@ export * from './money';
 export * from './date';
 export * from './wait';
 export * from './area';
+export * from './flats';

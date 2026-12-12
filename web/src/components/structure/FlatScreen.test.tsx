@@ -19,6 +19,7 @@ const flat = {
   areaBasis: 'SUPER_BUILT_UP',
   ownerLivesHere: true,
   occupancy: 'VACANT',
+  ownerHousehold: { members: [] },
   hasHistory: false,
   version: 4,
 };

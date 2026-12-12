@@ -10,11 +10,12 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
+import { HouseholdsSection } from '@/components/households/HouseholdsSection';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
-/** S-13: one flat with its data. The households and the history come with slice B. */
+/** S-13: one flat with its data, its households and the history (F-003 US-5 to US-8). */
 export function FlatScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -24,6 +25,7 @@ export function FlatScreen({ id }: { id: string }) {
   const remove = useDeleteFlat(client);
   const [failure, setFailure] = useState<unknown>(null);
   const canEdit = Boolean(me && hasPermission(me.permissions, 'FLATS_EDIT'));
+  const canManage = Boolean(me && hasPermission(me.permissions, 'RESIDENTS_MANAGE'));
 
   if (flat.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   const f = flat.data;
@@ -73,6 +75,7 @@ export function FlatScreen({ id }: { id: string }) {
           <DetailsList rows={rows} />
         </CardContent>
       </Card>
+      <HouseholdsSection flat={f} canManage={canManage} />
       {failure !== null && (
         <FormAlert>
           {failure instanceof ApiError && failure.code === 'FLAT_HAS_HISTORY'

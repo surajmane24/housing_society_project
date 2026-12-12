@@ -28,13 +28,13 @@ const anyOptionalDate = z.union([
 
 /** The person of a link: one who is in HSP already (chosen from the list), or a new one by name and number (design 3.4). */
 export const personChoiceSchema = z
-  .object({ memberId: z.string(), name: z.string(), mobile: z.string() })
+  .object({ memberId: z.string(), name: z.string(), mobile: z.string(), reactivate: z.boolean() })
   .partial()
   .superRefine((v, ctx) => {
     const existing = !!v.memberId;
     const fresh = !!v.name?.trim() || !!v.mobile?.trim();
     if (existing === fresh) {
-      ctx.addIssue({ code: 'custom', path: ['person'], message: 'validation.personChoice' });
+      ctx.addIssue({ code: 'custom', message: 'validation.personChoice' });
       return;
     }
     if (fresh) {
@@ -72,6 +72,11 @@ export function tenancySchema(today: () => string = () => todayIst()) {
         ctx.addIssue({ code: 'custom', path: ['policeVerifiedOn'], message: 'validation.required' });
       }
     });
+}
+
+/** A co-tenant joins the current tenancy (AC-6.2). */
+export function coTenantSchema(today: () => string = () => todayIst()) {
+  return z.object({ person: personChoiceSchema, movedInOn: pastDateSchema(today) });
 }
 
 /** AC-7.8: a family member of a household, with the relation. */
