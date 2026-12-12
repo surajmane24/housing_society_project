@@ -43,11 +43,11 @@ describe('people list (AC-6.1)', () => {
     const link = await screen.findByRole('link', { name: 'Open Person 1' });
     expect(link).toHaveAttribute('href', '/people/00000000-0000-4000-8000-000000000101');
     const rows = screen.getAllByRole('row');
-    expect(within(rows[1]!).getByText('+91 ******1201')).toBeInTheDocument();
+    expect(within(rows[1]!).getAllByText('+91 ******1201').length).toBeGreaterThan(0); // the column and its copy for phones (BUG-7)
     expect(within(rows[1]!).getByText('A-1')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('by Asha Patil')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('Invite expired')).toBeInTheDocument();
-    expect(within(rows[2]!).getByText('Tenant, Owner')).toBeInTheDocument();
+    expect(within(rows[2]!).getAllByText('Tenant, Owner').length).toBeGreaterThan(0);
     expect(screen.getByTestId('list-count')).toHaveTextContent('2 entries');
     expect(lastQuery(s)).toEqual({ size: '20', sort: 'name,asc' });
   });

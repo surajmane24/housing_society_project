@@ -4,14 +4,14 @@ Next.js app for the admin and resident portal (`@hsp/web`).
 
 ## Screens (F-002, slice A)
 
-| Address    | Screen                                                             |
-| ---------- | ------------------------------------------------------------------ |
-| `/login`   | S-1 number, S-2 code. `?next=` is the page to open after login     |
-| `/welcome` | S-3 first login of an invited person                               |
-| `/`        | S-4 home: name, society, roles, menu                               |
-| `/people`  | Placeholder behind the permission check; the list comes in slice B |
-| `/profile` | S-8 own data, log out, log out of all devices                      |
-| `/status`  | S-9 system status (the F-001 starter screen; link on My profile)   |
+| Address    | Screen                                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/login`   | S-1 number, S-2 code. `?next=` is the page to open after login                                                         |
+| `/welcome` | S-3 first login of an invited person                                                                                   |
+| `/`        | S-4 home: name, society, roles, menu                                                                                   |
+| `/people`  | S-5 the people of the society (search, filters, paging); `/people/invite` S-6, `/people/[id]` S-7. Needs `PEOPLE_VIEW` |
+| `/profile` | S-8 own data, log out, log out of all devices                                                                          |
+| `/status`  | S-9 system status (the F-001 starter screen; link on My profile)                                                       |
 
 Everything except `/login` needs a login. The menu comes from one list in `@hsp/shared/auth` (`MENU`), shared with the mobile app.
 

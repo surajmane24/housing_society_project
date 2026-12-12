@@ -34,6 +34,7 @@ export function ListPage<T>({
   onClearFilters,
   emptyText,
   noMatchText,
+  loadFailedText,
 }: {
   title: string;
   action?: ReactNode;
@@ -54,6 +55,8 @@ export function ListPage<T>({
   onClearFilters: () => void;
   emptyText: string;
   noMatchText: string;
+  /** What the list says when it could not be loaded (not a network problem). Every list gives its own text. */
+  loadFailedText: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -66,7 +69,7 @@ export function ListPage<T>({
       {error && !data ? (
         <div className="flex flex-col items-start gap-3">
           <FormAlert>
-            {error instanceof ApiError && error.isNetworkError ? describeError(error, t) : t('people.loadFailed')}
+            {error instanceof ApiError && error.isNetworkError ? describeError(error, t) : loadFailedText}
           </FormAlert>
           <Button variant="outline" onClick={onRetry}>
             {t('common.tryAgain')}

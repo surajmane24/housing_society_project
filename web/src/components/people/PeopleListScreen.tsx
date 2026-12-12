@@ -42,14 +42,14 @@ export function PeopleListScreen() {
     {
       key: 'mobile',
       header: t('people.columns.mobile'),
-      hideOnSmall: true,
+      stackOnSmall: true,
       cell: (p) => <span className="whitespace-nowrap">{p.maskedMobile}</span>,
     },
     { key: 'flat', header: t('people.columns.flat'), sortField: 'flatLabel', cell: (p) => p.flatLabel ?? '' },
     {
       key: 'roles',
       header: t('people.columns.roles'),
-      hideOnSmall: true,
+      stackOnSmall: true,
       cell: (p) => p.roles.map((r) => t(`roles.${r}`)).join(', '),
     },
     { key: 'status', header: t('people.columns.status'), cell: (p) => <PersonStatusBadge status={p.status} /> },
@@ -122,6 +122,7 @@ export function PeopleListScreen() {
       onClearFilters={list.reset}
       emptyText={t('people.empty')}
       noMatchText={t('people.noMatch')}
+      loadFailedText={t('people.loadFailed')}
     />
   );
 }

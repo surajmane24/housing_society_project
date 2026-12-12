@@ -36,6 +36,17 @@ const lastQuery = (s: ReturnType<typeof server>) => {
 
 beforeEach(() => mockPush.mockClear());
 
+describe('long names on the phone (BUG-6)', () => {
+  it('a name of 100 characters without a space can shrink and wrap inside the row, and the status stays', async () => {
+    const longName = 'Subramaniam'.repeat(9) + 'X';
+    const s = server(() => json(page([row(1, { name: longName })])));
+    await renderApp(<PeopleScreen />, { fetch: s.fetch });
+    const name = await screen.findByText(longName);
+    expect(name.props.style).toEqual(expect.objectContaining({ flexShrink: 1, minWidth: 0 }));
+    expect(screen.getByTestId('person-status')).toBeTruthy();
+  });
+});
+
 describe('people list on the phone (AC-6.1, 3.2)', () => {
   it('says "You do not have access" to a resident and asks the server for nothing', async () => {
     const s = server(() => json(page([])), { ...ME, roles: ['OWNER'], permissions: ['PROFILE_OWN', 'SESSION_OWN'] });

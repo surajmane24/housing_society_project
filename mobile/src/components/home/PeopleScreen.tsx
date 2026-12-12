@@ -119,5 +119,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
   row: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 4 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1 },
+  // a long name wraps inside the row and never pushes the status badge off the screen (BUG-6)
+  name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1, minWidth: 0 },
 });

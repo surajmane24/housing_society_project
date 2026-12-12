@@ -6,6 +6,10 @@ export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 export const SCREENSHOTS =
   process.env.E2E_SCREENSHOT_DIR ??
   path.resolve(import.meta.dirname, '../../docs/features/F-002-authentication-roles/screenshots');
+/** Where the screenshots of F-003 go (pass it to `shot`). */
+export const SCREENSHOTS_F003 =
+  process.env.E2E_SCREENSHOT_DIR ??
+  path.resolve(import.meta.dirname, '../../docs/features/F-003-society-structure/screenshots');
 
 /** Invented people of the test data (see seed-resident.sql and the set-up command in web/README.md). */
 export const ADMIN = {
@@ -56,14 +60,14 @@ export async function logInWithCode(page: Page, request: APIRequestContext, who:
 }
 
 /** A screenshot of the page as it is, at desktop width (1280) and at phone width (390), AC-8.6. */
-export async function shot(page: Page, name: string) {
+export async function shot(page: Page, name: string, dir: string = SCREENSHOTS) {
   for (const [width, height] of [
     [1280, 800],
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(SCREENSHOTS, `${name}-${width}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(dir, `${name}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 }
@@ -99,3 +103,19 @@ export const test = base.extend<{ watch: string[] }>({
 });
 
 export { expect };
+
+/** The first admin passes the welcome step if it is shown, and ends on the home page. */
+export async function logInAsAdmin(page: Page, request: APIRequestContext) {
+  await page.goto('/login');
+  await logInWithCode(page, request, ADMIN);
+  const next = page.getByTestId('greeting').or(page.getByRole('button', { name: 'Continue' }));
+  await expect(next).toBeVisible();
+  if (await page.getByRole('button', { name: 'Continue' }).isVisible())
+    await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByTestId('greeting')).toBeVisible();
+}
+
+/** True when nothing makes the page wider than the window (no sideways scrolling), BUG-6. */
+export async function fitsTheWidth(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+}
