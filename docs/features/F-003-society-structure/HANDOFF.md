@@ -110,3 +110,38 @@
 > 4. Your task: build F-003 by the task list of design section 9.1, starting with slice 0 in the B-012 order (T-1 BUG-8, T-2 SEC-26, T-3 BUG-4, T-4 SEC-30, T-5 SEC-28, T-6 SEC-27, T-7 BUG-6/BUG-7, T-8 O-B7, T-9 O-S1, T-10 B-008, T-11 B-009), then slice A (T-12 to T-18) and onwards as the Manager's slice decision allows → deliver code, tests and `docs/features/F-003-society-structure/03-dev-notes.md`, one commit per task (`F-003: dev — T-n <what>`), pushed, CI green.
 > 5. Focus on: every AC of the tasks you build (design section 12); the ⚠ F-002 changes (design 3.9, 4.1, 4.3) with web and mobile changed in the same task; the four guard rails G-F3-1 to G-F3-4 each with a bad and a good example. Reuse: `SocietyService.lock`, `AdvisoryLock`, `PageQuery`, `ListPage`/`ListScreen`, `useListState`, `AuditLog`, `RolePermissions`, people invite rules, `buildInviteText`, `web/e2e`. Watch out: role sync only through `LinkCommandService` after `flush`; society lock first; `Person` never in `com.hsp.flat`; tests independent of order and random data; never the database `hsp`; DC-1 to DC-7 and F-002 AC-8.9 are not passed. Add every reusable piece to `docs/FEATURE_REGISTRY.md`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+
+---
+## Developer to tester, 2026-12-12 (slices 0 and A of F-003)
+
+**What is done.** T-1 to T-18 (slice 0 carry-over B-012 with O-S1, B-008, B-009; slice A: society profile, wings, flats, web and mobile). One commit per task except T-7 and T-8 (one commit). Last commit `28be06e`, pushed; CI run `49005625869` green (backend, frontend, e2e with 52 browser tests, e2e job 6 min 18 s). Details, files, deviations and the AC table: `03-dev-notes.md`.
+
+**What is not done (by design of this round).** Slice B (T-19 to T-28: households, links, tenancies, family, my flat, upgrade of F-002 people), slice C (T-29 to T-33: import and export), End (T-34 texts, T-35 phase checks). There is no recorded Manager slice decision, so the developer stopped after slice A. D-1, D-2 and the slice split (design 9.2) are still open for the Manager.
+
+**How to run it.** See `03-dev-notes.md` section 4. `./mvnw.cmd -B verify` (272 unit, 316 integration, 1 skipped = BUG-5, B-013); `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`; browser tests need the backend, `next start` and your own database (`E2E_DATABASE=<name> pnpm exec playwright test`). Do not use the database `hsp`. My database `hsp_f003_dev` is dropped; `hsp_f002_dev` and `hsp_f002_web` are untouched. Test data: the first admin of your database; `web/e2e/seed-qa-roles.sql` for Treasurer, Committee and others. Screenshots are in `screenshots/` (S-10 to S-13, S-5 long name; 1280 and 390 px).
+
+**What to check first (tester).** (1) The B-012 items again with the F-002 tester's and security tester's own tests: BUG-4 test is enabled; the three `knownGap_` tests of SEC-26, SEC-27, SEC-30 are turned round (now named for the fix). BUG-5 is still `@Disabled`. (2) Search by number with and without `PEOPLE_VIEW_MOBILE` (all forms of AC-1.2, AC-1.3). (3) Names with control, format and separator characters on invite, edit, profile and welcome (400 with a field error, never 409 or 500). (4) Society profile: every field rule, PAN and GSTIN hidden from a Committee member, stale version, a future registration date, PIN with a leading 0, a phone with area code. (5) Wings and flats: the rules of AC-3.1, AC-4.1 to 4.3, E-19 (`A 302`), unique ignoring case, two admins at once, society B for every path with an id, the list with filters and sorting, the delete rules. (6) People list on a phone width with a 100 character name.
+
+**What I am least sure about.** (a) `FlatUsage` returns "vacant" and "no history" until slice B: the wing list `occupiedFlatCount` is always 0 and a flat can always be deleted; tests must not expect the final behaviour. (b) The area is stored as `numeric(7,2)` and serialised as text with 2 decimals (`850.50`); an input such as `850.5` is shown as `850.50`. (c) `explore.spec.ts` AC-8.6 waits for `networkidle` on three pages and is sensitive to a busy machine. (d) The mobile screens have jest tests only, no phone check (DC-7 not passed). (e) The wing sort and the flat label sort use the database collation for the wing code; mixed case codes sort ignoring case for wings (`lower`), but the flat list sorts `wing.code` as stored.
+
+**Deviations from the design** (also in the dev notes): T-7 and T-8 in one commit; G-F3-1 bad example in `society.badexamples`; `varchar` instead of `char` in V9; no `forceIncrementVersion` on `PUT /society`; `CallerCheck` and `FlatUsage` are new; no `occupancy` filter and no owner or tenant names on `GET /flats` until T-23; wing form inline.
+
+**Not passed, still open (not touched):** DC-1 to DC-7, F-002 AC-8.9, the phone parts of F-001 AC-7.3 and AC-7.5, the iPhone check.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-003 Society structure & residents, folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes for slices 0 and A: `03-dev-notes.md` exists, code pushed (`28be06e` and the handoff commit), CI green. Slices B, C and End are not built |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | The Manager (or the product owner) should record the slice decision (design 9.2: one test and security round after slices 0 + A, then B, then C) and confirm D-1 and D-2, so that the developer can continue with slice B (T-19 onwards) after this round. Still open for the Phase 0 sign-off: Q17, the Hindi and Marathi approval (after T-34) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-003 Society structure & residents** (`docs/features/F-003-society-structure/`), **slices 0 and A only** (T-1 to T-18).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-003-society-structure/01-requirements.md` (sections 3, 4, 5) → `02-design.md` (3.1 to 3.3, 7.1, 9.1 tasks T-1 to T-18, 12) → `03-dev-notes.md` → the latest note in `HANDOFF.md` → `docs/features/F-002-authentication-roles/04-test-report.md` and `05-security-report.md` (the B-012 items).
+> 2. Work on branch `feature/F-003-society-structure`. Use your own new database; never `hsp`; leave `hsp_f002_dev` and `hsp_f002_web`. Stop only processes you started.
+> 3. Test every AC of slices 0 and A, the B-012 items (BUG-4, BUG-6, BUG-7, BUG-8, SEC-26, SEC-27, SEC-28, SEC-30, O-S1, O-B7), the permission matrix and society B isolation, web at 1280 and 390 px (screenshots into the F-003 folder), mobile by automated tests only. Do not claim a phone check.
+> 4. Write `04-test-report.md` for slices 0 and A, say what remains for slices B, C and End, and end with the handoff block (next: security tester).

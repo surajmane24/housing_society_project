@@ -61,10 +61,10 @@ Reused: `SocietyService.lock`, `PageQuery`, `PageResponse`, `AuditLog`, `RolePer
 | `pnpm audit --audit-level moderate` | no known vulnerabilities |
 | `expo export` (Android and iOS) | exported |
 | Playwright against the local production build | 52 tests, all passed (a full run takes about 5.5 minutes) |
-| CI | see section 6 |
+| CI run `49005625869` | success: backend, frontend, e2e (52 browser tests, job 6 min 18 s) |
 
 ## 6. T-11 proof (B-009)
-CI run `48980863521` (first push of the `e2e` job): backend and frontend green, `e2e` red with 3 failed browser tests, trace and screenshots kept as the artifact `e2e-failure`; the job took about 5.5 minutes. That is the proof that a failing browser test makes the run red and keeps the trace. After the fixes the job is green, see the run id and duration in the HANDOFF note.
+CI run `48980863521` (first push of the `e2e` job): backend and frontend green, `e2e` red with 3 failed browser tests, trace and screenshots kept as the artifact `e2e-failure`; the job took about 5.5 minutes. That is the proof that a failing browser test makes the run red and keeps the trace. After the fixes, CI run `49005625869` (commit `28be06e`) is green in all three jobs: `backend` 2 min 7 s, `frontend` 3 min 42 s, `e2e` 6 min 18 s (Playwright: 52 passed in 4.5 minutes; the rest is set-up and build).
 
 ## 7. Deviations from the design and why
 1. **T-7 and T-8 are one commit** (`9131307`), not two.
