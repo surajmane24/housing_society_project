@@ -304,3 +304,31 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **developer** agent for **F-003 slice B rework** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` and the last `HANDOFF.md` note. Fix **F-003/BUG-9** (AC-7.8) and **F-003/BUG-10** (AC-9.1) on web and mobile; BUG-5, 6, 7 if cheap. Remove the `test.fail` markers in `web/e2e/residents-tester.spec.ts`. Hand back to the tester.
+
+---
+
+## Handoff: developer → tester (2026-12-13), F-003 slice B rework
+
+**Done (commits `2dcad13`, `3afc4af`, `5d0dd85`, `56b3287`, plus notes):** BUG-9 (AC-7.8, "Added by <name> on <date>" on the flat, web and mobile), BUG-10 (AC-9.1, Invited / Active on My flat, web and mobile), BUG-6 (web date field writes the day as `10-Dec-2026`; stored value and API unchanged; mobile keeps `yyyy-mm-dd`), BUG-7 (limits filled in the length message). The `test.fail` markers of the two e2e tests are removed; they pass as real checks. BUG-5 not fixed (needs an API change in the end-preview request; backlog); its assertions are unchanged. Details: `03-dev-notes.md` section 11.
+
+**Results:** backend verify green (786 tests), shared 352, web 136, mobile 17 suites, lint, format, typecheck clean, Playwright 65 passed on a new database.
+
+**Re-check only these (tester):** AC-7.8 on `/flats/{id}` after a resident adds a family member; AC-9.1 on `/my-flat`; date field under en-US (`T-B-date-en-US-*`); `PUT /society` name `"  A  "` and `GET /flats?search=` with 101 characters now say "between 2 and 150" / "between 0 and 100". Mobile by jest only (`Households.test.tsx`).
+
+**Least sure about:** the `DateField` reads the field's value through its ref (to show a date set by the form); the "Added by <admin>" line also appears for people the admin added.
+
+### Open questions
+- None new. AC-10.4 wording vs two resident roles still with the product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-003 slice B re-check, `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for the **F-003 slice B re-check** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 11 and the last `HANDOFF.md` note. Re-check only BUG-9, BUG-10, BUG-6, BUG-7 on a new database (never `hsp`); BUG-5 stays open (backlog). Update the slice B part of `04-test-report.md`, then hand off to the security tester if there are no Critical or Major defects.

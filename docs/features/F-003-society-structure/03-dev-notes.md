@@ -236,3 +236,23 @@ New in slice B: 15 integration test classes or more (`OwnerLinkIT` 8, `TenancyLi
 
 Tasks T-B0 and T-19 to T-28: all ✅ as in 10.1.
 **Least sure about (for the tester):** the US-10 matching rule with unusual labels; the access-loss list on every ending (transfer, move-out, end, remove); `PersonPicker` with a deactivated person ("give access back"); concurrency of two admins on one flat (society lock and versions); the mobile screens (tests only).
+
+## 11. Slice B rework (BUG-9, BUG-10, BUG-6, BUG-7)
+
+| Bug | Status | What was done | Test that fails without the fix |
+|---|---|---|---|
+| F-003/BUG-9 (Major, AC-7.8) | ✅ fixed | `HouseholdsSection` (web `MemberRow`, mobile `MemberRow`) shows "Added by <name> on <date>" for a link that has `addedByName` (text `households.addedBy`, date from `addedOn` in IST). It is shown on the flat details, which AC-7.8 allows ("flat details or the people list"). The people list has no link data in the API, so it is not changed | web `HouseholdsSection.test.tsx`, mobile `Households.test.tsx` (added-by), e2e `residents-tester.spec.ts` AC-7.8 (marker removed) |
+| F-003/BUG-10 (Major, AC-9.1) | ✅ fixed | My flat shows the status of each person of the household (Active / Invited) with the existing `PersonStatusBadge` (web and mobile twin) and the existing `member.status.*` texts | web `MyFlatScreen.test.tsx`, mobile `Households.test.tsx`, e2e AC-9.1 (marker removed) |
+| F-003/BUG-6 (Minor) | ✅ fixed (web) | `DateField` writes the chosen day under the field as `10-Dec-2026`, whatever order the browser shows. Stored value and API unchanged (`yyyy-mm-dd`). Mobile keeps typed `yyyy-mm-dd` (clear, no locale) | web `DateField.test.tsx` |
+| F-003/BUG-7 (Minor) | ✅ fixed | `FieldViolation` has optional `params`; `FieldViolation.size(field, min, max)` fills `{min}` / `{max}` in the text (`GlobalExceptionHandler.filled`). Used for society name, person name, `search` on flats and people. Also `filled` for Bean Validation messages that still carried braces | `SecurityStructureIT` (name: "Length must be between 2 and 150", search: "between 0 and 100") |
+| F-003/BUG-5 (Minor) | not fixed, backlog | needs a new field in the end-preview request (the chosen new owner) in the API, the contract, web and mobile `TransferForm`; it only over-warns and is not cheap. `ResidentsTesterIT` and the e2e BUG-5 assertions are left as the tester wrote them | |
+
+The `test.fail` markers of the two e2e tests are removed; they run as real checks.
+
+### 11.1 Results of the rework
+- `./mvnw.cmd -B -q verify`: exit 0, 786 tests, 0 failed (two new assertions in `SecurityStructureIT`).
+- `pnpm --filter` shared 352, web 136 (+3), mobile 17 suites (+2 tests) all passed; `pnpm lint`, `pnpm format:check`, `pnpm typecheck` clean. The API contract did not change (no `pnpm api:sync` needed).
+- Playwright on a new database: 65 passed, including the two former `test.fail` tests as real checks. Screenshots looked at, 1280 and 390 px: `T-B-flat3-added-by`, `T-B-my-flat-status`, `T-B-date-en-US` (in the git-ignored `web/e2e-screenshots/`; I added the two `shot` lines to the tester spec, nothing weakened).
+- Mobile: jest only, no phone check.
+- Note: the admin sees "Added by <admin>" for people he added himself too, because the API fills `addedByName` for every link. Left as is (it is true and AC-7.8 only asks for the resident case).
+- Note: BUG-5 stays: the preview over-warns only; `ResidentsTesterIT` and the e2e BUG-5 assertions are unchanged. Proposed for the backlog (needs the new owner in the end-preview request).
