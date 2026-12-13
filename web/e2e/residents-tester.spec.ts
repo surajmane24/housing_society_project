@@ -413,3 +413,107 @@ test('AC-9.1: My flat shows the status (Invited or Active) of the people of the 
   await shot(page, 'T-B-my-flat-status', SCREENSHOTS_F003);
   await context.close();
 });
+
+/**
+ * F-003/BUG-6 re-check (round 2): every date field of slice B writes the chosen day as "10-Dec-2026" under the field, in a browser
+ * with the month-first language (en-US), at 1280 and 390 px, and the hint follows a changed value and a cleared field.
+ */
+test('BUG-6: every date field of slice B shows the chosen day as 10-Dec-2026 (en-US, 1280 and 390 px)', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ locale: 'en-US' });
+  const page = await context.newPage();
+  await startSession(page, request, ADMIN);
+  // a tenancy with an agreement on flat 3, to reach the agreement dialog
+  await call(request, 'post', `/flats/${flat3}/tenancy`, {
+    tenants: [{ memberId: qa(5).memberId }],
+    primaryIndex: 0,
+    movedInOn: '2026-03-01',
+    flatVersion: await flatVersion(request, flat3),
+  });
+
+  const checkAll = async (what: string, expectedCount: number) => {
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      const inputs = page.locator('input[type="date"]');
+      await expect(inputs, `${what}: number of date fields`).toHaveCount(expectedCount);
+      for (let i = 0; i < expectedCount; i += 1) {
+        const input = inputs.nth(i);
+        await input.fill('2026-12-10');
+        const id = await input.getAttribute('id');
+        await expect(page.locator(`#${id}-hint`), `${what} #${id} ${size.width}px`).toHaveText('10-Dec-2026');
+        await input.fill('2026-01-05');
+        await expect(page.locator(`#${id}-hint`), `${what} #${id} changed`).toHaveText('05-Jan-2026');
+        await input.fill('');
+        await expect(page.locator(`#${id}-hint`), `${what} #${id} cleared`).toHaveCount(0);
+        await input.fill('2026-12-10');
+      }
+      expect(await fitsTheWidth(page), `${what} fits ${size.width}px`).toBe(true);
+    }
+  };
+  const screens: [string, number, string][] = [
+    [`/flats/${flat3}/owners/new`, 1, 'owners-new'],
+    [`/flats/${flat3}/transfer`, 1, 'transfer'],
+    [`/flats/${flat3}/family/new`, 1, 'family-new'],
+    [`/flats/${flat1}/tenancy/new`, 4, 'tenancy-new'],
+  ];
+  for (const [url, count, name] of screens) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    await checkAll(url, count);
+    await shot(page, `T-B-date-hint-${name}`, SCREENSHOTS_F003);
+  }
+  // dialogs on the flat page: End, Correct dates (existing dates shown), the agreement
+  await page.goto(`/flats/${flat3}`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByText('End', { exact: true }).first().click();
+  await checkAll('End dialog', 1);
+  await shot(page, 'T-B-date-hint-end-dialog', SCREENSHOTS_F003);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByText('Correct dates', { exact: true }).first().click();
+  const existing = page.locator('input[type="date"]').first();
+  const existingValue = await existing.inputValue();
+  expect(existingValue).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  // the hint of a date the form filled in shows that day, not an empty text
+  await expect(page.locator('#moved-in-date-hint')).toHaveText(/^\d{2}-[A-Z][a-z]{2}-\d{4}$/);
+  await shot(page, 'T-B-date-hint-correct-dates', SCREENSHOTS_F003);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  // the agreement dialog of the tenancy
+  await page
+    .getByRole('button', { name: /agreement/i })
+    .first()
+    .click();
+  await checkAll('Agreement dialog', 3);
+  await shot(page, 'T-B-date-hint-agreement', SCREENSHOTS_F003);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  // the resident's My flat: add a family member, and remove one
+  const ownerContext = await browser.newContext({ locale: 'en-US' });
+  const ownerPage = await ownerContext.newPage();
+  await startSession(ownerPage, request, qa(4));
+  await ownerPage.goto('/my-flat');
+  await ownerPage.getByRole('button', { name: 'Add family member' }).click();
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await ownerPage.setViewportSize(size);
+    const input = ownerPage.locator('input[type="date"]').first();
+    await input.fill('2026-12-10');
+    await expect(ownerPage.locator(`#${await input.getAttribute('id')}-hint`)).toHaveText('10-Dec-2026');
+    expect(await fitsTheWidth(ownerPage)).toBe(true);
+    await shot(ownerPage, 'T-B-date-hint-my-flat-add', SCREENSHOTS_F003);
+  }
+  await ownerPage.getByRole('button', { name: 'Cancel' }).click();
+  await ownerPage.getByRole('button', { name: 'Remove' }).first().click();
+  const removeDate = ownerPage.locator('input[type="date"]').first();
+  await removeDate.fill('2026-12-10');
+  await expect(ownerPage.locator(`#${await removeDate.getAttribute('id')}-hint`)).toHaveText('10-Dec-2026');
+  await shot(ownerPage, 'T-B-date-hint-my-flat-remove', SCREENSHOTS_F003);
+  await ownerContext.close();
+  await context.close();
+});

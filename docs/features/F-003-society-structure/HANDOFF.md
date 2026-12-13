@@ -332,3 +332,35 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **tester** agent for the **F-003 slice B re-check** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 11 and the last `HANDOFF.md` note. Re-check only BUG-9, BUG-10, BUG-6, BUG-7 on a new database (never `hsp`); BUG-5 stays open (backlog). Update the slice B part of `04-test-report.md`, then hand off to the security tester if there are no Critical or Major defects.
+
+---
+
+## Handoff: tester → security-tester (2026-12-13), F-003 slice B re-check: PASS WITH MINOR ISSUES
+
+**Done:** re-checked BUG-9, BUG-10, BUG-6, BUG-7 on a new database (`hsp_f003_recheck`, dropped; never `hsp`). Report: `04-test-report.md`, "Round 2" at the top of the slice B part.
+- BUG-9 fixed (Major): "Added by <name> on <date>" on the flat details, web and mobile. Judged to meet AC-7.8, which says "flat details or the people list". The e2e test runs as a real check (marker removed) and passes.
+- BUG-10 fixed (Major): My flat shows Active / Invited. Real e2e check passes; jest on web and mobile checks the texts.
+- BUG-6 fixed (Minor): the chosen day is written as `10-Dec-2026` under every date field (new e2e test over all slice B date fields, en-US, 1280 and 390 px). The native control still shows month-first; judged enough, since the day is confirmed in words before saving and the API refuses other forms.
+- BUG-7 fixed (Minor): no `{min}`, `{max}` or `{value}` left in any field error (live probes).
+- BUG-5 stays open, Minor, backlog.
+- No assertion of mine was weakened (`git diff 2ff51c7 df81922 -- web/e2e backend/src/test`).
+
+**Results:** backend verify green (390 integration, 0 failed), shared, web, mobile (17 suites, 125 tests), lint, format, typecheck clean; Playwright whole suite 65 passed on a new database; `residents-tester.spec.ts` 9 passed with my new test. No product code changed. Mobile: jest only, no phone check (DC-1 to DC-7 and F-002 AC-8.9 stay not passed). F-002 screenshots unchanged.
+
+**For the security tester:** new fields in responses are `addedByName`, `addedOn` (flat links) and `memberStatus` (My flat household): check that the resident side does not show them for another household, and that the My flat "other household" still shows only the primary name and masked number.
+
+### Open questions
+- Product owner: AC-10.4 wording vs two resident roles; B-002 Hindi and Marathi texts.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-003 slice B, `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: no Critical or Major defect is open |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-003 slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, `02-design.md` and the last `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: the household, transfer, end-preview, My flat and link endpoints, BR-11 session end, D-1 neutral answers, society isolation, and the `addedByName`, `addedOn`, `memberStatus` fields (nothing of other households). Write the slice B part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).

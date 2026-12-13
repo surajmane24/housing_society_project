@@ -105,9 +105,46 @@ Observations, not defects: GSTIN `00ABCDE1234F1Z5` and email `a@b` are accepted 
 ---
 
 # Slice B (T-B0, T-19 to T-28): Test report
-**Author:** tester · **Date:** 2026-12-13 · **Build:** `4d1ba62` (CI green: 49037613522) plus tester files · **Round:** 1 (slice B)
+**Author:** tester · **Date:** 2026-12-13 · **Round 2 (re-check) build:** `df81922` (CI green: 49083940628) plus tester files · Round 1 build: `4d1ba62`
 
-## Verdict (slice B): FAIL
+## Round 2 re-check: verdict PASS WITH MINOR ISSUES
+Scope: only BUG-9, BUG-10, BUG-6, BUG-7 (BUG-5 stays open, backlog). New database `hsp_f003_recheck` (dropped after the run; never `hsp`).
+
+- **0 Critical, 0 Major open.** BUG-9 and BUG-10 (Major) are fixed and checked as real tests; BUG-6 and BUG-7 (Minor) are fixed. **BUG-5 stays open, Minor, backlog** (end-preview over-warns for a family member who becomes the new owner; needs the new owner in the end-preview request).
+- Round 1 content follows below as history; the verdict of round 1 (FAIL) is replaced by this one.
+- Mobile: **jest only, no phone check** (DC-1 to DC-7 and F-002 AC-8.9 stay not passed).
+
+| Bug | Round 2 result | Evidence |
+|---|---|---|
+| **BUG-9** (Major, AC-7.8) | ✅ fixed. The flat page shows "Added by QA Person 204 on 13-Dec-2026" under each person (web `HouseholdsSection`, mobile `HouseholdsSection`). **AC-7.8 says "the flat details or the people list": the flat details meet it** (the people list has no link data in the API and is not required). Note: the line also shows for people the admin added ("Added by Asha Patil"); true, harmless. The admin can still remove the person (Remove button on the same row) | e2e AC-7.8 passes with the `test.fail` marker removed (a real check); `T-B-flat3-added-by-1280/390.png`; web `HouseholdsSection.test.tsx`; mobile `Households.test.tsx` "shows who added a family member and when" (`Added by Asha Patil on 11-Dec-2026`, and none for a link without the name) |
+| **BUG-10** (Major, AC-9.1) | ✅ fixed. My flat shows Active / Invited next to each person of my household (badge, same texts as the people list); the other household still shows only the primary name and masked number (AC-9.3 intact) | e2e AC-9.1 real check; `T-B-my-flat-status-1280/390.png` (QA Person 204 Primary Active, "Added By Owner" Invited); web `MyFlatScreen.test.tsx`; mobile test "shows the status of every person of my household" (`Active`, `Invited`) |
+| **BUG-6** (Minor) | ✅ fixed, judged enough. The native control still shows `12/10/2026` in en-US, but the chosen day is written under the field as `10-Dec-2026` at once, follows a changed value, disappears when the field is cleared, and shows the existing date in "Correct dates". An Indian user sees "10-Dec-2026" before saving, so a month-first misread is caught. Residual: someone who never reads the line can still mistype in the browser's order; the API refuses other forms (400), never reads another day. All fields use the one `DateField`, so every field has it. Mobile keeps typed `yyyy-mm-dd` (no locale ambiguity) | new e2e test (below): move-in, move-out, owner since, transfer, move-out and end dialogs, correct dates, agreement start / end / police verified on, family move-in, My flat add family and remove, at 1280 and 390 px, no horizontal overflow; `T-B-date-hint-*-1280/390.png` (18 files), looked at |
+| **BUG-7** (Minor) | ✅ fixed. Live probes (new DB): wing name 51 chars "Length must be between 0 and 50"; `/people?search=` and `/flats?search=` with 101 chars "between 0 and 100"; person name 1 char "between 2 and 100"; `PUT /me` name "between 2 and 100"; share certificate 31 chars "between 0 and 30"; floor -4 "Must be at least -3"; floor 201 "Must be at most 200"; society name `"  A  "` "between 2 and 150" (dev IT). No `{min}`, `{max}`, `{value}` left in any `fieldErrors` message; the remaining braces in `messages*.properties` are `{0}` arguments that the code fills. Hindi falls back to the English text for these keys (B-002) | live probes; `SecurityStructureIT` (two assertions) |
+| BUG-5 (Minor) | open, backlog | `T-B-transfer-to-family-member-*`; assertions in `ResidentsTesterIT` and e2e unchanged |
+
+**Test integrity:** `git diff 2ff51c7 df81922 -- web/e2e backend/src/test` shows only: two `test.fail` markers removed, two `shot` lines added, two assertions added in `SecurityStructureIT`. No assertion of mine was weakened or deleted.
+
+### Round 2 regression
+| Suite | Result |
+|---|---|
+| `./mvnw.cmd -B verify` | BUILD SUCCESS, 390 integration tests, 0 failed, 1 skipped (F-002 BUG-5) |
+| shared / web / mobile `test` | passed (mobile 17 suites, 125 tests); lint, `format:check`, `typecheck` clean |
+| Playwright, whole suite, new database, `web/README.md` steps | 65 passed, 0 failed |
+| Playwright `residents-tester.spec.ts` after my new test (twice, with and without `E2E_SCREENSHOT_DIR`) | 9 passed |
+| F-002 screenshot folders | unchanged (`git status` shows only `T-B-*` files of F-003 and my spec) |
+| CI | see the commit line in `HANDOFF.md` |
+
+### Round 2: automated test added
+- `web/e2e/residents-tester.spec.ts`: `BUG-6: every date field of slice B shows the chosen day as 10-Dec-2026 (en-US, 1280 and 390 px)` (checks every `input[type=date]` of owners/new, transfer, family/new, tenancy/new, End, Correct dates, agreement dialogs and the resident's My flat add and remove; the hint changes with the value and is gone when the field is cleared; fit of the page width). Screenshots `T-B-date-hint-*` and the refreshed `T-B-*` are in the F-003 screenshots folder.
+- No product code changed.
+
+### Round 2: open items
+- BUG-5 (Minor, backlog). Product owner: AC-10.4 wording vs two resident roles. B-002 Hindi and Marathi texts. DC-1 to DC-7 and F-002 AC-8.9 not passed. Slices C and End not built.
+
+---
+## Round 1 (history, build `4d1ba62`)
+
+## Round 1 verdict (slice B): FAIL (replaced by round 2 above)
 - **0 Critical, 2 Major, 4 Minor** defects (`F-003/BUG-5` to `BUG-10`). Two acceptance criteria are not met although the developer marked them done: **AC-7.8** (the admin does not see "added by <resident>") and **AC-9.1** (My flat does not show Invited / Active). Both Major (an AC is not met). They block the security round.
 - Everything else of slice B works: the access-loss list is right on every ending, BR-11 (login ends at once on the last move-out) holds in the API and in the browser, US-10 nobody loses access, D-1 and D-2 hold, society B isolation holds on every new endpoint, two admins at once never give a 500, the 20 family limit holds under 26 parallel adds.
 - All of T-B0 is fixed (SEC-1, SEC-2, BUG-1 to BUG-4; the text of the BUG-2 message is BUG-7). O-F3-6: the e2e flake was seen once more (BUG-8, test only).
@@ -195,15 +232,15 @@ Screenshots are in `docs/features/F-003-society-structure/screenshots/` (`T-B-*`
 - Slice C (T-29 to T-33) and End (T-34, T-35) not built.
 - Not passed, untouched: DC-1 to DC-7, F-002 AC-8.9. Mobile screens tested with jest only.
 
-## ▶ START NEXT AGENT (slice B)
+## ▶ START NEXT AGENT (slice B, round 2)
 | | |
 |---|---|
-| **Next agent** | `developer` |
-| **Feature** | F-003 slice B rework, `docs/features/F-003-society-structure/` |
+| **Next agent** | `security-tester` |
+| **Feature** | F-003 slice B, `docs/features/F-003-society-structure/` |
 | **Branch** | `feature/F-003-society-structure` |
-| **Ready to start?** | ✅ Yes: defects written with steps |
+| **Ready to start?** | ✅ Yes: no Critical or Major defect is open |
 | **Command** | `/next-step F-003` |
 | **Waiting on you** | Nothing |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-003 slice B rework** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` and the last `HANDOFF.md` note. Fix **F-003/BUG-9** (AC-7.8 "added by", web and mobile) and **F-003/BUG-10** (AC-9.1 status on My flat, web and mobile). BUG-5, 6, 7 if cheap. Remove the `test.fail` markers in `web/e2e/residents-tester.spec.ts` and turn the BUG-5 assertions round if you fix it. Then hand back to the tester.
+> Use the **security-tester** agent for **F-003 slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, `02-design.md` and the last `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: the new household, transfer, end-preview, My flat and link endpoints, BR-11 session end, D-1 neutral answers, society isolation, the "added by" and member status fields (no personal data of other flats). Write the slice B part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).
