@@ -387,3 +387,50 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-003 Society structure & residents**, review of **slice B** after the security stage (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `05-security-report.md` section 8, `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`. Review slice B, place `F-003/SEC-3` (Medium) and `F-003/SEC-4` (Low) and BUG-5 (backlog B-017 is the proposal), write `06-manager-review.md` for slice B, update `PROJECT_PLAN.md`, commit and push. Next after that: developer for slice C.
+
+---
+## 2026-12-13 15:40 — manager → developer
+**Feature:** F-003 Society structure & residents  **Stage result:** DONE (slice B APPROVED)
+**Plan status set to:** Slices 0, A and B approved by the Manager; next: developer, slice C (T-C0 first, then T-29 to T-33), then End
+**Branch:** `feature/F-003-society-structure`  **Last commit:** see the commit `F-003: manager — slice B review`  **Pushed:** yes
+
+### What I did
+- Reviewed slice B against its inputs: developer (11 of 11 tasks, 15 commits present), tester (rounds 1 and 2, test integrity diff clean), security tester (5 of 5 focus items, 2 findings with "When"). Verdict APPROVED, `06-manager-review.md` sections B.0 to B.6.
+- Re-ran the slice B integration tests on `bde6187` (Testcontainers): 68 tests, 0 failed. CI 49096243173 green on the same commit.
+- Confirmed SEC-4 in `LinkCommandService.addFamilyAsResident` (no household filter) and the BUG-5 assertions (`ResidentsTesterIT.java:176`, `residents-tester.spec.ts:224`).
+- Placed open items: `F-003/SEC-3` (Medium) → B-017, Phase 1 with B-004 / SEC-31; `F-003/SEC-4` (Low), BUG-5 (Minor, B-018) and O-F3-9 → **T-C0**, first task of slice C; tester cosmetic observations → T-35; Q-M2 (AC-10.4 vs two resident roles) → product owner, B-019, default design 3.6.
+- `PROJECT_PLAN.md`: F-003 row, B-004 note, B-017 confirmed, B-018 and B-019 added, one risk row (ACs marked ✅ without a test of the AC itself), status log line.
+
+### Self-verification
+- Input items covered: 6 / 6 tasks of the review request (review, placement of SEC-3, SEC-4, BUG-5, review file, plan, plan-check and handoff, commit and push).
+- ⚠️ Small count difference: test report says `ResidentsTesterIT` has 17 tests; the file has 16 and 16 ran (B.3a). Not a defect; the tester corrects it in the slice C report.
+- Plan check: F-003 in scope ✅, deps ✅ (F-002 Done), branch `feature/F-003-society-structure` ✅, status → slices 0, A and B approved; slice C next. F-003 not Done.
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `06-manager-review.md` B.0 and B.4 → `05-security-report.md` 8.2 → `04-test-report.md` slice B (BUG-5) → `02-design.md` 2.3, 4.4, 5.5, 7, 9.1 (T-29 to T-33), ADR-010 → `03-dev-notes.md` 10 and 11.
+2. Do: **T-C0** (SEC-4 with the `knownGap_` test turned round, BUG-5 with its two assertions turned round, O-F3-9), then **T-29 to T-33**.
+3. Reuse: the `sameHousehold` rule of `endFamilyAsResident` for SEC-4; `CallerCheck`, `SocietyService.lock`, `AuditLog`, `TextRules`/`@SafeText`, `ListPage`/`ListScreen`.
+4. Watch out for: an AC is ✅ only with a test or screenshot of the AC itself; `pnpm api:sync` after any API change, never prettier on `packages/shared/api`; never the database `hsp`; SEC-3 is not part of this task.
+
+### Open questions / blockers
+- Q-M2 (B-019): AC-10.4 vs two resident roles → product owner, not blocking, default design 3.6, answer before the F-003 final sign-off.
+- Still open: Q-M1 (B-016), Q17 (F-002 AC-8.9), approval of Hindi and Marathi drafts after T-34 → product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 Society structure & residents, slice C and End (T-C0, then T-29 to T-35), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice B approved (`06-manager-review.md` section B.0 to B.6), T-C0 defined (B.4), plan updated, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Not blocking: **Q-M2 (B-019)**: when the admin links a person who had two resident roles in F-002, they keep only the role of that link (design 3.6). Default: keep design 3.6; the admin adds a second link to give the second role back. Answer before the F-003 final sign-off. Still open from before: Q-M1 (B-016, Devanagari wing codes, default no), Q17 (who runs F-002 AC-8.9, which PC), approval of the Hindi and Marathi drafts after T-34 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 Society structure & residents**, **slice C** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` sections B.0 and B.4 (T-C0 list) → `05-security-report.md` section 8.2 (`F-003/SEC-4`, O-F3-9) → `04-test-report.md` slice B (BUG-5) → `02-design.md` sections 2.3, 4.4, 5.5, 7, 9.1 (T-29 to T-33), ADR-010 → `03-dev-notes.md` sections 10 and 11 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-13).
+> 2. Work on branch `feature/F-003-society-structure` (`git switch feature/F-003-society-structure`, working tree clean). Never commit to `housing_society_1`. `git fetch origin`; if `origin/housing_society_1` moved, merge it first.
+> 3. Check before starting: `06-manager-review.md` has section B.0 with verdict APPROVED (slice B); the F-003 plan row starts with "Slices 0, A and B approved by the Manager". If any is false, stop and report BLOCKED.
+> 4. Your task: first **T-C0** (about 0.6 day, commit `F-003: dev — T-C0 …`): (a) **F-003/SEC-4**: in `LinkCommandService.addFamilyAsResident` answer `ALREADY_LINKED` only for a person in the caller's own household and tenancy (reuse the `sameHousehold` rule of `endFamilyAsResident`), every other existing number gets `MOBILE_NOT_AVAILABLE`; turn `com.hsp.flat.SecuritySliceBIT.knownGap_aTenantLearnsWhoIsInTheOwnerHouseholdByTryingNumbers` round in the same commit and drop the `knownGap_` prefix; (b) **BUG-5** (B-018): optional new owner(s) in the end-preview request, `pnpm api:sync` (never prettier on `packages/shared/api`), web and mobile `TransferForm` send it, turn round `ResidentsTesterIT.java:176` and `web/e2e/residents-tester.spec.ts:224`; if BUG-5 grows beyond 1 day, stop it and report (it then moves to Phase 1); (c) **O-F3-9**: `LinkProposalService.confirm` takes the society lock before `requireUnlinked`. Then **T-29 to T-33** (import and export, ADR-010), with O-F3-1 in T-29 and T-32 (every text cell written as text; a leading `=`, `+`, `-`, `@`, tab, CR neutralised in every column). → deliver code, tests, screenshots and `03-dev-notes.md` section 12 (slice C), committed per task and pushed.
+> 5. Focus on: an AC is ✅ only with a test or screenshot that shows the AC itself, not only the API field (slice B lesson, BUG-9, BUG-10). Reuse: `MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `AuditLog`, `SocietyService.lock`, `TextRules`/`@SafeText`. Watch out: never the database `hsp`; F-003/SEC-3 is NOT in this task (Phase 1, B-017); End (T-34, T-35) follows slice C in the same developer round (section 6 item 3 of this review), before the tester; DC-1 to DC-7 and F-002 AC-8.9 stay not passed; F-003 is not Done.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block after End T-34, T-35 (next: `tester` for slice C and End, T-C0 included).
