@@ -80,6 +80,19 @@ describe('households on the flat (S-13, phone)', () => {
     expect(mockPush).toHaveBeenCalledWith(`/flats/${FLAT}/transfer`);
   });
 
+  it('shows who added a family member and when (AC-7.8, F-003/BUG-9)', async () => {
+    const added = link(5, {
+      relation: 'FAMILY',
+      familyRelation: 'SON',
+      addedByName: 'Asha Patil',
+      addedOn: '2026-12-11T07:00:00Z',
+    });
+    const s = setup(manager, flat({ ownerHousehold: { members: [link(1), added] } }));
+    await renderApp(<FlatScreen id={FLAT} />, { fetch: s.fetch });
+    expect(await screen.findByTestId('added-by-l5')).toHaveTextContent('Added by Asha Patil on 11-Dec-2026');
+    expect(screen.queryByTestId('added-by-l1')).toBeNull();
+  });
+
   it('shows the lists but no buttons to somebody who may only view flats', async () => {
     await renderApp(<FlatScreen id={FLAT} />, { fetch: setup(viewer, flat()).fetch });
     expect(await screen.findByTestId('owner-household')).toBeTruthy();
@@ -218,6 +231,17 @@ describe('my flat (S-18, phone)', () => {
     expect(screen.getByTestId('other-household')).toBeTruthy();
     expect(screen.getByText(/Nisha Iyer/)).toBeTruthy();
     expect(screen.queryByText(/Owner: Asha Patil/)).toBeNull();
+  });
+
+  it('shows the status of every person of my household (AC-9.1, F-003/BUG-10)', async () => {
+    const s = setup(
+      RESIDENT,
+      {},
+      { 'GET /api/v1/my-flats': () => json([mine({ household: [link(1), link(2, { memberStatus: 'INVITED' })] })]) },
+    );
+    await renderApp(<MyFlatScreen />, { fetch: s.fetch });
+    await screen.findByTestId('my-flat-A-302');
+    expect(screen.getAllByTestId('person-status').map((n) => n.props.children)).toEqual(['Active', 'Invited']);
   });
 
   it('a family member has no buttons to add or remove', async () => {

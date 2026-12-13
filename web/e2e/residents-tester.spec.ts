@@ -386,9 +386,6 @@ test('AC-7.8: a family member added by a resident shows "added by <name>" to the
   request,
 }) => {
   test.setTimeout(120_000);
-  // F-003/BUG-9 (known): the API sends addedByName and addedOn, no screen shows them. This test passes while that is so
-  // (expected failure) and turns red when the screens show it: then remove the next line.
-  test.fail(process.env.E2E_KNOWN_GAPS !== 'off', 'F-003/BUG-9: no screen shows "added by" (AC-7.8)');
   const owner = await apiLogin(request, qa(4));
   const added = await request.post(`${API}/api/v1/my-flats/${flat3}/family`, {
     headers: { Authorization: `Bearer ${owner.accessToken}` },
@@ -399,6 +396,7 @@ test('AC-7.8: a family member added by a resident shows "added by <name>" to the
   await page.goto(`/flats/${flat3}`);
   await expect(page.getByTestId('owner-household')).toContainText('Added By Owner');
   await expect(page.getByTestId('owner-household')).toContainText(/added by QA Person 204/i, { timeout: 3000 });
+  await shot(page, 'T-B-flat3-added-by', SCREENSHOTS_F003);
 });
 
 test('AC-9.1: My flat shows the status (Invited or Active) of the people of the household', async ({
@@ -406,13 +404,12 @@ test('AC-9.1: My flat shows the status (Invited or Active) of the people of the 
   request,
 }) => {
   test.setTimeout(120_000);
-  // F-003/BUG-10 (known): the API sends memberStatus, the screen does not show it. Expected failure: remove the next line when fixed.
-  test.fail(process.env.E2E_KNOWN_GAPS !== 'off', 'F-003/BUG-10: My flat shows no status (AC-9.1)');
   const context = await browser.newContext();
   const page = await context.newPage();
   await startSession(page, request, qa(4));
   await page.goto('/my-flat');
   await expect(page.getByTestId('my-flat-TB-3')).toBeVisible();
   await expect(page.getByTestId('my-flat-TB-3')).toContainText(/Invited|Active/, { timeout: 3000 });
+  await shot(page, 'T-B-my-flat-status', SCREENSHOTS_F003);
   await context.close();
 });

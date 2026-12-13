@@ -58,6 +58,16 @@ describe('my flat (S-18, US-9)', () => {
     expect(other).not.toHaveTextContent('Owner:');
   });
 
+  it('shows the status of every person of my household (AC-9.1, F-003/BUG-10)', async () => {
+    const s = setup([mine({ household: [member(1), member(2, { memberStatus: 'INVITED' })] })]);
+    renderApp(<MyFlatScreen />, { fetch: s.fetch });
+    const card = await screen.findByTestId('my-flat-A-302');
+    const statuses = within(card)
+      .getAllByTestId('person-status')
+      .map((n) => n.textContent);
+    expect(statuses).toEqual(['Active', 'Invited']);
+  });
+
   it('a family member sees the household but has no buttons to add or remove', async () => {
     const s = setup([mine({ head: false, myRelation: 'FAMILY', household: [member(1), member(2)] })]);
     renderApp(<MyFlatScreen />, { fetch: s.fetch });

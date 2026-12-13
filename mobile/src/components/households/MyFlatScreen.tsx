@@ -8,6 +8,7 @@ import {
   useMe,
   useMyFlats,
   type MyFlat,
+  type PersonStatus,
 } from '@hsp/shared/api';
 import { buildInviteText } from '@hsp/shared/auth';
 import { formatArea, formatMovedIn } from '@hsp/shared/format';
@@ -21,6 +22,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { DateField } from '@/components/households/DateField';
 import { useSimpleForm } from '@/components/households/useSimpleForm';
+import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -93,6 +95,7 @@ function FlatCard({ flat }: { flat: MyFlat }) {
           </Text>
           <Text style={styles.muted}>{m.mobile ?? m.maskedMobile}</Text>
           <Text style={styles.muted}>{formatMovedIn(m, t('households.before'))}</Text>
+          <PersonStatusBadge status={m.memberStatus as PersonStatus} />
           {flat.head && m.relation === 'FAMILY' ? (
             <Button
               testID={`remove-${m.linkId}`}

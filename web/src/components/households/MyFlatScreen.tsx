@@ -10,6 +10,7 @@ import {
   useMe,
   useMyFlats,
   type MyFlat,
+  type PersonStatus,
 } from '@hsp/shared/api';
 import { buildInviteText } from '@hsp/shared/auth';
 import { formatArea, formatMovedIn } from '@hsp/shared/format';
@@ -24,6 +25,7 @@ import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { TextField } from '@/components/form/TextField';
 import { DateField } from '@/components/households/DateField';
+import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,6 +86,7 @@ function FlatCard({ flat }: { flat: MyFlat }) {
               <li key={m.linkId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
                 <span className="font-medium">{m.name}</span>
                 {m.primary && <Badge>{t('households.primary')}</Badge>}
+                <PersonStatusBadge status={m.memberStatus as PersonStatus} />
                 <span className="text-sm">
                   {m.relation === 'FAMILY' && m.familyRelation
                     ? t(`households.familyRelation.${m.familyRelation}`)
