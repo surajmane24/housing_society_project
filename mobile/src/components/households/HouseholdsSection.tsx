@@ -8,7 +8,7 @@ import {
   type FlatDetails,
   type LinkView,
 } from '@hsp/shared/api';
-import { formatDateOnly, formatMovedIn } from '@hsp/shared/format';
+import { formatDate, formatDateOnly, formatMovedIn } from '@hsp/shared/format';
 import { endSchema } from '@hsp/shared/validation';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -169,6 +169,11 @@ function MemberRow({
       </Text>
       <Text style={styles.muted}>{link.mobile ?? link.maskedMobile}</Text>
       <Text style={styles.muted}>{formatMovedIn(link, t('households.before'))}</Text>
+      {link.addedByName ? (
+        <Text style={styles.muted} testID={`added-by-${link.linkId}`}>
+          {t('households.addedBy', { name: link.addedByName, date: formatDate(link.addedOn) })}
+        </Text>
+      ) : null}
       {canManage ? (
         <>
           <Button

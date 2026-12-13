@@ -76,6 +76,20 @@ describe('households of a flat (S-13)', () => {
     expect(within(tenants).getByText('Agreement expired')).toBeInTheDocument();
   });
 
+  it('shows who added a family member and when (AC-7.8, F-003/BUG-9), and nothing for people the admin added', async () => {
+    const added = link(5, {
+      relation: 'FAMILY',
+      familyRelation: 'SON',
+      addedByName: 'Asha Patil',
+      addedOn: '2026-12-11T07:00:00Z',
+    });
+    const s = setup(MANAGER, flat({ ownerHousehold: { members: [link(1, { primary: true }), added] } }));
+    renderApp(<FlatScreen id={ID} />, { fetch: s.fetch });
+    const owners = await screen.findByTestId('owner-household');
+    expect(within(owners).getByTestId('added-by')).toHaveTextContent('Added by Asha Patil on 11-Dec-2026');
+    expect(within(owners).getAllByTestId('added-by')).toHaveLength(1);
+  });
+
   it('offers the actions to somebody who manages residents, and nothing but the lists to a viewer', async () => {
     const manager = setup(MANAGER, flat());
     const { unmount } = renderApp(<FlatScreen id={ID} />, { fetch: manager.fetch });

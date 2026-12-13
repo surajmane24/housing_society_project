@@ -477,6 +477,7 @@
     "loadHistoryFailed": "The past residents could not be loaded.",
     "primary": "Primary",
     "before": "before",
+    "addedBy": "Added by {{name}} on {{date}}",
     "sinceOwner": "Owner since {{date}}",
     "movedIn": "Moved in {{date}}",
     "movedOut": "Left {{date}}",

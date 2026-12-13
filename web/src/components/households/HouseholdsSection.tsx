@@ -14,7 +14,7 @@ import {
   type FlatDetails,
   type LinkView,
 } from '@hsp/shared/api';
-import { formatDateOnly, formatMovedIn } from '@hsp/shared/format';
+import { formatDate, formatDateOnly, formatMovedIn } from '@hsp/shared/format';
 import { endSchema, linkDatesSchema } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
@@ -214,6 +214,11 @@ function MemberRow({
         </span>
         <span className="text-muted-foreground text-sm whitespace-nowrap">{link.mobile ?? link.maskedMobile}</span>
         <span className="text-muted-foreground text-sm">{formatMovedIn(link, t('households.before'))}</span>
+        {link.addedByName && (
+          <span className="text-muted-foreground text-sm" data-testid="added-by">
+            {t('households.addedBy', { name: link.addedByName, date: formatDate(link.addedOn) })}
+          </span>
+        )}
       </div>
       {canManage && (
         <div className="flex flex-wrap gap-2">
