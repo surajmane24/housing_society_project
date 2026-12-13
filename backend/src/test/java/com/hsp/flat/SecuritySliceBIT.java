@@ -172,7 +172,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void knownGap_aTenantLearnsWhoIsInTheOwnerHouseholdByTryingNumbers() throws Exception {
+    void aTenantCannotLearnWhoIsInTheOwnerHouseholdByTryingNumbers() throws Exception {
         FlatApi api = api();
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         String flat1 = api.flat(admin, api.wing(admin, "G1"), "1");
@@ -183,10 +183,9 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         addTenant(api, admin, flat1, tenant);
         adminFamily(api, admin, flat1, "OWNER", ownerFam);
         LoggedIn tenantIn = login.login(tenant, "WEB");
-        // the number of a family member of the OWNER household gives ALREADY_LINKED to the tenant (all links of the flat are compared);
-        // the number of a stranger of the society gives MOBILE_NOT_AVAILABLE: two answers, so the tenant can tell who lives in the owner household
+        // SEC-4: a number of the OWNER household gives the tenant the same answer as a stranger of the society
         api.post(tenantIn, "/api/v1/my-flats/" + flat1 + "/family", fam("Probe Name", ownerFam.getPerson().getMobile().e164()))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE"));
     }
 
     // ---------------------------------------------------------------- focus 4: another society gives a neutral not found

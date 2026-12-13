@@ -167,13 +167,16 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
         addFamily(api, admin, flat, "OWNER", son);
         String body = "{\"date\":\"2024-03-15\",\"newOwners\":[" + FlatApi.existing(son.getId()) + "],\"primaryIndex\":0,\"flatVersion\":" + api.flatVersion(admin, flat) + "}";
         // the preview of the owner household names the son too, although he becomes the new owner on the same date
-        Set<UUID> preview = previewLosing(api, admin, flat, "{\"scope\":\"OWNER_HOUSEHOLD\"}");
+        Set<UUID> previewWithout = previewLosing(api, admin, flat, "{\"scope\":\"OWNER_HOUSEHOLD\"}");
+        Set<UUID> preview = previewLosing(api, admin, flat, "{\"scope\":\"OWNER_HOUSEHOLD\",\"newOwnerIds\":[\"" + son.getId() + "\"]}");
         api.post(admin, "/api/v1/flats/" + flat + "/transfer", body).andExpect(status().isOk()).andExpect(jsonPath("$.ownerHousehold.members.length()").value(1))
                 .andExpect(jsonPath("$.ownerHousehold.members[0].name").value("Son Becomes Owner")).andExpect(jsonPath("$.ownerHousehold.members[0].relation").value("OWNER"));
         assertThat(statusOf(son)).isEqualTo("ACTIVE");
         assertThat(roles(son)).isEqualTo("OWNER");
         assertThat(statusOf(seller)).isEqualTo("DEACTIVATED");
-        assertThat(preview).as("F-003/BUG-5: the end preview lists the son as losing access although he is the new owner and keeps it").contains(son.getId());
+        assertThat(previewWithout).as("without the chosen new owners the son is listed").contains(son.getId());
+        assertThat(preview).as("F-003/BUG-5 fixed: the son is the new owner, keeps access, and is not listed").doesNotContain(son.getId()).contains(seller.getId());
+        assertThat(statusOf(son)).isEqualTo("ACTIVE");
         // a "sale" to the same current owner
         Member keeper = person(admin, "Keeps The Flat", Set.of(Role.OWNER));
         String flat2 = api.flat(admin, api.wing(admin, "T3"), "1");
@@ -582,7 +585,7 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
             assertThat(text).doesNotContain(m.getPerson().getName()).doesNotContain("existingPersonId").doesNotContain("existingName");
         }
         api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + tenant.getPerson().getMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
+                .andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE"));
         String raw = owner.getPerson().getMobile().e164().substring(3);
         api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + raw + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
         api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isCreated());

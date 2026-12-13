@@ -88,6 +88,7 @@ public class LinkProposalService {
      */
     @Transactional
     public ConfirmLinksResult confirm(CurrentUser caller, ConfirmLinksRequest request) {
+        commands.lockSociety(caller);
         Set<UUID> seen = new HashSet<>();
         for (ConfirmLinksRequest.Item item : request.items()) {
             if (!seen.add(item.memberId())) {

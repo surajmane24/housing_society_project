@@ -134,6 +134,15 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "newOwnerIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
           "scope" : {
             "enum" : [ "OWNER_HOUSEHOLD", "TENANT_HOUSEHOLD", "LINK", "REMOVE_LINK" ],
             "type" : "string"

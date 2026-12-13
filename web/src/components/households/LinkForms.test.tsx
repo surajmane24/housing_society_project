@@ -168,6 +168,38 @@ describe('household forms (S-14, S-15)', () => {
     });
   });
 
+  it('asks the end preview again with the chosen existing new owner, so he is not shown as losing access (F-003/BUG-5)', async () => {
+    const people = {
+      items: [
+        {
+          id: 'm9',
+          name: 'Old Hand',
+          maskedMobile: '+91 ******1111',
+          roles: ['FAMILY_MEMBER'],
+          status: 'ACTIVE',
+          invitedAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 5,
+      totalItems: 1,
+    };
+    const s = setup(flat({ ownerHousehold: { members: [link] } }), {
+      'GET /api/v1/people': () => json(people),
+      [`POST /api/v1/flats/${ID}/end-preview`]: () => json({ endingLinks: [link], losingAccess: [] }),
+    });
+    const user = userEvent.setup();
+    renderApp(<LinkFormScreen flatId={ID} kind="transfer" />, { fetch: s.fetch });
+    await user.type(await screen.findByLabelText('Search a person in HSP'), 'old');
+    await user.click(await screen.findByRole('button', { name: /Old Hand/ }));
+    await waitFor(() =>
+      expect(s.calls.filter((c) => c.key.endsWith('/end-preview')).map((c) => c.body)).toContainEqual({
+        scope: 'OWNER_HOUSEHOLD',
+        newOwnerIds: ['m9'],
+      }),
+    );
+  });
+
   it('transfers the flat to new owners after showing who loses access, and removes a second owner slot again', async () => {
     const s = setup(flat({ ownerHousehold: { members: [link] } }), {
       [`POST /api/v1/flats/${ID}/end-preview`]: () =>

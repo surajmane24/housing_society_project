@@ -273,12 +273,16 @@ public class LinkCommandService {
         }
         Set<UUID> endingIds = new HashSet<>();
         ending.forEach(l -> endingIds.add(l.getId()));
+        Set<UUID> newOwners = request.scope() == EndPreviewRequest.Scope.OWNER_HOUSEHOLD && request.newOwnerIds() != null ? new HashSet<>(request.newOwnerIds()) : Set.<UUID>of();
         Map<UUID, Set<Role>> after = new LinkedHashMap<>();
         for (FlatLink l : ending) {
             after.computeIfAbsent(l.getMemberId(), memberId -> {
                 Set<Role> roles = EnumSet.noneOf(Role.class);
                 links.findCurrentOfMember(memberId).stream().filter(other -> !endingIds.contains(other.getId()))
                         .forEach(other -> roles.add(other.getRelation().role()));
+                if (newOwners.contains(memberId)) {
+                    roles.add(Role.OWNER);
+                }
                 return roles;
             });
         }
@@ -437,8 +441,8 @@ public class LinkCommandService {
         MobileNumber mobile = MobileNumber.of(request.mobile());
         List<FlatLink> current = links.findCurrentOfFlat(flatId);
         access.findMemberIdByMobile(mobile).ifPresent(existing -> {
-            if (current.stream().anyMatch(l -> l.getMemberId().equals(existing))) {
-                throw new HspException(ErrorCode.ALREADY_LINKED, "The person already lives in this flat");
+            if (current.stream().anyMatch(l -> l.getMemberId().equals(existing) && sameHousehold(l, mine))) {
+                throw new HspException(ErrorCode.ALREADY_LINKED, "The person already lives in this household");
             }
         });
         requireRoom(current, mine.getHousehold());
@@ -455,8 +459,7 @@ public class LinkCommandService {
         FlatLink mine = beginResident(caller, flatId);
         Flat flat = mine.getFlat();
         FlatLink target = links.findById(linkId).orElseThrow(() -> new NotFoundException("Link not found"));
-        boolean sameHousehold = target.getHousehold() == mine.getHousehold()
-                && java.util.Objects.equals(target.getTenancy() == null ? null : target.getTenancy().getId(), mine.getTenancy() == null ? null : mine.getTenancy().getId());
+        boolean sameHousehold = sameHousehold(target, mine);
         if (!target.getFlat().getId().equals(flatId) || !target.isCurrent() || target.getRelation() != LinkRelation.FAMILY || !sameHousehold) {
             throw new NotFoundException("Link not found");
         }
@@ -467,6 +470,12 @@ public class LinkCommandService {
         flats.forceIncrementVersion(flat);
         syncRoles(affected, Set.of());
         return myFlats.get(caller, flatId);
+    }
+
+    /** The same household of the same tenancy (F-003/SEC-4): the only people a resident may learn about. */
+    private static boolean sameHousehold(FlatLink a, FlatLink b) {
+        return a.getHousehold() == b.getHousehold()
+                && java.util.Objects.equals(a.getTenancy() == null ? null : a.getTenancy().getId(), b.getTenancy() == null ? null : b.getTenancy().getId());
     }
 
     /** Society lock, the caller once more with the right to change family, then his own current link to the flat; a family member gets 403. */
@@ -590,9 +599,14 @@ public class LinkCommandService {
     // Shared steps
     // ---------------------------------------------------------------------------------------------------------------
 
+    /** O-F3-9: the society lock first, before anything is read that a parallel request can change. */
+    void lockSociety(CurrentUser caller) {
+        societies.lock(caller.societyId());
+    }
+
     /** Society lock first, then the caller once more, then the flat and its version (design 5.3, trap 2). */
     Flat begin(CurrentUser caller, UUID flatId, Long flatVersion) {
-        societies.lock(caller.societyId());
+        lockSociety(caller);
         callers.requireStillAllowed(caller, Permission.RESIDENTS_MANAGE);
         Flat flat = flats.findById(flatId).orElseThrow(() -> new NotFoundException("Flat not found"));
         if (flatVersion != null) {

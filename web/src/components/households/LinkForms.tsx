@@ -565,7 +565,10 @@ function TransferForm({ flat }: { flat: FlatDetails }) {
       >
         {t('households.form.addAnotherOwner')}
       </Button>
-      <AccessLossSummary flatId={flat.id} input={{ scope: 'OWNER_HOUSEHOLD' }} />
+      <AccessLossSummary
+        flatId={flat.id}
+        input={{ scope: 'OWNER_HOUSEHOLD', newOwnerIds: owners.flatMap((o) => (o.memberId ? [o.memberId] : [])) }}
+      />
     </Shell>
   );
 }

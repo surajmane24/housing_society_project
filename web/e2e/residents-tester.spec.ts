@@ -205,7 +205,7 @@ test('BR-11 in the browser: the last move-out ends the session at once and the l
   await tenantContext.close();
 });
 
-test('the transfer screen names a current family member who becomes the new owner as losing access', async ({
+test('the transfer screen does not name a current family member who becomes the new owner as losing access', async ({
   page,
   request,
 }) => {
@@ -218,10 +218,9 @@ test('the transfer screen names a current family member who becomes the new owne
   await expect(page.getByTestId('access-loss')).toBeVisible();
   const text = await page.getByTestId('access-loss').innerText();
   await shot(page, 'T-B-transfer-to-family-member', SCREENSHOTS_F003);
-  // record what is shown: BUG-5 when the son is listed although he becomes the owner
   test.info().annotations.push({ type: 'access-loss-text', description: text.replace(/\s+/g, ' ') });
   expect(text).toContain('QA Person 204');
-  expect(text, 'F-003/BUG-5 (known): the new owner is shown as losing access').toContain('QA Person 206');
+  expect(text, 'F-003/BUG-5 fixed: the new owner is not shown as losing access').not.toContain('QA Person 206');
   expect(await fitsTheWidth(page)).toBe(true);
 });
 

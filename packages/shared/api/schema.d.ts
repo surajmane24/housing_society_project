@@ -696,6 +696,7 @@ export interface components {
         EndPreviewRequest: {
             /** Format: uuid */
             linkId?: string;
+            newOwnerIds?: string[];
             /** @enum {string} */
             scope: "OWNER_HOUSEHOLD" | "TENANT_HOUSEHOLD" | "LINK" | "REMOVE_LINK";
         };
