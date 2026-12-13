@@ -83,17 +83,46 @@ public class ResidentAccessService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, boolean neutral) {
+        return inviteResident(caller, name, mobile, residentRole, neutral, null);
+    }
+
+    /** As above with the e-mail address of the person (the import has a column for it); blank means none. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, boolean neutral, String email) {
         if (!residentRole.isResident()) {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
         }
         commands.refuseNumberInUse(mobile, null, neutral);
         Instant now = clock.instant();
         Person person = persons.save(new Person(name.strip(), mobile));
+        if (email != null && !email.isBlank()) {
+            person.setEmail(email.strip());
+        }
         Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
         member.setRolesFollowLinks(true);
         member = members.saveAndFlush(member);
         audit.record(AuditAction.INVITE, member.getSocietyId(), new AuditLog.Target("member", member.getId()),
                 Map.of("roles", List.of(residentRole.name()), "via", "flat"));
+        return new MemberRef(member.getId(), person.getName(), true);
+    }
+
+    /**
+     * For the import only (F-003 T-31): invites a person without the per-person check of the number and without a flush, so 5,000 people
+     * are saved in batches. The caller has checked every number under the society lock and flushes once at the end.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public MemberRef inviteResidentUnchecked(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, String email) {
+        Instant now = clock.instant();
+        Person person = new Person(name.strip(), mobile);
+        if (email != null && !email.isBlank()) {
+            person.setEmail(email.strip());
+        }
+        person = persons.save(person);
+        Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
+        member.setRolesFollowLinks(true);
+        member = members.save(member);
+        audit.record(AuditAction.INVITE, caller.societyId(), new AuditLog.Target("member", member.getId()),
+                Map.of("roles", List.of(residentRole.name()), "via", "import"));
         return new MemberRef(member.getId(), person.getName(), true);
     }
 
@@ -184,6 +213,33 @@ public class ResidentAccessService {
             MobileNumber mobile = m.getPerson().getMobile();
             out.put(m.getId(), new MemberSummary(m.getId(), m.getPerson().getName(), mobile.masked(), mayViewMobile ? mobile.e164() : null,
                     PeopleMapper.status(m, now)));
+        }
+        return out;
+    }
+
+    /** What the import learns about a number: a member of this society (with his status), or {@code memberId == null} for a person of another society. */
+    public record KnownNumber(UUID memberId, String name, String status) {}
+
+    /**
+     * The numbers (E.164) of the list that are in HSP: the key is the number. A member of this society has his id, name and status; a
+     * number of another society has no id and no name, so the import can refuse it with the neutral text (F-002 E-4). Numbers of nobody
+     * are not in the answer. At most 1,000 numbers go in each query.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, KnownNumber> knownNumbers(Collection<String> e164Numbers) {
+        Map<String, KnownNumber> out = new HashMap<>();
+        List<String> all = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(e164Numbers));
+        Instant now = clock.instant();
+        for (int from = 0; from < all.size(); from += 1000) {
+            List<Person> people = persons.findByMobileIn(all.subList(from, Math.min(all.size(), from + 1000)));
+            Map<UUID, Member> byPerson = new HashMap<>();
+            if (!people.isEmpty()) {
+                members.findByPerson_IdIn(people.stream().map(Person::getId).toList()).forEach(m -> byPerson.put(m.getPerson().getId(), m));
+            }
+            for (Person p : people) {
+                Member m = byPerson.get(p.getId());
+                out.put(p.getMobile().e164(), m == null ? new KnownNumber(null, null, null) : new KnownNumber(m.getId(), p.getName(), PeopleMapper.status(m, now)));
+            }
         }
         return out;
     }

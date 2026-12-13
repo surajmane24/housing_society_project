@@ -192,7 +192,46 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                 }
             }
         }
+        checkFlatSettings(env, strict, out);
         return out;
+    }
+
+    /** F-003 design 4.4: family limit and import limits; the upload limit of Spring must not be smaller than the import limit. */
+    private static void checkFlatSettings(Environment env, boolean strict, List<String> out) {
+        checkRange(env, "hsp.flat.max-family-per-household", 1, 50, strict, out);
+        checkRange(env, "hsp.flat.import.max-flat-rows", 1, 10_000, strict, out);
+        checkRange(env, "hsp.flat.import.max-resident-rows", 1, 20_000, strict, out);
+        long maxBytes = checkRange(env, "hsp.flat.import.max-file-bytes", 1, 10L * 1024 * 1024, strict, out);
+        for (String key : List.of("spring.servlet.multipart.max-file-size", "spring.servlet.multipart.max-request-size")) {
+            String raw = blankToNull(read(env, key, out));
+            if (raw != null) {
+                try {
+                    if (maxBytes > 0 && org.springframework.util.unit.DataSize.parse(raw.trim()).toBytes() < maxBytes) {
+                        out.add(key + " must be at least hsp.flat.import.max-file-bytes");
+                    }
+                } catch (IllegalArgumentException e) {
+                    out.add(key + " is not a size");
+                }
+            }
+        }
+    }
+
+    /** A whole number setting that must be in range; the range is checked only in strict mode. Returns the value, or -1 when absent or bad. */
+    private static long checkRange(Environment env, String key, long min, long max, boolean strict, List<String> out) {
+        String raw = blankToNull(read(env, key, out));
+        if (raw == null) {
+            return -1;
+        }
+        try {
+            long n = Long.parseLong(raw.trim());
+            if (n <= 0 || strict && (n < min || n > max)) {
+                out.add(key + " must be between " + min + " and " + max);
+            }
+            return n;
+        } catch (NumberFormatException e) {
+            out.add(key + " must be a whole number");
+            return -1;
+        }
     }
 
     private static void checkSecret(String label, String value, List<String> out) {

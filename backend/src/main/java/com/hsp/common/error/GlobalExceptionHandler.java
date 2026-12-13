@@ -176,6 +176,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case FORBIDDEN -> ErrorCode.FORBIDDEN;
             case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
             case CONFLICT -> ErrorCode.CONFLICT;
+            case CONTENT_TOO_LARGE -> ErrorCode.FILE_TOO_LARGE;
             default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST;
         };
         if (code == ErrorCode.INTERNAL_ERROR) {

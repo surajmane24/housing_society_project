@@ -37,6 +37,15 @@ public enum ErrorCode {
     FAMILY_LIMIT(HttpStatus.CONFLICT),
     /** F-003: the chosen person is deactivated; the admin must confirm that he gets access back. */
     REACTIVATION_NEEDED(HttpStatus.CONFLICT),
+    /** F-003: the import file cannot be read as a template; the property {@code reason} says why (E-11). */
+    IMPORT_FILE_INVALID(HttpStatus.BAD_REQUEST),
+    FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
+    /** F-003: another import of this society is running (AC-11.9). */
+    IMPORT_RUNNING(HttpStatus.CONFLICT),
+    /** F-003: the file is not the one that was previewed. */
+    IMPORT_FILE_CHANGED(HttpStatus.CONFLICT),
+    /** F-003: the file has errors (again, against the data as it is now); the property {@code preview} has them. */
+    IMPORT_HAS_ERRORS(HttpStatus.UNPROCESSABLE_CONTENT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

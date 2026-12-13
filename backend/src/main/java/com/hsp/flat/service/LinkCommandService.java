@@ -49,6 +49,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -519,6 +520,58 @@ public class LinkCommandService {
         }
     }
 
+    /** One link of an import (T-31): the person exists already (an invited one is created first by the import). */
+    public record ImportLink(Flat flat, UUID memberId, String name, LinkRelation relation, Household household,
+            com.hsp.flat.entity.FamilyRelation familyRelation, boolean primary, LocalDate movedIn) {}
+
+    /** The new tenancy of a flat in an import, with its agreement data (police verification is never "done" here: no date column). */
+    public record ImportTenancy(Flat flat, LocalDate movedIn, LocalDate agreementStart, LocalDate agreementEnd, PoliceVerification police) {}
+
+    /**
+     * ADR-010, design 5.5 step 5: the tenancies and links of an import, through the same code as the screens (audit row per link,
+     * role sync). The import holds the society lock already. Owners and tenants must come before the family of their household in
+     * {@code items}. A flat that was there before gets a new version.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void importLinks(CurrentUser caller, List<ImportTenancy> newTenancies, List<ImportLink> items, Set<UUID> flatsThatExisted, Set<UUID> newPeople) {
+        Map<UUID, Tenancy> created = new HashMap<>();
+        for (ImportTenancy t : newTenancies) {
+            Tenancy tenancy = new Tenancy(t.flat(), t.movedIn());
+            tenancy.setAgreement(t.agreementStart(), t.agreementEnd(), t.police(), null);
+            tenancy = tenancies.save(tenancy);
+            auditTenancy(t.flat(), tenancy, "moveIn");
+            created.put(t.flat().getId(), tenancy);
+        }
+        tenancies.flush();
+        Set<UUID> members = new LinkedHashSet<>();
+        Map<UUID, Flat> touched = new LinkedHashMap<>();
+        Map<UUID, Set<Role>> rolesOf = new HashMap<>();
+        for (ImportLink item : items) {
+            Tenancy tenancy = null;
+            if (item.household() == Household.TENANT) {
+                tenancy = created.get(item.flat().getId());
+                if (tenancy == null) {
+                    tenancy = tenancies.findByFlat_IdAndMovedOutOnIsNull(item.flat().getId()).orElseThrow(() -> new HspException(ErrorCode.INVALID_STATE, "The flat has no current tenancy"));
+                }
+            }
+            create(item.flat(), new Who(item.memberId(), item.name(), false, false), tenancy, item.relation(), item.household(), item.familyRelation(),
+                    item.primary(), item.movedIn(), caller.memberId(), false);
+            members.add(item.memberId());
+            rolesOf.computeIfAbsent(item.memberId(), k -> EnumSet.noneOf(Role.class)).add(item.relation().role());
+            touched.put(item.flat().getId(), item.flat());
+        }
+        links.flush(); // one flush: the unique indexes fire here, the rows go out in batches
+        touched.values().stream().filter(f -> flatsThatExisted.contains(f.getId())).forEach(flats::forceIncrementVersion);
+        // a person who is new has no other link: his roles are those of this import, no query needed (a query would flush and check every saved row)
+        for (UUID memberId : members) {
+            if (newPeople.contains(memberId)) {
+                access.applyResidentRoles(memberId, rolesOf.get(memberId), false);
+            } else {
+                syncRoles(List.of(memberId), Set.of());
+            }
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Corrections (US-8)
     // ---------------------------------------------------------------------------------------------------------------
@@ -641,7 +694,14 @@ public class LinkCommandService {
     /** Saves a new link and flushes (the unique indexes fire here), then writes its audit row. */
     FlatLink create(Flat flat, Who who, Tenancy tenancy, LinkRelation relation, Household household,
             com.hsp.flat.entity.FamilyRelation familyRelation, boolean primary, LocalDate movedIn, UUID addedBy) {
-        FlatLink link = links.saveAndFlush(new FlatLink(flat, who.memberId(), tenancy, relation, household, familyRelation, primary, movedIn, addedBy));
+        return create(flat, who, tenancy, relation, household, familyRelation, primary, movedIn, addedBy, true);
+    }
+
+    /** {@code flush = false} is for the import: the caller flushes once at the end. */
+    FlatLink create(Flat flat, Who who, Tenancy tenancy, LinkRelation relation, Household household,
+            com.hsp.flat.entity.FamilyRelation familyRelation, boolean primary, LocalDate movedIn, UUID addedBy, boolean flush) {
+        FlatLink link = new FlatLink(flat, who.memberId(), tenancy, relation, household, familyRelation, primary, movedIn, addedBy);
+        link = flush ? links.saveAndFlush(link) : links.save(link);
         auditLink(AuditAction.LINK_CREATED, flat, link, null, state(link));
         return link;
     }

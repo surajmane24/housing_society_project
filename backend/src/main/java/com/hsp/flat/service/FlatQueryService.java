@@ -52,8 +52,27 @@ public class FlatQueryService {
         this.households = households;
     }
 
+    /** The validated filters of the list and of the export (the same rules, so the export has the rows of the screen). */
+    private record Filters(UUID wingId, String type, String use, String occupancy, String text, String mobilePattern) {}
+
     @Transactional(readOnly = true)
     public PageResponse<FlatListItem> list(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy, PageQuery page) {
+        Filters f = filters(caller, search, wingId, type, use, occupancy);
+        Page<Flat> found = flats.search(f.wingId(), NO_WING, f.type(), f.use(), f.occupancy(), f.text(), likePattern(f.text()), f.mobilePattern(),
+                page.toPageableByPaths(SORT_PATHS, Sort.by("wing.code", "number"), "id"));
+        Map<UUID, LinkQueryService.RowFacts> facts = households.rowFacts(found.getContent());
+        return PageResponse.of(found, fl -> FlatMapper.toListItem(fl, facts.get(fl.getId())));
+    }
+
+    /** AC-12.1: every flat that matches the filters of the list, in the order of the list (wing code, number); no paging. */
+    @Transactional(readOnly = true)
+    public List<Flat> all(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
+        Filters f = filters(caller, search, wingId, type, use, occupancy);
+        return flats.search(f.wingId(), NO_WING, f.type(), f.use(), f.occupancy(), f.text(), likePattern(f.text()), f.mobilePattern(),
+                org.springframework.data.domain.Pageable.unpaged(Sort.by("wing.code", "number", "id"))).getContent();
+    }
+
+    private Filters filters(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.strip();
         if (text.length() > MAX_SEARCH) {
@@ -74,11 +93,8 @@ public class FlatQueryService {
         if (!errors.isEmpty()) {
             throw new ValidationFailedException("invalid flat list filters", errors);
         }
-        Page<Flat> found = flats.search(wingId == null ? NO_WING : wingId, NO_WING, typeName, useName, occupancyName, text, likePattern(text),
-                MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)), // O-F3-4, SEC-26: the same rule as the people list
-                page.toPageableByPaths(SORT_PATHS, Sort.by("wing.code", "number"), "id"));
-        Map<UUID, LinkQueryService.RowFacts> facts = households.rowFacts(found.getContent());
-        return PageResponse.of(found, f -> FlatMapper.toListItem(f, facts.get(f.getId())));
+        // O-F3-4, SEC-26: the number search follows the same rule as the people list
+        return new Filters(wingId == null ? NO_WING : wingId, typeName, useName, occupancyName, text, MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)));
     }
 
     @Transactional(readOnly = true)

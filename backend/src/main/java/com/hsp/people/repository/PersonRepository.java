@@ -9,4 +9,7 @@ import java.util.UUID;
 public interface PersonRepository extends HspRepository<Person, UUID> {
 
     Optional<Person> findByMobile(String mobile);
+
+    /** The people behind these numbers (E.164); platform-level, used by the import to learn which numbers are known. */
+    java.util.List<Person> findByMobileIn(java.util.Collection<String> mobiles);
 }

@@ -34,10 +34,14 @@ public class FlatController {
 
     private final FlatQueryService query;
     private final FlatCommandService commands;
+    private final com.hsp.flat.service.FlatExportService exports;
+    private final java.time.Clock clock;
 
-    public FlatController(FlatQueryService query, FlatCommandService commands) {
+    public FlatController(FlatQueryService query, FlatCommandService commands, com.hsp.flat.service.FlatExportService exports, java.time.Clock clock) {
         this.query = query;
         this.commands = commands;
+        this.exports = exports;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -47,6 +51,17 @@ public class FlatController {
             @RequestParam(required = false) String type, @RequestParam(required = false) String use, @RequestParam(required = false) String occupancy,
             @Parameter(hidden = true) @SortableFields({"label", "floor", "area", "type"}) PageQuery page) {
         return query.list(CurrentUser.require(), search, wingId, type, use, occupancy, page);
+    }
+
+    /** AC-12.1: the flats of the list (same filters, no paging) as Excel. Society Admin and Treasurer (AC-12.5). */
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('FLATS_EXPORT')")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")))
+    public ResponseEntity<byte[]> export(@RequestParam(required = false) String search, @RequestParam(required = false) UUID wingId,
+            @RequestParam(required = false) String type, @RequestParam(required = false) String use, @RequestParam(required = false) String occupancy) {
+        byte[] file = exports.export(CurrentUser.require(), search, wingId, type, use, occupancy);
+        return FlatImportController.file(file, "flats-" + com.hsp.common.time.BusinessTime.today(clock) + ".xlsx");
     }
 
     @GetMapping("/{id}/history")
