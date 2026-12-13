@@ -62,7 +62,7 @@ public class PeopleQueryService {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.trim();
         if (text.length() > MAX_SEARCH) {
-            errors.add(new FieldViolation("search", "validation.size"));
+            errors.add(FieldViolation.size("search", 0, MAX_SEARCH));
         }
         String roleName = role == null || role.isBlank() ? "" : role.trim();
         if (!roleName.isEmpty() && !isRole(roleName)) {

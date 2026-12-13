@@ -320,7 +320,7 @@ public class PeopleCommandService {
     private static String cleanName(String raw) {
         String name = raw == null ? "" : raw.trim();
         if (name.length() < 2 || name.length() > 100) {
-            throw new ValidationFailedException("bad name", List.of(new FieldViolation("name", "validation.size")));
+            throw new ValidationFailedException("bad name", List.of(FieldViolation.size("name", 2, 100)));
         }
         return name;
     }

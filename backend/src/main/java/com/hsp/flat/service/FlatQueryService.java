@@ -57,7 +57,7 @@ public class FlatQueryService {
         List<FieldViolation> errors = new ArrayList<>();
         String text = search == null ? "" : search.strip();
         if (text.length() > MAX_SEARCH) {
-            errors.add(new FieldViolation("search", "validation.size"));
+            errors.add(FieldViolation.size("search", 0, MAX_SEARCH));
         }
         String typeName = blank(type);
         if (!typeName.isEmpty() && !isType(typeName)) {

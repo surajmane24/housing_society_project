@@ -148,7 +148,16 @@ class SecurityStructureIT extends AbstractIntegrationTest {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         long v = societyVersion(admin.society().getId());
         doPut(admin, "/api/v1/society", profile(v, "\"x@y.example\"").replace("\"name\":\"Lotus Heights Society\"", "\"name\":\"  A  \""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                // F-003/BUG-7: the limits are filled in, no braces are left in the text
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='name')].message").value("Length must be between 2 and 150"));
+    }
+
+    @Test
+    void aTooLongSearchTextNamesItsLimit() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        doGet(admin, "/api/v1/flats?search=" + "a".repeat(101)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='search')].message").value("Length must be between 0 and 100"));
     }
 
     @Test

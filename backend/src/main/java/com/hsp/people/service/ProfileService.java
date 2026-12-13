@@ -62,7 +62,7 @@ public class ProfileService {
         Member member = load(user);
         String name = request.name().trim();
         if (name.length() < 2) {
-            throw new ValidationFailedException("Name too short", List.of(new FieldViolation("name", "validation.size")));
+            throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
         if (member.getStatus() != MemberStatus.INVITED) {
             throw new HspException(ErrorCode.INVALID_STATE, "Member is not invited");
@@ -90,7 +90,7 @@ public class ProfileService {
     public MeDto update(CurrentUser user, UpdateMeRequest request) {
         String name = request.name() == null ? "" : request.name().trim();
         if (name.length() < 2) {
-            throw new ValidationFailedException("Name too short", List.of(new FieldViolation("name", "validation.size")));
+            throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
         String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
         Member checked = load(user);

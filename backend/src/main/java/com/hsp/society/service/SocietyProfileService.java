@@ -86,7 +86,7 @@ public class SocietyProfileService {
         }
         String name = clean(request.name());
         if (name != null && name.length() < 2) { // F-003/BUG-2: the length counts the stripped text
-            errors.add(new FieldViolation("name", "validation.size"));
+            errors.add(FieldViolation.size("name", 2, 150));
         }
         String phone = clean(request.phone());
         if (phone != null && IndianPhone.normalise(phone).isEmpty()) {

@@ -56,7 +56,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             log.debug("Application error code={} message={}", ex.code(), ex.getMessage());
         }
         List<FieldErrorDto> fields = ex.violations().stream()
-                .map(v -> new FieldErrorDto(v.field(), v.messageKey(), problems.message(v.messageKey(), request)))
+                .map(v -> new FieldErrorDto(v.field(), v.messageKey(), filled(problems.message(v.messageKey(), request), v.params())))
                 .toList();
         ProblemDetail problem = problems.create(ex.code(), null, request, fields, ex.detailArgs());
         ex.properties().forEach(problem::setProperty);
@@ -212,6 +212,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             template = oe.unwrap(ConstraintViolation.class).getMessageTemplate();
         }
         return new FieldErrorDto(field, keyOf(template), error.getDefaultMessage());
+    }
+
+    /** F-003/BUG-7: fills {@code {min}}, {@code {max}} ... in a text from messages.properties with the values of the violation. */
+    static String filled(String message, java.util.Map<String, Object> params) {
+        String result = message;
+        for (var p : params.entrySet()) {
+            result = result.replace("{" + p.getKey() + "}", String.valueOf(p.getValue()));
+        }
+        return result;
     }
 
     static String keyOf(String template) {
