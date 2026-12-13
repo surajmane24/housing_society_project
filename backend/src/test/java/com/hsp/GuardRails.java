@@ -272,6 +272,21 @@ final class GuardRails {
                             com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
             .allowEmptyShould(true);
 
+    /** G-F3-4 (ADR-010): Apache POI is used only inside the spreadsheet component, which is the one place that treats formulas with care. */
+    static final ArchRule POI_ONLY_IN_THE_SPREADSHEET_COMPONENT = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.spreadsheet..")
+            .should().dependOnClassesThat().resideInAPackage("org.apache.poi..")
+            .allowEmptyShould(true);
+
+    /** G-F3-4: nobody evaluates a spreadsheet formula or writes one (a cell is read as a value or flagged, never run). */
+    static final ArchRule NO_FORMULA_EVALUATION_OR_WRITING = noClasses()
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("org.apache.poi.."))
+                    ).and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("createFormulaEvaluator|evaluate.*|setCellFormula|setFormula"))))
+            .allowEmptyShould(true);
+
     /** SEC-15, case 19: a {@code @Query} that starts from Person or Society reads people or societies of all societies. */
     static final ArchRule NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY = classes()
             .should(notQueryAPlatformEntityOutsideItsRepository())

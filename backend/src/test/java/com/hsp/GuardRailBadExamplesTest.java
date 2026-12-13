@@ -64,6 +64,18 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE, "BadLinkWriter");
     }
 
+    /** G-F3-4: POI used outside the spreadsheet component, and a formula that is evaluated or written. */
+    @Test
+    void poiOutsideTheSpreadsheetComponentIsRefused() {
+        fails(GuardRails.POI_ONLY_IN_THE_SPREADSHEET_COMPONENT, "BadPoiOutsideSpreadsheet");
+    }
+
+    @Test
+    void aFormulaThatIsEvaluatedOrWrittenIsRefused() {
+        fails(GuardRails.NO_FORMULA_EVALUATION_OR_WRITING, "BadFormulaEvaluation.evaluate");
+        fails(GuardRails.NO_FORMULA_EVALUATION_OR_WRITING, "BadFormulaEvaluation.write");
+    }
+
     // ---- Direct SQL (cases 1 to 7) ----
 
     @Test
