@@ -275,3 +275,32 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-003 Society structure & residents**, **slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 10, `02-design.md` (3.4 to 3.6, 3.9, 4.3, 5.2 to 5.4, 7), ADR-009 and the latest `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`. Test T-B0 and T-19 to T-28 against the ACs and D-1, D-2; use a new database, never `hsp`; look at every screenshot you make. Write the slice B part of `04-test-report.md`, then run `plan-check` and `handoff` (next: security tester). DC-1 to DC-7 and F-002 AC-8.9 stay not passed; slices C and End are not built.
+
+---
+
+## Handoff: tester → developer (2026-12-13), F-003 slice B: FAIL
+
+**Done:** T-B0 and T-19 to T-28 tested. Report: `04-test-report.md` (slice B part). Backend verify x3 green (389 integration), shared 352, web 133, mobile 123, lint/typecheck/format clean, Playwright on a new database: runs 1, 3, 4 green, run 2 one flake (BUG-8, test only, fixed by a wait). Mobile: jest only, no phone check (DC-1 to DC-7, F-002 AC-8.9 not passed).
+
+**Defects:** Major `F-003/BUG-9` (AC-7.8 "added by" not shown on web or mobile), Major `F-003/BUG-10` (AC-9.1 status Invited / Active not shown on My flat). Minor: BUG-5 (end-preview over-warns for a family member who becomes the new owner), BUG-6 (native date field shows `12/10/2026` in en-US), BUG-7 (`{min}` `{max}` not filled in the message), BUG-8 (test flake, fixed).
+
+**Instructions for developer**
+1. Fix BUG-9 and BUG-10 on web and mobile; add tests that check the texts (the dev tests did not). BUG-5, 6, 7 if cheap.
+2. Remove the `test.fail` markers in `web/e2e/residents-tester.spec.ts` (AC-7.8, AC-9.1); if BUG-5 is fixed, turn round the assertions in `ResidentsTesterIT` and the e2e test.
+3. Hand back to the tester for a re-check. Security round waits.
+
+### Open questions
+- AC-10.4 wording vs two resident roles (product owner). Hindi and Marathi texts wait for B-002.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 slice B rework, `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 slice B rework** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` and the last `HANDOFF.md` note. Fix **F-003/BUG-9** (AC-7.8) and **F-003/BUG-10** (AC-9.1) on web and mobile; BUG-5, 6, 7 if cheap. Remove the `test.fail` markers in `web/e2e/residents-tester.spec.ts`. Hand back to the tester.

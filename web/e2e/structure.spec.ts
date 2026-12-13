@@ -131,6 +131,9 @@ test('S-10 to S-13: profile, wings, flats', async ({ page, request }) => {
   await expect(page.getByRole('alertdialog')).toContainText('Flats in this wing: 2');
   await shot(page, 'S-11-wings-relabel', SCREENSHOTS_F003);
   await page.getByRole('button', { name: 'Change the code' }).click();
+  // F-003/BUG-8 (tester): wait until the save has finished; leaving the page at once can cancel the request and the labels stay old
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'N', exact: true })).toBeVisible();
   await page.goto('/flats');
   await expect(page.getByRole('link', { name: 'Open flat N-302' })).toBeVisible();
 

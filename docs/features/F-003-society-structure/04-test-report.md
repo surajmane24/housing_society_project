@@ -85,7 +85,7 @@ Observations, not defects: GSTIN `00ABCDE1234F1Z5` and email `a@b` are accepted 
 - **End** (T-34 texts Hindi and Marathi, T-35 phase checks). AC-13.2, 13.3 not testable yet.
 - Not passed, untouched: DC-1 to DC-7, F-002 AC-8.9.
 
-## ▶ START NEXT AGENT
+## ▶ START NEXT AGENT (slices 0 and A, done earlier; slice B is below)
 | | |
 |---|---|
 | **Next agent** | `security-tester` |
@@ -101,3 +101,109 @@ Observations, not defects: GSTIN `00ABCDE1234F1Z5` and email `a@b` are accepted 
 > 2. Branch `feature/F-003-society-structure`. Own new database, never `hsp`. Restore F-002 screenshots before committing (BUG-4); set `E2E_SCREENSHOT_DIR`.
 > 3. Check: SEC-26 on people and flats search, SEC-27, SEC-28 log, SEC-30 ids, O-S1 in every name field, PAN/GSTIN exposure, society isolation, guard rails G-F3-1, dependency audit.
 > 4. Write `05-security-report.md` for slices 0 and A.
+
+---
+
+# Slice B (T-B0, T-19 to T-28): Test report
+**Author:** tester · **Date:** 2026-12-13 · **Build:** `4d1ba62` (CI green: 49037613522) plus tester files · **Round:** 1 (slice B)
+
+## Verdict (slice B): FAIL
+- **0 Critical, 2 Major, 4 Minor** defects (`F-003/BUG-5` to `BUG-10`). Two acceptance criteria are not met although the developer marked them done: **AC-7.8** (the admin does not see "added by <resident>") and **AC-9.1** (My flat does not show Invited / Active). Both Major (an AC is not met). They block the security round.
+- Everything else of slice B works: the access-loss list is right on every ending, BR-11 (login ends at once on the last move-out) holds in the API and in the browser, US-10 nobody loses access, D-1 and D-2 hold, society B isolation holds on every new endpoint, two admins at once never give a 500, the 20 family limit holds under 26 parallel adds.
+- All of T-B0 is fixed (SEC-1, SEC-2, BUG-1 to BUG-4; the text of the BUG-2 message is BUG-7). O-F3-6: the e2e flake was seen once more (BUG-8, test only).
+- Mobile: **automated tests only (jest). No phone check was made and none is claimed** (DC-1 to DC-7 and F-002 AC-8.9 stay not passed).
+- Slice C and End are not built and not tested.
+
+## 1. AC coverage (slice B)
+Screenshots are in `docs/features/F-003-society-structure/screenshots/` (`T-B-*`, 1280 and 390); I looked at each.
+
+| AC | Test cases | Result | Evidence |
+|---|---|---|---|
+| AC-3.5 occupancy from links | TC-3.5-1 Owner-occupied, Rented, Vacant after add, move-out, transfer | ✅ | dev `FlatOccupancyIT`; `T-B-flat3-*`, `S-13-flat-*` |
+| AC-4.4, 4.6 delete, filter | TC-4.4-1 delete with a current link refused 409, allowed after end; end-vs-delete race gives one winner | ✅ | `ResidentsTesterIT` |
+| AC-4.7 history | TC-4.7-1 history endpoint, past residents block | ✅ | `T-B-flat1-history-*` |
+| AC-5.x owners, transfer | TC-5.1 add owner, primary rules, `PRIMARY_MUST_CHANGE`; TC-5.2 transfer; TC-5.3 end-preview equals reality on 4 endings; TC-5.4 transfer to a current family member | ✅ with BUG-5 | `ResidentsTesterIT`, `T-B-transfer-*` |
+| AC-6.x tenancy | TC-6.1 dates, police verification, co-tenant, move-out; TC-6.2 expired agreement badge | ✅ | `T-B-tenancy-new-*`, `S-13-flat-tenant-390.png` |
+| AC-7.1 to 7.7 family | TC-7.x add by admin and by resident, limit 20 (26 parallel adds: 20 created, 6 `FAMILY_LIMIT`), dates | ✅ | `FamilyLinkIT`, tester IT, `T-B-family-new-*` |
+| **AC-7.8 added by** | TC-7.8-1 resident adds a family member, admin opens the flat | **❌ BUG-9** | API sends `addedByName`, `addedOn`; no screen shows them (tester e2e) |
+| **AC-9.1 My flat** | TC-9.1-1 label, wing, floor, type, area, relation, household with status | **⚠ BUG-10**: status not shown | `T-B-my-flat-owner-*`; tester e2e |
+| AC-9.2, 9.3 | TC-9.2-1 own household with full numbers; TC-9.3-1 other household only primary name and masked number, nothing of other flats | ✅ | `T-B-my-flat-tenant-*` |
+| AC-8.x people and links | TC-8.x flats from links, old label only while not linked; `sort=flatLabel`, old `flatLabel`, OWNER role on POST /people give 400 | ✅ | dev IT, live probes |
+| AC-10.1 to 10.5 US-10 | TC-10.1 only exact matches (lower case, no spaces, `-`, `/`): `  A-302  `, `a/S/4`, `TOWER1 / 12`, `A-0302` match; `Flat 302, Wing A`, `A.302`, en dash, NBSP, `A`, `A_302`, `%`, null give none; TC-10.2 nobody linked without confirm; TC-10.3 committee roles kept; TC-10.4 two resident roles keep the first (note 2); TC-10.5 deactivated F-002 person stays deactivated; "Not linked" filter | ✅ | `ResidentsTesterIT`, `T-B-link-residents-odd-labels-*`, `T-B-people-not-linked-*` |
+| AC-13.2, 13.8 matrix | TC-13.2-1 every slice B endpoint x 6 roles, role unions, 401 without login, invited admin | ✅ | `HouseholdPermissionMatrixIT` 4/4 |
+| AC-13.3 | TC-13.3-1 resident sees only own flat(s); "You do not have access" on admin routes | ✅ | `T-B-resident-denied-*` |
+| AC-13.5, 13.6 | audit rows hold no full numbers; society B admin gets 404 on every new endpoint, nothing changes | ✅ | `ResidentsTesterIT` |
+| AC-13.7 texts | Hindi and Marathi for new keys missing (B-002) | ⚠ planned in End | |
+| BR-8 | resident roles cannot be set by hand (400); committee roles stay manual | ✅ | tester IT |
+| BR-11 | last move-out gives DEACTIVATED at once; session ends, refresh and access tokens give 401; admin who moves out keeps access; reactivation needs `reactivate:true` | ✅ | `T-B-after-move-out-login-*`, `T-B-login-after-deactivation-*` |
+| D-1 | same body for every number not on the flat; `ALREADY_LINKED` only for someone on the same flat; no name, no id, nothing of other flats or societies | ✅ (note 3) | tester IT |
+| D-2 | people search no longer finds by current flat label | ✅ | dev IT |
+| Dates (IST) | API accepts only `yyyy-mm-dd`: `12/10/2026`, `10-12-2026`, `2026-12-1`, `2026-02-30`, empty, 1949-12-31, tomorrow IST give 400; 1950-01-01 and today fine | ✅ API; **BUG-6** web field | tester IT/e2e, `T-B-date-en-US-*` |
+
+### T-B0 item by item
+| Item | Result | Evidence |
+|---|---|---|
+| SEC-1 hidden characters in email | ✅ `PUT /society` email with ZWSP, RLO or TAB gives 400 on `email`; `PUT /me` ZWSP 400. A leading `=` is accepted (outside SEC-1; for the slice C export, O-F3-1) | live, `SecurityStructureIT` |
+| SEC-2 constraint text in log | ✅ 16 parallel invites: 1 x 201, 15 x 409; log has no full number, no `Detail:`, no `Key (` | live, log |
+| BUG-1 mid-word break at 390 px | ✅ `TB-1` and `WING012345` stay whole, long name wraps | `T-390-wings-390.png` |
+| BUG-2 name `"  A  "` | ✅ 400 (message text: BUG-7) | live |
+| BUG-3 lists at 390 px | ✅ flats and wings lists stack | `T-B-flats-390.png` |
+| BUG-4 F-002 screenshots | ✅ full Playwright runs without `E2E_SCREENSHOT_DIR` left `docs/` unchanged | git status |
+| O-F3-6 flake | ⚠ 5 full runs: 4 clean, 1 failed in `structure.spec.ts` (BUG-8) | logs |
+
+## 2. Defects (slice B)
+| ID | Severity | Where | Steps | Expected | Actual |
+|---|---|---|---|---|---|
+| **F-003/BUG-9** | **Major** | `web/src/components/households/HouseholdsSection.tsx` (`MemberRow`), mobile households | A resident adds a family member (`POST /my-flats/{id}/family`); admin opens `/flats/{id}` | AC-7.8: "added by <resident name>" with the date (flat and people list) | API returns `addedByName`, `addedOn`; no screen shows them. Dev notes 10.9 say ✅, but no test checks it |
+| **F-003/BUG-10** | **Major** | `web/src/components/households/MyFlatScreen.tsx`, mobile `MyFlatScreen.tsx` | Resident opens My flat | AC-9.1: status Invited / Active of household people | Names and relations only |
+| F-003/BUG-5 | Minor | end-preview (`HouseholdController`, only the scope in the request), `TransferForm`, `AccessLossSummary.tsx` | Transfer a flat, choose a current family member (or the same owner) as new owner | He is not listed as losing access | He is listed but keeps access (`T-B-transfer-to-family-member-1280.png`). Over-warning only |
+| F-003/BUG-6 | Minor | web native `<input type=date>`; mobile `DateField` | Open move-out or transfer in an en-US browser | Date looks like the rest of the app (`10-Dec-2026`) | Shows `12/10/2026` (month first) for 10 Dec; an Indian user reads 12 October. Stored value is correct ISO. Mobile uses typed `yyyy-mm-dd` (clear, no picker). Suggest showing `10-Dec-2026` next to the field |
+| F-003/BUG-7 | Minor | `PUT /society` name; `GET /flats?search=` and `/people?search=` over 100 characters | `search=` 101 letters | "between 2 and 150" style text | `"Length must be between {min} and {max}"` (params not filled; `FieldViolation(..., "validation.size")`) |
+| F-003/BUG-8 | Minor (test) | `web/e2e/structure.spec.ts` after "Change the code" | Full run 2 | passes | `Open flat N-302` not found: the test left the page before the save finished. I added a wait for the dialog and new code (test-only); runs 3 and 4 clean |
+| Observation | Cosmetic | link residents, flats list, flat page | | | Proposed flat "TB-2" sits next to the "Choose flat" input; flats list shows "Tenant:" with no value; move-in date has no label |
+
+## 3. Automated tests added (slice B)
+- `backend/src/test/java/com/hsp/flat/HouseholdPermissionMatrixIT.java` (4 tests): AC-13.2, 13.8 rows for every slice B endpoint.
+- `backend/src/test/java/com/hsp/flat/ResidentsTesterIT.java` (17 tests): end-preview vs reality, BR-11, US-10 labels and deactivated person, society B, races, family limit, dates, D-1, audit. One asserts BUG-5 (turn it round when fixed).
+- `web/e2e/residents-tester.spec.ts` (8 tests): BR-11 in the browser, BUG-5 on screen, dates, 390 px fit of every new screen (admin and resident), US-10 odd labels, `PersonPicker` with a deactivated person, and two tests for BUG-9 and BUG-10 marked `test.fail` (they pass while the gap exists; run with `E2E_KNOWN_GAPS=off` to see them fail; remove the marker when fixed).
+- Test-only wait in `web/e2e/structure.spec.ts` (BUG-8). No developer test weakened or deleted.
+- Screenshots `T-B-*`. The `T-B-date-en-IN-*` pair equals en-US (the browser control ignores the Playwright locale).
+
+## 4. Regression (slice B)
+| Suite | Run | Passed | Failed |
+|---|---|---|---|
+| `./mvnw.cmd -B verify` | 1 (developer's code) | 284 unit, 369 integration | 0 (1 skipped = F-002 BUG-5) |
+| `./mvnw.cmd -B verify` | 2 (+19 mine) | 284 unit, 388 integration | 0 |
+| `./mvnw.cmd -B verify` | 3 (+1 more) | 284 unit, 389 integration | 0 |
+| shared / web / mobile `test` | 2 runs (mobile 2) | 352 / 133 / 123 (17 suites) | 0 |
+| `pnpm lint`, `typecheck`, `format:check` | | clean | 0 |
+| Playwright, new database, only `web/README.md` | run 1 | 62 | 0 |
+| same database | run 2 | 61 | 1 (BUG-8) |
+| same database, after the wait | runs 3 and 4 | 63; 65 (2 marked expected failures) | 0 |
+| F-002 and other features' screenshot folders after full runs | | unchanged | |
+| CI `4d1ba62` run 49037613522 | | success | |
+
+## 5. Notes
+1. **Dates.** Lists and details show `10-Dec-2026`; the entry control on web is the browser's native field (BUG-6); mobile types `yyyy-mm-dd`. The API stores exactly the ISO date and refuses other forms.
+2. **Two resident roles.** The upgrade keeps the first of Owner / Tenant / Family and drops the rest; the screen says so and design 3.6 allows it, but AC-10.4 reads wider. Product owner to confirm.
+3. **D-1.** `ALREADY_LINKED` also appears for a number on the other household of the same flat. It names nobody and nothing of other flats; accepted.
+4. Two admins on one flat (primary owner, tenancy, end vs delete): one winner and a 409, never a 500.
+5. A deactivated person in `PersonPicker` shows "This person was deactivated. Give access back."; the server refuses until it is ticked (`T-B-picker-deactivated-*`).
+
+## 6. What remains
+- Developer: BUG-9 and BUG-10 (Major), then BUG-5, 6, 7 (Minor, may go to backlog). Tester re-checks, runs the two e2e tests with `E2E_KNOWN_GAPS=off` and removes the `test.fail` markers.
+- Slice C (T-29 to T-33) and End (T-34, T-35) not built.
+- Not passed, untouched: DC-1 to DC-7, F-002 AC-8.9. Mobile screens tested with jest only.
+
+## ▶ START NEXT AGENT (slice B)
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 slice B rework, `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: defects written with steps |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 slice B rework** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` and the last `HANDOFF.md` note. Fix **F-003/BUG-9** (AC-7.8 "added by", web and mobile) and **F-003/BUG-10** (AC-9.1 status on My flat, web and mobile). BUG-5, 6, 7 if cheap. Remove the `test.fail` markers in `web/e2e/residents-tester.spec.ts` and turn the BUG-5 assertions round if you fix it. Then hand back to the tester.
