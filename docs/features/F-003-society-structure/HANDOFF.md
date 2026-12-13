@@ -364,3 +364,26 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-003 slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, `02-design.md` and the last `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: the household, transfer, end-preview, My flat and link endpoints, BR-11 session end, D-1 neutral answers, society isolation, and the `addedByName`, `addedOn`, `memberStatus` fields (nothing of other households). Write the slice B part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).
+
+## Handoff: security-tester → manager (2026-12-13), F-003 slice B: PASS WITH RISKS
+
+**Done:** security review of slice B (code and integration tests on a throw-away Testcontainers database; `hsp` untouched; no server started). Report: `05-security-report.md` section 8.
+- **0 Critical, 0 High, 1 Medium (`F-003/SEC-3`), 1 Low (`F-003/SEC-4`). Nothing blocks (ADR-008).**
+- Focus items: authentication and role on every endpoint, own household only, society isolation, BR-11 session end (old web and mobile tokens give 401, renewal refused) and the new fields `addedByName`, `addedOn`, `memberStatus` all hold. D-1 neutral answers hold for identity (five kinds of existing number give the identical 409) but not for the registered/unregistered bit (SEC-3) and the other household of the same flat (SEC-4).
+- `F-003/SEC-1`, `F-003/SEC-2` (slice A) are fixed and verified. O-F3-3 and O-F3-4 closed.
+- New test file `backend/src/test/java/com/hsp/flat/SecuritySliceBIT.java` (8 tests, pass; one `knownGap_` test for SEC-4). Backlog B-017 added to `PROJECT_PLAN.md`.
+
+**For the manager:** decide the phase of SEC-3 (my proposal: Phase 1 end with B-004 rate limiting) and SEC-4 (next developer task, one line). Slice C and End are not built or tested. DC-1 to DC-7 and F-002 AC-8.9 still not passed.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-003 Society structure & residents, slice B, `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` (round 2, PASS WITH MINOR ISSUES) and `05-security-report.md` section 8 (PASS WITH RISKS, 0 Critical or High) exist |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-003 Society structure & residents**, review of **slice B** after the security stage (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `05-security-report.md` section 8, `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`. Review slice B, place `F-003/SEC-3` (Medium) and `F-003/SEC-4` (Low) and BUG-5 (backlog B-017 is the proposal), write `06-manager-review.md` for slice B, update `PROJECT_PLAN.md`, commit and push. Next after that: developer for slice C.
