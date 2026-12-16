@@ -509,3 +509,39 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-003 slice C and End** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the top part of `04-test-report.md` (slice C and End), `03-dev-notes.md` section 12, `02-design.md` 3.7, 3.8, 5.5 and ADR-010, the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: import and export (zip bomb, formula injection, XXE in the xlsx XML, file name, audit content, society isolation, roles, parallel imports), T-C0 (SEC-4, O-F3-9), the CORS header `Content-Disposition`, the drafts not being loaded. Write the slice C and End part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).
+
+---
+## 2026-12-16 — security-tester → manager
+**Feature:** F-003 Society structure & residents, slice C and End (T-C0 included)  **Stage result:** PASS WITH RISKS
+**Plan status set to:** slice C and End security-tested, next final Manager sign-off; F-003 not Done
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes (see `git log`)
+
+### What I did
+- Read the tester's report, dev notes 12, design 3.7, 3.8, 5.5 and the code (`SpreadsheetReader`, `SpreadsheetWriter`, `FlatImportService`, `FlatExportService`, controller, CORS, link code). Wrote 4 test classes (11 active tests, 2 measurement tests behind `-Dhsp.secLoad=true`). Report: `05-security-report.md` section 9.
+- Results: XXE, billion laughs and external links all refused with no outgoing request; formula injection safe both ways; roles and society isolation hold on all 5 endpoints; SEC-4 and O-F3-9 closed; drafts not loaded; CORS header fine.
+- Findings: **F-003/SEC-5 (Medium)** a 3.7 MB valid-looking `.xlsx` ends in `OutOfMemoryError` at 512 MB heap (no limit on parts or total size, 20 MB per part); fix about 20 lines (zip pre-scan, lower entry limit). **F-003/SEC-6 (Low)** the upload name is kept as text in the audit row (matters only when an audit viewer or export exists).
+- `mvn dependency-check` could not run (empty NVD data base); I used OSV for the 9 new Maven coordinates (none known) and `pnpm audit` (none).
+
+### Self-verification
+- Input items: 8 of 8 (see 9.7). 0 Critical, 0 High, 1 Medium, 1 Low. No database `hsp`.
+
+### Instructions for manager
+1. Read `05-security-report.md` section 9 (9.0, 9.2), `04-test-report.md` top part.
+2. Decide: SEC-5 into the backlog (suggested: Phase 1, with B-004; or a small developer task before sign-off, your call) and SEC-6 into the backlog with the audit viewer. Nothing blocks under ADR-008. Also decide BUG-11 and AC-12.3 wording (tester), Q16, Q-M2, Q-M1, Q17 (product owner).
+3. Add backlog rows for F-003/SEC-5 and F-003/SEC-6 in `PROJECT_PLAN.md` (the Manager owns the backlog).
+
+### Open questions / blockers
+- None blocking. Not passed: DC-1 to DC-7, F-002 AC-8.9, Hindi and Marathi approval.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-003 final review and sign-off, folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` section 9 exists, no Critical or High finding is open |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Not blocking: Q16, Q-M2, Q-M1, Q17, DC-1 to DC-7 |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-003 Society structure & residents**, final review of slice C and End (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `04-test-report.md` (top part), `05-security-report.md` section 9, `03-dev-notes.md` section 12, the last `HANDOFF.md` note. Decide on F-003/SEC-5 (Medium) and SEC-6 (Low) for the backlog, BUG-11 and the AC-12.3 wording, write the review round in `06-manager-review.md`, and prepare the sign-off and the pull request if everything is in order.

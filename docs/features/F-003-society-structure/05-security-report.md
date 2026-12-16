@@ -1,4 +1,4 @@
-# F-003 Society structure & residents: Security report (slices 0 and A, T-1 to T-18; slice B from section 8)
+# F-003 Society structure & residents: Security report (slices 0 and A, T-1 to T-18; slice B from section 8; slice C and End from section 9)
 **Author:** security-tester · **Date:** 2026-12-13 · **Build/commit:** `e197be0` (CI run 49011863667 green) plus my test file `SecurityStructureIT` · **Round:** 1 (slices 0 and A)
 
 ## Verdict: PASS WITH RISKS
@@ -208,3 +208,97 @@ Database `hsp` and every other named database untouched; no server was started; 
 | OWASP API Top 10: mass assignment, validation, injection, excessive data exposure, secrets | ✅ | 8.3 rows 3, 4, 5 |
 | Blocking rule applied | ✅ | 0 Critical, 0 High; Medium and Low go to backlog with a phase (8.2) |
 | Automated tests written | ✅ | 8.5 |
+
+---
+
+# 9. Slice C and End (T-C0, T-29 to T-35): import, export, drafts
+**Author:** security-tester · **Date:** 2026-12-16 · **Build:** `f8fedcc` plus my test files · **Round:** 1 (slice C and End). Scope per ADR-011: the code the slice changes and every rule it touches (checklist 1, 3, 4, 5, 11; 7 and 8 for the file upload; 9 for the CORS header; 10 because Apache POI was added).
+
+## 9.0 Verdict (slice C and End): PASS WITH RISKS
+- **0 Critical, 0 High, 1 Medium (`F-003/SEC-5`), 1 Low (`F-003/SEC-6`).** Under ADR-008 nothing blocks the sign-off. Both go to the backlog (9.2).
+- **XML attacks inside the `.xlsx` fail closed (Test).** A `DOCTYPE` in any part (sheet, workbook, shared strings, content types, styles) is refused by POI's parser ("DOCTYPE is disallowed"): no external entity read, **0 outgoing requests** to my local listener, a billion-laughs file refused in 10 to 14 ms, an external-link relationship (`TargetMode="External"`, http and file) never followed. Every case answers 400 `UNREADABLE`, never 500.
+- **Formula injection holds both ways (Test).** Import: every column is checked (tester), and my relation column with `Society Admin`, `Treasurer`, `SOCIETY_ADMIN` and an SQL text is an error; a good import creates people with the role `OWNER` only. Export and error file: no `FORMULA` cell anywhere, all 6 dangerous strings (`=cmd|...`, `+91...`, `-2+3`, `@SUM`, `=A`, `=1+1`) are string cells with the quote prefix.
+- **Access and isolation hold (Test).** All 5 new endpoints: no token 401; Treasurer (for import), Committee, Owner, Tenant, Family 403; Treasurer may export, the others not. A number of another society gives the neutral `mobileNotAvailable` in the preview and in the error file, with no name or society in the body. Imports of two societies at the same time both succeed; the lock is per society.
+- **T-C0:** SEC-4 closed (both directions, Test + Read). O-F3-9 closed (Read). BUG-5 leaks nothing (Read).
+- **Open and not mine:** DC-1 to DC-7 and F-002 AC-8.9 (no phone), Q16 (drafts approval).
+
+**How to read.** **Test** = automated test I ran against a throw-away Testcontainers PostgreSQL (never `hsp`; I started no server). **Read** = code only. **Measured** = a run of my own on this PC.
+
+## 9.1 Focus items
+| # | Focus | Result | Evidence |
+|---|---|---|---|
+| 1 | Zip bomb and size limits | ⚠️ Medium | Ratio bomb (60 MB of one repeated character in 63 KB): refused `UNREADABLE` (tester, re-run). **But the limits do not bound the work for a file that stays under the ratio:** see `F-003/SEC-5` |
+| 2 | XXE, entity expansion, external links | ✅ | **Test** `SpreadsheetHostileXmlSecTest` (4 tests): DOCTYPE with an external entity (`http://127.0.0.1:<port>` and `file:///C:/Windows/win.ini`) and a parameter entity with a remote DTD, put into 5 different parts and into a cell value: all `REFUSED UNREADABLE`, listener hits = 0. Billion laughs (10 levels of 10) in sheet, workbook and shared strings: refused in 10 to 14 ms. Relationships of type `externalLink` and `hyperlink` with an `http` and a `file` target: file read as normal, listener hits = 0 |
+| 3 | Formula injection | ✅ | **Test** `SecurityImportExportIT.theErrorFileHoldsNoFormulaCellAndEveryDangerousTextIsQuotePrefixed` (error file: 0 formula cells, 6 dangerous strings all `quotePrefixed`); tester's 21-column test and `FlatExportIT` (export). Export writer: `SpreadsheetWriter.write` always `setCellValue(String)`, quote prefix on `= + - @ TAB CR` (Read). The cell type `FORMULA` and `ERROR` is only flagged, never evaluated (`SpreadsheetReader.text`, Read). BUG-11 (tab or CR alone is cut off, not refused) confirmed **no security effect**: `\t=1+1` is refused after the trim |
+| 4 | File name: response header, audit, log | ✅ (one note, SEC-6) | **Test** `downloadHeadersAreFixed…`: template, export and error file answer fixed names (`hsp-flats-import-template.xlsx`, `flats-<date>.xlsx`, `import-errors.xlsx`), `no-store`, `nosniff`, content type xlsx; an upload name with a quote, `filename*=`, CR LF and `Set-Cookie:` text does not appear in any header. The preview answers the cleaned name (`pass??wd=1.xlsx`: no CR, LF, `..` or `\`). **Test** `theAuditRowKeepsACleanFileName…`: the audit row has `fileName` with control characters replaced by `?`, the counts, the hash, `durationMs`, and no number, no name; the actor and time columns are set; no full number in any audit row of that society. The only log line of the import (`log.info`) holds counts only; the refusal log holds the reason only (Read) |
+| 5 | CORS `Content-Disposition` | ✅ | **Read** `CorsConfig`: exposed headers `X-Request-Id`, `Content-Disposition`; origins from the allow-list; credentials only on `/api/v1/auth/**`. **Test** `SecurityBaselineIT` 7 of 7 (the header check is in it). Exposing the header to the allowed origin shows the file name only; the names are fixed by the server. Web `fileNameFrom` takes the name from the header and `a.download` (browser) sanitises path characters |
+| 6 | Roles on the five new endpoints | ✅ | **Test** `everyEndpointRefusesNoLoginAndEveryRoleButTheAllowedOnes` (all roles x template, preview, error-file, import, export, no token, deactivated admin's token) and `FlatPermissionMatrixIT` 4 of 4. `@PreAuthorize` on all four import methods (`FLATS_IMPORT`) and on export (`FLATS_EXPORT`) (Read). The import re-checks the caller after the lock (`requireStillAllowed`) |
+| 7 | Society isolation | ✅ | **Test** `aNumberOfAnotherSocietyAnd…` (no name or society id of A in B's preview or error file); tester's `societyB…` tests; the export reads only through `@TenantId` repositories (`FlatQueryService.all`, `FlatLinkRepository`), and `summaries` finds only members of the society (Read). A wing id of another society as a filter gives an empty file (`FlatExportIT`) |
+| 8 | Parallel imports | ✅ | Tester: three imports of one society at once give `[200, 409, 409]`. **Test** `importsOfTwoSocietiesRunAtTheSameTime…`: two societies, both 200. `AdvisoryLock.tryLock("flat-import:" + societyId)` is per society, then `SocietyService.lock` (Read). A hash with `' or 1=1 --`, `%00`, 5,000 characters and an empty one: 4xx, no 500 |
+| 9 | No privilege or society through the file | ✅ | **Test** `aFileCannotGiveAnyoneAnAdminRoleOrAnotherSociety`: 6 relation texts are errors; the people of a good import have roles `OWNER` only; society B gains no member. Societies and ids are never read from the file (the sheets have no such column) |
+| 10 | T-C0 (a) SEC-4 | ✅ | **Read** `LinkCommandService.addFamilyAsResident:445-449` + `sameHousehold` (same household and same tenancy id); every other existing number goes to `resolve(…, neutral=true)` which answers `MOBILE_NOT_AVAILABLE` (`PeopleCommandService.refuseNumberInUse`). **Test** `SecuritySliceBIT` (8 of 8, the `knownGap_` test is turned round) and the tester's `TesterSec4IT` (the other direction, the own household): green. The answer still separates "in HSP" from "free": that is `F-003/SEC-3` (B-017), unchanged and not in this slice |
+| 11 | T-C0 (c) O-F3-9 | ✅ (Read) | `LinkProposalService.confirm` takes the society lock first (`commands.lockSociety(caller)`, line 91) and `requireUnlinked` runs after it (line 106). I agree with the tester that a race cannot be forced reliably. With the lock first, a second confirm waits and then sees the person linked; the member version check remains as the second guard |
+| 12 | T-C0 (b) BUG-5 | ✅ (Read) | `endPreview` uses `newOwnerIds` only as a set to test membership of members already on the flat's links (`LinkCommandService:277-285`); an id is never looked up, so an id of another society or a stranger changes nothing and returns nothing. Still behind `RESIDENTS_MANAGE` |
+| 13 | Drafts not loaded | ✅ | **Read, Measured:** `backend/src/main/i18n-drafts/` is not a resource folder (the pom has no resource entry for it); `target/classes/messages_hi.properties` has 9 lines (F-001) while the draft has 143. `I18nDraftsTest` 5 of 5. In the front-end only `drafts.test.ts` names the drafts (grep over `web/src`, `mobile/src`, `mobile/app`, `packages/shared`); `createI18n` reads `locales/` only. A client that sends `Accept-Language: hi` still gets English for every key that is not in the F-001 file. No code path serves a draft |
+| 14 | Dependencies (checklist 10) | ✅ | Added in this slice: Apache POI 5.5.1 with xmlbeans 5.3.0, commons-compress 1.28.0, commons-io 2.21.0, commons-collections4 4.5.0, commons-math3 3.6.1, commons-lang3 3.21.0, log4j-api 2.26.1, SparseBitSet, curvesapi (`mvn dependency:tree`). **`mvn dependency-check:check` could not run:** the local NVD data base is empty ("NoDataException: No documents exist") and the plugin needs a download with an API key, which this environment does not have. Instead I asked the public OSV data base for all nine Maven coordinates (only package name and version were sent): **no known vulnerability for any**. `pnpm audit --audit-level=high`: "No known vulnerabilities found". The CI osv-scanner stays the gate |
+| 15 | Audit trail (checklist 11) | ✅ | `IMPORT` (one row: file name, hash, counts, duration; actor and time) plus `WING_CREATED`, `FLAT_CREATED` per object with `via: import` and the link audit rows of `LinkCommandService`; `EXPORT` (one row: counts, `fullNumbers`; no number). Both are written in the same transaction as the work, so a refused or rolled-back import leaves no row (Read, tester's all-or-nothing tests) |
+| 16 | Sensitive data (checklist 5) | ✅ with a note | Export: full numbers only with `PEOPLE_VIEW_MOBILE`, masked otherwise (Read, `FlatExportIT`). Response of an import: counts and messages with row, column, key (no cell values except a shortened bad value for the row's own mobile or date, `shorten`). `Cache-Control: no-store` on files. **Note:** the Treasurer may export every resident's full number (design AC-12.5, `PEOPLE_VIEW_MOBILE`); it is audited. See O-F3-13 |
+| 17 | Rate limiting (checklist 8) | ⚠️ | There is no limit on preview, error file or export, only the role (Society Admin or Treasurer) and the 5 MB, 2,000 / 5,000 row limits. Combined with `F-003/SEC-5` this is the cost of one upload. Backlog with B-004 |
+
+## 9.2 Findings
+| ID | Severity | Title | Proof | Recommended fix | When |
+|---|---|---|---|---|---|
+| **F-003/SEC-5** | **Medium** | One valid-looking `.xlsx` under 5 MB can use up the heap of the API (availability) | `SpreadsheetReader` opens the whole file with `new XSSFWorkbook(...)`, which parses every sheet part into memory. The limits are a ratio of 100:1, 20 MB per part and 5 MB for the upload, but there is **no limit on the number of parts or the total size**, and 20 MB per part is far above what a template needs (7,000 rows is about 1 MB of XML). **Measured** (my `SpreadsheetMany*SecTest`, run with `-Dhsp.secLoad=true`): (a) one sheet of 19 MB XML in a 1.8 MB file: read in **2.2 s**; (b) two sheets, 39 MB XML in a **3.7 MB** file: with `-Xmx1g` it reads in about 4 s, with `-Xmx512m` it ends in **`OutOfMemoryError` after 8.9 s** (the test JVM itself also held the file, so the true threshold is a little lower than the whole heap; the order of magnitude is what counts); (c) 12 sheets of 19 MB comments (226 MB XML) in a 3.8 MB file: read in 2 s with little heap, so only real cells cost memory. `OutOfMemoryError` is not caught by `catch (IOException \| RuntimeException)` in `read`, so it goes up to the servlet thread. The caller must be a Society Admin (or any caller with `FLATS_IMPORT`) with a valid token, so this is not an anonymous attack, but all societies share the one JVM (multi-society, ADR-007), so one admin, or a stolen admin session, can stop the service for everybody. Preview, error file and import each parse the file again | (1) Before POI opens the file, scan the zip central directory (`java.util.zip.ZipFile` on a temp file, or `ZipInputStream` counting): refuse more than about 30 entries, any single part over **2 to 3 MB** uncompressed, and a total over about **8 MB** (lower `ZipSecureFile.setMaxEntrySize` to the same value; a real template with 2,000 + 5,000 rows is about 1 MB). The error is the existing `UNREADABLE`/`TOO_MANY_ROWS` 400. (2) Optional, bigger: read the two sheets with the POI event (SAX) API, which does not hold the sheet in memory. (3) Add a test with the 2-sheet file above (kept in `SpreadsheetManySheetsSecTest`/`SpreadsheetManyRowsSecTest`, now run only with `-Dhsp.secLoad=true`) that expects a 400 | **Backlog: Phase 1, before the first deployment to any server** (with B-004; item (1) is about 20 lines and may ride with the next developer task of F-003 if there is one) |
+| **F-003/SEC-6** | Low | The upload file name is kept as free text in the audit row and in the preview answer, and may start with `=` | `FlatImportService.cleanName` removes path parts and control characters (replaced by `?`) and cuts at 100 characters, but it keeps `=`, `+`, `-`, `@` at the start: a file called `=HYPERLINK("http://x","y").xlsx` is stored as is (Test: `SEC audit … "fileName": "a??FAKE LOG LINE? =HYPERLINK(\"x\").xlsx"`; with a leading `=` the first character is kept). **Today nothing shows or exports the audit log**, and the web shows the name as React text, so there is no effect now. A later audit viewer, or a CSV or Excel export of the audit log, would carry a formula | When the audit viewer or an audit export is built (F-025 or the reports feature), neutralise every text cell with `SpreadsheetWriter` (quote prefix) and escape in the screen; or, simpler and now, store only the extension and a hash of the name. Put the line into the design of that feature | **Backlog: with the audit viewer / reports feature.** No code change needed for sign-off |
+
+### Observations (no finding)
+- **O-F3-12 (import is a number probe for the admin, accepted):** the check says `mobileNotAvailable` for a number of another society and a name warning or a link for a number of this society. This is the same bit the admin already gets on `POST /people` (O-F3-7, F-002 E-4, accepted). The text for the other society is neutral (Test).
+- **O-F3-13 (Treasurer sees every number):** the Treasurer may export all residents with full numbers (AC-12.5). It is by design and audited (`EXPORT` with the actor and counts). If the product owner wants less, take `PEOPLE_VIEW_MOBILE` from the Treasurer, and the export then masks (the code path exists and is tested by the developer).
+- **O-F3-14 (file is not stored):** the controller keeps no copy of the upload (`file.getBytes()` only); there is no upload folder, no S3 object and so no path traversal or public file. The error file is created on the fly. Checklist 7 is therefore N/A apart from size and type (done: 5 MB, magic bytes, content read as `.xlsx` or refused).
+- **O-F3-15 (`.xlsx` content type is not checked):** the server decides by the magic bytes and the content, not by the `Content-Type` header of the part, which is correct. A wrong header is ignored.
+- **O-F3-16 (nested workbook features not used):** macros (`.xlsm`), embedded objects and external links inside an accepted `.xlsx` are never opened or followed (Test, XML case 3). VBA parts would be ignored data.
+
+## 9.3 Checklist (slice C and End scope)
+| # | Item | Result |
+|---|---|---|
+| 1 | Broken access control / IDOR | Pass: 9.1 rows 6, 7, 10 |
+| 2 | Authentication | N/A (no change); the deactivated admin's token is refused (Test) |
+| 3 | Injection | Pass: formula (rows 3, 9), XML (row 2), hash and name (rows 4, 8); the new JPQL of the export filters is the same as the list's (tester: `%`, `'; --` found nothing) |
+| 4 | Input validation, mass assignment | Pass: the file has no role, status, society or id column; relation text must be one of three words (row 9) |
+| 5 | Sensitive data | Pass with O-F3-13 (row 16) |
+| 6 | Payments | N/A |
+| 7 | File uploads | Pass for type, size and path; ⚠️ memory (`F-003/SEC-5`); nothing is stored |
+| 8 | Rate limiting | ⚠️ none on the three admin file endpoints (row 17) |
+| 9 | Headers, CORS, storage | Pass (row 5); no new mobile storage; no import on mobile (AC-11.12) |
+| 10 | Dependencies | Pass by OSV and `pnpm audit`; `dependency-check` not runnable offline (row 14) |
+| 11 | Audit trail | Pass (row 15) |
+
+## 9.4 Security tests added (slice C and End)
+- `backend/src/test/java/com/hsp/flat/SecurityImportExportIT.java` (7 tests, green): roles and no-token on all five endpoints, download headers and the upload name, audit content, no admin role through the file, other-society number gives no name, error file without formula cells, two societies in parallel and bad hashes.
+- `backend/src/test/java/com/hsp/flat/SpreadsheetHostileXmlSecTest.java` (4 tests, green, no database): XXE in 5 parts and in a cell with a listener that counts requests, entity expansion, external links, two big sheets under the ratio.
+- `backend/src/test/java/com/hsp/flat/SpreadsheetManySheetsSecTest.java` and `SpreadsheetManyRowsSecTest.java`: measurement tests for `F-003/SEC-5`; skipped unless `-Dhsp.secLoad=true` (they print the time and heap; run with `-DargLine="-Xmx512m -Dsec.extraSheets=2 -Dhsp.secLoad=true"`). After the fix of SEC-5 turn them into asserts that the answer is 400.
+- Nothing of the developer's or the tester's was changed.
+
+## 9.5 Runs
+| What | Result |
+|---|---|
+| `SecurityImportExportIT` 7, `SpreadsheetHostileXmlSecTest` 4 | 11 of 11 pass |
+| `SecurityBaselineIT` 7, `TesterSec4IT` 1, flat `SecuritySliceBIT` 8, people `SecuritySliceBIT` 5, `FlatPermissionMatrixIT` 4, `SpreadsheetTest` 11, `I18nDraftsTest` 5 | all pass (`mvn -o test`, Testcontainers PostgreSQL) |
+| `SpreadsheetMany*SecTest` (measurement) | OOM at 512 MB for a 3.7 MB file (see SEC-5) |
+| `mvn dependency-check:check` | could not run (no NVD data base, offline). OSV for 9 coordinates: none; `pnpm audit`: none |
+Database `hsp` untouched; no server started; invented data only; the only outside request was the OSV query (package names and versions only). My temp zip files are in the system temp folder of the test JVM and hold only invented data.
+
+## 9.6 Not tested
+- A real Excel or LibreOffice opening the error file or the export (quote prefix); the Hindi and Marathi wording; a phone (DC-1 to DC-7, AC-8.9); the real heap size of the production container (no Dockerfile in the repository yet, so the OOM threshold of `F-003/SEC-5` is unknown); a real race for O-F3-9; CI of the branch.
+
+## 9.7 Self-verification (slice C and End)
+| Instruction | Status | Evidence |
+|---|---|---|
+| Read CLAUDE.md, top of `04-test-report.md`, dev notes 12, design 3.7, 3.8, 5.5, ADR-010, last HANDOFF note | ✅ | 9.1 |
+| Branch `feature/F-003-society-structure`, new database, never `hsp` | ✅ | Testcontainers only |
+| Zip bomb, formula injection, XXE, file name, audit content, society isolation, roles, parallel imports | ✅ | rows 1 to 9 |
+| T-C0 (SEC-4, O-F3-9) | ✅ | rows 10 to 12 |
+| CORS `Content-Disposition`; drafts not loaded | ✅ | rows 5 and 13 |
+| Dependencies (POI added) | ✅ with a note | row 14 |
+| Blocking rule applied | ✅ | 0 Critical, 0 High; Medium and Low to backlog |
+| Automated tests written | ✅ | 9.4 |
