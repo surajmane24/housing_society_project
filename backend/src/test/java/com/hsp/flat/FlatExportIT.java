@@ -183,6 +183,33 @@ class FlatExportIT extends AbstractIntegrationTest {
         assertThat(details.get(0)).contains("\"flats\": 1").contains("\"residents\": 1").doesNotContain(owner);
     }
 
+    /** AC-13.8, society B test for the endpoints of slice C: export and import never read or change what belongs to another society. */
+    @Test
+    void societyBGetsNothingOfSocietyAFromTheExportAndTheImportChangesNothingThere() throws Exception {
+        LoggedIn a = login.active(Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn b = login.active(Set.of(Role.SOCIETY_ADMIN));
+        String ownerA = mobile();
+        byte[] fileA = file(rows(flat("A", "101")), rows(resident("A", "101", "Owner", null, "Alma Owner", ownerA, "Y", "01-04-2020")));
+        load(a, fileA);
+        // B exports: nothing of A, not a name, not a number
+        byte[] empty = export(b, "");
+        SpreadsheetReader.Result r = SpreadsheetReader.read(empty, 5_000_000, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(10), FlatSheets.residentsSpec(10)));
+        assertThat(r.sheets().get("Flats")).isEmpty();
+        assertThat(r.sheets().get("Residents")).isEmpty();
+        assertThat(new String(empty, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("Alma Owner").doesNotContain(ownerA);
+        // B filters by the id of the wing of A: the same answer as for a wing that does not exist
+        String wingOfA = jdbc.queryForObject("select id::text from wing where society_id = ? and code = 'A'", String.class, a.society().getId());
+        SpreadsheetReader.Result byWing = SpreadsheetReader.read(export(b, "?wingId=" + wingOfA), 5_000_000, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(10), FlatSheets.residentsSpec(10)));
+        assertThat(byWing.sheets().get("Flats")).isEmpty();
+        // B imports the same file: the flat A-101 is new for B, nothing changes in A
+        long linksOfA = jdbc.queryForObject("select count(*) from flat_link where society_id = ?", Long.class, a.society().getId());
+        ImportFiles.preview(mvc, b, fileA).andExpect(status().isOk()).andExpect(jsonPath("$.counts.newFlats").value(1)).andExpect(jsonPath("$.counts.unchangedFlats").value(0));
+        assertThat(jdbc.queryForObject("select count(*) from flat_link where society_id = ?", Long.class, a.society().getId())).isEqualTo(linksOfA);
+        assertThat(jdbc.queryForObject("select count(*) from flat where society_id = ?", Long.class, a.society().getId())).isEqualTo(1);
+        // and the audit rows of B are B's own
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where society_id = ? and action = 'EXPORT'", Long.class, a.society().getId())).isZero();
+    }
+
     @Test
     void onlyAdminAndTreasurerMayExport() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));

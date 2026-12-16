@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
@@ -29,7 +30,7 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
     @Autowired protected TestLogin login;
 
     /** One protected action: its name, the permission that allows it, and a request for a made-up target id. */
-    public record Action(String name, Permission needed, Function<UUID, MockHttpServletRequestBuilder> request) {}
+    public record Action(String name, Permission needed, Function<UUID, ? extends AbstractMockHttpServletRequestBuilder<?>> request) {}
 
     protected abstract List<Action> actions();
 

@@ -1,4 +1,4 @@
-# F-003 Society structure & residents: dev notes (slices 0, A and B; slice B is section 10)
+# F-003 Society structure & residents: dev notes (slices 0, A, B and C and End; slice B is section 10, slice C and End section 12)
 
 Developer, 2026-12-12. Branch `feature/F-003-society-structure`. **Scope of this round: slice 0 (T-1 to T-11) and slice A (T-12 to T-18).** Slices B (T-19 to T-28), C (T-29 to T-33) and End (T-34, T-35) are **not built**: there is no recorded Manager slice decision, and D-1, D-2 and the slice split are not yet confirmed (design 9.2). The next step is the Tester for slices 0 + A.
 
@@ -256,3 +256,115 @@ The `test.fail` markers of the two e2e tests are removed; they run as real check
 - Mobile: jest only, no phone check.
 - Note: the admin sees "Added by <admin>" for people he added himself too, because the API fills `addedByName` for every link. Left as is (it is true and AC-7.8 only asks for the resident case).
 - Note: BUG-5 stays: the preview over-warns only; `ResidentsTesterIT` and the e2e BUG-5 assertions are unchanged. Proposed for the backlog (needs the new owner in the end-preview request).
+
+---
+
+# 12. Slice C (import and export) and End (texts, close), T-C0 to T-35
+
+Developer, 2026-12-16. Same branch. Commits (all end with the `Co-Authored-By: Claude Opus 5.5` trailer except the first three, which an earlier run made): `b57e4e7` T-C0, `9d30f70` T-29, `75f69fa` T-30 and T-31 (these three were already done when this run started and are not redone), `e8522fd` T-32, `8f851f2` T-33, `5538642` T-34, and the commit of this section (T-35). **F-003 is not Done.** DC-1 to DC-7 and F-002 AC-8.9 stay not passed (no phone used; mobile = jest and `expo export` only). `F-003/SEC-3` (Medium, B-017) is not in scope and not touched.
+
+## 12.1 Task checklist
+| Task | Status | Commit |
+|---|---|---|
+| T-C0 (a) SEC-4 neutral answer, (b) BUG-5 new owners in the end preview, (c) O-F3-9 lock first | done | `b57e4e7` |
+| T-29 `common.spreadsheet` (Apache POI 5.5.1), guard rail G-F3-4 | done | `9d30f70` |
+| T-30 `FlatSheets`, template, `FlatImportValidator`, `POST /flat-imports/preview` | done | `75f69fa` |
+| T-31 `POST /flat-imports`, error file, `IMPORT` audit, timing test | done | `75f69fa` |
+| T-32 `GET /flats/export` (O-F3-1), round trip | done (service and controller were in `75f69fa`; this run finished the test and fixed two defects, see 12.6) | `e8522fd` |
+| T-33 shared `files.ts`, hooks, web S-17, export and import buttons, `FileUpload`, `saveDownload`, mobile "no import" test, Playwright `import.spec.ts` | done | `8f851f2` |
+| T-34 Hindi and Marathi drafts, not loaded, equality tests, approval procedure | done (approval pending, 12.7) | `5538642` |
+| T-35 matrix rows, society B test, registry, screenshots of the missing error states, notes, suites | done | the commit of this section |
+
+## 12.2 Files (main ones)
+- **Backend**: `flat/service/FlatExportService.java` (transaction no longer read-only: it writes the audit row), `FlatImportValidator.java` (`safe(col, required, max, letterFirst)`: the share certificate number follows the rule of the API, only `@SafeText`), `common/web/CorsConfig.java` (exposes `Content-Disposition`), tests `FlatExportIT` (6 tests), `FlatPermissionMatrixIT` (5 rows), `AbstractPermissionMatrixIT` (a row may be a multipart request), `I18nDraftsTest`, `E2eFixtureFiles` (writes the two files of the browser test; only with `-Dhsp.writeE2eFixtures=true`), `SecurityBaselineIT` (CORS header).
+- **Drafts**: `packages/shared/i18n/drafts/hi.json`, `mr.json` (633 keys each), `backend/src/main/i18n-drafts/messages_hi.properties`, `messages_mr.properties` (142 keys each).
+- **Shared**: `api/files.ts`, `api/files.test.ts`, `api/hooks/files.ts`, `api/openapi.json` and `schema.d.ts` (`pnpm api:sync`, never prettier on them), `auth/menu.ts` (`menu.importFlats`, `webOnly`), `i18n/locales/en.json` (menu, flats, `import.*`, five error codes), `i18n/drafts.test.ts`.
+- **Web**: `components/imports/ImportFlatsScreen.tsx` (+ test), `app/(app)/flats/import/page.tsx`, `components/form/FileUpload.tsx`, `lib/saveDownload.ts`, `components/structure/FlatsListScreen.tsx` (+ test: Export and Import by permission), `test/renderApp.tsx` (the fake server no longer reads a file upload), `e2e/import.spec.ts`, `e2e/close-states.spec.ts`, `e2e/fixtures/flats-ok.xlsx`, `flats-errors.xlsx`.
+- **Mobile**: `components/home/HomeScreen.test.tsx` (AC-11.12 test). No mobile import or export screen, by design.
+
+## 12.3 Reuse and new reusable pieces
+Reused: `SpreadsheetReader/Writer`, `AuditLog`, `AdvisoryLock`, `ResidentAccessService`, `FlatQueryService.all`, `MobileSearch`, `ListPage`, `FormAlert`, `describeError`, `useHspClient`, `AbstractPermissionMatrixIT`, `TestLogin`, `ImportFiles`, e2e `shot()`. New (registry updated: **yes**): `api/files.ts` + hooks, `saveDownload`, `FileUpload`, `ImportFlatsScreen`, the drafts and their tests.
+
+## 12.4 How to run and test locally
+- Backend: `cd backend && ./mvnw.cmd -B verify` (Docker for Testcontainers). Only the export: `mvn -o test -Dtest=FlatExportIT`. New fixture files for the browser test: `mvn -o test -Dtest=E2eFixtureFiles -Dhsp.writeE2eFixtures=true`.
+- Front-end: `pnpm --filter @hsp/shared test`, `pnpm --filter @hsp/web test`, `pnpm --filter @hsp/mobile test`; `pnpm lint`, `pnpm typecheck`, `pnpm format:check`; `cd mobile && pnpm export`.
+- Browser tests: as `web/README.md` (new database, never `hsp`): create `hsp_f003_c`, run `pnpm setup:first-society`, start the backend with `DB_URL=jdbc:postgresql://localhost:5432/hsp_f003_c`, `pnpm --filter @hsp/web build` and `next start -p 3000`, then `E2E_DATABASE=hsp_f003_c pnpm --filter @hsp/web e2e`. Screenshots into this feature: add `E2E_SCREENSHOT_DIR=<path>/docs/features/F-003-society-structure/screenshots` and run only `import.spec.ts` and `close-states.spec.ts`.
+- Test users: the admin Asha Patil `9000000101` (code from Mailpit at `localhost:8025`), the resident Ravi Kulkarni `9000000102`. The import fixture creates Meera Joshi, Kiran Rao, Sunil Das and Anita Joshi (`9000000301` to `9000000304`); both specs remove them afterwards.
+- Number of logins per hour is limited (BR-6): after many runs on one database run `delete from login_code; delete from login_failure;` (the global set-up of Playwright does it).
+
+## 12.5 Build and test results (this branch, 2026-12-16)
+| Suite | Result |
+|---|---|
+| `./mvnw.cmd -B -q verify` | exit 0. 887 test cases in the reports (467 unit + 420 integration), 0 failed, 0 errors, 1 skipped (`E2eFixtureFiles`, a generator that runs only with its property) |
+| `FlatExportIT` | 6 / 6 (template columns and filters, formula text, round trip, masking and audit, roles, society B) |
+| `FlatPermissionMatrixIT` | 4 test methods over all actions incl. the 5 new rows, all roles, union, 401, invited admin |
+| `I18nDraftsTest` | 5 / 5; `i18n/drafts.test.ts` (shared) 12 tests |
+| shared (vitest) | 32 files, 366 tests, 0 failed |
+| web (vitest) | 24 files, 145 tests, 0 failed when run alone (`pnpm --filter @hsp/web test`); see limitation 12.8 about running everything at once |
+| mobile (jest) | 17 suites, 126 tests, 0 failed |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | clean |
+| `expo export` (android and ios) | exported |
+| Playwright (new database `hsp_f003_c`, production build) | 69 passed, 0 failed in the full run (one login-limit failure of `layout.spec.ts` in the first run came from the many logins of the day and passed after the reset, see 12.4) |
+| Timing test (AC-11.10) | 2,000 flats + 5,000 residents (298 KB): check 1.5 s, import 27.4 s on this PC; heap 156 / 240 / 587 MB (before / after check / after import) |
+| CI | not run by this agent; push of the branch starts it. **Not claimed green here.** |
+
+## 12.6 Deviations, defects found and what was done
+1. **Defect found in T-32 (fixed):** `FlatExportService.export` was `@Transactional(readOnly = true)` but writes the `EXPORT` audit row, so every export answered 500. Now a normal transaction. Found by the unfinished `FlatExportIT`.
+2. **Defect found (fixed):** the import refused a share certificate number that starts with `=` (the rule for names), but the flat API accepts it, so an exported file of such a flat would not import again (AC-12.3). The import now applies the rule of the API to this one column (`@SafeText` only). AC-11.7 names "name, wing or flat field" only, so nothing it asks for changes; the formula cells stay errors in every column.
+3. **Defect found in T-33 (fixed):** the browser could not read the file name of a download because CORS did not expose `Content-Disposition`; the file was saved with the fallback name. `CorsConfig` now exposes it; `SecurityBaselineIT` checks the header and `import.spec.ts` checks the name of the export (`flats-<date>.xlsx`).
+4. `fileHash` of `POST /flat-imports` is a query parameter in the contract (`@RequestParam`), so `runImport` sends it in the query and the file as multipart. The hash is not secret.
+5. The fake server of the web tests (`fakeServer`) does not read a multipart body: reading a file body hangs in jsdom. Real behaviour is covered by the shared test (node environment) and by the Playwright test.
+6. The leading-character rule (O-F3-1, AC-12.2) is tested for all six characters in `SpreadsheetTest` (writer, generic) and in a real export column (share certificate) in `FlatExportIT`. Other text columns of the export cannot hold a leading `=`, `+`, `-` or `@` through the API today (names must start with a letter or digit), so a column-by-column test would only repeat the writer test.
+7. The generator of the two browser-test files is a test class that does nothing unless run on purpose (`E2eFixtureFiles`). The two `.xlsx` files are committed (5 KB each, invented data).
+
+## 12.7 T-34: Hindi and Marathi drafts and the approval procedure (AC-13.2, AC-13.3)
+- Drafts exist for **every** key of the English files: front-end 633 keys in `packages/shared/i18n/drafts/hi.json` and `mr.json`; server 142 keys in `backend/src/main/i18n-drafts/messages_hi.properties` and `messages_mr.properties`. They are **not loaded**: `createI18n` reads only `locales/`, and `src/main/i18n-drafts` is not a resource folder. Tests: key sets equal to English (both directions), the same placeholders (`{{name}}`, `{0}`, `{min}`) in every text, a Devanagari text for 95 percent of the keys at least, and "no source imports a draft" and "the loaded files keep only their approved keys". A new English key without its two drafts fails the tests.
+- **The drafts were written by the developer, who is not a native speaker.** Terms used: Hindi "सोसाइटी, फ़्लैट, विंग, मालिक, किरायेदार, कोषाध्यक्ष, समिति सदस्य, निवासी"; Marathi "सोसायटी, फ्लॅट, विंग, मालक, भाडेकरू, खजिनदार, समिती सदस्य, रहिवासी". The three role words in `roles.*` and the words for the import sheet names (kept in English because the file uses English sheet and column names) deserve the product owner's attention.
+- **Approval procedure (not done; waiting for the product owner, Q16):** (1) the product owner or the person they name reads the two drafts, ideally one native speaker for each language, and corrects them in the draft files; (2) they give their name and the date, which the developer writes here: `Approved by: ______, date: ______`; (3) in one commit the developer moves `drafts/hi.json` and `drafts/mr.json` over `locales/hi.json` and `locales/mr.json` (the lines `app.name`, `status.*`, `test.devanagari` of the F-001 test stay as they are in the draft), moves the two server drafts over `src/main/resources/messages_hi.properties` and `messages_mr.properties`, deletes the drafts and changes `drafts.test.ts` and `I18nDraftsTest` so they check `locales/` and `src/main/resources` instead; (4) tests and a screenshot of one screen in each language. Until then the apps and the server answer in English (AC-13.3, AC-7.3 of F-002 stays "partly", which does not block under ADR-008).
+
+## 12.8 Known limitations
+- `pnpm test` at the repository root runs shared, web and mobile at the same time; on this PC with a backend build running at the same time, six slow web tests (5 s limit) timed out. Run alone, web passes 145 / 145. Not a product defect; the CI jobs run them separately.
+- The export has no e-mail column content (the flat module never reads a person's e-mail), as the design says; the column exists and is empty, so the file imports again.
+- The check shows at most 100 messages on the screen; the file with the errors has all of them.
+- The Hindi and Marathi texts are drafts (12.7). No screen is shown in them.
+- Import and export are not on the phone (Q10, AC-11.12).
+- CI of this branch not looked at by this agent. DC-1 to DC-7, F-002 AC-8.9, Q-M2, Q-M1, Q17 stay open.
+
+## 12.9 T-C0 (done in `b57e4e7`, listed here for the tester)
+| Item | Evidence |
+|---|---|
+| F-003/SEC-4: `addFamilyAsResident` answers `ALREADY_LINKED` only for a person of the caller's own household and tenancy, every other existing number `MOBILE_NOT_AVAILABLE` | `SecuritySliceBIT.aTenantCannotLearnWhoIsInTheOwnerHouseholdByTryingNumbers` (the `knownGap_` test turned round) |
+| BUG-5 (B-018): the end preview takes the new owners | `ResidentsTesterIT` (assertion turned round), `residents-tester.spec.ts`, `LinkForms.test.tsx`; web and mobile `TransferForm` send them |
+| O-F3-9: `LinkProposalService.confirm` takes the society lock before `requireUnlinked` | code (`b57e4e7`); no timing-dependent test (a race cannot be forced reliably) |
+
+## 12.10 Self-verification (slice C and End)
+Rule of the manager: ✅ only with a test or a screenshot that shows the AC itself.
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-11.1 template download, instructions sheet and two sheets | ✅ | `FlatImportIT.theTemplateHasInstructionsTwoSheets…`; `import.spec.ts` downloads it from S-17 (`S-17-import-1280.png`) |
+| AC-11.2 preview, nothing saved, counts, warnings, errors in words, 5 MB and `.xlsx` checks | ✅ | `FlatImportIT.thePreviewCountsEverythingAndSavesNothing`, `aFileThatIsNoTemplate…`, `aFileOverTheLimitIsRefusedAs413`; `ImportFlatsScreen.test.tsx`; `S-17-import-checked-*.png`, `S-17-import-wrong-type-*.png`; `files.test.ts` (browser check) |
+| AC-11.3 with errors no import button, file with the Errors column | ✅ | `FlatImportIT.theErrorFileHas…`, `aFileWithErrorsSavesNothing…`; `import.spec.ts` (no Import button, error file download); `S-17-import-errors-*.png`. The downloaded file was not opened in Excel by hand |
+| AC-11.4 all or nothing, result counts, new people Invited, no message | ✅ | `FlatImportIT.theImportSavesEverythingTogether…`, `FlatImportAtomicIT`; `S-17-import-done-*.png` |
+| AC-11.5 existing flat unchanged / differs | ✅ | `FlatImportIT.rowsAgainstRowsAndAgainstTheSociety` |
+| AC-11.6 known number links the person, name differs is a warning, other society neutral | ✅ | `FlatImportIT.aKnownNumberLinksThePerson…`, other society block at line 191 |
+| AC-11.7 formulas and leading `=` `+` `-` `@` in name, wing, flat | ✅ | `FlatImportIT.formulasAndTextThatLooksLikeFormulas…`, `SpreadsheetTest`; `S-17-import-errors-*.png` (a name `=cmd…` is refused) |
+| AC-11.8 duplicate number or flat in the file | ✅ | `FlatImportIT.rowsAgainstRows…` |
+| AC-11.9 one import at a time | ✅ | `FlatImportIT.aSecondImportOfTheSameSocietyIsRefusedAtOnce…`, `ImportFlatsScreen.test.tsx` (IMPORT_RUNNING text) |
+| AC-11.10 30 s / 60 s with a waiting indicator | ✅ | `FlatImportTimingIT` (1.5 s, 27.4 s); the screen shows "Importing" (`ImportFlatsScreen.test.tsx`). Times are from this PC |
+| AC-11.11 one `IMPORT` audit row, link audit rows | ✅ | `FlatImportIT.theImportSavesEverythingTogether…` (audit rows) |
+| AC-11.12 not on mobile | ✅ | `HomeScreen.test.tsx` (mobile) and `menu.test.ts`; no route `flats/import` in `mobile/app` |
+| AC-12.1 export with the columns of the template and the filters of the list | ✅ | `FlatExportIT.theExportHasTheTemplateColumns…`; `import.spec.ts` (filter Type, export file); `FlatsListScreen.test.tsx`; `S-12-flats-with-export-*.png` |
+| AC-12.2 text never run as a formula | ✅ | `FlatExportIT.textThatLooksLikeAFormula…` (string cell and quote prefix), `SpreadsheetTest`. A real Excel was not opened |
+| AC-12.3 export imports again | ✅ | `FlatExportIT.anExportedFileImportsAgainWithoutErrors` (into a society with no flats: 0 errors, same counts, tenancy and police value kept) |
+| AC-12.4 masked numbers without the right, one audit row with counts and no number | ✅ | `FlatExportIT.numbersAreMaskedWithoutTheRightAndTheExportIsAudited` (the masked case calls the service with a caller who has no `PEOPLE_VIEW_MOBILE`; no role has this combination today) |
+| AC-12.5 committee member and resident refused, also by API | ✅ | `FlatExportIT.onlyAdminAndTreasurerMayExport`, `FlatPermissionMatrixIT` |
+| AC-13.2 drafts for every key, same key list, placeholders | ✅ | `drafts.test.ts` (shared), `I18nDraftsTest` |
+| AC-13.3 approval recorded, then loaded | ⚠️ prepared | procedure in 12.7; approval is the product owner's; nothing loaded |
+| AC-13.5 screenshots of every F-003 screen, normal and main error state, 1280 and 390 | ✅ | folder `screenshots/`: S-10 (form errors), S-11 (duplicate), S-12 (form errors, empty), S-13 (`S-13-flat-not-found`), S-14 (`S-14-tenancy-form-errors`), S-15 (`S-15-transfer-errors`), S-16 (`S-16-link-residents-error`), S-17 (errors, wrong type, no access), S-18 (`S-18-my-flat-form-errors`); I looked at `S-17-import-errors-1280` and `S-12-flats-with-export-390` myself. The other screenshots are older and were not looked at again |
+| AC-13.6 mobile tests and bundle | ✅ | mobile jest 126 tests; `pnpm export` exported for android and ios |
+| AC-13.7 every text from a key, English complete | ✅ | `keys.test.ts` (shared) green with the new keys |
+| AC-13.8 permission matrix over every new endpoint, society B test | ✅ | `FlatPermissionMatrixIT` (export, template, preview, error file, import rows), `FlatExportIT.societyBGetsNothingOfSocietyA…` |
+| T-C0 (a), (b), (c) | ✅ | 12.9 (O-F3-9 by code only) |
+| T-29, T-30, T-31 | ✅ | `SpreadsheetTest`, `GuardRailBadExamplesTest`, `FlatImportIT`, `FlatImportAtomicIT`, `FlatImportTimingIT` (done earlier, rerun green in the full verify) |
+| T-32 to T-35 | ✅ | 12.1 |

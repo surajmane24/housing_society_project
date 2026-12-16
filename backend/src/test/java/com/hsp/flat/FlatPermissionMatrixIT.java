@@ -2,6 +2,7 @@ package com.hsp.flat;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -10,10 +11,11 @@ import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.mock.web.MockMultipartFile;
 
 /**
  * AC-13.8: every new endpoint of F-003 for every role, from the table of design 7.1. Each task that adds an endpoint adds its
- * row here (the mechanism is in {@link AbstractPermissionMatrixIT}). Slice A: the society profile (T-13), wings (T-14), flats (T-15); households follow in slice B.
+ * row here (the mechanism is in {@link AbstractPermissionMatrixIT}). Slice A: the society profile (T-13), wings (T-14), flats (T-15); households follow in slice B, import and export in slice C.
  */
 class FlatPermissionMatrixIT extends AbstractPermissionMatrixIT {
 
@@ -38,6 +40,13 @@ class FlatPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("POST /flats", Permission.FLATS_EDIT, id -> json(post("/api/v1/flats"), flat)));
         all.add(new Action("PUT /flats/{id}", Permission.FLATS_EDIT, id -> json(put("/api/v1/flats/" + id), flat)));
         all.add(new Action("DELETE /flats/{id}", Permission.FLATS_EDIT, id -> delete("/api/v1/flats/" + id + "?version=0")));
+        // import and export (T-30 to T-32, slice C): the file is valid multipart, because the request is read before the permission rule runs
+        MockMultipartFile file = new MockMultipartFile("file", "f.xlsx", "application/octet-stream", new byte[] {1, 2, 3});
+        all.add(new Action("GET /flats/export", Permission.FLATS_EXPORT, id -> get("/api/v1/flats/export")));
+        all.add(new Action("GET /flat-imports/template", Permission.FLATS_IMPORT, id -> get("/api/v1/flat-imports/template")));
+        all.add(new Action("POST /flat-imports/preview", Permission.FLATS_IMPORT, id -> multipart("/api/v1/flat-imports/preview").file(file)));
+        all.add(new Action("POST /flat-imports/error-file", Permission.FLATS_IMPORT, id -> multipart("/api/v1/flat-imports/error-file").file(file)));
+        all.add(new Action("POST /flat-imports", Permission.FLATS_IMPORT, id -> multipart("/api/v1/flat-imports").file(file).param("fileHash", "x")));
         return all;
     }
 }
