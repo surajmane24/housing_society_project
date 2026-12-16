@@ -1,5 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import path from 'node:path';
+import { clearLoginLimits } from './db';
 
 export const API = process.env.E2E_API_URL ?? 'http://localhost:8080';
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
@@ -104,8 +105,13 @@ export const test = base.extend<{ watch: string[] }>({
 
 export { expect };
 
-/** The first admin passes the welcome step if it is shown, and ends on the home page. */
+/**
+ * The first admin passes the welcome step if it is shown, and ends on the home page. The code limits are cleared first
+ * (F-003/BUG-12: the one-code-a-minute rule after the spec before gave the next spec no code). Not for the specs that test
+ * those limits: they use `logInWithCode` and clear when they decide to.
+ */
 export async function logInAsAdmin(page: Page, request: APIRequestContext) {
+  clearLoginLimits();
   await page.goto('/login');
   await logInWithCode(page, request, ADMIN);
   const next = page.getByTestId('greeting').or(page.getByRole('button', { name: 'Continue' }));
