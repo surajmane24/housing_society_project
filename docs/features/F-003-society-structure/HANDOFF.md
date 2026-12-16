@@ -620,3 +620,36 @@ Prompt: see the end of `04-test-report.md`.
 > 4. Your task: fix list C.5 items 1 to 8. BUG-12: confirm the cause from the CI artifact of run 49856889304, clear the login limit in one shared place for every spec that logs in, keep the limit tests working, no product code change and no higher limit, two full green Playwright runs in a row on a new database (never `hsp`). BUG-13: `MutableClock.withZone` keeps the zone, unit test at 20:00 UTC, `FlatExportIT` green in IST and in UTC, one backend `verify` with the JVM in IST. Item 8: approval line in 12.7, drafts moved over the loaded files as 12.7 steps 3 and 4, tests changed to check the loaded files, one screenshot in Hindi and one in Marathi at 1280 and 390 px. Push and wait for the CI run of your last commit. → deliver three commits, `03-dev-notes.md` section 13 with the CI run id and the result of all three jobs, pushed.
 > 5. Focus on: the work is done only when CI is green on your last pushed commit; "not looked at" is not accepted. Watch out: never the database `hsp`; SEC-5, SEC-6, BUG-11 and the cosmetic notes are NOT in this task (backlog B-020 to B-022, BUG-11 closed by a ruling); for BUG-12 and BUG-13, if anything outside `web/e2e/` and `backend/src/test/` must change, stop and report; F-003 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`, short re-check of CI green, BUG-12, BUG-13 and AC-13.3 loaded texts; then `manager`, final review round 2).
+
+
+---
+## developer → tester, 2026-12-17: final review round 1 rework done
+**Feature:** F-003 Society structure & residents  **Stage result:** BUG-12, BUG-13 and the approved Hindi and Marathi texts done; CI green  **Plan status set to:** Dev done (rework), tester re-check then manager round 2
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes
+**Commits:** `c5cbd89` BUG-12, `82ed1af` BUG-13, `e23713d` T-34 load the texts, then a docs commit with section 13 and the four screenshots
+**CI:** run 49903539551 on `e23713d`, attempt 4: backend, frontend, e2e all success (attempts 1 to 3: Docker Hub 429/401 at image pull, no test ran)
+
+### What was done (details: `03-dev-notes.md` section 13)
+- BUG-12: cause confirmed from the artifact: the one-code-a-minute wait (BR-6), not the hourly limit. `clearLoginLimits()` in `web/e2e/db.ts`, called by `logInAsAdmin`. Two full Playwright runs on a new database: 72/72 twice.
+- BUG-13: `MutableClock.withZone` keeps the zone; `MutableClockTest`; `FlatExportIT` 6/6 in IST and UTC (also sends the India date now). Full backend verify in IST: only the two Hindi/Marathi `ErrorHandlingIT` tests (item 8, fixed) and one flaky `SecurityStructureIT.aDeletedWingOrFlat…` (audit rows ordered by timestamp, passed alone 3 of 3 and in CI; not fixed, not in scope).
+- Item 8: approval line in 12.7; drafts moved over `locales/hi.json`, `mr.json`, `messages_hi/mr.properties`; tests renamed to `translations.test.ts`, `I18nTranslationsTest` and check the loaded files; tests that wanted the English fallback now want Hindi/Marathi; new `loaded-texts.spec.ts` and screenshots `screenshots/T-34-home-{hi,mr}-{1280,390}.png`.
+
+### Instructions for tester (short re-check)
+1. Confirm CI green on the last commit (run id in section 13.1 and `gh run list`).
+2. BUG-12: on a new database run `pnpm --filter @hsp/web e2e` twice (README steps); both green.
+3. BUG-13: `./mvnw.cmd verify -Dtest=MutableClockTest -Dit.test=FlatExportIT -Duser.timezone=Asia/Kolkata` and with `UTC`.
+4. AC-13.3: open the login, home and a form screen in Hindi and Marathi; look for raw keys, cut-off text, wrong placeholders; check the Hindi word "लोग" for People.
+5. Least sure about: the `SecurityStructureIT` ordering flake; Docker Hub rate limits in CI.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check), then `manager` (final review round 2) |
+| **Feature** | F-003 Society structure & residents, rework check: BUG-12, BUG-13, AC-13.3 loaded texts, CI green |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: section 13 of `03-dev-notes.md` exists, CI green on `e23713d` (run 49903539551), pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Q17 only (not blocking F-003). Optional: a native Hindi/Marathi reader for the word "लोग" (People) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-003 Society structure & residents**, short re-check of the rework (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `06-manager-review.md` C.5, `03-dev-notes.md` section 13 and the last `HANDOFF.md` note. Check: CI green on the last commit; BUG-12 (two full Playwright runs on a new database, never `hsp`); BUG-13 (`MutableClockTest`, `FlatExportIT` in IST and UTC); AC-13.3 (Hindi and Marathi screens, no raw keys, placeholders). Branch `feature/F-003-society-structure`. Write the result in `04-test-report.md`, then hand off to the manager for round 2.

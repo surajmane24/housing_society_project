@@ -327,9 +327,9 @@ Reused: `SpreadsheetReader/Writer`, `AuditLog`, `AdvisoryLock`, `ResidentAccessS
 - `pnpm test` at the repository root runs shared, web and mobile at the same time; on this PC with a backend build running at the same time, six slow web tests (5 s limit) timed out. Run alone, web passes 145 / 145. Not a product defect; the CI jobs run them separately.
 - The export has no e-mail column content (the flat module never reads a person's e-mail), as the design says; the column exists and is empty, so the file imports again.
 - The check shows at most 100 messages on the screen; the file with the errors has all of them.
-- The Hindi and Marathi texts are drafts (12.7). No screen is shown in them.
+- (Old, 2026-12-16) The Hindi and Marathi texts were drafts; loaded on 2026-12-17, see 13.4.
 - Import and export are not on the phone (Q10, AC-11.12).
-- CI of this branch not looked at by this agent. DC-1 to DC-7, F-002 AC-8.9, Q-M2, Q-M1, Q17 stay open.
+- (Old) CI not looked at in 12.5; looked at in 13.1. DC-1 to DC-7, F-002 AC-8.9, Q-M2, Q-M1, Q17 stay open.
 
 ## 12.9 T-C0 (done in `b57e4e7`, listed here for the tester)
 | Item | Evidence |
@@ -360,8 +360,8 @@ Rule of the manager: ✅ only with a test or a screenshot that shows the AC itse
 | AC-12.3 export imports again | ✅ | `FlatExportIT.anExportedFileImportsAgainWithoutErrors` (into a society with no flats: 0 errors, same counts, tenancy and police value kept) |
 | AC-12.4 masked numbers without the right, one audit row with counts and no number | ✅ | `FlatExportIT.numbersAreMaskedWithoutTheRightAndTheExportIsAudited` (the masked case calls the service with a caller who has no `PEOPLE_VIEW_MOBILE`; no role has this combination today) |
 | AC-12.5 committee member and resident refused, also by API | ✅ | `FlatExportIT.onlyAdminAndTreasurerMayExport`, `FlatPermissionMatrixIT` |
-| AC-13.2 drafts for every key, same key list, placeholders | ✅ | `drafts.test.ts` (shared), `I18nDraftsTest` |
-| AC-13.3 approval recorded, then loaded | ⚠️ prepared | procedure in 12.7; approval is the product owner's; nothing loaded |
+| AC-13.2 texts for every key, same key list, placeholders | ✅ | `translations.test.ts` (shared), `I18nTranslationsTest` (before 2026-12-17: `drafts.test.ts`, `I18nDraftsTest`) |
+| AC-13.3 approval recorded, then loaded | ✅ (2026-12-17, section 13) | approval line in 12.7; files loaded; `translations.test.ts`, `I18nTranslationsTest`, `ErrorHandlingIT`, `loaded-texts.spec.ts`, `screenshots/T-34-home-hi-*.png`, `T-34-home-mr-*.png` |
 | AC-13.5 screenshots of every F-003 screen, normal and main error state, 1280 and 390 | ✅ | folder `screenshots/`: S-10 (form errors), S-11 (duplicate), S-12 (form errors, empty), S-13 (`S-13-flat-not-found`), S-14 (`S-14-tenancy-form-errors`), S-15 (`S-15-transfer-errors`), S-16 (`S-16-link-residents-error`), S-17 (errors, wrong type, no access), S-18 (`S-18-my-flat-form-errors`); I looked at `S-17-import-errors-1280` and `S-12-flats-with-export-390` myself. The other screenshots are older and were not looked at again |
 | AC-13.6 mobile tests and bundle | ✅ | mobile jest 126 tests; `pnpm export` exported for android and ios |
 | AC-13.7 every text from a key, English complete | ✅ | `keys.test.ts` (shared) green with the new keys |
@@ -369,3 +369,50 @@ Rule of the manager: ✅ only with a test or a screenshot that shows the AC itse
 | T-C0 (a), (b), (c) | ✅ | 12.9 (O-F3-9 by code only) |
 | T-29, T-30, T-31 | ✅ | `SpreadsheetTest`, `GuardRailBadExamplesTest`, `FlatImportIT`, `FlatImportAtomicIT`, `FlatImportTimingIT` (done earlier, rerun green in the full verify) |
 | T-32 to T-35 | ✅ | 12.1 |
+
+## 13. Final review round 1 rework (2026-12-17): BUG-12, BUG-13, approved texts (manager C.5 items 1 to 8)
+Commits: `c5cbd89` BUG-12, `82ed1af` BUG-13, `e23713d` T-34 load the texts. Only `web/e2e/` and `backend/src/test/` changed for BUG-12 and BUG-13 (item 6 not triggered). Product files changed only for item 8, as the manager wrote.
+
+### 13.1 CI of the last pushed code commit (`e23713d`): GREEN
+Run **49903539551**, attempt 4: `backend` success, `frontend` success, `e2e` success. Attempts 1 to 3 failed only at "pull image": Docker Hub answered 401 / 429 (`failed to fetch oauth token ... 429 Too Many Requests`) to the GitHub runner for `postgres`, `mailpit` and `testcontainers/ryuk`; no test ran. Re-run of the failed jobs, spaced by several minutes, gave attempt 4. Not a product or test fault; if it repeats, the fix is a Docker Hub login with a secret in `ci.yml` (a product-owner decision, not done here).
+
+### 13.2 BUG-12 (e2e `layout.spec.ts` gets no login code)
+- **Cause confirmed** from the artifact `e2e-failure` of run 49856889304 (`error-context.md`): the screen shows "Please wait 55 seconds before you ask for a new code." It is the **one code a minute** rule (BR-6) of the admin number, left by the spec before, not the hourly limit. No product fault.
+- **Fix, one place:** `clearLoginLimits()` in `web/e2e/db.ts` (deletes `login_code`, `login_failure`), called at the start of `logInAsAdmin` in `web/e2e/support.ts`. Every spec that only needs the admin logged in gets it. `logInWithCode` is untouched, so the specs that test the limits (`auth`, `explore`, `fixround*`) keep their own control. No product code, no higher limit. The old `beforeAll` clear lines in other specs stay (harmless, not needed any more).
+- **Proof:** two full Playwright runs in a row on a **new database** `hsp_f003_bug12c` (never `hsp`; backend jar of this commit, production web build): run 1 **72 passed** (7.7 min), run 2 **72 passed** (7.5 min), no manual reset between. Earlier runs on `hsp_f003_bug12b` found three of my own expectations that still wanted the English fallback (explore AC-5.6 greeting, AC-7.3, language switch) and were fixed in item 8; `layout.spec.ts` passed in every run after the fix. No committed screenshot was rewritten (default screenshot folder is git-ignored).
+
+### 13.3 BUG-13 (test clock always UTC)
+- `MutableClock.withZone(zone)` now returns a view in that zone with the same instant and offset. New `MutableClockTest` (2 tests): at 20:10 UTC `LocalDate.now(clock)` is the UTC day and `BusinessTime.today(clock)` is the next day (IST).
+- Proof: `FlatExportIT` 6 of 6 with `-Duser.timezone=Asia/Kolkata` and 6 of 6 with `-Duser.timezone=UTC` (failsafe report shows the property). **Side finding:** with the clock fixed, `FlatExportIT` line 104 (`LocalDate.now()` = PC zone) failed in UTC between 00:00 and 05:30 IST in the other direction (end date before the start date, which is the India date), so it now sends `LocalDate.now(Asia/Kolkata)` like `LinkProposalIT` and `SecuritySliceBIT` do. Test code only.
+- **Full backend `verify` with the JVM in IST** (`-Duser.timezone=Asia/Kolkata`, 01:3x IST, the window where BUG-13 showed): unit 312 run, 0 failed, 2 skipped; integration 448 run, **3 failed, 1 skipped**: two were `ErrorHandlingIT` tests that wanted the English fallback for Hindi/Marathi (item 8, updated, now green, 15 of 15) and one `SecurityStructureIT.aDeletedWingOrFlat…:230` (audit rows came back `FLAT_CREATED, WING_CREATED` in the wrong order) that passed 3 of 3 times when run alone in IST, UTC and IST again and passed in CI: an **order-by-timestamp tie in a fast test**, unrelated to the clock zone (the audit clock is the UTC view, which I did not change). Not fixed here (not in this task); to the manager as a Minor test flake. No test relied on the UTC date apart from `FlatExportIT`.
+
+### 13.4 Item 8: approved Hindi and Marathi texts loaded (AC-13.3)
+- Approval line in 12.7: **Approved by: product owner, date: 2026-12-17**. Steps 3 and 4 done: `drafts/hi.json`, `drafts/mr.json` moved over `locales/hi.json`, `locales/mr.json` (the F-001 lines `app.name`, `status.api/connected/unreachable/checking`, `test.devanagari` are identical to before); `i18n-drafts/messages_*.properties` moved over `src/main/resources/messages_hi.properties`, `messages_mr.properties` (the "DRAFT, not loaded" comment line removed); both draft folders deleted. The texts are as the product owner approved them; I changed no wording.
+- Tests changed to check the loaded files: `packages/shared/i18n/translations.test.ts` (was `drafts.test.ts`; same key list as English both ways, same `{{placeholders}}`, 95 percent Devanagari; the two "not loaded" tests removed because they would now fail by design) and `I18nTranslationsTest` (was `I18nDraftsTest`; classpath `messages_hi/mr.properties`, same keys, same `{0}` / `{min}` placeholders). Tests that expected the English fallback now expect the loaded text: `createI18n.test.ts` (fallback shown with an emptied Hindi bundle), `StarterStatus.test.tsx` web and mobile, `ErrorHandlingIT` (Hindi, Marathi, French = English), `explore.spec.ts` (3 places).
+- Screenshots (home page of the first admin, language set on the person, as in AC-7.3): `screenshots/T-34-home-hi-1280.png`, `-390.png`, `T-34-home-mr-1280.png`, `-390.png`, made by `web/e2e/loaded-texts.spec.ts`. I looked at the Hindi 1280 and Marathi 390 pictures: all texts in Devanagari, no raw key, nothing cut off; "Green Meadows Society" and "Asha Patil" are data and stay Latin.
+- Registry and ARCHITECTURE.md lines updated (drafts to loaded).
+- **Not done / for the tester:** no native-speaker review beyond the product owner's approval; the Hindi word for People is "लोग" (generic "people") in the menu, which a native speaker may want to change; PDF/e-mail/SMS server texts were not checked in Hindi or Marathi on a phone (DC-7, Phase 1).
+
+### 13.5 Results of this rework
+| Check | Result |
+|---|---|
+| shared (vitest) | 364 / 364 |
+| web (vitest) | 145 / 145 |
+| mobile (jest) | 126 / 126 |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | clean |
+| backend unit (IST JVM) | 312 run, 0 failed, 2 skipped |
+| backend integration (IST JVM, before the `ErrorHandlingIT` update) | 448 run, 3 failed (2 = item 8, fixed; 1 = flake above) |
+| Playwright, new database, twice in a row | 72 / 72 and 72 / 72 |
+| CI run 49903539551 attempt 4 on `e23713d` | backend, frontend, e2e: success |
+
+### 13.6 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| C.5 1 cause confirmed | ✅ | 13.2 (artifact of run 49856889304) |
+| C.5 2 one place, limit tests keep working | ✅ | `clearLoginLimits`, `logInAsAdmin`; `explore`, `fixround*`, `auth` green twice |
+| C.5 3 two green runs on a new database | ✅ | 72 / 72 twice on `hsp_f003_bug12c` |
+| C.5 4 push, CI all three jobs, run id | ✅ | 13.1 |
+| C.5 5 committed screenshots restored | ✅ | `git status` clean after runs; only the four new T-34 files added |
+| C.5 6 nothing outside `web/e2e/` and `backend/src/test/` for BUG-12 and BUG-13 | ✅ | commits `c5cbd89`, `82ed1af` |
+| C.5 7 BUG-13 | ✅ | `MutableClockTest`; `FlatExportIT` 6/6 IST and UTC; full IST verify 13.3 (one unrelated flake reported) |
+| C.5 8 approved texts | ✅ | 13.4; AC-13.3 row of 12.10 |
