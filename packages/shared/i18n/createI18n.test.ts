@@ -8,7 +8,10 @@ describe('createI18n (AC-7.4, AC-7.5, E-7)', () => {
     expect(createI18n('mr').t('test.devanagari')).toBe('मराठी चाचणी — ळ, क्ष, ज्ञ');
   });
   it('falls back to English for a key missing in Hindi', () => {
-    expect(createI18n('hi').t('starter.version')).toBe('Version');
+    const hindi = createI18n('hi');
+    hindi.removeResourceBundle('hi', 'translation'); // every key is translated now (AC-13.3), so take the language away
+    hindi.addResourceBundle('hi', 'translation', {});
+    expect(hindi.t('starter.version')).toBe('Version');
   });
   it('reports a key that exists in no language', () => {
     const missing = vi.fn();

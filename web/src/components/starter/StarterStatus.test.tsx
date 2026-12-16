@@ -31,7 +31,7 @@ describe('StarterStatus (AC-7.1, 7.2, 7.4, 7.5)', () => {
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Not reachable'), { timeout: 4000 });
   });
 
-  it('switching to Hindi changes the text and shows the conjunct test line; missing keys fall back to English', async () => {
+  it('switching to Hindi changes the text and shows the conjunct test line; the text of every key is Hindi (AC-13.3)', async () => {
     const user = userEvent.setup();
     renderWith(up);
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('Connected'));
@@ -39,8 +39,8 @@ describe('StarterStatus (AC-7.1, 7.2, 7.4, 7.5)', () => {
     await user.click(await screen.findByRole('option', { name: 'हिन्दी' }));
     await waitFor(() => expect(screen.getByTestId('api-status')).toHaveTextContent('जुड़ा हुआ'));
     expect(screen.getByTestId('devanagari-line')).toHaveTextContent('हिंदी परीक्षण — क्षत्रिय, ज्ञान, श्री');
-    // "starter.version" is not translated in hi.json: English is shown instead of the raw key
-    expect(screen.getByText(/^Version:/)).toBeInTheDocument();
+    // the approved Hindi file (AC-13.3) also translates "starter.version"
+    expect(screen.getByText(/^संस्करण:/)).toBeInTheDocument();
     expect(window.localStorage.getItem('hsp.lang')).toBe('hi');
   });
 

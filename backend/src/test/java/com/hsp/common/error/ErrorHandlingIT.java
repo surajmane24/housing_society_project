@@ -118,21 +118,27 @@ class ErrorHandlingIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void hindiAndMarathiMessagesWhenTheyExistElseEnglish() throws Exception {
+    void hindiAndMarathiMessagesAreLoadedAndAnotherLanguageGetsEnglish() throws Exception {
         expectTitle("hi", "नहीं मिला");
-        expectTitle("mr", "आढळले नाही");
+        expectTitle("mr", "सापडले नाही");
         expectTitle("hi-IN,en;q=0.5", "नहीं मिला");
         expectTitle("fr", "Not found");
         expectTitle(null, "Not found");
     }
 
     @Test
-    void translatedFieldMessageAndEnglishFallbackForMissingKey() throws Exception {
-        // validation.required exists in hi; validation.size does not -> English text for that field
+    void translatedFieldMessagesWithTheirPlaceholdersInHindiAndMarathi() throws Exception {
+        // the approved Hindi and Marathi files (AC-13.3) have validation.required and validation.size, with {min} and {max} filled
         ResultActions r = mvc.perform(post("/api/v1/_test/validate").header("Accept-Language", "hi")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\",\"code\":\"ab\",\"qty\":5}"));
         r.andExpect(jsonPath("$.title").value("सत्यापन विफल"))
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='name')].message").value("यह फ़ील्ड आवश्यक है"))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='code')].message").value("लंबाई 3 और 5 के बीच होनी चाहिए"));
+        mvc.perform(post("/api/v1/_test/validate").header("Accept-Language", "mr")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\",\"code\":\"ab\",\"qty\":5}"))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='code')].message").value("लांबी 3 आणि 5 दरम्यान असावी"));
+        mvc.perform(post("/api/v1/_test/validate").header("Accept-Language", "fr")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\",\"code\":\"ab\",\"qty\":5}"))
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='code')].message").value("Length must be between 3 and 5"));
     }
 

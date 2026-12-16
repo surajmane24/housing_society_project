@@ -116,20 +116,24 @@ test('AC-1.8: the hourly limit in the screen (text of the message)', async ({ pa
   resetCodes();
 });
 
-test('Language switch: Hindi and Marathi fall back to English, no raw keys, choice survives a reload', async ({
+test('Language switch: Hindi and Marathi show their own texts (AC-13.3), no raw keys, choice survives a reload', async ({
   page,
 }) => {
   await page.goto('/login');
-  for (const name of ['हिन्दी', 'मराठी']) {
-    await page.getByRole('combobox', { name: 'Language' }).click();
+  for (const [name, title] of [
+    ['हिन्दी', 'लॉग इन करें'],
+    ['मराठी', 'लॉग इन करा'],
+  ] as const) {
+    await page.getByRole('combobox').last().click();
     await page.getByRole('option', { name }).click();
-    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
     const body = await page.locator('body').innerText();
     expect(body, 'no raw translation keys on screen').not.toMatch(/\b(login|code|errors|common|home)\.[a-zA-Z]+\b/);
     await page.reload();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByRole('combobox').last()).toContainText(name);
   }
-  await page.getByRole('combobox', { name: /Language/ }).click();
+  await page.getByRole('combobox').last().click();
   await page.getByRole('option', { name: 'English' }).click();
 });
 
@@ -284,7 +288,7 @@ for (const webLocks of [true, false]) {
   });
 }
 
-test('AC-7.3: the language of the profile opens the app on a new device; texts without translation show in English', async ({
+test('AC-7.3: the language of the profile opens the app on a new device; the app speaks it (AC-13.3)', async ({
   page,
   request,
 }) => {
@@ -293,7 +297,7 @@ test('AC-7.3: the language of the profile opens the app on a new device; texts w
   try {
     await page.goto('/login'); // a fresh browser: nothing is stored, the login page itself is in the browser's default language (English)
     await logInWithCode(page, request, qa(204));
-    await expect(page.getByTestId('greeting')).toHaveText('Hello, QA Person 204'); // no Marathi text written (Q9): English fallback
+    await expect(page.getByTestId('greeting')).toHaveText('नमस्कार, QA Person 204'); // the approved Marathi file (AC-13.3)
     await page.goto('/profile');
     await expect(page.getByRole('combobox')).toHaveCount(0); // profile edit is slice B; language shown as stored
     const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage }));
@@ -301,9 +305,9 @@ test('AC-7.3: the language of the profile opens the app on a new device; texts w
       .info()
       .annotations.push({ type: 'localStorage after login', description: stored.replace(/eyJ[\w.-]+/g, '<jwt>') });
     // the login page of the same browser now opens in the stored language: here the language select shows Marathi
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('button', { name: 'लॉग आउट', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('combobox', { name: /Language/ })).toContainText('मराठी');
+    await expect(page.getByRole('combobox').last()).toContainText('मराठी');
   } finally {
     sql(`update person set language='en' where mobile='+919000000204'`);
   }
@@ -333,7 +337,7 @@ test('AC-5.6: welcome step checks the name, saves name and language, activates; 
     await page.getByRole('option', { name: 'हिन्दी' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByTestId('greeting')).toHaveText('Hello, Asha P. Patil');
+    await expect(page.getByTestId('greeting')).toHaveText('नमस्ते, Asha P. Patil'); // the chosen language, approved Hindi file (AC-13.3)
     expect(sql(`select name || '|' || language from person where mobile='+919000000101'`)).toBe('Asha P. Patil|hi');
     expect(
       sql(`select status from society_member where person_id=(select id from person where mobile='+919000000101')`),

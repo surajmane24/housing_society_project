@@ -63,7 +63,7 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-12 (F-00
 | Safe start | The jar has no default profile. Without `local`, `test` or `dev`, missing or weak settings stop the start (`StartupSettingsGuard`, ADR-007) |
 | Web headers | Nonce CSP in `web/src/proxy.ts`, other headers in `next.config.ts`. Pages are rendered per request |
 | Notifications | `NotificationService` + templates + user preferences (F-010) |
-| i18n | Backend `messages*.properties`; front-end i18next with shared JSON in `packages/shared/i18n`; English first. Hindi and Marathi drafts live in `i18n/drafts` and `backend/src/main/i18n-drafts` and are not loaded until the product owner approves them (F-003, B-002); tests keep the key sets equal |
+| i18n | Backend `messages*.properties`; front-end i18next with shared JSON in `packages/shared/i18n`; English first. Hindi and Marathi are loaded (`locales/hi.json`, `locales/mr.json`, `messages_hi/mr.properties`), approved by the product owner on 2026-12-17 (F-003, B-002); tests keep the key sets and placeholders equal to English |
 | Observability | Actuator health + liveness/readiness, `X-Request-Id` in MDC on every log line, structured JSON logs outside `local` |
 | Errors | One `GlobalExceptionHandler`; `HspException(ErrorCode)`; no stack traces or SQL in responses |
 | Architecture rules | ArchUnit tests in the backend build; ESLint rule blocking `fetch` outside `packages/shared/api` |
