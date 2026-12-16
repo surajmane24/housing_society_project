@@ -50,7 +50,7 @@ public class FlatExportService {
     }
 
     /** The file for the flats that match the filters of the flat list (no paging). */
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: the audit row is written in it
     public byte[] export(CurrentUser caller, String search, UUID wingId, String type, String use, String occupancy) {
         List<Flat> flats = query.all(caller, search, wingId, type, use, occupancy);
         boolean fullNumbers = caller.can(Permission.PEOPLE_VIEW_MOBILE);

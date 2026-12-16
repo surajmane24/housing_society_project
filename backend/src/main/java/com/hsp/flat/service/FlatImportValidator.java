@@ -218,6 +218,11 @@ public class FlatImportValidator {
 
             /** A name, wing name or label: BR-15 (no control or format characters, starts with a letter or digit) and the length. */
             String safe(int col, boolean required, int max) {
+                return safe(col, required, max, true);
+            }
+
+            /** {@code letterFirst} false: the rule of the API for a free-text field (only {@code @SafeText}), e.g. a share certificate number. */
+            String safe(int col, boolean required, int max, boolean letterFirst) {
                 String t = required ? required(col) : text(col);
                 if (t == null) {
                     return null;
@@ -226,7 +231,7 @@ public class FlatImportValidator {
                     error(col, "tooLong", "max", String.valueOf(max));
                     return null;
                 }
-                if (!TextRules.isSafe(t) || !TextRules.startsWithLetterOrDigit(t)) {
+                if (!TextRules.isSafe(t) || (letterFirst && !TextRules.startsWithLetterOrDigit(t))) {
                     error(col, "invalidText", "value", shorten(t));
                     return null;
                 }
@@ -329,7 +334,7 @@ public class FlatImportValidator {
                     use = type.defaultUse();
                 }
                 BigDecimal area = area(c);
-                String share = c.safe(FlatSheets.F_SHARE, false, 30);
+                String share = c.safe(FlatSheets.F_SHARE, false, 30, false);
                 boolean lives = c.yesNo(FlatSheets.F_LIVES, true);
                 if (wingCode != null && number != null) {
                     fileFlatKeys.add(lower(wingCode) + "|" + lower(number)); // a flat whose row has another error is still a known flat: no follow-up errors on its residents
