@@ -545,3 +545,44 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-003 Society structure & residents**, final review of slice C and End (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `04-test-report.md` (top part), `05-security-report.md` section 9, `03-dev-notes.md` section 12, the last `HANDOFF.md` note. Decide on F-003/SEC-5 (Medium) and SEC-6 (Low) for the backlog, BUG-11 and the AC-12.3 wording, write the review round in `06-manager-review.md`, and prepare the sign-off and the pull request if everything is in order.
+
+---
+
+## 2026-12-17 01:20 — manager → developer
+**Feature:** F-003 Society structure & residents, final review round 1  **Stage result:** SENT BACK (two test-only fixes); slice C and End accepted on content
+**Plan status set to:** Rework – developer (F-003/BUG-12, BUG-13); F-003 not Done
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes
+
+### What I did
+- Read the slice C and End test report (top), security report section 9, dev notes section 12 and the security tester's note. Checked CI with `gh`: the `e2e` job is red on every completed push since T-32 (last run 49856889304): `layout.spec.ts:17` gets no admin login code after `import-tester.spec.ts` and `import.spec.ts` (BR-6 hourly limit). Developer and tester had not looked at CI. **F-003/BUG-12, Major.**
+- Ran 20 unit + 60 integration tests of slice C myself: 1 failure, `FlatExportIT` at 01:00 IST, because `MutableClock.withZone` stays UTC while the test sends `LocalDate.now()` in IST. 6 of 6 with `-Duser.timezone=UTC`. Production not affected. **F-003/BUG-13, Minor**, fixed in the same rework.
+- Decisions: SEC-5 → B-020 (Phase 1, first batch, before any deployment); SEC-6 → B-021 (with the audit viewer); S-17 cosmetic → B-022; BUG-11 closed by a ruling on AC-11.7 (trim first, then the first-character rule); AC-12.3 ruling ("format fits"; numbers of another society are the isolation rule). Both rulings are dated notes in `01-requirements.md`.
+- Full traceability table and the pull request text are ready in `06-manager-review.md` C.2 and C.7; the pull request is opened in round 2 when CI is green.
+
+### Instructions for developer
+1. Read `06-manager-review.md` C.0, C.3, C.3a and C.5.
+2. Fix BUG-12 (C.5 items 1 to 6) and BUG-13 (C.5 item 7), test code only; two commits; push; wait for CI on your last commit and write its run id and all three job results in `03-dev-notes.md` section 13.
+3. If anything outside `web/e2e/` and `backend/src/test/` must change, stop and report.
+
+### Open
+- Product owner: Q-M2 (B-019) before round 2 (default: design 3.6 stays); Q16 (drafts approval, Phase 0 sign-off item); Q17; Q-M1.
+- DC-1 to DC-7 and F-002 AC-8.9 not passed (phase-end checks).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-003 Society structure & residents, final review fixes F-003/BUG-12 and BUG-13, folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`, already contained) |
+| **Ready to start?** | ✅ Yes: fix list C.5 is written, the failing CI run 49856889304 and its artifact exist, plan updated, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Not blocking the fix, but please answer before round 2: **Q-M2 (B-019)**: keep design 3.6 (a person linked by the admin keeps only the role of that link; the admin adds a second link for the second role)? Default: yes. Also open: Q16 (Hindi and Marathi drafts approval, needed for the Phase 0 sign-off), Q17 (who runs F-002 AC-8.9, which PC), Q-M1 (Devanagari wing codes, default no) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 Society structure & residents**, final review fixes **F-003/BUG-12** and **F-003/BUG-13** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` sections C.0, C.3, C.3a and C.5 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-17) → `web/e2e/support.ts`, `web/e2e/layout.spec.ts`, `web/e2e/import.spec.ts`, `web/e2e/import-tester.spec.ts`, `web/playwright.config.ts`, `backend/src/test/java/com/hsp/common/testsupport/MutableClock.java`, `backend/src/main/java/com/hsp/common/time/BusinessTime.java`.
+> 2. Work on branch `feature/F-003-society-structure` (`git switch feature/F-003-society-structure`, working tree clean). Never commit to `housing_society_1`. `git fetch origin`; if `origin/housing_society_1` moved, merge it first.
+> 3. Check before starting: `06-manager-review.md` has section C.0 with verdict SENT BACK (BUG-12, BUG-13). If not, stop and report BLOCKED.
+> 4. Your task: fix list C.5 items 1 to 7. BUG-12: confirm the cause from the CI artifact of run 49856889304, clear the login limit in one shared place for every spec that logs in, keep the limit tests working, no product code change and no higher limit, two full green Playwright runs in a row on a new database (never `hsp`). BUG-13: `MutableClock.withZone` keeps the zone, unit test at 20:00 UTC, `FlatExportIT` green in IST and in UTC, one backend `verify` with the JVM in IST. Push and wait for the CI run of your last commit. → deliver both fixes (two commits), `03-dev-notes.md` section 13 with the CI run id and the result of all three jobs, pushed.
+> 5. Focus on: the fixes are done only when CI is green on your pushed commit; "not looked at" is not accepted. Watch out: never the database `hsp`; SEC-5, SEC-6, BUG-11 and the cosmetic notes are NOT in this task (backlog B-020 to B-022, BUG-11 closed by a ruling); if anything outside `web/e2e/` and `backend/src/test/` must change, stop and report (then the tester re-checks); F-003 is not Done.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final review round 2 of F-003; or `tester` if product code changed).
