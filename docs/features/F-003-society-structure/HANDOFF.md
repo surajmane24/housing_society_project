@@ -586,3 +586,37 @@ Prompt: see the end of `04-test-report.md`.
 > 4. Your task: fix list C.5 items 1 to 7. BUG-12: confirm the cause from the CI artifact of run 49856889304, clear the login limit in one shared place for every spec that logs in, keep the limit tests working, no product code change and no higher limit, two full green Playwright runs in a row on a new database (never `hsp`). BUG-13: `MutableClock.withZone` keeps the zone, unit test at 20:00 UTC, `FlatExportIT` green in IST and in UTC, one backend `verify` with the JVM in IST. Push and wait for the CI run of your last commit. → deliver both fixes (two commits), `03-dev-notes.md` section 13 with the CI run id and the result of all three jobs, pushed.
 > 5. Focus on: the fixes are done only when CI is green on your pushed commit; "not looked at" is not accepted. Watch out: never the database `hsp`; SEC-5, SEC-6, BUG-11 and the cosmetic notes are NOT in this task (backlog B-020 to B-022, BUG-11 closed by a ruling); if anything outside `web/e2e/` and `backend/src/test/` must change, stop and report (then the tester re-checks); F-003 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final review round 2 of F-003; or `tester` if product code changed).
+
+---
+
+## 2026-12-17 01:40 — manager → developer (addendum: product owner answers)
+**Feature:** F-003 Society structure & residents, final review round 1  **Stage result:** SENT BACK, unchanged; one item added
+**Plan status set to:** Rework – developer (BUG-12, BUG-13, load the approved texts); F-003 not Done
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes
+
+### What changed since the note above
+- Product owner answers: **Q16 approved** (recorded as `Approved by: product owner, date: 2026-12-17`), **Q-M2 "YES"** = design 3.6 stays (B-019 closed), **Q-M1 "NO"** (B-016 closed), **Q17** not understood, explained again in `06-manager-review.md` C.4, still open (Phase 0 item).
+- New fix list item C.5 item 8: load the approved Hindi and Marathi texts (dev notes 12.7 steps 3 and 4). It changes product files, so the **tester re-checks before Manager round 2**. This note and its block replace the block of the note above.
+
+### Instructions for developer
+1. Read `06-manager-review.md` C.0, C.3, C.3a, C.4, C.5 and dev notes 12.7.
+2. Items 1 to 7 as in the note above; item 8 in its own commit; CI green on your last commit, run id in dev notes section 13.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (then `tester` for a short re-check, then `manager` for round 2) |
+| **Feature** | F-003 Society structure & residents, final review fixes F-003/BUG-12, BUG-13 and loading the approved Hindi and Marathi texts (AC-13.3), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` (base `housing_society_1`, already contained) |
+| **Ready to start?** | ✅ Yes: fix list C.5 items 1 to 8 is written, the failing CI run 49856889304 and its artifact exist, Q16 approval recorded, plan updated, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Only **Q17** (not blocking F-003, needed for the Phase 0 sign-off): who does the timed 30-minute setup from `README.md` on a computer that never had HSP (you or a helper), and which computer. Q16, Q-M2 and Q-M1 are answered and recorded |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-003 Society structure & residents**, final review fixes **F-003/BUG-12**, **F-003/BUG-13** and **loading the approved Hindi and Marathi texts** (`docs/features/F-003-society-structure/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` sections C.0, C.3, C.3a, C.4 and C.5 → `03-dev-notes.md` section 12.7 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-17) → `web/e2e/support.ts`, `web/e2e/layout.spec.ts`, `web/e2e/import.spec.ts`, `web/e2e/import-tester.spec.ts`, `web/playwright.config.ts`, `backend/src/test/java/com/hsp/common/testsupport/MutableClock.java`, `backend/src/main/java/com/hsp/common/time/BusinessTime.java`.
+> 2. Work on branch `feature/F-003-society-structure` (`git switch feature/F-003-society-structure`, working tree clean). Never commit to `housing_society_1`. `git fetch origin`; if `origin/housing_society_1` moved, merge it first.
+> 3. Check before starting: `06-manager-review.md` has section C.0 with verdict SENT BACK (BUG-12, BUG-13) and C.4 records Q16 as approved. If not, stop and report BLOCKED.
+> 4. Your task: fix list C.5 items 1 to 8. BUG-12: confirm the cause from the CI artifact of run 49856889304, clear the login limit in one shared place for every spec that logs in, keep the limit tests working, no product code change and no higher limit, two full green Playwright runs in a row on a new database (never `hsp`). BUG-13: `MutableClock.withZone` keeps the zone, unit test at 20:00 UTC, `FlatExportIT` green in IST and in UTC, one backend `verify` with the JVM in IST. Item 8: approval line in 12.7, drafts moved over the loaded files as 12.7 steps 3 and 4, tests changed to check the loaded files, one screenshot in Hindi and one in Marathi at 1280 and 390 px. Push and wait for the CI run of your last commit. → deliver three commits, `03-dev-notes.md` section 13 with the CI run id and the result of all three jobs, pushed.
+> 5. Focus on: the work is done only when CI is green on your last pushed commit; "not looked at" is not accepted. Watch out: never the database `hsp`; SEC-5, SEC-6, BUG-11 and the cosmetic notes are NOT in this task (backlog B-020 to B-022, BUG-11 closed by a ruling); for BUG-12 and BUG-13, if anything outside `web/e2e/` and `backend/src/test/` must change, stop and report; F-003 is not Done.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`, short re-check of CI green, BUG-12, BUG-13 and AC-13.3 loaded texts; then `manager`, final review round 2).
