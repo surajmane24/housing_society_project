@@ -434,3 +434,41 @@ Prompt: see the end of `04-test-report.md`.
 > 4. Your task: first **T-C0** (about 0.6 day, commit `F-003: dev — T-C0 …`): (a) **F-003/SEC-4**: in `LinkCommandService.addFamilyAsResident` answer `ALREADY_LINKED` only for a person in the caller's own household and tenancy (reuse the `sameHousehold` rule of `endFamilyAsResident`), every other existing number gets `MOBILE_NOT_AVAILABLE`; turn `com.hsp.flat.SecuritySliceBIT.knownGap_aTenantLearnsWhoIsInTheOwnerHouseholdByTryingNumbers` round in the same commit and drop the `knownGap_` prefix; (b) **BUG-5** (B-018): optional new owner(s) in the end-preview request, `pnpm api:sync` (never prettier on `packages/shared/api`), web and mobile `TransferForm` send it, turn round `ResidentsTesterIT.java:176` and `web/e2e/residents-tester.spec.ts:224`; if BUG-5 grows beyond 1 day, stop it and report (it then moves to Phase 1); (c) **O-F3-9**: `LinkProposalService.confirm` takes the society lock before `requireUnlinked`. Then **T-29 to T-33** (import and export, ADR-010), with O-F3-1 in T-29 and T-32 (every text cell written as text; a leading `=`, `+`, `-`, `@`, tab, CR neutralised in every column). → deliver code, tests, screenshots and `03-dev-notes.md` section 12 (slice C), committed per task and pushed.
 > 5. Focus on: an AC is ✅ only with a test or screenshot that shows the AC itself, not only the API field (slice B lesson, BUG-9, BUG-10). Reuse: `MobileSearch`, `CallerCheck`, `ConstraintErrors`, `ListPage`/`ListScreen`, `AuditLog`, `SocietyService.lock`, `TextRules`/`@SafeText`. Watch out: never the database `hsp`; F-003/SEC-3 is NOT in this task (Phase 1, B-017); End (T-34, T-35) follows slice C in the same developer round (section 6 item 3 of this review), before the tester; DC-1 to DC-7 and F-002 AC-8.9 stay not passed; F-003 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block after End T-34, T-35 (next: `tester` for slice C and End, T-C0 included).
+
+---
+## 2026-12-16 21:50 — developer → tester
+**Feature:** F-003 Society structure & residents  **Stage result:** DONE (slice C and End built; T-C0 included)
+**Plan status set to:** Slices 0, A, B approved; slice C and End built, next tester; F-003 not Done
+**Branch:** `feature/F-003-society-structure`  **Last commit:** `F-003: dev — T-35 close …` (see `git log`)  **Pushed:** yes
+
+### What I did
+- Pushed the two earlier local commits. Finished the half-written `FlatExportIT` and did T-32, T-33, T-34, T-35 (T-C0, T-29, T-30, T-31 were already committed and were not redone). Details, commits and the AC table: `03-dev-notes.md` section 12.
+- Found and fixed three real defects on the way: the export answered 500 (audit row in a read-only transaction), a share certificate starting with `=` could not be imported again (AC-12.3), and the browser could not read a download's file name (CORS did not expose `Content-Disposition`).
+
+### Self-verification
+- Input items covered: T-32, T-33, T-34, T-35, push, `03-dev-notes.md` section 12, plan-check, handoff: 8 / 8. ACs of slice C and End: 22 ✅, 1 ⚠️ (AC-13.3, approval is the product owner's), 0 ❌ (12.10).
+- Results: backend `verify` 887 test cases, 0 failed; shared 366, web 145 (alone), mobile 126, all green; lint, typecheck, format clean; `expo export` ok; Playwright 69 passed on a new database `hsp_f003_c`. CI of the branch not looked at.
+- Plan check: F-003 in scope ✅, deps ✅, branch ✅, status line updated, not Done.
+
+### Instructions for tester
+1. Read: `CLAUDE.md` → `03-dev-notes.md` section 12 (12.10 table, 12.6 deviations, 12.7, 12.9) → `01-requirements.md` US-11, US-12, AC-13.x → `02-design.md` 3.7, 3.8, 5.5, 6.
+2. Test slice C (import, export, spreadsheet component), End (drafts, matrix, society B) and T-C0 (SEC-4, BUG-5, O-F3-9) with new tests of your own, not only mine. Pay most attention to: the import rules of 5.5 step 3 with files of your own (also an `.xls` renamed, a password file, a file of 2,001 flats, a formula in every column), the all-or-nothing rule under a double click, the export with a leading `=` in a flat number or wing name, the exported file imported into a second society, and the screens at 390 px.
+3. Least sure about: (a) the file with errors opened in real Excel (never opened by hand), (b) the quote prefix in a real Excel, (c) the Hindi and Marathi wording (drafts, not a native speaker), (d) O-F3-9 has no timing test, (e) web tests run in parallel with a heavy build time out (12.8).
+4. Browser tests need a new database (`web/README.md`, never `hsp`); `E2E_DATABASE=hsp_f003_c` was used. Test users in 12.4.
+
+### Open questions / blockers
+- Approval of the Hindi and Marathi drafts (Q16) → product owner, procedure in 12.7. Not blocking.
+- Still open: Q-M2 (B-019), Q-M1 (B-016), Q17 (F-002 AC-8.9), DC-1 to DC-7.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-003 Society structure & residents, slice C and End (T-C0, T-29 to T-35), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` section 12 exists, code and tests are pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Not blocking: approval of the Hindi and Marathi drafts (Q16, procedure in `03-dev-notes.md` 12.7); Q-M2 (B-019), Q-M1 (B-016), Q17 |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-003 Society structure & residents**, **slice C and End, T-C0 included** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 12, `01-requirements.md` (US-11, US-12, AC-13.x), `02-design.md` (3.7, 3.8, 5.5, 6), the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`. Write your own tests (not only the developer's), try to break import and export, check the screens at 1280 and 390 px, add a round to `04-test-report.md` with a verdict. Never use the database `hsp`.
