@@ -24,13 +24,39 @@ public class MutableClock extends Clock {
         return ZoneOffset.UTC;
     }
 
+    /** Same time and offset, in the asked zone, as the real clock does (F-003/BUG-13: so {@code BusinessTime.today} is the India date). */
     @Override
     public Clock withZone(ZoneId zone) {
-        return this;
+        return new Zoned(this, zone);
     }
 
     @Override
     public Instant instant() {
         return Instant.now().plus(offset);
+    }
+
+    private static final class Zoned extends Clock {
+        private final Clock base;
+        private final ZoneId zone;
+
+        Zoned(Clock base, ZoneId zone) {
+            this.base = base;
+            this.zone = zone;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId other) {
+            return new Zoned(base, other);
+        }
+
+        @Override
+        public Instant instant() {
+            return base.instant();
+        }
     }
 }

@@ -101,7 +101,7 @@ class FlatExportIT extends AbstractIntegrationTest {
         String flat101 = jdbc.queryForObject("select id::text from flat where society_id = ? and number = '101'", String.class, admin.society().getId());
         String familyLink = jdbc.queryForObject("select id::text from flat_link where flat_id = ?::uuid and relation = 'FAMILY'", String.class, flat101);
         Long linkVersion = jdbc.queryForObject("select version from flat_link where id = ?::uuid", Long.class, familyLink);
-        api.post(admin, "/api/v1/flats/" + flat101 + "/links/" + familyLink + "/end", "{\"date\":\"" + java.time.LocalDate.now() + "\",\"version\":" + linkVersion + "}").andExpect(status().isOk());
+        api.post(admin, "/api/v1/flats/" + flat101 + "/links/" + familyLink + "/end", "{\"date\":\"" + java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")) + "\",\"version\":" + linkVersion + "}").andExpect(status().isOk());
         SpreadsheetReader.Result after = SpreadsheetReader.read(export(admin, ""), 5_000_000, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(100), FlatSheets.residentsSpec(100)));
         assertThat(after.sheets().get("Residents")).hasSize(3);
     }
