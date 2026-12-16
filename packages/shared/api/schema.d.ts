@@ -118,6 +118,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flat-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-imports/error-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["errorFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flat-link-proposals": {
         parameters: {
             query?: never;
@@ -160,6 +224,22 @@ export interface paths {
         get: operations["list_2"];
         put?: never;
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flats/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -799,6 +879,40 @@ export interface components {
             /** @example UP */
             status: string;
         };
+        ImportCounts: {
+            /** Format: int32 */
+            linksToExistingPeople: number;
+            /** Format: int32 */
+            newFlats: number;
+            /** Format: int32 */
+            newLinks: number;
+            /** Format: int32 */
+            newPeople: number;
+            /** Format: int32 */
+            newWings: number;
+            /** Format: int32 */
+            unchangedFlats: number;
+            /** Format: int32 */
+            unchangedLinks: number;
+        };
+        ImportPreview: {
+            canImport: boolean;
+            counts: components["schemas"]["ImportCounts"];
+            /** Format: int32 */
+            errorCount: number;
+            errors: components["schemas"]["RowMessage"][];
+            fileHash: string;
+            fileName: string;
+            ignoredSheets: string[];
+            /** Format: int32 */
+            warningCount: number;
+            warnings: components["schemas"]["RowMessage"][];
+        };
+        ImportResult: {
+            counts: components["schemas"]["ImportCounts"];
+            /** Format: int64 */
+            durationMs: number;
+        };
         InviteRequest: {
             mobile: string;
             name: string;
@@ -1099,6 +1213,16 @@ export interface components {
             movedOutOn?: string;
             /** @enum {string} */
             relation: "OWNER" | "TENANT" | "FAMILY";
+        };
+        RowMessage: {
+            column: string;
+            messageKey: string;
+            params: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            row: number;
+            sheet: string;
         };
         SocietyProfile: {
             addressLine1: string;
@@ -1436,6 +1560,109 @@ export interface operations {
             };
         };
     };
+    run: {
+        parameters: {
+            query: {
+                fileHash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    errorFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportPreview"];
+                };
+            };
+        };
+    };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: {
@@ -1539,6 +1766,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FlatDetails"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                search?: string;
+                wingId?: string;
+                type?: string;
+                use?: string;
+                occupancy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };

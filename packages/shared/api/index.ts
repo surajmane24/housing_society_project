@@ -5,6 +5,8 @@ export * from './hooks/useHealth';
 export * from './hooks/auth';
 export * from './hooks/people';
 export * from './hooks/structure';
+export * from './files';
+export * from './hooks/files';
 export * from './structure';
 export * from './people';
 export type { paths, components } from './schema';

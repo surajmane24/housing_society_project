@@ -8,7 +8,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Allow-list CORS for the web app (native mobile is not subject to CORS). Exposes {@code X-Request-Id}.
+ * Allow-list CORS for the web app (native mobile is not subject to CORS). Exposes {@code X-Request-Id} and {@code Content-Disposition} (the file name of a download).
  * Cookies are allowed only for {@code /api/v1/auth/**}, where the renewal cookie lives (ADR-006); every other path
  * answers without {@code Access-Control-Allow-Credentials}. The first match wins, so the auth paths come first (trap 6).
  */
@@ -31,7 +31,7 @@ public class CorsConfig {
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language",
                 RequestIdFilter.HEADER));
-        cfg.setExposedHeaders(List.of(RequestIdFilter.HEADER));
+        cfg.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Content-Disposition")); // the web app reads the file name of a download
         cfg.setAllowCredentials(credentials ? Boolean.TRUE : null);
         cfg.setMaxAge(3600L);
         return cfg;

@@ -1,17 +1,29 @@
 'use client';
 
-import { FLAT_TYPES, FLAT_USES, OCCUPANCIES, useFlats, useMe, useWings, type FlatListItem } from '@hsp/shared/api';
+import {
+  FLAT_TYPES,
+  FLAT_USES,
+  OCCUPANCIES,
+  describeError,
+  useExportFlats,
+  useFlats,
+  useMe,
+  useWings,
+  type FlatListItem,
+} from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatArea } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { FormAlert } from '@/components/form/FormAlert';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { saveDownload } from '@/lib/saveDownload';
 import { useHspClient } from '@/app/providers';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 import type { Column } from '@/components/list/DataTable';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
 
 const INITIAL = { search: '', wingId: '', type: '', use: '', occupancy: '' };
 
@@ -24,6 +36,9 @@ export function FlatsListScreen() {
   const flats = useFlats(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const canEdit = Boolean(me && hasPermission(me.permissions, 'FLATS_EDIT'));
+  const canImport = Boolean(me && hasPermission(me.permissions, 'FLATS_IMPORT'));
+  const canExport = Boolean(me && hasPermission(me.permissions, 'FLATS_EXPORT'));
+  const exporter = useExportFlats(client);
 
   const columns: Column<FlatListItem>[] = [
     {
@@ -104,56 +119,76 @@ export function FlatsListScreen() {
     <ListPage
       title={t('flats.title')}
       action={
-        canEdit ? (
-          noWings ? (
-            <Link href="/wings" className={buttonVariants({ variant: 'outline' })}>
-              {t('flats.goToWings')}
-            </Link>
-          ) : (
-            <Link href="/flats/new" className={buttonVariants()}>
-              {t('flats.add')}
-            </Link>
-          )
+        canEdit || canImport || canExport ? (
+          <div className="flex flex-wrap gap-2">
+            {canExport && (
+              <Button
+                variant="outline"
+                disabled={exporter.isPending}
+                onClick={() => exporter.mutate({ ...list.filters }, { onSuccess: saveDownload })}
+              >
+                {exporter.isPending ? t('flats.exporting') : t('flats.export')}
+              </Button>
+            )}
+            {canImport && (
+              <Link href="/flats/import" className={buttonVariants({ variant: 'outline' })}>
+                {t('flats.import')}
+              </Link>
+            )}
+            {canEdit &&
+              (noWings ? (
+                <Link href="/wings" className={buttonVariants({ variant: 'outline' })}>
+                  {t('flats.goToWings')}
+                </Link>
+              ) : (
+                <Link href="/flats/new" className={buttonVariants()}>
+                  {t('flats.add')}
+                </Link>
+              ))}
+          </div>
         ) : undefined
       }
       filters={
-        <FilterBar>
-          <SearchFilter
-            id="flats-search"
-            label={t('flats.searchLabel')}
-            placeholder={t('flats.searchPlaceholder')}
-            value={list.filters.search}
-            onChange={(v) => list.setFilter('search', v)}
-          />
-          <SelectFilter
-            id="flats-wing"
-            label={t('flats.filterWing')}
-            value={list.filters.wingId}
-            options={(wings.data?.items ?? []).map((w) => ({ value: w.id, label: w.code }))}
-            onChange={(v) => list.setFilter('wingId', v)}
-          />
-          <SelectFilter
-            id="flats-type"
-            label={t('flats.filterType')}
-            value={list.filters.type}
-            options={FLAT_TYPES.map((x) => ({ value: x, label: t(`structure.flatType.${x}`) }))}
-            onChange={(v) => list.setFilter('type', v)}
-          />
-          <SelectFilter
-            id="flats-occupancy"
-            label={t('flats.filterOccupancy')}
-            value={list.filters.occupancy}
-            options={OCCUPANCIES.map((x) => ({ value: x, label: t(`structure.occupancy.${x}`) }))}
-            onChange={(v) => list.setFilter('occupancy', v)}
-          />
-          <SelectFilter
-            id="flats-use"
-            label={t('flats.filterUse')}
-            value={list.filters.use}
-            options={FLAT_USES.map((x) => ({ value: x, label: t(`structure.flatUse.${x}`) }))}
-            onChange={(v) => list.setFilter('use', v)}
-          />
-        </FilterBar>
+        <>
+          {exporter.error && <FormAlert>{describeError(exporter.error, t)}</FormAlert>}
+          <FilterBar>
+            <SearchFilter
+              id="flats-search"
+              label={t('flats.searchLabel')}
+              placeholder={t('flats.searchPlaceholder')}
+              value={list.filters.search}
+              onChange={(v) => list.setFilter('search', v)}
+            />
+            <SelectFilter
+              id="flats-wing"
+              label={t('flats.filterWing')}
+              value={list.filters.wingId}
+              options={(wings.data?.items ?? []).map((w) => ({ value: w.id, label: w.code }))}
+              onChange={(v) => list.setFilter('wingId', v)}
+            />
+            <SelectFilter
+              id="flats-type"
+              label={t('flats.filterType')}
+              value={list.filters.type}
+              options={FLAT_TYPES.map((x) => ({ value: x, label: t(`structure.flatType.${x}`) }))}
+              onChange={(v) => list.setFilter('type', v)}
+            />
+            <SelectFilter
+              id="flats-occupancy"
+              label={t('flats.filterOccupancy')}
+              value={list.filters.occupancy}
+              options={OCCUPANCIES.map((x) => ({ value: x, label: t(`structure.occupancy.${x}`) }))}
+              onChange={(v) => list.setFilter('occupancy', v)}
+            />
+            <SelectFilter
+              id="flats-use"
+              label={t('flats.filterUse')}
+              value={list.filters.use}
+              options={FLAT_USES.map((x) => ({ value: x, label: t(`structure.flatUse.${x}`) }))}
+              onChange={(v) => list.setFilter('use', v)}
+            />
+          </FilterBar>
+        </>
       }
       columns={columns}
       rowKey={(f) => f.id}

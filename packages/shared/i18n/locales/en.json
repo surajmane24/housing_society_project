@@ -82,7 +82,8 @@
     "myFlat": "My flat",
     "society": "Society profile",
     "profile": "My profile",
-    "status": "System status"
+    "status": "System status",
+    "importFlats": "Import flats"
   },
   "profile": {
     "title": "My profile",
@@ -198,7 +199,12 @@
     "TENANCY_EXISTS": "This flat has tenants. Record their move-out first.",
     "PRIMARY_MUST_CHANGE": "This is the primary person of the household. Make another person primary first.",
     "FAMILY_LIMIT": "A household can have at most {{limit}} family members.",
-    "REACTIVATION_NEEDED": "{{existingName}} is deactivated. Confirm to give access back."
+    "REACTIVATION_NEEDED": "{{existingName}} is deactivated. Confirm to give access back.",
+    "IMPORT_FILE_INVALID": "This file cannot be read. Use the template of HSP, saved as .xlsx, without a password.",
+    "FILE_TOO_LARGE": "The file is too large. The limit is 5 MB.",
+    "IMPORT_RUNNING": "An import is running for your society. Please wait a minute and try again.",
+    "IMPORT_FILE_CHANGED": "The file is not the one that was checked. Choose the file again and check it again.",
+    "IMPORT_HAS_ERRORS": "Nothing was saved. Correct the rows named in the check and upload the file again."
   },
   "people": {
     "title": "People",
@@ -464,7 +470,11 @@
     "deleteHasHistory": "This flat has or had residents, so it cannot be deleted.",
     "conflict": "Someone changed this flat. Please reload and try again.",
     "notFound": "This flat does not exist.",
-    "saved": "The flat is saved."
+    "saved": "The flat is saved.",
+    "import": "Import",
+    "export": "Export",
+    "exporting": "Preparing the file",
+    "exportFailed": "The file could not be prepared. Please try again."
   },
   "households": {
     "owners": "Owners",
@@ -481,7 +491,11 @@
     "sinceOwner": "Owner since {{date}}",
     "movedIn": "Moved in {{date}}",
     "movedOut": "Left {{date}}",
-    "relation": { "OWNER": "Owner", "TENANT": "Tenant", "FAMILY": "Family member" },
+    "relation": {
+      "OWNER": "Owner",
+      "TENANT": "Tenant",
+      "FAMILY": "Family member"
+    },
     "familyRelation": {
       "SPOUSE": "Spouse",
       "SON": "Son",
@@ -492,8 +506,16 @@
       "SISTER": "Sister",
       "OTHER_RELATIVE": "Other relative"
     },
-    "endReason": { "MOVED_OUT": "Moved out", "TRANSFER": "Sold or transferred", "LEFT": "Left" },
-    "police": { "NOT_RECORDED": "Not recorded", "PENDING": "Pending", "DONE": "Done" },
+    "endReason": {
+      "MOVED_OUT": "Moved out",
+      "TRANSFER": "Sold or transferred",
+      "LEFT": "Left"
+    },
+    "police": {
+      "NOT_RECORDED": "Not recorded",
+      "PENDING": "Pending",
+      "DONE": "Done"
+    },
     "tenancy": {
       "agreement": "Agreement",
       "agreementPeriod": "{{from}} to {{to}}",
@@ -619,7 +641,12 @@
     "intro": "These people had a flat typed in as text. Check the flat we found and confirm. Their access does not change.",
     "empty": "Everybody is linked to a flat.",
     "loadFailed": "The people could not be loaded.",
-    "columns": { "name": "Name", "oldLabel": "Old flat text", "flat": "Proposed flat", "relation": "As" },
+    "columns": {
+      "name": "Name",
+      "oldLabel": "Old flat text",
+      "flat": "Proposed flat",
+      "relation": "As"
+    },
     "noMatch": "No flat matches \"{{label}}\". Choose the flat.",
     "manyMatch": "{{count}} flats match \"{{label}}\". Choose the flat.",
     "notLinked": "Not linked: {{label}}",
@@ -635,5 +662,96 @@
     "done": "{{count}} linked.",
     "conflict": "A person changed meanwhile. Please reload and try again.",
     "reload": "Reload"
+  },
+  "import": {
+    "title": "Import flats and residents",
+    "intro": "Add many flats and their residents from an Excel file. Nothing is saved until the file has no errors, and nothing that is in HSP is changed or deleted.",
+    "step1": "1. Download the template",
+    "step1Text": "Fill the sheet Flats first, then the sheet Residents. The first sheet of the template explains every column.",
+    "downloadTemplate": "Download the template",
+    "downloading": "Downloading",
+    "downloadFailed": "The file could not be downloaded. Please try again.",
+    "step2": "2. Choose your file",
+    "chooseFile": "Excel file (.xlsx, at most 5 MB)",
+    "chosen": "Chosen file: {{name}}",
+    "notXlsx": "Only a file of type .xlsx can be imported. Save the file as Excel Workbook (.xlsx).",
+    "tooLarge": "The file is larger than 5 MB.",
+    "empty": "The file is empty.",
+    "checking": "Checking the file",
+    "step3": "3. Check",
+    "counts": {
+      "newWings": "New wings",
+      "newFlats": "New flats",
+      "unchangedFlats": "Flats already in HSP",
+      "newPeople": "New people",
+      "linksToExistingPeople": "Links to people already in HSP",
+      "newLinks": "New links to flats",
+      "unchangedLinks": "Links already in HSP"
+    },
+    "ignoredSheets": "These sheets are ignored: {{names}}",
+    "noErrors": "The file has no errors.",
+    "onlyFirst": "Only the first {{shown}} are shown. The file with errors has all of them.",
+    "columns": {
+      "sheet": "Sheet",
+      "row": "Row",
+      "column": "Column",
+      "message": "What is wrong"
+    },
+    "downloadErrors": "Download the file with the errors",
+    "step4": "4. Import",
+    "nothingToAdd": "Everything in this file is in HSP already. There is nothing to import.",
+    "importNow": "Import",
+    "importing": "Importing. Please do not close this page.",
+    "done": "The import is done.",
+    "doneCounts": "Added {{flats}} flats, {{people}} new people and {{links}} links to flats in {{seconds}} seconds.",
+    "another": "Import another file",
+    "toFlats": "Go to the flats",
+    "errors": {
+      "formula": "Formulas are not allowed. Type the value instead.",
+      "required": "This cell is required.",
+      "invalidText": "This text must not contain control characters and must start with a letter or digit: {{value}}",
+      "tooLong": "This text is too long (at most {{max}} characters).",
+      "tooShort": "The name needs at least 2 characters.",
+      "wingCode": "The wing code must be 1 to 10 letters or digits: {{value}}",
+      "flatNumber": "The flat number must be 1 to 10 characters (letters, digits, - and /), starting with a letter or digit: {{value}}",
+      "floor": "The floor must be a whole number from -3 to 200: {{value}}",
+      "type": "Unknown flat type: {{value}}",
+      "use": "Use must be Residential or Commercial: {{value}}",
+      "area": "The area must be above 0, with at most 2 decimals: {{value}}",
+      "yesNo": "Write Y or N: {{value}}",
+      "relation": "Relation must be Owner, Tenant, Family of owner or Family of tenant: {{value}}",
+      "familyRelation": "Unknown family relation: {{value}}",
+      "police": "Police verification must be Not recorded, Pending or Done: {{value}}",
+      "mobile": "This is not an Indian mobile number: {{value}}",
+      "email": "This is not a valid e-mail address: {{value}}",
+      "date": "Write the date as DD-MM-YYYY: {{value}}",
+      "dateOld": "This date is too old.",
+      "dateFuture": "This date is in the future.",
+      "dateOrder": "The agreement end must be after the agreement start.",
+      "duplicateFlat": "The same flat is on more than one row (rows {{rows}}).",
+      "flatDiffers": "This flat exists with different details. Change it on the flat screen.",
+      "wingNameConflict": "This wing has another name on an earlier row: {{name}}",
+      "flatNotFound": "This flat is not in the Flats sheet and not in HSP: {{wing}} {{flat}}",
+      "duplicateMobile": "The same mobile number has different names (rows {{rows}}).",
+      "mobileNotAvailable": "This mobile number cannot be used here.",
+      "deactivated": "This person is deactivated. Give access back on the people screen first.",
+      "samePersonTwice": "The same person is on more than one row of this flat.",
+      "otherLink": "This person already lives in this flat in another role.",
+      "tenancyExists": "This flat has tenants. Record their move-out first.",
+      "noOwner": "The flat has no owner, in the file or in HSP.",
+      "noTenant": "The flat has no tenant, in the file or in HSP.",
+      "familyPrimary": "A family member cannot be the primary person.",
+      "primaryTwice": "More than one primary person for the same household of the flat.",
+      "primaryExists": "The household already has a primary person.",
+      "familyLimit": "A household can have at most {{limit}} family members.",
+      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification."
+    },
+    "warnings": {
+      "nameDiffers": "This number belongs to {{name}} in HSP. The name in HSP is kept.",
+      "wingNameIgnored": "The wing exists with the name {{name}}. The name in the file is ignored.",
+      "alreadyLinked": "This person is linked to the flat already. The row is skipped."
+    },
+    "errorsTitle": "Errors ({{count}})",
+    "warningsTitle": "Warnings ({{count}})"
   }
 }
