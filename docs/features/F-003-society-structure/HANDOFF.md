@@ -472,3 +472,40 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-003 Society structure & residents**, **slice C and End, T-C0 included** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `03-dev-notes.md` section 12, `01-requirements.md` (US-11, US-12, AC-13.x), `02-design.md` (3.7, 3.8, 5.5, 6), the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`. Write your own tests (not only the developer's), try to break import and export, check the screens at 1280 and 390 px, add a round to `04-test-report.md` with a verdict. Never use the database `hsp`.
+
+---
+## 2026-12-16 23:00 — tester → security-tester
+**Feature:** F-003 Society structure & residents, slice C and End (T-C0 included)  **Stage result:** PASS WITH MINOR ISSUES
+**Plan status set to:** slice C and End tested, next security tester; F-003 not Done
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes (see `git log`)
+
+### What I did
+- Read the requirements, design and dev notes section 12. Wrote 21 own integration tests (`ImportExportTesterIT` 20, `TesterSec4IT` 1) and one browser test (`web/e2e/import-tester.spec.ts`, 12 screenshots `T-C-*`). Tried to break the import (renamed `.xls`, password file, truncated, zip bomb, row limits, formula in all 21 columns, all leading characters, parallel imports, late conflict) and the export (formula-like data, empty society, junk filters). Looked at the screens at 1280 and 390 px.
+- Full regression: backend verify 440 integration tests green, shared 366, web 145, mobile 126, lint, typecheck, format clean, Playwright 70 (69 + 1 login-limit failure that passed alone).
+- Report: top part of `04-test-report.md`.
+
+### Self-verification
+- Input items: read the six documents; own tests; try to break import and export; screens at 1280 and 390; report round with verdict; no database `hsp`: 6 / 6.
+- ACs: 11.1 to 11.12, 12.1 to 12.5, 13.2, 13.5 to 13.8, T-C0 a, b ✅; T-C0 c ⚠ by code only; AC-13.3 ⚠ open (product owner). **0 Critical, 0 Major, 1 Minor (BUG-11), 3 cosmetic notes.**
+- Not tested: real Excel, a phone, a real race on O-F3-9, the Hindi and Marathi wording.
+
+### Instructions for security-tester
+1. Read: `CLAUDE.md`, top part of `04-test-report.md`, `03-dev-notes.md` section 12, `02-design.md` 3.7, 3.8, 5.5, ADR-010.
+2. Look hard at: XML attacks inside the `.xlsx` (XXE, billion laughs, external links), the zip limits (my zip bomb was refused as UNREADABLE), file name in the audit row and the `Content-Disposition` header, the CORS exposure, role checks on the five new endpoints, society isolation, O-F3-9, SEC-4 in both directions.
+3. Use a new database, never `hsp`.
+
+### Open questions / blockers
+- BUG-11 (Minor): developer or manager decides; AC-12.3 wording (Observation 1): manager. Q16, Q-M2, Q-M1, Q17: product owner. Not blocking.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-003 slice C and End (T-C0, T-29 to T-35), folder `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: no Critical or Major defect is open |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing blocking: Q16, Q-M2, Q-M1, Q17 |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-003 slice C and End** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the top part of `04-test-report.md` (slice C and End), `03-dev-notes.md` section 12, `02-design.md` 3.7, 3.8, 5.5 and ADR-010, the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: import and export (zip bomb, formula injection, XXE in the xlsx XML, file name, audit content, society isolation, roles, parallel imports), T-C0 (SEC-4, O-F3-9), the CORS header `Content-Disposition`, the drafts not being loaded. Write the slice C and End part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).

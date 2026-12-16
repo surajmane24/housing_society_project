@@ -1,3 +1,90 @@
+# Slice C and End (T-C0, T-29 to T-35): Test report
+**Author:** tester · **Date:** 2026-12-16 · **Build:** `e7ae13a` plus tester files · **Round:** 1 (slice C and End, T-C0 included). Older rounds (slices 0, A, B) follow below as history.
+
+## Verdict (slice C and End): PASS WITH MINOR ISSUES
+- **0 Critical, 0 Major**, 1 Minor defect (`F-003/BUG-11`, tab or CR at the start of a cell is cut off instead of refused) and 3 cosmetic observations. Nothing blocks the security round.
+- I tried to break the import with 20 hostile or odd cases of my own (renamed `.xls`, password file, truncated file, zip bomb, 2,001 flats, 5,001 residents, a formula in all 21 columns, all six leading characters, three parallel imports, a clean check that turns bad before the import) and the export with odd data. Everything was refused with a 4xx and a reason, or saved all-or-nothing. **No 500 anywhere.**
+- Mobile: jest and `expo export` only. **No phone check was made and none is claimed** (DC-1 to DC-7, F-002 AC-8.9 stay not passed). F-003 is not Done: Hindi and Marathi approval (Q16, AC-13.3) is the product owner's and stays open.
+- New database `hsp_f003_tc` (never `hsp`).
+
+## 1. AC coverage (slice C and End)
+| AC | Test cases | Result | Evidence |
+|---|---|---|---|
+| AC-11.1 template | TC-11.1-1 download in the browser; sheets, example row, marker; the unchanged template checks clean | ✅ | dev `FlatImportIT`, `import.spec.ts`; `S-17-import-*` |
+| AC-11.2 check saves nothing, counts, 5 MB, `.xlsx` | TC-11.2-1 fake `.xlsx` (text), empty, over 5 MB, truncated, `PK` + rubbish, `.xls` renamed, password file, zip bomb 60 MB inside 63 KB; TC-11.2-2 row limits 2,000 / 2,001 flats, 5,001 residents | ✅ | mine: `ImportExportTesterIT` (anOldXlsRenamed…, aPasswordProtected…, aZipBomb…, theRowLimits…), `import-tester.spec.ts`; `T-C-import-fake-xlsx-*`, `T-C-import-too-big-*`, `T-C-import-empty-file-*`: plain message, no code word, no import button. Reasons seen: `NOT_XLSX`, `ENCRYPTED`, `UNREADABLE`, `TOO_MANY_ROWS` |
+| AC-11.3 errors, no Import button, error file | TC-11.3-1 file with errors, button absent, error file downloaded, reload leaves no stale result | ✅ | dev `import.spec.ts`; mine `import-tester.spec.ts` (reload); `S-17-import-errors-390.png`, `T-C-import-after-reload-*`. The error file was **not opened in real Excel** |
+| AC-11.4 all or nothing, Invited | TC-11.4-1 150 flats + 150 people, three requests at the same moment: statuses `[200, 409, 409]`, 150 flats, 150 links, 151 people, one audit row; TC-11.4-2 the check was clean, then another admin made flat 101 with other details: import answers 422 and saves nothing (not even the second flat); TC-11.4-3 missing `fileHash`, missing file part, wrong content type: 4xx | ✅ | mine `ImportExportTesterIT` (aDoubleClick…, anImportThatFailsLate…, aMissingOrWrongHash…); browser double click on Import: 2 flats, one new audit row, no "already running" text (`T-C-import-double-click-done-390.png`) |
+| AC-11.5, 11.6 | TC-11.6-1 the admin's own number with another name: link plus warning; the same file imported twice: all "unchanged", warnings "linked already", nothing doubled | ✅ | mine; `T-C-import-same-file-again-390.png` |
+| AC-11.7 formulas, leading characters | TC-11.7-1 a formula cell in **every** column of both sheets (9 + 12): each is an error of its row, `canImport` false; TC-11.7-2 `=` `+` `-` `@` in wing code, wing name, flat number, resident name: all refused; TC-11.7-3 `\t=1+1`, `\r=1+1`, ` \t@x`, NBSP+`=`, zero-width space+`=` in a name: refused; `1=1` as a flat number refused; control characters (NUL, BEL, RTL override) in a name refused | ✅ except tab and CR alone | mine `ImportExportTesterIT`. **Tab or CR as the FIRST character of an otherwise harmless text (`\tabc`) is not an error** (BUG-11) |
+| AC-11.8 duplicates | TC-11.8-1 the same number written `9876…` and `+91 9876…` in two rows: both rows error "duplicate mobile" | ✅ | mine (mobileNumberVariants…) |
+| AC-11.9 one import at a time | see TC-11.4-1 | ✅ | mine; dev `FlatImportIT` |
+| AC-11.10 30 s / 60 s | not re-run; dev's `FlatImportTimingIT` passed in my full verify | ✅ (dev test, rerun green) | verify, 1.5 s check, 27 s import on the developer's PC |
+| AC-11.11 audit | TC-11.11-1 file name `=HYPERLINK(...)aaaa…` (430 characters): import works, audit keeps the first 80 characters, no mobile number | ✅ | mine (theFileNameIsKeptSafe…) |
+| AC-11.12 not on mobile | jest `HomeScreen.test.tsx`, no route | ✅ | mobile 126 tests |
+| Odd cells | numbers typed as numbers (flat 101, mobile as a number), real date cells, 9 bad date forms (`2020-04-01`, `1/4/2020`, `31-02-2020`, `00-00-0000`, `01-13-2020`, text, 2-digit year, year 2999, year 1800): each is one error; Devanagari name saved and read back; 101-letter name and 40-digit flat number are errors; 6 bad mobile forms are errors; merged cells, hidden row and a blank row in the middle read | ✅ | mine |
+| AC-12.1 export, filters | TC-12.1-1 empty society: a valid file that checks clean; junk filters: `wingId=not-a-uuid`, `type=NOPE`, `occupancy=X`, `search` of 101 letters answer 400; `%` and `'; --` in the search answer 200 with no rows; unknown `sort` answers 200 | ✅ | mine (exportOfAnEmptySociety…) |
+| AC-12.2 formula text | TC-12.2-1 share certificates `=SC-1` and `@x` exported as string cells with the quote prefix | ✅ | mine (exportOfFormulaLikeData…); not opened in real Excel |
+| AC-12.3 export imports again | TC-12.3-1 export of society A checked in society B: the flats are fine; **the 3 residents are errors "number not available"** because their people belong to society A | ✅ with a note | Note 1 below. Dev's test (into an empty structure of the same society) is green |
+| AC-12.4, 12.5 | dev tests, permission matrix; treasurer allowed, committee and resident 403 | ✅ | `FlatExportIT`, `FlatPermissionMatrixIT` |
+| AC-13.2 drafts | key sets and placeholders equal; the drafts are not in the jar (the jar holds only the small F-001 `messages_hi/mr`) and the server still answers Hindi only for F-001 keys | ✅ | `drafts.test.ts`, `I18nDraftsTest`; jar listing |
+| AC-13.3 approval | not done, product owner's; nothing loaded | ⚠ open (not a defect) | dev notes 12.7 |
+| AC-13.5 screenshots, 1280 and 390 | I looked at: `S-17-import-errors-390`, `S-12-flats-with-export-390`, and my 12 `T-C-*` files (fit the width, no overlap, texts in words, nothing raw like `IMPORT_FILE_INVALID`) | ✅ | folder `screenshots/` |
+| AC-13.6 mobile | jest 126, `expo export` (dev); not re-run by me | ✅ | |
+| AC-13.7, 13.8 | `keys.test.ts`; `FlatPermissionMatrixIT` (5 new rows), society B test | ✅ | verify green |
+| T-C0 (a) SEC-4 | TC-C0a-1 owner probes a tenant-household number and the tenant himself: `MOBILE_NOT_AVAILABLE`; own household: `ALREADY_LINKED`; tenant probes owner: `MOBILE_NOT_AVAILABLE` (the other direction of the dev test) | ✅ | mine `TesterSec4IT` |
+| T-C0 (b) BUG-5 | the preview with `newOwnerIds` does not list the son who becomes the new owner; without it he is listed; the seller is listed | ✅ | dev's turned-round `ResidentsTesterIT` (I read the diff: only the assertion changed as I asked, nothing weakened); e2e `residents-tester.spec.ts` green in the full run |
+| T-C0 (c) O-F3-9 | lock first | ⚠ by code only (line 91 `commands.lockSociety(caller)` before the check); a race cannot be forced reliably | |
+
+## 2. Defects (slice C and End)
+| ID | Severity | Where | Steps | Expected | Actual |
+|---|---|---|---|---|---|
+| **F-003/BUG-11** | **Minor** | `FlatImportValidator` (the cell is trimmed before the leading-character rule) | Put `<TAB>abc` or `<CR>abc` in wing code, wing name, flat number or a resident name and check the file | AC-11.7: "a text cell that starts with `=`, `+`, `-`, `@`, **tab or carriage return** … is an error on that cell" | No error; the value is stored without the tab or CR (`abc`). No formula can get through (`\t=1+1` is refused after the trim), so there is **no security effect**; it is a gap against the letter of the AC. Either refuse such a cell, or the AC wording is changed (BA / manager decision) |
+| Observation 1 | Note | AC-12.3 wording | Export society A, check the file in society B | "no errors" | The residents are errors because a mobile number belongs to one society (F-002 E-4). The flats and the format are fine. Only a file for a society where the numbers are free checks clean. Suggest the manager reads AC-12.3 as "format fits"; no code change |
+| Observation 2 | Cosmetic | S-17 warnings table | Check a file whose people are already linked | rows in file order | Rows come as 2, 5, 3, 4 |
+| Observation 3 | Cosmetic | S-17 | choose a file that is refused | "Chosen file:" line | The line `Chosen file: fake.xlsx` stays under "No file chosen" after a refusal |
+
+## 3. Automated tests added (slice C and End)
+- `backend/src/test/java/com/hsp/flat/ImportExportTesterIT.java` (20 tests, all green): hostile files, row limits, formulas in every column, leading characters, odd cells and dates, three parallel imports, a late failure, missing parts, long file name, export with formula-like data, export of an empty society, junk filters, control characters.
+- `backend/src/test/java/com/hsp/flat/TesterSec4IT.java` (1 test): SEC-4 in the other direction and the honest answer for the own household.
+- `web/e2e/import-tester.spec.ts` (1 test, long): fake, over-size and empty file, double click on Import, same file again, reload, no sideways scrolling at 1280 and 390 px (screenshots `T-C-import-*`, 12 files).
+- Nothing of the developer's was changed, weakened or deleted. The `System.out.println("TESTER …")` lines in my IT print what was seen; they do no harm.
+
+## 4. Regression (slice C and End)
+| Suite | Result |
+|---|---|
+| `./mvnw.cmd -B verify` (with my 21 tests) | BUILD SUCCESS, 440 integration tests, 0 failed, 1 skipped (generator `E2eFixtureFiles`) |
+| shared / web / mobile `test` | 366 / 145 / 126, 0 failed (web run alone, as dev notes 12.8) |
+| `pnpm lint`, `typecheck`, `format:check` | clean (after I formatted my own spec) |
+| Playwright, whole suite, new database `hsp_f003_tc`, production build | 70 tests: 69 passed on the first run; 1 failed (`layout.spec.ts`) on the login limit of the day (BR-6, the same as the developer's run 1); passed alone after `delete from login_code; delete from login_failure` |
+| CI of the branch | not looked at by me |
+| Screenshot folders | the full run re-shot `S-15-transfer-errors-*`; I put the committed files back. Only `T-C-*` files are new |
+
+## 5. Notes
+1. **Tab and CR (BUG-11).** Safe in effect, wrong against the AC text. Cheap to fix in `FlatImportValidator` (look at the raw value before trimming) or to accept by changing AC-11.7.
+2. **Not tested and said so:** the error file and the quote prefix in a real Excel; the Hindi and Marathi wording; the lock order of O-F3-9 under a real race; a phone.
+3. The import of 2,000 flats and 5,000 residents was not repeated; I relied on the developer's timing test (green in my verify).
+4. An import started in one tab while another admin changes a flat (clean check, then a conflict) answers 422 with the new check and saves nothing; this is the behaviour the design asks for.
+
+## 6. What remains
+- Developer (optional, Minor): BUG-11. Manager: read Observation 1 (AC-12.3) and decide the wording.
+- Security tester next: import and export (zip bomb limits, formula injection in real files, file name in audit and response header, society isolation, role checks), SEC-4 and O-F3-9.
+- Product owner: Q16 (Hindi and Marathi approval), Q-M2, Q-M1, Q17. DC-1 to DC-7 and F-002 AC-8.9 not passed.
+
+## ▶ START NEXT AGENT (slice C and End)
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-003 slice C and End (T-C0, T-29 to T-35), `docs/features/F-003-society-structure/` |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: no Critical or Major defect is open |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Nothing blocking: Q16 (drafts approval), Q-M2, Q-M1, Q17 |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-003 slice C and End** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the top part of `04-test-report.md` (slice C and End), `03-dev-notes.md` section 12, `02-design.md` 3.7, 3.8, 5.5 and ADR-010, the last `HANDOFF.md` note. Branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: import and export (zip bomb, formula injection, XXE in the xlsx XML, file name, audit content, society isolation, roles, parallel imports), T-C0 (SEC-4, O-F3-9), the CORS header `Content-Disposition`, the drafts not being loaded. Write the slice C and End part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).
+
+---
+
 # F-003 Society structure & residents: Test report (slices 0 and A, T-1 to T-18)
 **Author:** tester · **Date:** 2026-12-12/13 · **Build/commit:** `9019a3b` (CI green on it, run 49006927890) plus tester files · **Round:** 1 (slices 0 and A)
 
