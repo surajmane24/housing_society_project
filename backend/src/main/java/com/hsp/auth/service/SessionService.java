@@ -36,6 +36,7 @@ public class SessionService {
     static final int REUSE_AUDIT_ROWS_PER_WINDOW = 20;
     static final java.time.Duration REUSE_AUDIT_WINDOW = java.time.Duration.ofHours(1);
 
+    private final HmacHasher hasher;
     private final SessionStore sessions;
     private final AccessTokenService tokens;
     private final HspAuthProperties props;
@@ -44,8 +45,9 @@ public class SessionService {
     private final AuditLog audit;
     private final TransactionTemplate tx;
 
-    public SessionService(SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock,
+    public SessionService(HmacHasher hasher, SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock,
             AccessDirectory directory, AuditLog audit, TransactionTemplate tx) {
+        this.hasher = hasher;
         this.sessions = sessions;
         this.tokens = tokens;
         this.props = props;
@@ -60,7 +62,8 @@ public class SessionService {
         Instant now = clock.instant();
         UUID sessionId = UUID.randomUUID();
         sessions.insert(sessionId, access.personId(), access.memberId(), access.societyId(), client.name(), now,
-                now.plus(props.sessionMax()));
+                now.plus(props.sessionMax()),
+                sessionSeal(sessionId, access.personId(), access.memberId(), access.societyId(), client.name()));
         String refresh = newRefreshToken(sessionId, now);
         return new IssuedSession(sessionId, access.personId(), tokens.issue(access.personId(), sessionId),
                 tokens.expiresInSeconds(), refresh, client, refreshLifetime(client, now, now));
@@ -91,18 +94,23 @@ public class SessionService {
 
     private RenewalOutcome renewInTransaction(String rawToken, ClientType client) {
         Instant now = clock.instant();
-        var found = sessions.findToken(HmacHasher.sha256(rawToken));
+        var found = sessions.findToken(hasher.hash(rawToken));
         if (found.isEmpty()) {
             return new RenewalOutcome.Refused();
         }
         var session = sessions.findForUpdate(found.get().sessionId());
         // read the token again: another request may have used it while we waited for the lock
-        var token = sessions.findToken(HmacHasher.sha256(rawToken));
+        var token = sessions.findToken(hasher.hash(rawToken));
         if (session.isEmpty() || token.isEmpty() || session.get().endedAt() != null
                 || !session.get().client().equals(client.name())) {
             return new RenewalOutcome.Refused();
         }
         var s = session.get();
+        // SEC-2: the rows must be the ones this service wrote. A row forged or changed in the database has no valid seal.
+        if (!sealsHold(s, token.get())) {
+            sessions.end(s.id(), "TAMPERED", now);
+            return new RenewalOutcome.Refused();
+        }
         java.time.Duration idle = client == ClientType.WEB ? props.idleWeb() : props.idleMobile();
         if (!now.isBefore(s.expiresAt())) {
             sessions.end(s.id(), "EXPIRED", now);
@@ -171,13 +179,30 @@ public class SessionService {
         return sessions.endAllOfPerson(personId, reason, clock.instant());
     }
 
-    /** A new random renewal token (256 bits); only its SHA-256 is stored. */
+    /** A new random renewal token (256 bits); only its keyed MAC is stored. */
     String newRefreshToken(UUID sessionId, Instant now) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        sessions.insertToken(UUID.randomUUID(), sessionId, HmacHasher.sha256(token), now);
+        String hash = hasher.hash(token);
+        sessions.insertToken(UUID.randomUUID(), sessionId, hash, tokenSeal(hash, sessionId), now);
         return token;
+    }
+
+    /** SEC-2: keyed MAC of the identity of a session; the database cannot produce it without HSP_AUTH_HASH_KEY. */
+    public String sessionSeal(UUID id, UUID personId, UUID memberId, UUID societyId, String client) {
+        return hasher.hash("session|" + id + "|" + personId + "|" + memberId + "|" + societyId + "|" + client);
+    }
+
+    /** SEC-2: keyed MAC that ties a stored token hash to its session, so pointing the row at another session fails. */
+    String tokenSeal(String tokenHash, UUID sessionId) {
+        return hasher.hash("token|" + tokenHash + "|" + sessionId);
+    }
+
+    private boolean sealsHold(SessionStore.Session s, SessionStore.Token t) {
+        return s.seal() != null && t.seal() != null && t.sessionId().equals(s.id())
+                && HmacHasher.constantTimeEquals(s.seal(), sessionSeal(s.id(), s.personId(), s.memberId(), s.societyId(), s.client()))
+                && HmacHasher.constantTimeEquals(t.seal(), tokenSeal(t.tokenHash(), s.id()));
     }
 
     /** How long the client may keep the token: the shorter of the idle limit and the 90-day limit (BR-8). */

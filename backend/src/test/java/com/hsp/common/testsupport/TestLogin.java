@@ -36,19 +36,21 @@ public class TestLogin {
     private final PersonRepository persons;
     private final MemberRepository members;
     private final SessionStore sessions;
+    private final com.hsp.auth.service.SessionService sessionService;
     private final AccessTokenService tokens;
     private final Clock clock;
     private final SocietyStore societyStore;
     private final TransactionTemplate tx;
 
     public TestLogin(SocietyRepository societies, PersonRepository persons, MemberRepository members,
-            SessionStore sessions, AccessTokenService tokens, Clock clock, SocietyStore societyStore, TransactionTemplate tx) {
+            SessionStore sessions, com.hsp.auth.service.SessionService sessionService, AccessTokenService tokens, Clock clock, SocietyStore societyStore, TransactionTemplate tx) {
         this.societyStore = societyStore;
         this.tx = tx;
         this.societies = societies;
         this.persons = persons;
         this.members = members;
         this.sessions = sessions;
+        this.sessionService = sessionService;
         this.tokens = tokens;
         this.clock = clock;
     }
@@ -94,7 +96,8 @@ public class TestLogin {
     public LoggedIn login(Member member, String client) {
         UUID sessionId = UUID.randomUUID();
         var now = clock.instant();
-        sessions.insert(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client, now, now.plus(Duration.ofDays(90)));
+        sessions.insert(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client, now, now.plus(Duration.ofDays(90)),
+                sessionService.sessionSeal(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client));
         return new LoggedIn(null, member.getPerson(), member, sessionId, "Bearer " + tokens.issue(member.getPersonId(), sessionId));
     }
 

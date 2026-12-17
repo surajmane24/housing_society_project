@@ -45,8 +45,8 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
             codes.insertFailure("fh-old-" + tag + i, oldCode);
             codes.insertFailure("fh-new-" + tag + i, now);
             oldSessions[i] = UUID.randomUUID();
-            sessions.insert(oldSessions[i], who.person().getId(), who.member().getId(), who.society().getId(), "WEB", old, old.plus(Duration.ofDays(5)));
-            sessions.insertToken(UUID.randomUUID(), oldSessions[i], "th-old-" + tag + i, old);
+            sessions.insert(oldSessions[i], who.person().getId(), who.member().getId(), who.society().getId(), "WEB", old, old.plus(Duration.ofDays(5)), null);
+            sessions.insertToken(UUID.randomUUID(), oldSessions[i], "th-old-" + tag + i, null, old);
             keptSessions[i] = who.sessionId();
             i++;
         }

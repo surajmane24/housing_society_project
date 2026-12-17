@@ -11,7 +11,7 @@ The stack fixes "Spring Security, JWT + refresh tokens". F-002 adds four demands
 ## Decision
 1. **Session row in the database.** Each login creates a `login_session`. It is the truth; the tokens only point to it.
 2. **Access token:** JWT, HS256, 10 minutes, claims `iss=hsp`, `sub` (person id), `sid` (session id), `iat`, `exp`. It holds **no roles, no society and no personal data**. Every request loads session, member, roles and status from the database by `sid`. No cache.
-3. **Renewal token:** opaque, 256 random bits, stored only as SHA-256. Each use returns a new one and marks the old one used (rotation).
+3. **Renewal token:** opaque, 256 random bits, stored only as a keyed MAC (see Amended 2026-12-18). Each use returns a new one and marks the old one used (rotation).
 4. **Reuse rule:** a used token is accepted again for **30 seconds** and then also gets a new token (two tabs, or a lost answer on a weak network). After 30 seconds it is refused and the whole session ends. The session row is locked during renewal.
 5. **Web:** the API sets the renewal token as a cookie: `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, host-only. It is never in a response body. The access token lives in page memory only. Tabs take turns through the browser's Web Locks.
 6. **Mobile:** the renewal token is in the response body and stored with `expo-secure-store`. No cookies.
@@ -61,3 +61,10 @@ Why 10 and not 3: in a try-out with Chrome without Web Locks, 5, 10 and 20 tabs 
 | A limit for wrong codes over the whole system | One attacker could lock everybody out. It only writes a warning |
 
 **Not solved by B:** using up the code requests of a number (E-10). Planned in F-025.
+
+## Amended 2026-12-18 (F-024 rework, SEC-2)
+The renewal token is no longer stored as a plain SHA-256. `refresh_token.token_hash` is now `HmacHasher.hash(token)`, the HMAC-SHA256 with `HSP_AUTH_HASH_KEY`. Two more keyed MACs (V13, column `seal` on `login_session` and on `refresh_token`) tie the rows to what the application wrote:
+- `login_session.seal` = MAC of `session|id|person_id|member_id|society_id|client`;
+- `refresh_token.seal` = MAC of `token|token_hash|session_id`.
+
+`SessionService.renewInTransaction` checks both seals (and that the token row points at the session found) before it issues anything. A mismatch, or a missing seal, gives the same `Refused` as an unknown token (no new error code, no API change) and ends that session with reason `TAMPERED`; no audit row carries token data. Reason: the application role can write `login_session` and `refresh_token` for any society (they are class T, no policy, ADR-012), so a forged or changed row would otherwise give an access token of another society. Without the key the database role cannot produce a valid seal, so forged rows (the attacker knows a token), a token row pointed at another session, and an own session row changed to another person, member or society are all refused. Sessions from before V13 have no seal and are refused: users log in again. `HmacHasher.sha256` was removed (no other caller).

@@ -185,3 +185,24 @@ Design tasks T-1 to T-13: all done (section 1, same commits).
 ## 10. What I am least sure about (for the tester)
 - Order dependence of tests that share a Spring context with pool size 1 (deviation 8): try `-Dfailsafe.runOrder=reversealphabetical` and `random` once.
 - The existing-volume step on the product owner's real volume was only simulated on a restored copy.
+
+## 11. Rework round 1 (SEC-1, SEC-2, BUG-1)
+Manager review `06-manager-review.md` section 5. Commits: BUG-1, SEC-2, SEC-1 (one each, `F-024: dev — rework <item>`). Migration `V13__rework_session_seals_and_no_temp.sql` (V12 untouched; V13 holds the seal columns of SEC-2 and the REVOKE of SEC-1, so it is in the SEC-2 commit).
+
+| Item | Status | Evidence |
+|---|---|---|
+| BUG-1 mode 100755 | ✅ | `git ls-files -s infra/postgres/initdb/10-hsp-app-role.sh` -> `100755`; CI step "the application role exists" (see CI run id in HANDOFF.md) |
+| SEC-2 keyed token hash | ✅ | `SessionService` uses `hasher.hash(token)`; `HmacHasher.sha256` removed (no other caller; `FlatImportService` has its own private `sha256`) |
+| SEC-2 seals | ✅ | V13 columns `login_session.seal`, `refresh_token.seal`; `SessionService.sessionSeal/tokenSeal/sealsHold`, checked in `renewInTransaction` before any token; mismatch -> existing `Refused`, session ended `TAMPERED`, no audit row. No API change |
+| SEC-2 (a) | ✅ | `RlsSecurityTesterIT#sec2a_aSessionAndRefreshTokenForgedInTheDatabaseAreRefused` (old SHA-256 hash, wrong keyed hash, copied seal; answer equal to unknown token, requestId ignored) |
+| SEC-2 (b) | ✅ | `#sec2b_anOwnValidTokenPointedAtAnotherSocietysSessionIsRefused` |
+| SEC-2 (c) | ✅ | `#sec2c_anOwnSessionRowChangedToAnotherSocietyIsRefusedAndDoesNotActAsIt` (renewal refused, `/me` with his access token 401); control `#sec2_anUntouchedSessionStillRenews` |
+| SEC-2 auth ITs unchanged | ✅ | `RefreshAndLogoutIT`, `LoginCodeIT`, `LoginSecurityIT`, `SessionAuthenticationIT`, `WrongCodeLimitIT`: no assertion changed. Only two row look-ups in `RefreshAndLogoutIT` use `hasher.hash(...)` instead of `HmacHasher.sha256(...)` (the stored form changed) |
+| SEC-2 docs | ✅ | ADR-006 and ADR-012 amendments dated 2026-12-18 (ADR-012 "Limits" names the four T tables) |
+| SEC-1 no TEMP | ✅ | V13 `REVOKE TEMPORARY ... FROM PUBLIC` and from `${approle}` (as the owner); init script does the same for new volumes |
+| SEC-1 `DatabaseRoleCheck` | ✅ | refuses start after Flyway when the role has TEMP (checked only after, because V13 removes it on an existing volume); `DatabaseRolesIT#aStartWithTooMuchPowerIsRefusedWithReasonAndFix` new case `TEMP|can create temporary tables` |
+| SEC-1 turned test | ✅ | `RlsSecurityTesterIT#sec1_aTemporaryTableCannotBeCreatedAndTheRealTableGetsTheRow` (42501, "permission denied to create temporary tables", real `public.person` gets the row); `#sec1_theAppRoleHasNoTempPrivilegeOnTheDatabase`; `DatabaseRolesIT#appRoleHasNoTemporaryTablePrivilege` |
+| Test that needed TEMP | note | `aTemporaryOperatorCannotHijackASecurityDefinerFunction` created temp objects as the app role; it now asserts `create temp table` and `create function pg_temp...` are refused (42501) |
+| Existing volume V12 -> V13 | see section 12 | |
+
+Test support changed: `TestLogin.login` seals its session (`SessionService.sessionSeal`, now public); `AuthCleanupAcrossSocietiesIT` passes `null` seals (rows only deleted). `knownGap_sec3_` to `sec6_` untouched.

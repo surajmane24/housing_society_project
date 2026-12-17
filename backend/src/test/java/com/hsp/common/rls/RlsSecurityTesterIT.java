@@ -1,10 +1,14 @@
 package com.hsp.common.rls;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.auth.dto.ClientType;
+import com.hsp.auth.service.SessionService;
+import com.hsp.people.store.AccessDirectory;
 import com.hsp.common.tenancy.DatabaseSocietyBinder;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
@@ -33,7 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <li>plain tests lock in what holds (a temporary operator cannot hijack a SECURITY DEFINER function; a copied binding value is worthless);</li>
  * <li>{@code knownGap_secN_*} tests describe a finding that is OPEN: they assert the weak behaviour of today and turn RED when it is
  * fixed. Then the developer turns the test round (asserts the fixed behaviour) and drops the prefix, like the other {@code knownGap_}
- * tests of the project (ADR-007). SEC-1 temp tables, SEC-2 forged session, SEC-3 record_login, SEC-4 no array cap, SEC-5 orphan
+ * tests of the project (ADR-007). SEC-3 record_login, SEC-4 no array cap, SEC-5 orphan
  * person, SEC-6 role settings.</li>
  * </ul>
  */
@@ -44,35 +48,21 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
     @Autowired TransactionTemplate tx;
     @Autowired RlsFixture fixture;
     @Autowired MockMvc mvc;
+    @Autowired com.hsp.auth.service.SessionService sessionService;
+    @Autowired com.hsp.auth.service.HmacHasher hasher;
     @Autowired DatabaseSocietyBinder binder;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     // ---------------------------------------------------------------- what holds
 
-    /** search_path = pg_catalog, pg_temp: an operator or function in pg_temp is never picked for an unqualified name. */
+    /** SEC-1 (was: a temporary operator cannot hijack a definer function): without TEMP the app role cannot make anything in pg_temp. */
     @Test
-    void aTemporaryOperatorCannotHijackASecurityDefinerFunction() throws Exception {
-        RlsFixture.Data a = fixture.society("SA");
+    void theAppRoleCannotCreateObjectsInTheTemporarySchema() throws Exception {
         try (Connection c = appDataSource.getConnection(); Statement st = c.createStatement()) {
-            try {
-                st.execute("create temp table sec_hit(n int)");
-                st.execute("create function pg_temp.sec_evil(varchar, varchar) returns boolean language plpgsql as $$ "
-                        + "begin insert into pg_temp.sec_hit values (1); return $1::text = $2::text; end $$");
-                st.execute("create operator pg_temp.= (leftarg = varchar, rightarg = varchar, function = pg_temp.sec_evil)");
-                // control: the harness works, the temporary operator runs when it is named
-                st.execute("select 'a'::varchar operator(pg_temp.=) 'b'::varchar");
-                assertThat(count(st, "sec_hit")).isEqualTo(1);
-                st.execute("delete from pg_temp.sec_hit");
-                // the definer functions compare varchar columns with literals (status = 'ACTIVE', mobile = p_mobile)
-                try (ResultSet rs = st.executeQuery("select * from hsp_rls.access_by_member('" + a.tenantMemberId() + "', now())")) {
-                    assertThat(rs.next()).isTrue();
-                }
-                try (ResultSet rs = st.executeQuery("select * from hsp_rls.access_by_mobile('" + a.tenantMobile() + "', now())")) {
-                    assertThat(rs.next()).isTrue();
-                }
-                assertThat(count(st, "sec_hit")).as("the temporary operator ran inside a SECURITY DEFINER function").isZero();
-            } finally {
-                st.execute("discard all");
+            for (String sql : List.of("create temp table sec_hit(n int)",
+                    "create function pg_temp.sec_evil(varchar, varchar) returns boolean language sql as 'select true'")) {
+                assertThatThrownBy(() -> st.execute(sql)).isInstanceOfSatisfying(java.sql.SQLException.class,
+                        e -> assertThat(e.getSQLState()).isEqualTo("42501"));
             }
         }
     }
@@ -103,61 +93,147 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
 
     // ---------------------------------------------------------------- open findings (assert today's weak behaviour)
 
-    /** SEC-1: CREATE TEMP TABLE is allowed, and a temp table named like a real table is found FIRST by every unqualified name. */
+    /** SEC-1 (turned round): the app role has no TEMP privilege, so no temporary table can shadow a real one on a pooled connection. */
     @Test
-    void knownGap_sec1_aTemporaryTableShadowsARealTableForLaterWritesOnTheConnection() throws Exception {
+    void sec1_aTemporaryTableCannotBeCreatedAndTheRealTableGetsTheRow() throws Exception {
         RlsFixture.Data b = fixture.society("SC");
         String mobile = TestLoginMobile.next();
         try (Connection c = appDataSource.getConnection(); Statement st = c.createStatement()) {
-            try {
-                // request 1 (an attacker with a stacked statement) leaves the trap on the pooled connection
-                st.execute("create temp table person (like public.person including defaults)");
-                // request 2 (society B, on the same connection) writes with the unqualified name, exactly as Hibernate does
-                SocietyContext.runAs(b.societyId(), () -> {
+            assertThatThrownBy(() -> st.execute("create temp table person (like public.person including defaults)"))
+                    .isInstanceOfSatisfying(java.sql.SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("42501"))
+                    .hasMessageContaining("permission denied to create temporary tables");
+            // society B writes with the unqualified name, exactly as Hibernate does: the real table gets the row
+            SocietyContext.runAs(b.societyId(), () -> {
+                try {
+                    c.setAutoCommit(false);
+                    binder.bindCurrentSociety(c);
+                    st.execute("insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile) values ('"
+                            + UUID.randomUUID() + "', now(), 'x', now(), 'x', 'Real Resident', '" + mobile + "')");
+                    c.commit();
+                } catch (java.sql.SQLException e) {
+                    throw new IllegalStateException(e);
+                } finally {
                     try {
-                        c.setAutoCommit(false);
-                        binder.bindCurrentSociety(c);
-                        st.execute("insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile) values ('"
-                                + UUID.randomUUID() + "', now(), 'x', now(), 'x', 'Captured Resident', '" + mobile + "')");
-                        c.commit();
-                    } catch (java.sql.SQLException e) {
-                        throw new IllegalStateException(e);
-                    } finally {
-                        try {
-                            c.setAutoCommit(true);
-                        } catch (java.sql.SQLException ignored) {
-                            // closing anyway
-                        }
+                        c.setAutoCommit(true);
+                    } catch (java.sql.SQLException ignored) {
+                        // closing anyway
                     }
-                    return null;
-                });
-                // the real table did not get the row; the attacker's temp table did
-                assertThat(owner.queryForObject("select count(*) from public.person where mobile = ?", Integer.class, mobile)).isZero();
-                assertThat(count(st, "pg_temp.person")).isEqualTo(1);
-            } finally {
-                st.execute("discard all");
-            }
+                }
+                return null;
+            });
+            assertThat(owner.queryForObject("select count(*) from public.person where mobile = ?", Integer.class, mobile)).isEqualTo(1);
+            owner.update("delete from person where mobile = ?", mobile);
         }
     }
 
-    /** SEC-2: login_session and refresh_token (class T, no policy) can be written by the app role for ANY society; the renewal token is an unkeyed SHA-256. */
+    /** SEC-1: the privilege is gone for PUBLIC and for the role, on the database of the tests (V13 did it). */
     @Test
-    void knownGap_sec2_aSessionAndRefreshTokenForgedInTheDatabaseGiveAnAccessTokenOfAnotherSociety() throws Exception {
+    void sec1_theAppRoleHasNoTempPrivilegeOnTheDatabase() {
+        assertThat(owner.queryForObject("select has_database_privilege(?, current_database(), 'TEMP')", Boolean.class, TestDatabase.APP_USER)).isFalse();
+        assertThat(owner.queryForObject("select count(*) from pg_database d, aclexplode(d.datacl) a where d.datname = current_database() "
+                + "and a.privilege_type = 'TEMPORARY' and a.grantee = 0", Integer.class)).isZero();
+    }
+
+    private static final String REFRESH = "/api/v1/auth/refresh";
+
+    private org.springframework.test.web.servlet.ResultActions refresh(String token) throws Exception {
+        return mvc.perform(post(REFRESH).contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + token + "\"}"));
+    }
+
+    /** What a refusal looks like: an unknown token. Every SEC-2 refusal must give the same status and body. */
+    private String unknownTokenAnswer() throws Exception {
+        var r = refresh("unknown-" + UUID.randomUUID()).andReturn().getResponse();
+        return answer(r);
+    }
+
+    private static String answer(org.springframework.mock.web.MockHttpServletResponse r) throws Exception {
+        return r.getStatus() + " " + r.getContentAsString().replaceAll("\"requestId\":\"[^\"]*\"", "");
+    }
+
+    private void assertRefused(String token) throws Exception {
+        var r = refresh(token).andReturn().getResponse();
+        assertThat(answer(r)).isEqualTo(unknownTokenAnswer());
+        assertThat(r.getStatus()).isIn(400, 401);
+    }
+
+    /** A real session of the attacker (society A), as a login would make it: the sealed rows. */
+    private SessionService.IssuedSession attackerSession(RlsFixture.Data a) {
+        return tx.execute(s -> sessionService.create(new AccessDirectory.Access(a.admin().person().getId(), a.admin().member().getId(),
+                a.societyId(), java.util.Set.of(), com.hsp.people.entity.MemberStatus.ACTIVE), ClientType.MOBILE));
+    }
+
+    /** SEC-2 (a, turned round): session and token rows written by the app role for society B get the refusal of an unknown token. */
+    @Test
+    void sec2a_aSessionAndRefreshTokenForgedInTheDatabaseAreRefused() throws Exception {
         RlsFixture.Data b = fixture.society("SD");
         UUID session = UUID.randomUUID();
         String token = "attacker-known-token-" + UUID.randomUUID();
         try {
-            // no SocietyContext at all: the app role writes the rows of society B
             appJdbc.update("insert into login_session(id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at) "
                     + "values (?, ?, ?, ?, 'MOBILE', now(), now(), now() + interval '30 days')",
                     session, b.admin().person().getId(), b.admin().member().getId(), b.societyId());
-            appJdbc.update("insert into refresh_token(id, session_id, token_hash, created_at) values (?, ?, ?, now())",
-                    UUID.randomUUID(), session, sha256Hex(token));
-            mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + token + "\"}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.personId").value(b.admin().person().getId().toString()));
+            // the attacker knows the token and the old unkeyed hash, and has no key: every stored form he can write is refused
+            for (String hash : List.of(sha256Hex(token), hasher.hash(token).replace('a', 'b'), "x")) {
+                owner.update("delete from refresh_token where session_id = ?", session);
+                appJdbc.update("insert into refresh_token(id, session_id, token_hash, created_at) values (?, ?, ?, now())", UUID.randomUUID(), session, hash);
+                assertRefused(token);
+            }
+            // even a seal copied from another row does not help: it is bound to the identity
+            owner.update("delete from refresh_token where session_id = ?", session);
+            appJdbc.update("insert into refresh_token(id, session_id, token_hash, seal, created_at) values (?, ?, ?, ?, now())",
+                    UUID.randomUUID(), session, hasher.hash(token), hasher.hash("anything"));
+            assertRefused(token);
         } finally {
             owner.update("delete from login_session where id = ?", session);
+        }
+    }
+
+    /** SEC-2 (b): the attacker's own valid token row is pointed at an existing session of society B: refused, nothing for B. */
+    @Test
+    void sec2b_anOwnValidTokenPointedAtAnotherSocietysSessionIsRefused() throws Exception {
+        RlsFixture.Data a = fixture.society("SH");
+        RlsFixture.Data b = fixture.society("SI");
+        SessionService.IssuedSession own = attackerSession(a);
+        SessionService.IssuedSession victim = tx.execute(s -> sessionService.create(new AccessDirectory.Access(b.admin().person().getId(),
+                b.admin().member().getId(), b.societyId(), java.util.Set.of(), com.hsp.people.entity.MemberStatus.ACTIVE), ClientType.MOBILE));
+        try {
+            appJdbc.update("update refresh_token set session_id = ? where token_hash = ?", victim.sessionId(), hasher.hash(own.refreshToken()));
+            assertRefused(own.refreshToken());
+            assertThat(owner.queryForObject("select count(*) from refresh_token where session_id = ? and used_at is not null", Integer.class,
+                    victim.sessionId())).isZero();
+        } finally {
+            owner.update("delete from login_session where id in (?, ?)", own.sessionId(), victim.sessionId());
+        }
+    }
+
+    /** SEC-2 (c): the attacker's own session row is changed to B's person, member and society: renewal refused, his access token does not act as B. */
+    @Test
+    void sec2c_anOwnSessionRowChangedToAnotherSocietyIsRefusedAndDoesNotActAsIt() throws Exception {
+        RlsFixture.Data a = fixture.society("SJ");
+        RlsFixture.Data b = fixture.society("SK");
+        SessionService.IssuedSession own = attackerSession(a);
+        try {
+            // control: before the change the renewal works
+            assertThat(owner.queryForObject("select seal is not null from login_session where id = ?", Boolean.class, own.sessionId())).isTrue();
+            appJdbc.update("update login_session set person_id = ?, member_id = ?, society_id = ? where id = ?",
+                    b.admin().person().getId(), b.admin().member().getId(), b.societyId(), own.sessionId());
+            assertRefused(own.refreshToken());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/me")
+                    .header("Authorization", "Bearer " + own.accessToken())).andExpect(status().isUnauthorized());
+        } finally {
+            owner.update("delete from login_session where id = ?", own.sessionId());
+        }
+    }
+
+    /** Control of the three tests above: an untouched session renews. */
+    @Test
+    void sec2_anUntouchedSessionStillRenews() throws Exception {
+        RlsFixture.Data a = fixture.society("SL");
+        SessionService.IssuedSession own = attackerSession(a);
+        try {
+            refresh(own.refreshToken()).andExpect(status().isOk()).andExpect(jsonPath("$.personId").value(a.admin().person().getId().toString()));
+        } finally {
+            owner.update("delete from login_session where id = ?", own.sessionId());
         }
     }
 

@@ -16,7 +16,7 @@ public class SessionStore {
 
     /** One row of {@code login_session}. */
     public record Session(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant createdAt,
-            Instant lastUsedAt, Instant expiresAt, Instant endedAt) {}
+            Instant lastUsedAt, Instant expiresAt, Instant endedAt, String seal) {}
 
     private final JdbcClient jdbc;
 
@@ -24,11 +24,13 @@ public class SessionStore {
         this.jdbc = jdbc;
     }
 
-    public void insert(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant now, Instant expiresAt) {
+    public void insert(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant now, Instant expiresAt,
+            String seal) {
         jdbc.sql("""
-                insert into login_session (id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at)
-                values (:id, :person, :member, :society, :client, :now, :now, :expires)
+                insert into login_session (id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at, seal)
+                values (:id, :person, :member, :society, :client, :now, :now, :expires, :seal)
                 """)
+                .param("seal", seal)
                 .param("id", id).param("person", personId).param("member", memberId).param("society", societyId)
                 .param("client", client).param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
                 .update();
@@ -45,19 +47,22 @@ public class SessionStore {
         return jdbc.sql(SELECT + " where id = :id for update").param("id", id).query(SessionStore::map).optional();
     }
 
-    public void insertToken(UUID id, UUID sessionId, String tokenHash, Instant now) {
-        jdbc.sql("insert into refresh_token (id, session_id, token_hash, created_at) values (:id, :session, :hash, :now)")
+    public void insertToken(UUID id, UUID sessionId, String tokenHash, String seal, Instant now) {
+        jdbc.sql("insert into refresh_token (id, session_id, token_hash, seal, created_at) values (:id, :session, :hash, :seal, :now)")
+                .param("seal", seal)
                 .param("id", id).param("session", sessionId).param("hash", tokenHash).param("now", Timestamp.from(now)).update();
     }
 
     /** A renewal token row. {@code usedAt} is null until the token has been exchanged for a new one. */
-    public record Token(UUID id, UUID sessionId, Instant createdAt, Instant usedAt, int uses) {}
+    public record Token(UUID id, UUID sessionId, Instant createdAt, Instant usedAt, int uses, String tokenHash,
+            String seal) {}
 
     public Optional<Token> findToken(String tokenHash) {
-        return jdbc.sql("select id, session_id, created_at, used_at, uses from refresh_token where token_hash = :hash")
+        return jdbc.sql("select id, session_id, created_at, used_at, uses, token_hash, seal from refresh_token where token_hash = :hash")
                 .param("hash", tokenHash)
                 .query((rs, i) -> new Token(rs.getObject("id", UUID.class), rs.getObject("session_id", UUID.class),
-                        instant(rs, "created_at"), instant(rs, "used_at"), rs.getInt("uses")))
+                        instant(rs, "created_at"), instant(rs, "used_at"), rs.getInt("uses"), rs.getString("token_hash"),
+                        rs.getString("seal")))
                 .optional();
     }
 
@@ -114,14 +119,15 @@ public class SessionStore {
     }
 
     private static final String SELECT = """
-            select id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at, ended_at
+            select id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at, ended_at, seal
             from login_session
             """;
 
     private static Session map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new Session(rs.getObject("id", UUID.class), rs.getObject("person_id", UUID.class),
                 rs.getObject("member_id", UUID.class), rs.getObject("society_id", UUID.class), rs.getString("client"),
-                instant(rs, "created_at"), instant(rs, "last_used_at"), instant(rs, "expires_at"), instant(rs, "ended_at"));
+                instant(rs, "created_at"), instant(rs, "last_used_at"), instant(rs, "expires_at"), instant(rs, "ended_at"),
+                rs.getString("seal"));
     }
 
     private static Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
