@@ -40,9 +40,12 @@ public class DatabaseRoleCheck {
             ) p
             """;
 
+    /** SEC-1: checked after the migration only, because V13 is what removes the privilege on an existing volume. */
+    static final String TEMP_SQL = "SELECT pg_catalog.has_database_privilege(current_user, pg_catalog.current_database(), 'TEMP')";
+
     /** Connects as the app role; a connection failure becomes the "run pnpm db:app-role" message. */
     public void beforeMigration(DataSource appDataSource, String ownerUser) {
-        check(appDataSource, ownerUser == null ? "" : ownerUser);
+        check(appDataSource, ownerUser == null ? "" : ownerUser, false);
     }
 
     /** The database user a data source connects as (Flyway's: the table owner). A login failure becomes a message that names the variables. */
@@ -57,10 +60,10 @@ public class DatabaseRoleCheck {
 
     /** Same object-ownership check after the migration (the migration must not have made the role an owner). */
     public void afterMigration(DataSource appDataSource) {
-        check(appDataSource, "");
+        check(appDataSource, "", true);
     }
 
-    private void check(DataSource appDataSource, String ownerUser) {
+    private void check(DataSource appDataSource, String ownerUser, boolean checkTemp) {
         List<String> problems = new ArrayList<>();
         String user = "?";
         try (Connection c = appDataSource.getConnection()) {
@@ -71,6 +74,13 @@ public class DatabaseRoleCheck {
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         problems.add(rs.getString(1));
+                    }
+                }
+            }
+            if (checkTemp) {
+                try (var st = c.createStatement(); ResultSet rs = st.executeQuery(TEMP_SQL)) {
+                    if (rs.next() && rs.getBoolean(1)) {
+                        problems.add("can create temporary tables (TEMP privilege on the database; run \"REVOKE TEMPORARY ON DATABASE <db> FROM PUBLIC\" and from the role, as the table owner)");
                     }
                 }
             }

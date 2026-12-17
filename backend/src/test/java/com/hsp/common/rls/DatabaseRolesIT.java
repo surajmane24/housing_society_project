@@ -127,7 +127,8 @@ class DatabaseRolesIT extends AbstractIntegrationTest {
         "SUPERUSER|is a superuser",
         "BYPASSRLS|has BYPASSRLS",
         "CREATEROLE|has CREATEROLE, CREATEDB or REPLICATION",
-        "MEMBER|is the table owner (DB_OWNER_USERNAME) or a member of it"})
+        "MEMBER|is the table owner (DB_OWNER_USERNAME) or a member of it",
+        "TEMP|can create temporary tables"})
     void aStartWithTooMuchPowerIsRefusedWithReasonAndFix(String spec) {
         // the owner of the container is a superuser too, so a member of it is refused for both reasons
         String attribute = spec.substring(0, spec.indexOf('|'));
@@ -135,7 +136,10 @@ class DatabaseRolesIT extends AbstractIntegrationTest {
         String role = "hsp_f024_" + attribute.toLowerCase();
         String password = "f024-secret-" + attribute.toLowerCase();
         owner.execute("drop role if exists " + role);
-        owner.execute("create role " + role + " login password '" + password + "'" + ("MEMBER".equals(attribute) ? "" : " " + attribute));
+        owner.execute("create role " + role + " login password '" + password + "'" + ("MEMBER".equals(attribute) || "TEMP".equals(attribute) ? "" : " " + attribute));
+        if ("TEMP".equals(attribute)) {
+            owner.execute("grant temporary on database \"" + owner.queryForObject("select current_database()", String.class) + "\" to " + role);
+        }
         if ("MEMBER".equals(attribute)) {
             owner.execute("grant \"" + POSTGRES.getUsername() + "\" to " + role);
         }
@@ -151,8 +155,16 @@ class DatabaseRolesIT extends AbstractIntegrationTest {
                         assertThat(all).doesNotContain(password).doesNotContain(POSTGRES.getPassword());
                     });
         } finally {
+            owner.execute("drop owned by " + role);
             owner.execute("drop role " + role);
         }
+    }
+
+    /** SEC-1: the application role (and PUBLIC) have no TEMP privilege on the database, so the matrix covers it. */
+    @Test
+    void appRoleHasNoTemporaryTablePrivilege() {
+        assertThat(owner.queryForObject("select has_database_privilege(?, current_database(), 'TEMP')", Boolean.class, TestDatabase.APP_USER)).isFalse();
+        assertThatThrownBy(() -> appJdbc.execute("create temp table f024_t (id int)")).hasStackTraceContaining("permission denied to create temporary tables");
     }
 
     /** AC-2.6: a wrong password gets the message that names the fix. */

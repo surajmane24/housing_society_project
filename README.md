@@ -82,6 +82,7 @@ The database has two users:
 
 - **New volume** (first `pnpm infra:up`, or after `docker compose down -v`): nothing to do, the role is created automatically by `infra/postgres/initdb/10-hsp-app-role.sh`.
 - **Existing volume from before F-024** (the init folder does not run on existing data): copy the four `DB_` lines from `.env.example` into your `.env`, run `pnpm infra:up` (recreates the container with the script mounted; data is kept) and then `pnpm db:app-role` once. It is safe to run again. Then start the backend. The backend refuses to start with `DB_USERNAME=hsp` (the owner) and the message points here.
+- **Existing volume at V12** (rework SEC-1): the backend start applies V13 (no temporary tables for `hsp_app`, session seals); nothing to run by hand. Everybody logs in again once (sessions before V13 have no seal).
 - **A server** (later, B-004): create both users, give the application role no other rights, set the four variables.
 
 ### Troubleshooting

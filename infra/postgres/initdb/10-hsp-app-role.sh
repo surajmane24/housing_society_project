@@ -19,5 +19,8 @@ SELECT format('CREATE ROLE %I LOGIN', :'app_user')
  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_user') \gexec
 SELECT format('ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
               :'app_user', :'app_password') \gexec
+-- SEC-1: no temporary tables (they could shadow real tables on a pooled connection). V13 does the same for every database.
+SELECT format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database()) \gexec
+SELECT format('REVOKE TEMPORARY ON DATABASE %I FROM %I', current_database(), :'app_user') \gexec
 SQL
 echo "HSP application role ${APP_USER} is ready"
