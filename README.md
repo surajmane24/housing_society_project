@@ -71,6 +71,19 @@ pnpm infra:down    # stops them (data is kept in Docker volumes)
 | S3 storage (SeaweedFS) | `http://localhost:9000`                           | master UI on `http://localhost:9001`; keys `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
 | Mailpit                | SMTP `localhost:1025`, UI `http://localhost:8025` | catches all local mail                                                       |
 
+### Database users (F-024, row-level security)
+
+The database has two users:
+
+| User | Variables | Used by |
+| --- | --- | --- |
+| Table owner `hsp` (= `POSTGRES_USER`) | `DB_OWNER_USERNAME`, `DB_OWNER_PASSWORD` | Flyway at start-up, the end-to-end test helpers, `psql` |
+| Application role `hsp_app` | `DB_USERNAME`, `DB_PASSWORD` | the running backend; it owns nothing and is bound by row-level security |
+
+- **New volume** (first `pnpm infra:up`, or after `docker compose down -v`): nothing to do, the role is created automatically by `infra/postgres/initdb/10-hsp-app-role.sh`.
+- **Existing volume from before F-024** (the init folder does not run on existing data): copy the four `DB_` lines from `.env.example` into your `.env`, run `pnpm infra:up` (recreates the container with the script mounted; data is kept) and then `pnpm db:app-role` once. It is safe to run again. Then start the backend. The backend refuses to start with `DB_USERNAME=hsp` (the owner) and the message points here.
+- **A server** (later, B-004): create both users, give the application role no other rights, set the four variables.
+
 ### Troubleshooting
 
 - **"Cannot connect to the Docker daemon"**: start Docker Desktop and wait until it says it is running.
