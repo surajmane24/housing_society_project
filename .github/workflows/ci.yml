@@ -146,6 +146,10 @@ jobs:
       E2E_DATABASE: hsp_e2e_ci
       DB_URL: jdbc:postgresql://localhost:5432/hsp_e2e_ci
       SPRING_PROFILES_ACTIVE: local
+      # F-024: the backend runs as the application role (row-level security); compose.yaml creates it from these two values
+      # (LOCAL ONLY values, the same as .env.example). The owner (Flyway, e2e helpers) keeps the local defaults hsp / hsp_local_only.
+      DB_USERNAME: hsp_app
+      DB_PASSWORD: hsp_app_local_only
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -169,6 +173,10 @@ jobs:
           set -euo pipefail
           docker compose up -d --wait postgres mailpit
           docker exec hsp-postgres-1 psql -U hsp -d postgres -c "CREATE DATABASE hsp_e2e_ci"
+      - name: services · the application role exists (F-024)
+        run: |
+          set -euo pipefail
+          docker exec hsp-postgres-1 psql -U hsp -d postgres -Atc "select rolname from pg_roles where rolname = 'hsp_app' and not rolsuper and not rolbypassrls" | grep -qx hsp_app
       - name: backend · build the jar
         working-directory: backend
         run: ./mvnw -B -q -DskipTests package
