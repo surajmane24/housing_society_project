@@ -7,8 +7,12 @@ spring:
     import: "optional:file:../.env[.properties]"
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/hsp}
-    username: ${DB_USERNAME:hsp}
-    password: ${DB_PASSWORD:hsp_local_only}
+    username: ${DB_USERNAME:hsp_app}
+    password: ${DB_PASSWORD:hsp_app_local_only}
+  flyway:
+    # LOCAL ONLY defaults, same as .env.example: the table owner migrates (F-024)
+    user: ${DB_OWNER_USERNAME:hsp}
+    password: ${DB_OWNER_PASSWORD:hsp_local_only}
 
 management:
   endpoint:
