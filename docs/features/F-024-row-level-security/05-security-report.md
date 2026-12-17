@@ -55,3 +55,39 @@
 > 1. Read `04-test-report.md`, `05-security-report.md`, `HANDOFF.md`.
 > 2. Decide on SEC-1 (TEMP revoke) and SEC-2 (keyed refresh token hash): recommended before F-004. SEC-3 to SEC-6 Low to backlog.
 > 3. Write `06-manager-review.md`, prepare the pull request on sign-off.
+
+---
+
+# Round 2: short re-check of SEC-1 and SEC-2 (2026-12-18)
+**Author:** security-tester · **Code under test:** `ef48141` (head `f052c4b`, docs only) · **Scope:** V13 migration, `SessionService`/`SessionStore` seals, `DatabaseRoleCheck`, init script
+
+## Verdict: PASS
+SEC-1 and SEC-2 are fixed. 0 Critical, 0 High, no new Medium. SEC-3 to SEC-6 and INFO-1 to INFO-3 are unchanged (backlog). Nothing blocks the sign-off (ADR-008).
+
+| ID | Result | Evidence |
+|---|---|---|
+| SEC-1 TEMP shadowing | Closed | V13 revokes TEMPORARY on the database from PUBLIC and from `${approle}` (run by Flyway as owner); init script does the same for new volumes; `DatabaseRoleCheck` refuses a start when the app role still has TEMP (checked after Flyway, so a V12 volume is first upgraded). Re-run of my attack as `hsp_app`: `create temp table` and `create function pg_temp...` give 42501 "permission denied to create temporary tables"; the real `public.person` gets the row (`RlsSecurityTesterIT#sec1_...`, 2 tests). Tester round 2 also confirmed V12 to V13 on a copy: TEMP true to false, start refused before, accepted after |
+| SEC-2 forged session / token | Closed | Renewal token is now `HmacHasher.hash` (keyed, `HSP_AUTH_HASH_KEY`); my old attack (token stored as plain SHA-256) now answers like an unknown token. Code read: `renewInTransaction` checks `sealsHold` (keyed MAC over session id, person, member, society, client; and over token hash + session id) before any state change; mismatch ends the session `TAMPERED` and returns the same `Refused` as an unknown token (no oracle). Attacks held: (a) forged session + token rows with SHA-256, wrong keyed hash or copied seal; (b) own valid token pointed at another society's session (token seal binds the session id); (c) own session row changed to another society (seal covers `societyId`; renewal refused, access token 401). `RlsSecurityTesterIT#sec2a/b/c` + control green |
+| Tests | Run by me | `RlsSecurityTesterIT` 12/12, `DatabaseRolesIT` 29/29, 0 failures (failsafe reports of this run). `knownGap_sec3_` to `sec6_` still assert today's behaviour (open, as expected) |
+
+## Residual observations (no new finding rated above Low)
+- **INFO-4 (Info):** the seals do not cover `expires_at`, `last_used_at`, `ended_at`. A writer with SQL could un-end or extend a session, but only one whose renewal token plaintext he already holds; he cannot mint a token or move a session across societies. Accepted; could be added to the seal later at no cost.
+- **INFO-5 (Info):** the T tables remain writable by the app role (cannot be closed at database level); ADR-012 "Limits" now names them. The protection is application-side keyed seals, so `HSP_AUTH_HASH_KEY` is now a high-value secret: keep it out of the database, git, and logs, and rotate by forcing re-login (old seals are refused anyway). Server deployment (B-004) must set it from a secret store.
+- Sessions from before V13 are refused (log in again): fail-safe, a release note only (OBS-6).
+- Checklist items 3, 4, 6, 7, 8, 9, 10, 11 unchanged from round 1. Item 10: no dependency changed in the rework (`git diff` shows no `pom.xml` change).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (round 2 review) |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` round 2 done, verdict PASS, status Security done |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | Nothing. Backlog: SEC-3 to SEC-6 (Low), INFO-4 and INFO-5 |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read `04-test-report.md` (round 2), `05-security-report.md` (round 2), `HANDOFF.md`.
+> 2. Confirm SEC-1, SEC-2, BUG-1 closed; put SEC-3 to SEC-6 on the backlog with a planned phase.
+> 3. Update `06-manager-review.md`, sign off and prepare the pull request.

@@ -293,3 +293,16 @@ Done, one commit per item (`6403e10` BUG-1, `f4700ed` SEC-1, `ef48141` SEC-2 wit
 | **Command** | `/next-step F-024` |
 
 > Use the **security-tester** agent for **F-024** short re-check of SEC-1 and SEC-2 after rework round 1. Read `03-dev-notes.md` sections 11 and 12, `04-test-report.md` round 2 and the latest HANDOFF note. Append to `05-security-report.md`.
+
+---
+## security-tester, F-024 round 2 (2026-12-18)
+SEC-1 (TEMP revoked, V13 + init script + `DatabaseRoleCheck`) and SEC-2 (keyed refresh hash + session/token seals) re-checked: closed. `RlsSecurityTesterIT` 12/12, `DatabaseRolesIT` 29/29. Verdict PASS, 0 Critical/High. Open: SEC-3 to SEC-6 Low (backlog), INFO-4/INFO-5 (see `05-security-report.md` round 2). Status: Security done.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (round 2 review) |
+| **Ready to start?** | ✅ Yes |
+| **Command** | `/next-step F-024` |
+
+> Use the **manager** agent for **F-024 Row-level security**. Read `04-test-report.md` round 2, `05-security-report.md` round 2, `HANDOFF.md`; confirm SEC-1, SEC-2, BUG-1 closed, backlog SEC-3 to SEC-6, update `06-manager-review.md`, sign off and prepare the PR.
