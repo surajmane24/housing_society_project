@@ -192,3 +192,28 @@
 > 4. Your task: attack the second guard against the running database as `hsp_app` and in tests → deliver `05-security-report.md`, committed and pushed.
 > 5. Focus on: the six switch forms of AC-6.1 and ADR-007 "Limits" K05 to K12; the binding proof (SHA-256 nested MAC, key in `hsp_rls.binding_key`, held in app memory); `SECURITY DEFINER` functions (`search_path`, argument abuse, `record_login`, `person_insert` orphans, OBS-2 and OBS-4 of the test report); privileges of `hsp_app` vs the matrix; owner credentials in the app process (D-11); init script and `.env`. Reuse the tester's `NarrowPathsEdgeCasesIT`, `RlsConcurrencyIT`. Watch out: never touch the `hsp` database or the dev containers; use throwaway containers.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-17 — security-tester → manager
+**Feature:** F-024 Row-level security  **Stage result:** DONE, PASS WITH RISKS (0 Critical, 0 High, 2 Medium, 4 Low, 3 Info)
+**Plan status set to:** Security done
+**Branch:** `feature/F-024-row-level-security`  **Pushed:** yes (see `git log -1`)
+
+### What I did
+- Attacked the second guard live as `hsp_app` on a throwaway PostgreSQL 16.16 and with the backend jar: all switch forms, replay, definer functions (search_path with pg_temp objects), privileges against the matrix, init script, `.env`, gitleaks, actuator, error answer. Report: `05-security-report.md`.
+- Findings: SEC-1 Medium (TEMP tables shadow real tables), SEC-2 Medium (forged `login_session`/`refresh_token` gives an access token of another society; refresh token is an unkeyed SHA-256), SEC-3 to SEC-6 Low, INFO-1 to 3.
+- Added `RlsSecurityTesterIT` (8 tests; 6 are `knownGap_secN_` that turn red when fixed).
+- Cleanup: container and databases removed, backend stopped by PID; dev containers, `hsp` database and `.env` untouched.
+
+### Instructions for manager
+1. Read `05-security-report.md`. Decide: SEC-1 and SEC-2 before F-004 (recommended, about 0.5 day: `REVOKE TEMPORARY` + role check; `HmacHasher` for the refresh token) or backlog. SEC-3 to SEC-6 to backlog (proposed Phase 1, with B-004 for INFO-1).
+2. Write `06-manager-review.md`; on sign-off prepare the pull request.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-024 Row-level security |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` exists, status Security done |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | Decide on SEC-1 and SEC-2 timing |
