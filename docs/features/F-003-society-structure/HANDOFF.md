@@ -678,3 +678,50 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-003 Society structure & residents**, final review round 2 (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `06-manager-review.md` C.0 to C.7, the last section of `04-test-report.md` and the last `HANDOFF.md` note. BUG-12 and BUG-13 are confirmed fixed and CI is green; if you agree, sign off and open the pull request to `housing_society_1` (C.7).
+
+---
+## 2026-12-17 19:15 — manager → product owner, then business-analyst (F-024)
+**Feature:** F-003 Society structure & residents  **Stage result:** DONE (final review round 2: APPROVED, signed off)
+**Plan status set to:** Done
+**Branch:** `feature/F-003-society-structure`  **Last commit:** `F-003: manager — final review round 2, sign-off`  **Pushed:** yes
+
+### What I did
+- Verified round 1 blockers myself: BUG-12 (`c5cbd89`, e2e only) and BUG-13 (`82ed1af`, test only) fixed; AC-13.3 texts loaded (`e23713d`).
+- CI: run 49909992698 on `28750e4` (backend, frontend, e2e success) and run 49966931792 on head `454b3fa` success; 49966916072 cancelled (superseded).
+- `origin/housing_society_1` has not moved (ancestor of the head): no merge needed.
+- Manager run in IST: `MutableClockTest` 2/2, `I18nTranslationsTest` 4/4, `FlatExportIT` 6/6, `SecurityStructureIT` 11/11, `ErrorHandlingIT` 15/15; shared i18n vitest 16/16.
+- `06-manager-review.md` D.0 to D.7; plan: F-003 Done, B-002 and B-018 closed, B-023 to B-025 added, risk resolved, status log.
+- Pull request #16 opened: https://github.com/surajmane24/housing_society_project/pull/16 (not merged).
+
+### Self-verification
+- Traceability: every row of C.2 PASS, AC-13.1 and AC-13.3 now PASS (D.2).
+- 0 Critical or Major defects, 0 Critical or High findings open; Minor, Medium and Low items all in the backlog with a phase (D.4).
+
+### Instructions for the product owner
+1. Review and merge pull request #16 (plain merge keeps the per-stage commits).
+2. Answer Q17 (who runs the timed 30-minute clean-machine setup, and on which computer); needed for the Phase 0 sign-off.
+3. Optional: name a native Hindi/Marathi reader (B-024).
+
+### Open questions / blockers
+- Q17 → product owner (Phase 0 sign-off, not F-003).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge pull request #16), then `business-analyst` for F-024 Row-level security |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` (created by the BA) |
+| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`, created after the merge of #16) |
+| **Ready to start?** | ✅ Yes for you: pull request #16 is open, CI green on its head. ❌ Not yet for the BA: F-024 depends on F-003, so it starts after #16 is merged into `housing_society_1` |
+| **Command** | Merge https://github.com/surajmane24/housing_society_project/pull/16, then `/feature F-024` |
+| **Waiting on you** | (1) Review and merge #16. (2) **Q17**: who runs the timed 30-minute setup from `README.md` (you or a helper) and on which computer that never had HSP on it; needed for the Phase 0 sign-off. (3) Optional: name a native Hindi/Marathi reader (B-024) |
+
+After that, run: `/feature F-024` (→ business-analyst)
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 0 row F-024, backlog B-023, phase-end checks) → `docs/decisions/ADR-007*` section 5 → `docs/features/F-002-authentication-roles/05-security-report.md` (R3.5) → `docs/architecture/ARCHITECTURE.md` → the latest note in `docs/features/F-003-society-structure/HANDOFF.md` (manager, 2026-12-17).
+> 2. `git fetch origin`, then create the branch from the latest main: `git switch -c feature/F-024-row-level-security origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: pull request #16 (F-003) is merged into `origin/housing_society_1` and F-003 is Done in the plan. If not, stop and report BLOCKED.
+> 4. Your task: write the requirements for F-024 (separate database user for the app, one policy per society table, `knownGap_` tests of `NativeSqlTenancyIT` turned round, and the two design questions of the plan row: protection of `Person` and `Society`, and preventing a change of `hsp.society_id` inside a transaction) → deliver `01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: technical item without screens; include B-023 (the `SecurityStructureIT` audit-order flake) as the first developer task, since it must be fixed before the Phase 0 phase-end full suite. Watch out: do not pull in Phase 1 items (B-017, B-020 are Phase 1); Q17 is a Phase 0 sign-off item for the product owner, not F-024 scope.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

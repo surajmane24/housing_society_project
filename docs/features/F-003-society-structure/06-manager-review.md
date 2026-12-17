@@ -298,7 +298,7 @@ F-003 status: "Final review round 1: SENT BACK to developer for F-003/BUG-12 (CI
 - **Base / head:** `housing_society_1` ← `feature/F-003-society-structure`
 - **Body:** summary (society profile, wings, flats, owners, tenants, family, history, My flat, linking of old labels, import and export from Excel, Hindi and Marathi texts approved and loaded, F-002 carry-over B-012); the traceability table C.2; test verdicts per slice (all PASS WITH MINOR ISSUES, 0 Critical or Major open); security verdicts per slice (all PASS WITH RISKS, 0 Critical or High open; SEC-3 B-017, SEC-5 B-020, SEC-6 B-021); product owner answers (Q16 approved, Q-M2 design 3.6 stays, Q-M1 no) and the open Q17; not passed: DC-1 to DC-7, F-002 AC-8.9; links to `docs/features/F-003-society-structure/01` to `06`. Round 2 fills in the green CI run id and opens it with `gh pr create`.
 
-## ▶ START NEXT AGENT
+## (Final review round 1, past) START NEXT AGENT
 | | |
 |---|---|
 | **Next agent** | `developer` (then `tester` for a short re-check, then `manager` for round 2) |
@@ -316,3 +316,86 @@ F-003 status: "Final review round 1: SENT BACK to developer for F-003/BUG-12 (CI
 > 4. Your task: fix list C.5 items 1 to 8. BUG-12: confirm the cause from the CI artifact of run 49856889304, clear the login limit in one shared place for every spec that logs in, keep the limit tests working, no product code change and no higher limit, two full green Playwright runs in a row on a new database (never `hsp`). BUG-13: `MutableClock.withZone` keeps the zone, unit test at 20:00 UTC, `FlatExportIT` green in IST and in UTC, one backend `verify` with the JVM in IST. Item 8: approval line in 12.7, drafts moved over the loaded files as 12.7 steps 3 and 4, tests changed to check the loaded files, one screenshot in Hindi and one in Marathi at 1280 and 390 px. Push and wait for the CI run of your last commit. → deliver three commits, `03-dev-notes.md` section 13 with the CI run id and the result of all three jobs, pushed.
 > 5. Focus on: the work is done only when CI is green on your last pushed commit; "not looked at" is not accepted. Watch out: never the database `hsp`; SEC-5, SEC-6, BUG-11 and the cosmetic notes are NOT in this task (backlog B-020 to B-022, BUG-11 closed by a ruling); for BUG-12 and BUG-13, if anything outside `web/e2e/` and `backend/src/test/` must change, stop and report; F-003 is not Done.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`, short re-check of CI green, BUG-12, BUG-13 and AC-13.3 loaded texts; then `manager`, final review round 2).
+
+---
+
+# Final review of F-003, round 2 (sign-off)
+**Author:** manager · **Date:** 2026-12-17 · **Mode:** C (final sign-off) · **Commit reviewed:** `454b3fa` (CI run 49966931792: success; last code commit `28750e4`, run 49909992698: success) · **Round:** 2 of the final review
+
+## D.0 Verdict: APPROVED, F-003 is Done
+- Every blocker of round 1 is gone. **F-003/BUG-12 (Major)** fixed in `c5cbd89` (`clearLoginLimits()` in `web/e2e/db.ts`, called by `logInAsAdmin` in `web/e2e/support.ts`; limit specs use `logInWithCode` and are unchanged). **F-003/BUG-13 (Minor)** fixed in `82ed1af` (`MutableClock.withZone` returns a zoned view; `MutableClockTest`). Test code only, as C.5 item 6 asked.
+- **AC-13.3** met: the approved Hindi and Marathi texts are loaded (`e23713d`), drafts removed, tests check the loaded files. Tester re-check: PASS, 0 new defects (`04-test-report.md` last section).
+- Blocking rule (ADR-008): 0 Critical or Major defects and 0 Critical or High security findings open. Every Minor, Medium and Low item has a backlog row with a planned phase (D.4).
+- Pull request opened: https://github.com/surajmane24/housing_society_project/pull/16 (not merged; the product owner merges).
+
+## D.1 Instruction compliance
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules | Notes |
+|---|---|---|---|---|
+| Developer (rework) | Yes: C.5 items 1 to 8 in order, three commits with the asked messages (`c5cbd89`, `82ed1af`, `e23713d`) | 8 of 8 (dev notes 13.6) | Cause of BUG-12 confirmed from the CI artifact (one-code-a-minute rule, not the hourly one: the round 1 guess corrected with evidence); fix in one place; CI run id and all three jobs reported (13.1), as the new risk rule asks; registry and ARCHITECTURE.md lines updated; side finding (audit-order flake) reported, not hidden and not fixed out of scope | `explore.spec.ts`, `ErrorHandlingIT`, `StarterStatus.test.tsx` (web, mobile), `createI18n.test.ts` changed only because item 8 changed the expected texts |
+| Tester (re-check) | Yes: CI, BUG-12, BUG-13, AC-13.3, as the handoff asked | 4 of 4 checks with evidence | Own new databases `hsp_e2e_retest_1`, `_2`, dropped; `hsp` untouched; limits of the check written down (only the home screen in hi/mr viewed) | CI run looked at and reported |
+
+## D.2 Traceability (whole feature)
+Table C.2 stands, with these two rows now changed:
+
+| Request point | US | AC | Task | Code / endpoint | Test case | Result |
+|---|---|---|---|---|---|---|
+| CI browser tests | US-13 | AC-13.1 | T-11, BUG-12 | `ci.yml` `e2e` job; `clearLoginLimits` | CI runs 49909992698 (`28750e4`) and 49966931792 (`454b3fa`): `e2e` success; Playwright 72/72 twice locally (developer and tester) | **PASS** |
+| Drafts approved and loaded | US-13 | AC-13.3 | T-34 | `packages/shared/i18n/locales/hi.json`, `mr.json`; `backend/src/main/resources/messages_hi.properties`, `messages_mr.properties` | `translations.test.ts`, `I18nTranslationsTest`, `loaded-texts.spec.ts`, tester key scan 633/633 and 142/142 | **PASS** (approved by the product owner 2026-12-17; native wording review B-024) |
+
+All other rows of C.2 are PASS. Every request point → US → AC → task → code → test → PASS.
+
+## D.3 Evidence I checked myself
+- **Branch and tree:** `feature/F-003-society-structure`, clean, head `454b3fa` = `origin/feature/F-003-society-structure`.
+- **Main branch:** after `git fetch origin`, `origin/housing_society_1` is an ancestor of the head (`git merge-base --is-ancestor`): it has not moved, no merge and no re-test needed (CLAUDE.md rule 7).
+- **CI:** `gh run view 49909992698`: `backend` 3m26s, `frontend` 2m14s, `e2e` 7m9s, all success, commit `28750e4`. The tester's docs-only commits: `9e1b3cf` run 49966916072 **cancelled** (superseded by the next push, normal), `454b3fa` run 49966931792 **success**. So CI is green on the exact head that goes into the pull request. `git diff --stat 28750e4 454b3fa`: only `PROJECT_PLAN.md`, `04-test-report.md`, `HANDOFF.md`.
+- **Diffs read:** `c5cbd89` touches only `web/e2e/db.ts`, `web/e2e/support.ts`; `82ed1af` only `backend/src/test/`. `git diff --stat a38dfbf 28750e4`: product files changed only for item 8 (locales, `messages_hi/mr.properties`), drafts deleted.
+- **Screenshot:** `screenshots/T-34-home-mr-1280.png` viewed: menu, greeting "नमस्कार, Asha Patil", roles all in Devanagari, no raw key, nothing cut off; data stays Latin.
+
+### D.3a Manager test run
+- `./mvnw.cmd -B verify -Dtest=MutableClockTest,I18nTranslationsTest -Dit.test=FlatExportIT,SecurityStructureIT,ErrorHandlingIT -Duser.timezone=Asia/Kolkata` on `454b3fa` (Testcontainers, never `hsp`), 2026-12-17 about 19:00 IST: **BUILD SUCCESS**, `MutableClockTest` 2/2, `I18nTranslationsTest` 4/4, `FlatExportIT` 6/6 (failsafe report `user.timezone=Asia/Kolkata`), `SecurityStructureIT` 11/11, `ErrorHandlingIT` 15/15. Not in the 00:00 to 05:30 IST window; `MutableClockTest` covers that window with a fixed instant.
+- `npx vitest run i18n` in `packages/shared`: 3 files, **16/16**.
+- Full suites not repeated (ADR-011: the full suite runs at phase end). CI ran the backend, frontend and e2e suites green on the head.
+
+## D.4 Open items and decisions
+| ID | Type | Severity | Decision |
+|---|---|---|---|
+| `F-003/BUG-12` | bug | Major | **Closed**, fixed `c5cbd89`, confirmed by the tester and CI |
+| `F-003/BUG-13` | bug | Minor | **Closed**, fixed `82ed1af`, confirmed by the tester and the Manager run |
+| `SecurityStructureIT` audit-order flake (dev notes 13.3) | test flake | Minor | **Backlog B-023: Phase 0, before the phase-end full suite** (first developer task of F-024). Passed 11/11 in my run and in CI |
+| "लोग" and other wording by a native reader | text | Low | **Backlog B-024: Phase 1**, with the web screenshot checks. The product owner approved the texts as they are |
+| Docker Hub 401 / 429 on CI image pulls (dev notes 13.1) | CI | Low | **Backlog B-025: Phase 1, with B-015**; needs a Docker Hub token from the product owner |
+| B-018 (`F-003/BUG-5`) | bug | Minor | **Closed**: fixed in T-C0 (`b57e4e7`) |
+| B-002 (Hindi and Marathi texts) | backlog | — | **Closed**: loaded and checked; Phase 0 item met |
+| SEC-3, SEC-5, SEC-6, B-022 | backlog | Medium / Low | Unchanged: B-017, B-020, B-021, B-022 with their planned phases |
+| Q17 | product owner | — | **Still open**: who runs the timed 30-minute setup from `README.md` on a computer that never had HSP, and which computer. Needed for the Phase 0 sign-off, not for F-003 |
+| DC-1 to DC-7, F-002 AC-8.9 | phase-end checks | — | Not passed and not claimed. Phone checks Phase 1; AC-8.9 Phase 0 |
+
+## D.5 Fix list
+None.
+
+## D.6 Plan update
+F-003 → **Done** (2026-12-17). Backlog: B-002 and B-018 closed; B-023, B-024, B-025 added. Risk "CI not looked at" resolved (the rule stays). Status log line added. Phase 0 stays open: F-024, AC-1.6 and AC-8.9 (Q17), B-023, then the phase-end full suite and the phase sign-off.
+
+## D.7 Pull request
+- https://github.com/surajmane24/housing_society_project/pull/16, `F-003: Society structure & residents`, `housing_society_1` ← `feature/F-003-society-structure`. Body: summary, traceability, test and security verdicts, open items, links to `01` to `06`. **Not merged by the Manager.** Plain merge, not squash, keeps the per-stage commits (the choice is the product owner's).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge pull request #16), then `business-analyst` for F-024 Row-level security |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` (created by the BA) |
+| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`, created after the merge of #16) |
+| **Ready to start?** | ✅ Yes for you: pull request #16 is open, CI green on its head. ❌ Not yet for the BA: F-024 depends on F-003, so it starts after #16 is merged into `housing_society_1` |
+| **Command** | Merge https://github.com/surajmane24/housing_society_project/pull/16, then `/feature F-024` |
+| **Waiting on you** | (1) Review and merge #16. (2) **Q17**: who runs the timed 30-minute setup from `README.md` (you or a helper) and on which computer that never had HSP on it; needed for the Phase 0 sign-off. (3) Optional: name a native Hindi/Marathi reader (B-024) |
+
+After that, run: `/feature F-024` (→ business-analyst)
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 0 row F-024, backlog B-023, phase-end checks) → `docs/decisions/ADR-007*` section 5 → `docs/features/F-002-authentication-roles/05-security-report.md` (R3.5) → `docs/architecture/ARCHITECTURE.md` → the latest note in `docs/features/F-003-society-structure/HANDOFF.md` (manager, 2026-12-17).
+> 2. `git fetch origin`, then create the branch from the latest main: `git switch -c feature/F-024-row-level-security origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: pull request #16 (F-003) is merged into `origin/housing_society_1` and F-003 is Done in the plan. If not, stop and report BLOCKED.
+> 4. Your task: write the requirements for F-024 (separate database user for the app, one policy per society table, `knownGap_` tests of `NativeSqlTenancyIT` turned round, and the two design questions of the plan row: protection of `Person` and `Society`, and preventing a change of `hsp.society_id` inside a transaction) → deliver `01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: technical item without screens; include B-023 (the `SecurityStructureIT` audit-order flake) as the first developer task, since it must be fixed before the Phase 0 phase-end full suite. Watch out: do not pull in Phase 1 items (B-017, B-020 are Phase 1); Q17 is a Phase 0 sign-off item for the product owner, not F-024 scope.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
