@@ -1,0 +1,3 @@
+# F-024: the unit test of the binding proof uses a made-up key (0123456789abcdef...) to check a known SHA-256 value.
+# It is test data, not a secret; the finding is in a commit that is already pushed, so it is listed here (gitleaks reads this file).
+7771e418e8a68b26f889059ccc569d24f66874e7:backend/src/test/java/com/hsp/common/tenancy/DatabaseSocietyBinderTest.java:generic-api-key:14
