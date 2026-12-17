@@ -103,3 +103,48 @@
 > 4. Your task: build F-024 by tasks T-1 to T-13 → deliver the code, tests and `03-dev-notes.md` (self-verification of all 56 ACs with evidence), one commit per task (`F-024: dev — T-<n> <what>`), pushed on the feature branch.
 > 5. Focus on: T-1 (B-023, test code only) committed first; copy the SQL of 4.4 / 4.5 and the script of 9.2 exactly. Reuse: `SocietyContext`, `AccessDirectory`, `SocietyStore`, `StartupSettingsGuard`, `GuardRails`, `AbstractIntegrationTest`, `TestLogin`. Watch out: set the dialect on the entity manager factory; drop `@ServiceConnection`; `@Transactional(readOnly = true)` on every repository interface; `record_login` returns integer; init script executable with LF; no isolation assertion through `OwnerJdbc`; never touch the `hsp` database (use new databases for e2e).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-17 — developer → tester
+**Feature:** F-024 Row-level security  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-024-row-level-security`  **Code commit judged by CI:** `bd5e3f5` (CI run **50090590161**: `backend`, `frontend`, `e2e` all success). Later commits change documents only.
+
+### What I did
+- T-1 to T-13 of the design, one commit per task (list with SHAs in `03-dev-notes.md` section 1). B-023 first (test code only).
+- Backend: app role `hsp_app` + owner for Flyway; `V12` (policies, `hsp_rls` schema, 7 narrow functions); society bound per transaction by `SocietyBindingJpaDialect`; role check and start-up guard; error answer; 4 build rules; 8 new IT classes; 43 test files use `OwnerJdbc`.
+- Results: backend 336 unit + 521 integration, 0 failures, green 5 times locally and in CI; Playwright 72/72 twice on new databases with the backend as `hsp_app`; V11 data copy identical after migration; EXPLAIN uses the indexes; CI timing +6 % (mvn verify) and +1 % (Playwright).
+- Created nothing on the dev server `hsp-postgres-1` and did not touch the `hsp` database. All throwaway databases lived in two containers I removed.
+
+### Self-verification
+- 56 of 56 ACs and 13 of 13 tasks have evidence (`03-dev-notes.md` section 8). No ❌, no ⚠️.
+- Deviations (section 7 of the notes): WingIT audit count (two rows, not one), new class `DatabaseRefusal`, owner detected from Flyway's connection, `hikari.initialization-fail-timeout=-1`, two extra test files edited (`MemberPersistenceIT`, `ConstraintErrorsIT`), clean-session fix for tests that share the one-connection context, `.gitleaksignore` for one test key in a pushed commit.
+
+### Instructions for tester
+1. Read: `03-dev-notes.md` (sections 4 to 8), then `02-design.md` 10.3 to 10.6.
+2. Commands (Windows): `cd backend; .\mvnw.cmd -B verify` twice; the 10x run of `SecurityStructureIT` (design 10.3); the F-024 classes with `-Dit.test=DatabaseRolesIT,RlsInventoryIT,RowLevelSecurity*IT,PlatformTablesRlsIT,SocietySwitchIT,AuthCleanupAcrossSocietiesIT,NativeSqlTenancyIT,SocietyIsolationIT,FirstSetupIT,RlsRefusalProbeIT -Dtest=GuardRail*Test,SqlNameRulesTest,StartupSettingsGuardTest,DatabaseSocietyBinderTest,GlobalExceptionHandlerRlsTest -Dsurefire.failIfNoSpecifiedTests=false`. Also once with `-Dfailsafe.runOrder=reversealphabetical` and once with `random`.
+3. Playwright twice on NEW databases (design 10.3): the backend must run as `hsp_app`, which needs the role. Do NOT run `pnpm db:app-role` against the product owner's `hsp` database; use a throwaway container with `infra/postgres/initdb` mounted (as in `03-dev-notes.md` section 6) and `E2E_DB_CONTAINER` / `E2E_DATABASE`. On Windows run `pnpm` without `MSYS_NO_PATHCONV` set.
+4. Try to break it: other ways to set `hsp.society_id`, a repository method without a transaction, a second app on the app role, `set role`, the narrow functions with odd arguments, the init script (`HSP_APP_DB_USER` empty, same as owner), a start with the old `.env`.
+5. Watch out: local wall-clock time of `verify` varies widely on the developer machine; judge speed by CI (AC-10.5).
+
+### Open questions / blockers
+- None for the product owner except the one step on the existing volume (`pnpm db:app-role`, `.env` values; `README.md` "Database users").
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` exists, status Dev done, CI green on `bd5e3f5` (run 50090590161) |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | none (later, before you run the app on your own Docker volume: `pnpm db:app-role` once and the new `.env` values, see README) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (10.2 to 10.6) → `03-dev-notes.md` → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-024-row-level-security`. Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` exists and F-024 status is Dev done.
+> 4. Your task: verify all 56 ACs yourself (not by reading the dev notes), run the commands of `03-dev-notes.md` section 4 to 6 and design 10.3, write `04-test-report.md`, commit and push.
+> 5. Focus on: backend `verify` twice plus the reversed and random class order; Playwright twice on new databases with the backend as `hsp_app` (throwaway container, never the `hsp` database); migration of a V11 copy; the existing-volume step; EXPLAIN (AC-4.5); CI run id of the last push.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
