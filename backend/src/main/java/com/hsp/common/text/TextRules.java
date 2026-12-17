@@ -1,0 +1,66 @@
+package com.hsp.common.text;
+
+/**
+ * Which characters a name or a label may contain (O-S1, AC-1.10, BR-15). One rule for every name field of the product; the
+ * same rule and the same test data exist in TypeScript ({@code safeText} in {@code packages/shared/validation/text.ts}, file
+ * {@code test-fixtures/safe-text.json}).
+ *
+ * <p>Refused: Unicode categories Cc (control: NUL, tab, line break), Cf (format: zero-width space, right-to-left mark, byte
+ * order mark), Zl, Zp (line and paragraph separator) and lone surrogates. One exception: the joiners ZWNJ (U+200C) and ZWJ
+ * (U+200D) are allowed <b>between two Devanagari characters</b>, because half forms such as "क्‍ष" need them; at the start, at
+ * the end or next to other text they have no use and only hide text.
+ */
+public final class TextRules {
+
+    private static final int ZWNJ = 0x200C;
+    private static final int ZWJ = 0x200D;
+
+    private TextRules() {
+    }
+
+    /** True when the text has no refused character. Null and empty are safe (length is checked elsewhere). */
+    public static boolean isSafe(CharSequence text) {
+        if (text == null) {
+            return true;
+        }
+        int[] cps = text.toString().codePoints().toArray();
+        for (int i = 0; i < cps.length; i++) {
+            int cp = cps[i];
+            if ((cp == ZWNJ || cp == ZWJ) && i > 0 && i + 1 < cps.length && isDevanagari(cps[i - 1]) && isDevanagari(cps[i + 1])) {
+                continue;
+            }
+            if (isRefused(cp)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** True when the first character is a letter or a digit (BR-15: a name must not start with {@code =}, {@code @}, a space and so on). */
+    public static boolean startsWithLetterOrDigit(CharSequence text) {
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        return Character.isLetterOrDigit(text.toString().codePointAt(0));
+    }
+
+    /** Replaces every refused character by {@code ?}, for text of other people that goes into an audit row or a log. */
+    public static String replaceUnsafe(String text) {
+        if (text == null) {
+            return null;
+        }
+        StringBuilder out = new StringBuilder();
+        text.codePoints().forEach(cp -> out.appendCodePoint(isRefused(cp) ? '?' : cp));
+        return out.toString();
+    }
+
+    private static boolean isRefused(int cp) {
+        int type = Character.getType(cp);
+        return type == Character.CONTROL || type == Character.FORMAT || type == Character.LINE_SEPARATOR
+                || type == Character.PARAGRAPH_SEPARATOR || type == Character.SURROGATE;
+    }
+
+    private static boolean isDevanagari(int cp) {
+        return (cp >= 0x0900 && cp <= 0x097F) || (cp >= 0xA8E0 && cp <= 0xA8FF);
+    }
+}

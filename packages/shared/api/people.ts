@@ -12,7 +12,8 @@ export type PersonStatus = PersonDetails['status'];
 /** The roles a Society Admin can give (AC-5.3); the same names as the backend `Role`. */
 export const ROLES = ['SOCIETY_ADMIN', 'TREASURER', 'COMMITTEE_MEMBER', 'OWNER', 'TENANT', 'FAMILY_MEMBER'] as const;
 export type RoleName = (typeof ROLES)[number];
-/** Roles that need a flat label (AC-5.2). */
+/** Residents get their roles from their flat links (F-003 AC-10.6); only these can be given on the people screens. */
+export const COMMITTEE_ROLES: readonly RoleName[] = ['SOCIETY_ADMIN', 'TREASURER', 'COMMITTEE_MEMBER'];
 export const RESIDENT_ROLES: readonly RoleName[] = ['OWNER', 'TENANT', 'FAMILY_MEMBER'];
 export const PERSON_STATUSES: readonly PersonStatus[] = ['INVITED', 'INVITE_EXPIRED', 'ACTIVE', 'DEACTIVATED'];
 
@@ -20,22 +21,25 @@ export interface PeopleFilters {
   search?: string;
   role?: string;
   status?: string;
+  /** `'true'`: roles follow the flat links; `'false'`: "Not linked to a flat" (F-003 AC-10.5). */
+  linked?: string;
   page?: number;
   size?: number;
-  /** `name`, `flatLabel` or `invitedAt`, with `,asc` or `,desc`. */
+  /** `name` or `invitedAt`, with `,asc` or `,desc`. */
   sort?: string;
 }
 
 /** The typed calls of the people API. Every screen and hook goes through these; none uses fetch (AC-6.4). */
 
 export async function listPeople(client: HspClient, filters: PeopleFilters): Promise<PersonPage> {
-  const { search, role, status, page, size, sort } = filters;
+  const { search, role, status, linked, page, size, sort } = filters;
   const { data } = await client.GET('/api/v1/people', {
     params: {
       query: {
         ...(search ? { search } : {}),
         ...(role ? { role } : {}),
         ...(status ? { status } : {}),
+        ...(linked === 'true' || linked === 'false' ? { linked: linked === 'true' } : {}),
         ...(page ? { page } : {}),
         ...(size ? { size } : {}),
         ...(sort ? { sort: [sort] } : {}),

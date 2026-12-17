@@ -12,7 +12,9 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const me = useMe(useHspClient()).data;
   if (!me) return null;
-  const items = visibleMenu(me.permissions).filter((i) => i.path !== '/');
+  const items = visibleMenu(me.permissions, { platform: 'web', hasFlat: me.flatLabels.length > 0 }).filter(
+    (i) => i.path !== '/',
+  );
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold" data-testid="greeting">

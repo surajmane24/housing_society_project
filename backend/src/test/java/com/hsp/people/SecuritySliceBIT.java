@@ -25,7 +25,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Security tester, F-002 slice B (05-security-report.md, section "Slice B"). Tests named {@code knownGap_} prove a finding
+ * Security tester, F-002 slice B (05-security-report.md, section "Slice B"). SEC-26, SEC-27 (F-002 part) and SEC-30 were fixed in
+ * F-003 slice 0 (T-2, T-6, T-4) and their tests turned round. Tests named {@code knownGap_} prove a finding
  * and PASS while the gap is open: when the gap is fixed they turn red; then turn them round (assert the safe behaviour)
  * and drop the prefix. The other tests protect what the slice B round showed to be safe. Added by the security tester; no
  * developer or tester test was changed.
@@ -47,13 +48,12 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
     // ---- SEC-26 (Medium): the full-number search is an oracle that gives away the number ----
 
     /**
-     * SEC-26. A Committee member sees the last four digits of every number (masked) and may search by a complete number
-     * (design section 0). Trying complete numbers that end in those four digits tells him which one is right, without any
-     * limit: the full number is found by guessing the first six digits (at most 400,000 tries; measured: about 220 tries a
-     * second from one client). Turns red when a caller without PEOPLE_VIEW_MOBILE can no longer confirm a full number.
+     * SEC-26 (fixed in F-003 T-2, turned round from knownGap_). A Committee member sees the last four digits of every number
+     * (masked). Trying complete numbers that end in those four digits used to tell him which one is right (at most 400,000
+     * tries). Now a search by more than 4 digits finds nobody by number, so no guess is ever confirmed.
      */
     @Test
-    void knownGap_aCommitteeMemberConfirmsAGuessedFullNumberAndSoLearnsIt() throws Exception {
+    void aCommitteeMemberCannotConfirmAGuessedFullNumber() throws Exception {
         LoggedIn committee = login.active(Set.of(Role.COMMITTEE_MEMBER));
         MobileNumber secret = TestLogin.randomMobile();
         login.member(committee.society(), secret, "Secret Number", Set.of(Role.OWNER), MemberStatus.ACTIVE);
@@ -73,37 +73,54 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
                 hits.add(guess);
             }
         }
-        assertThat(hits).as("the guess that the search confirms").containsExactly(digits);
+        assertThat(hits).as("a guess that the search confirms").isEmpty();
+        // the real number itself, in the forms of AC-1.3, finds nobody either
+        for (String full : List.of(digits, "+91" + digits, "0" + digits, "91" + digits)) {
+            String body = mvc.perform(get("/api/v1/people").param("search", full).header("Authorization", committee.bearer()))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for the full number '%s'", full).doesNotContain("Secret Number");
+        }
     }
 
-    // ---- SEC-27 (Low): a change of the flat label is not recorded ----
+    // ---- SEC-27 (Low, F-002 part fixed in F-003 T-6): a change of the flat label is recorded; since F-003 T-24 the label cannot be changed here ----
 
-    /** SEC-27. BR-13 records every admin change of a person; the flat label alone leaves no row. Turns red when it does. */
+    /**
+     * SEC-27 follow-up (F-003 design 3.9). The free flat label of F-002 is no longer part of the edit request; a label that is still sent is
+     * ignored: nothing changes, no audit row is written, and the old label stays as it was.
+     */
     @Test
-    void knownGap_aChangeOfTheFlatLabelAloneWritesNoAuditRow() throws Exception {
+    void aFlatLabelSentWithAnEditIsIgnoredAndWritesNothing() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         Member owner = login.member(admin.society(), TestLogin.randomMobile(), "Flat Owner", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         int before = auditRows(owner.getId());
         mvc.perform(put("/api/v1/people/" + owner.getId()).header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Flat Owner\",\"roles\":[\"OWNER\"],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.flatLabel").value("Z-999"));
-        assertThat(auditRows(owner.getId())).as("audit rows after the flat label changed").isEqualTo(before);
+                .content("{\"name\":\"Flat Owner\",\"roles\":[],\"flatLabel\":\"Z-999\",\"version\":" + version(owner.getId()) + "}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.legacyFlatLabel").value("A-101")).andExpect(jsonPath("$.roles[0]").value("OWNER"));
+        assertThat(auditRows(owner.getId())).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select flat_label from society_member where id = ?", String.class, owner.getId())).isEqualTo("A-101");
     }
 
-    // ---- SEC-30 (Low): entity ids carry the server address and the order of creation ----
+    // ---- SEC-30 (Low, fixed in F-003 T-4): entity ids carried the server address and the order of creation ----
 
     /**
-     * SEC-30 (tester's O-B10). {@code @UuidGenerator(style = TIME)} gives version-1 ids whose first eight hex digits are the
-     * IPv4 address of the server and whose last part counts up. Not a way into another society (every lookup is filtered),
-     * but it shows the internal address to every client. Turns red when the ids are random (version 4) or version 7.
+     * SEC-30 (tester's O-B10, turned round from knownGap_). {@code @UuidGenerator(style = TIME)} gave version-1 ids whose first
+     * eight hex digits are the IPv4 address of the server and whose last part counts up. Now the ids are random (version 4):
+     * 1,000 new ids all have version 4 and variant 2, and the first eight hex digits are not the same for all of them.
      */
     @Test
-    void knownGap_entityIdsAreTimeBasedAndShareTheServerPart() {
+    void entityIdsAreRandomAndShowNothingOfTheServerOrTheTimeOfCreation() {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
-        Member a = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        Member b = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        assertThat(a.getId().version()).isEqualTo(1);
-        assertThat(a.getId().toString().substring(0, 8)).isEqualTo(b.getId().toString().substring(0, 8));
+        java.util.Set<String> firstParts = new java.util.HashSet<>();
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            UUID id = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE).getId();
+            assertThat(id.version()).isEqualTo(4);
+            assertThat(id.variant()).isEqualTo(2);
+            firstParts.add(id.toString().substring(0, 8));
+            ids.add(id);
+        }
+        assertThat(ids).hasSize(1000);
+        assertThat(firstParts.size()).as("different first parts among 1,000 ids").isGreaterThan(990);
     }
 
     // ---- protection: the neutral answer for a number of another society (E-4) ----

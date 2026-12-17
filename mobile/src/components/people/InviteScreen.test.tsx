@@ -20,12 +20,11 @@ const created = {
   version: 0,
 };
 
-async function fill(v: { name?: string; mobile?: string; roles?: string[]; flat?: string }) {
+async function fill(v: { name?: string; mobile?: string; roles?: string[] }) {
   await screen.findByTestId('invite-name');
   if (v.name !== undefined) await fireEvent.changeText(screen.getByTestId('invite-name'), v.name);
   if (v.mobile !== undefined) await fireEvent.changeText(screen.getByTestId('invite-mobile'), v.mobile);
   for (const role of v.roles ?? []) await fireEvent.press(screen.getByTestId(`invite-roles-${role}`));
-  if (v.flat !== undefined) await fireEvent.changeText(screen.getByTestId('invite-flat'), v.flat);
 }
 const submit = async () => fireEvent.press(screen.getByTestId('invite-submit'));
 
@@ -35,36 +34,34 @@ beforeEach(() => {
 });
 
 describe('invite on the phone (AC-5.1 to 5.5)', () => {
-  it('offers the six roles only, no Super Admin and no Security guard (AC-5.3)', async () => {
+  it('offers the committee roles only; residents are added on the flat (AC-5.3, F-003 AC-10.6)', async () => {
     await renderApp(<InviteScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json(admin) }).fetch });
     await screen.findByTestId('invite-name');
     expect(screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel)).toEqual([
       'Society Admin',
       'Treasurer',
       'Committee member',
-      'Owner',
-      'Tenant',
-      'Family member',
     ]);
+    expect(screen.getByTestId('residents-on-flat')).toBeTruthy();
+    expect(screen.queryByTestId('invite-flat')).toBeNull();
   });
 
-  it('shows errors on the fields and sends nothing for missing data, a bad number or a missing flat (AC-5.2)', async () => {
+  it('shows errors on the fields and sends nothing for missing data or a bad number (AC-5.1)', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'POST /api/v1/people': () => json(created, 201) });
     await renderApp(<InviteScreen />, { fetch: s.fetch });
     await screen.findByTestId('invite-name');
     await submit();
     expect(await screen.findByTestId('invite-name-error')).toBeTruthy();
     expect(screen.getByText('Choose at least one role')).toBeTruthy();
-    await fill({ name: 'Kavita Rao', mobile: '12345', roles: ['TENANT'] });
+    await fill({ name: 'Kavita Rao', mobile: '12345', roles: ['TREASURER'] });
     await submit();
     await waitFor(() =>
       expect(screen.getByTestId('invite-mobile-error').props.children).toMatch(/valid Indian mobile/),
     );
-    expect(screen.getByText('Enter the flat for this role')).toBeTruthy();
     expect(s.count('POST /api/v1/people')).toBe(0);
   });
 
-  it('a committee role alone needs no flat and the number is sent in the +91 form', async () => {
+  it('a committee role needs no flat, none is sent and the number is sent in the +91 form', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),
       'POST /api/v1/people': () => json({ ...created, roles: ['TREASURER'] }, 201),
@@ -77,7 +74,6 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
       name: 'Kavita Rao',
       mobile: '+919876543210',
       roles: ['TREASURER'],
-      flatLabel: '',
     });
   });
 
@@ -85,7 +81,7 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'POST /api/v1/people': () => json(created, 201) });
     await renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['OWNER'], flat: 'B-12' });
+    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['TREASURER'] });
     await submit();
     await screen.findByTestId('invite-saved');
     const text =
@@ -108,7 +104,7 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
         problem(409, 'MOBILE_IN_USE', { existingPersonId: 'abc-1', existingName: 'Existing Eva' }),
     });
     await renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['OWNER'], flat: 'B-12' });
+    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['TREASURER'] });
     await submit();
     expect(await screen.findByText(/already belongs to Existing Eva/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('invite-open-existing'));
@@ -121,7 +117,7 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
       'POST /api/v1/people': () => problem(409, 'MOBILE_NOT_AVAILABLE'),
     });
     await renderApp(<InviteScreen />, { fetch: s.fetch });
-    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['OWNER'], flat: 'B-12' });
+    await fill({ name: 'Kavita Rao', mobile: '9876543210', roles: ['TREASURER'] });
     await submit();
     expect(await screen.findByText('This mobile number cannot be used here.')).toBeTruthy();
     expect(screen.queryByTestId('invite-open-existing')).toBeNull();

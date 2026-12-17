@@ -2,7 +2,7 @@
 
 import {
   ApiError,
-  ROLES,
+  COMMITTEE_ROLES,
   describeError,
   fieldErrorTexts,
   useChangeMobile,
@@ -14,12 +14,12 @@ import {
   type PersonDetails,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDate, formatDateTime } from '@hsp/shared/format';
+import { formatDate, formatDateOnly, formatDateTime, formatMovedIn, residenceText } from '@hsp/shared/format';
 import { changeMobileSchema, normalizeMobile, personSchema } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -28,19 +28,9 @@ import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
+import { DetailsRow as Row } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-
-function Row({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
-  return (
-    <div>
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="font-medium" data-testid={testId}>
-        {children}
-      </dd>
-    </div>
-  );
-}
 
 /** S-7: one person. Details for everyone who may see people; edit, number change and state changes for a Society Admin. */
 export function PersonScreen({ id }: { id: string }) {
@@ -111,7 +101,9 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
             <Row label={t('people.columns.mobile')} testId="person-mobile">
               {person.mobile ?? person.maskedMobile}
             </Row>
-            <Row label={t('people.columns.flat')}>{person.flatLabel ?? '—'}</Row>
+            <Row label={t('people.columns.flat')} testId="person-flats">
+              {residenceText(person, t) || '—'}
+            </Row>
             <Row label={t('people.columns.roles')}>{person.roles.map((r) => t(`roles.${r}`)).join(', ')}</Row>
             <Row label={t('people.columns.invited')}>
               {formatDate(person.invitedAt)}
@@ -130,6 +122,33 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
           {!person.mobile && <p className="text-muted-foreground mt-4 text-sm">{t('people.fullNumberHidden')}</p>}
         </CardContent>
       </Card>
+
+      {person.residences.length > 0 && (
+        <Card>
+          <CardContent>
+            <h2 className="mb-3 text-lg font-semibold">{t('people.residences')}</h2>
+            <ul className="flex flex-col gap-2" data-testid="person-residences">
+              {person.residences.map((r) => (
+                <li
+                  key={`${r.flatId}-${r.movedInOn ?? r.movedInBefore ?? ''}-${r.movedOutOn ?? ''}`}
+                  className="flex flex-wrap items-baseline gap-x-3"
+                >
+                  <Link href={`/flats/${r.flatId}`} className="font-medium underline-offset-4 hover:underline">
+                    {r.label}
+                  </Link>
+                  <span>{t(`households.relation.${r.relation}`)}</span>
+                  <span className="text-muted-foreground text-sm">
+                    {formatMovedIn(r, t('households.before'))}
+                    {r.movedOutOn
+                      ? ` · ${t('people.residencesPast', { date: formatDateOnly(r.movedOutOn) })}`
+                      : ` · ${t('people.residencesCurrent')}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {failure && (
         <FormAlert>
@@ -208,7 +227,9 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
   );
 }
 
-type EditValues = { name: string; roles: (typeof ROLES)[number][]; flatLabel: string };
+type EditValues = { name: string; roles: (typeof COMMITTEE_ROLES)[number][] };
+
+const isCommittee = (role: string) => (COMMITTEE_ROLES as readonly string[]).includes(role);
 
 function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () => void }) {
   const { t } = useTranslation();
@@ -216,7 +237,7 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<EditValues>({
     resolver: zodResolver(personSchema),
-    defaultValues: { name: person.name, roles: person.roles as EditValues['roles'], flatLabel: person.flatLabel ?? '' },
+    defaultValues: { name: person.name, roles: person.roles.filter((r) => isCommittee(r)) as EditValues['roles'] },
   });
   const errors = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
@@ -227,7 +248,7 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
       onDone();
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'roles', 'flatLabel'] as const) {
+      for (const field of ['name', 'roles'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) setFailure(describeError(error, t));
@@ -251,21 +272,14 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
               <CheckboxGroup
                 id="edit-roles"
                 legend={t('people.form.roles')}
-                options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
+                options={COMMITTEE_ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
                 value={field.value}
                 onChange={field.onChange}
                 disabled={person.self}
-                hint={person.self ? t('errors.OWN_ACCESS') : undefined}
+                hint={person.self ? t('errors.OWN_ACCESS') : t('people.residentRolesViaFlat')}
                 error={msg(errors.roles?.message)}
               />
             )}
-          />
-          <TextField
-            id="edit-flat"
-            label={t('people.form.flat')}
-            hint={t('people.form.flatHint')}
-            error={msg(errors.flatLabel?.message)}
-            {...form.register('flatLabel')}
           />
           {failure && <FormAlert>{failure}</FormAlert>}
           <div className="flex gap-3">

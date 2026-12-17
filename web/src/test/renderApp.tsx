@@ -14,6 +14,7 @@ export const ME = {
   mobile: '+919000000101',
   language: 'en',
   society: { id: '00000000-0000-4000-8000-000000000003', name: 'Green Meadows Society' },
+  flatLabels: [] as string[],
   roles: ['SOCIETY_ADMIN'],
   permissions: ['PROFILE_OWN', 'SESSION_OWN', 'PEOPLE_VIEW'],
   status: 'ACTIVE',
@@ -33,8 +34,16 @@ export function fakeServer(routes: Record<string, Handler>) {
   const calls: { key: string; body: unknown }[] = [];
   const fetch = vi.fn(async (request: Request) => {
     const key = `${request.method} ${new URL(request.url).pathname}`;
-    const text = await request.clone().text();
-    calls.push({ key, body: text ? JSON.parse(text) : undefined });
+    // a file upload (multipart) is not read here: jsdom file bodies do not stream in tests
+    const upload = (request.headers.get('content-type') ?? '').startsWith('multipart/');
+    const text = upload ? '[file upload]' : await request.clone().text();
+    let body: unknown;
+    try {
+      body = text ? JSON.parse(text) : undefined;
+    } catch {
+      body = text; // a file upload (multipart) is not JSON
+    }
+    calls.push({ key, body });
     const handler = routes[key];
     return handler ? handler(request) : problem(404, 'NOT_FOUND');
   });

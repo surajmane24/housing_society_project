@@ -22,19 +22,20 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open QA Person 203' })).toBeVisible();
-  await expect(page.getByText('+91 ******0203')).toBeVisible(); // masked, never the full number
+  // the number is in its own column and, for phones, a second time under the name (BUG-7): the visible one is checked
+  await expect(page.getByText('+91 ******0203').locator('visible=true')).toBeVisible(); // masked, never the full number
   await expect(page.getByText('+919000000203')).toHaveCount(0);
   await shot(page, 'S-5-people-list');
 
   // search by name (the text is not put into the page address)
-  await page.getByLabel('Search by name, flat or mobile number').fill('QA Person 203');
+  await page.getByLabel('Search by name or mobile number').fill('QA Person 203');
   await expect(page.getByRole('link', { name: 'Open QA Person 204' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Open QA Person 203' })).toBeVisible();
   expect(page.url()).not.toContain('QA');
   await shot(page, 'S-5-people-search');
 
   // nothing found, then the way back
-  await page.getByLabel('Search by name, flat or mobile number').fill('nobody here');
+  await page.getByLabel('Search by name or mobile number').fill('nobody here');
   await expect(page.getByText('No person matches these filters.')).toBeVisible();
   await shot(page, 'S-5-people-no-match');
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -60,10 +61,8 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await shot(page, 'S-6-invite-errors');
   await page.getByLabel('Name').fill(newcomer.name);
   await page.getByLabel('Mobile number').fill('9000000201'); // a QA person: AC-5.4
-  await page.getByRole('checkbox', { name: 'Tenant' }).check();
+  await page.getByRole('checkbox', { name: 'Treasurer' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
-  await expect(page.getByText('Enter the flat for this role')).toBeVisible(); // AC-5.2
-  await page.getByLabel('Flat').fill(newcomer.flat);
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'already belongs to QA Person 201' })).toBeVisible();
   await shot(page, 'S-6-invite-number-in-use');
@@ -74,7 +73,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await expect(page.getByTestId('invite-text')).toContainText('log in with this mobile number');
   await shot(page, 'S-6-invite-saved');
   await page.getByRole('link', { name: 'Back to the list' }).click();
-  await page.getByLabel('Search by name, flat or mobile number').fill(newcomer.name);
+  await page.getByLabel('Search by name or mobile number').fill(newcomer.name);
   await expect(page.getByRole('row').nth(1)).toContainText('Invited');
   await expect(page.getByRole('row').nth(1)).toContainText('by Asha Patil');
   await shot(page, 'S-5-people-new-invite');
@@ -91,7 +90,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await shot(page, 'S-7-person-edit');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('person-name')).toHaveText(`${newcomer.name} Jr`);
-  await expect(page.getByText('Tenant, Treasurer')).toBeVisible();
+  await expect(page.getByText('Treasurer', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Renew invite' }).click();
   await shot(page, 'S-7-renew-confirm');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Renew invite' }).click();
@@ -132,7 +131,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
 
   // cancel the invite of the new person (AC-5.8)
   await page.goto('/people');
-  await page.getByLabel('Search by name, flat or mobile number').fill(newcomer.name);
+  await page.getByLabel('Search by name or mobile number').fill(newcomer.name);
   await page.getByRole('link', { name: `Open ${newcomer.name} Jr` }).click();
   await page.getByRole('button', { name: 'Cancel invite' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel invite' }).click();

@@ -13,6 +13,7 @@ export const ME = {
   mobile: '+919000000101',
   language: 'en',
   society: { id: '00000000-0000-4000-8000-000000000003', name: 'Green Meadows Society' },
+  flatLabels: [] as string[],
   roles: ['SOCIETY_ADMIN'],
   permissions: ['PROFILE_OWN', 'SESSION_OWN', 'PEOPLE_VIEW'],
   status: 'ACTIVE',

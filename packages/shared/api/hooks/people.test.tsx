@@ -66,16 +66,16 @@ describe('people hooks', () => {
   it('useInvite posts and puts the new person into the cache', async () => {
     const s = setup(async () => json(201, person));
     const { result } = renderHook(() => useInvite(s.client), { wrapper: s.wrapper });
-    result.current.mutate({ name: 'Asha', mobile: '+919876543210', roles: ['OWNER'], flatLabel: 'A-1' });
+    result.current.mutate({ name: 'Asha', mobile: '+919876543210', roles: ['TREASURER'] });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(s.queryClient.getQueryData(personQueryKey(ID))).toMatchObject({ id: ID });
-    expect(await s.fetch.mock.calls[0]![0].clone().json()).toMatchObject({ roles: ['OWNER'] });
+    expect(await s.fetch.mock.calls[0]![0].clone().json()).toMatchObject({ roles: ['TREASURER'] });
   });
 
   it('useUpdatePerson and useChangeMobile put the changes and keep the answer', async () => {
     const s = setup(async () => json(200, { ...person, version: 5 }));
     const update = renderHook(() => useUpdatePerson(s.client, ID), { wrapper: s.wrapper });
-    update.result.current.mutate({ name: 'Asha', roles: ['OWNER'], flatLabel: 'A-1', version: 4 });
+    update.result.current.mutate({ name: 'Asha', roles: ['TREASURER'], version: 4 });
     await waitFor(() => expect(update.result.current.isSuccess).toBe(true));
     const mobile = renderHook(() => useChangeMobile(s.client, ID), { wrapper: s.wrapper });
     mobile.result.current.mutate({ mobile: '+919876543211', version: 5 });
@@ -116,7 +116,7 @@ describe('people hooks', () => {
       json(409, { status: 409, code: 'MOBILE_IN_USE', title: 'x', type: 'urn:x', existingPersonId: ID }),
     );
     const { result } = renderHook(() => useInvite(s.client), { wrapper: s.wrapper });
-    result.current.mutate({ name: 'Asha', mobile: '+919876543210', roles: ['OWNER'], flatLabel: 'A' });
+    result.current.mutate({ name: 'Asha', mobile: '+919876543210', roles: ['TREASURER'] });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toMatchObject({
       status: 409,

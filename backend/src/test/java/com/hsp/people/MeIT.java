@@ -47,7 +47,7 @@ class MeIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.language").value("en"))
                 .andExpect(jsonPath("$.society.id").value(in.society().getId().toString()))
                 .andExpect(jsonPath("$.society.name").value(in.society().getName()))
-                .andExpect(jsonPath("$.flatLabel").value("A-101"))
+                .andExpect(jsonPath("$.flatLabels[0]").value("A-101")) // AC-9.6: the old label while not linked
                 .andExpect(jsonPath("$.roles[0]").value("OWNER")).andExpect(jsonPath("$.roles[1]").value("TREASURER"))
                 .andExpect(jsonPath("$.permissions[?(@=='PEOPLE_VIEW_MOBILE')]").exists())
                 .andExpect(jsonPath("$.permissions[?(@=='PEOPLE_INVITE')]").doesNotExist())
@@ -129,7 +129,7 @@ class MeIT extends AbstractIntegrationTest {
         LoggedIn in = invited(Set.of(Role.OWNER));
         activate(in, "{\"name\":\"Asha Patil\",\"language\":\"en\",\"version\":" + in.member().getVersion()
                 + ",\"roles\":[\"SOCIETY_ADMIN\"],\"flatLabel\":\"Z-9\",\"mobile\":\"+919000000000\",\"status\":\"DEACTIVATED\",\"societyId\":\"" + java.util.UUID.randomUUID() + "\"}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.roles[0]").value("OWNER")).andExpect(jsonPath("$.flatLabel").value("A-101"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.roles[0]").value("OWNER")).andExpect(jsonPath("$.flatLabels[0]").value("A-101"))
                 .andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.mobile").value(in.person().getMobile().e164()));
     }
 

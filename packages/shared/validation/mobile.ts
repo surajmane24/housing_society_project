@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { isSafeText, startsWithLetterOrDigit } from './text';
 
 /**
  * Indian mobile number in any accepted notation (AC-1.3). Same rules as the backend `MobileNumber`, same test data
@@ -36,7 +37,9 @@ export const nameSchema = z
   .trim()
   .min(1, { error: 'validation.required' })
   .min(2, { error: 'validation.nameLength' })
-  .max(100, { error: 'validation.nameLength' });
+  .max(100, { error: 'validation.nameLength' })
+  .refine(isSafeText, { error: 'validation.text' })
+  .refine((v) => v === '' || startsWithLetterOrDigit(v), { error: 'validation.text' });
 
 export const languageSchema = z.enum(['en', 'hi', 'mr'], { error: 'validation.required' });
 

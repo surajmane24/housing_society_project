@@ -47,3 +47,4 @@ web/playwright-report/
 
 # Browser tests: saved logins
 web/.e2e-state/
+web/e2e-screenshots/

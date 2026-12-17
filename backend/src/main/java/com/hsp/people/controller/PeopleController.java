@@ -46,8 +46,9 @@ public class PeopleController {
     @PagingParameters
     public PageResponse<PersonListItem> list(@RequestParam(required = false) String search,
             @RequestParam(required = false) String role, @RequestParam(required = false) String status,
-            @Parameter(hidden = true) @SortableFields({"name", "flatLabel", "invitedAt"}) PageQuery page) {
-        return query.list(CurrentUser.require(), search, role, status, page);
+            @RequestParam(required = false) Boolean linked,
+            @Parameter(hidden = true) @SortableFields({"name", "invitedAt"}) PageQuery page) {
+        return query.list(CurrentUser.require(), search, role, status, linked, page);
     }
 
     @GetMapping("/{id}")

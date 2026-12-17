@@ -1,0 +1,108 @@
+import type { HspClient } from './client';
+import type { components } from './schema';
+import type { FlatFilters } from './structure';
+
+export type ImportPreview = components['schemas']['ImportPreview'];
+export type ImportResult = components['schemas']['ImportResult'];
+export type ImportCounts = components['schemas']['ImportCounts'];
+export type ImportRowMessage = components['schemas']['RowMessage'];
+
+/** A file the server sent: the bytes and the name it suggested (`Content-Disposition`). */
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+/** What the server accepts (design 5.5, E-11): one `.xlsx` of at most 5 MB. Also checked in the browser (AC-11.2). */
+export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** The file name from a `Content-Disposition` header, or the fallback. Only the plain `filename="..."` form is used by the server. */
+export function fileNameFrom(header: string | null | undefined, fallback: string): string {
+  const match = header ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header) : null;
+  const name = match?.[1] ? decodeURIComponent(match[1]).replace(/[\\/]/g, '_').trim() : '';
+  return name || fallback;
+}
+
+/** Why a chosen file is refused in the browser, before it is sent; `null` when it is fine. */
+export function importFileProblem(file: { name: string; size: number }): 'notXlsx' | 'tooLarge' | 'empty' | null {
+  if (!/\.xlsx$/i.test(file.name)) return 'notXlsx';
+  if (file.size <= 0) return 'empty';
+  if (file.size > IMPORT_MAX_BYTES) return 'tooLarge';
+  return null;
+}
+
+const multipart = (fields: Record<string, string | Blob>) => (): FormData => {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  return form;
+};
+
+async function download(
+  response: Response | undefined,
+  blob: Blob | undefined,
+  fallbackName: string,
+): Promise<DownloadedFile> {
+  if (!blob || !response) throw new Error('Empty response');
+  return { blob, fileName: fileNameFrom(response.headers.get('content-disposition'), fallbackName) };
+}
+
+/** The empty import template (AC-11.1). */
+export async function downloadImportTemplate(client: HspClient): Promise<DownloadedFile> {
+  const { data, response } = await client.GET('/api/v1/flat-imports/template', { parseAs: 'blob' });
+  return download(response, data as Blob | undefined, 'hsp-flats-import-template.xlsx');
+}
+
+/** The check of a file: counts, errors and warnings, nothing is saved (AC-11.2). */
+export async function previewImport(client: HspClient, file: File): Promise<ImportPreview> {
+  const { data } = await client.POST('/api/v1/flat-imports/preview', {
+    body: { file: '' } as never,
+    bodySerializer: multipart({ file }),
+  });
+  if (!data) throw new Error('Empty response');
+  return data;
+}
+
+/** The import: the file is checked again on the server; `fileHash` is the hash of the preview (AC-11.4, E-13). */
+export async function runImport(client: HspClient, file: File, fileHash: string): Promise<ImportResult> {
+  const { data } = await client.POST('/api/v1/flat-imports', {
+    params: { query: { fileHash } },
+    body: { file: '' } as never,
+    bodySerializer: multipart({ file }),
+  });
+  if (!data) throw new Error('Empty response');
+  return data;
+}
+
+/** The uploaded file with the errors written next to each row (AC-11.3). */
+export async function downloadImportErrorFile(client: HspClient, file: File): Promise<DownloadedFile> {
+  const { data, response } = await client.POST('/api/v1/flat-imports/error-file', {
+    body: { file: '' } as never,
+    bodySerializer: multipart({ file }),
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'import-errors.xlsx');
+}
+
+/** The flats of the list as Excel, with the filters of the list and without paging (AC-12.1). */
+export async function exportFlats(client: HspClient, filters: FlatFilters = {}): Promise<DownloadedFile> {
+  const { search, wingId, type, use, occupancy } = filters;
+  const { data, response } = await client.GET('/api/v1/flats/export', {
+    params: {
+      query: {
+        ...(search ? { search } : {}),
+        ...(wingId ? { wingId } : {}),
+        ...(type ? { type } : {}),
+        ...(use ? { use } : {}),
+        ...(occupancy ? { occupancy } : {}),
+      },
+    },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'flats.xlsx');
+}
+
+/** Seen from the preview: how many rows of the file will add something (for the "Import" button text). */
+export function importAddsAnything(counts: ImportCounts): boolean {
+  return counts.newWings + counts.newFlats + counts.newPeople + counts.newLinks > 0;
+}

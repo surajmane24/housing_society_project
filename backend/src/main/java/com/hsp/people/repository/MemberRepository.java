@@ -19,19 +19,24 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
      * The people list (AC-6.1). Empty text stands for "no filter" (no null parameters, so PostgreSQL always knows the
      * type): {@code status} is the stored status or empty, {@code expired} is 0 (any), 1 (invite past its end) or 2
      * (not past its end), {@code role} a role name or empty. The caller builds the patterns (lower case, {@code %}
-     * and {@code _} escaped with a backslash); {@code mobilePattern} is empty when the number must not be searched.
+     * and {@code _} escaped with a backslash); {@code mobilePattern} is empty when the number must not be searched. {@code linked} is 0
+     * (any), 1 (roles follow the flat links) or 2 (a resident role set by hand, not linked yet: "Not linked to a flat", F-003 AC-10.5).
+     * The old free flat label is searched only for people who are not linked (F-003 D-2).
      */
     @Query("""
             select m from Member m join m.person p
             where (:status = '' or cast(m.status as String) = :status)
+              and (:linked = 0 or (:linked = 1 and m.rolesFollowLinks = true)
+                   or (:linked = 2 and m.rolesFollowLinks = false and (array_contains(m.roles, 'OWNER') or array_contains(m.roles, 'TENANT')
+                       or array_contains(m.roles, 'FAMILY_MEMBER'))))
               and (:expired = 0 or (:expired = 1 and m.inviteExpiresAt <= :now)
                    or (:expired = 2 and (m.inviteExpiresAt is null or m.inviteExpiresAt > :now)))
               and (:role = '' or array_contains(m.roles, :role))
               and (:text = '' or lower(p.name) like :namePattern escape '\\'
-                   or lower(coalesce(m.flatLabel, '')) like :namePattern escape '\\'
+                   or (m.rolesFollowLinks = false and lower(coalesce(m.flatLabel, '')) like :namePattern escape '\\')
                    or (:mobilePattern <> '' and p.mobile like :mobilePattern))
             """)
-    Page<Member> search(String status, int expired, Instant now, String role, String text, String namePattern,
+    Page<Member> search(String status, int linked, int expired, Instant now, String role, String text, String namePattern,
             String mobilePattern, Pageable pageable);
 
     /** Active Society Admins, for the rule that one must remain (BR-11). */
@@ -40,4 +45,7 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
 
     /** The membership of a person in this society, if any (the society filter hides every other). */
     Optional<Member> findByPerson_Id(UUID personId);
+
+    /** The members of this society for these people (a person of another society is not found). */
+    java.util.List<Member> findByPerson_IdIn(java.util.Collection<UUID> personIds);
 }

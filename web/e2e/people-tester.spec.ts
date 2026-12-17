@@ -77,7 +77,7 @@ test('Committee member: numbers stay hidden, search cannot find a number by piec
   await page.goto('/people');
   await expect(page.getByRole('link', { name: 'Open QA Person 203' })).toBeVisible();
   await expect(page.getByText('+919000000203')).toHaveCount(0);
-  const search = page.getByLabel('Search by name, flat or mobile number');
+  const search = page.getByLabel('Search by name or mobile number');
   // five digits from the middle of a number: nothing (design: only the whole number or its last four digits)
   await search.fill('000020');
   await expect(page.getByText('No person matches these filters.')).toBeVisible();
@@ -132,9 +132,9 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   await expect(page.getByRole('link', { name: 'Open QA Person 203' })).toBeVisible();
   // another society is never in the list, also not by a search or by a typed address
   expect(await page.getByRole('link', { name: /Open Bela|Open Blue/ }).count()).toBe(0);
-  await page.getByLabel('Search by name, flat or mobile number').fill('Bela');
+  await page.getByLabel('Search by name or mobile number').fill('Bela');
   await expect(page.getByText('No person matches these filters.')).toBeVisible();
-  await page.getByLabel('Search by name, flat or mobile number').fill(BLUE.mobile);
+  await page.getByLabel('Search by name or mobile number').fill(BLUE.mobile);
   await expect(page.getByText('No person matches these filters.')).toBeVisible();
   const blueId = sql(
     `SELECT id FROM society_member WHERE person_id = (SELECT id FROM person WHERE mobile='+919000000402')`,
@@ -147,7 +147,8 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   const stamp = String(Date.now()).slice(-7);
   await page.goto('/people/invite');
   await page.getByLabel('Name').focus();
-  await page.keyboard.type(`<b>Key</b> Board ${stamp} ${'Longname'.repeat(8)}`);
+  // BR-15 (F-003 T-9): a name must start with a letter or a digit, so the markup comes after the first word
+  await page.keyboard.type(`Key <b>Board</b> ${stamp} ${'Longname'.repeat(8)}`);
   await page.keyboard.press('Tab');
   await page.keyboard.type(`96${stamp}1`);
   await page.keyboard.press('Tab');
@@ -158,21 +159,19 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
     );
     const id = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.id ?? '');
     const text = await page.evaluate(() => document.activeElement?.closest('label')?.textContent ?? '');
-    if (/Owner/.test(text) || /Owner/.test(label) || /owner/i.test(id)) break;
+    if (/Treasurer/.test(text) || /Treasurer/.test(label) || /treasurer/i.test(id)) break;
     await page.keyboard.press('Tab');
   }
   await page.keyboard.press('Space');
-  await expect(page.getByRole('checkbox', { name: 'Owner' })).toBeChecked();
-  await page.getByLabel('Flat').focus();
-  await page.keyboard.type('K-1');
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox', { name: 'Treasurer' })).toBeChecked();
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByText('Invitation saved')).toBeVisible();
   // the name is shown as text, never as markup
   await expect(page.getByTestId('invite-text')).not.toContainText('undefined');
   await shot(page, 'tb-admin-invite-keyboard');
   await page.goto('/people');
-  await page.getByLabel('Search by name, flat or mobile number').fill(`Board ${stamp}`);
-  await expect(page.getByRole('row').nth(1)).toContainText('<b>Key</b> Board');
+  await page.getByLabel('Search by name or mobile number').fill(stamp);
+  await expect(page.getByRole('row').nth(1)).toContainText('Key <b>Board</b>');
   expect(await page.locator('table b').count()).toBe(0);
   await shot(page, 'tb-admin-long-name-list');
   // clean up: cancel this invite
@@ -220,7 +219,7 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   };
   const changed = await request.put(`${API}/api/v1/people/${QA201}`, {
     headers,
-    data: { name: 'QA Person 201', roles: ['OWNER'], flatLabel: 'C-201', version: current.version },
+    data: { name: 'QA Person 201', roles: ['TREASURER'], version: current.version },
   });
   expect(changed.status()).toBe(200);
   await page.getByRole('button', { name: 'Deactivate' }).click();
@@ -230,6 +229,7 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   ).toBeVisible();
   await shot(page, 'tb-admin-stale-version');
   expect(sql(`SELECT status FROM society_member WHERE id='${QA201}'`)).toBe('ACTIVE'); // nothing was saved
+  sql(`UPDATE society_member SET roles = ARRAY['OWNER']::varchar[] WHERE id='${QA201}'`); // put the seed data back (the test gave it a committee role)
   await page.getByRole('button', { name: 'Reload' }).click();
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Deactivate' }).click();

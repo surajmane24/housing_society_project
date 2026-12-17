@@ -1,0 +1,14 @@
+package com.hsp.common.testsupport;
+
+/**
+ * The container images the tests start, written once (B-008, SEC-9): one exact version, never a moving tag such as
+ * {@code 16-alpine}. Raise it together with {@code compose.yaml} and the browser-test job of {@code .github/workflows/ci.yml}.
+ */
+public final class TestImages {
+
+    /** PostgreSQL 16.16 on Alpine. Must equal the image of {@code compose.yaml}. */
+    public static final String POSTGRES = "postgres:16.16-alpine";
+
+    private TestImages() {
+    }
+}

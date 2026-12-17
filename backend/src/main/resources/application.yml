@@ -9,6 +9,10 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # SEC-28: the server must not put the offending value (a mobile number) into error texts that reach logs
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
@@ -17,17 +21,30 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+          batch_size: 50          # F-003 design 4.4: the import saves thousands of rows
+        order_inserts: true
   flyway:
     locations: classpath:db/migration
     validate-on-migrate: true   # an edited, already applied migration stops the start-up (AC-3.2)
     baseline-on-migrate: false
     clean-disabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   messages:
     basename: messages
     encoding: UTF-8
     fallback-to-system-locale: false
   web:
     locale: en
+
+logging:
+  level:
+    # SEC-28: Hibernate would log the database error text with the value; GlobalExceptionHandler logs the constraint name instead
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
+    # F-003/SEC-2: Hibernate 7 writes the same database error under this category
+    org.hibernate.orm.jdbc.error: "OFF"
 
 server:
   port: 8080
@@ -63,6 +80,14 @@ springdoc:
   group-configs: []
 
 hsp:
+  flat:
+    # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
+    max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}
+    # F-003 BR-14, ADR-010: the import file and its rows (the multipart limits of Spring below must not be smaller)
+    import:
+      max-file-bytes: ${HSP_FLAT_IMPORT_MAX_BYTES:5242880}
+      max-flat-rows: ${HSP_FLAT_IMPORT_MAX_FLAT_ROWS:2000}
+      max-resident-rows: ${HSP_FLAT_IMPORT_MAX_RESIDENT_ROWS:5000}
   security:
     # Paths that need no login. Profiles that expose API docs list the whole set again (lists are not merged).
     public-paths:

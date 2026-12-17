@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatTime } from './date';
+import { formatDate, formatDateOnly, formatDateTime, formatMovedIn, formatTime, todayIst } from './date';
 
 describe('date and time in IST (AC-7.6)', () => {
   it('formats the Q7 examples', () => {
@@ -20,5 +20,21 @@ describe('date and time in IST (AC-7.6)', () => {
   });
   it('rejects garbage', () => {
     expect(() => formatDate('not a date')).toThrow(RangeError);
+  });
+});
+
+describe('date-only helpers (F-003)', () => {
+  it('todayIst follows the Indian date, not UTC', () => {
+    expect(todayIst(new Date('2026-12-12T20:00:00Z'))).toBe('2026-12-13');
+    expect(todayIst(new Date('2026-12-12T18:00:00Z'))).toBe('2026-12-12');
+  });
+  it('formatDateOnly does not shift the date', () => {
+    expect(formatDateOnly('2026-12-10')).toBe('10-Dec-2026');
+    expect(() => formatDateOnly('10/12/2026')).toThrow();
+  });
+  it('formatMovedIn shows the date, "before" a date, or nothing', () => {
+    expect(formatMovedIn({ movedInOn: '2020-01-05' })).toBe('05-Jan-2020');
+    expect(formatMovedIn({ movedInBefore: '2026-12-12' })).toBe('before 12-Dec-2026');
+    expect(formatMovedIn({})).toBe('');
   });
 });

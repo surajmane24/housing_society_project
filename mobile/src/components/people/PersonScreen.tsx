@@ -1,6 +1,6 @@
 import {
   ApiError,
-  ROLES,
+  COMMITTEE_ROLES,
   describeError,
   fieldErrorTexts,
   useChangeMobile,
@@ -12,7 +12,7 @@ import {
   type PersonDetails,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDate, formatDateTime } from '@hsp/shared/format';
+import { formatDate, formatDateOnly, formatDateTime, formatMovedIn, residenceText } from '@hsp/shared/format';
 import { changeMobileSchema, normalizeMobile, personSchema } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
@@ -128,7 +128,7 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
       {person.self ? <Text style={styles.muted}>{t('people.details.self')}</Text> : null}
       <View style={styles.card}>
         <Row label={t('people.columns.mobile')} value={person.mobile ?? person.maskedMobile} testID="person-mobile" />
-        <Row label={t('people.columns.flat')} value={person.flatLabel ?? '—'} />
+        <Row label={t('people.columns.flat')} value={residenceText(person, t) || '—'} testID="person-flats" />
         <Row label={t('people.columns.roles')} value={person.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row
           label={t('people.columns.invited')}
@@ -147,6 +147,19 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
         />
         {!person.mobile ? <Text style={styles.muted}>{t('people.fullNumberHidden')}</Text> : null}
       </View>
+      {person.residences.length > 0 ? (
+        <View style={styles.card} testID="person-residences">
+          <Text style={styles.subtitle}>{t('people.residences')}</Text>
+          {person.residences.map((r) => (
+            <Text
+              key={`${r.flatId}-${r.movedInOn ?? r.movedInBefore ?? ''}-${r.movedOutOn ?? ''}`}
+              style={styles.muted}
+            >
+              {`${r.label} · ${t(`households.relation.${r.relation}`)} · ${formatMovedIn(r, t('households.before'))}${r.movedOutOn ? ` · ${t('people.residencesPast', { date: formatDateOnly(r.movedOutOn) })}` : ` · ${t('people.residencesCurrent')}`}`}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {action.error ? (
         <FormAlert>
           {action.error instanceof ApiError && action.error.code === 'CONCURRENT_MODIFICATION'
@@ -185,7 +198,8 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
   );
 }
 
-type EditValues = { name: string; roles: (typeof ROLES)[number][]; flatLabel: string };
+type EditValues = { name: string; roles: (typeof COMMITTEE_ROLES)[number][] };
+const isCommittee = (role: string) => (COMMITTEE_ROLES as readonly string[]).includes(role);
 
 function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () => void }) {
   const { t } = useTranslation();
@@ -193,7 +207,7 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<EditValues>({
     resolver: zodResolver(personSchema),
-    defaultValues: { name: person.name, roles: person.roles as EditValues['roles'], flatLabel: person.flatLabel ?? '' },
+    defaultValues: { name: person.name, roles: person.roles.filter(isCommittee) as EditValues['roles'] },
   });
   const errors = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
@@ -204,7 +218,7 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
       onDone();
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'roles', 'flatLabel'] as const) {
+      for (const field of ['name', 'roles'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) setFailure(describeError(error, t));
@@ -233,25 +247,12 @@ function EditPersonForm({ person, onDone }: { person: PersonDetails; onDone: () 
           <CheckboxGroup
             testID="edit-roles"
             legend={t('people.form.roles')}
-            options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
+            options={COMMITTEE_ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
             value={field.value}
             onChange={field.onChange}
             disabled={person.self}
-            hint={person.self ? t('errors.OWN_ACCESS') : undefined}
+            hint={person.self ? t('errors.OWN_ACCESS') : t('people.residentRolesViaFlat')}
             error={msg(errors.roles?.message)}
-          />
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="flatLabel"
-        render={({ field }) => (
-          <TextField
-            testID="edit-flat"
-            label={t('people.form.flat')}
-            value={field.value}
-            onChangeText={field.onChange}
-            error={msg(errors.flatLabel?.message)}
           />
         )}
       />

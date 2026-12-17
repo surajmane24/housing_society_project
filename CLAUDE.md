@@ -53,12 +53,12 @@ HSP/
 | Commit message | `F-XXX: <stage> — <what>`, e.g. `F-001: requirements — 01-requirements.md`, `F-004: dev — T-3 bill generation job` |
 
 **Branch rules (all agents)**
-1. Before starting work, check the branch: `git branch --show-current` must be the feature's branch. If not, switch to it with `git switch feature/F-XXX-<slug>` (only when the working tree is clean). If it does not exist yet, create it with `git switch -c feature/F-XXX-<slug> origin/housing_society_1` after `git fetch origin`. If there are uncommitted changes from someone else, STOP and report.
+1. Before starting work, check the branch: `git branch --show-current` must be the feature's branch. If not, switch to it with `git switch feature/F-XXX-<slug>` (only when the working tree is clean). If it does not exist yet, create it with `git switch -c feature/F-XXX-<slug> origin/housing_society_1` after `git fetch origin`. Inside a batch, a feature that depends on an earlier feature in the batch branches from that feature's branch instead (ADR-011). If there are uncommitted changes from someone else, STOP and report.
 2. All stages of a feature (requirements, design, code, tests, reports, rework) are committed on the **same feature branch**.
 3. Commit at the end of your stage (Developer: per task). Then push the feature branch: `git push -u origin feature/F-XXX-<slug>`.
 4. Never commit or push to `housing_society_1`, never force-push, never rewrite pushed history, never delete branches.
-5. After the Manager's final sign-off, the Manager prepares the pull request `feature/F-XXX-<slug>` → `housing_society_1`. The product owner reviews and merges it.
-6. Before starting the next feature, update from the main branch: `git fetch origin` and branch off the latest `origin/housing_society_1`.
+5. After the Manager's final sign-off, the Manager prepares the pull request `feature/F-XXX-<slug>` → `housing_society_1`. The product owner reviews and merges it. Stacked pull requests are merged in dependency order, parent first (ADR-011).
+6. Before starting the next feature, update from the main branch: `git fetch origin` and branch off the latest `origin/housing_society_1`. A stacked feature in a batch stays on its parent's branch and merges that branch before testing (ADR-011).
 7. If `housing_society_1` moved on while a feature was in progress, merge it into the feature branch (`git merge origin/housing_society_1`) before testing, and re-run the tests.
 
 ## 4. The pipeline (every feature goes through it, in order)

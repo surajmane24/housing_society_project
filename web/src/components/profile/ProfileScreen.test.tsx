@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => Object.defineProperty(window, 'location', { value: original, writable: true, configurable: true }));
 
-const me = { 'GET /api/v1/me': () => json({ ...ME, email: 'asha@example.test', flatLabel: 'A-302' }) };
+const me = { 'GET /api/v1/me': () => json({ ...ME, email: 'asha@example.test', flatLabels: ['A-302'] }) };
 
 describe('profile screen (AC-7.1, 2.4, 2.5)', () => {
   it('shows the own data', async () => {

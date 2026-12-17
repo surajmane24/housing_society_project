@@ -57,10 +57,10 @@ class SecurityBaselineIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void corsAllowsConfiguredOriginAndExposesRequestId() throws Exception {
+    void corsAllowsConfiguredOriginAndExposesRequestIdAndTheDownloadName() throws Exception {
         mvc.perform(get("/actuator/health").header("Origin", "http://localhost:3000"))
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"))
-                .andExpect(header().string("Access-Control-Expose-Headers", "X-Request-Id"));
+                .andExpect(header().string("Access-Control-Expose-Headers", "X-Request-Id, Content-Disposition"));
     }
 
     @Test

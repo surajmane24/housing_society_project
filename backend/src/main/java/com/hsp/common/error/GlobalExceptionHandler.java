@@ -56,7 +56,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             log.debug("Application error code={} message={}", ex.code(), ex.getMessage());
         }
         List<FieldErrorDto> fields = ex.violations().stream()
-                .map(v -> new FieldErrorDto(v.field(), v.messageKey(), problems.message(v.messageKey(), request)))
+                .map(v -> new FieldErrorDto(v.field(), v.messageKey(), filled(problems.message(v.messageKey(), request), v.params())))
                 .toList();
         ProblemDetail problem = problems.create(ex.code(), null, request, fields, ex.detailArgs());
         ex.properties().forEach(problem::setProperty);
@@ -74,8 +74,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Object> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        log.warn("Data integrity violation: {}", ex.getClass().getSimpleName());
+        // SEC-28: only the name of the constraint is logged, never the database's text (it names the value)
+        String constraint = constraintNameOf(ex);
+        log.warn("Data integrity violation constraint={}", constraint == null ? "unknown" : constraint);
+        var known = ConstraintErrors.lookup(constraint);
+        if (known.isPresent()) {
+            ConstraintErrors mapped = known.get();
+            List<FieldErrorDto> fields = mapped.field() == null ? List.of()
+                    : List.of(new FieldErrorDto(mapped.field(), "validation.duplicate", problems.message("validation.duplicate", request)));
+            return respond(problems.create(mapped.code(), request, fields));
+        }
         return respond(problems.create(ErrorCode.CONFLICT, request));
+    }
+
+    /** The constraint name Hibernate found, looking through the causes; null when there is none. */
+    static String constraintNameOf(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve && cve.getConstraintName() != null) {
+                return cve.getConstraintName();
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -157,6 +176,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case FORBIDDEN -> ErrorCode.FORBIDDEN;
             case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
             case CONFLICT -> ErrorCode.CONFLICT;
+            case CONTENT_TOO_LARGE -> ErrorCode.FILE_TOO_LARGE;
             default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST;
         };
         if (code == ErrorCode.INTERNAL_ERROR) {
@@ -193,6 +213,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             template = oe.unwrap(ConstraintViolation.class).getMessageTemplate();
         }
         return new FieldErrorDto(field, keyOf(template), error.getDefaultMessage());
+    }
+
+    /** F-003/BUG-7: fills {@code {min}}, {@code {max}} ... in a text from messages.properties with the values of the violation. */
+    static String filled(String message, java.util.Map<String, Object> params) {
+        String result = message;
+        for (var p : params.entrySet()) {
+            result = result.replace("{" + p.getKey() + "}", String.valueOf(p.getValue()));
+        }
+        return result;
     }
 
     static String keyOf(String template) {

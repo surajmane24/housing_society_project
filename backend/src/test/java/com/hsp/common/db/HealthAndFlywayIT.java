@@ -43,7 +43,7 @@ class HealthAndFlywayIT extends AbstractIntegrationTest {
     void flywayRecordedBaselineAndTestMigrationSuccessfully() {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select version, description, success from flyway_schema_history order by installed_rank");
-        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9000");
+        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "9000");
         assertThat(rows).extracting(r -> r.get("success")).containsOnly(true);
         assertThat(rows.get(0).get("description")).isEqualTo("baseline");
     }
@@ -53,6 +53,6 @@ class HealthAndFlywayIT extends AbstractIntegrationTest {
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
         assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "test_record", "society", "person", "society_member",
-                "login_code", "login_failure", "login_session", "refresh_token", "audit_log");
+                "login_code", "login_failure", "login_session", "refresh_token", "audit_log", "wing", "flat", "tenancy", "flat_link");
     }
 }

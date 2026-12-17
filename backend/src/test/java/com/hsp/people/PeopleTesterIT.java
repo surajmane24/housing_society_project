@@ -66,8 +66,15 @@ class PeopleTesterIT extends AbstractIntegrationTest {
     @Test
     void withoutTheRightToSeeNumbersOnlyTheWholeNumberOrItsLastFourDigitsFindAPerson() throws Exception {
         LoggedIn committee = login.active(Set.of(Role.COMMITTEE_MEMBER));
-        MobileNumber number = TestLogin.randomMobile();
-        String n = number.e164().substring(3); // ten digits
+        // BUG-8: a piece of 4 digits or fewer that happens to be the end of the number finds it, rightly. Draw again until
+        // none of the pieces of this test is the end of the number (a random number made the test fail now and then).
+        MobileNumber number;
+        String n;
+        do {
+            number = TestLogin.randomMobile();
+            n = number.e164().substring(3); // ten digits
+        } while (PeopleSearchTestData.anyPieceIsTheEndOf(n, n.substring(1, 5), n.substring(1, 6), n.substring(0, 6), n.substring(0, 4), "91", n.substring(0, 1), "+91",
+                n.substring(0, 8)));
         String last4 = n.substring(6);
         login.member(committee.society(), number, "Hidden Number", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         for (String piece : new String[] {n.substring(1, 5), n.substring(1, 6), n.substring(0, 6), n.substring(0, 4), "91", n.substring(0, 1), "+91", n.substring(0, 8)}) {
@@ -76,14 +83,20 @@ class PeopleTesterIT extends AbstractIntegrationTest {
                     .andReturn().getResponse().getContentAsString();
             assertThat(body).as("search for '%s' (the number is %s)", piece, n).doesNotContain("Hidden Number");
         }
-        for (String found : new String[] {last4, last4.substring(1), last4.substring(3), n, "+91 " + n.substring(0, 5) + " " + n.substring(5), "91" + n, "0" + n}) {
+        for (String found : new String[] {last4, last4.substring(1), last4.substring(3)}) {
             String body = list(committee, "?search=" + java.net.URLEncoder.encode(found, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
                     .andReturn().getResponse().getContentAsString();
             assertThat(body).as("search for '%s' (the number is %s)", found, n).contains("Hidden Number");
         }
+        // SEC-26: a complete number in any form finds nobody by number (it would confirm a guess of the hidden digits)
+        for (String full : new String[] {n, "+91 " + n.substring(0, 5) + " " + n.substring(5), "91" + n, "0" + n}) {
+            String body = list(committee, "?search=" + java.net.URLEncoder.encode(full, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for '%s' (the number is %s)", full, n).doesNotContain("Hidden Number");
+        }
         // the answer never contains the number, for a viewer without the right
-        list(committee, "?search=" + n).andExpect(jsonPath("$.items[0].mobile").doesNotExist())
-                .andExpect(jsonPath("$.items[0].maskedMobile").value(number.masked()));
+        list(committee, "?search=" + last4).andExpect(jsonPath("$.items[?(@.name=='Hidden Number')].mobile").doesNotExist())
+                .andExpect(jsonPath("$.items[?(@.name=='Hidden Number')].maskedMobile").value(number.masked()));
     }
 
     @Test
@@ -101,17 +114,31 @@ class PeopleTesterIT extends AbstractIntegrationTest {
     /**
      * BUG-4 (Minor): an admin who types the number the way the login accepts it (leading 0) finds nobody, although the
      * committee member (without the right) does; and "91" (the country code) finds every person. Written for the fixed
-     * behaviour, switched off until the developer fixes it; remove @Disabled then.
+     * behaviour; fixed in F-003 T-3 (the @Disabled was removed).
      */
     @Test
-    @Disabled("BUG-4: search by number with a leading 0 finds nobody for an admin, and '91' matches every number")
     void anAdminFindsAPersonByTheNumberInEveryFormOfAC13AndTheCountryCodeIsNotSearched() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
-        String n = TestLogin.randomMobile().e164().substring(3);
+        // numbers without "91" inside the ten digits: only the country code could match "91" (the admin's own number is random)
+        String n = numberWithout("91");
+        String other = numberWithout("91");
         login.member(admin.society(), MobileNumber.of(n), "Findable Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        login.member(admin.society(), TestLogin.randomMobile(), "Other Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        list(admin, "?search=0" + n).andExpect(jsonPath("$.items[?(@.name=='Findable Person')]").exists());
-        list(admin, "?search=91").andExpect(jsonPath("$.totalItems").value(0));
+        login.member(admin.society(), MobileNumber.of(other), "Other Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        for (String form : new String[] {n, "0" + n, "91" + n, "+91 " + n, "+91 " + n.substring(0, 5) + " " + n.substring(5), n.substring(2, 7)}) {
+            String body = list(admin, "?search=" + java.net.URLEncoder.encode(form, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).as("search for '%s'", form).contains("Findable Person");
+        }
+        String body = list(admin, "?search=91").andReturn().getResponse().getContentAsString();
+        assertThat(body).as("'91' is the country code and is not searched").doesNotContain("Findable Person").doesNotContain("Other Person");
+    }
+
+    private static String numberWithout(String piece) {
+        String n;
+        do {
+            n = TestLogin.randomMobile().e164().substring(3);
+        } while (n.contains(piece));
+        return n;
     }
 
     // ---- two admins and the last admin (AC-6.5) ----

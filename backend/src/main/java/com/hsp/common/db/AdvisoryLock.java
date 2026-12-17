@@ -20,6 +20,14 @@ public class AdvisoryLock {
         this.jdbc = jdbc;
     }
 
+    /** Like {@link #lock} but never waits: false when somebody else holds the key (a second import of the same society, AC-11.9). */
+    public boolean tryLock(String key) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("AdvisoryLock.tryLock needs a running transaction");
+        }
+        return Boolean.TRUE.equals(jdbc.sql("select pg_try_advisory_xact_lock(hashtextextended(:key, 0))").param("key", key).query(Boolean.class).single());
+    }
+
     public void lock(String key) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("AdvisoryLock.lock needs a running transaction");

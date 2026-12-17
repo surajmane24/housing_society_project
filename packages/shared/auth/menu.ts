@@ -5,6 +5,16 @@ export interface MenuItem {
   path: string;
   /** The permission needed to see the item and open the page. No permission: every logged-in person. */
   permission?: string;
+  /** Only the web app shows it: import and export of spreadsheets are not on the phone (F-003 Q10). */
+  webOnly?: boolean;
+  /** Only shown to a person who has at least one current flat (`me.flatLabels`), e.g. "My flat" (F-003 AC-9.5). */
+  requiresFlat?: boolean;
+}
+
+/** What the menu depends on besides the permissions. */
+export interface MenuOptions {
+  platform?: 'web' | 'mobile';
+  hasFlat?: boolean;
 }
 
 /**
@@ -14,6 +24,12 @@ export interface MenuItem {
 export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.home', path: '/' },
   { labelKey: 'menu.people', path: '/people', permission: 'PEOPLE_VIEW' },
+  { labelKey: 'menu.flats', path: '/flats', permission: 'FLATS_VIEW' },
+  { labelKey: 'menu.wings', path: '/wings', permission: 'FLATS_VIEW' },
+  { labelKey: 'menu.importFlats', path: '/flats/import', permission: 'FLATS_IMPORT', webOnly: true },
+  { labelKey: 'menu.linkResidents', path: '/flats/link-residents', permission: 'RESIDENTS_MANAGE' },
+  { labelKey: 'menu.myFlat', path: '/my-flat', permission: 'MY_FLAT', requiresFlat: true },
+  { labelKey: 'menu.society', path: '/society', permission: 'SOCIETY_VIEW' },
   { labelKey: 'menu.profile', path: '/profile' },
 ];
 
@@ -21,7 +37,19 @@ export function hasPermission(permissions: readonly string[], permission: string
   return permission === undefined || permissions.includes(permission);
 }
 
-/** Only what this person may use (AC-3.2). The server decides again on every request. */
-export function visibleMenu(permissions: readonly string[], menu: readonly MenuItem[] = MENU): MenuItem[] {
-  return menu.filter((item) => hasPermission(permissions, item.permission));
+/**
+ * Only what this person may use (AC-3.2). The server decides again on every request. `platform` hides `webOnly` items on the
+ * phone; `hasFlat` is whether the person has a current flat (`requiresFlat` items need it).
+ */
+export function visibleMenu(
+  permissions: readonly string[],
+  options: MenuOptions = {},
+  menu: readonly MenuItem[] = MENU,
+): MenuItem[] {
+  return menu.filter(
+    (item) =>
+      hasPermission(permissions, item.permission) &&
+      !(item.webOnly && options.platform === 'mobile') &&
+      !(item.requiresFlat && !options.hasFlat),
+  );
 }

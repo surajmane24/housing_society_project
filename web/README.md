@@ -4,14 +4,14 @@ Next.js app for the admin and resident portal (`@hsp/web`).
 
 ## Screens (F-002, slice A)
 
-| Address    | Screen                                                             |
-| ---------- | ------------------------------------------------------------------ |
-| `/login`   | S-1 number, S-2 code. `?next=` is the page to open after login     |
-| `/welcome` | S-3 first login of an invited person                               |
-| `/`        | S-4 home: name, society, roles, menu                               |
-| `/people`  | Placeholder behind the permission check; the list comes in slice B |
-| `/profile` | S-8 own data, log out, log out of all devices                      |
-| `/status`  | S-9 system status (the F-001 starter screen; link on My profile)   |
+| Address    | Screen                                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/login`   | S-1 number, S-2 code. `?next=` is the page to open after login                                                         |
+| `/welcome` | S-3 first login of an invited person                                                                                   |
+| `/`        | S-4 home: name, society, roles, menu                                                                                   |
+| `/people`  | S-5 the people of the society (search, filters, paging); `/people/invite` S-6, `/people/[id]` S-7. Needs `PEOPLE_VIEW` |
+| `/profile` | S-8 own data, log out, log out of all devices                                                                          |
+| `/status`  | S-9 system status (the F-001 starter screen; link on My profile)                                                       |
 
 Everything except `/login` needs a login. The menu comes from one list in `@hsp/shared/auth` (`MENU`), shared with the mobile app.
 
@@ -42,4 +42,8 @@ pnpm --filter @hsp/web build && pnpm --filter @hsp/web exec next start -p 3000
 pnpm --filter @hsp/web e2e
 ```
 
-Before each run `e2e/global-setup.ts` creates the test people that are missing (the resident Ravi Kulkarni `9000000102` from `e2e/seed-resident.sql`, the six "QA Person 201" to "QA Person 206" with `9000000201` to `9000000206` from `e2e/seed-qa-people.sql`) and puts the data back (admin invited again, no sessions, no codes, no wrong-code records: `e2e/reset.sql`). The login limits per number and per address therefore start from zero in every run. It talks to the database through `docker exec hsp-postgres-1 psql`; set `E2E_DATABASE`, `E2E_DB_CONTAINER` or `E2E_SKIP_RESET=1` to change that. The login code is read from Mailpit (`e2e/support.ts`, `E2E_MAILPIT_URL`). Screenshots at 1280 and 390 px are written to `docs/features/F-002-authentication-roles/screenshots/`. The tests fail on any CSP violation or console error.
+Before each run `e2e/global-setup.ts` creates the test people that are missing (the resident Ravi Kulkarni `9000000102` from `e2e/seed-resident.sql`, the six "QA Person 201" to "QA Person 206" with `9000000201` to `9000000206` from `e2e/seed-qa-people.sql`) and puts the data back (admin invited again, no sessions, no codes, no wrong-code records: `e2e/reset.sql`). The login limits per number and per address therefore start from zero in every run. It talks to the database through `docker exec hsp-postgres-1 psql`; set `E2E_DATABASE`, `E2E_DB_CONTAINER` or `E2E_SKIP_RESET=1` to change that. The login code is read from Mailpit (`e2e/support.ts`, `E2E_MAILPIT_URL`). Screenshots at 1280 and 390 px are written to the git-ignored folder `web/e2e-screenshots/` (F-003/BUG-4: a normal run never touches the evidence of a signed-off feature). To collect them for a feature on purpose, set `E2E_SCREENSHOT_DIR` to its screenshots folder and run only that feature's specs (every spec writes there). The tests fail on any CSP violation or console error.
+
+### Browser tests in CI (B-009, F-003)
+
+The job `e2e` of `.github/workflows/ci.yml` runs the same tests on every push, in parallel with the other jobs: PostgreSQL and Mailpit from `compose.yaml` (`docker compose up -d --wait postgres mailpit`, the same pinned images), a new database `hsp_e2e_ci` (never `hsp`), the backend jar with the `local` profile after the first-society command with the README values, the production build of the web app with `next start`, then `pnpm --filter @hsp/web e2e` in the Chrome that the runner has installed (`channel: 'chrome'`). With `CI=true` a failed test keeps its trace and a screenshot; the job uploads `web/test-results`, `backend.log` and `web.log` as the artifact `e2e-failure`. To see a trace: download the artifact and run `pnpm exec playwright show-trace <trace.zip>`. The time limit of the job is 30 minutes.

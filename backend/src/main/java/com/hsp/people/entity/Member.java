@@ -43,6 +43,10 @@ public class Member extends BaseEntity {
     @Column(name = "roles", nullable = false, columnDefinition = "varchar(32)[]")
     private Set<String> roles = new HashSet<>();
 
+    /** ADR-009: false for every person of F-002 (roles by hand until the first link); the link code sets it to true. */
+    @Column(name = "roles_follow_links", nullable = false)
+    private boolean rolesFollowLinks;
+
     @Column(name = "flat_label", length = 30)
     private String flatLabel;
 
@@ -101,6 +105,14 @@ public class Member extends BaseEntity {
 
     public boolean hasRole(Role role) {
         return roles.contains(role.name());
+    }
+
+    public boolean isRolesFollowLinks() {
+        return rolesFollowLinks;
+    }
+
+    public void setRolesFollowLinks(boolean rolesFollowLinks) {
+        this.rolesFollowLinks = rolesFollowLinks;
     }
 
     public String getFlatLabel() {

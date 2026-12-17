@@ -23,6 +23,29 @@ public enum ErrorCode {
     OWN_ACCESS(HttpStatus.CONFLICT),
     LAST_ADMIN(HttpStatus.CONFLICT),
     INVALID_STATE(HttpStatus.CONFLICT),
+    /** F-003: a unique value (wing code, flat number) is already taken; the field error names the field. */
+    DUPLICATE_VALUE(HttpStatus.CONFLICT),
+    WING_HAS_FLATS(HttpStatus.CONFLICT),
+    FLAT_HAS_HISTORY(HttpStatus.CONFLICT),
+    /** F-003: the person already has a current link to this flat (BR-5). */
+    ALREADY_LINKED(HttpStatus.CONFLICT),
+    /** F-003: the flat already has a current tenancy (BR-4). */
+    TENANCY_EXISTS(HttpStatus.CONFLICT),
+    /** F-003: the primary person of a household cannot leave while others of the same relation stay; make another primary first. */
+    PRIMARY_MUST_CHANGE(HttpStatus.CONFLICT),
+    /** F-003: a household has the most family members the settings allow (BR-12). */
+    FAMILY_LIMIT(HttpStatus.CONFLICT),
+    /** F-003: the chosen person is deactivated; the admin must confirm that he gets access back. */
+    REACTIVATION_NEEDED(HttpStatus.CONFLICT),
+    /** F-003: the import file cannot be read as a template; the property {@code reason} says why (E-11). */
+    IMPORT_FILE_INVALID(HttpStatus.BAD_REQUEST),
+    FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
+    /** F-003: another import of this society is running (AC-11.9). */
+    IMPORT_RUNNING(HttpStatus.CONFLICT),
+    /** F-003: the file is not the one that was previewed. */
+    IMPORT_FILE_CHANGED(HttpStatus.CONFLICT),
+    /** F-003: the file has errors (again, against the data as it is now); the property {@code preview} has them. */
+    IMPORT_HAS_ERRORS(HttpStatus.UNPROCESSABLE_CONTENT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

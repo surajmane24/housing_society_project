@@ -1,55 +1,88 @@
 package com.hsp.common.security;
 
+import static com.hsp.common.security.Permission.FLATS_EDIT;
+import static com.hsp.common.security.Permission.FLATS_EXPORT;
+import static com.hsp.common.security.Permission.FLATS_IMPORT;
+import static com.hsp.common.security.Permission.FLATS_VIEW;
+import static com.hsp.common.security.Permission.HOUSEHOLD_FAMILY;
+import static com.hsp.common.security.Permission.MY_FLAT;
 import static com.hsp.common.security.Permission.PEOPLE_DEACTIVATE;
 import static com.hsp.common.security.Permission.PEOPLE_EDIT;
 import static com.hsp.common.security.Permission.PEOPLE_INVITE;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW_MOBILE;
 import static com.hsp.common.security.Permission.PROFILE_OWN;
+import static com.hsp.common.security.Permission.RESIDENTS_MANAGE;
 import static com.hsp.common.security.Permission.SESSION_OWN;
+import static com.hsp.common.security.Permission.SOCIETY_EDIT;
+import static com.hsp.common.security.Permission.SOCIETY_VIEW;
+import static com.hsp.common.security.Permission.SOCIETY_VIEW_TAX;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.EnumSet;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** AC-3.3 and the table of requirements section 4a, cell by cell. */
+/** AC-3.3 (F-002 table of section 4a) and F-003 design 7.1, cell by cell. */
 class RolePermissionsTest {
 
     @Test
     void societyAdmin() {
         assertThat(RolePermissions.of(Role.SOCIETY_ADMIN)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
+                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT);
     }
 
     @Test
-    void treasurerSeesFullNumbersButChangesNothing() {
+    void treasurerSeesFullNumbersTaxNumbersAndExportsButChangesNothing() {
         assertThat(RolePermissions.of(Role.TREASURER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT);
     }
 
     @Test
-    void committeeMemberSeesThePeopleListWithMaskedNumbers() {
-        assertThat(RolePermissions.of(Role.COMMITTEE_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, PEOPLE_VIEW);
+    void committeeMemberSeesPeopleAndFlatsWithMaskedNumbersAndNoTaxNumbers() {
+        assertThat(RolePermissions.of(Role.COMMITTEE_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, PEOPLE_VIEW,
+                SOCIETY_VIEW, FLATS_VIEW);
     }
 
     @Test
-    void residentRolesHaveOnlyTheirOwnProfileAndSessions() {
-        for (Role r : Set.of(Role.OWNER, Role.TENANT, Role.FAMILY_MEMBER)) {
-            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN);
+    void ownerAndTenantSeeTheirFlatAndManageTheirHousehold() {
+        for (Role r : new Role[] {Role.OWNER, Role.TENANT}) {
+            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY);
         }
     }
 
     @Test
+    void aFamilyMemberSeesTheFlatButManagesNobody() {
+        assertThat(RolePermissions.of(Role.FAMILY_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT);
+    }
+
+    @Test
     void severalRolesGiveTheUnion() {
-        assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER)))
-                .containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, PEOPLE_VIEW, PEOPLE_VIEW_MOBILE);
+        assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER))).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, MY_FLAT, HOUSEHOLD_FAMILY);
+    }
+
+    @Test
+    void anAdminWhoOwnsAFlatAlsoSeesMyFlat() {
+        assertThat(RolePermissions.of(EnumSet.of(Role.SOCIETY_ADMIN, Role.OWNER))).contains(MY_FLAT, HOUSEHOLD_FAMILY, RESIDENTS_MANAGE);
     }
 
     @Test
     void noRoleGivesNothingAndBeforeWelcomeGivesProfileAndLogoutOnly() {
         assertThat(RolePermissions.of(EnumSet.noneOf(Role.class))).isEmpty();
         assertThat(RolePermissions.beforeWelcome()).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN);
+    }
+
+    @Test
+    void onlyAdminsMayEditAndNobodyButTheAdminImportsOrManagesResidents() {
+        for (Role r : Role.values()) {
+            boolean admin = r == Role.SOCIETY_ADMIN;
+            assertThat(RolePermissions.of(r).contains(SOCIETY_EDIT)).as("SOCIETY_EDIT of %s", r).isEqualTo(admin);
+            assertThat(RolePermissions.of(r).contains(FLATS_EDIT)).as("FLATS_EDIT of %s", r).isEqualTo(admin);
+            assertThat(RolePermissions.of(r).contains(FLATS_IMPORT)).as("FLATS_IMPORT of %s", r).isEqualTo(admin);
+            assertThat(RolePermissions.of(r).contains(RESIDENTS_MANAGE)).as("RESIDENTS_MANAGE of %s", r).isEqualTo(admin);
+            assertThat(RolePermissions.of(r).contains(SOCIETY_VIEW)).as("every role sees the society profile: %s", r).isTrue();
+        }
     }
 
     @Test

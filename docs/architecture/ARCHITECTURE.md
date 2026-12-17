@@ -1,5 +1,5 @@
 # HSP — Architecture overview
-Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-002 fix round; ADR-006 and ADR-007 amended).
+Owner: Architect agent. Keep it short and current. Last updated 2026-12-12 (F-002 slice B people module and list kits; F-003 design: flats, links, spreadsheets; ADR-009, ADR-010, ADR-007 amended).
 
 ## 1. High level
 ```
@@ -13,7 +13,19 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-00
 - **One API for all clients.** The OpenAPI spec is the contract. The backend exports it to `packages/shared/api/openapi.json`; openapi-typescript generates the types and openapi-fetch is the runtime client (ADR-004). CI fails if the committed client is out of date.
 - **Modular monolith**: one deployable Spring Boot app, packages by feature (`com.hsp.billing`, `com.hsp.complaint` …). Modules talk through services or Spring application events, never through each other's repositories (checked by ArchUnit).
 - **Multi-tenant by `societyId`** on every business table, enforced by Hibernate `@TenantId` with a fail-closed `SocietyTenantResolver` and a `SocietyContext` (ADR-005). Cross-society code must use `SocietyContext.runAsPlatform(...)` explicitly. From F-002 every society table has a foreign key to `society`. Platform-level entities: `Society`, `Person` (one per mobile number); `Member` links a person to a society.
-- **Direct SQL** bypasses the society filter. It is allowed only in the classes listed in `GuardRails` (ADR-007). The entity manager and changing the society (`runAs`, `set`) have their own short lists there. Features use repository methods with `@Query`. PostgreSQL row-level security follows before F-004.
+- **Direct SQL** bypasses the society filter. It is allowed only in the classes listed in `GuardRails` (ADR-007). The entity manager and changing the society (`runAs`, `set`) have their own short lists there. Features use repository methods with `@Query`. PostgreSQL row-level security follows before F-004 (F-024). From F-003 every new society table also has `UNIQUE (id, society_id)` and composite foreign keys `(parent_id, society_id)`, so a row cannot point to a parent of another society.
+
+### 1.1 Modules (backend packages)
+| Module | What it holds | Talks to |
+|---|---|---|
+| `common.*` | Base entities, tenancy, security (`CurrentUser`, `Permission`, `RolePermissions`), errors (`ConstraintErrors` from F-003), paging, audit, `AdvisoryLock`, contact (`MobileNumber`, `MobileSearch`, `IndianPhone`), text rules (`SafeText`, F-003), spreadsheet (F-003, ADR-010) | everyone uses it |
+| `society` | `Society` (platform-level) with its profile (F-003), `SocietyService.lock` = the **society row lock**: every change of people, links or the import takes it first, then reloads the caller | `people`, `flat` |
+| `people` | `Person` (platform-level, one per number), `Member` (roles, status per society), `AccessDirectory` (the only cross-society reads, used at login), people query and command services, `ResidentAccessService` (the one writer of roles and status from links, ADR-009), port `ResidenceLookup` | `society`; publishes `AccessEnded` (→ `auth` ends sessions) |
+| `auth` | Login codes, sessions, renewal tokens | `people` through `AccessDirectory` and events |
+| `flat` (F-003) | Wings, flats, tenancies, flat links (who lives where, from when to when), My flat, US-10 linking, import and export | `people` services (never `Person` or its repository), `society` |
+| `setup` | Operator commands | `people`, `society` |
+
+**Resident roles follow links (ADR-009):** Owner, Tenant and Family member are stored in `society_member.roles` like every role, but only `ResidentAccessService` writes them, after each link change in the same transaction. The last link ending (with no committee role) deactivates the person and ends the sessions. The login path reads only the member row, as before.
 
 ## 2. Why this front-end
 - **Next.js (React + TS)** for web: strong admin-dashboard ecosystem (tables, charts, forms); large talent pool.
@@ -38,6 +50,12 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-00
 | Base entity | `AuditedEntity` (id UUID, created/updated at/by, deleted at/by, version) → `BaseEntity` (+ `societyId` `@TenantId`). Standard column block in F-001 design §4 |
 | Soft delete | `HspRepositoryImpl` turns deletes into updates; `@SQLRestriction("deleted_at IS NULL")` on every entity; partial unique indexes |
 | Concurrency | `@Version` optimistic locking on every entity |
+| Concurrency (per society) | Every change of people, flat links or an import first takes the society row lock (`SocietyService.lock`), then reloads the caller and checks his rights again. One import per society: `AdvisoryLock.tryLock` (F-003) |
+| Database constraints | Partial unique indexes are the second line behind the service checks; `ConstraintErrors` maps each constraint name to an error code and field (F-003, SEC-28). The JDBC driver runs with `logServerErrorDetail=false`, so no value (e.g. a mobile number) reaches a log |
+| Text input | `SafeText` on every name and label: no Unicode Cc, Cf, Zl, Zp or lone surrogates, except ZWJ/ZWNJ between two Devanagari characters; must start with a letter or digit. Java and TS share one fixture file (F-003, O-S1) |
+| Number search | `MobileSearch`: without `PEOPLE_VIEW_MOBILE` only the last 4 digits or fewer; with it, the whole number or digits inside the 10 digits (F-003, SEC-26) |
+| Spreadsheets | `com.hsp.common.spreadsheet` on Apache POI: formulas never evaluated on import, text cells with a risky first character written with the quote-prefix style on export; preview stores nothing, import re-uploads with the file hash and saves all or nothing (ADR-010) |
+| Lists (UI) | One generic list per app: web `ListPage` + `DataTable` + `FilterBar` + `Pagination`, mobile `ListScreen` + filters, both driven by the shared `useListState` and a query hook. Columns are data (`hideOnSmall`, `stackOnSmall` from F-003); texts such as "could not load" are props |
 | Audit | `created_by/updated_by` via JPA auditing (person id, `operator` or `system`) + append-only `audit_log` through `AuditLog.record` (F-002) |
 | Money | `BigDecimal` / `numeric(12,2)`, INR, JSON string |
 | Files | Private bucket, signed URLs, size/type validation; S3 API only (AWS SDK v2), so any S3-compatible server works (F-007) |
@@ -45,15 +63,15 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-11 (F-00
 | Safe start | The jar has no default profile. Without `local`, `test` or `dev`, missing or weak settings stop the start (`StartupSettingsGuard`, ADR-007) |
 | Web headers | Nonce CSP in `web/src/proxy.ts`, other headers in `next.config.ts`. Pages are rendered per request |
 | Notifications | `NotificationService` + templates + user preferences (F-010) |
-| i18n | Backend `messages*.properties`; front-end i18next with shared JSON in `packages/shared/i18n`; English first, hi/mr ready |
+| i18n | Backend `messages*.properties`; front-end i18next with shared JSON in `packages/shared/i18n`; English first. Hindi and Marathi are loaded (`locales/hi.json`, `locales/mr.json`, `messages_hi/mr.properties`), approved by the product owner on 2026-12-17 (F-003, B-002); tests keep the key sets and placeholders equal to English |
 | Observability | Actuator health + liveness/readiness, `X-Request-Id` in MDC on every log line, structured JSON logs outside `local` |
 | Errors | One `GlobalExceptionHandler`; `HspException(ErrorCode)`; no stack traces or SQL in responses |
 | Architecture rules | ArchUnit tests in the backend build; ESLint rule blocking `fetch` outside `packages/shared/api` |
 
 ## 5. Tooling & versions (pin exact versions in build files)
-Java 21 · Spring Boot 4.2.x (ADR-003) · springdoc 3.x · PostgreSQL 16 · Flyway · Testcontainers · ArchUnit · MapStruct · Node 24 LTS · pnpm 10 workspaces · Next.js 16 · Tailwind 4 · shadcn/ui · TanStack Query · i18next · zod · Expo SDK 58 · Vitest (shared, web) · jest-expo (mobile) · Playwright / Maestro for E2E (from F-002/M2).
+Java 21 · Spring Boot 4.2.x (ADR-003) · springdoc 3.x · PostgreSQL 16 (one pinned 16.x image, F-003) · Apache POI 5.4+ (ADR-010) · Flyway · Testcontainers · ArchUnit · MapStruct · Node 24 LTS · pnpm 10 workspaces · Next.js 16 · Tailwind 4 · shadcn/ui · TanStack Query · i18next · zod · Expo SDK 58 · Vitest (shared, web) · jest-expo (mobile) · Playwright / Maestro for E2E (from F-002/M2).
 
 ## 6. Environments & CI
 - **local:** `compose.yaml` → postgres 16, S3-compatible store (ADR-004), Mailpit. One command: `pnpm infra:up`. Then dev → staging → production (not set up in F-001).
 - **Profiles:** `SPRING_PROFILES_ACTIVE` = `local | test | dev | staging | prod`. All settings come from env vars; only `local` has defaults. From F-002 there is no default profile; `spring-boot:run` uses `local`. Staging and prod need a real code sender (SMS), which does not exist yet.
-- **CI:** GitHub Actions (ADR-002). Parallel `backend` (mvn verify + contract drift check + gitleaks) and `frontend` (format, lint, typecheck, tests) jobs. The merge gate is a manual check for now: the product owner merges only when both jobs are green. GitHub does not enforce it (see the note in ADR-002).
+- **CI:** GitHub Actions (ADR-002). Parallel `backend` (gitleaks, osv-scanner, mvn verify, pnpm audit, contract drift check), `frontend` (format, lint, typecheck, tests, `next build`, `expo export`) and, from F-003 (B-009), `e2e` (compose PostgreSQL and Mailpit, database `hsp_e2e_ci`, backend jar, production web build, Playwright; traces and screenshots kept on failure) jobs. The merge gate is a manual check for now: the product owner merges only when all jobs are green. GitHub does not enforce it (see the note in ADR-002).

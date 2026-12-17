@@ -54,7 +54,7 @@ export function ProfileScreen() {
         <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} />
         <Row label={t('profile.language')} value={LANGUAGE_NAMES[me.language] ?? me.language} />
         <Row label={t('profile.society')} value={me.society.name} />
-        {me.flatLabel ? <Row label={t('profile.flat')} value={me.flatLabel} /> : null}
+        {me.flatLabels.length > 0 ? <Row label={t('profile.flat')} value={me.flatLabels.join(', ')} /> : null}
         <Row label={t('profile.roles')} value={me.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row label={t('profile.status')} value={t(`member.status.${me.status}`)} />
       </View>

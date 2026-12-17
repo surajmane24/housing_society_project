@@ -18,5 +18,24 @@ public enum AuditAction {
     LOGOUT_ALL,
     SESSION_REUSED,
     /** A renewal token was used again inside the reuse window (two tabs, a lost answer, or a copied token). */
-    SESSION_RENEWED_AGAIN
+    SESSION_RENEWED_AGAIN,
+    /** The official data of the society changed (F-003); the detail names the fields. */
+    SOCIETY_PROFILE_CHANGED,
+    WING_CREATED,
+    /** A wing's code or name changed; the detail has the field, from and to. */
+    WING_CHANGED,
+    WING_DELETED,
+    FLAT_CREATED,
+    /** A flat changed; the detail names the fields (and from and to for the area). */
+    FLAT_CHANGED,
+    FLAT_DELETED,
+    /** A person was linked to a flat; the detail has the flat label, the memberId and the state (from null, to the link). */
+    LINK_CREATED,
+    LINK_ENDED,
+    LINK_DATES_CORRECTED,
+    LINK_REMOVED_BY_MISTAKE,
+    LINK_PRIMARY_CHANGED,
+    TENANCY_CHANGED,
+    IMPORT,
+    EXPORT
 }

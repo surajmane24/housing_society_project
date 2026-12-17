@@ -1,0 +1,25 @@
+package com.hsp.flat.repository;
+
+import com.hsp.common.entity.HspRepository;
+import com.hsp.flat.entity.Tenancy;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.Query;
+
+/**
+ * Tenancies of the society of the request. The write methods ({@code save*}, {@code delete*}, {@code forceIncrementVersion}) are
+ * called only by {@code LinkCommandService} (build rule G-F3-3).
+ */
+public interface TenancyRepository extends HspRepository<Tenancy, UUID> {
+
+    /** The current tenancy of a flat, if any (BR-4: at most one). */
+    Optional<Tenancy> findByFlat_IdAndMovedOutOnIsNull(UUID flatId);
+
+    /** The current tenancies of a page of flats. */
+    @Query("select t from Tenancy t where t.flat.id in :flatIds and t.movedOutOn is null")
+    List<Tenancy> findCurrentOf(Collection<UUID> flatIds);
+
+    boolean existsByFlat_Id(UUID flatId);
+}

@@ -1,12 +1,22 @@
 package com.hsp.common.security;
 
+import static com.hsp.common.security.Permission.FLATS_EDIT;
+import static com.hsp.common.security.Permission.FLATS_EXPORT;
+import static com.hsp.common.security.Permission.FLATS_IMPORT;
+import static com.hsp.common.security.Permission.FLATS_VIEW;
+import static com.hsp.common.security.Permission.HOUSEHOLD_FAMILY;
+import static com.hsp.common.security.Permission.MY_FLAT;
 import static com.hsp.common.security.Permission.PEOPLE_DEACTIVATE;
 import static com.hsp.common.security.Permission.PEOPLE_EDIT;
 import static com.hsp.common.security.Permission.PEOPLE_INVITE;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW;
 import static com.hsp.common.security.Permission.PEOPLE_VIEW_MOBILE;
 import static com.hsp.common.security.Permission.PROFILE_OWN;
+import static com.hsp.common.security.Permission.RESIDENTS_MANAGE;
 import static com.hsp.common.security.Permission.SESSION_OWN;
+import static com.hsp.common.security.Permission.SOCIETY_EDIT;
+import static com.hsp.common.security.Permission.SOCIETY_VIEW;
+import static com.hsp.common.security.Permission.SOCIETY_VIEW_TAX;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -23,12 +33,15 @@ public final class RolePermissions {
     private static final Map<Role, Set<Permission>> TABLE = new EnumMap<>(Role.class);
 
     static {
-        TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE));
-        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE));
-        TABLE.put(Role.COMMITTEE_MEMBER, EnumSet.of(PEOPLE_VIEW));
-        TABLE.put(Role.OWNER, EnumSet.noneOf(Permission.class));
-        TABLE.put(Role.TENANT, EnumSet.noneOf(Permission.class));
-        TABLE.put(Role.FAMILY_MEMBER, EnumSet.noneOf(Permission.class));
+        // F-003 (design 7.1): every role sees the society profile. "My flat" comes with a resident role; a committee member with a
+        // current link to a flat has a resident role too (ADR-009), so MY_FLAT reaches him through the union.
+        TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
+                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT));
+        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT));
+        TABLE.put(Role.COMMITTEE_MEMBER, EnumSet.of(PEOPLE_VIEW, SOCIETY_VIEW, FLATS_VIEW));
+        TABLE.put(Role.OWNER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY));
+        TABLE.put(Role.TENANT, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY));
+        TABLE.put(Role.FAMILY_MEMBER, EnumSet.of(SOCIETY_VIEW, MY_FLAT));
     }
 
     private RolePermissions() {}

@@ -36,9 +36,11 @@ public class ProfileService {
     private final AuditLog audit;
     private final Clock clock;
     private final String webAppUrl;
+    private final ResidenceLookup residences;
 
     public ProfileService(MemberRepository members, SocietyService societies, AuditLog audit, Clock clock,
-            @Value("${hsp.web-app-url:}") String webAppUrl) {
+            @Value("${hsp.web-app-url:}") String webAppUrl, ResidenceLookup residences) {
+        this.residences = residences;
         this.members = members;
         this.societies = societies;
         this.audit = audit;
@@ -60,7 +62,7 @@ public class ProfileService {
         Member member = load(user);
         String name = request.name().trim();
         if (name.length() < 2) {
-            throw new ValidationFailedException("Name too short", List.of(new FieldViolation("name", "validation.size")));
+            throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
         if (member.getStatus() != MemberStatus.INVITED) {
             throw new HspException(ErrorCode.INVALID_STATE, "Member is not invited");
@@ -88,7 +90,7 @@ public class ProfileService {
     public MeDto update(CurrentUser user, UpdateMeRequest request) {
         String name = request.name() == null ? "" : request.name().trim();
         if (name.length() < 2) {
-            throw new ValidationFailedException("Name too short", List.of(new FieldViolation("name", "validation.size")));
+            throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
         String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
         Member checked = load(user);
@@ -107,10 +109,19 @@ public class ProfileService {
         return members.findById(user.memberId()).orElseThrow(() -> new NotFoundException("Member of the session not found"));
     }
 
+    /** AC-9.6: the labels of the current flats; the old free label while the person is not linked yet. */
+    private List<String> flatLabelsOf(Member m) {
+        List<String> labels = residences.currentFlatLabels(List.of(m.getId())).getOrDefault(m.getId(), List.of());
+        if (labels.isEmpty() && !m.isRolesFollowLinks() && m.getFlatLabel() != null) {
+            return List.of(m.getFlatLabel());
+        }
+        return labels;
+    }
+
     private MeDto toDto(Member m, CurrentUser user) {
         Person p = m.getPerson();
         return new MeDto(m.getId(), p.getId(), p.getName(), p.getMobile().e164(), p.getEmail(), p.getLanguage(),
-                new MeDto.SocietyRef(m.getSocietyId(), societies.nameOf(m.getSocietyId())), m.getFlatLabel(),
+                new MeDto.SocietyRef(m.getSocietyId(), societies.nameOf(m.getSocietyId())), flatLabelsOf(m),
                 m.getRoles().stream().map(Enum::name).sorted().toList(),
                 user.permissions().stream().map(Enum::name).sorted().toList(), m.getStatus().name(), webAppUrl, m.getVersion());
     }

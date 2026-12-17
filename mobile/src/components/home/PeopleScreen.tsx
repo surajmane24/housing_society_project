@@ -1,6 +1,6 @@
 import { PERSON_STATUSES, ROLES, useMe, usePeople, type PersonListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDate } from '@hsp/shared/format';
+import { formatDate, residenceText } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', role: '', status: '' };
+const INITIAL = { search: '', role: '', status: '', linked: '' };
 
 /** S-5: the people of the society with search, filters, sorting and paging (AC-6.1). Somebody without PEOPLE_VIEW sees "no access" (AC-3.2). */
 export function PeopleScreen() {
@@ -59,6 +59,17 @@ export function PeopleScreen() {
             onChange={(v) => list.setFilter('role', v)}
           />
           <ChoiceFilter
+            testID="filter-linked"
+            label={t('people.linkedFilter')}
+            allLabel={t('common.all')}
+            value={list.filters.linked}
+            options={[
+              { value: 'true', label: t('people.linkedYes') },
+              { value: 'false', label: t('people.linkedNo') },
+            ]}
+            onChange={(v) => list.setFilter('linked', v)}
+          />
+          <ChoiceFilter
             testID="filter-status"
             label={t('people.statusFilter')}
             allLabel={t('common.all')}
@@ -70,7 +81,6 @@ export function PeopleScreen() {
       }
       sortOptions={[
         { field: 'name', label: t('people.columns.name') },
-        { field: 'flatLabel', label: t('people.columns.flat') },
         { field: 'invitedAt', label: t('people.columns.invited') },
       ]}
       sort={list.sort}
@@ -89,7 +99,7 @@ export function PeopleScreen() {
           </View>
           <Text style={styles.muted}>{p.maskedMobile}</Text>
           <Text style={styles.muted}>
-            {[p.flatLabel, p.roles.map((r) => t(`roles.${r}`)).join(', ')].filter(Boolean).join(' · ')}
+            {[residenceText(p, t), p.roles.map((r) => t(`roles.${r}`)).join(', ')].filter(Boolean).join(' · ')}
           </Text>
           <Text style={styles.muted}>
             {formatDate(p.invitedAt)}
@@ -119,5 +129,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
   row: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 4 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1 },
+  // a long name wraps inside the row and never pushes the status badge off the screen (BUG-6)
+  name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1, minWidth: 0 },
 });

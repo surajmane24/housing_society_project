@@ -4,7 +4,7 @@ name: hsp
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hsp}
       POSTGRES_USER: ${POSTGRES_USER:-hsp}

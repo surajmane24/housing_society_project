@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp, router } from '@/test/renderApp';
@@ -20,7 +20,8 @@ const person = (extra: Record<string, unknown> = {}) => ({
   name: 'Eva Menon',
   maskedMobile: '+91 ******4321',
   mobile: '+919876544321',
-  flatLabel: 'C-3',
+  flatLabels: ['C-3'],
+  residences: [] as unknown[],
   roles: ['OWNER'],
   status: 'ACTIVE',
   invitedAt: '2026-12-01T05:00:00Z',
@@ -77,7 +78,7 @@ describe('person screen (S-7)', () => {
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change mobile number' })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.getByRole('checkbox', { name: 'Owner' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Treasurer' })).toBeDisabled();
   });
 
   it('renews and cancels an invite; a cancel returns to the list (AC-5.7, 5.8)', async () => {
@@ -96,7 +97,7 @@ describe('person screen (S-7)', () => {
     expect(body(s, `POST /api/v1/people/${ID}/invite/cancel`)).toEqual({ version: 5 });
   });
 
-  it('edits name, roles and flat with the version, and shows the stale message when somebody else changed it first (AC-6.2, 6.7)', async () => {
+  it('edits name and committee roles with the version, the resident role stays, and shows the stale message when somebody else changed it first (AC-6.2, 6.7)', async () => {
     let stale = true;
     const s = setup(admin, person(), {
       [`PUT /api/v1/people/${ID}`]: () =>
@@ -113,8 +114,7 @@ describe('person screen (S-7)', () => {
     expect(await screen.findByText('Someone changed this. Please reload and try again.')).toBeInTheDocument();
     expect(body(s, `PUT /api/v1/people/${ID}`)).toEqual({
       name: 'Eva M.',
-      roles: ['OWNER', 'TREASURER'],
-      flatLabel: 'C-3',
+      roles: ['TREASURER'],
       version: 4,
     });
     stale = false;
@@ -123,15 +123,38 @@ describe('person screen (S-7)', () => {
     expect(await screen.findByTestId('person-name')).toHaveTextContent('Eva M.');
   });
 
-  it('refuses a flat-less resident role on the field before sending', async () => {
-    const s = setup(admin, person({ roles: ['TREASURER'], flatLabel: undefined }));
+  it('shows the flats of the person, current and past, and offers committee roles only in the edit form (F-003 AC-8.4, AC-10.6)', async () => {
+    const residences = [
+      { flatId: 'f1', label: 'C-3', relation: 'OWNER', household: 'OWNER', movedInOn: '2020-01-05', current: true },
+      {
+        flatId: 'f2',
+        label: 'B-2',
+        relation: 'TENANT',
+        household: 'TENANT',
+        movedInBefore: '2026-12-12',
+        movedOutOn: '2024-03-01',
+        current: false,
+      },
+    ];
+    const s = setup(admin, person({ residences }));
     const user = userEvent.setup();
     renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Tenant' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Enter the flat for this role')).toBeInTheDocument();
-    expect(s.count(`PUT /api/v1/people/${ID}`)).toBe(0);
+    const list = await screen.findByTestId('person-residences');
+    expect(within(list).getByRole('link', { name: 'C-3' })).toHaveAttribute('href', '/flats/f1');
+    expect(list).toHaveTextContent('05-Jan-2020 · Current');
+    expect(list).toHaveTextContent('before 12-Dec-2026 · Moved out 01-Mar-2024');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryByRole('checkbox', { name: 'Tenant' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Flat')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Owner, tenant and family roles come from the flat links and change there.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows "Not linked" with the old text for a resident who is not linked yet (AC-10.3)', async () => {
+    const s = setup(admin, person({ flatLabels: [], legacyFlatLabel: 'Z 9' }));
+    renderApp(<PersonScreen id={ID} />, { fetch: s.fetch });
+    expect(await screen.findByTestId('person-flats')).toHaveTextContent('Not linked: Z 9');
   });
 
   it('changes the number after a confirmation; a bad number is refused first; a taken number shows the server message (AC-6.6)', async () => {

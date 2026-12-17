@@ -20,7 +20,7 @@ Check the latest stage output against the **input it was given** (previous stage
 - Did the agent read and follow the handoff instructions?
 - Is every item from its input covered (requirements → stories; ACs → design; tasks → code; ACs → tests)?
 - Were the golden rules followed: reuse-check done, generic code, self-verification table with evidence, registry updated, handoff written?
-- Spot-check evidence yourself: open the files, run the tests (`mvn -q verify`, `npm test`), look at a couple of endpoints.
+- Spot-check evidence yourself: open the files, run the feature's own tests, look at a couple of endpoints. The full suite runs at phase end only (ADR-011).
 Result: **APPROVED** or **SENT BACK** (to which agent, with a numbered list of what to fix).
 
 ### C. Final sign-off for a feature
@@ -28,7 +28,7 @@ Requirements → design → dev → test → security must all be present and pa
 1. Traceability: every request point → US → AC → task → code → test case → PASS. Build the table in `06-manager-review.md`.
 2. Open defects: no Critical/Major bugs, no Critical/High security findings open. Minor ones logged in the plan's backlog.
 3. Registry and architecture docs updated; ADRs written for any decision change.
-4. Tests green when you run them.
+4. Tests green: re-run the feature's own tests. The full suite runs at phase end (ADR-011).
 If all good → mark the feature **Done** in `docs/PROJECT_PLAN.md`, commit and push the feature branch. Otherwise send back.
 5. **Pull request**: make sure `feature/F-XXX-<slug>` is up to date with `origin/housing_society_1` and the tests are green. Then prepare the PR to `housing_society_1`: title `F-XXX: <feature name>`, a body with the summary, the traceability table, test and security verdicts, and links to the feature docs. If the `gh` CLI is available and signed in, create it with `gh pr create --base housing_society_1 --head feature/F-XXX-<slug>`. Otherwise give the product owner the PR title and body to paste on GitHub. **Never merge it yourself.** The product owner merges.
 6. In the ▶ START NEXT AGENT block, the first step is for **You, the product owner**: review and merge the PR. After that comes `/feature F-YYY` for the next feature.

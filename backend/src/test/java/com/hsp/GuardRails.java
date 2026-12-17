@@ -77,6 +77,7 @@ final class GuardRails {
 
     private static final String PERSON = "com.hsp.people.entity.Person";
     private static final String PERSON_REPOSITORY = "com.hsp.people.repository.PersonRepository";
+    private static final String SOCIETY_REPOSITORY = "com.hsp.society.repository.SocietyRepository";
 
     private static final List<String> SQL_TYPE_PREFIXES = List.of("org.springframework.jdbc.", "java.sql.", "javax.sql.");
     private static final Set<String> SQL_METHODS = Set.of("createNativeQuery", "createNativeMutationQuery",
@@ -234,6 +235,56 @@ final class GuardRails {
             .that().resideOutsideOfPackage("com.hsp.people.service..")
             .and().doNotHaveFullyQualifiedName(PERSON_REPOSITORY)
             .should().dependOnClassesThat().haveFullyQualifiedName(PERSON_REPOSITORY)
+            .allowEmptyShould(true);
+
+    /** G-F3-1 (ADR-007, amended for F-003): the society repository is used only by the society services; other features call {@code SocietyService}. */
+    static final ArchRule SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.society.service..")
+            .and().doNotHaveFullyQualifiedName(SOCIETY_REPOSITORY)
+            .should().dependOnClassesThat().haveFullyQualifiedName(SOCIETY_REPOSITORY)
+            .allowEmptyShould(true);
+
+    /**
+     * G-F3-2 (ADR-009): roles, status and the follow-links flag of a member change only inside {@code com.hsp.people.service}, so the
+     * resident roles are written by {@code ResidentAccessService} and nowhere else.
+     */
+    static final ArchRule MEMBER_ROLES_AND_STATUS_ONLY_SET_IN_PEOPLE_SERVICE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.people.service..")
+            .and().doNotHaveFullyQualifiedName("com.hsp.people.entity.Member")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo(com.hsp.people.entity.Member.class)))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("setRoles|setStatus|setRolesFollowLinks"))))
+            .allowEmptyShould(true);
+
+    /**
+     * G-F3-3 (ADR-009): the write methods of the link and tenancy repositories are called only by {@code LinkCommandService}, so the
+     * role sync and the audit row of a link always run.
+     */
+    static final ArchRule LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE = noClasses()
+            .that().doNotHaveFullyQualifiedName("com.hsp.flat.service.LinkCommandService")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.flat.repository.FlatLinkRepository")
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.flat.repository.TenancyRepository"))))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
+            .allowEmptyShould(true);
+
+    /** G-F3-4 (ADR-010): Apache POI is used only inside the spreadsheet component, which is the one place that treats formulas with care. */
+    static final ArchRule POI_ONLY_IN_THE_SPREADSHEET_COMPONENT = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.spreadsheet..")
+            .should().dependOnClassesThat().resideInAPackage("org.apache.poi..")
+            .allowEmptyShould(true);
+
+    /** G-F3-4: nobody evaluates a spreadsheet formula or writes one (a cell is read as a value or flagged, never run). */
+    static final ArchRule NO_FORMULA_EVALUATION_OR_WRITING = noClasses()
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("org.apache.poi.."))
+                    ).and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("createFormulaEvaluator|evaluate.*|setCellFormula|setFormula"))))
             .allowEmptyShould(true);
 
     /** SEC-15, case 19: a {@code @Query} that starts from Person or Society reads people or societies of all societies. */

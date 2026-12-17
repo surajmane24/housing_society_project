@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
  */
 class GuardRailBadExamplesTest {
 
-    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples");
+    private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
+            "com.hsp.society.badexamples", "com.hsp.flat.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -43,6 +44,36 @@ class GuardRailBadExamplesTest {
     @Test
     void thePersonRepositoryOutsideThePeopleServiceIsRefused() {
         fails(GuardRails.PERSON_REPOSITORY_ONLY_IN_PEOPLE_SERVICE, "BadPersonRepositoryUser");
+    }
+
+    /** G-F3-1 (F-003): the society repository outside the society services. */
+    @Test
+    void theSocietyRepositoryOutsideTheSocietyServiceIsRefused() {
+        fails(GuardRails.SOCIETY_REPOSITORY_ONLY_IN_SOCIETY_SERVICE, "BadSocietyRepositoryUser");
+    }
+
+    /** G-F3-2: roles and status of a member set from the flat module. */
+    @Test
+    void aRoleWrittenOutsideThePeopleServiceIsRefused() {
+        fails(GuardRails.MEMBER_ROLES_AND_STATUS_ONLY_SET_IN_PEOPLE_SERVICE, "BadRoleWriter");
+    }
+
+    /** G-F3-3: a link saved by a class that is not the link command service. */
+    @Test
+    void aLinkWrittenOutsideTheLinkCommandServiceIsRefused() {
+        fails(GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE, "BadLinkWriter");
+    }
+
+    /** G-F3-4: POI used outside the spreadsheet component, and a formula that is evaluated or written. */
+    @Test
+    void poiOutsideTheSpreadsheetComponentIsRefused() {
+        fails(GuardRails.POI_ONLY_IN_THE_SPREADSHEET_COMPONENT, "BadPoiOutsideSpreadsheet");
+    }
+
+    @Test
+    void aFormulaThatIsEvaluatedOrWrittenIsRefused() {
+        fails(GuardRails.NO_FORMULA_EVALUATION_OR_WRITING, "BadFormulaEvaluation.evaluate");
+        fails(GuardRails.NO_FORMULA_EVALUATION_OR_WRITING, "BadFormulaEvaluation.write");
     }
 
     // ---- Direct SQL (cases 1 to 7) ----

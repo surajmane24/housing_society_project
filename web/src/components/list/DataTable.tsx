@@ -12,6 +12,18 @@ export interface Column<T> {
   sortField?: string;
   /** Hidden on small screens, so the table fits a phone without sideways scrolling. */
   hideOnSmall?: boolean;
+  /**
+   * Hidden as a column on small screens, but its value is shown as a second line inside the first cell, so nothing the
+   * person needs is lost on a phone (BUG-7). Wins over `hideOnSmall`. Never use it on the first column.
+   */
+  stackOnSmall?: boolean;
+  /**
+   * How the cell wraps. `anywhere` (default): long unbroken text such as a name breaks inside the cell, so it never widens
+   * the page (BUG-6). `nowrap`: short values that must stay in one piece (a flat label, a wing code, a number) (F-003/BUG-1).
+   */
+  wrap?: 'anywhere' | 'nowrap';
+  /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
+  stackLabel?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -32,6 +44,8 @@ export function DataTable<T>({
   busy?: boolean;
 }) {
   const { t } = useTranslation();
+  const hiddenOnSmall = (c: Column<T>) => Boolean(c.hideOnSmall || c.stackOnSmall);
+  const stacked = columns.slice(1).filter((c) => c.stackOnSmall);
   return (
     <div className={cn(busy && 'opacity-60 transition-opacity')} aria-busy={busy}>
       <Table>
@@ -42,7 +56,7 @@ export function DataTable<T>({
               return (
                 <TableHead
                   key={c.key}
-                  className={cn(c.hideOnSmall && 'hidden sm:table-cell')}
+                  className={cn(hiddenOnSmall(c) && 'hidden sm:table-cell')}
                   aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
                 >
                   {c.sortField && onSort ? (
@@ -66,9 +80,23 @@ export function DataTable<T>({
         <TableBody>
           {rows.map((row) => (
             <TableRow key={rowKey(row)}>
-              {columns.map((c) => (
-                <TableCell key={c.key} className={cn(c.hideOnSmall && 'hidden sm:table-cell')}>
+              {columns.map((c, index) => (
+                <TableCell
+                  key={c.key}
+                  // long unbroken text (a name of 100 characters) wraps inside the cell instead of widening the page (BUG-6)
+                  className={cn(
+                    c.wrap === 'nowrap' ? 'whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]',
+                    hiddenOnSmall(c) && 'hidden sm:table-cell',
+                  )}
+                >
                   {c.cell(row)}
+                  {index === 0 &&
+                    stacked.map((s) => (
+                      <div key={s.key} className="text-muted-foreground mt-1 text-xs sm:hidden" data-stacked={s.key}>
+                        {s.stackLabel && <span>{s.header}: </span>}
+                        {s.cell(row)}
+                      </div>
+                    ))}
                 </TableCell>
               ))}
             </TableRow>

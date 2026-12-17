@@ -21,6 +21,26 @@
         "required" : [ "language", "name", "version" ],
         "type" : "object"
       },
+      "AddOwnerRequest" : {
+        "properties" : {
+          "flatVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ownerSince" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/PersonChoice"
+          },
+          "primary" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "flatVersion", "ownerSince", "person" ],
+        "type" : "object"
+      },
       "ChangeMobileRequest" : {
         "properties" : {
           "mobile" : {
@@ -33,6 +53,123 @@
           }
         },
         "required" : [ "mobile", "version" ],
+        "type" : "object"
+      },
+      "CoTenantRequest" : {
+        "properties" : {
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/PersonChoice"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "movedInOn", "person", "version" ],
+        "type" : "object"
+      },
+      "ConfirmLinksRequest" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "ConfirmLinksResult" : {
+        "properties" : {
+          "linked" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "linked" ],
+        "type" : "object"
+      },
+      "DatedVersionRequest" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "date", "version" ],
+        "type" : "object"
+      },
+      "EndPreview" : {
+        "properties" : {
+          "endingLinks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "losingAccess" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "endingLinks", "losingAccess" ],
+        "type" : "object"
+      },
+      "EndPreviewRequest" : {
+        "properties" : {
+          "linkId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "newOwnerIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "scope" : {
+            "enum" : [ "OWNER_HOUSEHOLD", "TENANT_HOUSEHOLD", "LINK", "REMOVE_LINK" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "scope" ],
+        "type" : "object"
+      },
+      "FamilyAddRequest" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/PersonChoice"
+          }
+        },
+        "required" : [ "familyRelation", "household", "person" ],
         "type" : "object"
       },
       "FieldError" : {
@@ -48,6 +185,169 @@
           }
         },
         "required" : [ "field", "message", "messageKey" ],
+        "type" : "object"
+      },
+      "FlatDetails" : {
+        "properties" : {
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "floor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hasHistory" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "occupancy" : {
+            "enum" : [ "OWNER_OCCUPIED", "RENTED", "VACANT" ],
+            "type" : "string"
+          },
+          "ownerHousehold" : {
+            "$ref" : "#/components/schemas/OwnerHousehold"
+          },
+          "ownerLivesHere" : {
+            "type" : "boolean"
+          },
+          "shareCertificateNo" : {
+            "type" : "string"
+          },
+          "tenantHousehold" : {
+            "$ref" : "#/components/schemas/TenantHousehold"
+          },
+          "type" : {
+            "enum" : [ "ONE_RK", "ONE_BHK", "TWO_BHK", "THREE_BHK", "FOUR_BHK", "FIVE_BHK_PLUS", "PENTHOUSE", "ROW_HOUSE", "SHOP", "OFFICE", "OTHER" ],
+            "type" : "string"
+          },
+          "use" : {
+            "enum" : [ "RESIDENTIAL", "COMMERCIAL" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wing" : {
+            "$ref" : "#/components/schemas/WingRef"
+          }
+        },
+        "required" : [ "area", "areaBasis", "floor", "hasHistory", "id", "label", "number", "occupancy", "ownerHousehold", "ownerLivesHere", "type", "use", "version", "wing" ],
+        "type" : "object"
+      },
+      "FlatListItem" : {
+        "properties" : {
+          "agreementExpired" : {
+            "type" : "boolean"
+          },
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "floor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "occupancy" : {
+            "enum" : [ "OWNER_OCCUPIED", "RENTED", "VACANT" ],
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "tenantName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ONE_RK", "ONE_BHK", "TWO_BHK", "THREE_BHK", "FOUR_BHK", "FIVE_BHK_PLUS", "PENTHOUSE", "ROW_HOUSE", "SHOP", "OFFICE", "OTHER" ],
+            "type" : "string"
+          },
+          "use" : {
+            "enum" : [ "RESIDENTIAL", "COMMERCIAL" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "agreementExpired", "area", "floor", "id", "label", "occupancy", "type", "use", "version", "wingId" ],
+        "type" : "object"
+      },
+      "FlatRequest" : {
+        "properties" : {
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "floor" : {
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : -3,
+            "type" : "integer"
+          },
+          "number" : {
+            "minLength" : 1,
+            "pattern" : "\\s*[A-Za-z0-9][A-Za-z0-9/-]{0,9}\\s*",
+            "type" : "string"
+          },
+          "ownerLivesHere" : {
+            "type" : "boolean"
+          },
+          "shareCertificateNo" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ONE_RK", "ONE_BHK", "TWO_BHK", "THREE_BHK", "FOUR_BHK", "FIVE_BHK_PLUS", "PENTHOUSE", "ROW_HOUSE", "SHOP", "OFFICE", "OTHER" ],
+            "type" : "string"
+          },
+          "use" : {
+            "enum" : [ "RESIDENTIAL", "COMMERCIAL" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "area", "floor", "number", "ownerLivesHere", "type", "use", "wingId" ],
         "type" : "object"
       },
       "Health" : {
@@ -67,13 +367,99 @@
         "required" : [ "status" ],
         "type" : "object"
       },
-      "InviteRequest" : {
+      "ImportCounts" : {
         "properties" : {
-          "flatLabel" : {
-            "maxLength" : 30,
-            "minLength" : 0,
+          "linksToExistingPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newFlats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newLinks" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newPeople" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "newWings" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchangedFlats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchangedLinks" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "linksToExistingPeople", "newFlats", "newLinks", "newPeople", "newWings", "unchangedFlats", "unchangedLinks" ],
+        "type" : "object"
+      },
+      "ImportPreview" : {
+        "properties" : {
+          "canImport" : {
+            "type" : "boolean"
+          },
+          "counts" : {
+            "$ref" : "#/components/schemas/ImportCounts"
+          },
+          "errorCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RowMessage"
+            },
+            "type" : "array"
+          },
+          "fileHash" : {
             "type" : "string"
           },
+          "fileName" : {
+            "type" : "string"
+          },
+          "ignoredSheets" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "warningCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "warnings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RowMessage"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "canImport", "counts", "errorCount", "errors", "fileHash", "fileName", "ignoredSheets", "warningCount", "warnings" ],
+        "type" : "object"
+      },
+      "ImportResult" : {
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/ImportCounts"
+          },
+          "durationMs" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "counts", "durationMs" ],
+        "type" : "object"
+      },
+      "InviteRequest" : {
+        "properties" : {
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -96,6 +482,36 @@
         "required" : [ "mobile", "name", "roles" ],
         "type" : "object"
       },
+      "Item" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
+        "type" : "object"
+      },
       "Link" : {
         "properties" : {
           "href" : {
@@ -105,6 +521,107 @@
             "type" : "boolean"
           }
         },
+        "type" : "object"
+      },
+      "LinkDatesRequest" : {
+        "properties" : {
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedOutOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "movedInOn", "version" ],
+        "type" : "object"
+      },
+      "LinkResult" : {
+        "properties" : {
+          "flat" : {
+            "$ref" : "#/components/schemas/FlatDetails"
+          },
+          "invited" : {
+            "type" : "boolean"
+          },
+          "link" : {
+            "$ref" : "#/components/schemas/LinkView"
+          }
+        },
+        "required" : [ "flat", "invited", "link" ],
+        "type" : "object"
+      },
+      "LinkView" : {
+        "properties" : {
+          "addedByName" : {
+            "type" : "string"
+          },
+          "addedOn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "endReason" : {
+            "enum" : [ "MOVED_OUT", "TRANSFER", "LEFT" ],
+            "type" : "string"
+          },
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "linkId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "maskedMobile" : {
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberStatus" : {
+            "type" : "string"
+          },
+          "mobile" : {
+            "type" : "string"
+          },
+          "movedInBefore" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedOutOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "addedOn", "household", "linkId", "maskedMobile", "memberId", "memberStatus", "name", "primary", "relation", "version" ],
         "type" : "object"
       },
       "LoginRequest" : {
@@ -135,8 +652,11 @@
           "email" : {
             "type" : "string"
           },
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "language" : {
             "type" : "string"
@@ -181,7 +701,112 @@
             "type" : "string"
           }
         },
-        "required" : [ "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "required" : [ "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "type" : "object"
+      },
+      "MyFamilyRequest" : {
+        "properties" : {
+          "familyRelation" : {
+            "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
+            "type" : "string"
+          },
+          "mobile" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          }
+        },
+        "required" : [ "familyRelation", "mobile", "name" ],
+        "type" : "object"
+      },
+      "MyFamilyResult" : {
+        "properties" : {
+          "flat" : {
+            "$ref" : "#/components/schemas/MyFlat"
+          },
+          "invited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "flat", "invited" ],
+        "type" : "object"
+      },
+      "MyFlat" : {
+        "properties" : {
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "floor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "head" : {
+            "type" : "boolean"
+          },
+          "household" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "myHousehold" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "myLinkId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "myRelation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "primaryOwnerMaskedMobile" : {
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "primaryTenantMaskedMobile" : {
+            "type" : "string"
+          },
+          "primaryTenantName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ONE_RK", "ONE_BHK", "TWO_BHK", "THREE_BHK", "FOUR_BHK", "FIVE_BHK_PLUS", "PENTHOUSE", "ROW_HOUSE", "SHOP", "OFFICE", "OTHER" ],
+            "type" : "string"
+          },
+          "wingName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "area", "areaBasis", "flatId", "floor", "head", "household", "label", "myHousehold", "myLinkId", "myRelation", "primary", "type", "wingName" ],
         "type" : "object"
       },
       "OtpRequest" : {
@@ -215,6 +840,66 @@
         "required" : [ "codeRequestId", "expiresInSeconds", "maskedMobile", "resendAfterSeconds" ],
         "type" : "object"
       },
+      "OwnerHousehold" : {
+        "properties" : {
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "members" ],
+        "type" : "object"
+      },
+      "PageResponseFlatListItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FlatListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseLinkView" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
       "PageResponsePersonListItem" : {
         "properties" : {
           "items" : {
@@ -239,14 +924,98 @@
         "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
+      "PageResponseProposal" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Proposal"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseWingItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WingItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "Person" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "name" ],
+        "type" : "object"
+      },
+      "PersonChoice" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mobile" : {
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "reactivate" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "PersonDetails" : {
         "properties" : {
           "firstLoginAt" : {
             "format" : "date-time",
             "type" : "string"
           },
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "id" : {
             "format" : "uuid",
@@ -267,6 +1036,9 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "legacyFlatLabel" : {
+            "type" : "string"
+          },
           "maskedMobile" : {
             "type" : "string"
           },
@@ -275,6 +1047,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "residences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Residence"
+            },
+            "type" : "array"
           },
           "roles" : {
             "items" : {
@@ -294,13 +1072,16 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "invitedAt", "maskedMobile", "name", "roles", "self", "status", "version" ],
+        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
         "type" : "object"
       },
       "PersonListItem" : {
         "properties" : {
-          "flatLabel" : {
-            "type" : "string"
+          "flatLabels" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "id" : {
             "format" : "uuid",
@@ -311,6 +1092,9 @@
             "type" : "string"
           },
           "invitedByName" : {
+            "type" : "string"
+          },
+          "legacyFlatLabel" : {
             "type" : "string"
           },
           "maskedMobile" : {
@@ -330,7 +1114,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
+        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
       "Problem" : {
@@ -369,12 +1153,271 @@
         "required" : [ "code", "status", "title", "type" ],
         "type" : "object"
       },
+      "Proposal" : {
+        "properties" : {
+          "droppedRoles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "legacyFlatLabel" : {
+            "type" : "string"
+          },
+          "maskedMobile" : {
+            "type" : "string"
+          },
+          "matchCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "memberVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "proposedFlat" : {
+            "$ref" : "#/components/schemas/ProposedFlat"
+          },
+          "proposedHousehold" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "proposedRelation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "droppedRoles", "maskedMobile", "matchCount", "memberId", "memberVersion", "name", "proposedHousehold", "proposedRelation", "roles" ],
+        "type" : "object"
+      },
+      "ProposedFlat" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "label" ],
+        "type" : "object"
+      },
       "RefreshRequest" : {
         "properties" : {
           "refreshToken" : {
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "Residence" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "household" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "movedInBefore" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedOutOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "current", "flatId", "household", "label", "relation" ],
+        "type" : "object"
+      },
+      "RowMessage" : {
+        "properties" : {
+          "column" : {
+            "type" : "string"
+          },
+          "messageKey" : {
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sheet" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "column", "messageKey", "params", "row", "sheet" ],
+        "type" : "object"
+      },
+      "SocietyProfile" : {
+        "properties" : {
+          "addressLine1" : {
+            "type" : "string"
+          },
+          "addressLine2" : {
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "gstin" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "locality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pan" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "pinCode" : {
+            "type" : "string"
+          },
+          "profileComplete" : {
+            "type" : "boolean"
+          },
+          "registrationDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "registrationNo" : {
+            "type" : "string"
+          },
+          "stateCode" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "addressLine1", "areaBasis", "city", "id", "name", "pinCode", "profileComplete", "stateCode", "version" ],
+        "type" : "object"
+      },
+      "SocietyProfileUpdate" : {
+        "properties" : {
+          "addressLine1" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "addressLine2" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "city" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "email" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gstin" : {
+            "pattern" : "|[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]",
+            "type" : "string"
+          },
+          "locality" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 150,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "pan" : {
+            "pattern" : "|[A-Za-z]{5}[0-9]{4}[A-Za-z]",
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "pinCode" : {
+            "minLength" : 1,
+            "pattern" : "[1-9][0-9]{5}",
+            "type" : "string"
+          },
+          "registrationDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "registrationNo" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "stateCode" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "addressLine1", "areaBasis", "city", "name", "pinCode", "stateCode", "version" ],
         "type" : "object"
       },
       "SocietyRef" : {
@@ -388,6 +1431,117 @@
           }
         },
         "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "TenancyRequest" : {
+        "properties" : {
+          "agreementEnd" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "agreementStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "policeVerification" : {
+            "enum" : [ "NOT_RECORDED", "PENDING", "DONE" ],
+            "type" : "string"
+          },
+          "policeVerifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "primaryIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tenants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonChoice"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "flatVersion", "movedInOn", "tenants" ],
+        "type" : "object"
+      },
+      "TenancyUpdate" : {
+        "properties" : {
+          "agreementEnd" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "agreementStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "policeVerification" : {
+            "enum" : [ "NOT_RECORDED", "PENDING", "DONE" ],
+            "type" : "string"
+          },
+          "policeVerifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "policeVerification", "version" ],
+        "type" : "object"
+      },
+      "TenantHousehold" : {
+        "properties" : {
+          "agreementEnd" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "agreementExpired" : {
+            "type" : "boolean"
+          },
+          "agreementStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "movedInOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "policeVerification" : {
+            "enum" : [ "NOT_RECORDED", "PENDING", "DONE" ],
+            "type" : "string"
+          },
+          "policeVerifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tenancyId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "agreementExpired", "members", "movedInOn", "policeVerification", "tenancyId", "version" ],
         "type" : "object"
       },
       "TokenResponse" : {
@@ -408,6 +1562,32 @@
           }
         },
         "required" : [ "accessToken", "expiresInSeconds", "personId" ],
+        "type" : "object"
+      },
+      "TransferRequest" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "newOwners" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonChoice"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "primaryIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "date", "flatVersion", "newOwners" ],
         "type" : "object"
       },
       "UpdateMeRequest" : {
@@ -438,11 +1618,6 @@
       },
       "UpdatePersonRequest" : {
         "properties" : {
-          "flatLabel" : {
-            "maxLength" : 30,
-            "minLength" : 0,
-            "type" : "string"
-          },
           "name" : {
             "maxLength" : 100,
             "minLength" : 2,
@@ -453,7 +1628,6 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
-            "minItems" : 1,
             "type" : "array",
             "uniqueItems" : true
           },
@@ -465,6 +1639,16 @@
         "required" : [ "name", "roles", "version" ],
         "type" : "object"
       },
+      "VersionOnly" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "VersionRequest" : {
         "properties" : {
           "version" : {
@@ -473,6 +1657,86 @@
           }
         },
         "required" : [ "version" ],
+        "type" : "object"
+      },
+      "WingCreate" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "\\s*[A-Za-z0-9]{1,10}\\s*",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "WingItem" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "flatCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "occupiedFlatCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "flatCount", "id", "occupiedFlatCount", "version" ],
+        "type" : "object"
+      },
+      "WingRef" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "id" ],
+        "type" : "object"
+      },
+      "WingUpdate" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "\\s*[A-Za-z0-9]{1,10}\\s*",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "version" ],
         "type" : "object"
       }
     }
@@ -665,6 +1929,1026 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/flat-imports" : {
+      "post" : {
+        "operationId" : "run",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "fileHash",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-import-controller" ]
+      }
+    },
+    "/api/v1/flat-imports/error-file" : {
+      "post" : {
+        "operationId" : "errorFile",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-import-controller" ]
+      }
+    },
+    "/api/v1/flat-imports/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-import-controller" ]
+      }
+    },
+    "/api/v1/flat-imports/template" : {
+      "get" : {
+        "operationId" : "template",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-import-controller" ]
+      }
+    },
+    "/api/v1/flat-link-proposals" : {
+      "get" : {
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseProposal"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "link-proposal-controller" ]
+      }
+    },
+    "/api/v1/flat-link-proposals/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmLinksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmLinksResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "link-proposal-controller" ]
+      }
+    },
+    "/api/v1/flats" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "use",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "occupancy",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseFlatListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      }
+    },
+    "/api/v1/flats/export" : {
+      "get" : {
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "use",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "occupancy",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/end-preview" : {
+      "post" : {
+        "operationId" : "endPreview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EndPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/family" : {
+      "post" : {
+        "operationId" : "addFamily_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyAddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/links/{linkId}" : {
+      "delete" : {
+        "operationId" : "removeByMistake",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/links/{linkId}/dates" : {
+      "put" : {
+        "operationId" : "correctDates",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkDatesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/links/{linkId}/end" : {
+      "post" : {
+        "operationId" : "endLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatedVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/links/{linkId}/primary" : {
+      "post" : {
+        "operationId" : "makePrimary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionOnly"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/owners" : {
+      "post" : {
+        "operationId" : "addOwner",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddOwnerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy" : {
+      "post" : {
+        "operationId" : "startTenancy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TenancyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}" : {
+      "put" : {
+        "operationId" : "updateTenancy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TenancyUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/move-out" : {
+      "post" : {
+        "operationId" : "moveOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatedVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/tenancy/{tenancyId}/tenants" : {
+      "post" : {
+        "operationId" : "addCoTenant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tenancyId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoTenantRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{flatId}/transfer" : {
+      "post" : {
+        "operationId" : "transfer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "household-controller" ]
+      }
+    },
+    "/api/v1/flats/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      }
+    },
+    "/api/v1/flats/{id}/history" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseLinkView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "operationId" : "me",
@@ -683,7 +2967,7 @@
         "tags" : [ "me-controller" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -737,9 +3021,139 @@
         "tags" : [ "me-controller" ]
       }
     },
+    "/api/v1/my-flats" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyFlat"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFlat"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}/family" : {
+      "post" : {
+        "operationId" : "addFamily",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyFamilyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFamilyResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-flats/{flatId}/family/{linkId}/end" : {
+      "post" : {
+        "operationId" : "endFamily",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatedVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyFlat"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-flat-controller" ]
+      }
+    },
     "/api/v1/people" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -792,6 +3206,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "linked",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -836,7 +3257,7 @@
     },
     "/api/v1/people/{id}" : {
       "get" : {
-        "operationId" : "get",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -861,7 +3282,7 @@
         "tags" : [ "people-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1072,6 +3493,214 @@
           }
         },
         "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/society" : {
+      "get" : {
+        "operationId" : "get_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocietyProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "society-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SocietyProfileUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocietyProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "society-controller" ]
+      }
+    },
+    "/api/v1/wings" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseWingItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wing-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WingCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WingItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wing-controller" ]
+      }
+    },
+    "/api/v1/wings/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wing-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WingItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wing-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WingUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WingItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wing-controller" ]
       }
     }
   },
