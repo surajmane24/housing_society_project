@@ -217,3 +217,47 @@
 | **Ready to start?** | ✅ Yes: `05-security-report.md` exists, status Security done |
 | **Command** | `/next-step F-024` |
 | **Waiting on you** | Decide on SEC-1 and SEC-2 timing |
+
+---
+## 2026-12-17 23:59 — manager → developer
+**Feature:** F-024 Row-level security  **Stage result:** SENT BACK
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-024-row-level-security`  **Last commit:** `F-024: manager — 06-manager-review.md round 1, sent back for SEC-1, SEC-2, BUG-1`  **Pushed:** yes
+
+### What I did
+- Reviewed all five stages against their input (`06-manager-review.md` section 1): every stage followed its handoff; 56 of 56 ACs met; 0 Critical or Major defects, 0 Critical or High findings.
+- Ruled on the developer's deviations 1 to 9, the architect's R-1 to R-3 and AC-10.5: all accepted (section 1a). Estimate 8.0 days vs plan 2: accepted after the fact (1b).
+- Ran 7 F-024 integration classes myself: 92 tests, 0 failures. CI 50115176087 green on `a22e0da`. Base `28b6a51` already merged in.
+- Recorded the product owner's decision (2026-12-17): SEC-1 and SEC-2 fixed now, before F-004. Widened SEC-2 after reading `SessionService` and the V12 grants: a keyed hash alone does not stop re-pointing an own token or changing an own session row.
+- Backlog: SEC-3 → B-026, SEC-4 → B-027, SEC-5 → B-028, SEC-6 → B-029, INFO-1 → B-030, INFO-2/3 → B-031.
+
+### Self-verification
+- Input items covered: 5 of 5 stage files, 9 of 9 deviations, R-1 to R-3, 2 + 4 + 3 findings, 1 defect, 5 observations placed.
+
+### Instructions for developer
+1. Read: `06-manager-review.md` section 5 (fix list) and section 3 (Manager finding), `05-security-report.md` SEC-1 and SEC-2, `04-test-report.md` BUG-1, ADR-012, ADR-006.
+2. Do, in this order, one commit each: BUG-1 (mode 100755), SEC-2 (keyed renewal-token MAC bound to the session identity; acceptance (a), (b), (c); ADR-006 amendment, ADR-012 "Limits"), SEC-1 (no TEMP for the app role in every environment, `DatabaseRoleCheck` refusal; new `V13`, never edit V12).
+3. Reuse: `HmacHasher`, `DatabaseRoleCheck`, `RlsFixture`, `OwnerJdbc`, `TestDatabase`, `RlsSecurityTesterIT`.
+4. Watch out for: turn only `knownGap_sec1_` and `knownGap_sec2_` round (drop the prefix); `sec3_` to `sec6_` stay as they are. No assertion of the auth ITs changes. A REVOKE by a non-owner only warns, so the start check is the real guard. Throwaway containers only. Report the CI run id of your last push. Stop and report to the Manager if SEC-2 needs an API change or more than about 1 day.
+
+### Open questions / blockers
+- None for F-024. Q17 (who runs the 30-minute clean-machine README setup, on which PC) stays open for the Phase 0 sign-off → product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `06-manager-review.md` round 1 committed and pushed, status Rework – developer, fix list in section 5 |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | none (SEC-1 and SEC-2 "fix now" already decided by you on 2026-12-17). Q17 stays open for the Phase 0 sign-off |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-024-row-level-security/06-manager-review.md` (section 5 fix list, section 3 Manager finding) → `05-security-report.md` (SEC-1, SEC-2) → `04-test-report.md` (BUG-1) → `02-design.md` sections 4.3, 4.4, 7 → `docs/decisions/ADR-012-row-level-security.md` and `ADR-006-login-sessions-and-tokens.md` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-17).
+> 2. Work on branch `feature/F-024-row-level-security` (`git switch feature/F-024-row-level-security`). Never commit to `housing_society_1`.
+> 3. Check before starting: `06-manager-review.md` exists and F-024 status is Rework – developer. If not, stop and report BLOCKED.
+> 4. Your task: fix BUG-1, SEC-2 and SEC-1 exactly as section 5 of `06-manager-review.md` says → code, a new `V13` migration (never edit V12), turned and new tests, ADR-006 / ADR-012 amendments, `03-dev-notes.md` section "Rework round 1", one commit per item, pushed.
+> 5. Focus on: BUG-1 mode 100755; SEC-2 keyed renewal-token MAC bound to the session identity, refused on forged rows (a), re-pointed own token (b) and changed own session row (c), no auth assertion changed; SEC-1 no TEMP for the app role in every environment plus a `DatabaseRoleCheck` refusal. Turn `knownGap_sec1_` and `knownGap_sec2_` of `RlsSecurityTesterIT` round (drop the prefix); leave `knownGap_sec3_` to `sec6_` as they are (backlog B-026 to B-029). Reuse: `HmacHasher`, `DatabaseRoleCheck`, `RlsFixture`, `OwnerJdbc`, `TestDatabase`. Watch out: throwaway containers only, never the `hsp` database; report the CI run id of your last push; stop and report if SEC-2 needs an API change or more than about 1 day.
+> 6. Finish with `plan-check`, `handoff` (to the tester for a short re-check) and your own ▶ START NEXT AGENT block.
