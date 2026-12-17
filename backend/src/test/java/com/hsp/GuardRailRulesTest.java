@@ -67,6 +67,15 @@ class GuardRailRulesTest {
     static final ArchRule noQueryFromAPlatformEntityOutsideItsRepository = GuardRails.NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY;
 
     @ArchTest
+    static final ArchRule societyBindingOnlyInTenancy = GuardRails.SOCIETY_BINDING_ONLY_IN_TENANCY;
+
+    @ArchTest
+    static final ArchRule narrowPathsOnlyFromTheirCallers = GuardRails.NARROW_PATHS_ONLY_FROM_THEIR_CALLERS;
+
+    @ArchTest
+    static final ArchRule repositoriesRunInReadOnlyTransactions = GuardRails.REPOSITORIES_RUN_IN_READ_ONLY_TRANSACTIONS;
+
+    @ArchTest
     static final ArchRule noOtherEndpointTypes = GuardRails.NO_OTHER_ENDPOINT_TYPES;
 
     @ArchTest
