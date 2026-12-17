@@ -279,3 +279,17 @@ Done, one commit per item (`6403e10` BUG-1, `f4700ed` SEC-1, `ef48141` SEC-2 wit
 | **Waiting on you** | none |
 
 > Use the **tester** agent for **F-024** short re-check after rework round 1. Read `03-dev-notes.md` sections 11 and 12 and the latest HANDOFF note. Check BUG-1 mode, the turned and new tests, the five auth ITs unchanged, V12 -> V13 on a throwaway existing-volume copy, and the CI run id. Append to `04-test-report.md`.
+
+---
+## 2026-12-18 — tester → security-tester (round 2 re-check)
+**Result:** PASS. BUG-1 closed (mode 100755); `RlsSecurityTesterIT` 12/12, `DatabaseRolesIT` 29/29; five auth ITs green, no assertion changed; V12 to V13 jar start on a throwaway V12 database OK; CI 50130077718 green on `ef48141`. Details: `04-test-report.md` "Round 2".
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (short re-check), then `manager` round 2 |
+| **Feature** | F-024, `docs/features/F-024-row-level-security/` |
+| **Ready?** | Yes |
+| **Command** | `/next-step F-024` |
+
+> Use the **security-tester** agent for **F-024** short re-check of SEC-1 and SEC-2 after rework round 1. Read `03-dev-notes.md` sections 11 and 12, `04-test-report.md` round 2 and the latest HANDOFF note. Append to `05-security-report.md`.

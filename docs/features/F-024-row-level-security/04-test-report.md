@@ -153,3 +153,35 @@ Containers `f024qa-postgres-1`, `f024qa2-postgres-1`, `f024qa2-mailpit-1` remove
 > 4. Your task: attack the second guard against the running database as `hsp_app` and in tests → deliver `05-security-report.md`, committed and pushed.
 > 5. Focus on: the six switch forms of AC-6.1 and ADR-007 "Limits" K05 to K12; the binding proof (SHA-256 nested MAC, key in `hsp_rls.binding_key`, held in app memory); `SECURITY DEFINER` functions (`search_path`, argument abuse, `record_login`, `person_insert` orphans, OBS-2 and OBS-4 of the test report); privileges of `hsp_app` vs the matrix; owner credentials in the app process (D-11); init script and `.env`. Reuse the tester's `NarrowPathsEdgeCasesIT`, `RlsConcurrencyIT`. Watch out: never touch the `hsp` database or the dev containers; use throwaway containers.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+# Round 2: short re-check after rework round 1 (2026-12-18)
+**Author:** tester · **Code under test:** `ef48141` (last code push); head `387ffcd` is docs only
+
+## Verdict: PASS
+BUG-1, SEC-1 and SEC-2 fixes verified. 0 Critical, 0 Major, no new defects. BUG-1 is closed.
+
+| Check | Result | Evidence |
+|---|---|---|
+| BUG-1 mode | ok | `git ls-files -s infra/postgres/initdb/10-hsp-app-role.sh` = `100755` |
+| Turned and new tests | ok | `RlsSecurityTesterIT` 12/12 (sec1, sec2a/b/c and the control run; `knownGap_sec3_` to `sec6_` still there); `DatabaseRolesIT` 29/29 (TEMP cases); `RlsInventoryIT` 4/4 |
+| Five auth ITs unchanged | ok | `git diff 6403e10~1 HEAD` over `backend/src/test/java/com/hsp/auth`: only `RefreshAndLogoutIT` changed, an `@Autowired HmacHasher hasher` field and two look-ups `HmacHasher.sha256(..)` to `hasher.hash(..)`. No assertion changed. Results: `LoginCodeIT` 29, `LoginSecurityIT` 7, `RefreshAndLogoutIT` 16, `SessionAuthenticationIT` 11, `WrongCodeLimitIT` 10, 0 failures |
+| Regression | ok | `mvn verify` in `backend/`: every failsafe report from this run shows 0 failures, 0 errors (1 skip in `PeopleTesterIT`, not new). I ran it once, with `-Dit.test` for the F-024 and auth classes; the reports also show the flat, people, setup and society suites, which ran in the same invocation |
+| V12 to V13 on an existing database | ok | Throwaway container `f024qa3-pg` (port 55433). Jar with `SPRING_FLYWAY_TARGET=12` built a V12 database; role `hsp_app` created without the TEMP revoke (TEMP true); that start was then refused by `DatabaseRoleCheck` with the TEMP message. Jar start without target: "Successfully applied 1 migration, now at version v13", Started, health UP. After: TEMP for `hsp_app` false, max Flyway version 13, `seal` column on `login_session` and `refresh_token`. The database held no society data, so "old sessions are refused" was not exercised live |
+| CI run id | ok | **50130077718** on `ef48141`: backend, e2e, frontend success (checked with `gh`). Docs-only head `387ffcd`: run 50132623514 still in progress when I looked; run 50131655788 was cancelled (superseded) |
+
+## Notes
+- OBS-6: sessions from before V13 have no seal and are refused (users log in again). Fine for local demo data; mention in release notes.
+- No tests added by me this round; none weakened.
+- Cleanup: `f024qa3-pg` removed, backend stopped by PID; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1` and the `hsp` database untouched.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (short re-check of SEC-1 and SEC-2), then `manager` round 2 |
+| **Feature** | F-024, `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` |
+| **Ready?** | Yes: round 2 test report PASS |
+| **Command** | `/next-step F-024` |
+
+> Use the **security-tester** agent for **F-024** short re-check of SEC-1 and SEC-2 after rework round 1. Read `03-dev-notes.md` sections 11 and 12, `04-test-report.md` round 2 and the latest HANDOFF note. Append to `05-security-report.md`.
