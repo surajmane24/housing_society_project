@@ -148,3 +148,47 @@
 > 4. Your task: verify all 56 ACs yourself (not by reading the dev notes), run the commands of `03-dev-notes.md` section 4 to 6 and design 10.3, write `04-test-report.md`, commit and push.
 > 5. Focus on: backend `verify` twice plus the reversed and random class order; Playwright twice on new databases with the backend as `hsp_app` (throwaway container, never the `hsp` database); migration of a V11 copy; the existing-volume step; EXPLAIN (AC-4.5); CI run id of the last push.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-17 — tester → security-tester
+**Feature:** F-024 Row-level security  **Stage result:** DONE WITH ISSUES (2 Minor)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-024-row-level-security`  **Last commit:** see `git log -1` (`F-024: test — 04-test-report.md`)  **Pushed:** yes
+
+### What I did
+- Checked all 56 ACs myself (not from the dev notes): 55 ✅, 1 ⚠️ (AC-10.5 speed, not demonstrable on CI), 0 ❌. Report: `04-test-report.md`.
+- Backend `verify`: 5 full runs green (default x2, reversed x2, random x1; 336 unit + 521/525 integration); `SecurityStructureIT` alone 10 of 10; Playwright 72/72 twice on new databases (backend as `hsp_app`); V11 copy migrated with identical checksums; new-volume and existing-volume README steps followed on throwaway containers; EXPLAIN uses the indexes; live probes as `hsp_app` found no way round the policies.
+- Added tests: `RlsConcurrencyIT` (8 threads, alternating societies on the normal pool), `NarrowPathsEdgeCasesIT` (3 tests: odd arguments to the 7 narrow functions, `record_login`, a role with no grant). No developer test changed.
+- Defects: BUG-1 Minor (init script committed as mode 100644, notes say 100755; works because the entrypoint sources it), BUG-2 Minor (AC-10.5: CI "mvn verify" 124 to 194 s for the same code; a Manager reading of the budget is needed; row added to the plan risks).
+- Cleanup: my throwaway containers, volumes and processes removed; dev containers and the `hsp` database untouched.
+
+### Self-verification
+- Input items covered: 56 / 56 (table in `04-test-report.md` section 1). ⚠️: AC-10.5.
+
+### Instructions for security-tester
+1. Read: `04-test-report.md` (section 2 observations OBS-2, OBS-4, section 5.4), `02-design.md`, `docs/decisions/ADR-012-*.md`, `V12__row_level_security.sql`, `DatabaseSocietyBinder`, `SocietyBindingJpaDialect`, `DatabaseRoleCheck`.
+2. Do: attack the six switch forms (AC-6.1) and ADR-007 "Limits" K05 to K12 against a running database as `hsp_app`; the binding proof and key (held in app memory, D-11 owner credentials in the app process); `SECURITY DEFINER` functions (argument abuse, `person_insert` orphans, `record_login` for any id); privileges against the matrix; init script and `.env` handling.
+3. Reuse: tester's `NarrowPathsEdgeCasesIT`, `RlsConcurrencyIT`, `RlsFixture`, `OwnerJdbc`.
+4. Watch out: never touch the `hsp` database or the dev containers (hsp-postgres-1, hsp-s3-1, hsp-mailpit-1); use throwaway containers (compose with `-p <name>`, an own `--env-file` and own ports worked well); `pnpm db:app-role` needs `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` set to aim at a throwaway project.
+
+### Open questions / blockers
+- AC-10.5 (BUG-2) reading → Manager at sign-off. No product-owner question.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` done, verdict PASS WITH MINOR ISSUES, status Testing done, 0 Critical or Major defects |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | none (BUG-2 / AC-10.5 reading is a Manager decision at sign-off) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` + `docs/decisions/ADR-012-*.md` → `03-dev-notes.md` → `04-test-report.md` → the latest note in `HANDOFF.md` (tester → security-tester).
+> 2. Work on branch `feature/F-024-row-level-security`. Never commit to `housing_society_1`.
+> 3. Check before starting: `04-test-report.md` exists and F-024 status is Testing done. If not, stop and report BLOCKED.
+> 4. Your task: attack the second guard against the running database as `hsp_app` and in tests → deliver `05-security-report.md`, committed and pushed.
+> 5. Focus on: the six switch forms of AC-6.1 and ADR-007 "Limits" K05 to K12; the binding proof (SHA-256 nested MAC, key in `hsp_rls.binding_key`, held in app memory); `SECURITY DEFINER` functions (`search_path`, argument abuse, `record_login`, `person_insert` orphans, OBS-2 and OBS-4 of the test report); privileges of `hsp_app` vs the matrix; owner credentials in the app process (D-11); init script and `.env`. Reuse the tester's `NarrowPathsEdgeCasesIT`, `RlsConcurrencyIT`. Watch out: never touch the `hsp` database or the dev containers; use throwaway containers.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
