@@ -88,8 +88,8 @@ class FlatHistoryAndListIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.hasHistory").value(false)).andExpect(jsonPath("$.ownerHousehold.members.length()").value(0));
         api.get(admin, "/api/v1/flats/" + flatId + "/history").andExpect(jsonPath("$.totalItems").value(0));
         assertThat(jdbc.queryForObject("select status from society_member where id = ?", String.class, wrong.getId())).isEqualTo("DEACTIVATED");
-        assertThat(jdbc.queryForList("select action from audit_log where society_id = ? and target_type = 'flat_link' order by occurred_at", String.class, admin.society().getId()))
-                .containsExactly("LINK_CREATED", "LINK_REMOVED_BY_MISTAKE");
+        assertThat(jdbc.queryForList("select action from audit_log where society_id = ? and target_type = 'flat_link'", String.class, admin.society().getId()))
+                .containsExactlyInAnyOrder("LINK_CREATED", "LINK_REMOVED_BY_MISTAKE");
         api.delete(admin, "/api/v1/flats/" + flatId + "?version=" + api.flatVersion(admin, flatId)).andExpect(status().isNoContent());
     }
 

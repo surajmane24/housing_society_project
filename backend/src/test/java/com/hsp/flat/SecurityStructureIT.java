@@ -225,9 +225,10 @@ class SecurityStructureIT extends AbstractIntegrationTest {
         assertThat(JsonPath.<List<?>>read(doGet(admin, "/api/v1/flats").andReturn().getResponse().getContentAsString(), "$.items")).isEmpty();
 
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select action, actor, request_id from audit_log where society_id = ? and target_type in ('wing', 'flat') order by occurred_at",
+                "select action, actor, request_id from audit_log where society_id = ? and target_type in ('wing', 'flat')",
                 admin.society().getId());
-        assertThat(rows).extracting(r -> r.get("action")).containsExactly("WING_CREATED", "FLAT_CREATED", "FLAT_DELETED", "WING_DELETED");
+        // F-024 B-023: the order of two rows of the same instant is not defined, so the order is not asserted
+        assertThat(rows).extracting(r -> r.get("action")).containsExactlyInAnyOrder("WING_CREATED", "FLAT_CREATED", "FLAT_DELETED", "WING_DELETED");
         assertThat(rows).allSatisfy(r -> assertThat(r.get("actor")).isEqualTo(admin.person().getId().toString()));
     }
 

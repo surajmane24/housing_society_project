@@ -111,9 +111,10 @@ class WingIT extends AbstractIntegrationTest {
                 .content("{\"code\":\"b\",\"version\":" + version(a) + "}")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_VALUE"));
         assertThat(b).isNotNull();
         // changes are in the audit trail, with from and to
-        String detail = jdbc.queryForObject("select detail::text from audit_log where action = 'WING_CHANGED' and target_id = ? order by occurred_at limit 1",
+        java.util.List<String> changes = jdbc.queryForList("select detail::text from audit_log where action = 'WING_CHANGED' and target_id = ?",
                 String.class, UUID.fromString(a));
-        assertThat(detail).contains("\"field\"").contains("A1");
+        assertThat(changes).hasSize(1);
+        assertThat(changes.get(0)).contains("\"field\"").contains("A1");
     }
 
     @Test

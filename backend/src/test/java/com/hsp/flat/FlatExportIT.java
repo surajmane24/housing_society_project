@@ -178,9 +178,9 @@ class FlatExportIT extends AbstractIntegrationTest {
         String shown = SpreadsheetReader.read(masked, 5_000_000, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(10), FlatSheets.residentsSpec(10))).sheets().get("Residents").get(0).cell(FlatSheets.R_MOBILE).text();
         assertThat(shown).contains("*").isNotEqualTo(owner).endsWith(owner.substring(owner.length() - 4));
         // AC-12.4: one audit row for each export with the counts and no number
-        List<String> details = jdbc.queryForList("select detail::text from audit_log where society_id = ? and action = 'EXPORT' order by occurred_at", String.class, admin.society().getId());
+        List<String> details = jdbc.queryForList("select detail::text from audit_log where society_id = ? and action = 'EXPORT'", String.class, admin.society().getId());
         assertThat(details).hasSize(2);
-        assertThat(details.get(0)).contains("\"flats\": 1").contains("\"residents\": 1").doesNotContain(owner);
+        assertThat(details).allSatisfy(d -> assertThat(d).contains("\"flats\": 1").contains("\"residents\": 1").doesNotContain(owner));
     }
 
     /** AC-13.8, society B test for the endpoints of slice C: export and import never read or change what belongs to another society. */
