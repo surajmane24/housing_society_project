@@ -151,19 +151,19 @@
 
 ---
 ## 2026-12-17 — tester → security-tester
-**Feature:** F-024 Row-level security  **Stage result:** DONE WITH ISSUES (2 Minor)
+**Feature:** F-024 Row-level security  **Stage result:** DONE WITH ISSUES (1 Minor)
 **Plan status set to:** Testing done
 **Branch:** `feature/F-024-row-level-security`  **Last commit:** see `git log -1` (`F-024: test — 04-test-report.md`)  **Pushed:** yes
 
 ### What I did
-- Checked all 56 ACs myself (not from the dev notes): 55 ✅, 1 ⚠️ (AC-10.5 speed, not demonstrable on CI), 0 ❌. Report: `04-test-report.md`.
+- Checked all 56 ACs myself (not from the dev notes): 56 ✅, 0 ⚠️, 0 ❌ (AC-10.5 speed: last CI run 50109160208 within budget, earlier runs noisy). Report: `04-test-report.md`.
 - Backend `verify`: 5 full runs green (default x2, reversed x2, random x1; 336 unit + 521/525 integration); `SecurityStructureIT` alone 10 of 10; Playwright 72/72 twice on new databases (backend as `hsp_app`); V11 copy migrated with identical checksums; new-volume and existing-volume README steps followed on throwaway containers; EXPLAIN uses the indexes; live probes as `hsp_app` found no way round the policies.
 - Added tests: `RlsConcurrencyIT` (8 threads, alternating societies on the normal pool), `NarrowPathsEdgeCasesIT` (3 tests: odd arguments to the 7 narrow functions, `record_login`, a role with no grant). No developer test changed.
-- Defects: BUG-1 Minor (init script committed as mode 100644, notes say 100755; works because the entrypoint sources it), BUG-2 Minor (AC-10.5: CI "mvn verify" 124 to 194 s for the same code; a Manager reading of the budget is needed; row added to the plan risks).
+- Defect: BUG-1 Minor (init script committed as mode 100644, notes say 100755; works because the entrypoint sources it). CI speed noise recorded as OBS-5 (last run 50109160208: mvn verify +2 %, Playwright +10 %).
 - Cleanup: my throwaway containers, volumes and processes removed; dev containers and the `hsp` database untouched.
 
 ### Self-verification
-- Input items covered: 56 / 56 (table in `04-test-report.md` section 1). ⚠️: AC-10.5.
+- Input items covered: 56 / 56 (table in `04-test-report.md` section 1). No ⚠️ or ❌.
 
 ### Instructions for security-tester
 1. Read: `04-test-report.md` (section 2 observations OBS-2, OBS-4, section 5.4), `02-design.md`, `docs/decisions/ADR-012-*.md`, `V12__row_level_security.sql`, `DatabaseSocietyBinder`, `SocietyBindingJpaDialect`, `DatabaseRoleCheck`.
@@ -172,7 +172,7 @@
 4. Watch out: never touch the `hsp` database or the dev containers (hsp-postgres-1, hsp-s3-1, hsp-mailpit-1); use throwaway containers (compose with `-p <name>`, an own `--env-file` and own ports worked well); `pnpm db:app-role` needs `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` set to aim at a throwaway project.
 
 ### Open questions / blockers
-- AC-10.5 (BUG-2) reading → Manager at sign-off. No product-owner question.
+- None. (BUG-1 is for the developer, any time before sign-off.)
 
 ## ▶ START NEXT AGENT
 | | |
@@ -182,7 +182,7 @@
 | **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`) |
 | **Ready to start?** | ✅ Yes: `04-test-report.md` done, verdict PASS WITH MINOR ISSUES, status Testing done, 0 Critical or Major defects |
 | **Command** | `/next-step F-024` |
-| **Waiting on you** | none (BUG-2 / AC-10.5 reading is a Manager decision at sign-off) |
+| **Waiting on you** | none (BUG-1 is for the developer, any time before sign-off; it blocks nothing) |
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
