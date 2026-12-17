@@ -51,6 +51,12 @@ class RowLevelSecurityIT extends AbstractIntegrationTest {
     @PersistenceContext EntityManager em;
     final JdbcTemplate owner = OwnerJdbc.template();
 
+    /** The one connection of this context is shared with other classes of the same pool size: start from a clean session. */
+    @org.junit.jupiter.api.BeforeEach
+    void cleanTheSession() {
+        appJdbc.execute("reset hsp.society_id");
+    }
+
     private long count(String table) {
         return appJdbc.queryForObject("select count(*) from " + table, Long.class);
     }

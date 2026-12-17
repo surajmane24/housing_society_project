@@ -25,6 +25,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 @TestPropertySource(properties = "spring.datasource.hikari.maximum-pool-size=1")
 class SocietySwitchIT extends AbstractIntegrationTest {
 
+    /**
+     * Some of the attempts set the value for the whole SESSION (set_config(..., false), SET). The context with its one connection is
+     * shared with other test classes of the same pool size, so the session is cleaned after every test.
+     */
+    @org.junit.jupiter.api.AfterEach
+    void cleanTheSession() {
+        appJdbc.execute("reset hsp.society_id");
+    }
+
     @Autowired JdbcTemplate appJdbc;
     @Autowired TransactionTemplate tx;
     @Autowired RlsFixture fixture;
