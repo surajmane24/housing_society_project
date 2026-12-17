@@ -1,5 +1,6 @@
 package com.hsp.people;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -22,7 +23,7 @@ class NameTextRulesIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     // JSON escapes: the body carries the character as \\uXXXX, so the server sees the real character
     private static final String[] BAD_NAMES = {"Asha\\u200bPatil", "Asha\\u0000Patil", "Asha\\tPatil", "Asha\\u202ePatil", "\\u200dAsha", "=cmd|Asha"};

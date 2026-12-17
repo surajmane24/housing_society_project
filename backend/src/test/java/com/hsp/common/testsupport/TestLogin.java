@@ -12,6 +12,7 @@ import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
 import com.hsp.society.entity.Society;
 import com.hsp.society.repository.SocietyRepository;
+import com.hsp.society.store.SocietyStore;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.EnumSet;
@@ -19,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Test helper: makes a society, a person with a membership and a logged-in session, without the code step. Use a new
@@ -36,9 +38,13 @@ public class TestLogin {
     private final SessionStore sessions;
     private final AccessTokenService tokens;
     private final Clock clock;
+    private final SocietyStore societyStore;
+    private final TransactionTemplate tx;
 
     public TestLogin(SocietyRepository societies, PersonRepository persons, MemberRepository members,
-            SessionStore sessions, AccessTokenService tokens, Clock clock) {
+            SessionStore sessions, AccessTokenService tokens, Clock clock, SocietyStore societyStore, TransactionTemplate tx) {
+        this.societyStore = societyStore;
+        this.tx = tx;
         this.societies = societies;
         this.persons = persons;
         this.members = members;
@@ -56,8 +62,17 @@ public class TestLogin {
         return "10." + r.nextInt(256) + "." + r.nextInt(256) + "." + (1 + r.nextInt(254));
     }
 
+    /**
+     * A new society. F-024: the row is inserted inside the society's own transaction (row-level security lets a transaction bound
+     * to a society insert only that society's row), the same way the first-society set-up does it.
+     */
     public Society society() {
-        return societies.save(new Society("Test Society " + UUID.randomUUID().toString().substring(0, 8)));
+        UUID id = UUID.randomUUID();
+        String name = "Test Society " + id.toString().substring(0, 8);
+        return SocietyContext.runAs(id, () -> tx.execute(s -> {
+            societyStore.insert(id, name, clock.instant(), "system");
+            return societies.findById(id).orElseThrow();
+        }));
     }
 
     public Member member(Society society, Set<Role> roles, MemberStatus status) {
@@ -65,11 +80,14 @@ public class TestLogin {
     }
 
     public Member member(Society society, MobileNumber mobile, String name, Set<Role> roles, MemberStatus status) {
-        Person person = persons.save(new Person(name, mobile));
         boolean resident = roles.stream().anyMatch(Role::isResident);
         var now = clock.instant();
-        return SocietyContext.runAs(society.getId(), () -> members.save(new Member(person, EnumSet.copyOf(roles),
-                resident ? "A-101" : null, status, null, now, status == MemberStatus.INVITED ? now.plus(Duration.ofDays(30)) : null)));
+        // F-024: person and membership in ONE transaction of the society: a person is visible to the app role only through a membership
+        return SocietyContext.runAs(society.getId(), () -> tx.execute(s -> {
+            Person person = persons.save(new Person(name, mobile));
+            return members.save(new Member(person, EnumSet.copyOf(roles),
+                    resident ? "A-101" : null, status, null, now, status == MemberStatus.INVITED ? now.plus(Duration.ofDays(30)) : null));
+        }));
     }
 
     /** A session for the member and the matching access token, as the login would have made them. */

@@ -1,5 +1,6 @@
 package com.hsp.common.audit;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -20,7 +21,7 @@ class AuditLogIT extends AbstractIntegrationTest {
 
     @Autowired AuditLog audit;
     @Autowired AdvisoryLock lock;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired TransactionTemplate tx;
 
     @AfterEach

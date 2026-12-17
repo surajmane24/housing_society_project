@@ -1,0 +1,41 @@
+package com.hsp.common.testsupport;
+
+import java.nio.file.Path;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * TEST ONLY. A PostgreSQL container with the two database users of F-024 (ADR-012 D-7, D-9): the container user is the table
+ * owner (Flyway, {@link OwnerJdbc}); {@link #APP_USER} is made by the same init script as on a developer machine and in CI
+ * ({@code infra/postgres/initdb/10-hsp-app-role.sh}) and is what the application connects as. No {@code @ServiceConnection}:
+ * it would hand the container superuser to the application and to Flyway.
+ */
+public final class TestDatabase {
+
+    public static final String APP_USER = "hsp_app";
+    /** LOCAL ONLY, test containers. */
+    public static final String APP_PASSWORD = "hsp_app_local_only";
+
+    private static final Path INIT_SCRIPT = Path.of("..", "infra", "postgres", "initdb", "10-hsp-app-role.sh");
+
+    private TestDatabase() {
+    }
+
+    /** The image of {@link TestImages#POSTGRES} with the init script copied in (mode 0755) and the app role variables set. */
+    public static PostgreSQLContainer newContainer() {
+        return new PostgreSQLContainer(TestImages.POSTGRES)
+                .withEnv("HSP_APP_DB_USER", APP_USER)
+                .withEnv("HSP_APP_DB_PASSWORD", APP_PASSWORD)
+                .withCopyFileToContainer(MountableFile.forHostPath(INIT_SCRIPT, 0755), "/docker-entrypoint-initdb.d/10-hsp-app-role.sh");
+    }
+
+    /** spring.datasource.* = container URL + app role; spring.flyway.user/password = the container user (the owner). */
+    public static void register(DynamicPropertyRegistry registry, PostgreSQLContainer container) {
+        registry.add("spring.datasource.url", container::getJdbcUrl);
+        registry.add("spring.datasource.username", () -> APP_USER);
+        registry.add("spring.datasource.password", () -> APP_PASSWORD);
+        registry.add("spring.flyway.user", container::getUsername);
+        registry.add("spring.flyway.password", container::getPassword);
+    }
+}

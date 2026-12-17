@@ -1,5 +1,6 @@
 package com.hsp.setup;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.HspApplication;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.testsupport.AuthApi;
+import com.hsp.common.testsupport.TestDatabase;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import java.io.ByteArrayOutputStream;
@@ -21,12 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -39,15 +42,20 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @AutoConfigureMockMvc
 class FirstSetupIT {
 
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(com.hsp.common.testsupport.TestImages.POSTGRES);
+    /** F-024: its own container with the two users (owner = container user, application role = hsp_app), no @ServiceConnection. */
+    static final PostgreSQLContainer POSTGRES = TestDatabase.newContainer();
 
     static {
         POSTGRES.start();
     }
 
+    @DynamicPropertySource
+    static void databaseUsers(DynamicPropertyRegistry registry) {
+        TestDatabase.register(registry, POSTGRES);
+    }
+
     @Autowired FirstSetupService setup;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template(POSTGRES);
     @Autowired AuthApi api;
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired RecordingLoginCodeSender sender;
@@ -98,6 +106,23 @@ class FirstSetupIT {
         assertThat(count("person")).isEqualTo(1);
         assertThat(jdbc.queryForObject("select string_agg(id::text || version, ',') from (select id, version from society union all select id, version from person union all select id, version from society_member) x", String.class)).isEqualTo(before);
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SETUP' and society_id = (select id from society)", Integer.class)).isEqualTo(1);
+    }
+
+    /**
+     * F-024 AC-5.2: the society table shows the set-up (bound to a NEW id) no society at all, so "is there any society?" goes through
+     * the narrow function and sees the society another database user made. No second society is created.
+     */
+    @Test
+    void aDatabaseWithAnotherSocietyGetsNoSecondSociety() {
+        jdbc.update("insert into society (id, created_at, created_by, updated_at, updated_by, version, name) values (gen_random_uuid(), now(), 'owner', now(), 'owner', 0, 'Existing Society')");
+        assertThat(setup.setUp(input())).isEqualTo(FirstSetupService.Result.ALREADY_SET_UP);
+        assertThat(count("society")).isEqualTo(1);
+        assertThat(count("person")).isZero();
+        assertThat(jdbc.queryForObject("select name from society", String.class)).isEqualTo("Existing Society");
+        // a society that was deleted still counts (the set-up runs on an empty system only)
+        jdbc.update("update society set deleted_at = now()");
+        assertThat(setup.setUp(input())).isEqualTo(FirstSetupService.Result.ALREADY_SET_UP);
+        assertThat(count("society")).isEqualTo(1);
     }
 
     @Test
@@ -175,8 +200,9 @@ class FirstSetupIT {
         try {
             SpringApplication app = new SpringApplication(HspApplication.class);
             java.util.List<String> args = new java.util.ArrayList<>(List.of(name, "--spring.profiles.active=test",
-                    "--spring.datasource.url=" + POSTGRES.getJdbcUrl(), "--spring.datasource.username=" + POSTGRES.getUsername(),
-                    "--spring.datasource.password=" + POSTGRES.getPassword(), "--server.port=-1", "--hsp.command=" + name,
+                    "--spring.datasource.url=" + POSTGRES.getJdbcUrl(), "--spring.datasource.username=" + TestDatabase.APP_USER,
+                    "--spring.datasource.password=" + TestDatabase.APP_PASSWORD, "--spring.flyway.user=" + POSTGRES.getUsername(),
+                    "--spring.flyway.password=" + POSTGRES.getPassword(), "--server.port=-1", "--hsp.command=" + name,
                     "--hsp.auth.cleanup-enabled=false", "--spring.main.banner-mode=off"));
             for (String p : properties) {
                 args.add("--" + p);

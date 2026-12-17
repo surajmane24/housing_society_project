@@ -1,5 +1,6 @@
 package com.hsp.common.error;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -7,6 +8,8 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -22,8 +25,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * SEC-28 (application part): a unique index hit by a race gives the neutral answer of its constraint name, and neither the
@@ -34,8 +35,7 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired PlatformTransactionManager tx;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     @Test
     void knownConstraintNamesGiveTheirCodeAndUnknownOnesGiveNothing() {
@@ -54,25 +54,28 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
     void anInviteThatLosesTheRaceForANumberAnswers409WithoutTheNumberInTheAnswerOrTheLog(CapturedOutput output) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         String mobile = TestLogin.randomMobile().e164();
-        TransactionTemplate template = new TransactionTemplate(tx);
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
             String[] body = new String[1];
-            // the row is written inside the transaction and committed only after the invite waits at the index
-            Object committed = template.execute(status -> {
-                jdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (?, now(), 'test', now(), 'test', 'Racer', ?)",
-                        UUID.randomUUID(), mobile);
-                Future<Integer> f = pool.submit(() -> {
+            // F-024: the row is written on an OWNER connection with an open transaction (row-level security does not bind it, and the
+            // application cannot see it) and committed only after the invite waits at the index
+            Future<Integer> f;
+            try (Connection owner = OwnerJdbc.dataSource().getConnection()) {
+                owner.setAutoCommit(false);
+                try (PreparedStatement insert = owner.prepareStatement("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (?, now(), 'test', now(), 'test', 'Racer', ?)")) {
+                    insert.setObject(1, UUID.randomUUID());
+                    insert.setString(2, mobile);
+                    insert.executeUpdate();
+                }
+                f = pool.submit(() -> {
                     var result = mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
                             .content("{\"name\":\"Loser\",\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andReturn().getResponse();
                     body[0] = result.getContentAsString();
                     return result.getStatus();
                 });
                 waitUntilSomeoneWaitsForALock();
-                return f;
-            });
-            @SuppressWarnings("unchecked")
-            Future<Integer> f = (Future<Integer>) committed;
+                owner.commit();
+            }
             assertThat(f.get(20, TimeUnit.SECONDS)).isEqualTo(409);
             assertThat(body[0]).contains("MOBILE_NOT_AVAILABLE").doesNotContain(mobile).doesNotContain(mobile.substring(3));
         } finally {

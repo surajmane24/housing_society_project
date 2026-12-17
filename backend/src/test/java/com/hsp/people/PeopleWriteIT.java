@@ -1,5 +1,6 @@
 package com.hsp.people;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +36,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder b, LoggedIn in, String body) throws Exception {
         return mvc.perform(b.header("Authorization", in.bearer()).contentType(MediaType.APPLICATION_JSON).content(body));

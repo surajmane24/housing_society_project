@@ -1,5 +1,6 @@
 package com.hsp.common.entity;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -41,7 +42,7 @@ class BaseEntityIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/_test/records";
 
     @Autowired TestRecordRepository repo;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired MutableClock clock;
     @Autowired MockMvc mvc;
 

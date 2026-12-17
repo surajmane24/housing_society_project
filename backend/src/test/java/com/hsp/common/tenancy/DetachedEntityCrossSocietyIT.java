@@ -1,5 +1,6 @@
 package com.hsp.common.tenancy;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.common.testsupport.AbstractIntegrationTest;
@@ -19,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class DetachedEntityCrossSocietyIT extends AbstractIntegrationTest {
 
     @Autowired TestRecordRepository repo;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private final UUID a = UUID.randomUUID();
     private final UUID b = UUID.randomUUID();

@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +24,7 @@ class MyFlatsAndPeopleIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private void addOwner(FlatApi api, LoggedIn admin, String flatId, Member owner) throws Exception {
         api.post(admin, "/api/v1/flats/" + flatId + "/owners", "{\"person\":" + FlatApi.existing(owner.getId()) + ",\"ownerSince\":\"2020-01-01\",\"flatVersion\":"
