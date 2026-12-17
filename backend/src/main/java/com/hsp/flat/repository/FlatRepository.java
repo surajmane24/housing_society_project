@@ -1,5 +1,6 @@
 package com.hsp.flat.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.flat.entity.Flat;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 
 /** Flats of the society of the request. */
+@Transactional(readOnly = true)
 public interface FlatRepository extends HspRepository<Flat, UUID> {
 
     /** How many flats (not deleted) a wing has: a wing with flats cannot be deleted (AC-3.4). */
