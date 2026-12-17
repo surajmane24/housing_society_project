@@ -15,6 +15,7 @@ import com.hsp.people.event.AccessEnded;
 import com.hsp.people.mapper.PeopleMapper;
 import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
+import com.hsp.people.store.AccessDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -62,16 +63,18 @@ public class ResidentAccessService {
     private final PeopleCommandService commands;
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
+    private final AccessDirectory directory;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public ResidentAccessService(MemberRepository members, PersonRepository persons, PeopleCommandService commands, AuditLog audit,
-            ApplicationEventPublisher events, Clock clock, @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
+            ApplicationEventPublisher events, AccessDirectory directory, Clock clock, @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.members = members;
         this.persons = persons;
         this.commands = commands;
         this.audit = audit;
         this.events = events;
+        this.directory = directory;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -231,7 +234,8 @@ public class ResidentAccessService {
         List<String> all = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(e164Numbers));
         Instant now = clock.instant();
         for (int from = 0; from < all.size(); from += 1000) {
-            List<Person> people = persons.findByMobileIn(all.subList(from, Math.min(all.size(), from + 1000)));
+            List<String> chunk = all.subList(from, Math.min(all.size(), from + 1000));
+            List<Person> people = persons.findByMobileIn(chunk);
             Map<UUID, Member> byPerson = new HashMap<>();
             if (!people.isEmpty()) {
                 members.findByPerson_IdIn(people.stream().map(Person::getId).toList()).forEach(m -> byPerson.put(m.getPerson().getId(), m));
@@ -239,6 +243,12 @@ public class ResidentAccessService {
             for (Person p : people) {
                 Member m = byPerson.get(p.getId());
                 out.put(p.getMobile().e164(), m == null ? new KnownNumber(null, null, null) : new KnownNumber(m.getId(), p.getName(), PeopleMapper.status(m, now)));
+            }
+            // F-024: the people of this society are all that row-level security shows; the rest of the chunk is asked through the
+            // narrow function, which answers only which numbers are taken (the import refuses them with the neutral text)
+            List<String> rest = chunk.stream().filter(n -> !out.containsKey(n)).toList();
+            if (!rest.isEmpty()) {
+                directory.mobilesInUse(rest).forEach(n -> out.put(n, new KnownNumber(null, null, null)));
             }
         }
         return out;

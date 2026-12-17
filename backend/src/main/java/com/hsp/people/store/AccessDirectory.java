@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Who may log in and with what rights, read across all societies, because the society is not known before the login
- * (ADR-007). Two reads and one write; nothing else works across societies.
+ * (ADR-007). Since F-024 (ADR-012) every statement of this class calls an owner-owned function of the schema `hsp_rls`: these are the only cross-society reads, and each returns only what its answer needs.
  *
  * <p>Direct SQL ignores the soft-delete filter of the entities, so every query checks {@code deleted_at} of the person,
  * the membership and the society itself (AC-6.8, trap 2). Time always comes from the caller's Clock (trap 3).
@@ -36,15 +37,6 @@ public class AccessDirectory {
         }
     }
 
-    private static final String SELECT = """
-            select p.id as person_id, m.id as member_id, m.society_id, m.roles, m.status
-            from society_member m
-            join person p on p.id = m.person_id
-            join society s on s.id = m.society_id
-            where m.deleted_at is null and p.deleted_at is null and s.deleted_at is null
-              and (m.status = 'ACTIVE' or (m.status = 'INVITED' and m.invite_expires_at > :now))
-            """;
-
     private final JdbcClient jdbc;
 
     public AccessDirectory(JdbcClient jdbc) {
@@ -53,14 +45,14 @@ public class AccessDirectory {
 
     /** The person behind a mobile number who may log in right now, if there is one (BR-3). */
     public Optional<Access> findByMobile(MobileNumber mobile, Instant now) {
-        return jdbc.sql(SELECT + " and p.mobile = :mobile")
+        return jdbc.sql("select person_id, member_id, society_id, roles, status from hsp_rls.access_by_mobile(:mobile, :now)")
                 .param("now", Timestamp.from(now)).param("mobile", mobile.e164())
                 .query(AccessDirectory::map).optional();
     }
 
     /** The access of one membership, checked again with every request (BR-9). Empty = no longer allowed. */
     public Optional<Access> loadAccess(UUID memberId, Instant now) {
-        return jdbc.sql(SELECT + " and m.id = :id")
+        return jdbc.sql("select person_id, member_id, society_id, roles, status from hsp_rls.access_by_member(:id, :now)")
                 .param("now", Timestamp.from(now)).param("id", memberId)
                 .query(AccessDirectory::map).optional();
     }
@@ -70,11 +62,32 @@ public class AccessDirectory {
      * edit must not undo the login time (design 5.5).
      */
     public void recordLogin(UUID memberId, Instant now) {
-        jdbc.sql("""
-                update society_member set first_login_at = coalesce(first_login_at, :now), last_login_at = :now
-                where id = :id and deleted_at is null
-                """)
-                .param("now", Timestamp.from(now)).param("id", memberId).update();
+        // a function that returns a count: a void function would give a row without a value (F-024 spike)
+        jdbc.sql("select hsp_rls.record_login(:id, :now)")
+                .param("now", Timestamp.from(now)).param("id", memberId).query(Integer.class).single();
+    }
+
+    /** True when the number belongs to any person of any society (F-024 X-5, X-7); the answer is only yes or no. */
+    public boolean mobileInUse(MobileNumber mobile) {
+        return Boolean.TRUE.equals(jdbc.sql("select hsp_rls.mobile_in_use(:m)").param("m", mobile.e164()).query(Boolean.class).single());
+    }
+
+    /** Which of these numbers (E.164, at most 1000) belong to anyone in HSP; only the numbers (F-024 X-6). */
+    public Set<String> mobilesInUse(Collection<String> e164) {
+        if (e164.isEmpty()) {
+            return Set.of();
+        }
+        if (e164.size() > 1000) {
+            throw new IllegalArgumentException("At most 1000 numbers per call");
+        }
+        return jdbc.sql("select hsp_rls.mobiles_in_use(:m)").param("m", e164.toArray(String[]::new))
+                .query(String.class).set();
+    }
+
+    /** The society of the person with this number, for the operator command change-mobile (F-024 X-7). */
+    public Optional<UUID> societyOfMobile(MobileNumber mobile) {
+        return jdbc.sql("select s from hsp_rls.society_of_mobile(:m) s where s is not null").param("m", mobile.e164())
+                .query(UUID.class).optional();
     }
 
     private static Access map(ResultSet rs, int row) throws SQLException {

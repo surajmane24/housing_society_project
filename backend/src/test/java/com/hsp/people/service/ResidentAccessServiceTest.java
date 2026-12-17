@@ -41,12 +41,13 @@ class ResidentAccessServiceTest {
     private final PeopleCommandService commands = mock(PeopleCommandService.class);
     private final AuditLog audit = mock(AuditLog.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final com.hsp.people.store.AccessDirectory directory = mock(com.hsp.people.store.AccessDirectory.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC);
     private ResidentAccessService service;
 
     @BeforeEach
     void setUp() {
-        service = new ResidentAccessService(members, persons, commands, audit, events, clock, Duration.ofDays(30));
+        service = new ResidentAccessService(members, persons, commands, audit, events, directory, clock, Duration.ofDays(30));
     }
 
     private static Set<Role> roleSet(Role... roles) {
