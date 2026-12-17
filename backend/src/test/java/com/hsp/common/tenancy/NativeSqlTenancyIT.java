@@ -1,5 +1,6 @@
 package com.hsp.common.tenancy;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,14 +19,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Security finding SEC-1 (Manager item M-1): marks exactly where the society filter stops. Everything that goes
  * through Hibernate's entity model is filtered; native SQL and JDBC are not and must carry {@code society_id = ?}.
- * The {@code knownGap_} tests record today's behaviour, they do not approve it: when a database-level guard (such as
- * row-level security) is added they fail, and must then be turned round to expect nothing.
+ * F-024 (AC-4.4): the two former {@code knownGap_} tests are turned round: row-level security gives native SQL and JDBC
+ * no row of another society, and no write reaches one.
  */
 class NativeSqlTenancyIT extends AbstractIntegrationTest {
 
     @Autowired TestRecordRepository repo;
     @Autowired EntityManager em;
-    @Autowired JdbcTemplate jdbc;
+    /** The table owner (not bound by row-level security): used only to show that the row of B did not change, never to prove isolation. */
+    JdbcTemplate jdbc = OwnerJdbc.template();
+    /** The application's own JdbcTemplate (app role). */
+    @Autowired JdbcTemplate appJdbc;
     @Autowired TransactionTemplate tx;
 
     private final UUID a = UUID.randomUUID();
@@ -67,24 +71,31 @@ class NativeSqlTenancyIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void knownGap_nativeSqlAndJdbcReadAcrossSocieties() {
+    void nativeSqlAndJdbcCannotReadAcrossSocieties() {
         SocietyContext.runAs(a, () -> {
             Integer viaNativeQuery = tx.execute(s -> em.createNativeQuery("select name from test_record where id = :id")
                     .setParameter("id", idOfB).getResultList().size());
-            assertThat(viaNativeQuery).isEqualTo(1);
-            assertThat(nameInDatabase()).isEqualTo("b-secret");
+            assertThat(viaNativeQuery).isZero();
+            // the application's own JDBC in the same transaction sees nothing of B either
+            Integer viaJdbc = tx.execute(s -> appJdbc.queryForList("select name from test_record where id = ?", String.class, idOfB).size());
+            assertThat(viaJdbc).isZero();
+            // and a statement outside any transaction has no society at all
+            assertThat(appJdbc.queryForList("select name from test_record where id = ?", String.class, idOfB)).isEmpty();
         });
+        // the row exists (read as the owner): it is only hidden
+        assertThat(nameInDatabase()).isEqualTo("b-secret");
     }
 
     @Test
-    void knownGap_nativeSqlWritesAcrossSocieties() {
+    void nativeSqlCannotWriteAcrossSocieties() {
         Integer rows = SocietyContext.runAs(a, () -> tx.execute(s -> {
             int n = em.createNativeQuery("update test_record set name = 'hijacked' where id = :id")
                     .setParameter("id", idOfB).executeUpdate();
             s.setRollbackOnly();
             return n;
         }));
-        assertThat(rows).isEqualTo(1);
+        assertThat(rows).isZero();
+        assertThat(nameInDatabase()).isEqualTo("b-secret");
     }
 
     private String nameInDatabase() {
