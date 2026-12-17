@@ -53,3 +53,53 @@
 > 4. Your task: design F-024 → deliver `02-design.md` (decisions D-1 to D-11 with reasons, privilege matrix of AC-2.4, task list with T-1 = B-023 test fix first, estimates, AC → test mapping) and the ADR (amend ADR-007 or new ADR-012), committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-10, 56 ACs. Reuse: `SocietyContext`, `StartupSettingsGuard`, `GuardRails`, `AbstractIntegrationTest`, the six direct-SQL classes. Watch out: (a) `SocietyStore.anyExists` must see every society or set-up can create a second one; (b) `current_setting(..., true)` returns an empty string on a reused connection, so `''::uuid` fails; (c) login (`AccessDirectory`) and the per-request access load run before a society is known; (d) 45 test files use plain JDBC for setup and inspection and need the owner helper; (e) the cross-society answers `MOBILE_IN_USE` / `MOBILE_NOT_AVAILABLE` and the import's neutral refusal must not change; (f) the plan says "about 2 days"; give an honest estimate.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-17 — architect → developer
+**Feature:** F-024 Row-level security  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-024-row-level-security`  **Last commit:** `F-024: design — 02-design.md and ADR` (SHA in the architect's reply)  **Pushed:** yes
+
+### What I did
+- `02-design.md`: decisions D-1 to D-12, table classes, privilege matrix (4.3), full verified SQL of `V12__row_level_security.sql` and `V9001__test_record_rls.sql`, the role script, config and environment variables, classes with signatures, X-1 to X-8 with mechanism and proving test, 13 tasks with files, done criteria, verify commands and estimates (8.0 days), AC → test mapping of all 56 ACs, tester commands, rollback plan, risks.
+- `ADR-012-row-level-security.md` (new); ADR-007 amended (section 5 replaced, list changes, job rule); `ARCHITECTURE.md` updated; plan status → Design done, risk line updated with the estimate.
+- Checked before writing: the SQL on a throwaway PostgreSQL 16.16 container (fail closed, every switch form, write isolation, hardening, narrow paths, EXPLAIN, cost, role check), and the Spring wiring with the full integration suite in a throwaway copy of the backend (design section 13). Containers and the copy are deleted; the `hsp` database was not touched.
+
+### Self-verification
+- Every AC maps to a task and a test (02-design.md 10.2 and 12): 56 / 56.
+- Requirement refinements for the Manager (not product-owner questions): R-1 `SocietyIsolationIT` platform test is turned round (AC-3.5 beats AC-4.6), R-2 `HealthAndFlywayIT` lists `12` and `9001`, R-3 `DELETE` on S/P tables is refused by privilege (stronger than "0 rows").
+
+### Instructions for developer
+1. Read: `02-design.md` sections 0, 4, 5, 9 (tasks), 9.3 and 9.4 (tests), then ADR-012.
+2. Do: T-1 (B-023, test code only, own commit) first, then T-2 to T-13 in order; copy the SQL of 4.4, 4.5 and the script of 9.2 exactly.
+3. Reuse: `SocietyContext`, `AccessDirectory`, `SocietyStore`, `StartupSettingsGuard`, `GuardRails`, `GlobalExceptionHandler`, `AbstractIntegrationTest`, `TestLogin`.
+4. Watch out for:
+   - `JpaTransactionManager` copies the dialect from the entity manager factory: set it on the factory (BeanPostProcessor), not on the transaction manager.
+   - Do not keep `@ServiceConnection`: it gives the container superuser to the app and to Flyway.
+   - Repository query methods run outside a transaction unless the interface is `@Transactional(readOnly = true)`: they then return nothing.
+   - A `void` SQL function read with `singleValue()` throws ("Result value is null"); `record_login` returns `integer` for that reason.
+   - The init script needs the executable bit in git (`git add --chmod=+x`) and LF.
+   - Never assert an isolation result read through `OwnerJdbc`; never change an assertion except AC-1.x, AC-4.4, R-1, R-2.
+   - The Flyway placeholder key is `approle` (lower case), the guard keeps `DB_USERNAME` a plain name.
+
+### Open questions / blockers
+- None for the product owner. For the Manager: estimate 8.0 developer days (plan said about 2) and R-1 to R-3.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: 02-design.md and ADR-012 committed and pushed, status Design done |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | none (the Manager may note the 8.0-day estimate and refinements R-1 to R-3; they do not block development) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-024-row-level-security/01-requirements.md` → `docs/features/F-024-row-level-security/02-design.md` (sections 0, 4, 5, 9, 9.1 to 9.5, 10, 13) → `docs/decisions/ADR-012-row-level-security.md` → ADR-007 amendment of 2026-12-17 → the latest note in `docs/features/F-024-row-level-security/HANDOFF.md` (architect → developer, 2026-12-17).
+> 2. Work on branch `feature/F-024-row-level-security` (`git switch feature/F-024-row-level-security`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and F-024 status is Design done. If not, stop and report BLOCKED.
+> 4. Your task: build F-024 by tasks T-1 to T-13 → deliver the code, tests and `03-dev-notes.md` (self-verification of all 56 ACs with evidence), one commit per task (`F-024: dev — T-<n> <what>`), pushed on the feature branch.
+> 5. Focus on: T-1 (B-023, test code only) committed first; copy the SQL of 4.4 / 4.5 and the script of 9.2 exactly. Reuse: `SocietyContext`, `AccessDirectory`, `SocietyStore`, `StartupSettingsGuard`, `GuardRails`, `AbstractIntegrationTest`, `TestLogin`. Watch out: set the dialect on the entity manager factory; drop `@ServiceConnection`; `@Transactional(readOnly = true)` on every repository interface; `record_login` returns integer; init script executable with LF; no isolation assertion through `OwnerJdbc`; never touch the `hsp` database (use new databases for e2e).
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

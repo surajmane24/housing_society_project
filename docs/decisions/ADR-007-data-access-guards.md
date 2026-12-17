@@ -1,5 +1,5 @@
 # ADR-007: Guards for direct SQL, technical tables, and row-level security
-**Status:** Accepted · **Date:** 2026-12-11 · **Author:** architect · **Feature:** F-002 · **Extends:** ADR-005 · **Closes:** SEC-1 (a, c), SEC-2, SEC-11 · **Amended:** 2026-12-11, fix round of slice A, SEC-15 (last section)
+**Status:** Accepted · **Date:** 2026-12-11 · **Author:** architect · **Feature:** F-002 · **Extends:** ADR-005 · **Closes:** SEC-1 (a, c), SEC-2, SEC-11 · **Amended:** 2026-12-11 (SEC-15), 2026-12-12 (SEC-22, SEC-24, F-003), 2026-12-17 (F-024: section 5 replaced by ADR-012)
 
 ## Context
 The society filter works only for queries that go through Hibernate entities (SEC-1). F-002 itself needs direct SQL: the login happens before a society is known, and codes and tokens need atomic updates and real deletion. ADR-005 says every entity is audited and soft-deleted, which is wrong for codes and tokens.
@@ -100,3 +100,19 @@ F-003 adds four rules and **no new allowed entry** in the direct-SQL, entity-man
 | G-F3-4: types of `org.apache.poi..`; any use of `FormulaEvaluator`, `createFormulaEvaluator`, `evaluate*`, `setCellFormula` | POI types only in `com.hsp.common.spreadsheet`; formula evaluation and writing formulas: nobody (ADR-010) |
 
 New tables `wing`, `flat`, `tenancy`, `flat_link` are society tables with composite foreign keys `(parent_id, society_id)`; F-024 covers them with the normal policy.
+
+## Amended 2026-12-17 (F-024 design, architect)
+Section 5 ("Row-level security") is **replaced by ADR-012**. Its expression `current_setting('hsp.society_id', true)::uuid` is not used: on a reused connection the setting is `''` and the cast raises an error, and any statement can switch it with `set_config` (checked on PostgreSQL 16.16). ADR-012 binds the society with a key-proved, transaction-bound value instead, and also protects `society` and `person` (R3.5 of the F-002 security report).
+
+List changes (F-024 `02-design.md` section 9.5):
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.common.tenancy.DatabaseSocietyBinder`, `SocietyBindingJpaDialect`, `RowLevelSecurityConfig`, `DatabaseRoleCheck` |
+| `ENTITY_MANAGER_ALLOWED` | + `com.hsp.common.tenancy.SocietyBindingJpaDialect` |
+| `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.setup.SetupCommand` (`runAs` for change-mobile, X-7) |
+| G-F24-1 | `DatabaseSocietyBinder.bindCurrentSociety` / `loadKey` only from `com.hsp.common.tenancy` |
+| G-F24-2 | each narrow method of `AccessDirectory` / `SocietyStore` only from its named caller |
+| G-F24-3 | every repository interface carries `@Transactional(readOnly = true)` |
+| G-F24-4 | source-text rule: `set_config`, `bind_society`, `hsp.society_id` and each `hsp_rls` function name only in its one class |
+
+Jobs (AC-7.6): a job or report on society data runs per society with `SocietyContext.runAs` outside a transaction; `runAsPlatform` sees no society row in the database. Listing all societies needs a named `hsp_rls` function (ADR-012 rules).
