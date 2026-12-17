@@ -206,3 +206,10 @@ Manager review `06-manager-review.md` section 5. Commits: BUG-1, SEC-2, SEC-1 (o
 | Existing volume V12 -> V13 | see section 12 | |
 
 Test support changed: `TestLogin.login` seals its session (`SessionService.sessionSeal`, now public); `AuthCleanupAcrossSocietiesIT` passes `null` seals (rows only deleted). `knownGap_sec3_` to `sec6_` untouched.
+
+## 12. Rework round 1: verification
+- Local: full `mvn verify` once: 539 failsafe+unit-run lines, 1 failure (`HealthAndFlywayIT` version list lacked `13`; fixed, rerun green); `RlsSecurityTesterIT` 12/12, `DatabaseRolesIT`, `RefreshAndLogoutIT`, `LoginCodeIT`, `LoginSecurityIT`, `SessionAuthenticationIT`, `WrongCodeLimitIT`, `AuthCleanupAcrossSocietiesIT`, `RlsInventoryIT` green (run together).
+- **CI run 50130077718** on `ef48141` (the last code push): backend, e2e, frontend all success. A docs-only commit after it starts one more run (id in HANDOFF.md).
+- Existing volume V12 -> V13: on a throwaway container (`hsp-f024-rework-pg`, removed) the V13 `DO` block turned TEMP for a role from true to false. The full start of the jar against a V12 copy was not done here; the e2e job (new volume, Flyway V1 to V13, backend as `hsp_app`, Playwright login/renewal) covers the path, and `DatabaseRoleCheck` refuses a start if TEMP were still granted. The tester should do the V12 -> V13 jar start on a copy.
+- Not done / limits: sessions before V13 have no seal and are refused (log in again). A tampered session is ended with reason `TAMPERED`, so someone with write access to the table can end another's session; he could already (the app role may update `login_session`).
+- Least sure: any test of other classes that inserts `login_session` directly and then renews (only `TestLogin` does; it is sealed).

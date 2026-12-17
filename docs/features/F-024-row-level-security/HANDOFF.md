@@ -261,3 +261,21 @@
 > 4. Your task: fix BUG-1, SEC-2 and SEC-1 exactly as section 5 of `06-manager-review.md` says → code, a new `V13` migration (never edit V12), turned and new tests, ADR-006 / ADR-012 amendments, `03-dev-notes.md` section "Rework round 1", one commit per item, pushed.
 > 5. Focus on: BUG-1 mode 100755; SEC-2 keyed renewal-token MAC bound to the session identity, refused on forged rows (a), re-pointed own token (b) and changed own session row (c), no auth assertion changed; SEC-1 no TEMP for the app role in every environment plus a `DatabaseRoleCheck` refusal. Turn `knownGap_sec1_` and `knownGap_sec2_` of `RlsSecurityTesterIT` round (drop the prefix); leave `knownGap_sec3_` to `sec6_` as they are (backlog B-026 to B-029). Reuse: `HmacHasher`, `DatabaseRoleCheck`, `RlsFixture`, `OwnerJdbc`, `TestDatabase`. Watch out: throwaway containers only, never the `hsp` database; report the CI run id of your last push; stop and report if SEC-2 needs an API change or more than about 1 day.
 > 6. Finish with `plan-check`, `handoff` (to the tester for a short re-check) and your own ▶ START NEXT AGENT block.
+
+## developer → tester, 2026-12-18 (rework round 1: BUG-1, SEC-2, SEC-1)
+Done, one commit per item (`6403e10` BUG-1, `f4700ed` SEC-1, `ef48141` SEC-2 with `V13`). Last code push `ef48141`: **CI run 50130077718**, backend / e2e / frontend all success. Details and the AC table: `03-dev-notes.md` sections 11 and 12.
+- Re-check: `git ls-files -s infra/postgres/initdb/10-hsp-app-role.sh` = 100755; `RlsSecurityTesterIT` (sec1_*, sec2a/b/c, sec2 control; sec3 to sec6 knownGap untouched); `DatabaseRolesIT` TEMP case; the five auth ITs (only two row look-ups in `RefreshAndLogoutIT` use `hasher.hash`); V12 -> V13 start of the jar on a throwaway copy (not done by me: only the SQL was tried on a throwaway container).
+- Least sure: the V12 -> V13 existing-volume start; the choice to end a tampered session (`TAMPERED`).
+- Throwaway containers only; `hsp` database and dev containers untouched.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check), then `security-tester`, then `manager` round 2 |
+| **Feature** | F-024, `docs/features/F-024-row-level-security/` |
+| **Branch** | `feature/F-024-row-level-security` |
+| **Ready?** | ✅ Yes |
+| **Command** | `/next-step F-024` |
+| **Waiting on you** | none |
+
+> Use the **tester** agent for **F-024** short re-check after rework round 1. Read `03-dev-notes.md` sections 11 and 12 and the latest HANDOFF note. Check BUG-1 mode, the turned and new tests, the five auth ITs unchanged, V12 -> V13 on a throwaway existing-volume copy, and the CI run id. Append to `04-test-report.md`.
