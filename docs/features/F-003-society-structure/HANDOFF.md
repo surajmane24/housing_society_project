@@ -653,3 +653,28 @@ Prompt: see the end of `04-test-report.md`.
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-003 Society structure & residents**, short re-check of the rework (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `06-manager-review.md` C.5, `03-dev-notes.md` section 13 and the last `HANDOFF.md` note. Check: CI green on the last commit; BUG-12 (two full Playwright runs on a new database, never `hsp`); BUG-13 (`MutableClockTest`, `FlatExportIT` in IST and UTC); AC-13.3 (Hindi and Marathi screens, no raw keys, placeholders). Branch `feature/F-003-society-structure`. Write the result in `04-test-report.md`, then hand off to the manager for round 2.
+
+
+---
+## tester → manager, 2026-12-17: rework re-check round 2 PASS
+**Feature:** F-003 Society structure & residents  **Stage result:** PASS, 0 new defects  **Plan status set to:** Testing done (rework re-check), manager round 2
+**Branch:** `feature/F-003-society-structure`  **Pushed:** yes
+- CI run 49909992698 on head `28750e4`: backend, frontend, e2e success.
+- BUG-12 fixed: Playwright 72/72 twice, each on a new database (`hsp_e2e_retest_1`, `_2`, dropped).
+- BUG-13 fixed: `MutableClockTest` 2/2 and `FlatExportIT` 6/6 in IST and UTC.
+- AC-13.3: hi and mr have all 633 keys, same placeholders, no raw keys; screenshots checked.
+- Open, not blocking: `SecurityStructureIT` audit-order flake (Minor, backlog), native-speaker view on "लोग", Q17.
+- Details: `04-test-report.md` last section.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (final review round 2) |
+| **Feature** | F-003 Society structure & residents |
+| **Branch** | `feature/F-003-society-structure` |
+| **Ready to start?** | ✅ Yes: re-check report written, CI green, pushed |
+| **Command** | `/next-step F-003` |
+| **Waiting on you** | Q17 only (not blocking) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-003 Society structure & residents**, final review round 2 (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, `06-manager-review.md` C.0 to C.7, the last section of `04-test-report.md` and the last `HANDOFF.md` note. BUG-12 and BUG-13 are confirmed fixed and CI is green; if you agree, sign off and open the pull request to `housing_society_1` (C.7).

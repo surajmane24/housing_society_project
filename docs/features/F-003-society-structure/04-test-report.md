@@ -331,3 +331,21 @@ Screenshots are in `docs/features/F-003-society-structure/screenshots/` (`T-B-*`
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-003 slice B** (`docs/features/F-003-society-structure/`). Read `CLAUDE.md`, the slice B part of `04-test-report.md` (round 2), `03-dev-notes.md` sections 10 and 11, `02-design.md` and the last `HANDOFF.md` note. Work on branch `feature/F-003-society-structure`; use a new database, never `hsp`. Focus: the new household, transfer, end-preview, My flat and link endpoints, BR-11 session end, D-1 neutral answers, society isolation, the "added by" and member status fields (no personal data of other flats). Write the slice B part of `05-security-report.md`, then `plan-check` and `handoff` (next: manager).
+
+---
+
+## Rework re-check, round 2 (2026-12-17)
+**Tester:** short re-check of the rework in `03-dev-notes.md` section 13 (manager C.5). Branch `feature/F-003-society-structure`, head `28750e4`, tree clean. **Verdict: PASS. 0 new defects; BUG-12 and BUG-13 confirmed fixed.**
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | CI green on the last commit | ✅ | `gh run list`: run **49909992698**, commit `28750e4` (head), CI, success. Jobs: `backend` success (3m26s), `frontend` success (2m14s), `e2e` success (7m9s). Earlier code commit `e23713d`: run 49903539551 success (after Docker Hub 429/401 retries, per dev notes 13.1) |
+| 2 | BUG-12: two full Playwright runs, each on a NEW database | ✅ | Backend jar rebuilt from the branch (`mvnw package -DskipTests`), production web build, `next start :3000`. New empty databases `hsp_e2e_retest_1` and `hsp_e2e_retest_2` (never `hsp`), each set up with `pnpm setup:first-society`, backend restarted per run. Run 1: **72 passed (6.2m)**, exit 0. Run 2: **72 passed (5.9m)**, exit 0. No login-code / login-limit failure. The only "429" lines in the logs are the passing tests `fixround-tester.spec.ts` "a 429 on the renewal does not sign the person out" (tests 40, 41). Both databases dropped afterwards |
+| 3 | BUG-13: test clock keeps the zone | ✅ | `./mvnw.cmd -B verify -Dtest=MutableClockTest -Dit.test=FlatExportIT -Duser.timezone=Asia/Kolkata`: MutableClockTest 2/2, FlatExportIT 6/6, BUILD SUCCESS. Same with `-Duser.timezone=UTC`: 2/2, 6/6, BUILD SUCCESS |
+| 4 | AC-13.3 Hindi and Marathi texts loaded | ✅ | Key scan (own script) of `packages/shared/i18n/locales`: `en` 633 keys; `hi` 633 and `mr` 633, **0 missing, 0 extra, 0 `{{placeholder}}` mismatches, 0 empty, 0 values identical to English**. Server `messages_hi/mr.properties`: 142 keys each, 0 missing, 0 extra. Draft folders no longer exist. `vitest run i18n` in shared: 16/16 (same keys, placeholders, 95 percent Devanagari). `loaded-texts.spec.ts` (no raw `login.`/`common.`/`home.`/`menu.`/`roles.` keys on screen, greeting "नमस्ते, Asha Patil" / "नमस्कार, Asha Patil" with the name filled) passed in both runs. I looked at `screenshots/T-34-home-hi-1280.png` and `T-34-home-mr-390.png`: Devanagari everywhere, no raw key, no literal `{name}`, nothing cut off; data (society name, person) stays Latin |
+
+**Limits of the check (not defects):** fresh screenshots of other screens (forms, login) in hi/mr were not taken; coverage is the full key and placeholder scan plus the home page in both languages. "लोग" for People is the approved text (a native reader may still prefer another word; product owner decision). The `SecurityStructureIT` audit-order flake reported by the developer (13.3) was not seen in this re-check (not run in full); it stays a Minor backlog item.
+
+**New defects:** none. **Regression:** the 72 browser tests passed twice, `FlatExportIT` and `MutableClockTest` green in two time zones, i18n tests green. Full backend verify not repeated (test-only fix; CI run 49909992698 green).
+
+**Cleanup:** `next start` (PID 27276) and the backend jars stopped; databases `hsp_e2e_retest_1`, `_2` dropped; `hsp` untouched.
