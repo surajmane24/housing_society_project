@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { sql } from './db';
@@ -44,7 +45,7 @@ const TENANT = { mobile: '+91 90000 00703', digits: '919000000703' };
 const FAMILY = { mobile: '+91 90000 00704', digits: '919000000704' };
 
 async function addHead(
-  page: import('@playwright/test').Page,
+  page: Page,
   o: { name: string; method: string; applies?: string; residential?: string; commercial?: string; unit?: string },
 ) {
   await page.goto('/billing/heads/new');
