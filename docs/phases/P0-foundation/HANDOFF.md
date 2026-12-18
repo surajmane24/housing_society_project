@@ -149,3 +149,48 @@
 
 **Copy-paste prompt (after PE-6):**
 > Use the **manager** agent for **PE-7, the Phase 0 sign-off** (`docs/phases/P0-foundation/`). Read `CLAUDE.md` → `phase-end-checks.md` sections 1, 2, 7 → `docs/PROJECT_PLAN.md` section 3 → the latest note in `docs/phases/P0-foundation/HANDOFF.md`. Work on `phase/P0-phase-end-checks`. My PE-6 result: Windows version <...>; prerequisites took <...> min; start <hh:mm>, end <hh:mm>, total <...> min; README steps guessed or wrong: <none / list>; health UP <yes/no>, web app <yes/no>, Expo server <yes/no>; errors: <none / text>. Grade PE-6 by section 2, record it, and if no Critical or High item is open sign Phase 0 off, mark M0 Done and prepare the pull request `phase/P0-phase-end-checks` → `housing_society_1` (do not merge). Commit `P0: manager — PE-7 sign-off`, push, finish with `plan-check`, `handoff` and your ▶ START NEXT AGENT block.
+
+---
+## 2026-12-18 — manager → product owner (merge), then business-analyst (Phase 1, F-004)
+**Phase:** 0 Foundation  **Stage result:** PE-7 **SIGNED OFF**, Phase 0 (M0) Done
+**Plan status set to:** M0 Done; B-036 added; section 3 Phase 0 and Phase 1 phase-end checks, risk row and status log updated
+**Branch:** `phase/P0-phase-end-checks`  **Last commit:** `P0: manager — PE-7 sign-off`  **Pushed:** yes
+
+### What I did
+- Product owner decision recorded verbatim: "We. Can drop PE-6". PE-6 is **not run**; F-001 AC-1.6 = F-002 AC-8.9 stay **not passed**.
+- Decided where it goes: **B-036, Phase 1 phase-end checks**, after B-034 (README fixes) and B-035 (`pnpm test` timeouts); procedure and grading kept in `phase-end-checks.md` section 2.
+- Re-checked `origin/housing_society_1` = `437c253` (unchanged since PE-1 to PE-4).
+- Applied ADR-008: PE-1, PE-2, PE-4 PASS; PE-3 not passed (P0/BUG-1 Medium, B-035); PE-5 and PE-6 removed by the product owner (accepted gaps). No Critical or High finding, no Critical or Major defect open → **Phase 0 signed off**, M0 Done (`phase-end-checks.md` section 8).
+- Opened the pull request `phase/P0-phase-end-checks` → `housing_society_1` (documentation only). Not merged.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| PE-6 recorded as removed, with the quote | ✅ | PE-6 row, section 2 note, section 4, section 8 |
+| AC-1.6 / AC-8.9 not marked passed | ✅ | PE-6 row, B-036, plan section 3 ("not run, not passed") |
+| Where PE-6 goes next | ✅ | B-036 (Phase 1 phase-end checks); plan section 3 Phase 1 line |
+| Both accepted gaps named in the sign-off and in M0 | ✅ | Section 8 "Accepted gaps"; M0 row; plan section 3 |
+| Blocking rule applied | ✅ | Section 8 table and "Blocking rule applied" |
+| M0 Done, status log | ✅ | Plan section 4 and section 7 |
+| Pull request prepared, not merged | ✅ | See the link in the main-session report |
+
+### Open items carried into Phase 1 (first batch, first developer task)
+B-033 (registry rows), B-034 (README: Git, CI text, Playwright duration), B-035 (`pnpm test` timeouts), plus B-020, B-026, B-027, B-029, B-032 as already planned. Phase 1 phase-end checks now also hold B-036.
+
+### Instructions for the product owner
+1. Review and merge the pull request `phase/P0-phase-end-checks` → `housing_society_1`.
+2. Housekeeping (from section 7, still open): update `D:\PROJECTS\HSP\.env` with the `DB_*` values of `.env.example`; remove the worktree with `git worktree remove --force D:/PROJECTS/HSP_pe`.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**: review and merge the Phase 0 pull request. Then `business-analyst` for F-004 (Phase 1, first batch) |
+| **Feature** | F-004 (Phase 1, first batch), see `docs/PROJECT_PLAN.md` section 3 |
+| **Branch** | `feature/F-004-<slug>` from the latest `origin/housing_society_1` after the merge |
+| **Ready to start?** | Product owner: ✅ Yes. Business analyst: ❌ No, wait until the Phase 0 pull request is merged |
+| **Command** | `/feature F-004` |
+| **Read first** | `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 1 table, F-004 row, backlog B-033 to B-036 and the Phase 1 items) → `docs/phases/P0-foundation/phase-end-checks.md` section 8 |
+| **Waiting on you** | Merge the Phase 0 pull request; `.env` update and worktree removal (housekeeping) |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-004**, the first feature of Phase 1 (first batch). Read `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 1 table, the F-004 row, backlog items planned for "Phase 1, first batch": B-020, B-026, B-027, B-029, B-032, B-033, B-034, B-035) → `docs/phases/P0-foundation/phase-end-checks.md` section 8. `git fetch origin`, create `feature/F-004-<slug>` from the latest `origin/housing_society_1` (Phase 0 pull request merged). Write `01-requirements.md` with stories and acceptance criteria, list the first-batch carry-over tasks for the architect, and finish with `plan-check`, `handoff` and your ▶ START NEXT AGENT block.
