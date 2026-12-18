@@ -122,12 +122,11 @@ class BillRunIT extends AbstractIntegrationTest {
         String head = jdbc.queryForObject("select id::text from charge_head where society_id = ? and name = 'Maintenance'", String.class, s.admin().society().getId());
         api().put(s.admin(), "/api/v1/charge-heads/" + head, BillingApi.updateBody("Maintenance renamed", "PER_SQFT", "ALL_FLATS", 1, null, api().headVersion(s.admin(), head))).andExpect(status().isOk());
         String after = api().get(s.admin(), "/api/v1/bills/" + bill).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
-        com.fasterxml.jackson.databind.JsonNode b = om.readTree(before);
-        com.fasterxml.jackson.databind.JsonNode a = om.readTree(after);
-        // everything but the version of the bill is identical: area 850.00, line name "Maintenance", amounts, total
-        assertThat(a.get("area").asText()).isEqualTo("850.00");
-        assertThat(a.get("lines").get(0).get("headName").asText()).isEqualTo("Maintenance");
+        Object b = com.jayway.jsonpath.JsonPath.parse(before).json();
+        Object a = com.jayway.jsonpath.JsonPath.parse(after).json();
+        // everything is identical: area 850.00, line name "Maintenance", amounts, total, version
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(after, "$.area")).isEqualTo("850.00");
+        assertThat(com.jayway.jsonpath.JsonPath.<String>read(after, "$.lines[0].headName")).isEqualTo("Maintenance");
         assertThat(a).isEqualTo(b);
     }
 
