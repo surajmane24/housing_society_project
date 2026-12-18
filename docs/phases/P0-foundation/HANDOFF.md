@@ -100,3 +100,52 @@
 | **Branch** | `phase/P0-phase-end-checks` |
 | **Ready to start?** | ✅ Yes |
 | **Waiting on you** | PE-6, the timed README setup on a clean Windows computer |
+
+---
+## 2026-12-18 — manager → product owner (PE-6), then manager (PE-7 sign-off)
+**Phase:** 0 Foundation  **Stage result:** PE-7 READY, PENDING PE-6 ONLY (Phase 0 NOT signed off)
+**Plan status set to:** M0 "sign-off pending PE-6 only"; B-035 added; risk row and status log updated
+**Branch:** `phase/P0-phase-end-checks`  **Last commit:** `P0: manager — PE-7 ruling, sign-off pending PE-6`  **Pushed:** yes
+
+### What I did
+- Re-checked: `origin/housing_society_1` still `437c253`; CI run 50200249760 on it: success, `backend`, `frontend`, `e2e` green.
+- Applied ADR-008 to PE-1 to PE-6 (`phase-end-checks.md` section 7): PE-1, PE-2, PE-4 PASS; PE-3 "Not passed (backlog)"; PE-5 removed by the product owner, recorded as an accepted gap; PE-6 pending.
+- Ruled P0/BUG-1 (Medium, `pnpm test` timeouts with packages in parallel): non-blocking, backlog **B-035**, Phase 1, first batch, first developer task (with B-033, B-034). Not fixed now: PE-6 does not run `pnpm test`, CI is green, each package is green alone.
+- Added the Playwright duration doc note (1.5 vs 6 to 8 minutes) to B-034.
+- **No sign-off and no conditional sign-off:** plan section 3 says "Phase 0 is Done when these have run" and names AC-1.6 / AC-8.9; ADR-008 says the Phase 0 sign-off waits for these checks; the PE-6 grading can produce a High (blocking) result. No pull request yet.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| Blocking rule on PE-1 to PE-4, PE-6 | ✅ | `phase-end-checks.md` section 7 table |
+| Ruling on P0/BUG-1 | ✅ | B-035 in `PROJECT_PLAN.md` section 5; PE-3 row |
+| PE-5 recorded as accepted gap | ✅ | Section 7, PE-5 row |
+| PE-6 not marked passed | ✅ | PE-6 row "Pending, not run" |
+| PE-7 status and why no conditional sign-off | ✅ | PE-7 row, section 7 |
+| What the product owner must send back | ✅ | Section 7, list 1 to 6 |
+| `.env` and worktree note | ✅ | Section 7, housekeeping |
+| Phase 0 Done and pull request | ❌ not done | Not allowed until PE-6 has run |
+
+### Instructions for the product owner
+1. Run PE-6 as in `docs/phases/P0-foundation/phase-end-checks.md` section 2, and send back the six items in section 7.
+2. Housekeeping: update `D:\PROJECTS\HSP\.env` with the `DB_*` values of `.env.example` (`DB_USERNAME=hsp_app`, `DB_PASSWORD=hsp_app_local_only`, `DB_OWNER_USERNAME=hsp`, `DB_OWNER_PASSWORD=hsp_local_only`); remove the worktree with `git worktree remove --force D:/PROJECTS/HSP_pe`.
+3. Decision (optional): the risk row of 2026-12-18 says no Phase 1 feature starts before the Phase 0 sign-off. If PE-6 will take days, tell the Manager whether the Phase 1 BA may start F-004 requirements meanwhile.
+
+### Instructions for manager (after PE-6)
+1. Grade PE-6 by section 2. PASS or Medium: set PE-6 and PE-7, mark M0 Done in `PROJECT_PLAN.md` section 4 and the status log, add README findings to B-034, open the pull request `phase/P0-phase-end-checks` → `housing_society_1` with `gh pr create` (do not merge). High: send to the developer for a README or setup fix, then PE-6 again.
+
+### Open questions / blockers
+- PE-6 (product owner). Nothing else.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**: PE-6. Then `manager` (PE-7 sign-off and pull request) |
+| **Feature** | Phase 0 phase-end checks, `docs/phases/P0-foundation/` |
+| **Branch** | `phase/P0-phase-end-checks` |
+| **Ready to start?** | Product owner: ✅ Yes. Manager: ❌ No, waits for your PE-6 result |
+| **Command** | None for you; after PE-6, start the manager with the prompt below |
+| **Waiting on you** | PE-6 timed README setup on a clean Windows computer (section 2); send back the six items in section 7. Also: update your `.env`, remove `D:\PROJECTS\HSP_pe` |
+
+**Copy-paste prompt (after PE-6):**
+> Use the **manager** agent for **PE-7, the Phase 0 sign-off** (`docs/phases/P0-foundation/`). Read `CLAUDE.md` → `phase-end-checks.md` sections 1, 2, 7 → `docs/PROJECT_PLAN.md` section 3 → the latest note in `docs/phases/P0-foundation/HANDOFF.md`. Work on `phase/P0-phase-end-checks`. My PE-6 result: Windows version <...>; prerequisites took <...> min; start <hh:mm>, end <hh:mm>, total <...> min; README steps guessed or wrong: <none / list>; health UP <yes/no>, web app <yes/no>, Expo server <yes/no>; errors: <none / text>. Grade PE-6 by section 2, record it, and if no Critical or High item is open sign Phase 0 off, mark M0 Done and prepare the pull request `phase/P0-phase-end-checks` → `housing_society_1` (do not merge). Commit `P0: manager — PE-7 sign-off`, push, finish with `plan-check`, `handoff` and your ▶ START NEXT AGENT block.
