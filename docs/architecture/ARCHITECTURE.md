@@ -1,5 +1,5 @@
 # HSP — Architecture overview
-Owner: Architect agent. Keep it short and current. Last updated 2026-12-17 (F-024 design: row-level security, two database users, ADR-012, ADR-007 amended). Before: 2026-12-12 (F-002 slice B, F-003 design, ADR-009, ADR-010).
+Owner: Architect agent. Keep it short and current. Last updated 2026-12-18 (F-004 design: billing module, ADR-013 billing engine, X-9, ADR-006/007/012 amended). Before: 2026-12-17 (F-024 design: row-level security, two database users, ADR-012, ADR-007 amended). Before: 2026-12-12 (F-002 slice B, F-003 design, ADR-009, ADR-010).
 
 ## 1. High level
 ```
@@ -24,6 +24,7 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-17 (F-02
 | `auth` | Login codes, sessions, renewal tokens | `people` through `AccessDirectory` and events |
 | `flat` (F-003) | Wings, flats, tenancies, flat links (who lives where, from when to when), My flat, US-10 linking, import and export | `people` services (never `Person` or its repository), `society` |
 | `setup` | Operator commands | `people`, `society` |
+| `billing` (F-004, ADR-013) | Billing settings, charge heads and rates, selected flats, bill runs, bills and lines, bill numbers; the generic engine (`ChargeCalculator`, `ChargeService.issue`, `BillCancellationPolicy`) that F-005, F-006, F-015 reuse; the automatic monthly run | `flat` through `FlatBillingFacts`, `society` (`areaBasisOf`, `letterhead`), `people` (`CallerCheck`, `ResidentAccessService.summaries`) |
 
 **Resident roles follow links (ADR-009):** Owner, Tenant and Family member are stored in `society_member.roles` like every role, but only `ResidentAccessService` writes them, after each link change in the same transaction. The last link ending (with no committee role) deactivates the person and ends the sessions. The login path reads only the member row, as before.
 
@@ -50,16 +51,16 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-17 (F-02
 | Base entity | `AuditedEntity` (id UUID, created/updated at/by, deleted at/by, version) → `BaseEntity` (+ `societyId` `@TenantId`). Standard column block in F-001 design §4 |
 | Soft delete | `HspRepositoryImpl` turns deletes into updates; `@SQLRestriction("deleted_at IS NULL")` on every entity; partial unique indexes |
 | Concurrency | `@Version` optimistic locking on every entity |
-| Concurrency (per society) | Every change of people, flat links or an import first takes the society row lock (`SocietyService.lock`), then reloads the caller and checks his rights again. One import per society: `AdvisoryLock.tryLock` (F-003) |
+| Concurrency (per society) | Every change of people, flat links or an import first takes the society row lock (`SocietyService.lock`), then reloads the caller and checks his rights again. One import per society: `AdvisoryLock.tryLock` (F-003). Every billing write takes the billing lock `AdvisoryLock.tryLock("billing:<society>")` first; busy = 409 `BILLING_BUSY` (F-004, ADR-013) |
 | Database constraints | Partial unique indexes are the second line behind the service checks; `ConstraintErrors` maps each constraint name to an error code and field (F-003, SEC-28). The JDBC driver runs with `logServerErrorDetail=false`, so no value (e.g. a mobile number) reaches a log |
 | Text input | `SafeText` on every name and label: no Unicode Cc, Cf, Zl, Zp or lone surrogates, except ZWJ/ZWNJ between two Devanagari characters; must start with a letter or digit. Java and TS share one fixture file (F-003, O-S1) |
 | Number search | `MobileSearch`: without `PEOPLE_VIEW_MOBILE` only the last 4 digits or fewer; with it, the whole number or digits inside the 10 digits (F-003, SEC-26) |
 | Spreadsheets | `com.hsp.common.spreadsheet` on Apache POI: formulas never evaluated on import, text cells with a risky first character written with the quote-prefix style on export; preview stores nothing, import re-uploads with the file hash and saves all or nothing (ADR-010) |
 | Lists (UI) | One generic list per app: web `ListPage` + `DataTable` + `FilterBar` + `Pagination`, mobile `ListScreen` + filters, both driven by the shared `useListState` and a query hook. Columns are data (`hideOnSmall`, `stackOnSmall` from F-003); texts such as "could not load" are props |
 | Audit | `created_by/updated_by` via JPA auditing (person id, `operator` or `system`) + append-only `audit_log` through `AuditLog.record` (F-002) |
-| Money | `BigDecimal` / `numeric(12,2)`, INR, JSON string |
+| Money | `BigDecimal` / `numeric(12,2)`, INR, JSON string; aggregates of many records (a bill run total) `numeric(14,2)`. Bill numbers gapless per society and financial year (`bill_sequence`, ADR-013) |
 | Files | Private bucket, signed URLs, size/type validation; S3 API only (AWS SDK v2), so any S3-compatible server works (F-007) |
-| Jobs | Spring `@Scheduled`; + ShedLock for jobs that must not run twice (from F-004/F-005). Technical tables (codes, sessions) are cleaned daily. A job on society data runs per society with `SocietyContext.runAs` outside a transaction (ADR-012); `runAsPlatform` sees no society row |
+| Jobs | Spring `@Scheduled`. ShedLock is not used: jobs that must not run twice are guarded per society by a database lock (F-004 `BillingAutoRunJob`, daily 06:00 IST and 2 minutes after start, ADR-013). Technical tables (codes, sessions) are cleaned daily. A job on society data runs per society with `SocietyContext.runAs` outside a transaction (ADR-012); `runAsPlatform` sees no society row |
 | Safe start | The jar has no default profile. Without `local`, `test` or `dev`, missing or weak settings stop the start (`StartupSettingsGuard`, ADR-007). In every profile the start stops when `DB_USERNAME` is the table owner, a superuser, has `BYPASSRLS` or owns objects (`DatabaseRoleCheck`, ADR-012) |
 | Web headers | Nonce CSP in `web/src/proxy.ts`, other headers in `next.config.ts`. Pages are rendered per request |
 | Notifications | `NotificationService` + templates + user preferences (F-010) |

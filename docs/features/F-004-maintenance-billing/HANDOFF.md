@@ -50,3 +50,47 @@ After that, run: `/next-step F-004` (→ architect)
 > 4. Your task: design F-004 with slice 0 (first-batch carry-over US-1 to US-3) as the first developer tasks, then billing slices A to C → deliver `02-design.md` (and ADRs if needed), committed and pushed on the feature branch.
 > 5. Focus on: D-1 to D-8 of section 13; US-14 (RLS on every new table). Reuse: `ChargeService` as the generic engine (planned in the registry), F-003 flat and link services, `ListPage`/`ListScreen`, `AdvisoryLock`, `AuditLog`. Watch out: gapless bill numbers and one live bill per flat and month under parallel runs; the automatic job under RLS; B-032 forces a re-login.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-18 — architect → developer
+
+### What I did
+- Wrote `02-design.md`: decisions D-1 to D-21 (section 0), reuse plan, generic pieces, the exact API contract (12 new error codes, every endpoint with role, DTO fields, validation and RFC 7807 types), the exact migrations V14 (B-026 `mobiles_in_use` limit, B-027 `record_login(uuid)` with `now()`, B-032 seals cleared) and V15 (9 billing tables, RLS policy and grants per table, `hsp_rls.societies_with_auto_billing()`), backend packages and algorithms (money and rounding, planner, gapless numbering in `ChargeService.issue`, run, automatic job, cancel), web and mobile screens S-19 to S-26, security, jobs.
+- Task list T-1 to T-22 with files, ACs, tests, done-check and estimate: slice 0 (T-1 to T-3) 2.5 days, A 7.5, B 6.0, C 5.75, End 1.0; total 22.75 developer days. 12 traps in section 9.1.
+- Test plan (section 10): AC → task → test for all 82 ACs, commands, Playwright specs with `seed-billing.sql`, concurrency and RLS probes, Manager sign-off checklist.
+- New `docs/decisions/ADR-013-billing-engine.md`; amendments dated 2026-12-18 in ADR-006 (seal v2), ADR-007 (guard-rail list changes), ADR-012 (B-026, B-027, B-029, X-9). Updated `docs/architecture/ARCHITECTURE.md` (billing module, billing lock, jobs, money).
+- Verified with two spikes (design section 13): the largest valid import file (sets limits R-3; commons-compress needed, `java.util.zip` fails), and V1 to V15 on a scratch PostgreSQL 16.16 database as `hsp_app` (constraints, RLS, narrow functions). Both spikes deleted.
+
+### Self-verification
+- 82 / 82 ACs map to a task and a named test (section 10.1); every AC group maps to endpoints or screens (section 12).
+- D-1 to D-8 of the requirements answered (D-1 to D-8 in section 0), plus D-9 to D-21 made by me with reasons.
+- ⚠️ R-1 to R-4 (section 11.2) refine four ACs: for the Manager to accept.
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 0, 3, 4, 5, 9 and 9.1 before coding) → ADR-013 and the 2026-12-18 amendments of ADR-006, ADR-007, ADR-012 → `docs/FEATURE_REGISTRY.md`.
+2. Do: T-1 to T-22 in order, one commit per task, pushed; then `03-dev-notes.md`.
+3. Reuse: `AdvisoryLock`, `AuditLog`, `CallerCheck`, `LinkQueryService.occupancy` through `FlatBillingFacts`, `ListPage` / `ListScreen`, `DetailsList`, `ConfirmDialog`.
+4. Watch out for: copy V14 and V15 exactly; billing lock first in every billing write; numbers only through `ChargeService.issue`; seals truncated to microseconds; RLS inventory lines for the 9 tables; traps 1 to 12.
+
+### Open questions / blockers
+- None for the developer. For the Manager: R-1 to R-4. For the product owner (information only): B-032 forces one re-login for every user when V14 is deployed.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-004 Maintenance billing, folder `docs/features/F-004-maintenance-billing/` |
+| **Branch** | `feature/F-004-maintenance-billing` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` done (22 tasks, migrations verified), ADR-013 written, status Design done |
+| **Command** | `/next-step F-004` |
+| **Waiting on you** | none (information only: B-032 forces one re-login for every user when V14 is deployed) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-004 Maintenance billing** (`docs/features/F-004-maintenance-billing/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-004-maintenance-billing/01-requirements.md` → `02-design.md` (all; sections 0, 3, 4, 5, 9 and 9.1 traps before coding) → `docs/decisions/ADR-013-billing-engine.md` and the 2026-12-18 amendments of ADR-006, ADR-007, ADR-012 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-18).
+> 2. Work on branch `feature/F-004-maintenance-billing` (`git switch feature/F-004-maintenance-billing`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and the F-004 status in `docs/PROJECT_PLAN.md` is Design done. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-1 to T-22 in order (slice 0 T-1 to T-3 first, then A, B, C, End), one commit per task (`F-004: dev — T-<n> <what>`), pushed → deliver `03-dev-notes.md` with every one of the 82 ACs ✅ with evidence, committed and pushed on the feature branch.
+> 5. Focus on: copy V14 and V15 exactly (design 4.2, 4.3); the billing lock first in every billing write; numbers only through `ChargeService.issue`; seals truncated to microseconds; RLS lines for the 9 tables. Reuse: `AdvisoryLock`, `AuditLog`, `CallerCheck`, `LinkQueryService.occupancy` through the new `FlatBillingFacts`, `ListPage`/`ListScreen`, `DetailsList`, `ConfirmDialog`. Watch out: traps 1 to 12 of section 9.1; Hindi and Marathi texts in the same commit; Playwright twice on a new database with the backend as `hsp_app`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
