@@ -306,3 +306,46 @@ SEC-1 (TEMP revoked, V13 + init script + `DatabaseRoleCheck`) and SEC-2 (keyed r
 | **Command** | `/next-step F-024` |
 
 > Use the **manager** agent for **F-024 Row-level security**. Read `04-test-report.md` round 2, `05-security-report.md` round 2, `HANDOFF.md`; confirm SEC-1, SEC-2, BUG-1 closed, backlog SEC-3 to SEC-6, update `06-manager-review.md`, sign off and prepare the PR.
+
+---
+## 2026-12-18 — manager → product owner (final sign-off, round 2)
+**Feature:** F-024 Row-level security  **Stage result:** DONE
+**Plan status set to:** Done
+**Branch:** `feature/F-024-row-level-security`  **Last commit:** `F-024: manager — final review round 2, sign-off`  **Pushed:** yes
+
+### What I did
+- Checked the rework against round 1 section 5: BUG-1 (`100755`), SEC-1 (`V13` REVOKE TEMPORARY, init script, `DatabaseRoleCheck` TEMP refusal) and SEC-2 (keyed token hash, session and token seals, variants a, b, c) all closed. Tester round 2 PASS, security round 2 PASS.
+- Ran 11 integration classes myself (F-024 and the five auth ITs): **154 tests, 0 failures**. CI 50134285652 green on head `b395559`; 50130077718 green on the code commit `ef48141`. Base `28b6a51` already in HEAD.
+- Read the code: seal check runs under the row lock before any state change, constant-time compare, same `Refused` answer; auth test diff has no assertion change.
+- Backlog: B-026 to B-029 confirmed (Phase 1); added B-032 (INFO-4, seals cover expiry columns) and B-033 (registry rows for `seal` columns and `HmacHasher`); B-004 extended with INFO-5 and OBS-6.
+- F-024 marked **Done**; status log line; `06-manager-review.md` round 2 with traceability; pull request prepared (below).
+
+### Self-verification
+- Input items covered: 3 of 3 fixes confirmed, 4 of 4 Low findings placed, 2 new Info and 1 observation placed, 1 own minor (M-1) placed. Nothing ⚠️ or ❌.
+
+### Instructions for the product owner
+1. Review and merge the pull request `F-024: Row-level security` (`feature/F-024-row-level-security` → `housing_society_1`). The Manager does not merge.
+2. After the merge, on your own machine with an existing database volume: pull, then start as usual; Flyway applies V13 by itself. Everyone has to log in again (sessions from before V13 are refused on purpose).
+3. When ready: the timed README setup on a clean Windows computer (AC-1.6 = AC-8.9), part of the Phase 0 phase-end checks.
+
+### Open questions / blockers
+- None for F-024. Phase 0 is not closed: phase-end checks still to run.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the F-024 pull request), then `manager` (`/status`, Phase 0 phase-end checks) |
+| **Feature** | Phase 0 phase-end checks (F-024 Done, folder `docs/features/F-024-row-level-security/`) |
+| **Branch** | after the merge: the latest `origin/housing_society_1` |
+| **Ready to start?** | ❌ No for the manager status run: waiting on the product owner to merge the F-024 pull request |
+| **Command** | product owner: review and merge on GitHub. After that, run: `/status` (→ manager) |
+| **Waiting on you** | 1. Merge the F-024 pull request. 2. The timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm |
+
+**Copy-paste prompt (after the merge):**
+> Use the **manager** agent in status mode for **Phase 0** (`docs/PROJECT_PLAN.md` section 3, "Phase-end checks").
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 0 table, Phase-end checks, backlog B-004, B-026 to B-033, status log) → `docs/features/F-024-row-level-security/06-manager-review.md` round 2 → the latest note in `docs/features/F-024-row-level-security/HANDOFF.md` (manager, 2026-12-18).
+> 2. Work from the latest `origin/housing_society_1` (`git fetch origin`). Never commit to `housing_society_1`.
+> 3. Check before starting: the F-024 pull request is merged into `housing_society_1` and F-001, F-002, F-003, F-024 are Done. If not, stop and report BLOCKED.
+> 4. Your task: plan the Phase 0 phase-end checks → name the tester run (full backend suite, front-end tests, Playwright on a new database as `hsp_app`, on the merged main branch) and the product owner's timed clean-machine setup, then record the results and sign Phase 0 off when no Critical or High item is open.
+> 5. Focus on: AC-1.6 / AC-8.9 (product owner, Windows), B-012 confirmed done, the full suite once on the merged code (ADR-011). Watch out: the full suite has not run on `housing_society_1` with F-024 merged yet.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

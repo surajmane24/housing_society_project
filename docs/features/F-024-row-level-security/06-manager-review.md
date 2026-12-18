@@ -1,4 +1,7 @@
 # F-024 Row-level security: Manager review
+**Current verdict (round 2, 2026-12-18): SIGNED OFF, DONE.** See "Round 2" at the end. Round 1 below is kept as history.
+
+# Round 1
 **Author:** manager · **Date:** 2026-12-17 · **Mode:** B (stage verification of all five stages) and C round 1 (final review, not signed off) · **Head reviewed:** `a22e0da` (CI run 50115176087 green, all three jobs)
 
 ## Verdict: SENT BACK → developer (round 1)
@@ -102,21 +105,81 @@ Order: BUG-1, SEC-1, SEC-2. One commit per item (`F-024: dev — rework SEC-1 ..
 ## 6. Plan update
 Status set to: **Rework – developer** (not Done). Backlog added: B-026 to B-031. Risk added: none new; the F-024 estimate risk line is closed with ruling 1b. Status log: one line for this review. Next feature recommended after F-024 is Done: Phase 0 sign-off items (phase-end full suite, AC-1.6 and AC-8.9 with Q17), then F-004 (Phase 1).
 
+Round 1 next step (done): developer rework, then the tester and security-tester re-checks. The current ▶ START NEXT AGENT block is at the end of round 2.
+
+---
+# Round 2: final sign-off (2026-12-18)
+**Author:** manager · **Mode:** C (final sign-off) after rework round 1 · **Head reviewed:** `b395559` (code `ef48141`; later commits docs only)
+
+## Verdict: SIGNED OFF, F-024 is DONE
+SEC-1, SEC-2 and BUG-1 are fixed and confirmed by the tester (round 2 PASS), the security tester (round 2 PASS) and my own checks below. 56 of 56 ACs met; 0 Critical or Major defects open; 0 Critical, High or Medium security findings open. The Low and Info items are on the backlog with a planned phase (R2.4). This meets ADR-008.
+
+## R2.1 Instruction compliance (rework round)
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules | Notes |
+|---|---|---|---|---|
+| Developer rework (`03-dev-notes.md` sections 11, 12) | ✅ Order and commits as asked: `6403e10` BUG-1, `f4700ed` SEC-1, `ef48141` SEC-2 with `V13` (V12 not edited); stayed inside the fix list; no API change | ✅ Every acceptance point of round 1 section 5 marked ✅ with a test name or command; the one item it could not do (V12 to V13 jar start on a copy) was said openly and handed to the tester | ✅ Reused `HmacHasher`, `DatabaseRoleCheck`, `RlsFixture`, `OwnerJdbc`; `HmacHasher.sha256` removed (no other caller; `FlatImportService` has its own); ADR-006 and ADR-012 amended 2026-12-18; registry row `DatabaseRoleCheck` updated; CI run id reported (50130077718) | Minor gap M-1 (R2.4): no registry row for the new `seal` columns (V13) and no row for `HmacHasher` at all (gap since F-002) |
+| Tester round 2 (`04-test-report.md` "Round 2") | ✅ Every item of the developer's handoff: BUG-1 mode, turned and new tests, five auth ITs unchanged (assertion diff read), V12 to V13 jar start on a throwaway V12 database, CI id | ✅ | ✅ No developer test changed or weakened; cleanup recorded | Did the existing-volume upgrade the developer could not: start refused with TEMP, then V13 applied, health UP, TEMP false. OBS-6 (old sessions refused) noted for release notes |
+| Security tester round 2 (`05-security-report.md` "Round 2") | ✅ Re-attacked SEC-1 and SEC-2 incl. the Manager's variants (b) and (c) | ✅ SEC-1, SEC-2 closed with proof; SEC-3 to SEC-6 and INFO-1 to 3 unchanged | ✅ Read `renewInTransaction` (seal check before any state change, same `Refused` answer, no oracle); checked no `pom.xml` change | Two new Info notes (INFO-4, INFO-5), none above Low |
+
+## R2.2 Evidence I checked myself
+- **Tests run (Manager, 2026-12-18, Windows, Testcontainers):** `.\mvnw.cmd -B verify -Dit.test=RlsSecurityTesterIT,DatabaseRolesIT,RlsInventoryIT,SocietySwitchIT,RowLevelSecurityIT,RefreshAndLogoutIT,LoginCodeIT,LoginSecurityIT,SessionAuthenticationIT,WrongCodeLimitIT,HealthAndFlywayIT -Dtest=none`: **154 tests, 0 failures, 0 errors, BUILD SUCCESS** (12 + 29 + 4 + 12 + 19 + 16 + 29 + 7 + 11 + 10 + 5). `RlsSecurityTesterIT` 12/12 means the `sec1_` and `sec2a/b/c` tests hold and the four `knownGap_sec3_` to `sec6_` still describe today's (backlogged) behaviour.
+- **CI:** run 50130077718 on `ef48141` (last code commit) success, all three jobs; run **50134285652 on head `b395559` success**. Runs 50131655788, 50132623514, 50133725956 were cancelled by newer pushes (docs only), not failed.
+- **Base:** `origin/housing_society_1` = `28b6a51` (PR #16) is an ancestor of HEAD; nothing to merge.
+- **BUG-1:** `git ls-files -s infra/postgres/initdb/10-hsp-app-role.sh` → `100755`.
+- **SEC-1 code:** `V13__rework_session_seals_and_no_temp.sql` `DO` block revokes TEMPORARY from `PUBLIC` and from `${approle}` (run by Flyway as owner); init script has the same two `\gexec` lines for new volumes; `DatabaseRoleCheck.afterMigration` adds the TEMP check (`has_database_privilege(current_user, current_database(), 'TEMP')`) with reason and fix.
+- **SEC-2 code:** `SessionService`: token stored and looked up with `hasher.hash` (keyed); `sessionSeal` over id, person, member, society, client; `tokenSeal` over token hash and session id; `sealsHold` uses `constantTimeEquals` and runs in `renewInTransaction` after the lock and before the expiry, idle and reuse logic; mismatch ends the session `TAMPERED` and returns the existing `Refused`. Covers (a), (b) and (c) of round 1 section 5.
+- **Auth tests unchanged:** `git diff 5221530 HEAD -- backend/src/test/java/com/hsp/auth`: only `RefreshAndLogoutIT`, one injected field and two look-ups `HmacHasher.sha256(..)` → `hasher.hash(..)`; no assertion changed.
+- **Docs:** ADR-006 "Amended 2026-12-18 (F-024 rework, SEC-2)" and ADR-012 "Amended 2026-12-18 (F-024 rework, SEC-1, SEC-2)" present.
+
+## R2.3 Traceability (final)
+Rows US-1 to US-10 of round 1 section 2 stand unchanged (56 of 56 ACs PASS; no AC changed in the rework, `HealthAndFlywayIT` version list extended by `13` as every migration does, ruling 1a R-2). The rework rows:
+
+| Request point | ID | Fix list item | Code | Test case | Result |
+|---|---|---|---|---|---|
+| Init script executable | BUG-1 (Minor) | 5.1 | index mode `100755` | `git ls-files -s`; CI step "the application role exists" (run 50130077718) | PASS, closed |
+| Renewal token keyed, bound to its session | SEC-2 (Medium) | 5.2 | `V13` `seal` columns, `SessionService` seals, `SessionStore` | `RlsSecurityTesterIT#sec2a_`, `#sec2b_`, `#sec2c_`, `#sec2_anUntouchedSessionStillRenews`; five auth ITs (73 tests) green | PASS, closed |
+| No TEMP for the app role | SEC-1 (Medium) | 5.3 | `V13` `REVOKE`, init script, `DatabaseRoleCheck` | `RlsSecurityTesterIT#sec1_` (2), `DatabaseRolesIT` TEMP case and `#appRoleHasNoTemporaryTablePrivilege`; tester V12 to V13 upgrade | PASS, closed |
+| Existing volume upgrade | SEC-1 | 5.3 | Flyway V13 at start | tester round 2: refused with TEMP, then V13 applied, health UP | PASS |
+
+## R2.4 Open items (none blocks, ADR-008)
+| ID | Type | Decision |
+|---|---|---|
+| SEC-1, SEC-2 | sec, Medium | **Closed** (round 2) |
+| BUG-1 | bug, Minor | **Closed** (round 2) |
+| SEC-3 | sec, Low | Backlog **B-026**, Phase 1 first batch (confirmed) |
+| SEC-4 | sec, Low | Backlog **B-027**, Phase 1 first batch (confirmed) |
+| SEC-5 | sec, Low | Backlog **B-028**, Phase 1 with B-004 (confirmed) |
+| SEC-6 | sec, Low | Backlog **B-029**, Phase 1 first batch (confirmed) |
+| INFO-1 / INFO-2, INFO-3 | info | B-030 (Phase 1, with B-004) / B-031 (Phase 3, with F-023), unchanged |
+| INFO-4 | info: seals do not cover `expires_at`, `last_used_at`, `ended_at` | Backlog **B-032**, Phase 1 first batch, with B-026 (same developer task; no cost) |
+| INFO-5 | info: `HSP_AUTH_HASH_KEY` is now the key that protects the session tables | Added to **B-004** (server deployment: key from a secret store, never in the database, git or logs; rotation = forced re-login) |
+| OBS-6 | observation: sessions from before V13 are refused | Release note only; local demo data, users log in again. Noted in B-004 (first server release notes) |
+| M-1 | minor doc gap: registry has no rows for `login_session.seal` / `refresh_token.seal` (V13) and `HmacHasher` | Backlog **B-033**, Phase 1, first developer task of the first batch (5 minutes) |
+
+## R2.5 Estimate
+Rework estimated at about 1.0 developer day plus 0.5 test and security day; done the same day, within the budget. F-024 total stays at the accepted 8.0 + rework (ruling 1b).
+
+## R2.6 Plan update
+F-024 → **Done** (2026-12-18). Backlog: B-026 to B-029 confirmed, B-032 and B-033 added, B-004 extended (INFO-5, OBS-6). Status log: one line. With F-024 Done, **every Phase 0 feature (F-001, F-002, F-003, F-024) is Done**; Phase 0 is not closed until the phase-end checks in plan section 3 have run (full suite and browser tests on the merged `housing_society_1`, AC-1.6 = AC-8.9 timed README setup by the product owner on a clean Windows computer, Q17 answered 2026-12-18) and the Manager signs Phase 0 off.
+
+## R2.7 Pull request
+`feature/F-024-row-level-security` → `housing_society_1`, title `F-024: Row-level security`. Number and link in the HANDOFF note of 2026-12-18 (manager). **The product owner reviews and merges it; the Manager does not merge.**
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` |
-| **Feature** | F-024 Row-level security, folder `docs/features/F-024-row-level-security/` |
-| **Branch** | `feature/F-024-row-level-security` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `06-manager-review.md` round 1 committed and pushed, status Rework – developer, fix list in section 5 |
-| **Command** | `/next-step F-024` |
-| **Waiting on you** | none (SEC-1 and SEC-2 "fix now" already decided by you on 2026-12-17). Q17 stays open for the Phase 0 sign-off |
+| **Next agent** | **You, the product owner** (review and merge the F-024 pull request), then `tester` (Phase 0 phase-end test run), then `manager` (Phase 0 sign-off) |
+| **Feature** | Phase 0 phase-end checks (F-024 is Done; folder `docs/features/F-024-row-level-security/`) |
+| **Branch** | after the merge: the latest `origin/housing_society_1` |
+| **Ready to start?** | ❌ No for the tester: waiting on the product owner to merge the F-024 pull request into `housing_society_1` |
+| **Command** | product owner: review and merge on GitHub; after that, run: `/status` (→ manager, starts the Phase 0 phase-end checks) |
+| **Waiting on you** | 1. Merge the F-024 pull request. 2. When ready, the timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm; note the start and end time |
 
-**Copy-paste prompt:**
-> Use the **developer** agent for **F-024 Row-level security** (`docs/features/F-024-row-level-security/`).
-> 1. Read first: `CLAUDE.md` → `docs/features/F-024-row-level-security/06-manager-review.md` (section 5 fix list, section 3 Manager finding) → `05-security-report.md` (SEC-1, SEC-2) → `04-test-report.md` (BUG-1) → `02-design.md` sections 4.3, 4.4, 7 → `docs/decisions/ADR-012-row-level-security.md` and `ADR-006-login-sessions-and-tokens.md` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-17).
-> 2. Work on branch `feature/F-024-row-level-security` (`git switch feature/F-024-row-level-security`). Never commit to `housing_society_1`.
-> 3. Check before starting: `06-manager-review.md` exists and F-024 status is Rework – developer. If not, stop and report BLOCKED.
-> 4. Your task: fix BUG-1, SEC-2 and SEC-1 exactly as section 5 of `06-manager-review.md` says → code, a new `V13` migration (never edit V12), turned and new tests, ADR-006 / ADR-012 amendments, `03-dev-notes.md` section "Rework round 1", one commit per item, pushed.
-> 5. Focus on: BUG-1 mode 100755; SEC-2 keyed renewal-token MAC bound to the session identity, refused on forged rows (a), re-pointed own token (b) and changed own session row (c), no auth assertion changed; SEC-1 no TEMP for the app role in every environment plus a `DatabaseRoleCheck` refusal. Turn `knownGap_sec1_` and `knownGap_sec2_` of `RlsSecurityTesterIT` round (drop the prefix); leave `knownGap_sec3_` to `sec6_` as they are (backlog B-026 to B-029). Reuse: `HmacHasher`, `DatabaseRoleCheck`, `RlsFixture`, `OwnerJdbc`, `TestDatabase`. Watch out: throwaway containers only, never the `hsp` database; report the CI run id of your last push; stop and report if SEC-2 needs an API change or more than about 1 day.
-> 6. Finish with `plan-check`, `handoff` (to the tester for a short re-check) and your own ▶ START NEXT AGENT block.
+**Copy-paste prompt (after the merge):**
+> Use the **manager** agent in status mode for **Phase 0** (`docs/PROJECT_PLAN.md` section 3, "Phase-end checks").
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 0 table, Phase-end checks, backlog B-004, B-026 to B-033, status log) → `docs/features/F-024-row-level-security/06-manager-review.md` round 2 → the latest note in `docs/features/F-024-row-level-security/HANDOFF.md` (manager, 2026-12-18).
+> 2. Work from the latest `origin/housing_society_1` (`git fetch origin`). Never commit to `housing_society_1`.
+> 3. Check before starting: the F-024 pull request is merged into `housing_society_1` and F-001, F-002, F-003, F-024 are Done. If not, stop and report BLOCKED.
+> 4. Your task: plan the Phase 0 phase-end checks → name the tester run (full backend suite, front-end tests, Playwright on a new database as `hsp_app`, on the merged main branch) and the product owner's timed clean-machine setup, then record the results and sign Phase 0 off when no Critical or High item is open.
+> 5. Focus on: AC-1.6 / AC-8.9 (product owner, Windows), B-012 confirmed done, the full suite once on the merged code (ADR-011). Watch out: the full suite has not run on `housing_society_1` with F-024 merged yet.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
