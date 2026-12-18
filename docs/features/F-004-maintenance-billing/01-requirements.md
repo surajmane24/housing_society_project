@@ -355,26 +355,28 @@ A-101  Asha Patil  ₹2,837.50  [details v]              [Print]  [Cancel bill]
 ## 10. Open questions (for product owner)
 "Blocks design" = the architect needs the answer (or "defaults OK") before designing. Answer "defaults OK" to accept every recommended default.
 
+**Product owner, 2026-12-18: "Defaults OK"**: every recommended default below is accepted (Q1 to Q18). The design is unblocked.
+
 | # | Question | Recommended default | Blocks design | Answer |
 |---|---|---|---|---|
-| Q1 | How often does the society bill? | Monthly only. Quarterly or other periods later as a change request | Yes | |
-| Q2 | Is a bill for the month it is made in (December bill made in December, in advance), or for the month before? | In advance: the bill for a month is made in that month on the bill day; bill date = the actual day of the run | Yes | |
-| Q3 | Should the automatic run issue bills directly, or make drafts the Treasurer must approve? | Issue directly. The Treasurer can preview any month before, and cancel and re-run after (US-8, US-11) | Yes | |
-| Q4 | Who sees bills? | Admin and Treasurer all; Owners all bills of their current flats; Tenants their flat's bills from their move-in date; Family members and Committee members (without another role) none | Yes | |
-| Q5 | Do you need GST on bills (18 %, required for some large societies above ₹7,500 per member per month and ₹20 lakh turnover)? | Not in F-004; a backlog item for later. Bills show no tax | No | |
-| Q6 | Can a head have a different rate for Residential and Commercial flats (e.g. shops pay more)? | Yes: two rates per head, either may be empty | Yes | |
-| Q7 | Do you need fixed amounts per flat type (1BHK, 2BHK …) or per-flat special amounts? | No: per sq.ft covers size differences; Selected flats covers special cases | Yes | |
-| Q8 | Should a head be able to charge only rented flats (non-occupancy charges)? | Yes ("Rented flats only"). HSP does not enforce the legal cap (10 % of service charges in Maharashtra); the form shows a hint | Yes | |
-| Q9 | Rounding? | Each line to the paisa, half up; no round-off of the total to whole rupees | No | |
-| Q10 | Bill number format? | `2026-27/000123`: financial year and a 6-digit number starting at 1 every April; cancelled bills keep their number | No | |
-| Q11 | Default bill day and due period? | Bill day 1, due after 15 days; automatic billing Off until the Treasurer switches it On | No | |
-| Q12 | Which screens on mobile? | Set-up, preview, generate and cancel on web only (like import, F-003); bills list, bill details and My bills on web and mobile | Yes | |
-| Q13 | Do you need a PDF of each bill in F-004? | No: a print-friendly web page now; the PDF comes with the receipt PDF of F-005 (one PDF component) | No | |
-| Q14 | Where do opening balances (dues from before HSP) go? | F-005 (dues). The Manager adds it to the F-005 scope | No | |
-| Q15 | Part-month amounts for a flat created, sold or rented during a month? | No: whole month, one bill per flat per month | No | |
-| Q16 | Hindi and Marathi texts of the new screens? | The developer drafts them as in F-003; they are loaded; native wording review with B-024 | No | |
-| Q17 | Notifications for new bills? | None in F-004; F-010 adds them (section 7) | No | |
-| Q18 | Export of a month's bills to Excel? | Not in F-004; with reports (F-012) | No | |
+| Q1 | How often does the society bill? | Monthly only. Quarterly or other periods later as a change request | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q2 | Is a bill for the month it is made in (December bill made in December, in advance), or for the month before? | In advance: the bill for a month is made in that month on the bill day; bill date = the actual day of the run | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q3 | Should the automatic run issue bills directly, or make drafts the Treasurer must approve? | Issue directly. The Treasurer can preview any month before, and cancel and re-run after (US-8, US-11) | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q4 | Who sees bills? | Admin and Treasurer all; Owners all bills of their current flats; Tenants their flat's bills from their move-in date; Family members and Committee members (without another role) none | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q5 | Do you need GST on bills (18 %, required for some large societies above ₹7,500 per member per month and ₹20 lakh turnover)? | Not in F-004; a backlog item for later. Bills show no tax | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q6 | Can a head have a different rate for Residential and Commercial flats (e.g. shops pay more)? | Yes: two rates per head, either may be empty | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q7 | Do you need fixed amounts per flat type (1BHK, 2BHK …) or per-flat special amounts? | No: per sq.ft covers size differences; Selected flats covers special cases | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q8 | Should a head be able to charge only rented flats (non-occupancy charges)? | Yes ("Rented flats only"). HSP does not enforce the legal cap (10 % of service charges in Maharashtra); the form shows a hint | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q9 | Rounding? | Each line to the paisa, half up; no round-off of the total to whole rupees | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q10 | Bill number format? | `2026-27/000123`: financial year and a 6-digit number starting at 1 every April; cancelled bills keep their number | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q11 | Default bill day and due period? | Bill day 1, due after 15 days; automatic billing Off until the Treasurer switches it On | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q12 | Which screens on mobile? | Set-up, preview, generate and cancel on web only (like import, F-003); bills list, bill details and My bills on web and mobile | Yes | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q13 | Do you need a PDF of each bill in F-004? | No: a print-friendly web page now; the PDF comes with the receipt PDF of F-005 (one PDF component) | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q14 | Where do opening balances (dues from before HSP) go? | F-005 (dues). The Manager adds it to the F-005 scope | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q15 | Part-month amounts for a flat created, sold or rented during a month? | No: whole month, one bill per flat per month | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q16 | Hindi and Marathi texts of the new screens? | The developer drafts them as in F-003; they are loaded; native wording review with B-024 | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q17 | Notifications for new bills? | None in F-004; F-010 adds them (section 7) | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
+| Q18 | Export of a month's bills to Excel? | Not in F-004; with reports (F-012) | No | **Default accepted** (product owner, "Defaults OK", 2026-12-18) |
 
 ## 11. Reuse notes
 Reuse check run on `docs/FEATURE_REGISTRY.md` and `backend/src/main` (no billing code exists; `ChargeService` is registered as planned for F-004).
