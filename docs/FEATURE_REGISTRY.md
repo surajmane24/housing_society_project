@@ -147,3 +147,19 @@
 | society (columns) | Registration, address, contact, PAN, GSTIN, area basis; CHECKs for PIN, PAN, GSTIN, state | V9 | F-003 T-13 |
 | wing, flat | Wings (unique code ignoring case) and flats (unique number per wing ignoring case); composite foreign keys keep a flat in the society of its wing | V10 | F-003 T-14 |
 | tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |
+
+## F-004 billing (partial: backend and shared api done, screens not yet)
+| Item | What it is for | Where | Added by |
+|---|---|---|---|
+| `ChargeService.issue` | The only writer of bills and bill numbers (gapless per financial year, needs the billing lock); any planner (monthly, later penalties and one-time charges) hands it `BillDraft`s | `com.hsp.billing.service` | F-004 T-12 (ADR-013) |
+| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write | `com.hsp.billing.service` | F-004 T-5 |
+| `BillingPlanner`, `ChargeCalculator` | Pure-reads planner for a month and the half-up money rule | `com.hsp.billing.service` | F-004 T-11 |
+| `BillCancellationPolicy` | Extension point: a bean may refuse a cancel (`BILL_HAS_PAYMENT`), F-005 adds "has a payment" | `com.hsp.billing.service` | F-004 T-14 |
+| `FlatBillingFacts` | Billing's only door to flats, owners, occupancy and who may see which bills | `com.hsp.flat.service` | F-004 T-6 |
+| `BillingSocietyStore` + `hsp_rls.societies_with_auto_billing()` | Ids of societies with automatic billing On (X-9); used only by `BillingAutoRunJob` | `com.hsp.billing.store`, V15 | F-004 T-13 |
+| Tables `billing_settings`, `charge_head`, `charge_rate`, `charge_head_flat`, `bill_run`, `bill_run_skip`, `bill_sequence`, `bill`, `bill_line` (RLS on all) | Billing data | V15 | F-004 T-4 |
+| `SafeText.allowLineBreaks`, `isSafeText(text, { allowLineBreaks })` | Text fields that may hold line breaks (bill note) | backend `com.hsp.common.text`, shared `validation/text.ts` | F-004 T-4 |
+| `formatMonth`, `addMonths`, `currentMonthIst` | "2026-12" to a month name, month arithmetic, India's current month | `packages/shared/format/month.ts` | F-004 T-9 |
+| `checkRate`, `chargeHeadSchema`, `newRateSchema`, `billingSettingsSchema`, `cancelReasonSchema` | The billing form rules, same limits as `ChargeRules` | `packages/shared/validation/billing.ts` | F-004 T-9 |
+| `api/billing.ts`, `api/hooks/billing.ts` | All billing calls and TanStack hooks (settings, heads, rates, runs, bills, My bills) | `packages/shared/api` | F-004 T-9 |
+| `BillingApi`, `BillsApiSupport`, `BillingTestData` | Test helpers: heads, settings, generate, owners/tenants, direct bill rows | `backend/src/test/.../billing` | F-004 T-8 |

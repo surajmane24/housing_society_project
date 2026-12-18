@@ -94,3 +94,25 @@ After that, run: `/next-step F-004` (→ architect)
 > 4. Your task: build T-1 to T-22 in order (slice 0 T-1 to T-3 first, then A, B, C, End), one commit per task (`F-004: dev — T-<n> <what>`), pushed → deliver `03-dev-notes.md` with every one of the 82 ACs ✅ with evidence, committed and pushed on the feature branch.
 > 5. Focus on: copy V14 and V15 exactly (design 4.2, 4.3); the billing lock first in every billing write; numbers only through `ChargeService.issue`; seals truncated to microseconds; RLS lines for the 9 tables. Reuse: `AdvisoryLock`, `AuditLog`, `CallerCheck`, `LinkQueryService.occupancy` through the new `FlatBillingFacts`, `ListPage`/`ListScreen`, `DetailsList`, `ConfirmDialog`. Watch out: traps 1 to 12 of section 9.1; Hindi and Marathi texts in the same commit; Playwright twice on a new database with the backend as `hsp_app`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-18 · developer → developer (continue) / manager (status)
+**Stage:** Dev PARTIAL (not "Dev done"). Branch `feature/F-004-maintenance-billing`, last commit `F-004: dev — T-9 (partial) ...`, all pushed.
+
+**Done (with evidence in `03-dev-notes.md` section 8):** T-1 to T-8, T-11 to T-14, T-17, T-20 (backend complete: 367 unit + 606 integration tests green, `mvn verify` 4:50 min), T-9 shared api/hooks/validation/month helpers with regenerated OpenAPI.
+**Not done:** T-10, T-15, T-18 (web screens), T-19 (mobile screens), T-9 menu entries and `billing.*` texts in en/hi/mr, T-16 `BillingTimingIT`, T-21 Playwright (x2 on new databases as `hsp_app`), T-22 end (`pnpm test` x3, CI, B-004 line in `PROJECT_PLAN.md`). AC table: 52 done, 24 partly (backend yes, screen missing), 7 not done.
+**Do next:** read `03-dev-notes.md` section 9, then T-10 first (FlatPicker + settings/heads screens), reusing `ListPage`/`ListScreen`, `DetailsList`, `ConfirmDialog`, and the hooks in `packages/shared/api/hooks/billing.ts`. Add the menu entries only together with their pages.
+**Least sure about:** performance with 2,000 flats (never measured), the ten-round concurrency of two manual runs, and `catchUpLaterInTheMonth` (clock cannot be set to a fixed day).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (continue F-004: web, mobile, performance, browser tests) |
+| **Feature** | F-004 Maintenance billing, folder `docs/features/F-004-maintenance-billing/` |
+| **Branch** | `feature/F-004-maintenance-billing` |
+| **Ready to start?** | Yes for the front-end tasks (T-10 onwards): API contract and shared hooks exist. NOT ready for the tester: the screens, T-16 and T-21 are missing |
+| **Command** | `/next-step F-004` |
+| **Waiting on you** | none |
+
+**Copy-paste prompt:**
+> Use the **developer** agent to continue **F-004 Maintenance billing**. Read `docs/features/F-004-maintenance-billing/03-dev-notes.md` (sections 1, 8, 9) and `02-design.md` sections 6 and 10.4. Build T-10, T-15, T-18, T-19 (web and mobile screens, `billing.*` texts in en/hi/mr, menu entries), then T-16, T-21, T-22. Same branch, one commit per task, then update `03-dev-notes.md` so every AC is evidenced, run plan-check and hand off to the tester.
