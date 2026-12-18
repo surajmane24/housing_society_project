@@ -44,3 +44,40 @@
 > 4. Your task: run PE-2 (full backend suite `.\mvnw.cmd -B verify`, once), PE-3 (`pnpm format:check`, `lint`, `typecheck`, `test`, web build) and PE-4 (Playwright twice on a new database, backend as `hsp_app`), and report PE-1 (CI run on the merge commit) → record counts, times, run ids and PASS or FAIL in `phase-end-checks.md` sections 1 and 4, defects as `P0/BUG-<n>` in a new section 5; commit `P0: test — phase-end run` and push.
 > 5. Focus on: the first full-suite run on `housing_society_1` with F-024 merged (ADR-011); the backend must run as `hsp_app` for Playwright. Watch out: never use the `hsp` database for Playwright; a test that fails once is a defect even if it passes alone; `knownGap_` tests are expected to pass.
 > 6. Finish with `plan-check`, `handoff` (append to `docs/phases/P0-foundation/HANDOFF.md`, next agent `security-tester` for PE-5) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-18 07:45 — tester → security-tester (PE-5), then manager
+**Phase:** 0 Foundation  **Stage result:** DONE with one defect (PE-1, PE-2, PE-4 PASS; PE-3 FAIL on P0/BUG-1, Medium)
+**Branch:** `phase/P0-phase-end-checks`  **Code under test:** `origin/housing_society_1` at `437c253` (clean worktree `D:\\PROJECTS\\HSP_pe`)  **Pushed:** yes
+
+### What I did
+- PE-1: CI run 50200249760 on `437c253`: success, backend, frontend, e2e all green.
+- PE-2: `.\mvnw.cmd -B verify` once: 336 unit (2 skipped by design) and 539 integration (1 skipped, BUG-5 = B-013), 0 failures, 0 errors, 10:23 min, 06:58 to 07:08 IST. First full run with F-024 merged: green.
+- PE-3: install, format:check, lint, typecheck, web build green. `pnpm test` (all packages in parallel) failed 3 of 3 runs with timeouts in different web and mobile tests; each package alone is green (shared 364, web 145, mobile 126). Logged as P0/BUG-1 (Medium, test reliability, fix is test-only).
+- PE-4: new database `hsp_p0_phase_end`, backend jar as `hsp_app` (10 pool connections seen in `pg_stat_activity`), production web build: Playwright 72/72 twice (8.0 and 6.0 min). Database dropped, processes stopped.
+- Results are in `docs/phases/P0-foundation/phase-end-checks.md` sections 1, 4, 5, 6; plan line updated.
+
+### Self-verification
+- Input items covered: 4 of 4 (PE-1 ✅, PE-2 ✅, PE-3 ❌ FAIL recorded with evidence, PE-4 ✅). Defects: 1 (P0/BUG-1, Medium).
+
+### Instructions for security-tester
+1. Read `phase-end-checks.md` PE-5 and ADR-011; PE-2 is green, so PE-5 may start.
+2. The shared Docker PostgreSQL now has the role `hsp_app` (container recreated once, data kept). Your `.env` may still have `DB_USERNAME=hsp`; the backend then refuses to start. Use the values of `.env.example`.
+
+### Instructions for manager (PE-7)
+- Decide on P0/BUG-1: by the blocking rule (Medium) it does not block; a test-only fix (run the packages one after the other or a larger mobile timeout) can go to the backlog or into the Phase 1 first batch. PE-3 stays FAIL until the fix or your ruling.
+
+### Open questions / blockers
+- PE-6 (product owner) still pending. Worktree `D:\\PROJECTS\\HSP_pe` can be removed with `git worktree remove --force D:/PROJECTS/HSP_pe`.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (PE-5), then `manager` (PE-7). In parallel: product owner, PE-6 |
+| **Feature** | Phase 0 phase-end checks, `docs/phases/P0-foundation/` |
+| **Branch** | `phase/P0-phase-end-checks` |
+| **Ready to start?** | ✅ Yes: PE-2 green, results pushed |
+| **Waiting on you** | PE-6 timed README setup; a ruling on P0/BUG-1 can wait for the Manager |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **PE-5** of the Phase 0 phase-end checks. Read `CLAUDE.md`, `docs/phases/P0-foundation/phase-end-checks.md` (PE-5, section 5), ADR-011, the latest handoff note. Work on `phase/P0-phase-end-checks`; run the full security checklist over the Phase 0 code of `housing_society_1` (`437c253`). Record findings in the phase-end file, commit `P0: security — phase-end run`, push, hand off to the manager.
