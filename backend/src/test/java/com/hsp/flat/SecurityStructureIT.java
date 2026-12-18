@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,7 +40,7 @@ class SecurityStructureIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private ResultActions doGet(LoggedIn who, String path) throws Exception {
         return mvc.perform(get(path).header("Authorization", who.bearer()));
@@ -225,9 +226,10 @@ class SecurityStructureIT extends AbstractIntegrationTest {
         assertThat(JsonPath.<List<?>>read(doGet(admin, "/api/v1/flats").andReturn().getResponse().getContentAsString(), "$.items")).isEmpty();
 
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select action, actor, request_id from audit_log where society_id = ? and target_type in ('wing', 'flat') order by occurred_at",
+                "select action, actor, request_id from audit_log where society_id = ? and target_type in ('wing', 'flat')",
                 admin.society().getId());
-        assertThat(rows).extracting(r -> r.get("action")).containsExactly("WING_CREATED", "FLAT_CREATED", "FLAT_DELETED", "WING_DELETED");
+        // F-024 B-023: the order of two rows of the same instant is not defined, so the order is not asserted
+        assertThat(rows).extracting(r -> r.get("action")).containsExactlyInAnyOrder("WING_CREATED", "FLAT_CREATED", "FLAT_DELETED", "WING_DELETED");
         assertThat(rows).allSatisfy(r -> assertThat(r.get("actor")).isEqualTo(admin.person().getId().toString()));
     }
 

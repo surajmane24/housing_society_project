@@ -1,5 +1,6 @@
 package com.hsp.society;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -26,7 +27,7 @@ class SocietyProfileIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private String body(long version, String... overrides) {
         Map<String, String> v = new java.util.LinkedHashMap<>(Map.ofEntries(

@@ -20,6 +20,7 @@ import org.springframework.test.context.TestPropertySource;
 @ActiveProfiles(profiles = "prod", inheritProfiles = false)
 @TestPropertySource(properties = {
     "DB_URL=jdbc:postgresql://unused:5432/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
+    "DB_OWNER_USERNAME=unused_owner", "DB_OWNER_PASSWORD=unused",
     "HSP_CORS_ALLOWED_ORIGINS=https://app.example",
     "HSP_WEB_APP_URL=https://app.example",
     "HSP_JWT_SECRET=prod-like-jwt-secret-for-tests-0123456789abcdef",

@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,7 +38,7 @@ class StructureTesterIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private String json(String method, String path, LoggedIn who, String body) throws Exception {
         return switch (method) {

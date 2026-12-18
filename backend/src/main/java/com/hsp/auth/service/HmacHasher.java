@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * HMAC-SHA256 with {@code HSP_AUTH_HASH_KEY}: numbers and addresses of strangers are stored only as such a hash, never
- * in clear (design section 4). Also the SHA-256 of renewal tokens, and the constant-time compare.
+ * in clear (design section 4). Also the keyed MAC of renewal tokens and sessions (SEC-2), and the constant-time compare.
  */
 @Component
 public class HmacHasher {
@@ -32,15 +32,6 @@ public class HmacHasher {
             return HexFormat.of().formatHex(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HmacSHA256 is not available", e);
-        }
-    }
-
-    /** Plain SHA-256 (hex) for the high-entropy renewal token, which needs no key. */
-    public static String sha256(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
         }
     }
 

@@ -1,0 +1,69 @@
+package com.hsp;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * F-024 G-F24-4 (ADR-007 amendment): the SQL names of the society binding and of the narrow cross-society paths may appear in
+ * the Java sources of {@code src/main} only in their one class, so a SQL text that switches the society or reaches across
+ * societies cannot be added next to ordinary code (ArchUnit cannot read strings). Source text, like {@link ResourceRules}.
+ * {@link SqlNameRulesTest} runs it on {@code src/main/java} (must be empty) and on a folder with forbidden names (must find them).
+ */
+final class SqlNameRules {
+
+    private SqlNameRules() {}
+
+    /** Name of the SQL object, then the only file allowed to contain it. */
+    static final Map<String, String> ONLY_IN = Map.ofEntries(
+            Map.entry("bind_society", "DatabaseSocietyBinder.java"),
+            Map.entry("set_config", "DatabaseSocietyBinder.java"),
+            Map.entry("hsp.society_id", "DatabaseSocietyBinder.java"),
+            Map.entry("binding_key", "DatabaseSocietyBinder.java"),
+            Map.entry("access_by_mobile", "AccessDirectory.java"),
+            Map.entry("access_by_member", "AccessDirectory.java"),
+            Map.entry("record_login", "AccessDirectory.java"),
+            Map.entry("mobile_in_use", "AccessDirectory.java"),
+            Map.entry("mobiles_in_use", "AccessDirectory.java"),
+            Map.entry("society_of_mobile", "AccessDirectory.java"),
+            Map.entry("any_society_exists", "SocietyStore.java"));
+
+    private static final Pattern HSP_RLS_NAME = Pattern.compile("hsp_rls\\.([A-Za-z_][A-Za-z0-9_]*)");
+
+    /** One text for each problem found in the {@code .java} files under {@code root}. */
+    static List<String> violations(Path root) {
+        List<String> out = new ArrayList<>();
+        if (!Files.isDirectory(root)) {
+            out.add(root + " does not exist");
+            return out;
+        }
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : (Iterable<Path>) files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".java"))::iterator) {
+                String name = file.getFileName().toString();
+                String text = Files.readString(file);
+                for (Map.Entry<String, String> e : ONLY_IN.entrySet()) {
+                    if (text.contains(e.getKey()) && !name.equals(e.getValue())) {
+                        out.add(root.relativize(file) + " contains " + e.getKey() + ", allowed only in " + e.getValue());
+                    }
+                }
+                Matcher m = HSP_RLS_NAME.matcher(text);
+                while (m.find()) {
+                    String object = m.group(1);
+                    if (!ONLY_IN.containsKey(object)) {
+                        out.add(root.relativize(file) + " contains hsp_rls." + object + ", which is not a name of the list");
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
+}

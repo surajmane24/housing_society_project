@@ -1,4 +1,4 @@
-# Used by automated tests. The database comes from Testcontainers (@ServiceConnection).
+# Used by automated tests. The database comes from Testcontainers (TestDatabase, F-024: two users, no @ServiceConnection).
 spring:
   mail:
     host: ${MAIL_HOST:localhost}
@@ -8,6 +8,9 @@ spring:
     username: ${DB_USERNAME:unused}
     password: ${DB_PASSWORD:unused}
   flyway:
+    # The real users come from TestDatabase (app role for the pool, container user = owner for Flyway)
+    user: ${DB_OWNER_USERNAME:unused_owner}
+    password: ${DB_OWNER_PASSWORD:unused}
     # Test-only tables live in src/test/resources/db/testmigration; they never reach the jar.
     locations: classpath:db/migration,classpath:db/testmigration
     clean-disabled: false

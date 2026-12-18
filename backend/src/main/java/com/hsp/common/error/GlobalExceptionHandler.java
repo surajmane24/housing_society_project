@@ -129,7 +129,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     /** Last resort (AC-5.3): full detail goes to the log with the request id, the client gets a generic body. */
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleAny(Exception ex, HttpServletRequest request) {
-        log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        java.util.Optional<String> refusedTable = com.hsp.common.tenancy.DatabaseRefusal.tableOf(ex);
+        if (refusedTable.isPresent()) {
+            // F-024 (ADR-012 D-10): a policy or privilege refusal is a bug, never the client's doing. One line with the table (the
+            // request id comes from the MDC), without the database text, which could carry a value.
+            log.error("Database refused a statement (privilege or row-level security) table={} on {} {}", refusedTable.get(),
+                    request.getMethod(), request.getRequestURI());
+        } else {
+            log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        }
         return respond(problems.create(ErrorCode.INTERNAL_ERROR, request));
     }
 

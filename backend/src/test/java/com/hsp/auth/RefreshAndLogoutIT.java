@@ -1,5 +1,6 @@
 package com.hsp.auth;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -45,11 +46,12 @@ class RefreshAndLogoutIT extends AbstractIntegrationTest {
     private static final String ORIGIN = "http://localhost:3000";
 
     @Autowired AuthApi api;
+    @Autowired com.hsp.auth.service.HmacHasher hasher;
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
     @Autowired RecordingLoginCodeSender sender;
     @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private Society society;
 
@@ -192,7 +194,7 @@ class RefreshAndLogoutIT extends AbstractIntegrationTest {
                 + "(select person_id::text from login_session where id = ?::uuid)", String.class, t.sessionId());
         assertThat(detail).contains("\"client\"").contains("MOBILE").contains("\"use\"").doesNotContain(t.refresh());
         assertThat(jdbc.queryForObject("select uses from refresh_token where token_hash = ?", Integer.class,
-                com.hsp.auth.service.HmacHasher.sha256(t.refresh()))).isEqualTo(2);
+                hasher.hash(t.refresh()))).isEqualTo(2);
     }
 
     /** AC-2.2: two tabs renew at the same moment; nobody is logged out. */
@@ -325,6 +327,6 @@ class RefreshAndLogoutIT extends AbstractIntegrationTest {
         Tokens t = newPerson("MOBILE");
         assertThat(jdbc.queryForObject("select count(*) from refresh_token where token_hash = ?", Integer.class, t.refresh())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from refresh_token where token_hash = ?", Integer.class,
-                com.hsp.auth.service.HmacHasher.sha256(t.refresh()))).isEqualTo(1);
+                hasher.hash(t.refresh()))).isEqualTo(1);
     }
 }

@@ -1,5 +1,6 @@
 package com.hsp.auth;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,7 +50,7 @@ class LoginSecurityIT extends AbstractIntegrationTest {
     @Autowired TestLogin login;
     @Autowired RecordingLoginCodeSender sender;
     @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired TransactionTemplate tx;
 
     @AfterEach

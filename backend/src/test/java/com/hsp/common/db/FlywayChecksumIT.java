@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hsp.HspApplication;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.TestDatabase;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -43,8 +44,10 @@ class FlywayChecksumIT extends AbstractIntegrationTest {
                         .profiles("test")
                         .run(
                                 "--spring.datasource.url=" + url,
-                                "--spring.datasource.username=" + POSTGRES.getUsername(),
-                                "--spring.datasource.password=" + POSTGRES.getPassword(),
+                                "--spring.datasource.username=" + TestDatabase.APP_USER,
+                                "--spring.datasource.password=" + TestDatabase.APP_PASSWORD,
+                                "--spring.flyway.user=" + POSTGRES.getUsername(),
+                                "--spring.flyway.password=" + POSTGRES.getPassword(),
                                 "--spring.flyway.locations=filesystem:" + dir,
                                 "--spring.main.banner-mode=off"))
                 .hasStackTraceContaining("checksum");

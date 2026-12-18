@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +24,7 @@ class LinkProposalIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private Member resident(LoggedIn admin, String name, Set<Role> roles, String label) {
         Member m = login.member(admin.society(), TestLogin.randomMobile(), name, roles, MemberStatus.ACTIVE);

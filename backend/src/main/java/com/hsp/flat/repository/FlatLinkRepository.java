@@ -1,5 +1,6 @@
 package com.hsp.flat.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.LinkRelation;
@@ -14,6 +15,7 @@ import org.springframework.data.jpa.repository.Query;
  * Links of the society of the request. The write methods ({@code save*}, {@code delete*}, {@code forceIncrementVersion}) are
  * called only by {@code LinkCommandService}, so the role sync and the audit row of a link always run (build rule G-F3-3).
  */
+@Transactional(readOnly = true)
 public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
 
     /** The relations of the current links of one person, to compute his resident roles (BR-8). */

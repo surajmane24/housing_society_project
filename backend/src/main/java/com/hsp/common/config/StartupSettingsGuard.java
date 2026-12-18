@@ -193,7 +193,34 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         checkFlatSettings(env, strict, out);
+        checkDatabaseUsers(env, secretsRequired, out);
         return out;
+    }
+
+    private static final java.util.regex.Pattern PLAIN_DB_USER = java.util.regex.Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
+
+    /**
+     * F-024 (ADR-012 D-12): the application connects as the application role, never as the table owner; the owner
+     * (Flyway only) must be given outside local and test. The name of the application role is a Flyway placeholder in a
+     * GRANT, so it must be a plain lower-case name. No value is printed except the variable names.
+     */
+    private static void checkDatabaseUsers(Environment env, boolean ownerRequired, List<String> out) {
+        String appUser = blankToNull(read(env, "spring.datasource.username", out));
+        String owner = blankToNull(read(env, "spring.flyway.user", out));
+        if (appUser != null && owner != null && appUser.equalsIgnoreCase(owner)) {
+            out.add("DB_USERNAME is the table owner (the same user as DB_OWNER_USERNAME); set DB_USERNAME to the application role, see README \"Database users\"");
+        }
+        if (appUser != null && !PLAIN_DB_USER.matcher(appUser).matches()) {
+            out.add("DB_USERNAME must be a plain lower-case database user name");
+        }
+        if (ownerRequired) {
+            if (owner == null) {
+                out.add("DB_OWNER_USERNAME is required");
+            }
+            if (blankToNull(read(env, "spring.flyway.password", out)) == null) {
+                out.add("DB_OWNER_PASSWORD is required");
+            }
+        }
     }
 
     /** F-003 design 4.4: family limit and import limits; the upload limit of Spring must not be smaller than the import limit. */

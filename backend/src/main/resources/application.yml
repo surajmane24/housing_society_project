@@ -10,6 +10,8 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:
+      # F-024: a wrong application user must reach DatabaseRoleCheck (its message names the fix), not a pool start error
+      initialization-fail-timeout: -1
       data-source-properties:
         # SEC-28: the server must not put the offending value (a mobile number) into error texts that reach logs
         logServerErrorDetail: false
@@ -28,6 +30,12 @@ spring:
     validate-on-migrate: true   # an edited, already applied migration stops the start-up (AC-3.2)
     baseline-on-migrate: false
     clean-disabled: true
+    # F-024 (ADR-012): Flyway migrates as the table OWNER; the application pool uses the application role (DB_USERNAME).
+    url: ${spring.datasource.url}
+    user: ${DB_OWNER_USERNAME:}
+    password: ${DB_OWNER_PASSWORD:}
+    placeholders:
+      approle: ${spring.datasource.username}   # lower-case key on purpose: Boot keeps it as it is
   servlet:
     multipart:
       max-file-size: 5MB

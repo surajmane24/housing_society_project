@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,7 +27,7 @@ class WingIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private LoggedIn admin() {
         return login.active(Set.of(Role.SOCIETY_ADMIN));
@@ -111,9 +112,11 @@ class WingIT extends AbstractIntegrationTest {
                 .content("{\"code\":\"b\",\"version\":" + version(a) + "}")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_VALUE"));
         assertThat(b).isNotNull();
         // changes are in the audit trail, with from and to
-        String detail = jdbc.queryForObject("select detail::text from audit_log where action = 'WING_CHANGED' and target_id = ? order by occurred_at limit 1",
+        java.util.List<String> changes = jdbc.queryForList("select detail::text from audit_log where action = 'WING_CHANGED' and target_id = ?",
                 String.class, UUID.fromString(a));
-        assertThat(detail).contains("\"field\"").contains("A1");
+        // one row per changed field (code, name), all in the same instant: the order is not asserted (B-023)
+        assertThat(changes).isNotEmpty();
+        assertThat(changes).anySatisfy(d -> assertThat(d).contains("\"field\"").contains("A1"));
     }
 
     @Test

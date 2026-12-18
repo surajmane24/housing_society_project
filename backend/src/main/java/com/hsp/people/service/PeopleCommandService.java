@@ -21,6 +21,7 @@ import com.hsp.people.entity.Person;
 import com.hsp.people.event.AccessEnded;
 import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
+import com.hsp.people.store.AccessDirectory;
 import com.hsp.society.service.SocietyService;
 import java.time.Clock;
 import java.time.Duration;
@@ -53,11 +54,12 @@ public class PeopleCommandService {
     private final PeopleQueryService query;
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
+    private final AccessDirectory directory;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public PeopleCommandService(PersonRepository persons, MemberRepository members, SocietyService societies,
-            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, Clock clock,
+            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, Clock clock,
             @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.persons = persons;
         this.members = members;
@@ -65,6 +67,7 @@ public class PeopleCommandService {
         this.query = query;
         this.audit = audit;
         this.events = events;
+        this.directory = directory;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -94,10 +97,18 @@ public class PeopleCommandService {
         if (oldMobile.equals(newMobile)) {
             throw new HspException(ErrorCode.BAD_REQUEST, "The new number is the same as the old one");
         }
-        if (persons.findByMobile(newMobile.e164()).isPresent()) {
+        if (directory.mobileInUse(newMobile)) {
             throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "The new number belongs to someone else");
         }
         moveNumber(person, oldMobile, newMobile, null);
+    }
+
+    /**
+     * The society of the person with this number, for the operator command change-mobile (F-024 X-7): the command resolves the
+     * society first and then works inside it. Not transactional: it is called outside a transaction, before the society is known.
+     */
+    public Optional<UUID> societyOfMobile(MobileNumber mobile) {
+        return directory.societyOfMobile(mobile);
     }
 
     private void moveNumber(Person person, MobileNumber oldMobile, MobileNumber newMobile, UUID societyId) {
@@ -302,8 +313,15 @@ public class PeopleCommandService {
      * the caller learns nothing about who is in the society.
      */
     void refuseNumberInUse(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
+        // F-024: this society's people only (row-level security); a number of another society is asked through the narrow function
         Optional<Person> existing = persons.findByMobile(mobile.e164());
-        if (existing.isEmpty() || existing.get().getId().equals(exceptPersonId)) {
+        if (existing.isEmpty()) {
+            if (directory.mobileInUse(mobile)) {
+                throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
+            }
+            return;
+        }
+        if (existing.get().getId().equals(exceptPersonId)) {
             return;
         }
         if (neutral) {

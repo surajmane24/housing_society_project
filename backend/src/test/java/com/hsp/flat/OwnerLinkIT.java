@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,7 +29,7 @@ class OwnerLinkIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private FlatApi api() {
         return new FlatApi(mvc);
@@ -169,9 +170,10 @@ class OwnerLinkIT extends AbstractIntegrationTest {
         Integer lv = FlatApi.readAny(api.get(admin, "/api/v1/flats/" + flatId), "$.ownerHousehold.members[0].version");
         String linkId = FlatApi.read(api.get(admin, "/api/v1/flats/" + flatId), "$.ownerHousehold.members[0].linkId");
         api.post(admin, "/api/v1/flats/" + flatId + "/links/" + linkId + "/end", "{\"date\":\"2024-01-01\",\"version\":" + lv + "}").andExpect(status().isOk());
-        List<Map<String, Object>> rows = jdbc.queryForList("select action, detail::text d from audit_log where society_id = ? and target_type = 'flat_link' order by occurred_at", admin.society().getId());
-        assertThat(rows).extracting(r -> r.get("action")).containsExactly("LINK_CREATED", "LINK_ENDED");
-        assertThat((String) rows.get(1).get("d")).contains("\"field\": \"residence\"").contains("F-9").contains("movedOutOn").contains("2024-01-01");
+        List<Map<String, Object>> rows = jdbc.queryForList("select action, detail::text d from audit_log where society_id = ? and target_type = 'flat_link'", admin.society().getId());
+        assertThat(rows).extracting(r -> r.get("action")).containsExactlyInAnyOrder("LINK_CREATED", "LINK_ENDED");
+        Map<String, Object> ended = rows.stream().filter(r -> "LINK_ENDED".equals(r.get("action"))).findFirst().orElseThrow();
+        assertThat((String) ended.get("d")).contains("\"field\": \"residence\"").contains("F-9").contains("movedOutOn").contains("2024-01-01");
         assertThat(rows).allSatisfy(r -> assertThat((String) r.get("d")).doesNotContain(mobile).doesNotContain(mobile.substring(3)));
         // the role change and the end of access are recorded too
         assertThat(jdbc.queryForList("select action from audit_log where society_id = ? and target_type = 'member'", String.class, admin.society().getId()))

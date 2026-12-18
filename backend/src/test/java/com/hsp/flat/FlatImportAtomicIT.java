@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static com.hsp.flat.ImportFiles.file;
 import static com.hsp.flat.ImportFiles.flat;
 import static com.hsp.flat.ImportFiles.hashOf;
@@ -31,7 +32,7 @@ class FlatImportAtomicIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @MockitoSpyBean LinkCommandService commands;
     @Autowired PlatformTransactionManager tx;
 

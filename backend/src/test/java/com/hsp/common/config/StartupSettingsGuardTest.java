@@ -20,6 +20,7 @@ class StartupSettingsGuardTest {
 
     private static final String JWT = "a-real-jwt-secret-with-more-than-32-bytes";
     private static final String HASH = "another-real-hash-key-with-32-bytes-plus";
+    private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
     private static MockEnvironment strict() {
         MockEnvironment env = new MockEnvironment();
@@ -41,6 +42,10 @@ class StartupSettingsGuardTest {
         env.setProperty("server.forward-headers-strategy", "none");
         env.setProperty("hsp.web-app-url", "https://app.example.in");
         env.setProperty("hsp.cors.allowed-origins", "https://app.example.in");
+        // F-024: the application role and the table owner of Flyway
+        env.setProperty("spring.datasource.username", "hsp_app");
+        env.setProperty("spring.flyway.user", "hsp_owner");
+        env.setProperty("spring.flyway.password", OWNER_PASSWORD);
         return env;
     }
 
@@ -58,6 +63,79 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.auth.code-delivery", "mail-catcher");
         env.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+    }
+
+    /** F-024 AC-2.5. */
+    @Test
+    void ownerVariablesAreRequiredOutsideLocalAndTest() {
+        for (String profile : List.of("prod", "staging", "dev")) {
+            MockEnvironment env = strict();
+            env.setActiveProfiles(profile);
+            env.setProperty("hsp.auth.cookie-secure", "true");
+            env.setProperty("hsp.auth.code-delivery", "sms");
+            env.setProperty("spring.flyway.user", "");
+            env.setProperty("spring.flyway.password", "");
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).contains("DB_OWNER_USERNAME is required", "DB_OWNER_PASSWORD is required");
+        }
+        MockEnvironment noProfile = strict();
+        noProfile.setActiveProfiles();
+        noProfile.setProperty("spring.flyway.user", "");
+        assertThat(StartupSettingsGuard.problems(noProfile)).contains("DB_OWNER_USERNAME is required");
+    }
+
+    /** F-024 AC-2.5: local and test have defaults (application-local.yml, application-test.yml), nothing is required of the environment. */
+    @Test
+    void localAndTestHaveOwnerDefaults() {
+        for (String profile : List.of("local", "test")) {
+            MockEnvironment env = new MockEnvironment();
+            env.setActiveProfiles(profile);
+            env.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp");
+            env.setProperty("hsp.auth.cookie-secure", "false");
+            env.setProperty("hsp.auth.code-delivery", "mail-catcher");
+            env.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
+            env.setProperty("spring.datasource.username", "hsp_app");
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).isEmpty();
+        }
+        // the shipped files give the defaults
+        org.springframework.boot.env.YamlPropertySourceLoader loader = new org.springframework.boot.env.YamlPropertySourceLoader();
+        try {
+            var local = loader.load("local", new org.springframework.core.io.ClassPathResource("application-local.yml")).get(0);
+            assertThat(local.getProperty("spring.flyway.user")).isEqualTo("${DB_OWNER_USERNAME:hsp}");
+            assertThat(local.getProperty("spring.datasource.username")).isEqualTo("${DB_USERNAME:hsp_app}");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** F-024 AC-2.5: no password is printed. */
+    @Test
+    void noValueIsPrinted() {
+        MockEnvironment env = strict();
+        env.setProperty("spring.datasource.username", "hsp_owner");
+        env.setProperty("hsp.auth.jwt-secret", "x");
+        assertThat(String.join("|", StartupSettingsGuard.problems(env))).doesNotContain(OWNER_PASSWORD).doesNotContain(JWT).doesNotContain("hsp_owner");
+    }
+
+    /** F-024 AC-2.6. */
+    @Test
+    void theOwnerAsAppUserIsRefusedInEveryProfile() {
+        for (String profile : List.of("local", "test", "dev", "staging", "prod")) {
+            MockEnvironment env = strict();
+            env.setActiveProfiles(profile);
+            env.setProperty("hsp.auth.cookie-secure", "true");
+            env.setProperty("hsp.auth.code-delivery", "sms");
+            env.setProperty("spring.datasource.username", "HSP_Owner");
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).anyMatch(p -> p.startsWith("DB_USERNAME is the table owner") && p.contains("README"));
+        }
+    }
+
+    /** F-024 AC-2.6, K-9: the name is a Flyway placeholder inside a GRANT, so only a plain name passes. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"Hsp_App", "hsp app", "hsp;drop", "hsp\"app", "1app", "a-b", "x'y"})
+    void anAppUserThatIsNotAPlainNameIsRefused(String name) {
+        MockEnvironment env = strict();
+        env.setProperty("spring.datasource.username", name);
+        assertThat(StartupSettingsGuard.problems(env)).contains("DB_USERNAME must be a plain lower-case database user name");
     }
 
     static Stream<Arguments> refusals() {

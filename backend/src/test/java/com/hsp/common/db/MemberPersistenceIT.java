@@ -1,5 +1,6 @@
 package com.hsp.common.db;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -7,6 +8,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.TestLogin;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
@@ -31,8 +33,9 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     @Autowired SocietyRepository societies;
     @Autowired PersonRepository persons;
     @Autowired MemberRepository members;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired TransactionTemplate tx;
+    @Autowired TestLogin login;
 
     @AfterEach
     void leave() {
@@ -43,20 +46,27 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
         return MobileNumber.of("9" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L)));
     }
 
+    /** F-024: a society is made inside its own transaction (the policy of society lets a transaction bound to it insert its own row). */
     private Society society() {
-        return societies.save(new Society("Test Society"));
+        return login.society();
     }
 
-    private Member member(Society s, Person p, EnumSet<Role> roles) {
+    /** F-024: a person is visible and changeable only through a membership, so person and membership are saved in ONE transaction of the society. */
+    private Member member(Society s, String name, MobileNumber mobile, EnumSet<Role> roles) {
         SocietyContext.set(s.getId());
-        return members.save(new Member(p, roles, "A-101", MemberStatus.INVITED, null, Instant.now(), Instant.now().plusSeconds(3600)));
+        return tx.execute(t -> members.save(new Member(persons.save(new Person(name, mobile)), roles, "A-101", MemberStatus.INVITED, null,
+                Instant.now(), Instant.now().plusSeconds(3600))));
+    }
+
+    /** A person alone is inserted inside a bound transaction (the insert policy needs one); it has no membership yet. */
+    private Person person(Society s, String name, MobileNumber mobile) {
+        return SocietyContext.runAs(s.getId(), () -> persons.save(new Person(name, mobile)));
     }
 
     @Test
     void rolesRoundTripAsAnArrayAndAreFoundByRole() {
         Society s = society();
-        Person p = persons.save(new Person("Asha Test", randomMobile()));
-        Member saved = member(s, p, EnumSet.of(Role.OWNER, Role.TREASURER));
+        Member saved = member(s, "Asha Test", randomMobile(), EnumSet.of(Role.OWNER, Role.TREASURER));
         assertThat(members.findById(saved.getId()).orElseThrow().getRoles()).containsExactlyInAnyOrder(Role.OWNER, Role.TREASURER);
         assertThat(jdbc.queryForObject("select count(*) from society_member where id = ? and roles @> array['TREASURER']::varchar[]",
                 Integer.class, saved.getId())).isEqualTo(1);
@@ -66,7 +76,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
 
     @Test
     void theMobileNumberIsStoredInOneFormat() {
-        Person p = persons.save(new Person("Ravi Test", MobileNumber.of("09123456780")));
+        Person p = person(society(), "Ravi Test", MobileNumber.of("09123456780"));
         assertThat(jdbc.queryForObject("select mobile from person where id = ?", String.class, p.getId())).isEqualTo("+919123456780");
         assertThat(p.getMobile().masked()).isEqualTo("+91 ******6780");
     }
@@ -74,33 +84,40 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     @Test
     void oneMobileNumberIsOnePerson() {
         MobileNumber m = randomMobile();
-        persons.save(new Person("First", m));
-        assertThatThrownBy(() -> persons.saveAndFlush(new Person("Second", m))).isInstanceOf(DataIntegrityViolationException.class);
+        Society s = society();
+        person(s, "First", m);
+        assertThatThrownBy(() -> SocietyContext.runAs(s.getId(), () -> persons.saveAndFlush(new Person("Second", m))))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void aDeletedPersonFreesTheNumberAndIsInvisible() {
         MobileNumber m = randomMobile();
-        Person first = persons.save(new Person("Gone", m));
-        persons.delete(first);
-        assertThat(persons.findById(first.getId())).isEmpty();
-        assertThat(persons.findByMobile(m.e164())).isEmpty();
-        assertThat(persons.save(new Person("Back", m)).getId()).isNotEqualTo(first.getId());
+        // F-024: the person is reached through a membership of the society, so the delete (an UPDATE) can see it
+        Society s = society();
+        Person first = member(s, "Gone", m, EnumSet.of(Role.OWNER)).getPerson();
+        SocietyContext.runAs(s.getId(), () -> {
+            persons.delete(first);
+            assertThat(persons.findById(first.getId())).isEmpty();
+            assertThat(persons.findByMobile(m.e164())).isEmpty();
+            assertThat(persons.save(new Person("Back", m)).getId()).isNotEqualTo(first.getId());
+        });
     }
 
     @Test
     void aPersonHasOneMembershipOnly() {
         Society a = society();
         Society b = society();
-        Person p = persons.save(new Person("Twice", randomMobile()));
-        member(a, p, EnumSet.of(Role.OWNER));
-        assertThatThrownBy(() -> member(b, p, EnumSet.of(Role.TENANT))).isInstanceOf(DataIntegrityViolationException.class);
+        Person p = member(a, "Twice", randomMobile(), EnumSet.of(Role.OWNER)).getPerson();
+        SocietyContext.set(b.getId());
+        assertThatThrownBy(() -> members.save(new Member(p, EnumSet.of(Role.TENANT), "A-101", MemberStatus.INVITED, null,
+                Instant.now(), Instant.now().plusSeconds(3600)))).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void aMemberWithoutRolesOrWithAnUnknownRoleIsRefusedByTheDatabase() {
         Society s = society();
-        Person p = persons.save(new Person("NoRole", randomMobile()));
+        Person p = person(s, "NoRole", randomMobile());
         String sql = "insert into society_member (id, society_id, created_at, created_by, updated_at, updated_by, person_id, roles, status, invited_at) "
                 + "values (?, ?, now(), 's', now(), 's', ?, ?::varchar[], 'ACTIVE', now())";
         assertThatThrownBy(() -> jdbc.update(sql, UUID.randomUUID(), s.getId(), p.getId(), "{}"))
@@ -111,7 +128,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
 
     @Test
     void aMemberOfAnUnknownSocietyIsRefusedByTheForeignKey() {
-        Person p = persons.save(new Person("Orphan", randomMobile()));
+        Person p = person(society(), "Orphan", randomMobile());
         SocietyContext.set(UUID.randomUUID());
         assertThatThrownBy(() -> members.saveAndFlush(new Member(p, EnumSet.of(Role.OWNER), "A-1", MemberStatus.ACTIVE, null, Instant.now(), null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -121,7 +138,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     void membersOfAnotherSocietyAreInvisible() {
         Society a = society();
         Society b = society();
-        Member inA = member(a, persons.save(new Person("In A", randomMobile())), EnumSet.of(Role.OWNER));
+        Member inA = member(a, "In A", randomMobile(), EnumSet.of(Role.OWNER));
         SocietyContext.set(b.getId());
         assertThat(members.findById(inA.getId())).isEmpty();
         assertThat(members.findAll()).extracting(Member::getId).doesNotContain(inA.getId());
@@ -130,7 +147,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     @Test
     void loginTimesAreWrittenBySqlAndSurviveAnEdit() {
         Society s = society();
-        Member m = member(s, persons.save(new Person("Login", randomMobile())), EnumSet.of(Role.OWNER));
+        Member m = member(s, "Login", randomMobile(), EnumSet.of(Role.OWNER));
         jdbc.update("update society_member set last_login_at = now(), first_login_at = now() where id = ?", m.getId());
         tx.executeWithoutResult(t -> {
             Member loaded = members.findById(m.getId()).orElseThrow();

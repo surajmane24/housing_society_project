@@ -42,6 +42,8 @@ pnpm --filter @hsp/web build && pnpm --filter @hsp/web exec next start -p 3000
 pnpm --filter @hsp/web e2e
 ```
 
+F-024: the backend runs as the application role `hsp_app` (row-level security); on a volume from before F-024 run `pnpm db:app-role` once (root README, "Database users"). The e2e helpers (`e2e/db.ts`, `global-setup.ts`, the seed and reset SQL) keep using `psql -U hsp`, the table owner, on purpose: set-up and reset work across societies. Nothing else changes.
+
 Before each run `e2e/global-setup.ts` creates the test people that are missing (the resident Ravi Kulkarni `9000000102` from `e2e/seed-resident.sql`, the six "QA Person 201" to "QA Person 206" with `9000000201` to `9000000206` from `e2e/seed-qa-people.sql`) and puts the data back (admin invited again, no sessions, no codes, no wrong-code records: `e2e/reset.sql`). The login limits per number and per address therefore start from zero in every run. It talks to the database through `docker exec hsp-postgres-1 psql`; set `E2E_DATABASE`, `E2E_DB_CONTAINER` or `E2E_SKIP_RESET=1` to change that. The login code is read from Mailpit (`e2e/support.ts`, `E2E_MAILPIT_URL`). Screenshots at 1280 and 390 px are written to the git-ignored folder `web/e2e-screenshots/` (F-003/BUG-4: a normal run never touches the evidence of a signed-off feature). To collect them for a feature on purpose, set `E2E_SCREENSHOT_DIR` to its screenshots folder and run only that feature's specs (every spec writes there). The tests fail on any CSP violation or console error.
 
 ### Browser tests in CI (B-009, F-003)

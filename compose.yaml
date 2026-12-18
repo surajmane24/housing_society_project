@@ -9,10 +9,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-hsp}
       POSTGRES_USER: ${POSTGRES_USER:-hsp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hsp_local_only}
+      # F-024: the application role, made by infra/postgres/initdb/10-hsp-app-role.sh (new volume: automatically;
+      # existing volume: pnpm db:app-role). Same names as DB_USERNAME / DB_PASSWORD of the backend.
+      HSP_APP_DB_USER: ${DB_USERNAME:-hsp_app}
+      HSP_APP_DB_PASSWORD: ${DB_PASSWORD:-hsp_app_local_only}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - hsp-pg:/var/lib/postgresql/data
+      - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s

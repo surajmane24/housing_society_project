@@ -1,5 +1,6 @@
 package com.hsp.people.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.people.entity.Member;
 import java.time.Instant;
@@ -13,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
  * Members of the current society (the society filter of {@code @TenantId} applies to every method). The person is
  * reached through the join {@code m.person}: no query here starts from the person table (build rule, ADR-007).
  */
+@Transactional(readOnly = true)
 public interface MemberRepository extends HspRepository<Member, UUID> {
 
     /**

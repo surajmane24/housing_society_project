@@ -1,0 +1,155 @@
+package com.hsp.common.rls;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.TestDatabase;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+
+/**
+ * F-024 US-9 (AC-2.4, AC-4.1, AC-9.1): the one list of every table, its class, its row-level security, its policies and the
+ * privileges of the application role. A migration that adds a table adds one line to {@link #EXPECTED} in the same commit
+ * (ADR-012 "Rules for later features"); this test fails otherwise. Read as the table owner (catalog reads only).
+ *
+ * <p>Classes: S = society table (standard policy), P = platform table (society, person: own rule), T = technical exception
+ * (read before a society is known, or rows without a society), F = Flyway history, K = the binding key table.
+ */
+class RlsInventoryIT extends AbstractIntegrationTest {
+
+    /** One line per table: class, row security on, policy names, and the privileges of the application role as letters S I U D. */
+    record Line(String kind, boolean rls, Set<String> policies, String privileges) {}
+
+    static final Map<String, Line> EXPECTED = new TreeMap<>(Map.ofEntries(
+            Map.entry("society_member", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("flat_link", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("test_record", new Line("S", true, Set.of("society_isolation"), "SIUD")),
+            Map.entry("society", new Line("P", true, Set.of("society_own_row"), "SIU")),
+            Map.entry("person", new Line("P", true, Set.of("person_select", "person_update", "person_insert"), "SIU")),
+            Map.entry("login_code", new Line("T", false, Set.of(), "SIUD")),
+            Map.entry("login_failure", new Line("T", false, Set.of(), "SID")),
+            Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
+            Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
+            Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
+            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),
+            Map.entry("hsp_rls.binding_key", new Line("K", false, Set.of(), ""))));
+
+    private static final String TABLES = """
+            select case when n.nspname = 'public' then c.relname else n.nspname || '.' || c.relname end as name, c.relrowsecurity as rls,
+                   exists (select 1 from information_schema.columns k where k.table_schema = n.nspname and k.table_name = c.relname
+                           and k.column_name = 'society_id') as has_society_id
+            from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where c.relkind in ('r', 'p') and n.nspname in ('public', 'hsp_rls')
+            """;
+
+    /** Every difference between the database and the list, as a text. Empty = the inventory is complete and right. */
+    static List<String> problems(JdbcTemplate owner) {
+        List<String> out = new ArrayList<>();
+        for (Map<String, Object> t : owner.queryForList(TABLES)) {
+            String name = (String) t.get("name");
+            boolean rls = (Boolean) t.get("rls");
+            boolean hasSocietyId = (Boolean) t.get("has_society_id");
+            Line expected = EXPECTED.get(name);
+            if (expected == null) {
+                out.add(hasSocietyId && !rls ? "society table " + name + " has no row-level security policy"
+                        : "table " + name + " is not in the inventory (RlsInventoryIT.EXPECTED)");
+                continue;
+            }
+            if (rls != expected.rls()) {
+                out.add(name + ": row-level security is " + rls + ", expected " + expected.rls());
+            }
+            String schemaFilter = name.contains(".") ? name.substring(0, name.indexOf('.')) : "public";
+            String table = name.contains(".") ? name.substring(name.indexOf('.') + 1) : name;
+            Set<String> policies = Set.copyOf(owner.queryForList(
+                    "select policyname from pg_policies where schemaname = ? and tablename = ?", String.class, schemaFilter, table));
+            if (!policies.equals(expected.policies())) {
+                out.add(name + ": policies " + policies + ", expected " + expected.policies());
+            }
+            if (hasSocietyId && "S".equals(expected.kind()) && !policies.contains("society_isolation")) {
+                out.add("society table " + name + " has no society_isolation policy");
+            }
+        }
+        for (String name : EXPECTED.keySet()) {
+            boolean found = owner.queryForList(TABLES, new Object[0]).stream().anyMatch(t -> name.equals(t.get("name")));
+            if (!found) {
+                out.add("table " + name + " of the inventory does not exist");
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void everyTableIsClassifiedWithItsRowSecurityAndPolicies() {
+        assertThat(problems(OwnerJdbc.template())).isEmpty();
+        // the policy text of the standard policy uses the signed society, not a plain setting
+        List<String> standard = OwnerJdbc.template().queryForList(
+                "select qual from pg_policies where policyname = 'society_isolation'", String.class);
+        assertThat(standard).isNotEmpty().allSatisfy(q -> assertThat(q).contains("current_society()").doesNotContain("current_setting"));
+    }
+
+    /** AC-9.1 own failing example: a new society table without a policy is named. Rolled back, nothing stays. */
+    @Test
+    void aSocietyTableWithoutPolicyIsReported() throws Exception {
+        try (Connection c = OwnerJdbc.dataSource().getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                c.createStatement().execute("create table f024_probe (id uuid primary key, society_id uuid not null)");
+                JdbcTemplate owner = new JdbcTemplate(new SingleConnectionDataSource(c, true));
+                assertThat(problems(owner)).contains("society table f024_probe has no row-level security policy");
+            } finally {
+                c.rollback();
+            }
+        }
+        assertThat(problems(OwnerJdbc.template())).isEmpty();
+    }
+
+    /** AC-9.1: a table that is not in the list is reported even without a society column. */
+    @Test
+    void anUnclassifiedTableIsReported() throws Exception {
+        try (Connection c = OwnerJdbc.dataSource().getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                c.createStatement().execute("create table f024_other (id uuid primary key)");
+                JdbcTemplate owner = new JdbcTemplate(new SingleConnectionDataSource(c, true));
+                assertThat(problems(owner)).contains("table f024_other is not in the inventory (RlsInventoryIT.EXPECTED)");
+            } finally {
+                c.rollback();
+            }
+        }
+    }
+
+    /** AC-2.4: the privileges of the application role are exactly the matrix of the design (and never TRUNCATE, REFERENCES, TRIGGER). */
+    @Test
+    void appRolePrivilegesEqualTheDesignMatrix() {
+        JdbcTemplate owner = OwnerJdbc.template();
+        for (Map.Entry<String, Line> e : EXPECTED.entrySet()) {
+            String qualified = e.getKey().contains(".") ? e.getKey() : "public." + e.getKey();
+            StringBuilder actual = new StringBuilder();
+            for (String[] p : new String[][] {{"SELECT", "S"}, {"INSERT", "I"}, {"UPDATE", "U"}, {"DELETE", "D"}}) {
+                if (hasPrivilege(owner, qualified, p[0])) {
+                    actual.append(p[1]);
+                }
+            }
+            assertThat(actual.toString()).as("privileges on " + e.getKey()).isEqualTo(e.getValue().privileges());
+            for (String never : List.of("TRUNCATE", "REFERENCES", "TRIGGER")) {
+                assertThat(hasPrivilege(owner, qualified, never)).as(never + " on " + e.getKey()).isFalse();
+            }
+        }
+    }
+
+    private static boolean hasPrivilege(JdbcTemplate owner, String table, String privilege) {
+        return Boolean.TRUE.equals(owner.queryForObject("select has_table_privilege(?, ?, ?)", Boolean.class,
+                TestDatabase.APP_USER, table, privilege));
+    }
+}

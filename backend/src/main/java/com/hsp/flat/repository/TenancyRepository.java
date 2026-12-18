@@ -1,5 +1,6 @@
 package com.hsp.flat.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.flat.entity.Tenancy;
 import java.util.Collection;
@@ -12,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
  * Tenancies of the society of the request. The write methods ({@code save*}, {@code delete*}, {@code forceIncrementVersion}) are
  * called only by {@code LinkCommandService} (build rule G-F3-3).
  */
+@Transactional(readOnly = true)
 public interface TenancyRepository extends HspRepository<Tenancy, UUID> {
 
     /** The current tenancy of a flat, if any (BR-4: at most one). */

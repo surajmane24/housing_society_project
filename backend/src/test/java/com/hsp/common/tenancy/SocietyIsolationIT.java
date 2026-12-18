@@ -1,5 +1,6 @@
 package com.hsp.common.tenancy;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -28,7 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class SocietyIsolationIT extends AbstractIntegrationTest {
 
     @Autowired TestRecordRepository repo;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired TransactionTemplate tx;
     @Autowired MockMvc mvc;
 
@@ -94,10 +95,14 @@ class SocietyIsolationIT extends AbstractIntegrationTest {
         assertSaveRefused();
     }
 
+    /**
+     * F-024 R-1 (design 9.1): this test used to assert that platform work sees every society. AC-3.5 (BR-1) says the database
+     * shows PLATFORM no row; the test is turned round like the knownGap_ tests, the other assertions stay.
+     */
     @Test
-    void platformWorkSeesEverySocietyButCannotCreateSocietyRecords() {
+    void platformWorkSeesNoSocietyRowInTheDatabaseAndCannotCreateSocietyRecords() {
         SocietyContext.runAsPlatform(() -> {
-            assertThat(repo.findByName("shared-name")).extracting(TestRecord::getId).contains(idOfA, idOfB);
+            assertThat(repo.findByName("shared-name")).isEmpty();
             assertSaveRefused();
             return null;
         });

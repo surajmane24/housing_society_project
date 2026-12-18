@@ -29,14 +29,15 @@ class HibernateQueryFactsIT extends AbstractIntegrationTest {
 
     @PersistenceContext EntityManager em;
     @Autowired TransactionTemplate tx;
-    @Autowired JdbcTemplate jdbc;
+    /** The application's own JdbcTemplate (app role, same connection as the transaction): the probe reads the setting the HQL left. */
+    @Autowired JdbcTemplate appJdbc;
     @Autowired TestLogin login;
 
     /** Runs the HQL in society {@code s} and returns what {@code set_config} left in {@code hsp.probe}. */
     private String probe(Society s, String hql) {
         return SocietyContext.runAs(s.getId(), () -> tx.execute(status -> {
             em.createQuery(hql).getResultList();
-            return jdbc.queryForObject("select current_setting('hsp.probe', true)", String.class);
+            return appJdbc.queryForObject("select current_setting('hsp.probe', true)", String.class);
         }));
     }
 

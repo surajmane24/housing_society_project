@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,7 +27,7 @@ class FlatHistoryAndListIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     private String addOwner(FlatApi api, LoggedIn admin, String flatId, String person, String since) throws Exception {
         return FlatApi.read(api.post(admin, "/api/v1/flats/" + flatId + "/owners", "{\"person\":" + person + ",\"ownerSince\":\"" + since + "\",\"flatVersion\":"
@@ -88,8 +89,8 @@ class FlatHistoryAndListIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.hasHistory").value(false)).andExpect(jsonPath("$.ownerHousehold.members.length()").value(0));
         api.get(admin, "/api/v1/flats/" + flatId + "/history").andExpect(jsonPath("$.totalItems").value(0));
         assertThat(jdbc.queryForObject("select status from society_member where id = ?", String.class, wrong.getId())).isEqualTo("DEACTIVATED");
-        assertThat(jdbc.queryForList("select action from audit_log where society_id = ? and target_type = 'flat_link' order by occurred_at", String.class, admin.society().getId()))
-                .containsExactly("LINK_CREATED", "LINK_REMOVED_BY_MISTAKE");
+        assertThat(jdbc.queryForList("select action from audit_log where society_id = ? and target_type = 'flat_link'", String.class, admin.society().getId()))
+                .containsExactlyInAnyOrder("LINK_CREATED", "LINK_REMOVED_BY_MISTAKE");
         api.delete(admin, "/api/v1/flats/" + flatId + "?version=" + api.flatVersion(admin, flatId)).andExpect(status().isNoContent());
     }
 

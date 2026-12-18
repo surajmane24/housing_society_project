@@ -36,6 +36,25 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.SOCIETY_CONTEXT_CHANGED_ONLY_IN_THE_APPROVED_LIST, "BadDirectSql uses SocietyContext.PLATFORM");
     }
 
+    /** F-024 G-F24-1 (AC-6.3). */
+    @Test
+    void f024_societyBindingOutsideTenancyIsRefused() {
+        fails(GuardRails.SOCIETY_BINDING_ONLY_IN_TENANCY, "BadSocietyBinding uses DatabaseSocietyBinder.bindCurrentSociety");
+    }
+
+    /** F-024 G-F24-2 (AC-5.6). */
+    @Test
+    void f024_narrowPathOutsideItsCallerIsRefused() {
+        fails(GuardRails.NARROW_PATHS_ONLY_FROM_THEIR_CALLERS, "BadNarrowPathCaller calls com.hsp.people.store.AccessDirectory.mobileInUse");
+        fails(GuardRails.NARROW_PATHS_ONLY_FROM_THEIR_CALLERS, "BadNarrowPathCaller calls com.hsp.society.store.SocietyStore.anyExists");
+    }
+
+    /** F-024 G-F24-3 (AC-3.4). */
+    @Test
+    void f024_repositoryWithoutReadOnlyTransactionIsRefused() {
+        fails(GuardRails.REPOSITORIES_RUN_IN_READ_ONLY_TRANSACTIONS, "BadRepositoryWithoutTransaction has no @Transactional(readOnly = true)");
+    }
+
     @Test
     void anAuditedEntityWithoutTheSoftDeleteFilterIsRefused() {
         fails(GuardRails.EVERY_AUDITED_ENTITY_CARRIES_THE_SOFT_DELETE_FILTER, "BadPlatformEntity");

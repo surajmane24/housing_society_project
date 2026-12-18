@@ -2,9 +2,12 @@ package com.hsp.setup;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
+import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.people.service.PeopleCommandService;
+import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ExitCodeGenerator;
@@ -70,7 +73,10 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
                 () -> new IllegalArgumentException("The new mobile number is not valid (HSP_SETUP_NEW_MOBILE)."));
         SecurityContextHolder.getContext().setAuthentication(new OperatorAuthentication());
         try {
-            people.changeMobile(oldMobile, newMobile);
+            // F-024: the society of the person is found first (narrow function), then the change runs inside it
+            UUID society = people.societyOfMobile(oldMobile)
+                    .orElseThrow(() -> new HspException(ErrorCode.NOT_FOUND, "No person with the old number"));
+            SocietyContext.runAs(society, () -> people.changeMobile(oldMobile, newMobile));
         } finally {
             SecurityContextHolder.clearContext();
         }

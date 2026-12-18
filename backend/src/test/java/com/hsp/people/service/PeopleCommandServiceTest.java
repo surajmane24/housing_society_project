@@ -47,6 +47,7 @@ class PeopleCommandServiceTest {
     private final PeopleQueryService query = mock(PeopleQueryService.class);
     private final AuditLog audit = mock(AuditLog.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final com.hsp.people.store.AccessDirectory directory = mock(com.hsp.people.store.AccessDirectory.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC);
     private PeopleCommandService service;
     private final UUID societyId = UUID.randomUUID();
@@ -62,7 +63,7 @@ class PeopleCommandServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PeopleCommandService(persons, members, societies, query, audit, events, clock, Duration.ofDays(30));
+        service = new PeopleCommandService(persons, members, societies, query, audit, events, directory, clock, Duration.ofDays(30));
         caller = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         target = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         user = new CurrentUser(UUID.randomUUID(), caller.getId(), societyId, UUID.randomUUID(), Set.of(Permission.PEOPLE_DEACTIVATE, Permission.PEOPLE_EDIT));

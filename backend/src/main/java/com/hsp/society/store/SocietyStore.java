@@ -22,7 +22,8 @@ public class SocietyStore {
 
     /** Any society, including none deleted? Deleted societies count too: the set-up runs on an empty system only. */
     public boolean anyExists() {
-        return Boolean.TRUE.equals(jdbc.sql("select exists (select 1 from society)").query(Boolean.class).single());
+        // F-024: a row-level security policy shows the society only its own row, so the question goes through the narrow function
+        return Boolean.TRUE.equals(jdbc.sql("select hsp_rls.any_society_exists()").query(Boolean.class).single());
     }
 
     public void insert(UUID id, String name, Instant now, String actor) {

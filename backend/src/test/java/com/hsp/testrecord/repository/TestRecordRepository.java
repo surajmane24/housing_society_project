@@ -1,5 +1,6 @@
 package com.hsp.testrecord.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.testrecord.entity.TestRecord;
 import java.util.List;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+@Transactional(readOnly = true)
 public interface TestRecordRepository extends HspRepository<TestRecord, UUID> {
 
     List<TestRecord> findByName(String name);

@@ -1,5 +1,6 @@
 package com.hsp.common.db;
 
+import com.hsp.common.testsupport.OwnerJdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class HealthAndFlywayIT extends AbstractIntegrationTest {
 
     @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
+    JdbcTemplate jdbc = OwnerJdbc.template();
 
     @Test
     void healthIsUpAndPublicWithDatabaseComponent() throws Exception {
@@ -43,7 +44,7 @@ class HealthAndFlywayIT extends AbstractIntegrationTest {
     void flywayRecordedBaselineAndTestMigrationSuccessfully() {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select version, description, success from flyway_schema_history order by installed_rank");
-        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "9000");
+        assertThat(rows).extracting(r -> r.get("version")).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "9000", "9001");
         assertThat(rows).extracting(r -> r.get("success")).containsOnly(true);
         assertThat(rows.get(0).get("description")).isEqualTo("baseline");
     }

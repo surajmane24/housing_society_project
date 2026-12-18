@@ -53,19 +53,56 @@ final class GuardRails {
             "com.hsp.auth.store.SessionStore",
             "com.hsp.common.audit.AuditLog",
             "com.hsp.common.db.AdvisoryLock",
-            "com.hsp.society.store.SocietyStore");
+            "com.hsp.society.store.SocietyStore",
+            // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
+            "com.hsp.common.tenancy.DatabaseSocietyBinder",
+            "com.hsp.common.tenancy.SocietyBindingJpaDialect",
+            "com.hsp.common.tenancy.RowLevelSecurityConfig",
+            "com.hsp.common.tenancy.DatabaseRoleCheck",
+            "com.hsp.common.tenancy.DatabaseRefusal");
 
     /** The entity manager and the Hibernate session: only the two classes that build the repositories. */
     static final List<String> ENTITY_MANAGER_ALLOWED = List.of(
             "com.hsp.common.entity.HspRepositoryImpl",
-            "com.hsp.common.entity.HspRepositoryFactoryBean");
+            "com.hsp.common.entity.HspRepositoryFactoryBean",
+            // F-024: the dialect gets the Hibernate session of the transaction to bind the society on its connection
+            "com.hsp.common.tenancy.SocietyBindingJpaDialect");
 
     /** Changing the society: the whole tenancy package, and these classes with only these calls. */
     static final String TENANCY_PACKAGE = "com.hsp.common.tenancy";
 
     static final Map<String, Set<String>> SOCIETY_CONTEXT_ALLOWED = Map.of(
             "com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear"),
-            "com.hsp.setup.FirstSetupService", Set.of("runAs"));
+            "com.hsp.setup.FirstSetupService", Set.of("runAs"),
+            // F-024: change-mobile finds the society of the person first, then works inside it
+            "com.hsp.setup.SetupCommand", Set.of("runAs"));
+
+    // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
+
+    private static final String BINDER = "com.hsp.common.tenancy.DatabaseSocietyBinder";
+    private static final String ACCESS_DIRECTORY = "com.hsp.people.store.AccessDirectory";
+    private static final String SOCIETY_STORE = "com.hsp.society.store.SocietyStore";
+    private static final String PEOPLE_COMMANDS = "com.hsp.people.service.PeopleCommandService";
+    private static final String READ_ONLY_TX = "org.springframework.transaction.annotation.Transactional";
+    private static final String HSP_REPOSITORY = "com.hsp.common.entity.HspRepository";
+
+    /** G-F24-1: the calls that bind the society or load the key. Only the tenancy package may make them. */
+    static final Set<String> BINDER_CALLS = Set.of("bindCurrentSociety", "loadKey");
+
+    /**
+     * G-F24-2: each narrow path (owner class + method) and the only classes that may call it (design 5.3). A caller that is not
+     * on its line is a violation, so a new caller needs a line here and a line in ADR-007.
+     */
+    static final Map<String, Set<String>> NARROW_PATH_CALLERS = Map.ofEntries(
+            Map.entry(ACCESS_DIRECTORY + ".findByMobile", Set.of("com.hsp.auth.service.LoginCodeService")),
+            Map.entry(ACCESS_DIRECTORY + ".recordLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
+            Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
+            Map.entry(ACCESS_DIRECTORY + ".mobileInUse", Set.of(PEOPLE_COMMANDS)),
+            Map.entry(ACCESS_DIRECTORY + ".societyOfMobile", Set.of(PEOPLE_COMMANDS)),
+            Map.entry(ACCESS_DIRECTORY + ".mobilesInUse", Set.of("com.hsp.people.service.ResidentAccessService")),
+            Map.entry(SOCIETY_STORE + ".anyExists", Set.of("com.hsp.setup.FirstSetupService")),
+            Map.entry(SOCIETY_STORE + ".insert", Set.of("com.hsp.setup.FirstSetupService")),
+            Map.entry(PEOPLE_COMMANDS + ".societyOfMobile", Set.of("com.hsp.setup.SetupCommand")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */
     static final List<String> PLATFORM_ENTITIES = List.of("com.hsp.society.entity.Society", "com.hsp.people.entity.Person");
@@ -198,6 +235,23 @@ final class GuardRails {
     /** SEC-15: the society is changed only by the approved classes with the approved calls (also method references). */
     static final ArchRule SOCIETY_CONTEXT_CHANGED_ONLY_IN_THE_APPROVED_LIST = classes()
             .should(notChangeTheSocietyOutsideTheList())
+            .allowEmptyShould(true);
+
+    /** F-024 G-F24-1, AC-6.3: the society binding (and the key) is touched only inside com.hsp.common.tenancy. */
+    static final ArchRule SOCIETY_BINDING_ONLY_IN_TENANCY = classes()
+            .should(notBindTheSocietyOutsideTenancy())
+            .allowEmptyShould(true);
+
+    /** F-024 G-F24-2, AC-5.6: every narrow cross-society path is called only by its listed class. */
+    static final ArchRule NARROW_PATHS_ONLY_FROM_THEIR_CALLERS = classes()
+            .should(notCallANarrowPathFromAnotherClass())
+            .allowEmptyShould(true);
+
+    /** F-024 G-F24-3, AC-3.4: every repository runs its query methods inside a read-only transaction (else it would see no row). */
+    static final ArchRule REPOSITORIES_RUN_IN_READ_ONLY_TRANSACTIONS = classes()
+            .that().areInterfaces().and().areAssignableTo(Repository.class)
+            .and(DescribedPredicate.describe("are not HspRepository", c -> !c.getName().equals(HSP_REPOSITORY)))
+            .should(beReadOnlyTransactional())
             .allowEmptyShould(true);
 
     /** AC-6.8, SEC-11: every entity with soft delete carries the filter, also the platform-level ones. */
@@ -493,6 +547,54 @@ final class GuardRails {
                         events.add(SimpleConditionEvent.violated(c, c.getName() + " uses " + d.getTargetClass().getName()));
                     }
                 });
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> notBindTheSocietyOutsideTenancy() {
+        return new ArchCondition<>("not bind the society or load the binding key outside com.hsp.common.tenancy") {
+            @Override
+            public void check(JavaClass c, ConditionEvents events) {
+                if (c.getName().equals(TENANCY_PACKAGE) || c.getName().startsWith(TENANCY_PACKAGE + ".")) {
+                    return;
+                }
+                for (JavaAccess<?> access : c.getAccessesFromSelf()) {
+                    if (access.getTargetOwner().getName().equals(BINDER) && BINDER_CALLS.contains(access.getTarget().getName())) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " uses DatabaseSocietyBinder." + access.getTarget().getName()));
+                    }
+                }
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> notCallANarrowPathFromAnotherClass() {
+        return new ArchCondition<>("call a narrow cross-society path only from its listed class") {
+            @Override
+            public void check(JavaClass c, ConditionEvents events) {
+                for (JavaAccess<?> access : c.getAccessesFromSelf()) {
+                    String path = access.getTargetOwner().getName() + "." + access.getTarget().getName();
+                    Set<String> callers = NARROW_PATH_CALLERS.get(path);
+                    if (callers == null || c.getName().equals(access.getTargetOwner().getName())) {
+                        continue;
+                    }
+                    String top = c.getName().contains("$") ? c.getName().substring(0, c.getName().indexOf('$')) : c.getName();
+                    if (!callers.contains(top)) {
+                        events.add(SimpleConditionEvent.violated(c, c.getName() + " calls " + path + ", which only " + callers + " may call"));
+                    }
+                }
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> beReadOnlyTransactional() {
+        return new ArchCondition<>("be annotated with @Transactional(readOnly = true)") {
+            @Override
+            public void check(JavaClass c, ConditionEvents events) {
+                boolean ok = c.tryGetAnnotationOfType(READ_ONLY_TX)
+                        .map(a -> Boolean.TRUE.equals(a.get("readOnly").orElse(Boolean.FALSE))).orElse(false);
+                if (!ok) {
+                    events.add(SimpleConditionEvent.violated(c, c.getName() + " has no @Transactional(readOnly = true)"));
+                }
             }
         };
     }

@@ -11,6 +11,7 @@
   "scripts": {
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
+    "db:app-role": "docker compose exec postgres sh /docker-entrypoint-initdb.d/10-hsp-app-role.sh",
     "api:sync": "node scripts/api-sync.mjs",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
