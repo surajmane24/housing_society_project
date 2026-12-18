@@ -81,3 +81,22 @@
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **PE-5** of the Phase 0 phase-end checks. Read `CLAUDE.md`, `docs/phases/P0-foundation/phase-end-checks.md` (PE-5, section 5), ADR-011, the latest handoff note. Work on `phase/P0-phase-end-checks`; run the full security checklist over the Phase 0 code of `housing_society_1` (`437c253`). Record findings in the phase-end file, commit `P0: security — phase-end run`, push, hand off to the manager.
+
+---
+## 2026-12-18 — main session (product owner decision) → manager
+**Decision:** PE-5 (full security checklist over Phase 0) is **removed** by the product owner: "We don't have to do the security testing again, we can directly hand it over to the manager for signoff". Recorded in `phase-end-checks.md` (PE-5 row, order line) and `docs/PROJECT_PLAN.md` (risk row, status log). The security-tester is not run for Phase 0.
+
+### Instructions for manager (PE-7)
+1. Read `phase-end-checks.md` sections 1, 4, 5, 6 and the tester's note above.
+2. Rule on P0/BUG-1 (Medium, PE-3 `pnpm test` timeouts when packages run in parallel; each package green alone; CI green): fix now or backlog with a phase.
+3. PE-6 (product owner's timed README setup on a clean Windows computer) is still pending. Sign Phase 0 off only if the result is in; otherwise record everything else, leave PE-7 "pending PE-6" and say exactly what remains.
+4. Record the PE-5 removal as an accepted gap in the sign-off. On sign-off, prepare the pull request `phase/P0-phase-end-checks` → `housing_society_1`.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (PE-7 sign-off) |
+| **Feature** | Phase 0 phase-end checks, `docs/phases/P0-foundation/` |
+| **Branch** | `phase/P0-phase-end-checks` |
+| **Ready to start?** | ✅ Yes |
+| **Waiting on you** | PE-6, the timed README setup on a clean Windows computer |
