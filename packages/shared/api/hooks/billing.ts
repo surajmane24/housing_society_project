@@ -162,8 +162,8 @@ export const useBills = (client: HspClient, filters: BillFilters) =>
     placeholderData: keepPreviousData,
   });
 
-export const useBill = (client: HspClient, id: string) =>
-  useQuery({ queryKey: [...billsKey, 'one', id], queryFn: () => getBill(client, id) });
+export const useBill = (client: HspClient, id: string, enabled = true) =>
+  useQuery({ queryKey: [...billsKey, 'one', id], queryFn: () => getBill(client, id), enabled });
 
 export function useCancelBill(client: HspClient, id: string) {
   const after = useAfterBillChange();
@@ -188,5 +188,5 @@ export const useMyBills = (client: HspClient, filters: { page?: number; size?: n
     placeholderData: keepPreviousData,
   });
 
-export const useMyBill = (client: HspClient, id: string) =>
-  useQuery({ queryKey: [...myBillsKey, 'one', id], queryFn: () => getMyBill(client, id) });
+export const useMyBill = (client: HspClient, id: string, enabled = true) =>
+  useQuery({ queryKey: [...myBillsKey, 'one', id], queryFn: () => getMyBill(client, id), enabled });

@@ -42,6 +42,20 @@ describe('flat (S-13, flat data)', () => {
     expect(screen.queryByRole('button', { name: 'Delete flat' })).not.toBeInTheDocument();
   });
 
+  it('links to the bills of this flat for somebody who may see bills, and only then (AC-12.5)', async () => {
+    const withBills = { ...viewer, permissions: [...viewer.permissions, 'BILLS_VIEW'] };
+    const s = fakeServer({ 'GET /api/v1/me': () => json(withBills), [`GET /api/v1/flats/${ID}`]: () => json(flat) });
+    renderApp(<FlatScreen id={ID} />, { fetch: s.fetch });
+    expect(await screen.findByRole('link', { name: 'Bills' })).toHaveAttribute('href', `/bills?flatId=${ID}`);
+  });
+
+  it('shows no Bills link without BILLS_VIEW', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), [`GET /api/v1/flats/${ID}`]: () => json(flat) });
+    renderApp(<FlatScreen id={ID} />, { fetch: s.fetch });
+    await screen.findByTestId('flat-label');
+    expect(screen.queryByRole('link', { name: 'Bills' })).not.toBeInTheDocument();
+  });
+
   it('says so when the flat does not exist', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),

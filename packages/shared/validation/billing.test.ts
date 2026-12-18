@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   billingSettingsSchema,
+  cancelMonthSchema,
   cancelReasonSchema,
   chargeHeadSchema,
   checkRate,
@@ -105,5 +106,16 @@ describe('newRateSchema, settings, cancel reason', () => {
     expect(cancelReasonSchema.safeParse({ reason: 'abcd' }).success).toBe(false);
     expect(cancelReasonSchema.safeParse({ reason: 'Wrong owner name' }).success).toBe(true);
     expect(cancelReasonSchema.safeParse({ reason: 'x'.repeat(201) }).success).toBe(false);
+  });
+});
+
+describe('cancelMonthSchema', () => {
+  const schema = cancelMonthSchema('December 2026');
+  it('needs the month typed as shown, ignoring case', () => {
+    expect(schema.safeParse({ reason: 'Wrong rates used', typed: ' december 2026 ' }).success).toBe(true);
+    expect(schema.safeParse({ reason: 'Wrong rates used', typed: '2026-12' }).success).toBe(false);
+  });
+  it('needs a reason of 5 to 200 characters', () => {
+    expect(schema.safeParse({ reason: 'abc', typed: 'December 2026' }).success).toBe(false);
   });
 });

@@ -54,3 +54,20 @@ body {
     border-color: var(--color-border);
   }
 }
+
+/* Printing a bill (F-004 AC-12.3): only the bill, on one A4 page, without the menu and the buttons */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  [data-print-hide],
+  nav,
+  header[data-app-header] {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

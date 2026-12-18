@@ -130,3 +130,11 @@ export const cancelReasonSchema = z.object({
     .max(200, { error: 'validation.size' })
     .refine(isSafeText, { error: 'validation.text' }),
 });
+
+/** Cancel all bills of a month: the reason, and the month typed as shown (`label`, e.g. "December 2026"), ignoring case and spaces at the ends (AC-11.3). */
+export const cancelMonthSchema = (label: string) =>
+  cancelReasonSchema.extend({
+    typed: z
+      .string()
+      .refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: 'validation.confirmMonth' }),
+  });

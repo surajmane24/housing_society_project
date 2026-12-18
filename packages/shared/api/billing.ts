@@ -17,6 +17,7 @@ export type BillPreview = S['BillPreview'];
 export type BillRunDetails = S['BillRunDetails'];
 export type BillRunPage = S['PageResponseBillRunListItem'];
 export type BillPage = S['BillPage'];
+export type BillListItem = S['BillListItem'];
 export type BillDetails = S['BillDetails'];
 export type MyBillPage = S['MyBillPage'];
 export type CancelMonthResult = S['CancelMonthResult'];
@@ -140,13 +141,14 @@ export interface BillFilters {
   month?: string;
   wingId?: string;
   flatId?: string;
-  status?: 'ISSUED' | 'CANCELLED';
+  /** `ISSUED` or `CANCELLED` (empty: all). */
+  status?: string;
   search?: string;
 }
 
 export async function listBills(client: HspClient, filters: BillFilters = {}): Promise<BillPage> {
   const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''));
-  const { data } = await client.GET('/api/v1/bills', { params: { query } });
+  const { data } = await client.GET('/api/v1/bills', { params: { query: query as never } });
   return need(data);
 }
 
