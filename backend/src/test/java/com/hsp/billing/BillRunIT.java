@@ -110,6 +110,28 @@ class BillRunIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aLaterChangeOfAreaHeadNameOrRateLeavesTheBillAsItWas() throws Exception {
+        Setup s = setup();
+        api().post(s.admin(), RUNS, "{\"month\":\"" + now() + "\"}").andExpect(status().isCreated());
+        String bill = jdbc.queryForObject("select id::text from bill where society_id = ? and flat_label like '%-1'", String.class, s.admin().society().getId());
+        String before = api().get(s.admin(), "/api/v1/bills/" + bill).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // the flat grows, the head is renamed and gets a new rate: the bill of the month stays as issued (AC-9.2)
+        String flatBody = "{\"wingId\":\"" + BillingApi.read(api().get(s.admin(), "/api/v1/flats/" + s.f1()), "$.wing.id") + "\",\"number\":\"1\",\"floor\":2,\"type\":\"TWO_BHK\",\"use\":\"RESIDENTIAL\","
+                + "\"area\":\"999.00\",\"ownerLivesHere\":true,\"version\":" + api().flatVersion(s.admin(), s.f1()) + "}";
+        api().put(s.admin(), "/api/v1/flats/" + s.f1(), flatBody).andExpect(status().isOk());
+        String head = jdbc.queryForObject("select id::text from charge_head where society_id = ? and name = 'Maintenance'", String.class, s.admin().society().getId());
+        api().put(s.admin(), "/api/v1/charge-heads/" + head, BillingApi.updateBody("Maintenance renamed", "PER_SQFT", "ALL_FLATS", 1, null, api().headVersion(s.admin(), head))).andExpect(status().isOk());
+        String after = api().get(s.admin(), "/api/v1/bills/" + bill).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.JsonNode b = om.readTree(before);
+        com.fasterxml.jackson.databind.JsonNode a = om.readTree(after);
+        // everything but the version of the bill is identical: area 850.00, line name "Maintenance", amounts, total
+        assertThat(a.get("area").asText()).isEqualTo("850.00");
+        assertThat(a.get("lines").get(0).get("headName").asText()).isEqualTo("Maintenance");
+        assertThat(a).isEqualTo(b);
+    }
+
+    @Test
     void aTooLargeTotalFailsTheWholeRunAndIsRecorded() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         BillingApi api = api();

@@ -25,3 +25,30 @@ for (const [code, name, hello] of [
     }
   });
 }
+
+/** F-004 AC-14.6: the billing pages are shown in Hindi and Marathi, with no raw translation key on screen. */
+for (const [code, name, title] of [
+  ['hi', 'हिन्दी', 'बिलिंग सेटिंग्स'],
+  ['mr', 'मराठी', 'बिलिंग सेटिंग्ज'],
+] as const) {
+  test(`F-004 AC-14.6: the billing pages in ${name}`, async ({ page, request }) => {
+    await logInAsAdmin(page, request);
+    try {
+      sql(`UPDATE person SET language = '${code}' WHERE mobile = '+919000000101'`);
+      await page.goto('/billing/settings');
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      for (const path of ['/billing/settings', '/billing/heads', '/billing/heads/new', '/billing/runs', '/bills']) {
+        await page.goto(path);
+        await expect(page.getByRole('navigation', { name: /बिलिंग/ })).toBeVisible();
+        const body = await page.locator('body').innerText();
+        expect(body, `no raw translation keys on ${path}`).not.toMatch(
+          /\b(billing|menu|common|errors|validation)\.[a-zA-Z]+\b/,
+        );
+        await shot(page, `F004-${code}${path.replaceAll('/', '-')}`, SCREENSHOTS_F003);
+      }
+    } finally {
+      sql(`UPDATE person SET language = 'en' WHERE mobile = '+919000000101'`);
+      await page.evaluate(() => window.localStorage.setItem('hsp.lang', 'en'));
+    }
+  });
+}

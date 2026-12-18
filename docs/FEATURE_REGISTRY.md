@@ -148,7 +148,7 @@
 | wing, flat | Wings (unique code ignoring case) and flats (unique number per wing ignoring case); composite foreign keys keep a flat in the society of its wing | V10 | F-003 T-14 |
 | tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |
 
-## F-004 billing (partial: backend and shared api done, screens not yet)
+## F-004 billing (backend, shared, web and mobile screens)
 | Item | What it is for | Where | Added by |
 |---|---|---|---|
 | `ChargeService.issue` | The only writer of bills and bill numbers (gapless per financial year, needs the billing lock); any planner (monthly, later penalties and one-time charges) hands it `BillDraft`s | `com.hsp.billing.service` | F-004 T-12 (ADR-013) |
@@ -163,3 +163,11 @@
 | `checkRate`, `chargeHeadSchema`, `newRateSchema`, `billingSettingsSchema`, `cancelReasonSchema` | The billing form rules, same limits as `ChargeRules` | `packages/shared/validation/billing.ts` | F-004 T-9 |
 | `api/billing.ts`, `api/hooks/billing.ts` | All billing calls and TanStack hooks (settings, heads, rates, runs, bills, My bills) | `packages/shared/api` | F-004 T-9 |
 | `BillingApi`, `BillsApiSupport`, `BillingTestData` | Test helpers: heads, settings, generate, owners/tenants, direct bill rows | `backend/src/test/.../billing` | F-004 T-8 |
+| `FlatPicker` | Choose flats (search, wing, 50 per page, checkbox, optional units); props `value`, `onChange`, `withUnits`, `onDone`. For any "for these flats" feature | `web/src/components/form/FlatPicker.tsx` | F-004 T-10 |
+| `TextAreaField` | Labelled multi-line field with error and hint, like `TextField` | `web/src/components/form/TextAreaField.tsx` | F-004 T-10 |
+| `BillingTabs`, `BillStatusBadge`, `BillLinesTable`, `BillRunResult`, `CancelBillsDialog` | Billing web pieces: tab row (Bills, Bill runs, Charge heads, Settings by permission), Issued/Cancelled badge, bill lines with basis and total, run result with failure reason, cancel dialog (reason, or reason + typed month) that closes only when the call worked | `web/src/components/billing` | F-004 T-15, T-18 |
+| `billLineBasis`, `rateText` | "850.00 sq.ft × ₹2.75", "2 × ₹500.00", "fixed"; "Residential ₹2.75 · Commercial ₹5.00" | `packages/shared/format/billing.ts` | F-004 T-9 |
+| `monthRange`, `describeBillingError`, `cancelMonthSchema` | Months from-to; text of a failed run (`billing.failure.<code>` with the flat); reason + typed month check | `packages/shared/format/month.ts`, `api/billing.ts`, `validation/billing.ts` | F-004 T-18 |
+| `BillStatusText`, mobile `BillsListScreen`, `BillScreen`, `MyBillsScreen` | Phone twins of the billing screens (`ListScreen`, `DetailsList`) | `mobile/src/components/billing` | F-004 T-19 |
+| `seed-billing.sql`, `billing.spec.ts` | Browser test data (wing BL, four flats, owners, tenant, family) and the F-004 flows | `web/e2e` | F-004 T-21 |
+| `BillingTimingIT` | 2,000-flat performance test (preview 30 s, generate 60 s limits) | `backend/src/test/.../billing` | F-004 T-16 |
