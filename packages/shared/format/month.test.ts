@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, currentMonthIst, formatMonth } from './month';
+import { addMonths, currentMonthIst, formatMonth, monthRange } from './month';
 
 describe('month helpers', () => {
   it('formats a month with its name', () => {
@@ -18,5 +18,13 @@ describe('month helpers', () => {
   it('takes the month of India, also when UTC is still in the old month', () => {
     expect(currentMonthIst(new Date('2026-11-30T20:00:00Z'))).toBe('2026-12');
     expect(currentMonthIst(new Date('2026-12-15T10:00:00Z'))).toBe('2026-12');
+  });
+});
+
+describe('monthRange', () => {
+  it('lists the months from one to the other, both included', () => {
+    expect(monthRange('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+    expect(monthRange('2026-12', '2026-12')).toEqual(['2026-12']);
+    expect(monthRange('2027-01', '2026-12')).toEqual([]);
   });
 });

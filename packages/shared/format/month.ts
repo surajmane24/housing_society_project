@@ -25,3 +25,10 @@ export function addMonths(month: string, delta: number): string {
   const year = Math.floor(index / 12);
   return `${String(year).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
 }
+
+/** Every month from `from` to `to` (both "YYYY-MM"), oldest first. Empty when `to` is before `from`. */
+export function monthRange(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let m = from; m <= to && months.length < 600; m = addMonths(m, 1)) months.push(m);
+  return months;
+}

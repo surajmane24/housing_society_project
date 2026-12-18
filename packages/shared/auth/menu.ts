@@ -26,9 +26,11 @@ export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.people', path: '/people', permission: 'PEOPLE_VIEW' },
   { labelKey: 'menu.flats', path: '/flats', permission: 'FLATS_VIEW' },
   { labelKey: 'menu.wings', path: '/wings', permission: 'FLATS_VIEW' },
+  { labelKey: 'menu.billing', path: '/bills', permission: 'BILLS_VIEW' },
   { labelKey: 'menu.importFlats', path: '/flats/import', permission: 'FLATS_IMPORT', webOnly: true },
   { labelKey: 'menu.linkResidents', path: '/flats/link-residents', permission: 'RESIDENTS_MANAGE' },
   { labelKey: 'menu.myFlat', path: '/my-flat', permission: 'MY_FLAT', requiresFlat: true },
+  { labelKey: 'menu.myBills', path: '/my-bills', permission: 'MY_BILLS', requiresFlat: true },
   { labelKey: 'menu.society', path: '/society', permission: 'SOCIETY_VIEW' },
   { labelKey: 'menu.profile', path: '/profile' },
 ];
