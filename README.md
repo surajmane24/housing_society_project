@@ -21,6 +21,7 @@ Full scope and phases: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md). Team rule
 
 | Tool              | Version                                                  | Check           |
 | ----------------- | -------------------------------------------------------- | --------------- |
+| Git               | 2.40 or later                                            | `git --version` |
 | Docker Desktop    | recent, running                                          | `docker ps`     |
 | Java (JDK)        | 21                                                       | `java -version` |
 | Node.js           | 24 LTS (see `.nvmrc`)                                    | `node -v`       |
@@ -118,6 +119,10 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
 - Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend`, then `./mvnw verify` (macOS / Linux), `.\mvnw.cmd verify` (PowerShell, cmd) or `./mvnw.cmd verify` (Git Bash).
 
+## Release notes
+
+**F-004 (V14):** every user logs in once again after this update: the session seal now also covers the end date and the last use of a session (B-032). Nothing else is needed.
+
 ## First society and first login (F-002)
 
 The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.
@@ -182,7 +187,7 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`: a **backend** job (secret scan, `./mvnw verify`, contract-drift check) and a **frontend** job (format, lint, typecheck, tests, `next build`, `expo export` for Android and iOS). The browser tests (Playwright) do not run in CI yet. Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with both jobs as required checks (a repository owner action).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Three jobs run in parallel: **backend** (secret scan, dependency scan, `./mvnw verify`, contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e** (PostgreSQL and Mailpit from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the three jobs as required checks (a repository owner action).
 
 ## Troubleshooting (general)
 
