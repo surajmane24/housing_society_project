@@ -3,3 +3,4 @@ export * from './date';
 export * from './wait';
 export * from './area';
 export * from './flats';
+export * from './month';

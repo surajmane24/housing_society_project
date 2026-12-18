@@ -41,6 +41,514 @@
         "required" : [ "flatVersion", "ownerSince", "person" ],
         "type" : "object"
       },
+      "BillDetails" : {
+        "properties" : {
+          "area" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "billDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "billedTo" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "billingMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledByName" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "flatUse" : {
+            "enum" : [ "RESIDENTIAL", "COMMERCIAL" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "MONTHLY" ],
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillLineView"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "society" : {
+            "$ref" : "#/components/schemas/Letterhead"
+          },
+          "status" : {
+            "enum" : [ "ISSUED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BillLineView" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "headName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "quantity" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillListItem" : {
+        "properties" : {
+          "billDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "billedTo" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "billingMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ISSUED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillListItem"
+            },
+            "type" : "array"
+          },
+          "liveTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BillPreview" : {
+        "properties" : {
+          "billDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewFlat"
+            },
+            "type" : "array"
+          },
+          "flatsAlreadyBilled" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsSkipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsToBill" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "grandTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "heads" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewHead"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "problems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RunProblem"
+            },
+            "type" : "array"
+          },
+          "skipped" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkippedFlat"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "BillRunDetails" : {
+        "properties" : {
+          "billsMade" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "failureCode" : {
+            "type" : "string"
+          },
+          "failureFlatLabel" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "flatsAlreadyBilled" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsSkipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "skipped" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkippedFlat"
+            },
+            "type" : "array"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startedByName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "DONE", "FAILED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "trigger" : {
+            "enum" : [ "MANUAL", "SYSTEM" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillRunListItem" : {
+        "properties" : {
+          "billsMade" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "failureCode" : {
+            "type" : "string"
+          },
+          "failureFlatLabel" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "flatsAlreadyBilled" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsSkipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startedByName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "DONE", "FAILED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "trigger" : {
+            "enum" : [ "MANUAL", "SYSTEM" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillingSettingsUpdate" : {
+        "properties" : {
+          "autoBilling" : {
+            "type" : "boolean"
+          },
+          "billDay" : {
+            "format" : "int32",
+            "maximum" : 28,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "billNote" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "dueDays" : {
+            "format" : "int32",
+            "maximum" : 60,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "firstBillingMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "autoBilling", "billDay", "dueDays" ],
+        "type" : "object"
+      },
+      "BillingSettingsView" : {
+        "properties" : {
+          "activeHeadCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "autoBilling" : {
+            "type" : "boolean"
+          },
+          "billDay" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "billNote" : {
+            "type" : "string"
+          },
+          "billsExist" : {
+            "type" : "boolean"
+          },
+          "dueDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "firstBillingMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : [ "string", "null" ]
+          },
+          "firstOpenMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CancelBillRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
+      "CancelMonthRequest" : {
+        "properties" : {
+          "confirmMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "confirmMonth", "month", "reason" ],
+        "type" : "object"
+      },
+      "CancelMonthResult" : {
+        "properties" : {
+          "cancelled" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChangeMobileRequest" : {
         "properties" : {
           "mobile" : {
@@ -53,6 +561,179 @@
           }
         },
         "required" : [ "mobile", "version" ],
+        "type" : "object"
+      },
+      "ChargeHeadCreate" : {
+        "properties" : {
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "displayOrder" : {
+            "format" : "int32",
+            "maximum" : 99,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "rate" : {
+            "$ref" : "#/components/schemas/RateInput"
+          }
+        },
+        "required" : [ "appliesTo", "displayOrder", "method", "name", "rate" ],
+        "type" : "object"
+      },
+      "ChargeHeadDetails" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "activeHeadCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "currentRate" : {
+            "$ref" : "#/components/schemas/RateView"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "displayOrder" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "firstOpenMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nextRate" : {
+            "$ref" : "#/components/schemas/RateView"
+          },
+          "onBills" : {
+            "type" : "boolean"
+          },
+          "rates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RateView"
+            },
+            "type" : "array"
+          },
+          "selectedFlatCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ChargeHeadListItem" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "currentRate" : {
+            "$ref" : "#/components/schemas/RateView"
+          },
+          "displayOrder" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nextRate" : {
+            "$ref" : "#/components/schemas/RateView"
+          },
+          "selectedFlatCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ChargeHeadUpdate" : {
+        "properties" : {
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "displayOrder" : {
+            "format" : "int32",
+            "maximum" : 99,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "rate" : {
+            "$ref" : "#/components/schemas/RateInput"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "appliesTo", "displayOrder", "method", "name", "version" ],
         "type" : "object"
       },
       "CoTenantRequest" : {
@@ -350,6 +1031,100 @@
         "required" : [ "area", "floor", "number", "ownerLivesHere", "type", "use", "wingId" ],
         "type" : "object"
       },
+      "GenerateRequest" : {
+        "properties" : {
+          "month" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "month" ],
+        "type" : "object"
+      },
+      "HeadFlatInput" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "maximum" : 99,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flatId" ],
+        "type" : "object"
+      },
+      "HeadFlatItem" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "units" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HeadFlatsUpdate" : {
+        "properties" : {
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HeadFlatInput"
+            },
+            "maxItems" : 5000,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flats", "version" ],
+        "type" : "object"
+      },
+      "HeadFlatsView" : {
+        "properties" : {
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HeadFlatItem"
+            },
+            "type" : "array"
+          },
+          "headVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HeadVersion" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "Health" : {
         "properties" : {
           "components" : {
@@ -510,6 +1285,35 @@
           }
         },
         "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
+        "type" : "object"
+      },
+      "Letterhead" : {
+        "properties" : {
+          "addressLine1" : {
+            "type" : "string"
+          },
+          "addressLine2" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "locality" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pinCode" : {
+            "type" : "string"
+          },
+          "registrationNo" : {
+            "type" : "string"
+          },
+          "stateCode" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "Link" : {
@@ -704,6 +1508,89 @@
         "required" : [ "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
         "type" : "object"
       },
+      "MyBillFlat" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MyBillItem" : {
+        "properties" : {
+          "billNumber" : {
+            "type" : "string"
+          },
+          "billingMonth" : {
+            "example" : "2026-12",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ISSUED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MyBillPage" : {
+        "properties" : {
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyBillFlat"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyBillItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "MyFamilyRequest" : {
         "properties" : {
           "familyRelation" : {
@@ -809,6 +1696,39 @@
         "required" : [ "area", "areaBasis", "flatId", "floor", "head", "household", "label", "myHousehold", "myLinkId", "myRelation", "primary", "type", "wingName" ],
         "type" : "object"
       },
+      "NewRateRequest" : {
+        "properties" : {
+          "commercialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "example" : "2027-01",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "residentialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "unitRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "effectiveFrom", "version" ],
+        "type" : "object"
+      },
       "OtpRequest" : {
         "properties" : {
           "mobile" : {
@@ -850,6 +1770,54 @@
           }
         },
         "required" : [ "members" ],
+        "type" : "object"
+      },
+      "PageResponseBillRunListItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillRunListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseChargeHeadListItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChargeHeadListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
       "PageResponseFlatListItem" : {
@@ -1117,6 +2085,96 @@
         "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
+      "PreviewFlat" : {
+        "properties" : {
+          "billedTo" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewLine"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PreviewHead" : {
+        "properties" : {
+          "headId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PreviewLine" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "headId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "headName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "quantity" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Problem" : {
         "properties" : {
           "code" : {
@@ -1216,6 +2274,64 @@
         "required" : [ "id", "label" ],
         "type" : "object"
       },
+      "RateInput" : {
+        "properties" : {
+          "commercialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "residentialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "unitRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RateView" : {
+        "properties" : {
+          "commercialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "example" : "2027-01",
+            "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "removable" : {
+            "type" : "boolean"
+          },
+          "residentialRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "unitRate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RefreshRequest" : {
         "properties" : {
           "refreshToken" : {
@@ -1283,6 +2399,42 @@
           }
         },
         "required" : [ "column", "messageKey", "params", "row", "sheet" ],
+        "type" : "object"
+      },
+      "RunProblem" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SkippedFlat" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SocietyProfile" : {
@@ -1929,6 +3081,763 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/bill-runs" : {
+      "get" : {
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DONE", "FAILED" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseBillRunListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-run-controller" ]
+      },
+      "post" : {
+        "operationId" : "generate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillRunDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-run-controller" ]
+      }
+    },
+    "/api/v1/bill-runs/preview" : {
+      "get" : {
+        "operationId" : "preview_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-run-controller" ]
+      }
+    },
+    "/api/v1/bill-runs/{id}" : {
+      "get" : {
+        "operationId" : "get_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillRunDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-run-controller" ]
+      }
+    },
+    "/api/v1/billing-settings" : {
+      "get" : {
+        "operationId" : "get_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingSettingsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-settings-controller" ]
+      }
+    },
+    "/api/v1/bills" : {
+      "get" : {
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ISSUED", "CANCELLED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
+    "/api/v1/bills/cancel-month" : {
+      "post" : {
+        "operationId" : "cancelMonth",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelMonthRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CancelMonthResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}" : {
+      "get" : {
+        "operationId" : "get_8",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelBillRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
+    "/api/v1/charge-heads" : {
+      "get" : {
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseChargeHeadListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChargeHeadCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}" : {
+      "delete" : {
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChargeHeadUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}/activate" : {
+      "post" : {
+        "operationId" : "activate_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HeadVersion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}/deactivate" : {
+      "post" : {
+        "operationId" : "deactivate_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HeadVersion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}/flats" : {
+      "get" : {
+        "operationId" : "flats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeadFlatsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveFlats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HeadFlatsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeadFlatsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}/rates" : {
+      "post" : {
+        "operationId" : "addRate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewRateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
+    "/api/v1/charge-heads/{id}/rates/{rateId}" : {
+      "delete" : {
+        "operationId" : "removeRate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "rateId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeHeadDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "charge-head-controller" ]
+      }
+    },
     "/api/v1/flat-imports" : {
       "post" : {
         "operationId" : "run",
@@ -2061,7 +3970,7 @@
     },
     "/api/v1/flat-link-proposals" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_7",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -3021,9 +4930,94 @@
         "tags" : [ "me-controller" ]
       }
     },
+    "/api/v1/my-bills" : {
+      "get" : {
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyBillPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-bill-controller" ]
+      }
+    },
+    "/api/v1/my-bills/{id}" : {
+      "get" : {
+        "operationId" : "get_7",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-bill-controller" ]
+      }
+    },
     "/api/v1/my-flats" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -3044,7 +5038,7 @@
     },
     "/api/v1/my-flats/{flatId}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
