@@ -37,5 +37,20 @@ public enum AuditAction {
     LINK_PRIMARY_CHANGED,
     TENANCY_CHANGED,
     IMPORT,
-    EXPORT
+    EXPORT,
+    /** F-004: billing settings changed; the detail has fields, from and to. */
+    BILLING_SETTINGS_CHANGED,
+    CHARGE_HEAD_CREATED,
+    CHARGE_HEAD_CHANGED,
+    CHARGE_HEAD_ACTIVATED,
+    CHARGE_HEAD_DEACTIVATED,
+    CHARGE_HEAD_DELETED,
+    CHARGE_RATE_ADDED,
+    CHARGE_RATE_REMOVED,
+    CHARGE_HEAD_FLAT_ADDED,
+    CHARGE_HEAD_FLAT_REMOVED,
+    CHARGE_HEAD_FLAT_UNITS_CHANGED,
+    /** F-004: a bill run (manual or system), done or failed. */
+    BILL_RUN,
+    BILL_CANCELLED
 }

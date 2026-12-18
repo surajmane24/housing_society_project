@@ -167,7 +167,17 @@
     "dateOld": "The date is too long ago",
     "dateOrder": "This date must not be before the move-in date",
     "personChoice": "Choose a person from the list, or enter a name and a mobile number",
-    "residentRoleViaFlat": "Residents are added on the flat, not here"
+    "residentRoleViaFlat": "Residents are added on the flat, not here",
+    "monthRange": "Choose a month from {{min}} to {{max}}",
+    "rateRange": "Enter a rate from {{min}} to {{max}}",
+    "rateRequired": "Enter at least one rate",
+    "rateNotForMethod": "This rate does not belong to the chosen method",
+    "money": "Enter an amount with at most 2 decimals",
+    "perUnitNeedsSelected": "Per unit needs Selected flats",
+    "flatNotFound": "This flat does not exist",
+    "unitsRequired": "Enter the number of units (1 to 99)",
+    "unitsNotAllowed": "Units are only for Per unit",
+    "confirmMonth": "Type the month exactly as shown"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -204,7 +214,19 @@
     "FILE_TOO_LARGE": "The file is too large. The limit is 5 MB.",
     "IMPORT_RUNNING": "An import is running for your society. Please wait a minute and try again.",
     "IMPORT_FILE_CHANGED": "The file is not the one that was checked. Choose the file again and check it again.",
-    "IMPORT_HAS_ERRORS": "Nothing was saved. Correct the rows named in the check and upload the file again."
+    "IMPORT_HAS_ERRORS": "Nothing was saved. Correct the rows named in the check and upload the file again.",
+    "BILLING_BUSY": "Billing is busy (a bill run or another change is in progress). Try again in a moment.",
+    "BILLING_NOT_READY": "Set the first billing month and add an active charge head first.",
+    "BILL_MONTH_NOT_ALLOWED": "Choose a month from {{earliest}} to {{latest}}.",
+    "FIRST_MONTH_LOCKED": "The first billing month cannot be changed once bills exist.",
+    "RATE_MONTH_HAS_BILLS": "Bills already exist up to {{billedUpTo}}; choose {{firstOpenMonth}} or later.",
+    "LAST_RATE": "A charge head needs at least one rate. Deactivate or delete the head instead.",
+    "CHARGE_HEAD_IN_USE": "Used on bills: deactivate it instead.",
+    "CHARGE_METHOD_LOCKED": "Create a new head and deactivate this one.",
+    "ACTIVE_HEAD_LIMIT": "At most {{limit}} charge heads can be active at the same time.",
+    "BILL_ALREADY_CANCELLED": "This bill is already cancelled.",
+    "BILL_HAS_PAYMENT": "Bill {{billNumber}} has a payment and cannot be cancelled.",
+    "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason."
   },
   "people": {
     "title": "People",

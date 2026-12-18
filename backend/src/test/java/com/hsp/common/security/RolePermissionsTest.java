@@ -1,10 +1,13 @@
 package com.hsp.common.security;
 
+import static com.hsp.common.security.Permission.BILLING_MANAGE;
+import static com.hsp.common.security.Permission.BILLS_VIEW;
 import static com.hsp.common.security.Permission.FLATS_EDIT;
 import static com.hsp.common.security.Permission.FLATS_EXPORT;
 import static com.hsp.common.security.Permission.FLATS_IMPORT;
 import static com.hsp.common.security.Permission.FLATS_VIEW;
 import static com.hsp.common.security.Permission.HOUSEHOLD_FAMILY;
+import static com.hsp.common.security.Permission.MY_BILLS;
 import static com.hsp.common.security.Permission.MY_FLAT;
 import static com.hsp.common.security.Permission.PEOPLE_DEACTIVATE;
 import static com.hsp.common.security.Permission.PEOPLE_EDIT;
@@ -29,13 +32,13 @@ class RolePermissionsTest {
     void societyAdmin() {
         assertThat(RolePermissions.of(Role.SOCIETY_ADMIN)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
-                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT);
+                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW);
     }
 
     @Test
     void treasurerSeesFullNumbersTaxNumbersAndExportsButChangesNothing() {
         assertThat(RolePermissions.of(Role.TREASURER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW);
     }
 
     @Test
@@ -47,7 +50,7 @@ class RolePermissionsTest {
     @Test
     void ownerAndTenantSeeTheirFlatAndManageTheirHousehold() {
         for (Role r : new Role[] {Role.OWNER, Role.TENANT}) {
-            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY);
+            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS);
         }
     }
 
@@ -59,7 +62,7 @@ class RolePermissionsTest {
     @Test
     void severalRolesGiveTheUnion() {
         assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER))).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, MY_FLAT, HOUSEHOLD_FAMILY);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, MY_BILLS, MY_FLAT, HOUSEHOLD_FAMILY);
     }
 
     @Test

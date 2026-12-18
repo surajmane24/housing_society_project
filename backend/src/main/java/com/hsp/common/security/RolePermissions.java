@@ -1,10 +1,13 @@
 package com.hsp.common.security;
 
+import static com.hsp.common.security.Permission.BILLING_MANAGE;
+import static com.hsp.common.security.Permission.BILLS_VIEW;
 import static com.hsp.common.security.Permission.FLATS_EDIT;
 import static com.hsp.common.security.Permission.FLATS_EXPORT;
 import static com.hsp.common.security.Permission.FLATS_IMPORT;
 import static com.hsp.common.security.Permission.FLATS_VIEW;
 import static com.hsp.common.security.Permission.HOUSEHOLD_FAMILY;
+import static com.hsp.common.security.Permission.MY_BILLS;
 import static com.hsp.common.security.Permission.MY_FLAT;
 import static com.hsp.common.security.Permission.PEOPLE_DEACTIVATE;
 import static com.hsp.common.security.Permission.PEOPLE_EDIT;
@@ -36,11 +39,12 @@ public final class RolePermissions {
         // F-003 (design 7.1): every role sees the society profile. "My flat" comes with a resident role; a committee member with a
         // current link to a flat has a resident role too (ADR-009), so MY_FLAT reaches him through the union.
         TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
-                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT));
-        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT));
+                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT,
+                BILLING_MANAGE, BILLS_VIEW));
+        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW));
         TABLE.put(Role.COMMITTEE_MEMBER, EnumSet.of(PEOPLE_VIEW, SOCIETY_VIEW, FLATS_VIEW));
-        TABLE.put(Role.OWNER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY));
-        TABLE.put(Role.TENANT, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY));
+        TABLE.put(Role.OWNER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS));
+        TABLE.put(Role.TENANT, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS));
         TABLE.put(Role.FAMILY_MEMBER, EnumSet.of(SOCIETY_VIEW, MY_FLAT));
     }
 

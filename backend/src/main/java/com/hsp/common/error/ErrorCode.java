@@ -46,6 +46,24 @@ public enum ErrorCode {
     IMPORT_FILE_CHANGED(HttpStatus.CONFLICT),
     /** F-003: the file has errors (again, against the data as it is now); the property {@code preview} has them. */
     IMPORT_HAS_ERRORS(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-004: the billing lock of the society is held (a run, a cancel or a set-up change). */
+    BILLING_BUSY(HttpStatus.CONFLICT),
+    /** F-004: automatic billing, preview or generate without a first billing month or an active head; property {@code missing}. */
+    BILLING_NOT_READY(HttpStatus.CONFLICT),
+    /** F-004: the month is outside the allowed window (BR-14); properties {@code earliest} and {@code latest}. */
+    BILL_MONTH_NOT_ALLOWED(HttpStatus.BAD_REQUEST),
+    FIRST_MONTH_LOCKED(HttpStatus.CONFLICT),
+    /** F-004: a rate for a month that already has bills; properties {@code billedUpTo} and {@code firstOpenMonth}. */
+    RATE_MONTH_HAS_BILLS(HttpStatus.CONFLICT),
+    LAST_RATE(HttpStatus.CONFLICT),
+    CHARGE_HEAD_IN_USE(HttpStatus.CONFLICT),
+    CHARGE_METHOD_LOCKED(HttpStatus.CONFLICT),
+    ACTIVE_HEAD_LIMIT(HttpStatus.CONFLICT),
+    BILL_ALREADY_CANCELLED(HttpStatus.CONFLICT),
+    /** Reserved for F-005: a {@code BillCancellationPolicy} refuses the cancel because the bill has a payment. */
+    BILL_HAS_PAYMENT(HttpStatus.CONFLICT),
+    /** F-004: a manual bill run stopped, nothing was saved; properties {@code runId}, {@code failureCode}, {@code flatLabel}. */
+    BILL_RUN_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

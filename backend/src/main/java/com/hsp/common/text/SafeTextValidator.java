@@ -6,10 +6,12 @@ import jakarta.validation.ConstraintValidatorContext;
 public class SafeTextValidator implements ConstraintValidator<SafeText, String> {
 
     private boolean startsWithLetterOrDigit;
+    private boolean allowLineBreaks;
 
     @Override
     public void initialize(SafeText annotation) {
         this.startsWithLetterOrDigit = annotation.startsWithLetterOrDigit();
+        this.allowLineBreaks = annotation.allowLineBreaks();
     }
 
     @Override
@@ -18,6 +20,6 @@ public class SafeTextValidator implements ConstraintValidator<SafeText, String> 
             return true;
         }
         String text = value.strip();
-        return TextRules.isSafe(value) && (!startsWithLetterOrDigit || text.isEmpty() || TextRules.startsWithLetterOrDigit(text));
+        return (allowLineBreaks ? TextRules.isSafe(value, true) : TextRules.isSafe(value)) && (!startsWithLetterOrDigit || text.isEmpty() || TextRules.startsWithLetterOrDigit(text));
     }
 }
