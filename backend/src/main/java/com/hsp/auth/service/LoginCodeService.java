@@ -152,7 +152,7 @@ public class LoginCodeService {
             }
             store.markUsed(row.id(), now);
             SessionService.IssuedSession session = sessions.create(access.get(), client);
-            directory.recordLogin(access.get().memberId(), now);
+            directory.recordLogin(access.get().memberId());
             audit.record(AuditAction.LOGIN, access.get().societyId(), new AuditLog.Target("member", access.get().memberId()),
                     Map.of("client", client.name()), access.get().personId().toString());
             return new LoginOutcome.Success(session);

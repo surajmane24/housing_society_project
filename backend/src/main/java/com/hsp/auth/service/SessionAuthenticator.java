@@ -20,11 +20,13 @@ public class SessionAuthenticator implements AccessTokenAuthenticator {
     private final SessionStore sessions;
     private final AccessDirectory directory;
     private final Clock clock;
+    private final SessionService sessionService;
 
-    public SessionAuthenticator(SessionStore sessions, AccessDirectory directory, Clock clock) {
+    public SessionAuthenticator(SessionStore sessions, AccessDirectory directory, Clock clock, SessionService sessionService) {
         this.sessions = sessions;
         this.directory = directory;
         this.clock = clock;
+        this.sessionService = sessionService;
     }
 
     @Override
@@ -32,6 +34,7 @@ public class SessionAuthenticator implements AccessTokenAuthenticator {
         var now = clock.instant();
         return sessions.findActive(sessionId, now)
                 .filter(s -> s.personId().equals(personId))
+                .filter(sessionService::sessionSealHolds) // B-032: a row changed or written by SQL is a 401
                 .flatMap(s -> directory.loadAccess(s.memberId(), now)
                         .filter(a -> a.personId().equals(personId) && a.societyId().equals(s.societyId()))
                         .map(a -> new CurrentUser(a.personId(), a.memberId(), a.societyId(), s.id(), a.permissions())));

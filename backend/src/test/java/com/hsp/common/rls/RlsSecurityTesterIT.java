@@ -37,8 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <li>plain tests lock in what holds (a temporary operator cannot hijack a SECURITY DEFINER function; a copied binding value is worthless);</li>
  * <li>{@code knownGap_secN_*} tests describe a finding that is OPEN: they assert the weak behaviour of today and turn RED when it is
  * fixed. Then the developer turns the test round (asserts the fixed behaviour) and drops the prefix, like the other {@code knownGap_}
- * tests of the project (ADR-007). SEC-3 record_login, SEC-4 no array cap, SEC-5 orphan
- * person, SEC-6 role settings.</li>
+ * tests of the project (ADR-007). SEC-3, SEC-4 and SEC-6 are turned round by F-004 slice 0; SEC-5 (orphan person) stays a known gap (AC-3.6).</li>
  * </ul>
  */
 class RlsSecurityTesterIT extends AbstractIntegrationTest {
@@ -237,23 +236,46 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
         }
     }
 
-    /** SEC-3: record_login(member, time) works for any member of any society from any context, with any time, and leaves no audit row or version change. */
+    /** SEC-3 (turned round, B-026): record_login takes no time, uses the database's own time and changes only ACTIVE or INVITED members. */
     @Test
-    void knownGap_sec3_recordLoginWritesAnotherSocietysMemberWithAnyTime() throws Exception {
+    void sec3_recordLoginTakesNoTimeAndChangesOnlyActiveOrInvitedMembers() throws Exception {
         RlsFixture.Data b = fixture.society("SE");
-        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?, timestamptz '2031-01-01 00:00:00+00')", Integer.class,
-                b.tenantMemberId())).isEqualTo(1);
-        assertThat(owner.queryForObject("select last_login_at = timestamptz '2031-01-01 00:00:00+00' from society_member where id = ?",
+        assertThatThrownBy(() -> appJdbc.queryForObject("select hsp_rls.record_login(?, timestamptz '2031-01-01 00:00:00+00')", Integer.class,
+                b.tenantMemberId())).isInstanceOfSatisfying(org.springframework.dao.DataAccessException.class,
+                        e -> assertThat(sqlState(e)).isEqualTo("42883"));
+        // ACTIVE: one row, the time is the database's own
+        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?)", Integer.class, b.tenantMemberId())).isEqualTo(1);
+        assertThat(owner.queryForObject("select abs(extract(epoch from (now() - last_login_at))) < 5 from society_member where id = ?",
                 Boolean.class, b.tenantMemberId())).isTrue();
+        // DEACTIVATED: nothing changes
+        owner.update("update society_member set status = 'DEACTIVATED', last_login_at = null where id = ?", b.tenantMemberId());
+        try {
+            assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?)", Integer.class, b.tenantMemberId())).isZero();
+            assertThat(owner.queryForObject("select last_login_at is null from society_member where id = ?", Boolean.class, b.tenantMemberId())).isTrue();
+        } finally {
+            owner.update("update society_member set status = 'ACTIVE' where id = ?", b.tenantMemberId());
+        }
     }
 
-    /** SEC-4: the design says "at most 1000 per call"; the function itself takes any size, so one call tests a million numbers. */
+    private static String sqlState(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.sql.SQLException sql) {
+                return sql.getSQLState();
+            }
+        }
+        return null;
+    }
+
+    /** SEC-4 (turned round, B-027): the database refuses more than 1000 numbers per call; 1000 work. */
     @Test
-    void knownGap_sec4_mobilesInUseHasNoCapInTheDatabase() throws Exception {
+    void sec4_mobilesInUseRefusesMoreThan1000Numbers() throws Exception {
         RlsFixture.Data a = fixture.society("SF");
-        List<String> found = appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(array(select '+91' || (7000000000 + g)::text from generate_series(1, 50000) g) || ?::text)",
+        List<String> found = appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(array(select '+91' || (7000000000 + g)::text from generate_series(1, 999) g) || ?::text)",
                 String.class, a.tenantMobile());
         assertThat(found).containsExactly(a.tenantMobile());
+        assertThatThrownBy(() -> appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(array(select '+91' || (7000000000 + g)::text from generate_series(1, 1000) g) || ?::text)",
+                String.class, a.tenantMobile())).isInstanceOfSatisfying(org.springframework.dao.DataAccessException.class,
+                        e -> assertThat(sqlState(e)).isEqualTo("22023"));
     }
 
     /** SEC-5: a bound transaction may insert a person row with any number and no membership; nobody (not even its society) can see, change or delete it, and the number is "in use". */
@@ -276,18 +298,26 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
         }
     }
 
-    /** SEC-6: the app role may change its OWN persistent session defaults (ALTER ROLE ... SET), for example statement_timeout, or read-only. A harmless setting is used here. */
+    /** SEC-6 (B-029): the app role can still change its own role settings, but a start is refused while it has any (all databases or this one). */
     @Test
-    void knownGap_sec6_theAppRoleCanChangeItsOwnRoleSettings() throws Exception {
-        try (Connection c = appDataSource.getConnection(); Statement st = c.createStatement()) {
-            try {
-                st.execute("alter role " + TestDatabase.APP_USER + " set application_name = 'sec6'");
-                assertThat(owner.queryForObject("select coalesce(array_to_string(rolconfig, ','), '') from pg_roles where rolname = ?", String.class,
-                        TestDatabase.APP_USER)).contains("application_name=sec6");
+    void sec6_aStartIsRefusedWhileTheAppRoleHasOwnSettings() throws Exception {
+        com.hsp.common.tenancy.DatabaseRoleCheck check = new com.hsp.common.tenancy.DatabaseRoleCheck();
+        check.afterMigration(appDataSource); // control: clean
+        String db = owner.queryForObject("select current_database()", String.class);
+        for (String scope : List.of("", " in database " + db)) {
+            try (Connection c = appDataSource.getConnection(); Statement st = c.createStatement()) {
+                st.execute("alter role " + TestDatabase.APP_USER + scope + " set application_name = 'sec6'");
+                assertThatThrownBy(() -> check.afterMigration(appDataSource)).isInstanceOf(IllegalStateException.class)
+                        .hasMessageContaining("persistent settings").hasMessageContaining("RESET ALL")
+                        .hasMessageNotContaining("password=").hasMessageNotContaining("sec6");
+                assertThatThrownBy(() -> check.beforeMigration(appDataSource, "hsp")).isInstanceOf(IllegalStateException.class)
+                        .hasMessageContaining("persistent settings");
             } finally {
                 owner.execute("alter role " + TestDatabase.APP_USER + " reset all");
+                owner.execute("alter role " + TestDatabase.APP_USER + " in database " + db + " reset all");
             }
         }
+        check.afterMigration(appDataSource);
     }
 
     // ---------------------------------------------------------------- helpers

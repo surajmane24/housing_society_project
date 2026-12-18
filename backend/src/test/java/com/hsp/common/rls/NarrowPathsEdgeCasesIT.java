@@ -38,23 +38,21 @@ class NarrowPathsEdgeCasesIT extends AbstractIntegrationTest {
         assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_mobile(?, now())", "%")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_member(null, now())")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_member(?, null)", UUID.randomUUID())).isEmpty();
-        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(null, now())", Integer.class)).isZero();
-        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?, now())", Integer.class, UUID.randomUUID())).isZero();
+        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(null)", Integer.class)).isZero();
+        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?)", Integer.class, UUID.randomUUID())).isZero();
         assertThat(appJdbc.queryForObject("select hsp_rls.society_of_mobile(null)", UUID.class)).isNull();
         assertThat(appJdbc.queryForObject("select hsp_rls.society_of_mobile(?)", UUID.class, a.tenantMobile())).isEqualTo(a.societyId());
         assertThat(appJdbc.queryForObject("select hsp_rls.any_society_exists()", Boolean.class)).isTrue();
         assertThat(appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(array[]::text[])")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(null)")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.mobiles_in_use(array[null, ?]::text[])", String.class, a.tenantMobile())).containsExactly(a.tenantMobile());
-        List<String> many = appJdbc.queryForList("select * from hsp_rls.mobiles_in_use((select array_agg('+1555' || (1000000 + g)::text) from generate_series(1, 20000) g))", String.class);
-        assertThat(many).isEmpty();
     }
 
     @Test
     void recordLoginChangesOnlyTheLoginTimesAndNotTheVersion() throws Exception {
         RlsFixture.Data a = fixture.society("EB");
         var before = owner.queryForMap("select version, status, roles::text r, updated_at from society_member where id = ?", a.tenantMemberId());
-        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?, now())", Integer.class, a.tenantMemberId())).isEqualTo(1);
+        assertThat(appJdbc.queryForObject("select hsp_rls.record_login(?)", Integer.class, a.tenantMemberId())).isEqualTo(1);
         var after = owner.queryForMap("select version, status, roles::text r, updated_at, last_login_at from society_member where id = ?", a.tenantMemberId());
         assertThat(after.get("version")).isEqualTo(before.get("version"));
         assertThat(after.get("status")).isEqualTo(before.get("status"));

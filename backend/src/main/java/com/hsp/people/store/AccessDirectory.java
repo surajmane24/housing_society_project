@@ -61,10 +61,10 @@ public class AccessDirectory {
      * Writes the login times by direct SQL without a version change: a login must not break an open edit form, and an
      * edit must not undo the login time (design 5.5).
      */
-    public void recordLogin(UUID memberId, Instant now) {
-        // a function that returns a count: a void function would give a row without a value (F-024 spike)
-        jdbc.sql("select hsp_rls.record_login(:id, :now)")
-                .param("now", Timestamp.from(now)).param("id", memberId).query(Integer.class).single();
+    public void recordLogin(UUID memberId) {
+        // B-026: the time is the database's own (transaction start); only ACTIVE or INVITED members change.
+        // A function that returns a count: a void function would give a row without a value (F-024 spike)
+        jdbc.sql("select hsp_rls.record_login(:id)").param("id", memberId).query(Integer.class).single();
     }
 
     /** True when the number belongs to any person of any society (F-024 X-5, X-7); the answer is only yes or no. */

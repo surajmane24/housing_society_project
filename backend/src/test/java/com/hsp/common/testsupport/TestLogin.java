@@ -95,9 +95,10 @@ public class TestLogin {
     /** A session for the member and the matching access token, as the login would have made them. */
     public LoggedIn login(Member member, String client) {
         UUID sessionId = UUID.randomUUID();
-        var now = clock.instant();
-        sessions.insert(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client, now, now.plus(Duration.ofDays(90)),
-                sessionService.sessionSeal(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client));
+        var now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        var expires = now.plus(Duration.ofDays(90));
+        sessions.insert(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client, now, expires,
+                sessionService.sessionSeal(sessionId, member.getPersonId(), member.getId(), member.getSocietyId(), client, expires, now));
         return new LoggedIn(null, member.getPerson(), member, sessionId, "Bearer " + tokens.issue(member.getPersonId(), sessionId));
     }
 

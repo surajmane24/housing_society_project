@@ -37,6 +37,10 @@ public class DatabaseRoleCheck {
               UNION ALL SELECT 'is a member of a role with special powers' WHERE EXISTS (SELECT 1 FROM pg_catalog.pg_roles r
                         WHERE r.rolname <> current_user AND pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
                           AND (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication))
+              UNION ALL SELECT 'has persistent settings of its own (ALTER ROLE ... SET); as the table owner run "ALTER ROLE ' || current_user || ' RESET ALL" (and "ALTER ROLE ' || current_user || ' IN DATABASE ' || pg_catalog.current_database() || ' RESET ALL")'
+                        WHERE EXISTS (SELECT 1 FROM pg_catalog.pg_db_role_setting s
+                                      WHERE s.setrole = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)
+                                        AND s.setdatabase IN (0, (SELECT oid FROM pg_catalog.pg_database WHERE datname = pg_catalog.current_database())))
             ) p
             """;
 
