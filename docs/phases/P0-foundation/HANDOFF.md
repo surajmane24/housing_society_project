@@ -172,7 +172,7 @@
 | Both accepted gaps named in the sign-off and in M0 | ✅ | Section 8 "Accepted gaps"; M0 row; plan section 3 |
 | Blocking rule applied | ✅ | Section 8 table and "Blocking rule applied" |
 | M0 Done, status log | ✅ | Plan section 4 and section 7 |
-| Pull request prepared, not merged | ✅ | See the link in the main-session report |
+| Pull request prepared, not merged | ✅ | Pull request #18 (https://github.com/surajmane24/housing_society_project/pull/18) |
 
 ### Open items carried into Phase 1 (first batch, first developer task)
 B-033 (registry rows), B-034 (README: Git, CI text, Playwright duration), B-035 (`pnpm test` timeouts), plus B-020, B-026, B-027, B-029, B-032 as already planned. Phase 1 phase-end checks now also hold B-036.

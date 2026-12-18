@@ -137,4 +137,4 @@ Order: PE-1 (automatic) → PE-2, PE-3, PE-4 (tester, one session) → ~~PE-5~~ 
 2. **PE-6:** F-001 AC-1.6 = F-002 AC-8.9, the 30-minute README setup on a clean computer, has not run (product owner, 2026-12-18). Moved to the Phase 1 phase-end checks, B-036.
 3. Unchanged from before: F-001 AC-7.3 and AC-7.5 phone part, DC-1 to DC-7, the iPhone check (Phase 1 phase-end checks, F-003 Q18).
 
-**Pull request:** `phase/P0-phase-end-checks` → `housing_society_1` (documentation only: this file, its HANDOFF, `docs/PROJECT_PLAN.md`). The product owner reviews and merges it; the Manager does not merge.
+**Pull request:** #18, `phase/P0-phase-end-checks` → `housing_society_1` (documentation only: this file, its HANDOFF, `docs/PROJECT_PLAN.md`). The product owner reviews and merges it; the Manager does not merge.
