@@ -21,7 +21,4 @@ public interface ChargeHeadRepository extends HspRepository<ChargeHead, UUID> {
 
     List<ChargeHead> findByActiveTrueOrderByDisplayOrderAscNameAsc();
 
-    boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
-
-    boolean existsByNameIgnoreCase(String name);
 }
