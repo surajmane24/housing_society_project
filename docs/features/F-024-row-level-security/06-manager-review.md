@@ -163,17 +163,17 @@ Rework estimated at about 1.0 developer day plus 0.5 test and security day; done
 F-024 → **Done** (2026-12-18). Backlog: B-026 to B-029 confirmed, B-032 and B-033 added, B-004 extended (INFO-5, OBS-6). Status log: one line. With F-024 Done, **every Phase 0 feature (F-001, F-002, F-003, F-024) is Done**; Phase 0 is not closed until the phase-end checks in plan section 3 have run (full suite and browser tests on the merged `housing_society_1`, AC-1.6 = AC-8.9 timed README setup by the product owner on a clean Windows computer, Q17 answered 2026-12-18) and the Manager signs Phase 0 off.
 
 ## R2.7 Pull request
-`feature/F-024-row-level-security` → `housing_society_1`, title `F-024: Row-level security`. Number and link in the HANDOFF note of 2026-12-18 (manager). **The product owner reviews and merges it; the Manager does not merge.**
+**Pull request #17**: https://github.com/surajmane24/housing_society_project/pull/17 (`feature/F-024-row-level-security` → `housing_society_1`, title `F-024: Row-level security`). **The product owner reviews and merges it; the Manager does not merge.**
 
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | **You, the product owner** (review and merge the F-024 pull request), then `tester` (Phase 0 phase-end test run), then `manager` (Phase 0 sign-off) |
+| **Next agent** | **You, the product owner** (review and merge pull request #17), then `tester` (Phase 0 phase-end test run), then `manager` (Phase 0 sign-off) |
 | **Feature** | Phase 0 phase-end checks (F-024 is Done; folder `docs/features/F-024-row-level-security/`) |
 | **Branch** | after the merge: the latest `origin/housing_society_1` |
 | **Ready to start?** | ❌ No for the tester: waiting on the product owner to merge the F-024 pull request into `housing_society_1` |
 | **Command** | product owner: review and merge on GitHub; after that, run: `/status` (→ manager, starts the Phase 0 phase-end checks) |
-| **Waiting on you** | 1. Merge the F-024 pull request. 2. When ready, the timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm; note the start and end time |
+| **Waiting on you** | 1. Merge pull request #17. 2. When ready, the timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm; note the start and end time |
 
 **Copy-paste prompt (after the merge):**
 > Use the **manager** agent in status mode for **Phase 0** (`docs/PROJECT_PLAN.md` section 3, "Phase-end checks").

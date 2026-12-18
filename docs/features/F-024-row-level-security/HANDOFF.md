@@ -324,7 +324,7 @@ SEC-1 (TEMP revoked, V13 + init script + `DatabaseRoleCheck`) and SEC-2 (keyed r
 - Input items covered: 3 of 3 fixes confirmed, 4 of 4 Low findings placed, 2 new Info and 1 observation placed, 1 own minor (M-1) placed. Nothing ⚠️ or ❌.
 
 ### Instructions for the product owner
-1. Review and merge the pull request `F-024: Row-level security` (`feature/F-024-row-level-security` → `housing_society_1`). The Manager does not merge.
+1. Review and merge pull request #17 `F-024: Row-level security` (https://github.com/surajmane24/housing_society_project/pull/17). The Manager does not merge.
 2. After the merge, on your own machine with an existing database volume: pull, then start as usual; Flyway applies V13 by itself. Everyone has to log in again (sessions from before V13 are refused on purpose).
 3. When ready: the timed README setup on a clean Windows computer (AC-1.6 = AC-8.9), part of the Phase 0 phase-end checks.
 
@@ -334,12 +334,12 @@ SEC-1 (TEMP revoked, V13 + init script + `DatabaseRoleCheck`) and SEC-2 (keyed r
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | **You, the product owner** (review and merge the F-024 pull request), then `manager` (`/status`, Phase 0 phase-end checks) |
+| **Next agent** | **You, the product owner** (review and merge pull request #17), then `manager` (`/status`, Phase 0 phase-end checks) |
 | **Feature** | Phase 0 phase-end checks (F-024 Done, folder `docs/features/F-024-row-level-security/`) |
 | **Branch** | after the merge: the latest `origin/housing_society_1` |
 | **Ready to start?** | ❌ No for the manager status run: waiting on the product owner to merge the F-024 pull request |
 | **Command** | product owner: review and merge on GitHub. After that, run: `/status` (→ manager) |
-| **Waiting on you** | 1. Merge the F-024 pull request. 2. The timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm |
+| **Waiting on you** | 1. Merge pull request #17. 2. The timed README setup (AC-1.6 = AC-8.9) on a Windows computer that has never had HSP, Docker, Java 21, Node 24 or pnpm |
 
 **Copy-paste prompt (after the merge):**
 > Use the **manager** agent in status mode for **Phase 0** (`docs/PROJECT_PLAN.md` section 3, "Phase-end checks").
