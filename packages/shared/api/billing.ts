@@ -1,4 +1,5 @@
 import type { HspClient } from './client';
+import { ApiError, describeError, type Translate } from './errors';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -183,4 +184,18 @@ export async function listMyBills(
 export async function getMyBill(client: HspClient, id: string): Promise<BillDetails> {
   const { data } = await client.GET('/api/v1/my-bills/{id}', { params: { path: { id } } });
   return need(data);
+}
+
+/**
+ * The text of a failed billing call: a failed run says why (`billing.failure.<code>`, with the flat that broke it); every other
+ * error goes through {@link describeError}.
+ */
+export function describeBillingError(error: unknown, t: Translate): string {
+  if (error instanceof ApiError && error.code === 'BILL_RUN_FAILED' && typeof error.details.failureCode === 'string') {
+    return t(`billing.failure.${error.details.failureCode}`, {
+      flat: String(error.details.flatLabel ?? ''),
+      defaultValue: describeError(error, t),
+    });
+  }
+  return describeError(error, t);
 }
