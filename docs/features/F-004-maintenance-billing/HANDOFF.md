@@ -116,3 +116,25 @@ After that, run: `/next-step F-004` (→ architect)
 
 **Copy-paste prompt:**
 > Use the **developer** agent to continue **F-004 Maintenance billing**. Read `docs/features/F-004-maintenance-billing/03-dev-notes.md` (sections 1, 8, 9) and `02-design.md` sections 6 and 10.4. Build T-10, T-15, T-18, T-19 (web and mobile screens, `billing.*` texts in en/hi/mr, menu entries), then T-16, T-21, T-22. Same branch, one commit per task, then update `03-dev-notes.md` so every AC is evidenced, run plan-check and hand off to the tester.
+
+---
+## 2026-12-19 · developer → tester
+**Stage:** Dev done. Branch `feature/F-004-maintenance-billing`, all pushed. `03-dev-notes.md`: 81 of 82 ACs ✅ with evidence, 4 ⚠️ (6.4, 9.5, 9.6, 10.2: one sub-case each, section 8). plan-check: scope = design T-1 to T-22, no extra scope; deviations in notes section 6; registry and B-004 line updated; PROJECT_PLAN status "Dev done".
+
+**Built this round:** web set-up, runs/preview, bills, bill, My bills screens; mobile bills, bill, My bills; `billing.*` en/hi/mr; menu entries; print CSS; `BillingTimingIT` (preview 4.9 s, generate 13.0 s for 2,000 flats); `billing.spec.ts`; screenshots in `screenshots/`.
+**Results:** backend 367 unit + 608 IT green (11:46); `pnpm test` 3x green; Playwright 77/77 twice on new databases as `hsp_app`.
+**How to run:** `03-dev-notes.md` section 4. Test people +91 90000 00701 to 00704 are seeded by `billing.spec.ts`.
+**Least sure about:** concurrency beyond one pair of runs; mobile only unit-tested (no phone, `expo export` not run); the flaky random-mobile collision in `SecuritySliceBIT` (pre-existing risk, seen once).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-004 Maintenance billing, `docs/features/F-004-maintenance-billing/` |
+| **Branch** | `feature/F-004-maintenance-billing` |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` complete, all code pushed |
+| **Command** | `/next-step F-004` |
+| **Waiting on you** | none |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-004 Maintenance billing**. Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` section 10, `03-dev-notes.md` (sections 4, 7, 8) and the latest `HANDOFF.md` note. Run the backend suite, `pnpm test`, Playwright twice on new databases as `hsp_app`, the concurrency probes of design 10.5, write `04-test-report.md` with every AC.

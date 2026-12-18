@@ -92,7 +92,7 @@ class BillingTimingIT extends AbstractIntegrationTest {
         List<Object[]> memberRows = new ArrayList<>();
         List<Object[]> tenancyRows = new ArrayList<>();
         List<Object[]> linkRows = new ArrayList<>();
-        long mobile = 9_200_000_000L;
+        long mobile = 6_100_000_000L; // outside the 9xxxxxxxxx range of TestLogin.randomMobile(), so no collision with random numbers
         LocalDate movedIn = LocalDate.of(2020, 1, 1);
         for (int i = 0; i < FLATS; i++) {
             UUID flat = UUID.randomUUID();

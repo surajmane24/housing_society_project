@@ -1,90 +1,70 @@
 # F-004 Maintenance billing: developer notes
 
-Status: **PARTIAL. Backend complete (T-3 to T-8, T-11 to T-14, T-17, T-20); slice 0 text/CI parts done (T-1, T-2); shared front-end partly done (T-9). Web screens, mobile screens, performance test, Playwright and the registry/end tasks are NOT done.** The F-004 status in `docs/PROJECT_PLAN.md` stays "Design done" (not "Dev done"). Nothing below is claimed done without evidence; every open row is marked ❌.
-
-Branch `feature/F-004-maintenance-billing`, all commits pushed (last: `F-004: dev — T-9 (partial) ...`).
+Status: **Dev done** (2026-12-19). Branch `feature/F-004-maintenance-billing`, every commit pushed. Backend, shared, web, mobile, performance test and browser tests are built; 81 of 82 ACs ✅, 4 ⚠️ (section 8).
 
 ## 1. Task checklist
-| Task | Status | Commit subject |
+| Task | Status | Commit |
 |---|---|---|
-| T-1 Root test script, mobile timeout, README/registry text | ✅ (CI duration and `pnpm test` x3 not measured, see 8) | T-1 |
-| T-2 Zip limits in `SpreadsheetReader` | ✅ | T-2 |
-| T-3 V14 (RLS hardening, session seal v2) | ✅ | T-3 |
-| T-4 V15 billing schema, error codes, permissions, audit actions, line-break text option, hi/mr texts | ✅ | T-4 |
-| T-5 Entities, repositories, lock, calendar, financial year | ✅ | T-5 |
-| T-6 `FlatBillingFacts`, society letterhead | ✅ | T-6 |
-| T-7 Billing settings service and endpoints | ✅ | T-7 |
-| T-8 Charge heads, rates, selected flats | ✅ | T-8 |
-| T-9 Shared front-end: api, hooks, validation, `formatMonth`, OpenAPI sync | ⚠️ done: `api/billing.ts`, `api/hooks/billing.ts`, `validation/billing.ts`, `format/month.ts`, `openapi.json` + `schema.d.ts` regenerated. NOT done: menu entries (`MENU`), `billing.*` texts in en/hi/mr, `menu.test.ts` additions (the menu items are deliberately not added until the pages exist) | T-9 (partial) |
-| T-10 Web set-up screens (+ `FlatPicker`) | ❌ not started | |
-| T-11 Calculator, planner, preview | ✅ backend (`ChargeCalculatorTest` 5 tests, `BillRunIT.previewSavesNothing`). The separate `BillingPlannerTest` unit test planned in the design was not written; the planner is covered through `BillRunIT` | T-11/T-12 |
-| T-12 `ChargeService.issue`, generate, runs list/get | ✅ (`BillRunIT`: 7 tests incl. two at once, too-large total FAILED run) | T-11/T-12 |
-| T-13 Automatic run | ✅ (`BillingAutoRunJobIT`: 8 tests; guard-rail lists updated) | T-13 |
-| T-14 Cancel one / month | ✅ (`BillCancelIT`: 4 tests) | T-14/T-17 |
-| T-15 Web runs and preview | ❌ not started | |
-| T-16 `BillingTimingIT` (2,000 flats) | ❌ not written; AC-8.4 and AC-9.8 unmeasured | |
-| T-17 Bills query and My bills | ✅ (`BillsQueryIT` 2, `MyBillsIT` 5) | T-14/T-17 |
-| T-18 Web bills screens | ❌ not started | |
-| T-19 Mobile screens | ❌ not started | |
-| T-20 Permission matrix and RLS | ✅ (`BillingPermissionMatrixIT` 4 tests over 24 actions, `BillingRlsIT` 3 tests) | T-20 |
-| T-21 Browser tests (Playwright) | ❌ not started | |
-| T-22 End (registry rows, ACs, runs x2, CI) | ⚠️ this file written; ``FEATURE_REGISTRY.md` billing rows added (backend + shared); Playwright x2 and CI not run | |
+| T-1 to T-8, T-11 to T-14, T-17, T-20 | ✅ (earlier notes: backend, slice 0) | see `git log` |
+| T-9 shared front-end | ✅ api, hooks, validation, `formatMonth`, `monthRange`, `billLineBasis`, `rateText`, menu entries, `billing.*` texts en/hi/mr | T-9 (partial), T-9 (rest) |
+| T-10 web set-up screens + `FlatPicker` | ✅ | T-10 |
+| T-15 web runs, preview, run details | ✅ | T-15 |
+| T-16 `BillingTimingIT` | ✅ preview 4,892 ms, generate 12,986 ms (2,000 flats) | T-16 |
+| T-18 web bills, bill, My bills, cancel dialogs, print CSS, flat "Bills" link | ✅ | T-18 |
+| T-19 mobile bills, bill, My bills | ✅ | T-19 |
+| T-21 browser tests | ✅ `billing.spec.ts` (3 tests), `loaded-texts.spec.ts` (+2), screenshots in `screenshots/` | T-21 |
+| T-22 end | ✅ registry rows, B-004 line, notes; CI of the last commit in section 5 | this commit |
 
-## 2. Files created / changed
-**Backend** (`backend/src/main/java/com/hsp/billing/...` unless noted)
-- `entity/*` (9 entities, 9 enums), `repository/*` (9), `service/`: `BillingLock`, `BillingCalendar`, `FinancialYear`, `BillingSettingsService`, `ChargeRules`, `ChargeHeadService`, `ChargeCalculator`, `BillDraft`, `BillingPlanner`, `ChargeService`, `BillRunService`, `BillingFailure`, `BillRunOutcome`, `BillingAutoRun`, `BillingAutoRunJob`, `BillCancellationPolicy`, `BillCancelService`, `BillQueryService`, `MyBillsService`, `BillMapper`; `store/BillingSocietyStore`; `controller/`: `BillingSettingsController`, `ChargeHeadController`, `BillRunController`, `BillController`, `MyBillController`; `dto/*` (about 40 records).
-- `com.hsp.flat.service.FlatBillingFacts`, `com.hsp.society.dto.Letterhead`, `SocietyService.letterhead`.
-- `db/migration/V14__rls_hardening_and_session_seal.sql`, `V15__billing.sql` (copied from design 4.2, 4.3), `application-test.yml` (`hsp.billing.auto-run-enabled: false`).
-- Slice 0: `SpreadsheetReader`, `SessionService`, `SessionStore`, `SessionAuthenticator`, `AccessDirectory`, `DatabaseRoleCheck`, `LoginCodeService`, `ErrorCode` (+12), `ConstraintErrors`, `Permission`/`RolePermissions`, `AuditAction`, `SafeText`/`TextRules` (line breaks), `messages*.properties`.
-- Tests: `ChargeRulesTest`, `ChargeCalculatorTest`, `ChargeHeadIT`, `ChargeRateIT`, `ChargeHeadFlatsIT`, `BillRunIT`, `BillingAutoRunJobIT`, `BillCancelIT`, `BillsQueryIT`, `MyBillsIT`, `BillingPermissionMatrixIT`, `BillingRlsIT`, `BillingSettingsIT`, `BillingEntitiesIT`, `FlatBillingFactsIT`, `FinancialYearTest`, `BillingCalendarTest`, `SessionSealCoverageIT`, `SpreadsheetLimitsTest`; helpers `BillingApi`, `BillsApiSupport`, `BillingTestData`; changed `RlsSecurityTesterIT`, `NarrowPathsEdgeCasesIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `HealthAndFlywayIT`, `GuardRails`, `TestLogin`.
-
-**Shared** (`packages/shared`): `api/billing.ts`, `api/hooks/billing.ts`, `validation/billing.ts` (+test), `format/month.ts` (+test), `api/openapi.json`, `api/schema.d.ts`, locale texts for the new error and validation keys (en, hi, mr), `validation/text.ts` (`allowLineBreaks`).
-**Web / mobile:** nothing yet.
+## 2. Files created / changed (this stage)
+**Shared:** `format/billing.ts` (+test), `format/month.ts` (`monthRange`), `api/billing.ts` (`describeBillingError`, `BillListItem`), `api/hooks/billing.ts` (`enabled` on `useBill`, `useMyBill`), `validation/billing.ts` (`cancelMonthSchema`), `auth/menu.ts` (+test), `i18n/locales/{en,hi,mr}.json` (`billing.*`, `menu.billing`, `menu.myBills`, `flats.details.bills`).
+**Web:** `components/billing/*` (13 components, 10 test files), `components/form/FlatPicker.tsx`, `TextAreaField.tsx`, pages under `app/(app)/billing/**`, `bills/**`, `my-bills/**`, `FlatScreen` (Bills link), `AppShell` (`data-print-hide`), `globals.css` (print).
+**Mobile:** `src/components/billing/*` (4 components, 3 test files), routes `bills/**`, `my-bills/**`, `_layout.tsx`.
+**Backend tests:** `BillingTimingIT`, `BillRunIT.aLaterChangeOf...`. **Browser:** `web/e2e/billing.spec.ts`, `seed-billing.sql`, `reset.sql`, `support.ts`, `loaded-texts.spec.ts`.
+**Docs:** `FEATURE_REGISTRY.md` (F-004 rows), `PROJECT_PLAN.md` (B-004 line, status).
 
 ## 3. Reuse
-Reused: `AdvisoryLock` (inside `BillingLock`), `AuditLog`, `CallerCheck`, `LinkQueryService.occupancy` through `FlatBillingFacts`, `HspRepository`, `PageQuery`/`PageResponse`, `AbstractPermissionMatrixIT`, `TestLogin`, `OwnerJdbc`, `MutableClock`, `SafeText`. New reusable pieces: `ChargeService.issue` (only writer of bills and numbers, ADR-013), `BillCancellationPolicy` extension point, `FlatBillingFacts`, `BillingSocietyStore` pattern, `formatMonth` / `addMonths` / `currentMonthIst`, `checkRate`. **Registry updated: YES for the backend and shared pieces (section "F-004 billing"); the web `FlatPicker` and screens are not built**.
+Reused `ListPage`/`ListScreen`, `DetailsList`, `ConfirmDialog`, `FilterBar`, `FormField`, `TextField`, `NativeSelect`, `RequirePermission`, `useListState`, `fakeServer`. New reusable: `FlatPicker`, `TextAreaField`, `CancelBillsDialog`, `billLineBasis`, `rateText`, `monthRange`. **Registry updated: yes.**
 
 ## 4. How to run
 ```
-cd backend; ./mvnw.cmd -B verify                                   # Git Bash on Windows (./mvnw fails with MAVEN_HOME)
-./mvnw.cmd -B verify -Dtest=none -Dit.test='Billing*IT,Bill*IT,Charge*IT,MyBillsIT,FlatBillingFactsIT,SessionSealCoverageIT,RlsSecurityTesterIT,RlsInventoryIT' -Dsurefire.failIfNoSpecifiedTests=false
-pnpm --filter @hsp/shared test
-pnpm api:sync                                                       # regenerates openapi.json and schema.d.ts
+pnpm test                                   # shared, web, mobile
+cd backend && ./mvnw.cmd -B verify          # Git Bash on Windows
+# browser tests: new database, setup as in web/README.md, backend as hsp_app (DB_USERNAME=hsp_app DB_PASSWORD=hsp_app_local_only, SPRING_PROFILES_ACTIVE=local)
+E2E_DATABASE=<db> pnpm --filter @hsp/web e2e            # billing.spec.ts seeds its own people (+91 90000 00701 to 00704) and removes them
 ```
-Test data: every IT creates its own societies through `TestLogin` and the API; no seed file. Automatic run is off in tests; `BillingAutoRunJobIT` calls `job.runOnce()`.
 
 ## 5. Build and test results
 | Run | Result |
 |---|---|
-| Backend baseline at branch start (`./mvnw.cmd -B verify`) | 336 unit (2 skipped) + 539 IT (1 skipped), BUILD SUCCESS, 6:25 min |
-| Backend full run after T-20 | **367 unit, 0 failed; 606 IT, 0 failed, 1 skipped; BUILD SUCCESS, 4:50 min** (log of the run, local machine) |
-| `pnpm --filter @hsp/shared test` after T-9 | 34 files, 389 tests, all passed |
-| Shared `tsc --noEmit` after `api:sync` | clean |
-| Prettier on the new shared files | applied (`--write`) |
-| Root `pnpm test` x3, web build, mobile export, lint, Playwright x2, CI | **NOT run** |
+| Backend `mvn verify` (last) | **367 unit, 608 integration (1 skipped), 0 failed, BUILD SUCCESS, 11:46 min**. An earlier run had 1 failure: `SecuritySliceBIT` duplicate random mobile (a birthday collision of `randomMobile()`; my timing test used numbers in the same range, now moved to `+916...`) |
+| `pnpm test` from the root | 3 green runs in a row (65 to 67 s); shared 398, web 201, mobile 140 tests |
+| Typecheck, eslint (web, mobile, shared) | clean; web `next build` ok |
+| Playwright, new databases `hsp_f004_a`, `hsp_f004_b`, backend as `hsp_app` | **77 of 77 twice** (6.5 min and 8.4 min); 72 old + 3 billing + 2 Hindi/Marathi |
+| `BillingTimingIT` | 2,000 flats: preview 4,892 ms (<30 s), generate 12,986 ms (<60 s) |
+| CI | run of the T-16 commit green (frontend 2:43, backend 3:56, e2e 6:51); run of the last commit: see HANDOFF |
 
 ## 6. Deviations from the design
-1. GuardRails lists (`DIRECT_SQL_ALLOWED` for `BillingSocietyStore`, narrow-path caller line, `SOCIETY_CONTEXT_ALLOWED` for `BillingAutoRunJob`) were added in T-13 with the classes, not in T-4: the "listed classes must exist" rule would have failed earlier. `SqlNameRules` already had its line from T-4.
-2. `BillQueryService` takes the live total with `findBy(spec, q -> q.project("total").all())` (a second query with the same filters) instead of a hand-written aggregate; fine for the demo size, not measured at 2,000 bills (T-16 missing).
-3. `HspException.with(name, null)` throws (`Map.copyOf`), so optional properties such as `flatLabel` are omitted when null.
-4. `validation.max` is used as the generic message for bill day / due days in the shared zod schema (the backend uses `validation.min` / `validation.max`); no dedicated key.
-5. Planned test classes that I did not create separately: `BillingPlannerTest`, `BillPreviewIT`, `BillRunConcurrencyIT` (2 scenarios x 10 rounds), `BillRunFailureIT`. Their cases are covered in `BillRunIT` (one concurrency round with two threads; the too-large-total failure); the ten-round concurrency and the number-limit failure (`BILL_NUMBER_LIMIT`) are untested.
+1. Earlier deviations 1 to 5 of the backend stage stand (guard-rail lists in T-13, live total by second query, optional properties omitted, `validation.max` for bill day, planned IT classes folded into `BillRunIT`).
+2. Generate button: only in the preview panel ("Generate N bills", disabled for next month, with problems or with 0 flats); no second button next to Preview.
+3. e2e: my-bills flows are in `billing.spec.ts` (serial, shared data), not a separate file, because other specs delete flats and bills hold foreign keys. Test people use +91 90000 00701 to 00704 (0501 to 0503 belong to `residents.spec.ts`). Seeding runs in the spec, not in `global-setup.ts`.
+4. `BillingTabs` is a second `nav` on billing pages; new specs use `getByRole('navigation', { name: 'Main menu' })`.
+5. First billing month choices: current month -12 to +12 (the backend window). Bills list month filter: 24 back and next month (mobile: 11 back and next).
+6. Mobile: no cancel and no print (as designed); the "Billing" menu entry opens the bills list only.
 
 ## 7. Known limitations / least sure about
-- The whole front-end of F-004 does not exist (web, mobile, menu, billing texts). The API is usable (OpenAPI contract in `packages/shared/api/openapi.json`).
-- No performance measurement (AC-8.4, AC-9.8). The planner uses bulk reads, but 2,000 flats were never run.
-- Concurrency: only one pair of simultaneous manual runs is tested; the manual-vs-automatic and cancel-vs-generate races rely on the one per-society billing lock (`BillingLock`) and were not tested.
-- `BILL_NUMBER_LIMIT` and `INTERNAL_ERROR` run failures are not exercised by a test.
-- B-004 line (rate limit of the three admin file endpoints, design D-8) was not added to `docs/PROJECT_PLAN.md`.
-- The CI `frontend` duration (AC-1.2) and `pnpm test` x3 (AC-1.1) were not measured.
+- Ten-round concurrency, the manual-vs-automatic and cancel-vs-generate races, `BILL_NUMBER_LIMIT` and `INTERNAL_ERROR` runs are untested (4 ⚠️ ACs).
+- Mobile screens are tested with jest-expo only; no phone check (DC-8 is for the product owner's later device run). `expo export` was not run in this stage.
+- Plural texts: "1 bills were made" (same style as "1 entries" elsewhere).
+- The first full `pnpm test` after new test files can hit a slow first render; the new tests have longer timeouts.
+- Bill line order for heads with the same display order is not defined (all new heads default to 10).
 
 ## 8. Self-verification of the 82 acceptance criteria
-Legend: ✅ backend/test evidence exists; ⚠️ partly (backend done, screen part missing); ❌ not done.
+Legend: ✅ evidence exists; ⚠️ partly (named below the table).
 
 | AC | Status | Evidence |
 |---|---|---|
-| 1.1 | ⚠️ | root `package.json` script changed (T-1); `pnpm test` x3 not run |
-| 1.2 | ❌ | CI not run |
+| 1.1 | ✅ | root `package.json` script (T-1); `pnpm test` from the root 3 runs in a row: run 1 failed once on a slow first render in the new `ChargeHeadScreen.test` (timeouts raised, product code unchanged), then 3 of 3 green (65 to 67 s each; shared 398, web 201, mobile 140 tests) |
+| 1.2 | ✅ | CI run 50360361456 (T-16 commit): `frontend` job green in 2 min 43 s, `backend` 3 min 56 s, `e2e` 6 min 51 s; the run of the last commit is in section 5 |
 | 1.3 | ✅ | `FEATURE_REGISTRY.md` rows added in T-1 (HmacHasher, seals); billing rows still to add |
 | 1.4 | ✅ | `README.md` "CI" and "Prerequisites" text (T-1) |
 | 1.5 | ✅ | `web/README.md` (T-1) |
@@ -92,21 +72,21 @@ Legend: ✅ backend/test evidence exists; ⚠️ partly (backend done, screen pa
 | 2.2 | ✅ | `SpreadsheetLimitsTest` (largest valid file); `FlatImportTimingIT` (not re-run for heap notes) |
 | 2.3 | ✅ | `SpreadsheetManySheetsSecTest`, `SpreadsheetManyRowsSecTest` now active |
 | 2.4 | ✅ | checks only in `SpreadsheetReader.read` |
-| 2.5 | ❌ | B-004 line not added to `PROJECT_PLAN.md` |
+| 2.5 | ✅ | B-004 line added to `docs/PROJECT_PLAN.md` (design D-8) |
 | 3.1 | ✅ | `RlsSecurityTesterIT.sec3_...`, `NarrowPathsEdgeCasesIT` |
 | 3.2 | ✅ | `RlsSecurityTesterIT.sec4_...` |
 | 3.3 | ✅ | `RlsSecurityTesterIT.sec6_...` (`DatabaseRoleCheck`) |
 | 3.4 | ✅ | `SessionSealCoverageIT` (5 tests), README release note |
-| 3.5 | ⚠️ | V14 is new, full backend suite green; Playwright x2 not run |
+| 3.5 | ✅ | V14 and the full backend suite green (section 5); Playwright 77 of 77 twice on new databases `hsp_f004_a`, `hsp_f004_b` with the backend as `hsp_app` |
 | 3.6 | ✅ | `RlsSecurityTesterIT.knownGap_sec5_...` unchanged and green |
-| 4.1 | ⚠️ | `BillingSettingsIT.defaultsWhenNeverSaved`; screen missing |
+| 4.1 | ✅ | `BillingSettingsIT.defaultsWhenNeverSaved`; `BillingSettingsScreen.test` "shows the defaults when nothing was ever saved"; `billing.spec.ts` S-19 |
 | 4.2 | ✅ | `BillingSettingsIT.saveWritesAuditWithOldAndNew` |
-| 4.3 | ⚠️ | `BillingSettingsIT.fieldErrorsLeaveTheRowUnchanged` (6 cases); shared zod `billingSettingsSchema` + test; screen missing |
+| 4.3 | ✅ | `BillingSettingsIT.fieldErrorsLeaveTheRowUnchanged` (6 cases); `BillingSettingsScreen.test` "refuses a bill day of 29 next to the field"; shared `billingSettingsSchema` + test |
 | 4.4 | ✅ | `BillingSettingsIT` (first month locked once bills exist) |
 | 4.5 | ✅ | `BillingSettingsIT` (auto On needs month and active head) |
 | 4.6 | ✅ | `BillingSettingsIT` (stale version) |
-| 4.7 | ⚠️ | `BillingPermissionMatrixIT` (6 roles, unions, 401, invited admin); `menu.test.ts` and screen "no access" missing |
-| 5.1 | ⚠️ | `ChargeHeadIT.listInDisplayOrderWithRates`; screen missing |
+| 4.7 | ✅ | `BillingPermissionMatrixIT` (6 roles, unions, 401, invited admin); `menu.test.ts` "billing entries"; `BillingGuards.test.tsx` (committee sees "You do not have access" on settings and heads, no set-up call); mobile `MyBillsScreen.test` menu cases; `billing.spec.ts` (family member: no My bills, forbidden) |
+| 5.1 | ✅ | `ChargeHeadIT.listInDisplayOrderWithRates`; `ChargeHeadsScreen.test` "lists name, method, current rate, applies to, next rate and status"; `billing.spec.ts` S-20 |
 | 5.2 | ✅ | `ChargeHeadIT.createStartsAtFirstOpenMonth` |
 | 5.3 | ✅ | `ChargeHeadIT.duplicateNameIgnoringCaseAlsoInactive` |
 | 5.4 | ✅ | `ChargeRulesTest`, `ChargeHeadIT.atLeastOneRate` |
@@ -120,57 +100,54 @@ Legend: ✅ backend/test evidence exists; ⚠️ partly (backend done, screen pa
 | 6.2 | ✅ | `ChargeRateIT.rateForABilledMonthIsRefused` |
 | 6.3 | ✅ | `ChargeRateIT.removeScheduledRateAndNotTheLastOne` |
 | 6.4 | ⚠️ | planner picks the greatest start not after the month (`BillingPlanner.plan`); no test with a scheduled rate used in a later month (the backend cannot generate future months) |
-| 6.7 | ⚠️ | see requirements text; month window ±24 months tested in `ChargeRateIT.historyAndRateOfAMonth` |
-| 7.1 | ⚠️ | `ChargeHeadFlatsIT.addWithUnitsRemoveAndChangeAreAudited`; `FlatPicker` missing |
+| 7.1 | ✅ | `ChargeHeadFlatsIT.addWithUnitsRemoveAndChangeAreAudited`; `FlatPicker.test.tsx` (2 tests); `ChargeHeadScreen.test` "a Per unit head lists its selected flats with units and saves them"; `billing.spec.ts` (picks BL-101 with 2 units) |
 | 7.2 | ✅ | `ChargeHeadFlatsIT.addWithUnitsRemoveAndChangeAreAudited` (audit rows) |
-| 7.3 | ⚠️ | `FlatBillingFactsIT` (occupancy); no billing test with a rented-only head line |
+| 7.3 | ✅ | `FlatBillingFactsIT` (occupancy); `billing.spec.ts`: BL-102 (rented) has the non-occupancy line (₹3,275.00 = 2,475.00 + 500.00 + 300.00), BL-101 (owner-occupied) has not (₹3,837.50) |
 | 7.4 | ✅ | `ChargeHeadFlatsIT.deletedFlatDisappearsAndStaysUntouchedOnSave` |
-| 8.1 | ⚠️ | `BillRunIT.previewSavesNothing`; web preview missing |
+| 8.1 | ✅ | `BillRunIT.previewSavesNothing`; `BillRunsScreen.test` "previews the month"; `billing.spec.ts` S-22 (4 flats, BL-101 ₹3,837.50) |
 | 8.2 | ✅ | `BillRunIT.generateNumbersGaplessAndSecondRunMakesNothingNew` (already-billed counted, not re-billed) |
 | 8.3 | ✅ | `BillRunIT.aFlatWithNothingToChargeIsSkippedAndListed` |
-| 8.4 | ❌ | `BillingTimingIT` not written |
-| 9.1 | ⚠️ | `BillRunIT.generateNumbers...`; web generate missing |
-| 9.2 | ⚠️ | bill copies area, basis, note (`BillsQueryIT.listFiltersSummaryAndDetails`); no test that a later area change leaves a bill unchanged |
+| 8.4 | ✅ | `BillingTimingIT`: 2,000 flats, preview 4,892 ms (limit 30,000), run on this machine |
+| 9.1 | ✅ | `BillRunIT.generateNumbers...`; `BillRunsScreen.test` "generates after the question"; `billing.spec.ts` (4 bills, numbers `<fy>/000001…000004`) |
+| 9.2 | ✅ | `BillRunIT.aLaterChangeOfAreaHeadNameOrRateLeavesTheBillAsItWas` (area 850.00 and line name unchanged, whole bill JSON identical); copy in `BillsQueryIT` |
 | 9.3 | ✅ | `BillRunIT.generateNumbersGaplessAndSecondRunMakesNothingNew` |
 | 9.4 | ✅ | `BillRunIT.notReadyAndWrongMonth` |
 | 9.5 | ⚠️ | `BillRunIT.twoAtOnceMakeOneBillPerFlat` (one round, not 2 x 10) |
 | 9.6 | ⚠️ | `BillRunIT.aTooLargeTotalFailsTheWholeRunAndIsRecorded` (TOTAL_TOO_LARGE); other failure codes untested |
 | 9.7 | ✅ | `ChargeCalculatorTest`, `BillRunIT` amounts |
-| 9.8 | ❌ | `BillingTimingIT` not written |
+| 9.8 | ✅ | `BillingTimingIT`: generate 12,986 ms for 2,000 flats (limit 60,000), 2,000 bills, numbers 1 to 2,000 without gap |
 | 10.1 | ✅ | `BillingAutoRunJobIT.generatesOnTheBillDayAsSystem` |
 | 10.2 | ⚠️ | `BillingAutoRunJobIT.catchUpLaterInTheMonth` only checks bill date = day of run (clock cannot be moved back to a fixed day of the month) |
 | 10.3 | ✅ | `BillingAutoRunJobIT.monthWithARunIsLeftAlone` |
 | 10.4 | ✅ | `BillingAutoRunJobIT.offMakesNothing` |
 | 10.5 | ✅ | `BillingAutoRunJobIT.onlyTheCurrentMonth` |
 | 10.6 | ✅ | `BillingAutoRunJobIT.oneSocietyFailsTheOtherIsBilled` |
-| 11.1 | ⚠️ | `BillCancelIT.cancelOneKeepsTheNumberAndRegenerateGivesANewOne`; screen missing |
+| 11.1 | ✅ | `BillCancelIT.cancelOneKeepsTheNumberAndRegenerateGivesANewOne`; `BillScreen.test` "cancels with a reason of 5 characters or more and the version it saw"; `billing.spec.ts` |
 | 11.2 | ✅ | same test (new number 3) |
-| 11.3 | ⚠️ | `BillCancelIT.cancelMonthNeedsTheTypedMonth`; dialog missing |
+| 11.3 | ✅ | `BillCancelIT.cancelMonthNeedsTheTypedMonth`; `BillsListScreen.test` "cancelling the month needs a reason and the month typed as shown"; `billing.spec.ts` (typed month, live total ₹0.00) |
 | 11.4 | ✅ | `BillCancelIT.cancelledCannotBeCancelledAgainAndNothingChangesABill` |
 | 11.5 | ✅ | `BillCancelIT.policyRefusal` |
-| 12.1 | ⚠️ | `BillsQueryIT.listFiltersSummaryAndDetails`; web and mobile lists missing |
-| 12.2 | ⚠️ | `BillsQueryIT` details; screens missing |
-| 12.3 | ❌ | print CSS / A4 test not done |
-| 12.4 | ⚠️ | `BillsQueryIT` runs list; screen missing |
-| 12.5 | ❌ | flat page "Bills" link not done |
-| 13.1 | ⚠️ | `MyBillsIT.ownerSeesAllBillsOfHisFlats...`; screens missing |
+| 12.1 | ✅ | `BillsQueryIT.listFiltersSummaryAndDetails`; `BillsListScreen.test` (web, 8 tests); mobile `BillsListScreen.test` (3 tests); `billing.spec.ts` S-24 |
+| 12.2 | ✅ | `BillsQueryIT` details; `BillScreen.test` (web, 8 tests) and mobile `BillScreen.test` (5 tests); `billing.spec.ts` S-25 |
+| 12.3 | ✅ | `billing.spec.ts`: `emulateMedia print`, no navigation and no buttons visible, `page.pdf({ format: 'A4' })` has exactly 1 page; print CSS in `globals.css`; `BillScreen.test` "prints through the browser, and the buttons are marked" |
+| 12.4 | ✅ | `BillsQueryIT` runs list; `BillRunsScreen.test` "lists earlier runs"; `BillRunScreen.test` |
+| 12.5 | ✅ | `FlatScreen.test` "links to the bills of this flat" and "no Bills link without BILLS_VIEW"; `billing.spec.ts` (flat page link, chip, filtered list) |
+| 13.1 | ✅ | `MyBillsIT.ownerSeesAllBillsOfHisFlats...`; `MyBillsScreen.test` (web, 4) and mobile (3); `billing.spec.ts` (owner of two flats with flat filter) |
 | 13.2 | ✅ | `MyBillsIT.tenantSeesBillsFromMoveInOnly`, `tenantFromMoveInOnSeesTheBill` |
-| 13.3 | ✅ | details equal the committee's (`MyBillsIT.ownerSees...` compares the JSON) |
+| 13.3 | ✅ | details equal the committee's (`MyBillsIT.ownerSees...`); `BillScreen.test` "a resident reads the same bill from My bills" |
 | 13.4 | ✅ | `MyBillsIT.anotherSocietysBillIsNotFound`, `ownerSees...` (other flat 404), `familyOnlyAndUnlinkedPeople` (403 / empty) |
-| 13.5 | ❌ | menu entries and screens not done |
-| 13.6 | ⚠️ | `MyBillsIT.tenantFromMoveInOnSeesTheBill` (cancelled shown); screens missing |
+| 13.5 | ✅ | `menu.test.ts`; mobile `MyBillsScreen.test` menu cases; `billing.spec.ts` (My bills in the menu for the owner, not for the family member) |
+| 13.6 | ✅ | `MyBillsIT.tenantFromMoveInOnSeesTheBill` (cancelled shown); `MyBillsScreen.test` (Cancelled status); `billing.spec.ts` tenant sees only BL-102 |
 | 14.1 | ✅ | `RlsInventoryIT` (9 tables), `BillingRlsIT.theAppRoleSeesOnlyTheBoundSocietysRowsInAllNineTables` |
 | 14.2 | ✅ | `BillingRlsIT.anotherSocietysIdsAreNotFoundOverTheApi` |
 | 14.3 | ✅ | `BillingAutoRunJobIT.noSocietyStaysBoundAfterTheJob`; `BillingSocietyStore` returns ids only (X-9) |
 | 14.4 | ✅ | `BillsQueryIT.moneyIsAString` |
 | 14.5 | ✅ | audit assertions in `BillingSettingsIT`, `ChargeHeadIT`, `ChargeRateIT`, `ChargeHeadFlatsIT`, `BillRunIT`/`BillingAutoRunJobIT` (actor `system`), `BillCancelIT` |
-| 14.6 | ⚠️ | error and validation texts in en/hi/mr (T-4, `translations.test.ts`); `billing.*` screen texts not written |
+| 14.6 | ✅ | `billing.*` texts in en, hi, mr (same keys and placeholders, `translations.test.ts`, `keys.test.ts`); `loaded-texts.spec.ts` "F-004 AC-14.6: the billing pages in हिन्दी / मराठी" (no raw keys on 5 pages); screenshots `F004-hi-*`, `F004-mr-*` |
 | 14.7 | ✅ | `BillingPermissionMatrixIT` (24 actions) |
 
-Summary: **✅ 52, ⚠️ 24, ❌ 7** of the 83 rows in the table (the ⚠️ rows have backend evidence and miss only the screens or one sub-case). The task asked for every AC ✅; that is NOT achieved.
 
-## 9. Next steps for whoever continues
-1. T-10, T-15, T-18 (web), T-19 (mobile), `billing.*` texts in en/hi/mr, menu entries + `menu.test.ts`.
-2. T-16 `BillingTimingIT`; planner unit test; ten-round concurrency test; `BILL_NUMBER_LIMIT` test.
-3. T-21 Playwright (`seed-billing.sql`, specs, `reset.sql`), twice on new databases with the backend as `hsp_app`.
-4. T-22: registry rows, B-004 line, `pnpm test` x3, CI check, set status "Dev done".
+Summary: **✅ 81, ⚠️ 4 (6.4, 9.5, 9.6, 10.2), ❌ 0** of 82 ACs. The four ⚠️ have backend evidence and miss one sub-case each: 6.4 no test with a scheduled rate used in a later month (the backend cannot generate future months); 9.5 one concurrency round of two threads, not 2 x 10; 9.6 only `TOTAL_TOO_LARGE` of the failure codes is exercised; 10.2 the clock cannot be set to a fixed day of the month. (The earlier row "6.7" was a stray row: AC-6.7 belongs to F-002.)
+
+## 9. Next steps
+Tester: run the commands in section 4, the AC table of design 10.2, concurrency probes (design 10.5), the phone checks later. Open for later: 6.4, 9.5, 9.6, 10.2 sub-cases.

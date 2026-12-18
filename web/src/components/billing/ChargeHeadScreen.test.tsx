@@ -91,12 +91,12 @@ describe('one charge head (S-21, AC-5.6 to 5.8, 6.1 to 6.3)', () => {
       'PUT /api/v1/charge-heads/h1/flats': () => json({ method: 'PER_UNIT', headVersion: 4, flats: [] }),
     });
     renderApp(<ChargeHeadScreen id="h1" />, { fetch: s.fetch });
-    const units = await screen.findByLabelText('Units for BL-101');
+    const units = await screen.findByLabelText('Units for BL-101', {}, { timeout: 8000 }); // the first render of a file is slow when all suites run at once
     expect(units).toHaveValue('2');
     await userEvent.clear(units);
     await userEvent.type(units, '3');
     await userEvent.click(screen.getByRole('button', { name: 'Save flats' }));
-    expect(await screen.findByText('The selected flats are saved.')).toBeInTheDocument();
+    expect(await screen.findByText('The selected flats are saved.', {}, { timeout: 8000 })).toBeInTheDocument();
     expect(s.calls.find((c) => c.key === 'PUT /api/v1/charge-heads/h1/flats')!.body).toEqual({
       version: 3,
       flats: [{ flatId: 'f1', units: 3 }],
