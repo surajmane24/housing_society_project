@@ -1,0 +1,69 @@
+import { screen } from '@testing-library/react-native';
+import { renderApp } from '@/test/renderApp';
+import { fakeServer, json, ME, problem } from '@/test/server';
+import { bill } from './billTestData';
+import { BillScreen } from './BillScreen';
+
+const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'BILLS_VIEW'] };
+const resident = { ...ME, roles: ['OWNER'], permissions: ['PROFILE_OWN', 'SESSION_OWN', 'MY_BILLS'] };
+
+describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
+  it('shows the letterhead, the facts, each line with how it was worked out, the total and the note', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    expect((await screen.findByTestId('bill-society')).props.children).toBe('Green Meadows Society');
+    expect(screen.getByText('Maintenance bill for December 2026')).toBeTruthy();
+    expect(screen.getByText('850.00 sq.ft × ₹2.75')).toBeTruthy();
+    expect(screen.getByText('fixed')).toBeTruthy();
+    expect(screen.getByText('2 × ₹500.00')).toBeTruthy();
+    expect(screen.getByTestId('bill-total').props.children).toBe('₹3,837.50');
+    expect(screen.getByTestId('bill-note').props.children).toBe('Pay by the due date.\nThank you.');
+    expect(screen.getByText('850.00 sq.ft (Carpet area)')).toBeTruthy();
+    expect(screen.queryByLabelText('Cancel bill')).toBeNull();
+    expect(screen.queryByLabelText('Print')).toBeNull();
+  });
+
+  it('a cancelled bill says so with the reason, who and when', async () => {
+    const cancelled = bill({
+      status: 'CANCELLED',
+      cancelReason: 'Wrong rates',
+      cancelledByName: 'Asha Patil',
+      cancelledAt: '2026-12-05T04:30:00Z',
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(cancelled) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-total');
+    expect(screen.getByTestId('bill-status').props.children).toBe('Cancelled');
+    expect(screen.getByText(/Reason: Wrong rates/)).toBeTruthy();
+    expect(screen.getByText(/Cancelled by: Asha Patil, 05-Dec-2026/)).toBeTruthy();
+  });
+
+  it('a long head name stays inside its row and can shrink (DC-8), and the amount stays', async () => {
+    const long = 'Parking'.repeat(12);
+    const b = bill({
+      lines: [{ lineNo: 1, headName: long, method: 'FIXED_PER_FLAT', amount: '10.00' }],
+      total: '10.00',
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(b) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    const name = await screen.findByText(long);
+    expect(name.props.style).toEqual(expect.objectContaining({ flexShrink: 1, minWidth: 0 }));
+    expect(screen.getAllByText('₹10.00').length).toBeGreaterThan(0);
+  });
+
+  it('a resident reads the bill through My bills, nothing else', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-total');
+    expect(s.count('GET /api/v1/bills/b1')).toBe(0);
+  });
+
+  it('says so when the bill does not exist', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/x': () => problem(404, 'NOT_FOUND'),
+    });
+    await renderApp(<BillScreen id="x" mode="mine" />, { fetch: s.fetch });
+    expect(await screen.findByText('This bill does not exist.')).toBeTruthy();
+  });
+});

@@ -66,6 +66,10 @@ export default function AppLayout() {
         <Stack.Screen name="flats/[id]/transfer" />
         <Stack.Screen name="flats/[id]/move-out" />
         <Stack.Screen name="my-flat" />
+        <Stack.Screen name="bills/index" />
+        <Stack.Screen name="bills/[id]" />
+        <Stack.Screen name="my-bills/index" />
+        <Stack.Screen name="my-bills/[id]" />
       </Stack.Protected>
     </Stack>
   );

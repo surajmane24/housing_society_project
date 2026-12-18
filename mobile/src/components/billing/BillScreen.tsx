@@ -1,0 +1,126 @@
+import { ApiError, describeError, useBill, useMyBill } from '@hsp/shared/api';
+import { billLineBasis, formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+import { BillStatusText } from '@/components/billing/BillStatusText';
+import { FormAlert } from '@/components/form/FormAlert';
+import { AppScreen } from '@/components/layout/AppScreen';
+import { DetailsList } from '@/components/list/DetailsList';
+import { useHspClient } from '@/providers';
+import { colors } from '@/theme';
+
+/** S-25 on the phone: one bill with its lines and total; no cancel and no print here (design 6.3). `mode="mine"` reads My bills. */
+export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'committee' | 'mine' }) {
+  const { t } = useTranslation();
+  const client = useHspClient();
+  const mine = mode === 'mine';
+  const committeeBill = useBill(client, id, !mine);
+  const myBill = useMyBill(client, id, mine);
+  const query = mine ? myBill : committeeBill;
+
+  if (query.isPending) {
+    return (
+      <AppScreen>
+        <Text style={styles.muted}>{t('common.loading')}</Text>
+      </AppScreen>
+    );
+  }
+  const b = query.data;
+  if (!b) {
+    return (
+      <AppScreen>
+        <FormAlert>
+          {query.error instanceof ApiError && query.error.status === 404
+            ? t('billing.bill.notFound')
+            : describeError(query.error, t)}
+        </FormAlert>
+      </AppScreen>
+    );
+  }
+  const s = b.society;
+  const address = [s?.addressLine1, s?.addressLine2, s?.locality, [s?.city, s?.pinCode].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(', ');
+  const rows = [
+    { key: 'number', label: t('billing.bill.number'), value: b.billNumber },
+    { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
+    { key: 'due', label: t('billing.bill.dueDate'), value: b.dueDate ? formatDateOnly(b.dueDate) : '' },
+    { key: 'flat', label: t('billing.bill.flat'), value: b.flatLabel },
+    {
+      key: 'billedTo',
+      label: t('billing.bill.billedTo'),
+      value: (b.billedTo ?? []).length > 0 ? (b.billedTo ?? []).join(', ') : t('billing.ownerNotRecorded'),
+    },
+    { key: 'use', label: t('billing.bill.flatUse'), value: b.flatUse ? t(`structure.flatUse.${b.flatUse}`) : '' },
+    {
+      key: 'area',
+      label: t('billing.bill.area'),
+      value: `${b.area ? formatArea(b.area) : ''}${b.areaBasis ? ` (${t(`structure.areaBasis.${b.areaBasis}`)})` : ''}`,
+    },
+  ];
+  return (
+    <AppScreen>
+      <View style={styles.head}>
+        <Text style={styles.society} testID="bill-society">
+          {s?.name}
+        </Text>
+        {address ? <Text style={styles.muted}>{address}</Text> : null}
+        {s?.registrationNo ? (
+          <Text style={styles.muted}>{t('billing.bill.registration', { no: s.registrationNo })}</Text>
+        ) : null}
+      </View>
+      <Text style={styles.title} accessibilityRole="header">
+        {t('billing.bill.maintenanceBill', { month: b.billingMonth ? formatMonth(b.billingMonth) : '' })}
+      </Text>
+      <BillStatusText status={b.status} />
+      <DetailsList rows={rows} />
+      <View style={styles.lines} testID="bill-lines">
+        {(b.lines ?? []).map((l) => (
+          <View key={l.lineNo} style={styles.line} testID={`bill-line-${l.lineNo}`}>
+            <View style={styles.lineText}>
+              <Text style={styles.lineName}>{l.headName}</Text>
+              <Text style={styles.muted}>{billLineBasis(l, t('billing.fixed'))}</Text>
+            </View>
+            <Text style={styles.amount}>{formatInr(l.amount ?? '0')}</Text>
+          </View>
+        ))}
+        <View style={styles.line}>
+          <Text style={styles.lineName}>{t('billing.bill.total')}</Text>
+          <Text style={styles.amount} testID="bill-total">
+            {formatInr(b.total ?? '0')}
+          </Text>
+        </View>
+      </View>
+      {b.note ? (
+        <View>
+          <Text style={styles.muted}>{t('billing.bill.note')}</Text>
+          <Text style={styles.value} testID="bill-note">
+            {b.note}
+          </Text>
+        </View>
+      ) : null}
+      {b.status === 'CANCELLED' ? (
+        <FormAlert>
+          {[
+            t('billing.bill.cancelledTitle'),
+            `${t('billing.bill.cancelledReason')}: ${b.cancelReason ?? ''}`,
+            `${t('billing.bill.cancelledBy')}: ${b.cancelledByName ?? ''}${b.cancelledAt ? `, ${formatDateTime(b.cancelledAt)}` : ''}`,
+          ].join('\n')}
+        </FormAlert>
+      ) : null}
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  muted: { color: colors.muted, fontSize: 14 },
+  head: { gap: 2, alignItems: 'center' },
+  society: { fontSize: 18, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  title: { fontSize: 22, fontWeight: '600', color: colors.text },
+  lines: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 12 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  lineText: { flexShrink: 1, minWidth: 0, gap: 2 },
+  lineName: { fontSize: 16, fontWeight: '500', color: colors.text, flexShrink: 1, minWidth: 0 },
+  amount: { fontSize: 16, fontWeight: '600', color: colors.text },
+  value: { fontSize: 16, color: colors.text },
+});
