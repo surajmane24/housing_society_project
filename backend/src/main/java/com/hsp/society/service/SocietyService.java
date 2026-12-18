@@ -26,6 +26,12 @@ public class SocietyService {
         return societies.findById(societyId).map(Society::getAreaBasis).orElse(com.hsp.society.entity.AreaBasis.CARPET);
     }
 
+    /** The name and address of the society for a bill (F-004 D-17), read live. */
+    public com.hsp.society.dto.Letterhead letterhead(UUID societyId) {
+        return societies.findById(societyId).map(s -> new com.hsp.society.dto.Letterhead(s.getName(), s.getRegistrationNo(), s.getAddressLine1(),
+                s.getAddressLine2(), s.getLocality(), s.getCity(), s.getStateCode(), s.getPinCode())).orElseThrow();
+    }
+
     /**
      * Locks the society row until the end of the transaction. Every change of people takes this lock first (design 5.5),
      * so two admins cannot change the same society at the same moment.
