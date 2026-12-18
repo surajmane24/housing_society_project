@@ -222,4 +222,24 @@ class SecurityImportExportIT extends AbstractIntegrationTest {
             assertThat(s).as("hash " + h.length()).isBetween(400, 499);
         }
     }
+
+    @Test
+    void zipBombIsAnswered400AndTheApiStaysUp() throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zo = new java.util.zip.ZipOutputStream(out)) {
+            zo.putNextEntry(new java.util.zip.ZipEntry("xl/big.xml"));
+            byte[] chunk = new byte[1024 * 1024]; // zeros: compressible, so the file stays small and below the file size limit
+            for (int i = 0; i < 7; i++) {
+                zo.write(chunk);
+            }
+            zo.closeEntry();
+        }
+        LoggedIn admin = admin();
+        mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/flat-imports/preview")
+                        .file(new MockMultipartFile("file", "bomb.xlsx", ImportFiles.XLSX, out.toByteArray())).header("Authorization", admin.bearer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("IMPORT_FILE_INVALID"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.reason").value("UNPACKED_TOO_LARGE"));
+        mvc.perform(MockMvcRequestBuilders.get("/actuator/health")).andExpect(status().isOk());
+    }
 }

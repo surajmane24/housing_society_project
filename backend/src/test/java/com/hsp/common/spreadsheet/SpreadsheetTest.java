@@ -152,10 +152,10 @@ class SpreadsheetTest {
     }
 
     @Test
-    void aZipBombStopsAtTheInflateRatio() throws Exception {
+    void aZipBombStopsAtTheZipLimits() throws Exception {
         byte[] file = replaceEntry(workbook(template()), "xl/worksheets/sheet1.xml", hugeSheet());
         assertThat(file.length).as("the bomb is small on the wire").isLessThan(500_000);
-        assertThatThrownBy(() -> read(file)).isInstanceOfSatisfying(SpreadsheetException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNREADABLE));
+        assertThatThrownBy(() -> read(file)).isInstanceOfSatisfying(SpreadsheetException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNPACKED_TOO_LARGE));
     }
 
     @Test
