@@ -139,3 +139,25 @@ After that, run: `/next-step F-004` (→ architect)
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-004 Maintenance billing**. Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` section 10, `03-dev-notes.md` (sections 4, 7, 8) and the latest `HANDOFF.md` note. Run the backend suite, `pnpm test`, Playwright twice on new databases as `hsp_app`, the concurrency probes of design 10.5, write `04-test-report.md` with every AC.
+
+---
+## 2026-12-19 · tester → security-tester
+**Stage:** Testing done. Verdict **PASS WITH MINOR ISSUES** (`04-test-report.md`), branch `feature/F-004-maintenance-billing`. 82 of 82 ACs verified (the 83rd string `AC-6.7` is a mention of F-002 AC-6.7; the dev summary "81 + 4" is a counting slip, BUG-2).
+**Results:** backend full run twice (367 unit + 608 IT, then + 613 IT with my new file), `pnpm test` 3x (398 / 201 / 140), `web build` and `mobile export` ok, Playwright 77/77 twice on new databases `hsp_f004_t1`, `hsp_f004_t2` as `hsp_app`, CI green on the dev head. Design 10.5 probes done (RLS counts 0, narrow function ids only, 1,001 numbers refused, `statement_timeout` start refusal, ten-round races).
+**Added:** `backend/src/test/java/com/hsp/billing/BillingTesterIT.java` (AC-6.4, 9.5 ×10 rounds twice, 9.6 re-run, 10.2 fixed day via `MutableClock`). Partial ACs now closed except the other failure codes of 9.6 (BUG-3).
+**Defects:** BUG-1 Minor random mobile collision (`TestLogin.randomMobile`, not reproduced), BUG-2 Minor dev-notes numbers, BUG-3 Minor 9.6 other failure codes. No Critical or Major.
+**Not done:** two browser tabs pressing Generate (API races cover it); mobile device and Maestro (phase end, DC-8).
+**For you:** RLS and seal v2 are the risky parts; see the prompt below.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-004 Maintenance billing, `docs/features/F-004-maintenance-billing/` |
+| **Branch** | `feature/F-004-maintenance-billing` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` done (PASS WITH MINOR ISSUES), all pushed |
+| **Command** | `/next-step F-004` |
+| **Waiting on you** | none |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-004 Maintenance billing** (`docs/features/F-004-maintenance-billing/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` (sections 4, 5, 9, 9.1, 10.5), ADR-013 and the 2026-12-18 amendments of ADR-006, ADR-007, ADR-012, `03-dev-notes.md`, `04-test-report.md` and the latest `HANDOFF.md` note. Test on branch `feature/F-004-maintenance-billing`: RLS of the 9 new tables as `hsp_app`, the narrow function `societies_with_auto_billing`, billing permissions (6 roles) and cross-flat / cross-society access to bills, session seal v2 (B-032), the spreadsheet limits (US-2), money and input validation, no secrets or personal data in logs, then write `05-security-report.md`.
