@@ -102,6 +102,7 @@ After that, run: `/next-step F-004` (→ architect)
 **Done (with evidence in `03-dev-notes.md` section 8):** T-1 to T-8, T-11 to T-14, T-17, T-20 (backend complete: 367 unit + 606 integration tests green, `mvn verify` 4:50 min), T-9 shared api/hooks/validation/month helpers with regenerated OpenAPI.
 **Not done:** T-10, T-15, T-18 (web screens), T-19 (mobile screens), T-9 menu entries and `billing.*` texts in en/hi/mr, T-16 `BillingTimingIT`, T-21 Playwright (x2 on new databases as `hsp_app`), T-22 end (`pnpm test` x3, CI, B-004 line in `PROJECT_PLAN.md`). AC table: 52 done, 24 partly (backend yes, screen missing), 7 not done.
 **Do next:** read `03-dev-notes.md` section 9, then T-10 first (FlatPicker + settings/heads screens), reusing `ListPage`/`ListScreen`, `DetailsList`, `ConfirmDialog`, and the hooks in `packages/shared/api/hooks/billing.ts`. Add the menu entries only together with their pages.
+**CI:** run 50414415244 green (frontend, backend, e2e). One earlier run failed on a lint rule in billing.spec.ts, fixed.
 **Least sure about:** performance with 2,000 flats (never measured), the ten-round concurrency of two manual runs, and `catchUpLaterInTheMonth` (clock cannot be set to a fixed day).
 
 ## ▶ START NEXT AGENT

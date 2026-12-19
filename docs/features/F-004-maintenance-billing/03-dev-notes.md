@@ -41,7 +41,7 @@ E2E_DATABASE=<db> pnpm --filter @hsp/web e2e            # billing.spec.ts seeds 
 | Typecheck, eslint (web, mobile, shared) | clean; web `next build` ok |
 | Playwright, new databases `hsp_f004_a`, `hsp_f004_b`, backend as `hsp_app` | **77 of 77 twice** (6.5 min and 8.4 min); 72 old + 3 billing + 2 Hindi/Marathi |
 | `BillingTimingIT` | 2,000 flats: preview 4,892 ms (<30 s), generate 12,986 ms (<60 s) |
-| CI | run of the T-16 commit green (frontend 2:43, backend 3:56, e2e 6:51); run of the last commit: see HANDOFF |
+| CI | run of the T-16 commit green (frontend 2:43, backend 3:56, e2e 6:51); run 50414415244 of the last code commit (lint fix): **all green**, frontend 2:07, backend 3:35, e2e 7:20 (77 browser tests). The run before it failed only on one lint error in `billing.spec.ts` (`import()` type), fixed |
 
 ## 6. Deviations from the design
 1. Earlier deviations 1 to 5 of the backend stage stand (guard-rail lists in T-13, live total by second query, optional properties omitted, `validation.max` for bill day, planned IT classes folded into `BillRunIT`).
