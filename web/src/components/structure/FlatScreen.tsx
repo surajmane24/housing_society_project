@@ -26,6 +26,7 @@ export function FlatScreen({ id }: { id: string }) {
   const [failure, setFailure] = useState<unknown>(null);
   const canEdit = Boolean(me && hasPermission(me.permissions, 'FLATS_EDIT'));
   const canManage = Boolean(me && hasPermission(me.permissions, 'RESIDENTS_MANAGE'));
+  const canSeeBills = Boolean(me && hasPermission(me.permissions, 'BILLS_VIEW'));
 
   if (flat.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   const f = flat.data;
@@ -98,6 +99,11 @@ export function FlatScreen({ id }: { id: string }) {
             cancelLabel={t('common.cancel')}
             onConfirm={run}
           />
+        )}
+        {canSeeBills && (
+          <Link href={`/bills?flatId=${f.id}`} className={buttonVariants({ variant: 'outline' })}>
+            {t('flats.details.bills')}
+          </Link>
         )}
         <Link href="/flats" className={buttonVariants({ variant: 'outline' })}>
           {t('flats.details.back')}

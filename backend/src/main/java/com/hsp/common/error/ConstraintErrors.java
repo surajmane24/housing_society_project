@@ -13,14 +13,22 @@ import java.util.Optional;
  */
 public record ConstraintErrors(ErrorCode code, String field) {
 
-    private static final Map<String, ConstraintErrors> KNOWN = Map.of(
-            "ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null),
-            "ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code"),
-            "ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number"),
+    private static final Map<String, ConstraintErrors> KNOWN = Map.ofEntries(
+            Map.entry("ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null)),
+            Map.entry("ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code")),
+            Map.entry("ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number")),
             // F-003 slice B: a race between two admins on the same household or flat
-            "ux_flat_link_current", new ConstraintErrors(ErrorCode.ALREADY_LINKED, null),
-            "ux_flat_link_primary", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null),
-            "ux_tenancy_current", new ConstraintErrors(ErrorCode.TENANCY_EXISTS, null));
+            Map.entry("ux_flat_link_current", new ConstraintErrors(ErrorCode.ALREADY_LINKED, null)),
+            Map.entry("ux_flat_link_primary", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_tenancy_current", new ConstraintErrors(ErrorCode.TENANCY_EXISTS, null)),
+            // F-004: set-up races and the second guard behind the billing lock (BR-3, BR-12, D-2)
+            Map.entry("ux_charge_head_name", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "name")),
+            Map.entry("ux_charge_rate_month", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "effectiveFrom")),
+            Map.entry("ux_charge_head_flat", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_billing_settings_society", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_bill_live_month", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_bill_number", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_bill_sequence_year", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)));
 
     /** The answer for a constraint name, if it is known (names are compared in lower case). */
     public static Optional<ConstraintErrors> lookup(String constraintName) {

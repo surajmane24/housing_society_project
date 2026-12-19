@@ -21,6 +21,9 @@ public @interface SafeText {
 
     boolean startsWithLetterOrDigit() default false;
 
+    /** D-20: U+000A and U+000D are allowed (a multi-line note); every other control or format character stays refused. */
+    boolean allowLineBreaks() default false;
+
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};

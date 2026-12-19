@@ -39,6 +39,21 @@ describe('menu (AC-3.2)', () => {
   });
 });
 
+describe('billing entries (F-004 AC-4.7, AC-13.5)', () => {
+  it('Billing needs BILLS_VIEW and shows on the phone too', () => {
+    expect(visibleMenu(['BILLS_VIEW'], { platform: 'web' }).map((i) => i.path)).toContain('/bills');
+    expect(visibleMenu(['BILLS_VIEW'], { platform: 'mobile' }).map((i) => i.path)).toContain('/bills');
+    expect(visibleMenu(['FLATS_VIEW', 'PEOPLE_VIEW']).map((i) => i.path)).not.toContain('/bills');
+  });
+  it('My bills needs MY_BILLS and a flat of the person', () => {
+    expect(visibleMenu(['MY_BILLS'], { hasFlat: true }).map((i) => i.path)).toContain('/my-bills');
+    expect(visibleMenu(['MY_BILLS'], { hasFlat: false }).map((i) => i.path)).not.toContain('/my-bills');
+    expect(visibleMenu(['SOCIETY_VIEW', 'HOUSEHOLD_FAMILY'], { hasFlat: true }).map((i) => i.path)).not.toContain(
+      '/my-bills',
+    );
+  });
+});
+
 describe('menu options: webOnly and requiresFlat (F-003 AC-11.12, AC-9.5)', () => {
   const menu: MenuItem[] = [
     { labelKey: 'menu.home', path: '/' },

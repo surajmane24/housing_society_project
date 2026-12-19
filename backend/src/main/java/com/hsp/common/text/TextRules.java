@@ -20,6 +20,11 @@ public final class TextRules {
 
     /** True when the text has no refused character. Null and empty are safe (length is checked elsewhere). */
     public static boolean isSafe(CharSequence text) {
+        return isSafe(text, false);
+    }
+
+    /** As {@link #isSafe(CharSequence)}; with {@code allowLineBreaks} U+000A and U+000D are allowed (D-20). */
+    public static boolean isSafe(CharSequence text, boolean allowLineBreaks) {
         if (text == null) {
             return true;
         }
@@ -27,6 +32,9 @@ public final class TextRules {
         for (int i = 0; i < cps.length; i++) {
             int cp = cps[i];
             if ((cp == ZWNJ || cp == ZWJ) && i > 0 && i + 1 < cps.length && isDevanagari(cps[i - 1]) && isDevanagari(cps[i + 1])) {
+                continue;
+            }
+            if (allowLineBreaks && (cp == '\n' || cp == '\r')) {
                 continue;
             }
             if (isRefused(cp)) {

@@ -1,0 +1,83 @@
+package com.hsp.billing.service;
+
+import com.hsp.billing.dto.BillDetails;
+import com.hsp.billing.dto.BillListItem;
+import com.hsp.billing.dto.BillPage;
+import com.hsp.billing.entity.Bill;
+import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.repository.BillRepository;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.society.service.SocietyService;
+import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The committee's view of bills (F-004 US-12, design 3.5). */
+@Service
+public class BillQueryService {
+
+    static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth", "billNumber", "billNumber", "flatLabel", "flatLabel", "total", "total",
+            "dueDate", "dueDate");
+
+    private final BillRepository bills;
+    private final BillMapper mapper;
+    private final SocietyService societies;
+
+    public BillQueryService(BillRepository bills, BillMapper mapper, SocietyService societies) {
+        this.bills = bills;
+        this.mapper = mapper;
+        this.societies = societies;
+    }
+
+    @Transactional(readOnly = true)
+    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, String search, PageQuery page) {
+        Specification<Bill> spec = filters(month == null ? null : BillingCalendar.toDate(month), wingId, flatId, status, search);
+        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel")), "id"));
+        Specification<Bill> live = spec.and((r, q, cb) -> cb.equal(r.get("status"), BillStatus.ISSUED));
+        BigDecimal liveTotal = bills.findBy(live, q -> q.project("total").all()).stream().map(Bill::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<BillListItem> items = found.getContent().stream().map(BillMapper::item).toList();
+        return new BillPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), liveTotal.setScale(2));
+    }
+
+    @Transactional(readOnly = true)
+    public BillDetails get(UUID id) {
+        Bill b = bills.findWithLinesById(id).orElseThrow(() -> new NotFoundException("Bill not found"));
+        return mapper.details(b, societies.letterhead(SocietyContext.require()));
+    }
+
+    static Specification<Bill> filters(LocalDate month, UUID wingId, UUID flatId, BillStatus status, String search) {
+        return (root, query, cb) -> {
+            List<Predicate> p = new ArrayList<>();
+            if (month != null) {
+                p.add(cb.equal(root.get("billingMonth"), month));
+            }
+            if (wingId != null) {
+                p.add(cb.equal(root.get("wingId"), wingId));
+            }
+            if (flatId != null) {
+                p.add(cb.equal(root.get("flatId"), flatId));
+            }
+            if (status != null) {
+                p.add(cb.equal(root.get("status"), status));
+            }
+            if (search != null && !search.isBlank()) {
+                String pattern = "%" + search.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                p.add(cb.or(cb.like(cb.lower(root.get("flatLabel")), pattern, '\\'), cb.like(cb.lower(root.get("billNumber")), pattern, '\\')));
+            }
+            return cb.and(p.toArray(Predicate[]::new));
+        };
+    }
+}

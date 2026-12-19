@@ -11,6 +11,8 @@ export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 export const SCREENSHOTS = process.env.E2E_SCREENSHOT_DIR ?? path.resolve(import.meta.dirname, '../e2e-screenshots');
 /** Where the screenshots of F-003 go (pass it to `shot`): the same rule as `SCREENSHOTS`. */
 export const SCREENSHOTS_F003 = SCREENSHOTS;
+/** Where the screenshots of F-004 go (billing.spec.ts): the same rule; collect them on purpose with E2E_SCREENSHOT_DIR. */
+export const SCREENSHOTS_F004 = SCREENSHOTS;
 
 /** Invented people of the test data (see seed-resident.sql and the set-up command in web/README.md). */
 export const ADMIN = {

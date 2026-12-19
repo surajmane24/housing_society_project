@@ -38,7 +38,7 @@ cd backend && DB_URL=jdbc:postgresql://localhost:5432/hsp_f002_web ./mvnw.cmd sp
 # 4. the production build of the web app in another terminal
 pnpm --filter @hsp/web build && pnpm --filter @hsp/web exec next start -p 3000
 
-# 5. the tests (about 1.5 minutes: one test waits for the 60 seconds between two codes)
+# 5. the tests (about 6 to 8 minutes on a small local computer: one test waits for the 60 seconds between two codes)
 pnpm --filter @hsp/web e2e
 ```
 

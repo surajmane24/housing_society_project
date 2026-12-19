@@ -33,7 +33,9 @@ final class SqlNameRules {
             Map.entry("mobile_in_use", "AccessDirectory.java"),
             Map.entry("mobiles_in_use", "AccessDirectory.java"),
             Map.entry("society_of_mobile", "AccessDirectory.java"),
-            Map.entry("any_society_exists", "SocietyStore.java"));
+            Map.entry("any_society_exists", "SocietyStore.java"),
+            // F-004 (V15, X-9): the societies whose automatic billing is On, only the ids
+            Map.entry("societies_with_auto_billing", "BillingSocietyStore.java"));
 
     private static final Pattern HSP_RLS_NAME = Pattern.compile("hsp_rls\\.([A-Za-z_][A-Za-z0-9_]*)");
 

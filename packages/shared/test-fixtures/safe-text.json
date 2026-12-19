@@ -34,6 +34,11 @@
     { "input": "A‌क", "note": "ZWNJ between Latin and Devanagari" },
     { "input": "क​‍ष", "note": "a ZWSP next to the joiner" }
   ],
+  "allowLineBreaks": {
+    "_note": "D-20: with the option line breaks (LF, CRLF) are allowed, every other control, format and separator character stays refused",
+    "safe": ["Line one\nLine two", "Line one\r\nLine two", "Only text"],
+    "unsafe": ["A\tB\nC", "A\u2028B", "A\u2029B", "A\u0000\nB", "A\u200bB\n", "\u202eA\nB"]
+  },
   "startsWithLetterOrDigit": {
     "yes": ["Asha", "A-302", "302", "आशा", "Éva", "9 Elms"],
     "no": ["", "=SUM(A1)", "+91 98765", "-5", "@home", "\tx", " x", "'x", "(Dr) Rao", "ा"]

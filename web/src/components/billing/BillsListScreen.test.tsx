@@ -1,0 +1,130 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
+import { billItem } from './billTestData';
+import { BillsListScreen } from './BillsListScreen';
+
+const admin = { ...ME, permissions: ['PROFILE_OWN', 'BILLING_MANAGE', 'BILLS_VIEW', 'FLATS_VIEW'] };
+const committee = { ...ME, permissions: ['PROFILE_OWN', 'BILLS_VIEW', 'FLATS_VIEW'] };
+const page = (items: unknown[], liveTotal = '3837.50') => ({
+  items,
+  page: 0,
+  size: 20,
+  totalItems: items.length,
+  liveTotal,
+});
+const queries = (s: { fetch: unknown }) =>
+  (s.fetch as { mock: { calls: [Request][] } }).mock.calls
+    .map(([r]) => new URL(r.url))
+    .filter((u) => u.pathname === '/api/v1/bills')
+    .map((u) => Object.fromEntries(u.searchParams.entries()));
+const base = (extra: Record<string, (r: Request) => Response> = {}, me: object = admin) =>
+  fakeServer({
+    'GET /api/v1/me': () => json(me),
+    'GET /api/v1/wings': () =>
+      json({ items: [{ id: 'w1', code: 'BL', version: 1 }], page: 0, size: 100, totalItems: 1 }),
+    'GET /api/v1/bills': () =>
+      json(
+        page(
+          [
+            billItem(),
+            billItem({
+              id: 'b2',
+              billNumber: '2026-27/000002',
+              flatLabel: 'BL-G01',
+              billedTo: [],
+              status: 'CANCELLED',
+              total: '1500.00',
+            }),
+          ],
+          '3837.50',
+        ),
+      ),
+    ...extra,
+  });
+
+describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
+  it('shows number, flat, billed to, month, total, due date and status, and the live total in the summary', async () => {
+    renderApp(<BillsListScreen />, { fetch: base().fetch });
+    expect(await screen.findByRole('link', { name: 'Open bill 2026-27/000001' })).toHaveAttribute('href', '/bills/b1');
+    expect(screen.getAllByText('₹3,837.50').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Owner not recorded').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cancelled').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('bills-summary')).toHaveTextContent('2 bills · live total ₹3,837.50');
+  });
+
+  it('sends the filters it was given and the status the person picks', async () => {
+    const s = base();
+    renderApp(<BillsListScreen initialMonth="2026-12" />, { fetch: s.fetch });
+    await screen.findByTestId('bills-summary');
+    expect(queries(s)[0]).toMatchObject({ month: '2026-12' });
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'CANCELLED');
+    await screen.findByTestId('bills-summary');
+    expect(queries(s).at(-1)).toMatchObject({ month: '2026-12', status: 'CANCELLED' });
+  });
+
+  it('a flat from the address shows as a removable chip', async () => {
+    const s = base({
+      'GET /api/v1/flats/00000000-0000-4000-8000-000000000201': () => json({ id: 'f1', label: 'BL-101', version: 1 }),
+    });
+    renderApp(<BillsListScreen initialFlatId="00000000-0000-4000-8000-000000000201" />, { fetch: s.fetch });
+    expect(await screen.findByText('Flat BL-101')).toBeInTheDocument();
+    expect(queries(s)[0]).toMatchObject({ flatId: '00000000-0000-4000-8000-000000000201' });
+    await userEvent.click(screen.getByRole('button', { name: 'Show bills of all flats' }));
+    await screen.findByTestId('bills-summary');
+    expect(screen.queryByTestId('flat-chip')).not.toBeInTheDocument();
+    expect(queries(s).at(-1)).not.toHaveProperty('flatId');
+  });
+
+  it('offers "Cancel all bills of the month" only with a month and BILLING_MANAGE', async () => {
+    renderApp(<BillsListScreen />, { fetch: base().fetch });
+    await screen.findByTestId('bills-summary');
+    expect(screen.queryByRole('button', { name: /Cancel all bills of/ })).not.toBeInTheDocument();
+  });
+
+  it('a committee member sees no cancel button even with a month', async () => {
+    renderApp(<BillsListScreen initialMonth="2026-12" />, { fetch: base({}, committee).fetch });
+    await screen.findByTestId('bills-summary');
+    expect(screen.queryByRole('button', { name: /Cancel all bills of/ })).not.toBeInTheDocument();
+  });
+
+  it('cancelling the month needs a reason and the month typed as shown, then sends the month twice', async () => {
+    const s = base({ 'POST /api/v1/bills/cancel-month': () => json({ month: '2026-12', cancelled: 4 }) });
+    renderApp(<BillsListScreen initialMonth="2026-12" />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel all bills of December 2026' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Wrong rates');
+    await userEvent.type(within(dialog).getByLabelText('Type the month'), 'November 2026');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel all bills' }));
+    expect(await within(dialog).findByText('Type the month exactly as shown')).toBeInTheDocument();
+    expect(s.count('POST /api/v1/bills/cancel-month')).toBe(0);
+    const typed = within(dialog).getByLabelText('Type the month');
+    await userEvent.clear(typed);
+    await userEvent.type(typed, 'december 2026');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel all bills' }));
+    expect(await screen.findByText('4 bills of December 2026 were cancelled.')).toBeInTheDocument();
+    expect(s.calls.find((c) => c.key === 'POST /api/v1/bills/cancel-month')!.body).toEqual({
+      month: '2026-12',
+      confirmMonth: '2026-12',
+      reason: 'Wrong rates',
+    });
+  });
+
+  it('a refusal stays inside the dialog', async () => {
+    const s = base({ 'POST /api/v1/bills/cancel-month': () => problem(409, 'BILL_HAS_PAYMENT') });
+    renderApp(<BillsListScreen initialMonth="2026-12" />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel all bills of December 2026' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Wrong rates');
+    await userEvent.type(within(dialog).getByLabelText('Type the month'), 'December 2026');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel all bills' }));
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('says there are no bills yet', async () => {
+    renderApp(<BillsListScreen />, { fetch: base({ 'GET /api/v1/bills': () => json(page([], '0.00')) }).fetch });
+    expect(await screen.findByText('No bills yet.')).toBeInTheDocument();
+  });
+});

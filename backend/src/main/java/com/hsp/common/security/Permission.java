@@ -30,5 +30,11 @@ public enum Permission {
     /** See the own flat and its household (a resident with a current link). */
     MY_FLAT,
     /** Add and remove family members of the own household (Owner and Tenant, not Family member). */
-    HOUSEHOLD_FAMILY
+    HOUSEHOLD_FAMILY,
+    /** F-004: billing settings, charge heads, rates, selected flats, preview, generate and cancel bills. */
+    BILLING_MANAGE,
+    /** F-004: all bills and bill runs of the society. */
+    BILLS_VIEW,
+    /** F-004: the bills of the flats the person owns or rents. */
+    MY_BILLS
 }

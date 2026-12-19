@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.poi.EncryptedDocumentException;
 import org.apache.poi.openxml4j.exceptions.NotOfficeXmlFileException;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
@@ -27,19 +29,26 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
  * Reads an uploaded {@code .xlsx} (ADR-010, design 5.5 step 1 and 2). Order of the checks: size, magic bytes, zip limits, the
  * version marker on the hidden sheet, the sheets, the headers, the row count, then the cells. Nothing is ever evaluated: a formula
  * cell is only flagged. External entities are off in POI's XML parsers; a zip bomb stops at the inflate-ratio and entry limits.
+ *
+ * <p>Zip limits (US-2, B-020, design D-8), checked by streaming the zip once and counting the REAL unpacked bytes, before POI opens
+ * the file: at most {@value #MAX_PARTS} parts, {@value #MAX_PART_BYTES} bytes per part and {@value #MAX_TOTAL_BYTES} bytes in total.
+ * Measured: the largest valid file (2,000 flats, 5,000 residents, every cell at its maximum length) has 5.12 MB in its biggest part
+ * and 6.16 MB in total. A refusal is {@code UNPACKED_TOO_LARGE}. Every caller passes through {@link #read}.
  */
 public final class SpreadsheetReader {
 
     private static final byte[] ZIP = {'P', 'K', 3, 4};
     private static final byte[] OLE2 = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1};
-    private static final int MAX_ENTRY_BYTES = 20 * 1024 * 1024;
+    static final int MAX_PARTS = 40;
+    static final int MAX_PART_BYTES = 6 * 1024 * 1024;
+    static final int MAX_TOTAL_BYTES = 8 * 1024 * 1024;
     private static final int MAX_TEXT_BYTES = 10 * 1024 * 1024;
 
     static {
         ZipSecureFile.setMinInflateRatio(0.01);
-        ZipSecureFile.setMaxEntrySize(MAX_ENTRY_BYTES);
+        ZipSecureFile.setMaxEntrySize(MAX_PART_BYTES);
         ZipSecureFile.setMaxTextSize(MAX_TEXT_BYTES);
-        IOUtils.setByteArrayMaxOverride(MAX_ENTRY_BYTES);
+        IOUtils.setByteArrayMaxOverride(MAX_PART_BYTES);
     }
 
     /** The rows of every wanted sheet by sheet name, and the names of the other visible sheets (E-12). */
@@ -62,6 +71,7 @@ public final class SpreadsheetReader {
         if (!startsWith(data, ZIP)) {
             throw new SpreadsheetException(startsWith(data, OLE2) && isEncrypted(data) ? Reason.ENCRYPTED : Reason.NOT_XLSX, "not an xlsx");
         }
+        checkZipLimits(data);
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
             return readWorkbook(wb, marker, wanted);
         } catch (EncryptedDocumentException e) {
@@ -73,6 +83,35 @@ public final class SpreadsheetReader {
                 throw se;
             }
             throw new SpreadsheetException(Reason.UNREADABLE, "unreadable", e);
+        }
+    }
+
+    /** Streams the zip once and counts the real unpacked bytes (the sizes in the headers can lie). */
+    static void checkZipLimits(byte[] data) {
+        long total = 0;
+        int parts = 0;
+        byte[] buffer = new byte[8192];
+        try (ZipArchiveInputStream zip = new ZipArchiveInputStream(new ByteArrayInputStream(data), "UTF-8", true, true)) {
+            ZipArchiveEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (++parts > MAX_PARTS) {
+                    throw new SpreadsheetException(Reason.UNPACKED_TOO_LARGE, "zip limits: parts");
+                }
+                long part = 0;
+                int n;
+                while ((n = zip.read(buffer)) != -1) {
+                    part += n;
+                    total += n;
+                    if (part > MAX_PART_BYTES || total > MAX_TOTAL_BYTES) {
+                        throw new SpreadsheetException(Reason.UNPACKED_TOO_LARGE, "zip limits: bytes");
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof SpreadsheetException se) {
+                throw se;
+            }
+            throw new SpreadsheetException(Reason.UNREADABLE, "unreadable zip", e);
         }
     }
 

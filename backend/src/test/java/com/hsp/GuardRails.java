@@ -54,6 +54,7 @@ final class GuardRails {
             "com.hsp.common.audit.AuditLog",
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
+            "com.hsp.billing.store.BillingSocietyStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -75,7 +76,9 @@ final class GuardRails {
             "com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear"),
             "com.hsp.setup.FirstSetupService", Set.of("runAs"),
             // F-024: change-mobile finds the society of the person first, then works inside it
-            "com.hsp.setup.SetupCommand", Set.of("runAs"));
+            "com.hsp.setup.SetupCommand", Set.of("runAs"),
+            // F-004: the automatic bill run works inside each society in turn (design 5.6)
+            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
@@ -102,6 +105,7 @@ final class GuardRails {
             Map.entry(ACCESS_DIRECTORY + ".mobilesInUse", Set.of("com.hsp.people.service.ResidentAccessService")),
             Map.entry(SOCIETY_STORE + ".anyExists", Set.of("com.hsp.setup.FirstSetupService")),
             Map.entry(SOCIETY_STORE + ".insert", Set.of("com.hsp.setup.FirstSetupService")),
+            Map.entry("com.hsp.billing.store.BillingSocietyStore.societiesWithAutoBilling", Set.of("com.hsp.billing.service.BillingAutoRunJob")),
             Map.entry(PEOPLE_COMMANDS + ".societyOfMobile", Set.of("com.hsp.setup.SetupCommand")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */

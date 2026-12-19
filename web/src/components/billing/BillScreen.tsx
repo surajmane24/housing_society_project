@@ -1,0 +1,132 @@
+'use client';
+
+import {
+  ApiError,
+  describeBillingError,
+  describeError,
+  useBill,
+  useCancelBill,
+  useMe,
+  useMyBill,
+} from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
+import { formatArea, formatDateOnly, formatDateTime, formatMonth } from '@hsp/shared/format';
+import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
+import { useHspClient } from '@/app/providers';
+import { BillLinesTable } from '@/components/billing/BillLinesTable';
+import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
+import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
+import { FormAlert } from '@/components/form/FormAlert';
+import { DetailsList } from '@/components/list/DetailsList';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+/**
+ * S-25: one bill as the committee sees it (`mode` "committee") or as a resident sees it ("mine"): letterhead, the bill facts,
+ * the lines and total, the note (line breaks kept), and for a cancelled bill the reason, who and when (AC-12.2, 12.3, 13.3).
+ * Print and Cancel sit inside `data-print-hide` so the printed page is only the bill.
+ */
+export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'committee' | 'mine' }) {
+  const { t } = useTranslation();
+  const client = useHspClient();
+  const me = useMe(client).data;
+  const mine = mode === 'mine';
+  const committeeBill = useBill(client, id, !mine);
+  const myBill = useMyBill(client, id, mine);
+  const query = mine ? myBill : committeeBill;
+  const cancel = useCancelBill(client, id);
+  const canCancel = !mine && Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
+
+  if (query.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
+  const b = query.data;
+  if (!b) {
+    return (
+      <FormAlert>
+        {query.error instanceof ApiError && query.error.status === 404
+          ? t('billing.bill.notFound')
+          : describeError(query.error, t)}
+      </FormAlert>
+    );
+  }
+  const s = b.society;
+  const address = [s?.addressLine1, s?.addressLine2, s?.locality, [s?.city, s?.pinCode].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(', ');
+  const cancelled = b.status === 'CANCELLED';
+  const rows = [
+    { key: 'number', label: t('billing.bill.number'), value: b.billNumber, testId: 'bill-number' },
+    { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
+    { key: 'due', label: t('billing.bill.dueDate'), value: b.dueDate ? formatDateOnly(b.dueDate) : '' },
+    { key: 'flat', label: t('billing.bill.flat'), value: b.flatLabel },
+    {
+      key: 'billedTo',
+      label: t('billing.bill.billedTo'),
+      value: (b.billedTo ?? []).length > 0 ? b.billedTo?.join(', ') : t('billing.ownerNotRecorded'),
+    },
+    { key: 'use', label: t('billing.bill.flatUse'), value: b.flatUse ? t(`structure.flatUse.${b.flatUse}`) : '' },
+    {
+      key: 'area',
+      label: t('billing.bill.area'),
+      value: `${b.area ? formatArea(b.area) : ''}${b.areaBasis ? ` (${t(`structure.areaBasis.${b.areaBasis}`)})` : ''}`,
+    },
+    { key: 'status', label: t('billing.bill.status'), value: <BillStatusBadge status={b.status} /> },
+  ];
+
+  return (
+    <section className="flex flex-col gap-4">
+      <header className="text-center" data-testid="bill-letterhead">
+        <p className="text-xl font-semibold">{s?.name}</p>
+        {address && <p className="text-muted-foreground text-sm">{address}</p>}
+        {s?.registrationNo && (
+          <p className="text-muted-foreground text-sm">{t('billing.bill.registration', { no: s.registrationNo })}</p>
+        )}
+      </header>
+      <h1 className="text-center text-2xl font-semibold">
+        {t('billing.bill.maintenanceBill', { month: b.billingMonth ? formatMonth(b.billingMonth) : '' })}
+      </h1>
+      <Card>
+        <CardContent className="pt-6">
+          <DetailsList rows={rows} />
+        </CardContent>
+      </Card>
+      <BillLinesTable lines={b.lines ?? []} total={b.total ?? '0'} />
+      {b.note && (
+        <div>
+          <h2 className="text-muted-foreground text-sm">{t('billing.bill.note')}</h2>
+          <p className="whitespace-pre-line [overflow-wrap:anywhere]" data-testid="bill-note">
+            {b.note}
+          </p>
+        </div>
+      )}
+      {cancelled && (
+        <FormAlert>
+          <p className="font-medium">{t('billing.bill.cancelledTitle')}</p>
+          <p>
+            {t('billing.bill.cancelledReason')}: {b.cancelReason}
+          </p>
+          <p>
+            {t('billing.bill.cancelledBy')}: {b.cancelledByName}
+            {b.cancelledAt ? `, ${formatDateTime(b.cancelledAt)}` : ''}
+          </p>
+        </FormAlert>
+      )}
+      <div className="flex flex-wrap gap-3" data-print-hide>
+        <Button onClick={() => window.print()}>{t('billing.bill.print')}</Button>
+        {canCancel && !cancelled && (
+          <CancelBillsDialog
+            trigger={<Button variant="outline">{t('billing.bill.cancel')}</Button>}
+            title={t('billing.bill.cancelTitle', { number: b.billNumber })}
+            text={t('billing.bill.cancelText')}
+            confirmLabel={t('billing.bill.cancelConfirm')}
+            describe={(e) => describeBillingError(e, t)}
+            onConfirm={(reason) => cancel.mutateAsync({ reason, version: b.version ?? 0 })}
+          />
+        )}
+        <Link href={mine ? '/my-bills' : '/bills'} className={buttonVariants({ variant: 'outline' })}>
+          {mine ? t('billing.myBills.back') : t('billing.bill.back')}
+        </Link>
+      </div>
+    </section>
+  );
+}

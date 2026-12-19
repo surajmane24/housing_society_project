@@ -103,7 +103,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
         assertThat(appJdbc.queryForObject("select count(*) from hsp_rls.access_by_member(?, now())", Long.class, UUID.randomUUID())).isZero();
         // the login times are written without a society in the thread, one row, no version change
         long version = owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId());
-        directory.recordLogin(b.tenantMemberId(), Instant.now());
+        directory.recordLogin(b.tenantMemberId());
         assertThat(owner.queryForObject("select last_login_at is not null from society_member where id = ?", Boolean.class, b.tenantMemberId())).isTrue();
         assertThat(owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId())).isEqualTo(version);
     }
@@ -145,7 +145,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
     @Test
     void narrowFunctionsAreOwnerOwnedSecurityDefinerWithAFixedSearchPath() {
         List<String> narrow = List.of("access_by_mobile", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
-                "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac");
+                "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing");
         for (String name : narrow) {
             Map<String, Object> f = owner.queryForMap("""
                     select p.prosecdef, pg_get_userbyid(p.proowner) as owner, coalesce(array_to_string(p.proconfig, ','), '') as config,

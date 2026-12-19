@@ -9,3 +9,6 @@ UPDATE society_member
    SET status = 'INVITED', activated_at = NULL, first_login_at = NULL, last_login_at = NULL,
        invite_expires_at = now() + interval '30 days'
  WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000101');
+-- F-004: no bills, runs, heads or settings left over from an earlier run (children first); billing.spec.ts removes its own flats
+DELETE FROM bill_line; DELETE FROM bill; DELETE FROM bill_run_skip; DELETE FROM bill_run; DELETE FROM bill_sequence;
+DELETE FROM charge_head_flat; DELETE FROM charge_rate; DELETE FROM charge_head; DELETE FROM billing_settings;

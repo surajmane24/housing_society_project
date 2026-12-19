@@ -12,6 +12,7 @@ import com.hsp.people.store.AccessDirectory.Access;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -59,11 +60,12 @@ public class SessionService {
 
     /** New session for a person who has just proved the code, with the first renewal token. */
     public IssuedSession create(Access access, ClientType client) {
-        Instant now = clock.instant();
+        // trap 3: PostgreSQL keeps microseconds; the stored time and the sealed time must be the same value
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         UUID sessionId = UUID.randomUUID();
-        sessions.insert(sessionId, access.personId(), access.memberId(), access.societyId(), client.name(), now,
-                now.plus(props.sessionMax()),
-                sessionSeal(sessionId, access.personId(), access.memberId(), access.societyId(), client.name()));
+        Instant expiresAt = now.plus(props.sessionMax());
+        sessions.insert(sessionId, access.personId(), access.memberId(), access.societyId(), client.name(), now, expiresAt,
+                sessionSeal(sessionId, access.personId(), access.memberId(), access.societyId(), client.name(), expiresAt, now));
         String refresh = newRefreshToken(sessionId, now);
         return new IssuedSession(sessionId, access.personId(), tokens.issue(access.personId(), sessionId),
                 tokens.expiresInSeconds(), refresh, client, refreshLifetime(client, now, now));
@@ -93,7 +95,7 @@ public class SessionService {
     }
 
     private RenewalOutcome renewInTransaction(String rawToken, ClientType client) {
-        Instant now = clock.instant();
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var found = sessions.findToken(hasher.hash(rawToken));
         if (found.isEmpty()) {
             return new RenewalOutcome.Refused();
@@ -148,7 +150,7 @@ public class SessionService {
             sessions.addTokenUse(token.get().id());
             recordReuse(s, Map.of("client", s.client(), "use", use), now);
         }
-        sessions.touch(s.id(), now);
+        sessions.touch(s.id(), now, sessionSeal(s.id(), s.personId(), s.memberId(), s.societyId(), s.client(), s.expiresAt(), now));
         String next = newRefreshToken(s.id(), now);
         return new RenewalOutcome.Renewed(new IssuedSession(s.id(), s.personId(), tokens.issue(s.personId(), s.id()),
                 tokens.expiresInSeconds(), next, client, refreshLifetime(client, now, s.createdAt())));
@@ -189,9 +191,24 @@ public class SessionService {
         return token;
     }
 
-    /** SEC-2: keyed MAC of the identity of a session; the database cannot produce it without HSP_AUTH_HASH_KEY. */
-    public String sessionSeal(UUID id, UUID personId, UUID memberId, UUID societyId, String client) {
-        return hasher.hash("session|" + id + "|" + personId + "|" + memberId + "|" + societyId + "|" + client);
+    /**
+     * SEC-2, B-032: keyed MAC of the identity of a session and of its two times (in microseconds); the database cannot produce
+     * it without HSP_AUTH_HASH_KEY. An ended session has no seal.
+     */
+    public String sessionSeal(UUID id, UUID personId, UUID memberId, UUID societyId, String client, Instant expiresAt, Instant lastUsedAt) {
+        return hasher.hash("session2|" + id + "|" + personId + "|" + memberId + "|" + societyId + "|" + client + "|"
+                + micros(expiresAt) + "|" + micros(lastUsedAt));
+    }
+
+    private static long micros(Instant t) {
+        return ChronoUnit.MICROS.between(Instant.EPOCH, t);
+    }
+
+    /** B-032: true when the session row is the one this service wrote (checked on every request and at renewal). */
+    public boolean sessionSealHolds(SessionStore.Session s) {
+        return s.endedAt() == null && s.seal() != null
+                && HmacHasher.constantTimeEquals(s.seal(),
+                        sessionSeal(s.id(), s.personId(), s.memberId(), s.societyId(), s.client(), s.expiresAt(), s.lastUsedAt()));
     }
 
     /** SEC-2: keyed MAC that ties a stored token hash to its session, so pointing the row at another session fails. */
@@ -200,8 +217,7 @@ public class SessionService {
     }
 
     private boolean sealsHold(SessionStore.Session s, SessionStore.Token t) {
-        return s.seal() != null && t.seal() != null && t.sessionId().equals(s.id())
-                && HmacHasher.constantTimeEquals(s.seal(), sessionSeal(s.id(), s.personId(), s.memberId(), s.societyId(), s.client()))
+        return t.seal() != null && t.sessionId().equals(s.id()) && sessionSealHolds(s)
                 && HmacHasher.constantTimeEquals(t.seal(), tokenSeal(t.tokenHash(), s.id()));
     }
 

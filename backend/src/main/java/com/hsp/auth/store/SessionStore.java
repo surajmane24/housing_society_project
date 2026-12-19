@@ -96,19 +96,20 @@ public class SessionStore {
                 .query(Integer.class).optional();
     }
 
-    public void touch(UUID id, Instant now) {
-        jdbc.sql("update login_session set last_used_at = :now where id = :id")
-                .param("id", id).param("now", Timestamp.from(now)).update();
+    /** B-032: a renewal writes the new last-use time together with the new seal that covers it. */
+    public void touch(UUID id, Instant now, String seal) {
+        jdbc.sql("update login_session set last_used_at = :now, seal = :seal where id = :id")
+                .param("id", id).param("now", Timestamp.from(now)).param("seal", seal).update();
     }
 
     /** Ends one session. Safe to call twice: an ended session keeps its first reason. */
     public int end(UUID id, String reason, Instant now) {
-        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason where id = :id and ended_at is null")
+        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason, seal = null where id = :id and ended_at is null")
                 .param("id", id).param("now", Timestamp.from(now)).param("reason", reason).update();
     }
 
     public int endAllOfPerson(UUID personId, String reason, Instant now) {
-        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason where person_id = :person and ended_at is null")
+        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason, seal = null where person_id = :person and ended_at is null")
                 .param("person", personId).param("now", Timestamp.from(now)).param("reason", reason).update();
     }
 

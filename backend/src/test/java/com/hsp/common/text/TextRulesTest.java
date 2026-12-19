@@ -55,6 +55,27 @@ class TextRulesTest {
         assertThat(TextRules.isSafe(input)).as(note).isFalse();
     }
 
+    static Stream<String> lineBreaksSafe() {
+        return DATA.get("allowLineBreaks").get("safe").valueStream().map(JsonNode::asString);
+    }
+
+    static Stream<String> lineBreaksUnsafe() {
+        return DATA.get("allowLineBreaks").get("unsafe").valueStream().map(JsonNode::asString);
+    }
+
+    @ParameterizedTest
+    @MethodSource("lineBreaksSafe")
+    void lineBreaksAreAllowedWithTheOption(String input) {
+        assertThat(TextRules.isSafe(input, true)).isTrue();
+        assertThat(TextRules.isSafe(input)).isEqualTo(!input.contains("\n") && !input.contains("\r"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("lineBreaksUnsafe")
+    void everythingElseStaysRefusedWithTheOption(String input) {
+        assertThat(TextRules.isSafe(input, true)).isFalse();
+    }
+
     @ParameterizedTest
     @MethodSource("startsYes")
     void startsWithALetterOrADigit(String input) {

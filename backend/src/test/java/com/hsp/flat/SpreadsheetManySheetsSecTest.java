@@ -15,12 +15,11 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 
-/** Security tester: one upload under 5 MB with many sheets, each just under the entry limit and just over the inflate ratio. Heap cost of the reader. */
-@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "hsp.secLoad", matches = "true")
+/** Security tester (B-020, now in the normal build): a small upload that unpacks to far more than the limits is refused before POI opens it. */
 class SpreadsheetManySheetsSecTest {
 
     @Test
-    void manySheetsUnderTheLimitsCostMemory() throws Exception {
+    void refusedBeforeTheWorkbookIsOpened() throws Exception {
         int extra = Integer.getInteger("sec.extraSheets", 10);
         Random rnd = new Random(1);
         StringBuilder pad = new StringBuilder();
@@ -76,18 +75,8 @@ class SpreadsheetManySheetsSecTest {
             }
         }
         byte[] bomb = out.toByteArray();
-        Runtime rt = Runtime.getRuntime();
-        long t0 = System.nanoTime();
-        String result;
-        try {
-            SpreadsheetReader.read(bomb, 5 * 1024 * 1024, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(2000), FlatSheets.residentsSpec(5000)));
-            result = "READ";
-        } catch (SpreadsheetException e) {
-            result = "REFUSED " + e.reason();
-        } catch (Throwable t) {
-            result = "THROWN " + t.getClass().getName();
-        }
-        System.out.println("SEC many sheets extra=" + extra + " file=" + bomb.length + " bytes xml=" + extra * pad.length() / 1_000_000 + " MB -> " + result + " in "
-                + (System.nanoTime() - t0) / 1_000_000 + " ms, max heap MB " + rt.maxMemory() / 1_000_000);
+        var thrown = org.junit.jupiter.api.Assertions.assertThrows(SpreadsheetException.class,
+                () -> SpreadsheetReader.read(bomb, 50L * 1024 * 1024, FlatSheets.MARKER, List.of(FlatSheets.flatsSpec(2000), FlatSheets.residentsSpec(5000))));
+        org.junit.jupiter.api.Assertions.assertEquals(SpreadsheetException.Reason.UNPACKED_TOO_LARGE, thrown.reason());
     }
 }

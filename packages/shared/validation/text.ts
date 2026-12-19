@@ -13,8 +13,8 @@ const ZWJ = 0x200d;
 const isDevanagari = (cp: number | undefined): boolean =>
   cp !== undefined && ((cp >= 0x0900 && cp <= 0x097f) || (cp >= 0xa8e0 && cp <= 0xa8ff));
 
-/** True when the text has no refused character. */
-export function isSafeText(text: string): boolean {
+/** True when the text has no refused character. With `allowLineBreaks` U+000A and U+000D are allowed (D-20). */
+export function isSafeText(text: string, options: { allowLineBreaks?: boolean } = {}): boolean {
   const points = Array.from(text);
   for (let i = 0; i < points.length; i++) {
     const char = points[i]!;
@@ -26,6 +26,7 @@ export function isSafeText(text: string): boolean {
     ) {
       continue;
     }
+    if (options.allowLineBreaks && (cp === 0x0a || cp === 0x0d)) continue;
     if (REFUSED.test(char)) return false;
   }
   return true;

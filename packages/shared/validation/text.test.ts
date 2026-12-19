@@ -8,6 +8,7 @@ const data = JSON.parse(readFileSync(new URL('../test-fixtures/safe-text.json', 
   safe: Array<{ input: string; note: string }>;
   unsafe: Array<{ input: string; note: string }>;
   startsWithLetterOrDigit: { yes: string[]; no: string[] };
+  allowLineBreaks: { safe: string[]; unsafe: string[] };
 };
 
 describe('isSafeText (shared test data with the backend)', () => {
@@ -16,6 +17,19 @@ describe('isSafeText (shared test data with the backend)', () => {
   });
   it.each(data.unsafe)('refuses: $note', ({ input }) => {
     expect(isSafeText(input)).toBe(false);
+  });
+});
+
+describe('isSafeText with allowLineBreaks (D-20)', () => {
+  it.each(data.allowLineBreaks.safe)('accepts %j', (input) => {
+    expect(isSafeText(input, { allowLineBreaks: true })).toBe(true);
+  });
+  it.each(data.allowLineBreaks.unsafe)('refuses %j', (input) => {
+    expect(isSafeText(input, { allowLineBreaks: true })).toBe(false);
+  });
+  it('refuses a line break without the option', () => {
+    expect(isSafeText('A\nB')).toBe(false);
+    expect(isSafeText('A\r\nB')).toBe(false);
   });
 });
 

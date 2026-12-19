@@ -1,0 +1,55 @@
+package com.hsp.billing;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import com.hsp.common.security.Permission;
+import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** F-004 AC-4.7, AC-14.7: every endpoint of design section 3, for every role, with valid bodies (the body is checked before the permission rule). */
+class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
+
+    private static final String RATE = "{\"residentialRate\":\"1.00\",\"commercialRate\":null,\"unitRate\":null}";
+    private static final String MONTH = YearMonth.now().toString();
+
+    @Override
+    protected List<Action> actions() {
+        List<Action> all = new ArrayList<>();
+        Permission manage = Permission.BILLING_MANAGE;
+        String h = "/api/v1/charge-heads/";
+        all.add(new Action("GET billing-settings", manage, id -> get("/api/v1/billing-settings")));
+        all.add(new Action("PUT billing-settings", manage, id -> json(put("/api/v1/billing-settings"),
+                "{\"autoBilling\":false,\"firstBillingMonth\":null,\"billDay\":1,\"dueDays\":15,\"billNote\":null,\"version\":null}")));
+        all.add(new Action("GET charge-heads", manage, id -> get("/api/v1/charge-heads")));
+        all.add(new Action("POST charge-heads", manage, id -> json(post("/api/v1/charge-heads"), "{\"name\":\"Matrix\",\"description\":null,\"method\":\"FIXED_PER_FLAT\",\"appliesTo\":\"ALL_FLATS\","
+                + "\"displayOrder\":1,\"rate\":" + RATE + "}")));
+        all.add(new Action("GET charge-heads/{id}", manage, id -> get(h + id)));
+        all.add(new Action("PUT charge-heads/{id}", manage, id -> json(put(h + id), "{\"name\":\"Matrix\",\"description\":null,\"method\":\"FIXED_PER_FLAT\","
+                + "\"appliesTo\":\"ALL_FLATS\",\"displayOrder\":1,\"rate\":null,\"version\":0}")));
+        all.add(new Action("POST activate", manage, id -> json(post(h + id + "/activate"), "{\"version\":0}")));
+        all.add(new Action("POST deactivate", manage, id -> json(post(h + id + "/deactivate"), "{\"version\":0}")));
+        all.add(new Action("DELETE charge-heads/{id}", manage, id -> delete(h + id + "?version=0")));
+        all.add(new Action("POST rates", manage, id -> json(post(h + id + "/rates"), "{\"effectiveFrom\":\"" + MONTH + "\",\"residentialRate\":\"1.00\",\"version\":0}")));
+        all.add(new Action("DELETE rates", manage, id -> delete(h + id + "/rates/" + UUID.randomUUID() + "?version=0")));
+        all.add(new Action("GET head flats", manage, id -> get(h + id + "/flats")));
+        all.add(new Action("PUT head flats", manage, id -> json(put(h + id + "/flats"), "{\"version\":0,\"flats\":[]}")));
+        all.add(new Action("GET bill-runs/preview", manage, id -> get("/api/v1/bill-runs/preview?month=" + MONTH)));
+        all.add(new Action("POST bill-runs", manage, id -> json(post("/api/v1/bill-runs"), "{\"month\":\"" + MONTH + "\"}")));
+        all.add(new Action("GET bill-runs", Permission.BILLS_VIEW, id -> get("/api/v1/bill-runs")));
+        all.add(new Action("GET bill-runs/{id}", Permission.BILLS_VIEW, id -> get("/api/v1/bill-runs/" + id)));
+        all.add(new Action("GET bills", Permission.BILLS_VIEW, id -> get("/api/v1/bills")));
+        all.add(new Action("GET bills/{id}", Permission.BILLS_VIEW, id -> get("/api/v1/bills/" + id)));
+        all.add(new Action("POST bills cancel", manage, id -> json(post("/api/v1/bills/" + id + "/cancel"), "{\"reason\":\"Matrix reason\",\"version\":0}")));
+        all.add(new Action("POST bills cancel-month", manage, id -> json(post("/api/v1/bills/cancel-month"),
+                "{\"month\":\"" + MONTH + "\",\"confirmMonth\":\"" + MONTH + "\",\"reason\":\"Matrix reason\"}")));
+        all.add(new Action("GET my-bills", Permission.MY_BILLS, id -> get("/api/v1/my-bills")));
+        all.add(new Action("GET my-bills/{id}", Permission.MY_BILLS, id -> get("/api/v1/my-bills/" + id)));
+        return all;
+    }
+}

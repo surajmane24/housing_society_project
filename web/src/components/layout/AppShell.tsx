@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = visibleMenu(me?.permissions ?? [], { platform: 'web', hasFlat: (me?.flatLabels.length ?? 0) > 0 });
   return (
     <div className="min-h-screen">
-      <header className="border-b">
+      <header className="border-b" data-app-header data-print-hide>
         <div className="mx-auto flex max-w-4xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-baseline gap-3">
             <span className="text-lg font-semibold">{t('app.name')}</span>

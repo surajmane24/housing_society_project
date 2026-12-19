@@ -42,6 +42,7 @@
 | GuardRails (build rules) | `src/test/java/com/hsp/GuardRails.java`, `GuardRailBadExamplesTest`, `GuardRailGoodExamplesTest`, `com.hsp.badexamples`, `com.hsp.goodexamples`, `ResourceRules` | 15 ArchUnit rules (SEC-24 added: merged `@Query`, normalised query text, criteria and `StatementInspector` checks, query files and settings; SEC-22 round: annotations read nested, in containers and composed; query texts incl. `@NamedQuery`, functions, supertypes, rewriter; repository domain type by `ResolvableType`; servlets and old controllers) with the allowed lists of ADR-007 (direct SQL, entity manager, `SocietyContext` calls, platform entities and repositories, `Person`, `@Query` roots, `@SQLRestriction`, `@PreAuthorize`, functional endpoints). Each rule has bad examples that must fail; a new allowed class goes into the list and into the feature design | F-002 fix round |
 | TestLogin, AuthApi, RecordingLoginCodeSender | `src/test/java/com/hsp/common/testsupport` | Log a test user in (token for a person with given roles) in integration tests | F-002 |
 | `AuthApi` remembers the last `codeRequestId` per number | `src/test/java/com/hsp/common/testsupport` | `api.login(mobile, code, client)` uses the id of the last code request and a new random address; `api.login(..., address)` and `loginWithId(...)` for attacks. Integration tests must not share one address for wrong codes (limit of 20 an hour) | F-002 fix round |
+| HmacHasher | com.hsp.auth.service | HMAC-SHA256 with HSP_AUTH_HASH_KEY: hashed addresses and numbers, renewal-token MACs, session seals; constantTimeEquals; addressKey (IPv6 /64). Reuse for any keyed hash; never a plain SHA-256 for secrets | F-002, F-024 |
 | _(planned)_ FileStorageService | `com.hsp.common.storage` | Upload/download via S3/MinIO, signed URLs | F-007 |
 | _(planned)_ ChargeService (billing engine) | `com.hsp.billing` | Any charge to a flat: maintenance, extra, penalty, amenity | F-004 |
 | _(planned)_ NotificationService | `com.hsp.notification` | Push / email / in-app through one API + templates | F-010 |
@@ -138,6 +139,7 @@
 | society_member | Membership of a person in a society: roles, flat label, status, invite times | V2 | F-002 |
 | login_code, login_session, refresh_token | Login codes (hashed), sessions, renewal tokens (hashed). Technical tables, cleaned by `AuthCleanupJob` | V3 | F-002 |
 | login_failure | One row per wrong login code (keyed hash of the address, time), deleted after 48 hours by `AuthCleanupJob`; only `LoginCodeStore` touches it | V5 | F-002 fix round |
+| login_session.seal, refresh_token.seal | Keyed MAC (HSP_AUTH_HASH_KEY) of the session identity (and, from V14, expires_at and last_used_at; NULL once ended) and of token hash + session; a row written or changed by SQL is refused at the next request or renewal. Only SessionService computes them | V13, V14 | F-024, F-004 |
 | refresh_token.uses | How often a renewal token was used (column) | V6 | F-002 fix round |
 | audit_log trigger | `BEFORE TRUNCATE` trigger: the audit log cannot be emptied either | V7 | F-002 fix round |
 | login_session.reuse_audit_count, reuse_audit_window_start | At most 20 `SESSION_RENEWED_AGAIN` audit rows per session and hour (`SessionStore.claimReuseAuditRow`); the renewal is never refused because of it | V8 | F-002 SEC-23 |
@@ -145,3 +147,27 @@
 | society (columns) | Registration, address, contact, PAN, GSTIN, area basis; CHECKs for PIN, PAN, GSTIN, state | V9 | F-003 T-13 |
 | wing, flat | Wings (unique code ignoring case) and flats (unique number per wing ignoring case); composite foreign keys keep a flat in the society of its wing | V10 | F-003 T-14 |
 | tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |
+
+## F-004 billing (backend, shared, web and mobile screens)
+| Item | What it is for | Where | Added by |
+|---|---|---|---|
+| `ChargeService.issue` | The only writer of bills and bill numbers (gapless per financial year, needs the billing lock); any planner (monthly, later penalties and one-time charges) hands it `BillDraft`s | `com.hsp.billing.service` | F-004 T-12 (ADR-013) |
+| `BillingLock` | Per-society billing lock (`AdvisoryLock`, `BILLING_BUSY`), first call of every billing write | `com.hsp.billing.service` | F-004 T-5 |
+| `BillingPlanner`, `ChargeCalculator` | Pure-reads planner for a month and the half-up money rule | `com.hsp.billing.service` | F-004 T-11 |
+| `BillCancellationPolicy` | Extension point: a bean may refuse a cancel (`BILL_HAS_PAYMENT`), F-005 adds "has a payment" | `com.hsp.billing.service` | F-004 T-14 |
+| `FlatBillingFacts` | Billing's only door to flats, owners, occupancy and who may see which bills | `com.hsp.flat.service` | F-004 T-6 |
+| `BillingSocietyStore` + `hsp_rls.societies_with_auto_billing()` | Ids of societies with automatic billing On (X-9); used only by `BillingAutoRunJob` | `com.hsp.billing.store`, V15 | F-004 T-13 |
+| Tables `billing_settings`, `charge_head`, `charge_rate`, `charge_head_flat`, `bill_run`, `bill_run_skip`, `bill_sequence`, `bill`, `bill_line` (RLS on all) | Billing data | V15 | F-004 T-4 |
+| `SafeText.allowLineBreaks`, `isSafeText(text, { allowLineBreaks })` | Text fields that may hold line breaks (bill note) | backend `com.hsp.common.text`, shared `validation/text.ts` | F-004 T-4 |
+| `formatMonth`, `addMonths`, `currentMonthIst` | "2026-12" to a month name, month arithmetic, India's current month | `packages/shared/format/month.ts` | F-004 T-9 |
+| `checkRate`, `chargeHeadSchema`, `newRateSchema`, `billingSettingsSchema`, `cancelReasonSchema` | The billing form rules, same limits as `ChargeRules` | `packages/shared/validation/billing.ts` | F-004 T-9 |
+| `api/billing.ts`, `api/hooks/billing.ts` | All billing calls and TanStack hooks (settings, heads, rates, runs, bills, My bills) | `packages/shared/api` | F-004 T-9 |
+| `BillingApi`, `BillsApiSupport`, `BillingTestData` | Test helpers: heads, settings, generate, owners/tenants, direct bill rows | `backend/src/test/.../billing` | F-004 T-8 |
+| `FlatPicker` | Choose flats (search, wing, 50 per page, checkbox, optional units); props `value`, `onChange`, `withUnits`, `onDone`. For any "for these flats" feature | `web/src/components/form/FlatPicker.tsx` | F-004 T-10 |
+| `TextAreaField` | Labelled multi-line field with error and hint, like `TextField` | `web/src/components/form/TextAreaField.tsx` | F-004 T-10 |
+| `BillingTabs`, `BillStatusBadge`, `BillLinesTable`, `BillRunResult`, `CancelBillsDialog` | Billing web pieces: tab row (Bills, Bill runs, Charge heads, Settings by permission), Issued/Cancelled badge, bill lines with basis and total, run result with failure reason, cancel dialog (reason, or reason + typed month) that closes only when the call worked | `web/src/components/billing` | F-004 T-15, T-18 |
+| `billLineBasis`, `rateText` | "850.00 sq.ft × ₹2.75", "2 × ₹500.00", "fixed"; "Residential ₹2.75 · Commercial ₹5.00" | `packages/shared/format/billing.ts` | F-004 T-9 |
+| `monthRange`, `describeBillingError`, `cancelMonthSchema` | Months from-to; text of a failed run (`billing.failure.<code>` with the flat); reason + typed month check | `packages/shared/format/month.ts`, `api/billing.ts`, `validation/billing.ts` | F-004 T-18 |
+| `BillStatusText`, mobile `BillsListScreen`, `BillScreen`, `MyBillsScreen` | Phone twins of the billing screens (`ListScreen`, `DetailsList`) | `mobile/src/components/billing` | F-004 T-19 |
+| `seed-billing.sql`, `billing.spec.ts` | Browser test data (wing BL, four flats, owners, tenant, family) and the F-004 flows | `web/e2e` | F-004 T-21 |
+| `BillingTimingIT` | 2,000-flat performance test (preview 30 s, generate 60 s limits) | `backend/src/test/.../billing` | F-004 T-16 |

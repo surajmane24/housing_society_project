@@ -30,6 +30,16 @@ class RlsInventoryIT extends AbstractIntegrationTest {
 
     static final Map<String, Line> EXPECTED = new TreeMap<>(Map.ofEntries(
             Map.entry("society_member", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-004 (V15): the nine billing tables
+            Map.entry("billing_settings", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("charge_head", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("charge_rate", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("charge_head_flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bill_run", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bill_run_skip", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bill_sequence", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bill", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("bill_line", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

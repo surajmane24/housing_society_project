@@ -116,3 +116,13 @@ List changes (F-024 `02-design.md` section 9.5):
 | G-F24-4 | source-text rule: `set_config`, `bind_society`, `hsp.society_id` and each `hsp_rls` function name only in its one class |
 
 Jobs (AC-7.6): a job or report on society data runs per society with `SocietyContext.runAs` outside a transaction; `runAsPlatform` sees no society row in the database. Listing all societies needs a named `hsp_rls` function (ADR-012 rules).
+
+## Amended 2026-12-18 (F-004 design, architect)
+List changes (F-004 `02-design.md` section 7.3); no other rule changes.
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.billing.store.BillingSocietyStore` |
+| Narrow paths (G-F24-2) | + `BillingSocietyStore.societiesWithAutoBilling` only from `com.hsp.billing.service.BillingAutoRunJob` |
+| `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.billing.service.BillingAutoRunJob`: `runAs` |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_auto_billing` only in `BillingSocietyStore.java` |
+New society tables `billing_settings`, `charge_head`, `charge_rate`, `charge_head_flat`, `bill_run`, `bill_run_skip`, `bill_sequence`, `bill`, `bill_line` (V15) have composite foreign keys `(parent_id, society_id)` and the standard RLS policy. `MyBillsService` uses a Spring Data `Specification` that names no platform entity (K17 rule unchanged).
