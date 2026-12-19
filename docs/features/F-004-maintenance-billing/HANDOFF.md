@@ -161,3 +161,23 @@ After that, run: `/next-step F-004` (→ architect)
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-004 Maintenance billing** (`docs/features/F-004-maintenance-billing/`). Read `CLAUDE.md`, `01-requirements.md`, `02-design.md` (sections 4, 5, 9, 9.1, 10.5), ADR-013 and the 2026-12-18 amendments of ADR-006, ADR-007, ADR-012, `03-dev-notes.md`, `04-test-report.md` and the latest `HANDOFF.md` note. Test on branch `feature/F-004-maintenance-billing`: RLS of the 9 new tables as `hsp_app`, the narrow function `societies_with_auto_billing`, billing permissions (6 roles) and cross-flat / cross-society access to bills, session seal v2 (B-032), the spreadsheet limits (US-2), money and input validation, no secrets or personal data in logs, then write `05-security-report.md`.
+
+---
+## 2026-12-19 · security-tester → manager
+**Stage:** Security done. Verdict **PASS** (`05-security-report.md`), branch `feature/F-004-maintenance-billing`. 0 Critical, 0 High, 0 Medium, 2 Low (SEC-1 an owner sees bills dated before his ownership, accepted by the product owner in Q4; SEC-2 preview GET has no rate limit, fits B-004), 3 Info.
+**Checked:** RLS of the 9 tables as `hsp_app` (unbound counts 0, no DELETE/TRUNCATE, forged binding refused, `mac` not callable); `societies_with_auto_billing` (SECURITY DEFINER, fixed search_path, ids only, no PUBLIC execute); 23 of 23 endpoints have `@PreAuthorize`, 401 without a token, 404 for other societies and other flats; session seal v2; spreadsheet limits; money and input validation; no phone, token or secret in log lines or audit rows; dependencies unchanged.
+**Added:** `backend/src/test/java/com/hsp/billing/BillingSecurityTesterIT.java` (8 tests, green). Existing security ITs re-run green.
+**For you:** SEC-1 and SEC-2 to the backlog (Low). Open from the tester: BUG-1 to BUG-3 (Minor). B-032 forces one re-login for every user at deployment (information for the product owner).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-004 Maintenance billing, `docs/features/F-004-maintenance-billing/` |
+| **Branch** | `feature/F-004-maintenance-billing` |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done (PASS), all pushed |
+| **Command** | `/next-step F-004` |
+| **Waiting on you** | none |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-004 Maintenance billing** (`docs/features/F-004-maintenance-billing/`). Read `CLAUDE.md`, `01-requirements.md`, `03-dev-notes.md`, `04-test-report.md` (PASS WITH MINOR ISSUES: BUG-1 to BUG-3 Minor), `05-security-report.md` (PASS; SEC-1 and SEC-2 Low to the backlog) and the latest `HANDOFF.md` note. Review against the sign-off checklist of `02-design.md` section 10.6, write `06-manager-review.md`, update the plan, and prepare the pull request `feature/F-004-maintenance-billing` to `housing_society_1`.
