@@ -181,3 +181,31 @@ After that, run: `/next-step F-004` (→ architect)
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-004 Maintenance billing** (`docs/features/F-004-maintenance-billing/`). Read `CLAUDE.md`, `01-requirements.md`, `03-dev-notes.md`, `04-test-report.md` (PASS WITH MINOR ISSUES: BUG-1 to BUG-3 Minor), `05-security-report.md` (PASS; SEC-1 and SEC-2 Low to the backlog) and the latest `HANDOFF.md` note. Review against the sign-off checklist of `02-design.md` section 10.6, write `06-manager-review.md`, update the plan, and prepare the pull request `feature/F-004-maintenance-billing` to `housing_society_1`.
+
+---
+## 2026-12-19 · manager → product owner (merge) → business-analyst (F-005)
+**Stage:** Manager final sign-off. **F-004 DONE** (`06-manager-review.md`). Branch `feature/F-004-maintenance-billing`; `housing_society_1` had not moved (merge base `ed14234`), no merge needed.
+
+**Checked:** design 10.6 checklist 8 of 8; 82/82 ACs traced (review section 2); R-1 to R-4 accepted; 10 developer deviations accepted (B5 with backlog B-039). My run: backend 24 unit + 109 IT green (billing, RLS, seal, spreadsheet), `BillingTimingIT` 4.6 s / 12.0 s; front-end billing tests 32 + 68 + 14 green; CI 50428039047 on `de6f230` green (3 jobs).
+**Plan:** F-004 Done; B-020, B-026, B-027, B-029, B-032 to B-035 closed; SEC-2 → B-004; DC-8 → B-007; new B-037 (GST, Phase 2), B-038 (SEC-1, F-005 design), B-039 (BUG-1, BUG-3, planner unit test, OBS-2), B-040 (BUG-2, stale registry row M-1, README step); F-005 scope + opening balances (Q14) and OBS-1; risk row closed; status log line.
+**Pull request:** `feature/F-004-maintenance-billing` → `housing_society_1`, prepared by the Manager. **Never merged by an agent.**
+**Open:** nothing blocking. Product owner information: one forced re-login for every user when V14 is deployed (B-032).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request), then `business-analyst` for F-005 Payments & dues |
+| **Feature** | F-005 Payments & dues (folder `docs/features/F-005-payments-dues/`, created by the business analyst) |
+| **Branch** | `feature/F-005-payments-dues`, created from the latest `origin/housing_society_1` **after** the F-004 merge |
+| **Ready to start?** | ❌ Not yet: the business analyst waits until the F-004 pull request (`feature/F-004-maintenance-billing` → `housing_society_1`) is merged. Then ✅ |
+| **Command** | 1. You: review and merge the pull request on GitHub (do not let an agent merge it). 2. Then: `/feature F-005` |
+| **Waiting on you** | (a) Merge the F-004 pull request. Deploying it logs every user out once (B-032, README "Release notes"); nothing else is needed. (b) Optional: name other features for the second batch of Phase 1 (Manager default: F-005 alone, then F-006) |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-005 Payments & dues**.
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (F-005 row incl. the 2026-12-19 additions, backlog B-038, B-039, B-040) → `docs/features/F-004-maintenance-billing/01-requirements.md` (Q4, Q13, Q14, BR-16) and `06-manager-review.md` section 4 → `docs/decisions/ADR-013-billing-engine.md` → `docs/FEATURE_REGISTRY.md` (billing rows).
+> 2. Branch: `git fetch origin` then `git switch -c feature/F-005-payments-dues origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: F-004 is **Done** in `docs/PROJECT_PLAN.md` and `origin/housing_society_1` contains the F-004 merge (`git log origin/housing_society_1 --oneline | grep F-004`). If not, stop and report BLOCKED.
+> 4. Your task: write `docs/features/F-005-payments-dues/01-requirements.md` for the F-005 row (payments, partial payments, pending dues, late fee, PDF receipt, resident history, reminders, **opening balances** from F-004 Q14), with B-039 and B-040 as the first developer task, and the B-038 question (owner view from `ownerSince`) for the product owner.
+> 5. Focus on: reuse of `ChargeService.issue` and the billing lock for late fees (ADR-013); the `BillCancellationPolicy` hook (`BILL_HAS_PAYMENT`); the receipt PDF must escape free text (F-004/OBS-1); reminders need F-010 (not built): state the dependency.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
