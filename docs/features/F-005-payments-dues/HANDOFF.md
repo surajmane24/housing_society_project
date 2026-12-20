@@ -59,3 +59,51 @@ After that, run: `/next-step F-005` (→ architect)
 - The architect is **Ready: ✅**. Use the copy-paste prompt of the note above.
 - Product owner's request: clear instructions for the developer, tester and security tester, so that the sign-off needs no extra round.
 - Recorded and committed by the main session.
+
+---
+
+## 2026-12-20 — architect → developer
+**Feature:** F-005 Payments & dues  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-005-payments-dues`  **Pushed:** yes
+
+### What I did
+- `02-design.md` with separate instructions: section 9 developer, 10 tester, 11 security tester, 12 Manager checklist. Section 14 maps all 109 ACs to task, place and test.
+- `design-sql/V16__payments.sql` and `V17__late_fee.sql`, ready to copy.
+- ADR-014 (PDF: Apache PDFBox and the font Mukta), ADR-015 (dues ledger); ADR-007 and ADR-013 amended; `ARCHITECTURE.md` updated.
+
+### Self-verification
+- 109 of 109 ACs in the table; the list was compared with `01-requirements.md` by a script.
+- D-1 to D-7 and the seven traps of section 13 are answered (sections 0 and 9.3).
+- Tried: both migrations on PostgreSQL 16 with an old bill, wrong rows, and `hsp_app`; the allocation and late-fee rules in a small program (every row of 4.1 and AC-11.2 to 11.5 to the paisa); the PDF library with Devanagari, ₹ and markup text. The test database and the programs are removed.
+- ⚠️ Not tried: the speed of a run with late fees (AC-11.13), the phone's share sheet (DC-9). No test suite was run in this stage.
+
+### Instructions for developer
+1. Read `02-design.md` section 9 first.
+2. Build T-1 to T-20 in order, one commit per task, push after each slice. **Not Dev done until the web and mobile screens exist.** If you stop early: status stays Design done, name the next task here.
+3. Reuse: section 1 of the design.
+4. Watch out: the 18 traps of 9.3, first of all: opening dues are not a bill; a waiver never changes the bill; the late fee is cumulative; flush order without mapped relations.
+
+### Open questions / blockers
+- None for the product owner. R-1 to R-7 (section 13.1) are for the Manager at the review and do not block the work.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: `02-design.md`, `design-sql/V16__payments.sql`, `design-sql/V17__late_fee.sql`, ADR-014, ADR-015 exist; status Design done |
+| **Command** | `/next-step F-005` |
+| **Waiting on you** | Nothing |
+
+After that, run: `/next-step F-005` (→ tester), only when the status is Dev done.
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` section 9, then sections 0 to 8 and 14 → `01-requirements.md` (sections 3, 4.1, 4.2, 5) → ADR-014, ADR-015 and the 2026-12-20 amendments of ADR-007 and ADR-013 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-005-payments-dues`. Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` and both files in `design-sql/` exist, status is Design done, the working tree is clean. If not, stop and report BLOCKED.
+> 4. Your task: build T-1 to T-20 in this order, one commit per task, push after each slice → deliver code, tests, web and mobile screens and `03-dev-notes.md` with one row for each of the 109 ACs.
+> 5. Focus on: the traps of 9.3 and the sub-case tests of 9.5. Reuse: `ChargeService.issue`, `BillingLock`, `BillCancellationPolicy`, `FlatBillingFacts`, `ListPage`/`ListScreen`. Watch out: the stage is not Dev done until the web and mobile screens exist; opening dues are not a bill; a waiver never changes the bill; the late fee is cumulative.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
