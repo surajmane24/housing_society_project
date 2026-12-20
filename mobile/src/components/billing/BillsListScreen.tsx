@@ -4,6 +4,7 @@ import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BillPaymentText } from '@/components/billing/BillPaymentText';
 import { BillStatusText } from '@/components/billing/BillStatusText';
 import { ChoiceFilter, SearchFilter } from '@/components/list/Filters';
 import { BillingNav } from '@/components/payments/BillingNav';
@@ -95,11 +96,7 @@ export function BillsListScreen() {
             {[b.billingMonth ? formatMonth(b.billingMonth) : '', b.billNumber].filter(Boolean).join(' · ')}
           </Text>
           <BillStatusText status={b.status} />
-          {b.paymentStatus ? (
-            <Text style={b.overdue ? styles.overdue : styles.muted} testID={`payment-status-${b.id}`}>
-              {t(`payments.billStatus.${b.overdue ? 'OVERDUE' : b.paymentStatus}`)} · {formatInr(b.outstanding ?? '0')}
-            </Text>
-          ) : null}
+          <BillPaymentText id={b.id} paymentStatus={b.paymentStatus} overdue={b.overdue} outstanding={b.outstanding} />
         </Pressable>
       )}
       rowKey={(b) => b.id ?? ''}

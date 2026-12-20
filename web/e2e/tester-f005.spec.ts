@@ -115,12 +115,8 @@ test('S-26: My bills of an owner, and the status on the bill page', async ({ pag
   await shot(page, 'S-26-my-bill-details', QA);
 });
 
-// AC-7.1: a bill shown in My bills has its payment status and outstanding amount. BUG-3: the list shows only "Issued". test.fail as for BUG-1.
+// AC-7.1: a bill shown in My bills has its payment status and outstanding amount. (BUG-3, fixed).
 test('AC-7.1: the My bills list shows the payment status', async ({ page, request }) => {
-  test.fail(
-    true,
-    'BUG-3: the My bills list shows only the bill status, not Unpaid / Paid / Overdue and the outstanding amount (AC-7.1)',
-  );
   test.setTimeout(120_000);
   await page.goto('/login');
   await logInWithCode(page, request, { mobile: '9000000701', digits: '919000000701' });

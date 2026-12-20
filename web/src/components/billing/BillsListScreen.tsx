@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
+import { billPaymentColumns } from '@/components/billing/billPaymentColumns';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import type { Column } from '@/components/list/DataTable';
@@ -101,25 +102,7 @@ export function BillsListScreen({
       cell: (b) => (b.dueDate ? formatDateOnly(b.dueDate) : ''),
     },
     { key: 'status', header: t('billing.bills.columns.status'), cell: (b) => <BillStatusBadge status={b.status} /> },
-    {
-      key: 'payment',
-      header: t('billing.bills.columns.payment'),
-      cell: (b) =>
-        b.paymentStatus ? (
-          <span data-testid={`payment-status-${b.billNumber}`}>
-            {t(`payments.billStatus.${b.overdue ? 'OVERDUE' : b.paymentStatus}`)}
-          </span>
-        ) : (
-          t('payments.billStatus.NONE')
-        ),
-    },
-    {
-      key: 'outstanding',
-      header: t('billing.bills.columns.outstanding'),
-      cell: (b) => (
-        <span className="block text-right whitespace-nowrap">{b.outstanding ? formatInr(b.outstanding) : ''}</span>
-      ),
-    },
+    ...billPaymentColumns<BillListItem>(t),
   ];
 
   return (
