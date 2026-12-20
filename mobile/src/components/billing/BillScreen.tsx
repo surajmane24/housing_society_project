@@ -91,6 +91,34 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           </Text>
         </View>
       </View>
+      {b.settlement ? (
+        <View style={styles.settlement} testID="bill-settlement">
+          <Text style={styles.lineName}>{t('billing.settlement.settlement')}</Text>
+          <Text style={styles.value}>
+            {t(`payments.billStatus.${b.settlement.overdue ? 'OVERDUE' : b.settlement.paymentStatus}`)} ·{' '}
+            {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
+          </Text>
+          {(b.settlement.allocations ?? []).map((a) => (
+            <Text key={`${a.paymentId ?? 'advance'}-${a.receivedOn}`} style={styles.muted}>
+              {a.source === 'PAYMENT'
+                ? t('billing.settlement.paidBy', {
+                    number: a.receiptNumber,
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })
+                : t('billing.settlement.fromAdvance', {
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })}
+            </Text>
+          ))}
+          {b.settlement.earlierPayments ? (
+            <Text style={styles.muted}>
+              {t('billing.settlement.sum', { amount: formatInr(b.settlement.earlierPayments) })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {b.note ? (
         <View>
           <Text style={styles.muted}>{t('billing.bill.note')}</Text>
@@ -123,4 +151,5 @@ const styles = StyleSheet.create({
   lineName: { fontSize: 16, fontWeight: '500', color: colors.text, flexShrink: 1, minWidth: 0 },
   amount: { fontSize: 16, fontWeight: '600', color: colors.text },
   value: { fontSize: 16, color: colors.text },
+  settlement: { gap: 4 },
 });

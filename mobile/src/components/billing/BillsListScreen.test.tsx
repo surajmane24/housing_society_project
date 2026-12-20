@@ -50,7 +50,7 @@ describe('bills on the phone (S-24; AC-12.1)', () => {
     expect(screen.getByText('December 2026 · 2026-27/000001')).toBeTruthy();
     expect(screen.getByText('₹3,837.50')).toBeTruthy();
     expect(screen.getAllByTestId('bill-status').map((n) => n.props.children)).toEqual(['Issued', 'Cancelled']);
-    expect(screen.getByTestId('bills-summary').props.children).toBe('2 bills · live total ₹3,837.50');
+    expect(screen.getByTestId('bills-summary').props.children).toBe('2 bills · live total ₹3,837.50 · unpaid ₹0.00');
     await fireEvent.press(screen.getByLabelText('Open bill 2026-27/000001'));
     expect(mockPush).toHaveBeenCalledWith('/bills/b1');
   });
@@ -77,5 +77,25 @@ describe('bills on the phone (S-24; AC-12.1)', () => {
       { fetch: s.fetch },
     );
     expect((await screen.findByTestId('forbidden')).props.children).toBe('You do not have access');
+  });
+});
+
+describe('payment status on the phone (F-005 AC-7.1, 7.2)', () => {
+  it('shows the payment status and what is unpaid on each bill, and filters by payment status', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/bills': () =>
+        json({
+          ...page([billItem({ paymentStatus: 'PARTLY_PAID', overdue: true, outstanding: '337.50' })]),
+          outstandingTotal: '337.50',
+        }),
+    });
+    await renderApp(<BillsListScreen />, { fetch: s.fetch });
+    await screen.findByText('BL-101');
+    expect(screen.getByTestId('payment-status-b1').props.children.join('')).toContain('Overdue');
+    expect(screen.getByTestId('bills-summary').props.children).toContain('unpaid ₹337.50');
+    await fireEvent.press(screen.getByTestId('filter-payment-UNPAID'));
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ paymentStatus: 'UNPAID' }));
   });
 });
