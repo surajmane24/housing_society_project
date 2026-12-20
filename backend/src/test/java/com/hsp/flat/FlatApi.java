@@ -14,6 +14,10 @@ public class FlatApi {
 
     private final MockMvc mvc;
 
+    protected MockMvc mvc() {
+        return mvc;
+    }
+
     public FlatApi(MockMvc mvc) {
         this.mvc = mvc;
     }

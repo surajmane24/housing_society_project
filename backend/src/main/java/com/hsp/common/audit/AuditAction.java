@@ -52,5 +52,11 @@ public enum AuditAction {
     CHARGE_HEAD_FLAT_UNITS_CHANGED,
     /** F-004: a bill run (manual or system), done or failed. */
     BILL_RUN,
-    BILL_CANCELLED
+    BILL_CANCELLED,
+    /** F-005: a payment recorded (receipt number, flat label, amount, mode, received on; never the payer or a reference). */
+    PAYMENT_RECORDED,
+    PAYMENT_REVERSED,
+    OPENING_BALANCE_CHANGED,
+    OPENING_DATE_CHANGED,
+    LATE_FEE_WAIVED
 }

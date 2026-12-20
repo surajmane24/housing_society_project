@@ -50,6 +50,16 @@ class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 "{\"month\":\"" + MONTH + "\",\"confirmMonth\":\"" + MONTH + "\",\"reason\":\"Matrix reason\"}")));
         all.add(new Action("GET my-bills", Permission.MY_BILLS, id -> get("/api/v1/my-bills")));
         all.add(new Action("GET my-bills/{id}", Permission.MY_BILLS, id -> get("/api/v1/my-bills/" + id)));
+        // F-005 E1 to E6 (E8 to E18 are added by the tasks that build them)
+        Permission pay = Permission.PAYMENTS_MANAGE;
+        Permission dues = Permission.DUES_VIEW;
+        String form = "{\"flatId\":\"" + UUID.randomUUID() + "\",\"amount\":\"100.00\",\"mode\":\"UPI\",\"receivedOn\":\"" + java.time.LocalDate.now() + "\",\"reference\":\"MATRIX123456\",\"receivedFrom\":\"Matrix Payer\"}";
+        all.add(new Action("GET flat-accounts/{id}", dues, id -> get("/api/v1/flat-accounts/" + id)));
+        all.add(new Action("POST payments/preview", pay, id -> json(post("/api/v1/payments/preview"), "{\"flatId\":\"" + id + "\",\"amount\":\"100.00\"}")));
+        all.add(new Action("POST payments", pay, id -> json(post("/api/v1/payments").header("Idempotency-Key", UUID.randomUUID().toString()), form)));
+        all.add(new Action("GET payments", dues, id -> get("/api/v1/payments")));
+        all.add(new Action("GET payments/{id}", dues, id -> get("/api/v1/payments/" + id)));
+        all.add(new Action("POST payments reverse", pay, id -> json(post("/api/v1/payments/" + id + "/reverse"), "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Matrix reason\",\"version\":0}")));
         return all;
     }
 }

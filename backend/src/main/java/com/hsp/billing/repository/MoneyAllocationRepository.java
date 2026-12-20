@@ -17,6 +17,9 @@ public interface MoneyAllocationRepository extends HspRepository<MoneyAllocation
 
     List<MoneyAllocation> findByCreditIdInAndReleasedAtIsNull(Collection<UUID> creditIds);
 
+    /** All allocations of one payment (its credit), released or not, in the order they were made. */
+    List<MoneyAllocation> findByPaymentIdOrderByCreatedAtAscIdAsc(UUID paymentId);
+
     /** Bills among these that have an allocation of this origin (released or not) whose credit is not voided (trap 9). */
     @Query("select distinct a.billId from MoneyAllocation a, FlatCredit c where c.id = a.creditId and a.billId in :billIds and a.origin = :origin and c.voidedAt is null")
     List<UUID> billIdsWithLivePayment(@Param("billIds") Collection<UUID> billIds, @Param("origin") AllocationOrigin origin);

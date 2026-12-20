@@ -85,6 +85,23 @@ public class FlatBillingFacts {
         return out;
     }
 
+    /** The name of the primary owner of each flat (the primary link first, then by name); a flat without a current owner is absent (F-005 US-6, US-9). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> primaryOwners(Collection<UUID> flatIds) {
+        Map<UUID, String> out = new HashMap<>();
+        if (flatIds.isEmpty()) {
+            return out;
+        }
+        Map<UUID, List<FlatLink>> byFlat = new HashMap<>();
+        links.findCurrentOfFlats(List.copyOf(flatIds)).stream().filter(l -> l.getRelation() == LinkRelation.OWNER)
+                .forEach(l -> byFlat.computeIfAbsent(l.getFlat().getId(), k -> new ArrayList<>()).add(l));
+        Map<UUID, MemberSummary> names = access.summaries(byFlat.values().stream().flatMap(List::stream).map(FlatLink::getMemberId).distinct().toList(), false);
+        byFlat.forEach((flat, owners) -> owners.stream().filter(l -> names.containsKey(l.getMemberId()))
+                .min(Comparator.comparing((FlatLink l) -> !l.isPrimary()).thenComparing(l -> names.get(l.getMemberId()).name(), BY_TEXT).thenComparing(FlatLink::getMemberId))
+                .ifPresent(l -> out.put(flat, names.get(l.getMemberId()).name())));
+        return out;
+    }
+
     /** Live flats among these ids (a deleted flat or another society's flat is simply absent). */
     @Transactional(readOnly = true)
     public Map<UUID, FlatRef> refs(Collection<UUID> ids) {
