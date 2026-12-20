@@ -67,3 +67,34 @@ describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
     expect(await screen.findByText('This bill does not exist.')).toBeTruthy();
   });
 });
+
+describe('late fee on the bill on the phone (F-005 US-11, US-12)', () => {
+  it('shows the late fee line, the rule in words, how it was worked out and a waiver', async () => {
+    const withFee = bill({
+      total: '3891.12',
+      lines: [
+        { lineNo: 1, headName: 'Maintenance', method: 'FIXED_PER_FLAT', amount: '3837.50', source: 'CHARGE_HEAD' },
+        { lineNo: 2, headName: 'Late fee', source: 'PENALTY', amount: '53.62' },
+      ],
+      lateFeeRule: { method: 'SIMPLE_INTEREST', rate: '12.00', graceDays: 0 },
+      lateFeeItems: [{ billNumber: '2026-27/000001', days: 34, countedTo: '2027-01-19', amount: '37.31' }],
+      lateFeeWaiver: {
+        amount: '53.62',
+        reason: 'Committee decision',
+        waivedByName: 'Asha Patil',
+        waivedAt: '2027-02-02T05:00:00Z',
+      },
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(withFee) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-line-2');
+    expect(screen.getByText('Late fee')).toBeTruthy();
+    expect(screen.getByTestId('bill-total').props.children).toBe('₹3,891.12');
+    expect(String(screen.getByTestId('late-fee-rule').props.children)).toContain(
+      'simple interest 12.00 percent a year',
+    );
+    expect(screen.getByTestId('late-fee-item-2026-27/000001')).toBeTruthy();
+    expect(screen.getByTestId('late-fee-waiver')).toBeTruthy();
+    expect(screen.queryByText('Waive late fee')).toBeNull();
+  });
+});

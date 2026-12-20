@@ -1,0 +1,79 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Share } from 'react-native';
+import { renderApp } from '@/test/renderApp';
+import { fakeServer, json, ME } from '@/test/server';
+import { DuesListScreen } from './DuesListScreen';
+import { FlatAccountScreen } from './FlatAccountScreen';
+import { account } from './paymentTestData';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+
+const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'BILLS_VIEW', 'DUES_VIEW'] };
+
+beforeEach(() => mockPush.mockClear());
+
+describe('dues list on the phone (S-27)', () => {
+  it('shows each flat with what it owes and opens its account', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/dues': () =>
+        json({
+          items: [
+            {
+              flatId: 'f1',
+              flatLabel: 'BL-101',
+              primaryOwnerName: 'Asha Rao',
+              totalDues: '7066.12',
+              overdueAmount: '3175.00',
+              daysOverdue: 19,
+              oldestDueDate: '2027-01-16',
+              advance: '0.00',
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalItems: 1,
+          totalDues: '7066.12',
+          totalOverdue: '3175.00',
+          totalAdvance: '0.00',
+        }),
+    });
+    await renderApp(<DuesListScreen />, { fetch: s.fetch });
+    await screen.findByText('BL-101');
+    expect(screen.getByText('₹7,066.12')).toBeTruthy();
+    expect(screen.getByTestId('dues-summary').props.children).toContain('₹3,175.00');
+    await fireEvent.press(screen.getByTestId('due-f1'));
+    expect(mockPush).toHaveBeenCalledWith('/dues/f1');
+  });
+});
+
+describe('reminder text on the phone (S-28; AC-17.1 to 17.3)', () => {
+  const serve = (a = account()) =>
+    fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/flat-accounts/f1': () => json(a) });
+
+  it('shows the text in the chosen language, says HSP sends nothing and opens the share sheet', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await renderApp(<FlatAccountScreen flatId="f1" />, { fetch: serve().fetch });
+    await fireEvent.press(await screen.findByTestId('reminder-open'));
+    const text = screen.getByTestId('reminder-text').props.children as string;
+    expect(text).toContain('Green Meadows Society');
+    expect(text).toContain('BL-101');
+    expect(text).toContain('₹2,337.50');
+    expect(screen.getByText('HSP does not send this message. Copy it and send it yourself.')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('हिन्दी'));
+    expect(screen.getByTestId('reminder-text').props.children).toContain('मेंटेनेंस बकाया');
+    await fireEvent.press(screen.getByTestId('reminder-share'));
+    expect(share).toHaveBeenCalledWith({ message: expect.stringContaining('मेंटेनेंस बकाया') });
+    share.mockRestore();
+  });
+
+  it('is not offered for a flat without dues', async () => {
+    await renderApp(<FlatAccountScreen flatId="f1" />, {
+      fetch: serve(account({ dues: [], totalDues: '0.00', daysOverdue: 0 })).fetch,
+    });
+    await screen.findByText('Account of flat BL-101');
+    expect(screen.queryByTestId('reminder-open')).toBeNull();
+  });
+});

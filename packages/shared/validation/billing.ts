@@ -179,3 +179,19 @@ export const cancelMonthSchema = (label: string) =>
       .string()
       .refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: 'validation.confirmMonth' }),
   });
+
+/** The messages (translation keys) of one opening-balance row as typed: dues or advance, never both; at most 9,999,999.99 with two decimals (AC-8.x). */
+export function checkOpeningRow(v: { owes?: string; advance?: string }): {
+  owes?: string;
+  advance?: string;
+  both?: string;
+} {
+  const out: { owes?: string; advance?: string; both?: string } = {};
+  const owes = (v.owes ?? '').trim();
+  const advance = (v.advance ?? '').trim();
+  const bad = (x: string) => x !== '' && !/^\d{1,7}(\.\d{1,2})?$/.test(x);
+  if (bad(owes)) out.owes = 'validation.money';
+  if (bad(advance)) out.advance = 'validation.money';
+  if (owes !== '' && advance !== '') out.both = 'opening.both';
+  return out;
+}

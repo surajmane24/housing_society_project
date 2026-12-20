@@ -9,6 +9,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
 import { OpenDueRows } from '@/components/payments/AllocationRows';
+import { ReminderPanel } from '@/components/payments/ReminderPanel';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
@@ -73,6 +74,7 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
           onPress={() => router.push(`/dues/${flatId}/pay`)}
         />
       ) : null}
+      <ReminderPanel account={a} />
       <Button
         testID="view-bills"
         variant="outline"

@@ -3,6 +3,7 @@ import { billLineBasis, formatArea, formatDateOnly, formatDateTime, formatInr, f
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { BillStatusText } from '@/components/billing/BillStatusText';
+import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -78,8 +79,8 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         {(b.lines ?? []).map((l) => (
           <View key={l.lineNo} style={styles.line} testID={`bill-line-${l.lineNo}`}>
             <View style={styles.lineText}>
-              <Text style={styles.lineName}>{l.headName}</Text>
-              <Text style={styles.muted}>{billLineBasis(l, t('billing.fixed'))}</Text>
+              <Text style={styles.lineName}>{l.source === 'PENALTY' ? t('billing.bill.lateFeeLine') : l.headName}</Text>
+              {l.source === 'PENALTY' ? null : <Text style={styles.muted}>{billLineBasis(l, t('billing.fixed'))}</Text>}
             </View>
             <Text style={styles.amount}>{formatInr(l.amount ?? '0')}</Text>
           </View>
@@ -91,6 +92,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           </Text>
         </View>
       </View>
+      <LateFeeDetails bill={b} />
       {b.settlement ? (
         <View style={styles.settlement} testID="bill-settlement">
           <Text style={styles.lineName}>{t('billing.settlement.settlement')}</Text>

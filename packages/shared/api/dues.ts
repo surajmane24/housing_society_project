@@ -23,7 +23,7 @@ export interface DuesFilters {
   /** `DUES` or `ADVANCE` (empty: dues). */
   view?: string;
   wingId?: string;
-  overdueOnly?: boolean;
+  overdueOnly?: boolean | string;
   /** `D1_30`, `D31_60`, `D61_90` or `OVER_90`. */
   band?: string;
   search?: string;

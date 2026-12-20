@@ -6,8 +6,8 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { useHspClient } from '@/providers';
 
-/** A small switch between the lists of billing on the phone: Bills and Payments (design 6.2). Payments only with DUES_VIEW. */
-export function BillingNav({ current }: { current: 'bills' | 'payments' }) {
+/** A small switch between the lists of billing on the phone: Bills, Dues and Payments (design 6.2). Payments only with DUES_VIEW. */
+export function BillingNav({ current }: { current: 'bills' | 'dues' | 'payments' }) {
   const { t } = useTranslation();
   const router = useRouter();
   const me = useMe(useHspClient()).data;
@@ -20,6 +20,12 @@ export function BillingNav({ current }: { current: 'bills' | 'payments' }) {
         label={t('billing.tabs.bills')}
         variant={current === 'bills' ? 'primary' : 'outline'}
         onPress={() => router.replace('/bills')}
+      />
+      <Button
+        testID="nav-dues"
+        label={t('billing.tabs.dues')}
+        variant={current === 'dues' ? 'primary' : 'outline'}
+        onPress={() => router.replace('/dues')}
       />
       <Button
         testID="nav-payments"

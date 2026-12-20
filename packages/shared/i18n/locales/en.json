@@ -805,7 +805,7 @@
       "settings": "Settings",
       "payments": "Payments",
       "dues": "Dues",
-      "openingBalances": "Opening balances"
+      "opening": "Opening balances"
     },
     "method": {
       "FIXED_PER_FLAT": "Fixed per flat",
@@ -1318,13 +1318,13 @@
     "conflict": "Someone else changed these balances. They are loaded again; please check and save again.",
     "loadFailed": "The opening balances could not be loaded.",
     "both": "Enter dues or advance, not both",
-    "rowError": "Flat {{flat}}: {{message}}",
     "noChange": "Nothing changed.",
     "page": "Page {{page}} of {{pages}}",
     "previous": "Previous",
     "next": "Next",
     "empty": "There are no flats yet.",
-    "needDate": "Choose the As on date first."
+    "needDate": "Choose the As on date first.",
+    "rowErrors": "Some rows have errors. Fix them and save again."
   },
   "reminder": {
     "line1": "Reminder from {{society}}: the maintenance dues of flat {{flat}} are {{total}}.",
