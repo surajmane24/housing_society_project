@@ -240,3 +240,17 @@ Check by hand: Off on 20-Dec, run 01-Jan gives 18.92 on a bill without a rule; 0
 
 **Copy-paste prompt:**
 > Use the **security-tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 11, `04-test-report.md` and the last note in `HANDOFF.md` (tester → security-tester, 2026-12-20). Work on `feature/F-005-payments-dues`. Run the access matrix, the database checks as `hsp_app`, money tampering, free text and PDF, logs and audit; run `osv-scanner` on PDFBox, `expo-file-system` and `expo-sharing`; write `05-security-report.md`. Finish with plan-check, handoff and your own START NEXT AGENT block.
+
+---
+## developer -> tester (rework, 2026-12-21)
+Status: Dev done (rework). The six Minor defects BUG-1 to BUG-6 of 04-test-report.md are fixed, one commit each, plus six further AC gaps found in a word-by-word screen audit (AC-7.2 Overdue filter incl. API, AC-3.3 Download receipt on the result, AC-9.3 flats count, AC-8.1 wing filter, AC-6.1 phone date filters, AC-6.4 phone bill account link). Details and one test per bug: 03-dev-notes.md section 5a; rows 3.1, 3.3, 3.4, 6.1, 6.4, 7.1, 7.2, 8.1, 9.1, 9.3, 9.4 updated.
+Results: backend verify 422 + 771 (1 old skip), shared 436, mobile 179, web 258, Playwright full suite 90 of 90 on a new database, lint/typecheck/format/web build/expo export clean.
+For the re-check: the five test.fail marks and the @Disabled of QaEdgeIT.scientificNotationIsRefused are gone; BUG-2 now applies to every BigDecimal in any request body (F-004 inputs too). Least sure about: the 390 px dues card on Record payment scrolls sideways inside its table (page does not), and the unclear items in 5a (Overdue instead of vs plus status; no sort controls on phone lists; "in full / in part" wording).
+
+▶ START NEXT AGENT
+Next agent: tester (short re-check of BUG-1 to BUG-6 and the six gaps; then security tester)
+Ready: ✅
+Command: git switch feature/F-005-payments-dues, then run the tester agent
+Prompt: Re-check F-005 after the rework (03-dev-notes.md 5a): BUG-1 to BUG-6 and the audit gaps, update 04-test-report.md.
+Read first: 03-dev-notes.md section 5a, 04-test-report.md.
+Waiting on product owner: the three unclear items in 03-dev-notes.md 5a.

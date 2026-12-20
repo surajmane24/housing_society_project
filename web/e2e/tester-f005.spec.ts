@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { recordPayment, setUpBillingAndGenerate } from './billing-world';
-import { sql } from './db';
+import { clearLoginLimits, sql } from './db';
 import { expect, fitsTheWidth, logInAsAdmin, logInWithCode, shot, test } from './support';
 
 /**
@@ -118,6 +118,7 @@ test('S-26: My bills of an owner, and the status on the bill page', async ({ pag
 // AC-7.1: a bill shown in My bills has its payment status and outstanding amount. (BUG-3, fixed).
 test('AC-7.1: the My bills list shows the payment status', async ({ page, request }) => {
   test.setTimeout(120_000);
+  clearLoginLimits(); // the code limit of one person is reached by the tests before this one in a full run
   await page.goto('/login');
   await logInWithCode(page, request, { mobile: '9000000701', digits: '919000000701' });
   await page.goto('/my-bills');

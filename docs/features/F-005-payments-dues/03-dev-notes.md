@@ -61,6 +61,41 @@ Reused (no copy): `ChargeService.issue` (the only bill writer; late fee line and
 | Screenshots | `docs/features/F-005-payments-dues/screenshots/` (S-19 late fee, S-27 to S-33 at 1280 and 390 px; Hindi and Marathi pages by `loaded-texts.spec.ts`). I looked at S-33 owner, S-31 own payment at 390 px |
 | Not run | DC-9 (a real phone): not run and never reported as passed. `osv-scanner` on the new dependencies is the security tester's job |
 
+## 5a. Rework 2026-12-21: the six Minor defects of the tester and a screen audit
+The product owner decided to fix BUG-1 to BUG-6 before the security test. The reference was the AC text, not the old tests. One commit for each bug (`F-005: dev — BUG-<n> ...`), pushed; `04-test-report.md` was not touched (the tester owns it).
+
+| Bug | AC | What changed | Test that proves it |
+|---|---|---|---|
+| BUG-1 | 3.1 | Web and mobile "Record payment" show a card "Dues of this flat" (total, advance, open dues with due dates, opening dues) before any amount is typed; "Received from" starts with the primary owner's name, empty when the flat has no owner. It is put in only while the field was never touched, so a late account answer cannot overwrite what was typed; "Record another" starts with the owner again | RecordPaymentScreen.test (web and mobile, 3 new each); e2e `tester-f005.spec` AC-3.1 |
+| BUG-2 | 3.4, BR-7 | One Jackson reader for **every** `BigDecimal` in a request body (`MoneyJacksonConfig.PlainBigDecimalDeserializer`) refuses an exponent (`"1e2"`, `"1E2"`, `1e2`) and `GlobalExceptionHandler` answers 400 on that field (`validation.money`), like every other bad value | NoScientificNotationIT (payments, opening balances owes and advance, late-fee rate and amount, F-004 charge rates, string and bare number, plain numbers still accepted), QaEdgeIT.scientificNotationIsRefused (enabled), PaymentValidationIT.amountLimits (`1e8` still gets a field error), shared payments.test.ts and billing.test.ts |
+| BUG-3 | 7.1 | My bills (web and phone) show Unpaid, Partly paid, Paid or Overdue and what is outstanding; a cancelled bill shows only "Cancelled". The two columns are one helper (`billPaymentColumns`, web) and one component (`BillPaymentText`, phone) used by the committee list too | MyBillsScreen.test (web and mobile); e2e `tester-f005.spec` AC-7.1 |
+| BUG-4 | 9.4 | The flat account lists the payments of the flat, newest receipt first, reversed ones with their status, each opening its receipt (`FlatPayments`, web and phone). It is the existing payments query (`usePayments` with `flatId`) and the existing receipt page. **More than one page:** ten payments to a page with Previous / Next and "Page n of m" (web `Pagination`; phone the same buttons), so a flat with many payments never loads them all | FlatAccountScreen.test (web), PaymentsScreens.test (mobile, with 25 payments over 3 pages); e2e `tester-f005.spec` AC-9.4 |
+| BUG-5 | 9.1 | Dues list: columns "Opening dues" and "Bills outstanding" (web), a line with both in each phone row; the web columns are now in the order of the AC (flat, owner, opening dues, bills outstanding, total dues, overdue, oldest due, days overdue) | DuesListScreen.test (web), DuesAndReminder.test (mobile); e2e `tester-f005.spec` AC-9.1 |
+| BUG-6 | 6.1 | Payments list: a "Reference" column (the cheque number for a cheque; the API already sent it); the phone row also shows "Received from" and the reference | PaymentsListScreen.test (web), PaymentsScreens.test (mobile); e2e `tester-f005.spec` AC-6.1 |
+
+The five `test.fail` marks in `web/e2e/tester-f005.spec.ts` were removed one by one as each fix made its test pass (the tests themselves are unchanged); `QaEdgeIT.scientificNotationIsRefused` lost its `@Disabled`.
+
+**BUG-2 and F-004:** the new reader applies to every request body, so the F-004 charge-rate and late-fee inputs refuse an exponent too (the F-004 security test had seen `1e3` accepted). No F-004 input or test depended on it: the F-004 front-end rules (`MONEY` regex) already refused it, and the whole F-004 backend suite passed. Other effect: a decimal that Jackson cannot read at all (text such as `"abc"`) now also gives 400 `VALIDATION_FAILED` on its field instead of the generic 400 `BAD_REQUEST`; the status is the same.
+
+### Screen audit: every other screen-related AC compared word by word with web and phone
+Gaps that were plainly AC text not built, all fixed in one commit (`F-005: dev — further AC gaps from the screen audit`):
+| AC | Gap | Fix |
+|---|---|---|
+| 7.2 | The bills list could not be filtered by **Overdue** (only Unpaid, Partly paid, Paid). It needed a backend filter | New query parameter `overdue=true` on `GET /api/v1/bills` (BR-6: outstanding and due date before today; combines with the status filter; the summary sum follows it); "Overdue only" filter on web and phone; contract synced. Test: BillOverdueFilterIT, BillsListScreen.test (web, mobile) |
+| 3.3 | The saved result had no "Download receipt" (it was only on the receipt page) | Button on the result, web and phone. Tests: RecordPaymentScreen.test (both) |
+| 9.3 | The dues summary lacked the number of flats | "Flats n · Dues ..., overdue ..., advance ..." in en, hi, mr (web, phone). Tests: DuesListScreen.test, DuesAndReminder.test |
+| 8.1 | The opening-balances table had no wing filter | Wing filter next to the search; typed values survive it. Test: OpeningBalancesScreen.test |
+| 6.1 | The phone payments list had no date received (from, to) filter | Two day fields, the list is asked only with a complete day. Test: PaymentsScreens.test |
+| 6.4 | The phone bill had no link to the flat account | Button "Open the account of this flat" with DUES_VIEW, committee mode only. Tests: BillScreen.test (mobile) |
+
+**Unclear, not decided by me (for the product owner or the Manager):**
+1. AC-7.1 says "one payment status: Unpaid, Partly paid or Paid, **plus** Overdue". Every screen shows "Overdue" **instead of** Unpaid or Partly paid for an overdue bill (since slice A; tests of the committee list assert it). It could be read as a second flag next to the status. I left it.
+2. AC-9.1 "sortable by flat, total dues, overdue amount and days overdue": the web list sorts by all four; the phone lists have no sort controls (no phone list has one). Design 6.2 says "list kits" for the phone.
+3. AC-3.2 "in full or in part": the preview shows the amount for each due and what is left after it (₹0.00 means in full) but not the words "in full" / "in part".
+4. The hand-back tests mock the phone share sheet; DC-9 (real phones) stays not run.
+
+New message keys (en, hi, mr in the same commits): `payments.form.duesTitle`, `dues.columns.billsOutstanding`, `payments.account.paymentsTitle`, `payments.account.noPayments`; changed: `dues.summary`. The Hindi and Marathi texts are machine-quality drafts (B-024).
+
 ## 6. F-004 and older tests and documents changed (design 9.4 and everything beyond it)
 On the 9.4 list: `BillCancelIT` (the policy gets the list of bills; the month is checked in ONE call), `BillingEntitiesIT` (sequence by series), `RlsInventoryIT` (+8 tables), `HealthAndFlywayIT` (version 17, tables), `BillingPermissionMatrixIT` (+ E1 to E18), `MyBillsIT` (the resident bill equals the committee bill except the `settlement` block).
 **Beyond 9.4, each with its reason:**
@@ -85,6 +120,8 @@ On the 9.4 list: `BillCancelIT` (the policy gets the list of bills; the month is
 | `web/vitest.setup.ts`, `mobile/jest.after-env.js` | `asyncUtilTimeout: 5000` | when the three workspaces ran in parallel the first render of a file timed out at the 1,000 ms default (`ChargeHeadsScreen`, `LinkForms`); no assertion changed, nothing weakened |
 | `web/e2e/billing.spec.ts`, `reset.sql` | delete the F-005 tables first | the new tables point at bills and flats |
 | `web/e2e/loaded-texts.spec.ts` | + F-005 pages in Hindi and Marathi | AC-18.6 |
+| web `RecordPaymentScreen.test.tsx` helper `fill` | clears "Received from" before typing | the field now starts with the primary owner (BUG-1, AC-3.1); the person may change it |
+| `web/e2e/tester-f005.spec.ts`, `QaEdgeIT` (tester's files) | the five `test.fail` marks and the `@Disabled` of `scientificNotationIsRefused` taken out | the bugs are fixed; no test was otherwise changed |
 Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2), ADR-007 and ADR-013 amendments (by the architect).
 
 ## 7. Deviations from the design and assumptions
@@ -121,10 +158,10 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 2.1 | ✅ | F-004 03-dev-notes.md (commit c41a68a): 78 ✅, 4 ⚠️ |
 | 2.2 | ✅ | FEATURE_REGISTRY.md (commit c41a68a): "(planned) ChargeService" row removed |
 | 2.3 | ✅ | web/README.md step 2 (commit c41a68a) |
-| 3.1 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance; web RecordPaymentScreen.test (6), FlatAccountScreen.test; mobile RecordPaymentScreen.test; e2e payments.spec (record from the account) |
+| 3.1 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance (API); **rework BUG-1:** web RecordPaymentScreen.test "shows the dues of the flat and the primary owner before any amount is typed", "leaves Received from empty when the flat has no owner", "a late answer of the account does not overwrite what was typed"; the same three in mobile RecordPaymentScreen.test; e2e tester-f005.spec "AC-3.1" (test.fail mark removed); payments.spec |
 | 3.2 | ✅ | PaymentIT.previewEqualsTheLaterResultAndSavesNothing; web + mobile RecordPaymentScreen.test "asks for the preview after the amount is typed" |
-| 3.3 | ✅ | PaymentIT.recordUpiGivesAReceiptNumberAndSettlesTheBill; PaymentsAuditIT; ReceiptPdfIT.contentAndName; payments.spec ("Download receipt" saves a PDF) |
-| 3.4 | ✅ | PaymentValidationIT (amountLimits, receivedOnLimits, referenceRules, chequeRules, aFieldOfAnotherModeIsRefused, payerRemarkAndFlat, everyErrorIsListedAtOnce, extraFieldsHaveNoEffect); shared payments.test.ts |
+| 3.3 | ✅ | PaymentIT.recordUpiGivesAReceiptNumberAndSettlesTheBill; PaymentsAuditIT; ReceiptPdfIT.contentAndName; payments.spec; **rework:** the saved result offers "Download receipt" (web and mobile RecordPaymentScreen.test) |
+| 3.4 | ✅ | PaymentValidationIT (amountLimits, receivedOnLimits, referenceRules, chequeRules, aFieldOfAnotherModeIsRefused, payerRemarkAndFlat, everyErrorIsListedAtOnce, extraFieldsHaveNoEffect); shared payments.test.ts; **rework BUG-2:** NoScientificNotationIT, QaEdgeIT.scientificNotationIsRefused (enabled), shared payments.test.ts / billing.test.ts (1e2, 1E2) |
 | 3.5 | ✅ | PaymentValidationIT.cashLimit (199,999.99 accepted, 200,000.00 refused) |
 | 3.6 | ✅ | PaymentIT.aSecondPaymentWithTheSameReferenceAsksForConfirmation, aReversedPaymentDoesNotBlockItsReferenceAndChequesCompareNumberAndBank; web + mobile RecordPaymentScreen.test "a used reference asks first" |
 | 3.7 | ✅ | PaymentIdempotencyIT (4 tests), PaymentConcurrencyIT.theSameFormTwiceAtOnceIsSavedOnce; shared requestKey.test.ts; web + mobile "a failed save keeps every value and the same key" |
@@ -142,12 +179,12 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 5.4 | ✅ | PaymentReversalIT.reversingTwiceAndWithAnOldVersion; PaymentConcurrencyIT.twoReversalsOfOnePayment |
 | 5.5 | ✅ | PaymentReversalIT.thereIsNoWayToChangeOrDeleteAPayment, theColumnsOfAPaymentAreSetOnceExceptTheReversal |
 | 5.6 | ✅ | LateFeeRunIT.aReversedPaymentCountsAsNeverReceivedAndTheNextRunChargesTheMissingDays |
-| 6.1 | ✅ | PaymentsQueryIT.listFiltersOrderAndTotals; web + mobile payments list tests (PaymentsListScreen.test, PaymentsScreens.test); payments.spec (S-30) |
+| 6.1 | ✅ | PaymentsQueryIT.listFiltersOrderAndTotals; **rework BUG-6:** web PaymentsListScreen.test "shows every column of AC-6.1, with the reference (the cheque number for a cheque)"; mobile PaymentsScreens.test "shows received from and the reference ... in each row" and "filters by the date received, from and to"; e2e tester-f005.spec "AC-6.1"; payments.spec (S-30) |
 | 6.2 | ✅ | PaymentsQueryIT.listFiltersOrderAndTotals (live total without reversed) |
 | 6.3 | ✅ | PaymentsQueryIT.receiptAllocationAndCurrentUseAreTwoThings; web PaymentScreen.test; mobile PaymentsScreens.test |
-| 6.4 | ✅ | bill: web BillScreen.test "Open the account of this flat"; flat details: web FlatScreen.test + mobile Structure.test "dues account only with DUES_VIEW" (added in this stage; the link on the flat details was missing) |
-| 7.1 | ✅ | BillSettlementIT.everyBillOpensADue; BillPaymentStatusIT (2 tests); web + mobile BillScreen.test |
-| 7.2 | ✅ | BillPaymentStatusIT.statusFilterTotalAndDetails; web + mobile BillsListScreen.test (payment status, unpaid total) |
+| 6.4 | ✅ | bill: web BillScreen.test "Open the account of this flat"; mobile BillScreen.test "a Treasurer or Society Admin (DUES_VIEW) can go to the account of the flat" and "a resident has no link" (rework); flat details: web FlatScreen.test + mobile Structure.test "dues account only with DUES_VIEW" |
+| 7.1 | ✅ | BillSettlementIT.everyBillOpensADue; BillPaymentStatusIT (2 tests); web + mobile BillScreen.test; **rework BUG-3:** web MyBillsScreen.test and mobile MyBillsScreen.test "shows the payment status and the outstanding amount of each live bill, and only Cancelled for a cancelled one"; e2e tester-f005.spec "AC-7.1" |
+| 7.2 | ✅ | BillPaymentStatusIT.statusFilterTotalAndDetails; **rework:** BillOverdueFilterIT (the Overdue filter: due date itself is not overdue, partly paid is, paid is not, with the status filter and the outstanding sum); web + mobile BillsListScreen.test (payment status, unpaid total, Overdue only) |
 | 7.3 | ✅ | BillPaymentStatusIT.statusFilterTotalAndDetails; web + mobile BillScreen.test (settlement block) |
 | 7.4 | ✅ | BillSettlementIT.refusedWithADirectPaymentAndAllowedAfterTheReversal, releasedMoneyOfAPaymentStillBlocksTheCancel; BillCancelIT.policyRefusal |
 | 7.5 | ✅ | BillSettlementIT.aBillPaidOnlyFromAnAdvanceCanBeCancelledAndTheMoneyComesBack |
@@ -155,7 +192,7 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 7.7 | ✅ | LateFeeWaiverIT.lateFeesElsewhere; web BillLateFee.test (cancel dialog names the bill that holds the late fee) |
 | 7.8 | ✅ | V16BackfillIT.everyLiveBillBecomesAnUnpaidDue |
 | 7.9 | ✅ | BillSettlementIT.aFlatWithBillingHistoryCannotBeDeleted, aClearedOpeningBalanceAndACancelledBillStillBlockTheDelete; PaymentConcurrencyIT.aPaymentAndTheDeletionOfTheFlat; web FlatScreen.test "explains why a flat with history cannot be deleted" |
-| 8.1 | ✅ | OpeningBalancesIT.listShowsEveryFlatWithEmptyEntries; web OpeningBalancesScreen.test (6); payments.spec S-32 (page shows the flats) |
+| 8.1 | ✅ | OpeningBalancesIT.listShowsEveryFlatWithEmptyEntries; web OpeningBalancesScreen.test (7; **rework:** the wing filter keeps what was typed); payments.spec S-32 |
 | 8.2 | ✅ | OpeningBalancesIT.oneWrongRowSavesNothingAndEveryWrongFieldIsNamed, changingTheDateMovesOpeningDuesAndIsAudited; web OpeningBalancesScreen.test |
 | 8.3 | ✅ | OpeningBalancesIT.oneWrongRowSavesNothingAndEveryWrongFieldIsNamed (amounts, both values); shared billing.test.ts (checkOpeningRow); web OpeningBalancesScreen.test "both" |
 | 8.4 | ✅ | OpeningBalancesIT.theAsOnDateIsCheckedInThreeCases |
@@ -163,10 +200,10 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 8.6 | ✅ | OpeningBalancesIT.refusedAfterADirectPaymentAndAcceptedOtherwise |
 | 8.7 | ✅ | OpeningBalancesIT.isNotABillFirstMonthStaysOpenAndDuesAppear |
 | 8.8 | ✅ | OpeningBalancesIT.aRowSomeoneElseChangedIsRefusedAsStale; web OpeningBalancesScreen.test (conflict message) |
-| 9.1 | ✅ | DuesListIT.listShowsOneRowPerFlatWithDuesHighestFirstAndTotals; web DuesListScreen.test; mobile DuesAndReminder.test; payments.spec S-27 |
+| 9.1 | ✅ | DuesListIT.listShowsOneRowPerFlatWithDuesHighestFirstAndTotals; **rework BUG-5:** web DuesListScreen.test "has every column of AC-9.1 in its order" (Flat, Owner, Opening dues, Bills outstanding, Total dues, Overdue, Oldest due, Days overdue); mobile DuesAndReminder.test "shows the opening dues and the bills outstanding"; e2e tester-f005.spec "AC-9.1"; payments.spec S-27 |
 | 9.2 | ✅ | DuesListIT.filtersAndTheBandEdges (30, 31, 60, 61, 90, 91), advanceViewListsFlatsThatPaidAhead; web DuesListScreen.test (band, overdue filter, advance view) |
-| 9.3 | ✅ | DuesListIT.totalsFollowTheFilterNotThePage; web DuesListScreen.test (summary) |
-| 9.4 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance; web FlatAccountScreen.test; mobile DuesAndReminder.test / PaymentsScreens.test |
+| 9.3 | ✅ | DuesListIT.totalsFollowTheFilterNotThePage; web + mobile dues tests (summary "Flats 1 · Dues ..., overdue ...": the number of flats was added in the rework) |
+| 9.4 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance; web FlatAccountScreen.test; mobile DuesAndReminder.test; **rework BUG-4:** web FlatAccountScreen.test "lists them newest first with the reversed ones and their status, each opening its receipt" and "... more than ten payments on pages"; mobile PaymentsScreens.test "the payments of the flat on its account"; e2e tester-f005.spec "AC-9.4" |
 | 9.5 | ✅ | DuesListIT.aFlatIsOverdueFromTheDayAfterTheDueDateAndOpeningDuesFromTheDayAfterAsOn |
 | 9.6 | ✅ | DuesTimingIT.firstPageOfTheDuesListWithEveryFilterIsFast (2,000 flats x 24 bills; every filter 158 to 339 ms against 3,000 ms) |
 | 10.1 | ✅ | BillingSettingsIT.lateFeeIsOffAtFirstAndAMissingLateFeeLeavesItAsItIs |

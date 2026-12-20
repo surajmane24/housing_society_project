@@ -28,7 +28,7 @@ export function OpenDuesList({ dues, linkBills = false }: { dues: OpenDue[]; lin
           );
           return (
             <TableRow key={`${d.kind}-${d.billId ?? i}`}>
-              <TableCell className="[overflow-wrap:anywhere]">
+              <TableCell className="min-w-40 [overflow-wrap:normal]">
                 {linkBills && d.billId ? (
                   <Link
                     href={linkBills === 'mine' ? `/my-bills/${d.billId}` : `/bills/${d.billId}`}
