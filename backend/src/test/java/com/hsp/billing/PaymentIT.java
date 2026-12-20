@@ -54,10 +54,10 @@ class PaymentIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.dues.length()").value(1)).andExpect(jsonPath("$.dues[0].kind").value("BILL")).andExpect(jsonPath("$.dues[0].outstanding").value("2337.50"))
                 .andExpect(jsonPath("$.dues[0].overdue").value(false)).andExpect(jsonPath("$.dues[0].billNumber").isNotEmpty());
         // an overdue bill (the due date is yesterday) counts from the next day (AC-9.5)
-        owner.update("update flat_due set due_date = current_date - 1 where flat_id = ?::uuid", s.f1());
+        owner.update("update flat_due set due_date = (now() at time zone 'Asia/Kolkata')::date - 1 where flat_id = ?::uuid", s.f1());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f1()).andExpect(jsonPath("$.overdueAmount").value("2337.50")).andExpect(jsonPath("$.daysOverdue").value(1))
                 .andExpect(jsonPath("$.dues[0].overdue").value(true));
-        owner.update("update flat_due set due_date = current_date where flat_id = ?::uuid", s.f1());
+        owner.update("update flat_due set due_date = (now() at time zone 'Asia/Kolkata')::date where flat_id = ?::uuid", s.f1());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f1()).andExpect(jsonPath("$.overdueAmount").value("0.00")).andExpect(jsonPath("$.dues[0].overdue").value(false));
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + UUID.randomUUID()).andExpect(status().isNotFound());
     }

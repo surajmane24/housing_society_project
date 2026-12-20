@@ -24,7 +24,7 @@ public final class PaymentsTestData {
         UUID payment = UUID.randomUUID();
         owner.update("insert into payment (id, society_id, " + AUDIT + ", flat_id, wing_id, flat_label, amount, mode, received_on, receipt_date, financial_year, number_in_year,"
                 + " receipt_number, reference, received_from, recorded_by_member_id, recorded_by_name, society_name, request_key, request_hash)"
-                + " values (?, ?, " + NOW + ", ?, ?, 'T-1', 200.00, 'UPI', current_date, current_date, '2026-27', ?, ?, 'REF123456', 'Payer', ?, 'Recorder', 'Society', ?, ?)",
+                + " values (?, ?, " + NOW + ", ?, ?, 'T-1', 200.00, 'UPI', (now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, '2026-27', ?, ?, 'REF123456', 'Payer', ?, 'Recorder', 'Society', ?, ?)",
                 payment, society, flat, wing, number, "R/2026-27/" + String.format("%06d", number), memberId, UUID.randomUUID(), "0".repeat(64));
         UUID setup = UUID.randomUUID();
         owner.update("insert into opening_balance_setup (id, society_id, " + AUDIT + ", as_on) values (?, ?, " + NOW + ", date '2026-03-31')", setup, society);
@@ -33,10 +33,10 @@ public final class PaymentsTestData {
         UUID due = UUID.randomUUID();
         owner.update("delete from flat_due where bill_id = ?", bill);
         owner.update("insert into flat_due (id, society_id, " + AUDIT + ", flat_id, kind, bill_id, bill_number, due_date, charges, outstanding)"
-                + " values (?, ?, " + NOW + ", ?, 'BILL', ?, ?, current_date, 500.00, 500.00)", due, society, flat, bill, "2026-27/" + String.format("%06d", number));
+                + " values (?, ?, " + NOW + ", ?, 'BILL', ?, ?, (now() at time zone 'Asia/Kolkata')::date, 500.00, 500.00)", due, society, flat, bill, "2026-27/" + String.format("%06d", number));
         UUID credit = UUID.randomUUID();
         owner.update("insert into flat_credit (id, society_id, " + AUDIT + ", flat_id, kind, payment_id, receipt_number, received_on, amount, remaining)"
-                + " values (?, ?, " + NOW + ", ?, 'PAYMENT', ?, ?, current_date, 200.00, 200.00)", credit, society, flat, payment, "R/2026-27/" + String.format("%06d", number));
+                + " values (?, ?, " + NOW + ", ?, 'PAYMENT', ?, ?, (now() at time zone 'Asia/Kolkata')::date, 200.00, 200.00)", credit, society, flat, payment, "R/2026-27/" + String.format("%06d", number));
         UUID allocation = UUID.randomUUID();
         owner.update("update flat_due set charges_paid = 50.00, outstanding = 450.00 where id = ?", due);
         owner.update("update flat_credit set used = 50.00, remaining = 150.00 where id = ?", credit);

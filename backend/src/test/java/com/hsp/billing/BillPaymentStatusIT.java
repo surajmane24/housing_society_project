@@ -66,8 +66,8 @@ class BillPaymentStatusIT extends AbstractIntegrationTest {
         BillsApiSupport.settings(api, admin);
         BillsApiSupport.generate(api, admin);
         // push the due date into the past
-        owner.update("update bill set bill_date = current_date - 10, due_date = current_date - 3 where flat_id = ?::uuid", f1);
-        owner.update("update flat_due set due_date = current_date - 3 where flat_id = ?::uuid", f1);
+        owner.update("update bill set bill_date = (now() at time zone 'Asia/Kolkata')::date - 10, due_date = (now() at time zone 'Asia/Kolkata')::date - 3 where flat_id = ?::uuid", f1);
+        owner.update("update flat_due set due_date = (now() at time zone 'Asia/Kolkata')::date - 3 where flat_id = ?::uuid", f1);
         api.get(admin, "/api/v1/bills").andExpect(jsonPath("$.items[0].overdue").value(true));
         api.paymentId(admin, f1, "2337.50", "STATUS000003");
         api.get(admin, "/api/v1/bills").andExpect(jsonPath("$.items[0].overdue").value(false)).andExpect(jsonPath("$.items[0].paymentStatus").value("PAID"));
