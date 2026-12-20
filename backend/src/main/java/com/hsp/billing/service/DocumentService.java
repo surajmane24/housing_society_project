@@ -191,7 +191,9 @@ public class DocumentService {
                 }
                 pdf.table(List.of(new Column("Bill", 4f, false), new Column("Days", 1f, false), new Column("Counted to", 2f, false), new Column("Amount", 2f, true)), items);
             }
-            pdf.note(ruleInWords(rule));
+            boolean ruleless = rule == null || rule.method() == null || rule.method() == LateFeeMethod.OFF;
+            pdf.note(ruleless && b.lateFeeItems() != null && !b.lateFeeItems().isEmpty()
+                    ? "No late fee rule for this bill itself; the late fee above is for earlier bills, by their own rule" : ruleInWords(rule));
             if (b.lateFeeWaiver() != null) {
                 pdf.rows("Late fee waived", InrFormat.format(b.lateFeeWaiver().amount()));
             }

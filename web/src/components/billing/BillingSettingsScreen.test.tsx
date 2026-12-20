@@ -109,7 +109,9 @@ describe('billing settings (S-19, AC-4.1 to 4.6)', () => {
       renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
       expect(await screen.findByLabelText('Late fee')).toHaveValue('OFF');
       expect(screen.queryByLabelText(/Interest rate/)).not.toBeInTheDocument();
-      expect(screen.getByText(/Bills made while it is off carry no late fee/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Earlier bills made with a late fee keep their rule until they are paid/),
+      ).toBeInTheDocument();
     });
 
     it('proposes 12.00 with the auditor hint, and sends the interest rule with the grace days', async () => {

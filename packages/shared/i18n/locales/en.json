@@ -880,7 +880,7 @@
         "amount": "Amount for each late bill (rupees)",
         "grace": "Grace days after the due date",
         "graceHint": "0 means the fee counts from the day after the due date.",
-        "offHint": "No late fee is charged. Bills made while it is off carry no late fee.",
+        "offHint": "New bills carry no late fee. Earlier bills made with a late fee keep their rule until they are paid.",
         "nextBill": "The late fee is charged on the next monthly bill, not at once."
       }
     },

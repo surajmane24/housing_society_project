@@ -172,3 +172,31 @@ Listed with reasons in `03-dev-notes.md` sections 6 and 7 (including the narrowe
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 10 (your instructions) and table 14, `03-dev-notes.md` and the last note in `HANDOFF.md`. Work on `feature/F-005-payments-dues`. Run everything in 10.1 (backend verify twice, root checks, Playwright twice on new databases as `hsp_app`), do the manual checks of 10.2 to 10.5 with your own numbers, and write `04-test-report.md` with one row for each of the 109 ACs. Start with the areas the developer is least sure about (owner-since rules, late-fee rounding, Hindi/Marathi PDF look). DC-9 stays "not run". Finish with plan-check, handoff and your own START NEXT AGENT block.
+
+---
+## developer, 2026-12-20: fix after the product owner's decision on the late fee while Off (Q8, option A)
+**Status stays `Dev done`.** Rule: the Off setting stops the rule only for bills made afterwards; every live bill that already carries a rule keeps being charged by its own rule in every run, also while Off. This replaces my earlier deviation 2 ("not charged while Off"), which is removed from `03-dev-notes.md`.
+
+### Changed
+- `BillingPlanner`: always works out the late fee of earlier bills (still three queries); `ruleOf` only decides the rule copied onto the new bill. Bill PDF: a bill without a rule but with a late-fee line says the fee is for earlier bills.
+- `LateFeeRunIT.eachBillKeepsTheRuleInForceWhenItWasMade` corrected (January line 18.92 and no rule; February 58.04 - 18.92 = 39.12 by December's 12 %, nothing for January, new 10 % rule) and 4 tests added: preview equals run while Off, automatic run while Off, fixed amount charged once while Off, waiver while Off.
+- Off hint in en, hi, mr (`billing.settings.lateFee.offHint`) and the web test; `01-requirements.md` Q8 and AC-10.5 carry the clarification.
+
+### Results
+Backend verify BUILD SUCCESS (422 + 749, 0 failed); root tests 433 + 168 + 249; lint, typecheck, format clean; Playwright payments, my-dues, loaded-texts 9 of 9 on a new database as `hsp_app`.
+
+### For the tester
+Check by hand: Off on 20-Dec, run 01-Jan gives 18.92 on a bill without a rule; 01-Feb gives 39.12; then waive the January fee and see the next run charge only the later days (a waived amount counts as charged, so a waiver does not stop days after it: if the product owner wants the waiver to stop December's fee for good, that is a separate decision). The select label "Off: no late fee" was left as it is (it names the setting for new bills).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes, once CI of the last commit is green |
+| **Command** | `/next-step F-005` (tester) |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 10 and table 14, `03-dev-notes.md` and the two last notes in `HANDOFF.md`. Work on `feature/F-005-payments-dues`. Run everything in 10.1 and 10.2 to 10.5, including the late fee while the setting is Off (Q8 option A, AC-10.5), and write `04-test-report.md` with one row for each of the 109 ACs. DC-9 stays "not run". Finish with plan-check, handoff and your own START NEXT AGENT block.

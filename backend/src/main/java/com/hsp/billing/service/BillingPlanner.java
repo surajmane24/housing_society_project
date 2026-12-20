@@ -114,8 +114,9 @@ public class BillingPlanner {
             selected.computeIfAbsent(f.getChargeHeadId(), k -> new HashMap<>()).put(f.getFlatId(), f.getUnits());
         }
         Set<UUID> already = new HashSet<>(bills.liveFlatIds(month, BillKind.MONTHLY, BillStatus.ISSUED));
-        // Off: no late fee is worked out or charged at all (a bill made now carries no rule); otherwise three queries for the whole society
-        Map<UUID, BillDraft.LateFeeDraft> lateFeeOf = ruleOf(ready.settings()) == null ? Map.of() : lateFees.forRun(billDate);
+        // The late fee of earlier bills is always worked out, also while the setting is Off: each bill keeps the rule it was made with (Q8, AC-10.5, BR-12).
+        // Three queries for the whole society.
+        Map<UUID, BillDraft.LateFeeDraft> lateFeeOf = lateFees.forRun(billDate);
         int lateFeeFlats = 0;
         BigDecimal lateFeeTotal = BigDecimal.ZERO;
         List<BillDraft> drafts = new ArrayList<>();
@@ -172,7 +173,10 @@ public class BillingPlanner {
         return new Plan(month, billDate, billDate.plusDays(dueDays), drafts, skipped, problems, alreadyBilled, perHead, grand, lateFeeFlats, lateFeeTotal);
     }
 
-    /** The rule a bill made now carries, or null when late fee is Off (then no late fee is worked out or charged at all). */
+    /**
+     * The rule a NEW bill copies, or null when late fee is Off (the new bill then carries no rule). It decides nothing about the late fee of
+     * earlier bills: they are charged by their own rule in every run, also while the setting is Off (Q8, AC-10.5).
+     */
     public static com.hsp.billing.dto.LateFeeSettings ruleOf(BillingSettings s) {
         if (s == null || s.getLateFeeMethod() == null || s.getLateFeeMethod() == com.hsp.billing.entity.LateFeeMethod.OFF) {
             return null;

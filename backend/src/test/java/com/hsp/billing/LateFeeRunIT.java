@@ -207,20 +207,99 @@ class LateFeeRunIT extends TimeTravelSupport {
         day(LocalDate.of(2026, 12, 20));
         settings(DEC, OFF, null);
         day(LocalDate.of(2027, 1, 1));
-        run(JAN); // Off: no late fee, no rule
+        run(JAN); // Off: the new bill carries no rule, but the December bill is still late by ITS rule (Q8 option A, AC-10.5)
         String jan = bill(flat, JAN);
         assertThat(JsonPath.<Object>read(jan, "$.lateFeeRule")).isNull();
-        assertThat(JsonPath.<Integer>read(jan, "$.lines.length()")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(jan, "$.lines.length()")).isEqualTo(2);
+        assertThat(dec(jan, "$.lines[1].amount")).isEqualByComparingTo("18.92"); // 17 to 31 Dec = 15 days: 3,837.50 x 15 x 12 / 36,500
+        assertThat(JsonPath.<Integer>read(jan, "$.lateFeeItems.length()")).isEqualTo(1);
         day(LocalDate.of(2027, 1, 20));
         settings(DEC, interest("10.00", 0), null);
         day(LocalDate.of(2027, 2, 1));
         run(FEB);
         String feb = bill(flat, FEB);
         assertThat(dec(feb, "$.lateFeeRule.rate")).isEqualByComparingTo("10.00");
-        // the December bill keeps ITS 12 % (46 days = 58.04); the January bill has no rule and is never charged
-        assertThat(dec(feb, "$.lines[1].amount")).isEqualByComparingTo("58.04");
+        // the December bill keeps ITS 12 %: 17-Dec to 31-Jan = 46 days = 58.04, minus 18.92 charged on January = 39.12; the January bill has no rule: nothing
+        assertThat(dec(feb, "$.lines[1].amount")).isEqualByComparingTo("39.12");
         assertThat(JsonPath.<Integer>read(feb, "$.lateFeeItems.length()")).isEqualTo(1);
+        assertThat(JsonPath.<String>read(feb, "$.lateFeeItems[0].billNumber")).isEqualTo(num(bill(flat, DEC)));
         assertThat(dec(bill(flat, DEC), "$.lateFeeRule.rate")).isEqualByComparingTo("12.00");
+    }
+
+    @Test
+    void whileOffThePreviewEqualsTheRunAndTheFeeOfEarlierBillsGoesOn() throws Exception {
+        society("LK", 1, "3837.50", LocalDate.of(2026, 11, 30), DEC, interest("12.00", 0));
+        day(LocalDate.of(2026, 12, 1));
+        run(DEC);
+        day(LocalDate.of(2026, 12, 20));
+        settings(DEC, OFF, null);
+        day(LocalDate.of(2027, 1, 1));
+        String preview = preview(JAN);
+        assertThat(JsonPath.<Integer>read(preview, "$.lateFeeFlats")).isEqualTo(1);
+        assertThat(dec(preview, "$.lateFeeTotal")).isEqualByComparingTo("18.92");
+        assertThat(dec(preview, "$.flats[0].lateFee")).isEqualByComparingTo("18.92");
+        assertThat(dec(preview, "$.grandTotal")).isEqualByComparingTo("3856.42");
+        String run = run(JAN);
+        assertThat(dec(run, "$.total")).isEqualByComparingTo(dec(preview, "$.grandTotal"));
+        assertThat(JsonPath.<Object>read(bill(flats.get(0), JAN), "$.lateFeeRule")).isNull();
+    }
+
+    @Test
+    void whileOffTheAutomaticRunChargesTheEarlierBillsToo() throws Exception {
+        society("LL", 1, "3837.50", LocalDate.of(2026, 11, 30), DEC, interest("12.00", 0));
+        day(LocalDate.of(2026, 12, 1));
+        run(DEC);
+        day(LocalDate.of(2026, 12, 20));
+        settings(DEC, OFF, null);
+        day(LocalDate.of(2027, 1, 1));
+        BillRunOutcome outcome = SocietyContext.runAs(admin.society().getId(), () -> runs.generateSystem(LocalDate.of(2027, 1, 1)));
+        assertThat(outcome).isEqualTo(BillRunOutcome.DONE);
+        String jan = bill(flats.get(0), JAN);
+        assertThat(dec(jan, "$.lines[1].amount")).isEqualByComparingTo("18.92");
+        assertThat(JsonPath.<Object>read(jan, "$.lateFeeRule")).isNull();
+        // and the next one charges the missing days of December only, never the January bill
+        day(LocalDate.of(2027, 2, 1));
+        outcome = SocietyContext.runAs(admin.society().getId(), () -> runs.generateSystem(LocalDate.of(2027, 2, 1)));
+        assertThat(outcome).isEqualTo(BillRunOutcome.DONE);
+        assertThat(dec(bill(flats.get(0), FEB), "$.lines[1].amount")).isEqualByComparingTo("39.12");
+    }
+
+    @Test
+    void whileOffAFixedAmountBillThatIsLateIsChargedOnce() throws Exception {
+        society("LM", 1, "3837.50", LocalDate.of(2026, 11, 30), DEC, fixed("100.00", 0));
+        day(LocalDate.of(2026, 12, 1));
+        run(DEC);
+        day(LocalDate.of(2026, 12, 20));
+        settings(DEC, OFF, null);
+        day(LocalDate.of(2027, 1, 1));
+        run(JAN);
+        String jan = bill(flats.get(0), JAN);
+        assertThat(dec(jan, "$.lines[1].amount")).isEqualByComparingTo("100.00");
+        assertThat(JsonPath.<Object>read(jan, "$.lateFeeRule")).isNull();
+        day(LocalDate.of(2027, 2, 1));
+        run(FEB);
+        String feb = bill(flats.get(0), FEB);
+        assertThat(JsonPath.<Integer>read(feb, "$.lines.length()")).isEqualTo(1); // December is not charged a second time; January carries no rule
+        assertThat(JsonPath.<Object>read(feb, "$.lateFeeItems.length()")).isEqualTo(0);
+    }
+
+    @Test
+    void whileOffAWaivedLateFeeIsNotOwedAndNotChargedAgain() throws Exception {
+        society("LN", 1, "3837.50", LocalDate.of(2026, 11, 30), DEC, interest("12.00", 0));
+        String flat = flats.get(0);
+        day(LocalDate.of(2026, 12, 1));
+        run(DEC);
+        day(LocalDate.of(2026, 12, 20));
+        settings(DEC, OFF, null);
+        day(LocalDate.of(2027, 1, 1));
+        run(JAN);
+        String janId = billId(flat, JAN);
+        api.post(admin, "/api/v1/bills/" + janId + "/waive-late-fee", "{\"reason\":\"Committee decision\"}").andExpect(status().isOk());
+        assertThat(outstanding(account(flat), num(bill(flat, JAN)))).isEqualByComparingTo("3837.50"); // the 18.92 is waived
+        day(LocalDate.of(2027, 2, 1));
+        run(FEB);
+        // the waived 18.92 counts as charged: only the days after it are charged for December
+        assertThat(dec(bill(flat, FEB), "$.lines[1].amount")).isEqualByComparingTo("39.12");
     }
 
     @Test

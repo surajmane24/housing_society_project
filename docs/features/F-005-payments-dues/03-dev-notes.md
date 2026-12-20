@@ -41,6 +41,8 @@ Reused (no copy): `ChargeService.issue` (the only bill writer; late fee line and
 - By hand: record a payment from the account of a flat, download the receipt, reverse it, switch the late fee on in the billing settings (12.00 % is proposed; check the limit with your auditor first, Q9), open My dues as the owner, tenant and new owner.
 
 ## 5. Build and test results
+**Update 2026-12-20 (late fee while Off, Q8 option A):** after the change the full backend `verify` is BUILD SUCCESS with surefire 422 and failsafe **749** (745 + 4 new `whileOff...` tests), 0 failed, 1 old skip. Root `pnpm test`: shared 433, mobile 168, web 249, 0 failed; format, lint, typecheck clean; web build succeeds. Playwright `payments.spec`, `my-dues.spec`, `loaded-texts.spec` on the new database `hsp_f005_d` as `hsp_app`: **9 of 9** passed. Hindi and Marathi settings screenshots were regenerated with the new hint. The table below is from the earlier runs (before this change; the full Playwright suite of 82 was not repeated, the change touches no other page).
+
 | Check | Result |
 |---|---|
 | Backend `./mvnw.cmd -B verify`, run 1 (before the last small changes) | BUILD SUCCESS, 8.5 min. Surefire **422** run, 0 failed. Failsafe **745** run, 0 failed, 1 skipped (the old `PeopleTesterIT` skip) |
@@ -74,6 +76,8 @@ On the 9.4 list: `BillCancelIT` (the policy gets the list of bills; the month is
 | `BillingPlannerTest` (T-11) | 7-argument constructor, `LateFeeReader` mock | the planner reads the late fee |
 | `BillingTimingIT` (T-11) | late fees on half the flats, advances on a quarter; history bills of FY 2020-21 are left out of the number checks | AC-11.13 |
 | `BillingSettingsIT` | + 4 late-fee tests | US-10 |
+| `LateFeeRunIT.eachBillKeepsTheRuleInForceWhenItWasMade` | expectations changed (January has a late-fee line of 18.92; February charges 39.12) and 4 `whileOff...` tests added | product owner decision Q8 option A, 2026-12-20 (the Off setting stops the rule only for new bills); the first version had assumed nothing is charged while Off |
+| web `BillingSettingsScreen.test.tsx` | the expected Off hint text | the same decision; the text in en, hi, mr changed |
 | `OpeningBalancesIT` | helper `ver()` | the opening-balance version is a token of the live row (deviation below) |
 | `FlatBillingFactsIT` | the owner link has `visibleFrom` = owner since (was null) | AC-16.1 |
 | `GuardRails`, `GuardRail*Test` | new rules (ledger writer, no native SQL outside the list, PDFBox only in the PDF component, no PDF links) with bad and good examples | design 9.3 |
@@ -85,16 +89,15 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 
 ## 7. Deviations from the design and assumptions
 1. **Opening-balance version** is a token made of 52 bits of the id of the live row (`OpeningBalanceService.token`), because a change replaces the row (soft delete and insert). The design allowed the entity version or a revision count; a native count query was refused by the guard rule `DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST`. Null means "no entry".
-2. **Late fee is not charged while the setting is Off**; bills made while it is Off carry no rule (US-10, AC-10.5). Days that were not charged because it was Off are never made up.
-3. `setupVersion` of the opening balances is checked only when the date changes.
-4. Extra message key `validation.lateFeeNotForMethod` (rate with the fixed method and the other way round).
-5. `FlatBillingFacts.allRefs()` added (the dues list and the opening balances need every flat); `LateFeeHints` computes the hint for each holder bill (sum of qualifying items; interest: received on or before the day counted to; fixed: on or before the due date of the late bill plus grace).
-6. Both PDF fonts (regular and bold) are Mukta (one font family with Devanagari and ₹); a bold look comes from the bold file.
-7. `DocumentService` prints an unlimited number of allocation rows over several pages (design said up to 40); `ReceiptPdfIT.fortyAllocations` uses 46 rows and checks two pages.
-8. The reminder dialog uses `i18n.getFixedT(language)` so the text language can differ from the screen language.
-9. Owner "since" is stored in the existing `flat_link.moved_in_on` of the OWNER link (F-003 `ownerSince`), no new column. A future date means "not yet an owner" (F-003 rule: such a link is not current).
-10. "Dues and payments" link on the flat details (web and mobile) was missing for AC-6.4 and was added in T-20.
-11. The jar built for the browser tests is built once (`package -DskipTests`) from the same commit as the `verify` runs.
+2. `setupVersion` of the opening balances is checked only when the date changes.
+3. Extra message key `validation.lateFeeNotForMethod` (rate with the fixed method and the other way round).
+4. `FlatBillingFacts.allRefs()` added (the dues list and the opening balances need every flat); `LateFeeHints` computes the hint for each holder bill (sum of qualifying items; interest: received on or before the day counted to; fixed: on or before the due date of the late bill plus grace).
+5. Both PDF fonts (regular and bold) are Mukta (one font family with Devanagari and ₹); a bold look comes from the bold file.
+6. `DocumentService` prints an unlimited number of allocation rows over several pages (design said up to 40); `ReceiptPdfIT.fortyAllocations` uses 46 rows and checks two pages.
+7. The reminder dialog uses `i18n.getFixedT(language)` so the text language can differ from the screen language.
+8. Owner "since" is stored in the existing `flat_link.moved_in_on` of the OWNER link (F-003 `ownerSince`), no new column. A future date means "not yet an owner" (F-003 rule: such a link is not current).
+9. "Dues and payments" link on the flat details (web and mobile) was missing for AC-6.4 and was added in T-20.
+10. The jar built for the browser tests is built once (`package -DskipTests`) from the same commit as the `verify` runs.
 
 ## 8. Known limitations
 - Reminders are only a text to copy or share; sending needs F-010 (not built). Backlog: sent reminders go into the F-010 scope.
@@ -170,7 +173,7 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 10.2 | ✅ | BillingSettingsIT.interestLimits; web BillingSettingsScreen.test (12.00 proposed, hint); shared billing.test.ts |
 | 10.3 | ✅ | BillingSettingsIT.fixedLimits; shared billing.test.ts (checkLateFee) |
 | 10.4 | ✅ | BillingSettingsIT.lateFeeErrorsAuditAndVersion |
-| 10.5 | ✅ | LateFeeRunIT.eachBillKeepsTheRuleInForceWhenItWasMade; BillPdfIT.ruleInWords |
+| 10.5 | ✅ | LateFeeRunIT.eachBillKeepsTheRuleInForceWhenItWasMade (Off: January has a late-fee line 18.92 and no rule; February 58.04 - 18.92 = 39.12 by December's own 12 %, nothing for January, new 10 % rule), whileOffThePreviewEqualsTheRunAndTheFeeOfEarlierBillsGoesOn, whileOffTheAutomaticRunChargesTheEarlierBillsToo, whileOffAFixedAmountBillThatIsLateIsChargedOnce, whileOffAWaivedLateFeeIsNotOwedAndNotChargedAgain; BillPdfIT.ruleInWords; web BillingSettingsScreen.test (new Off hint) |
 | 11.1 | ✅ | LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative; web BillLateFee.test, mobile BillScreen.test (late-fee line and details) |
 | 11.2 | ✅ | LateFeeCalculatorTest.firstRunUnpaidCounts15DaysAnd18_92; WorkedExampleIT (late fee 18.92 on 01-Jan); LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative |
 | 11.3 | ✅ | LateFeeCalculatorTest.nextRunChargesOnlyTheDifference; LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative; WorkedExampleIT |
@@ -225,5 +228,6 @@ All 20 are ✅ (section 1; commits on the branch, one for each task, message `F-
 
 ## 10. Self-check against the design checklists
 **Section 10 (tester):** the worked example 4.1 (all rows, clock at each date) is `WorkedExampleIT`; the late-fee table is `LateFeeCalculatorTest` and `LateFeeRunIT` (every row of the table: 18.92, 58.04 - 18.92 = 39.12, 13.66, 13.88, grace, fixed once, fixed on the day after the due date, backdated payment hint, reversed cheque, rule changes over three months); BR-5 after random mixes is `LedgerRandomIT` (200 flats, three runs, seeds printed); amount, date, cheque and reference edges are `PaymentValidationIT`; concurrency (eight pairs) is `PaymentConcurrencyIT` (7 tests; the rounds are inside them); PDFs were opened and rendered (`backend/target/pdf-check/devanagari.png`, `stamp.png` looked at); screenshots of S-19, S-24 to S-33 at 1280 and 390 px are in `screenshots/` (English) and `F005-hi/mr-*` (Hindi, Marathi, written by `loaded-texts.spec.ts`).
+**Late fee while Off (Q8, option A, product owner 2026-12-20):** `BillingPlanner` always works out the late fee of earlier bills (`LateFeeReader.forRun`, still three queries); `ruleOf` decides only the rule copied onto the NEW bill. A bill that carries no rule is never charged, but it can carry the late-fee line of earlier bills. The bill details, PDF (note says the fee belongs to earlier bills), payment hints and both apps show that line, because they read the line and its items, not the rule. A waiver stops that fee: the waived amount counts as charged, so a later run charges only the days after it.
 **Section 11 (security tester):** access matrix of all endpoints and six roles is `BillingPermissionMatrixIT`; the new-owner, tenant and former-owner cases are `OwnerVisibilityIT`, `MyDuesIT`, `MyPaymentsIT`, `ReceiptPdfIT.access`, `BillPdfIT.cancelledAndAccess`; database as `hsp_app` is `PaymentsRlsIT` and `RlsInventoryIT`; money tampering is `PaymentValidationIT`, `PaymentIdempotencyIT`, `PaymentReversalIT`; free text and PDF are `PdfDocumentTest`, `ReceiptPdfIT.freeText`; logs and audit are `PaymentsLogIT`, `PaymentsAuditIT`; the 5,001-row opening-balance request is refused in `OpeningBalancesIT`; the three new ArchUnit rules each have a failing example. Not done by me (security tester's job): `osv-scanner` on PDFBox, `expo-file-system`, `expo-sharing`.
 **Section 12 (Manager):** (1) 109 of 109 here; (2) slice 0 changed only tests and documents, B-039 and B-040 closed; (3) web and mobile screens exist for every row of 6.2; (4) results in section 5; (5) `WorkedExampleIT`, `LedgerRandomIT`, `PaymentConcurrencyIT` green; (6) `DuesTimingIT` 8 s class time, each filter below 340 ms (limit 3,000 ms); `BillingTimingIT` preview about 5 s, generate about 19 s (limits 30 and 60 s); (8) V16 and V17 byte-identical to `design-sql/` (checked with `cmp`), V1 to V15 unchanged (`git diff`); (9) Hindi and Marathi complete (key test), screenshots in the feature folder, registry updated; (10) ADR-014 and ADR-015 followed; (11) DC-9 stays "not run".
