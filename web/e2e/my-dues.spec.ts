@@ -36,9 +36,20 @@ async function logInAs(
   request: import('@playwright/test').APIRequestContext,
   who: typeof OWNER,
 ) {
+  // leave the page first: its own token renewal must not set the cookie again after it is cleared
+  await page.goto('about:blank');
   await page.context().clearCookies();
   clearLoginLimits();
   await page.goto('/login');
+  const form = page.getByLabel('Mobile number');
+  const shown = await form.waitFor({ timeout: 20_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!shown)
+    throw new Error(
+      `no login form for ${who.digits} at ${page.url()}: ${(await page.locator('body').innerText()).slice(0, 300)}`,
+    );
   await logInWithCode(page, request, who);
   await expect(page.getByTestId('greeting')).toBeVisible();
 }
@@ -48,7 +59,11 @@ test('S-33: owner, tenant, new owner and family member', async ({ page, request 
   await logInAsAdmin(page, request);
   await setUpBillingAndGenerate(page);
 
-  // Nina, owner of BL-101 since two days from now, sees the open bill of the flat (it still has something to pay) and no payment
+  // the bill of BL-101 is from before Nina became its owner (today): three days back (the database owner may, the API never does)
+  sql(`UPDATE bill SET bill_date = bill_date - 3, due_date = due_date - 3 WHERE flat_id = 'b2000000-0000-4000-8000-000000000001';
+       UPDATE flat_due SET due_date = due_date - 3 WHERE flat_id = 'b2000000-0000-4000-8000-000000000001'`);
+
+  // Nina, owner of BL-101 since today, sees the open bill of the flat (it still has something to pay) and no payment
   await logInAs(page, request, NINA);
   await page.goto('/my-dues');
   await expect(page.getByTestId('my-dues-BL-101')).toBeVisible();
@@ -57,9 +72,15 @@ test('S-33: owner, tenant, new owner and family member', async ({ page, request 
   await expect(page.getByRole('link', { name: `Open bill ${billNumber(1)}` })).toBeVisible();
 
   // the committee records a part payment for BL-102 and the full amount for BL-101
+  await page.goto('about:blank');
+  await page.context().clearCookies();
   await logInAsAdmin(page, request);
   await recordPayment(page, 'BL-102', '300.00', 'E2EREF000002', 'Bela Joshi');
   await recordPayment(page, 'BL-101', '1000.00', 'E2EREF000003', 'Asha Rao');
+
+  // that payment is from before her time too
+  sql(`UPDATE flat_credit SET received_on = received_on - 3 WHERE payment_id IN (SELECT id FROM payment WHERE reference = 'E2EREF000003');
+       UPDATE payment SET received_on = received_on - 3 WHERE reference = 'E2EREF000003'`);
 
   // the owner of BL-102 and BL-103: two cards, one payment, the receipt PDF from the own address
   await logInAs(page, request, OWNER);

@@ -53,7 +53,7 @@ describe('My dues and payments (S-33; F-005 US-15)', () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),
       'GET /api/v1/my-dues': () =>
-        json({ flats: [flatDues({ relation: 'TENANT', advance: undefined, openingDues: undefined })] }),
+        json({ flats: [flatDues({ relation: 'TENANT', advance: null, openingDues: null })] }),
       'GET /api/v1/my-payments': () => payments([], []),
     });
     renderApp(<MyDuesScreen />, { fetch: s.fetch });

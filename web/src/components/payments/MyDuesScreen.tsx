@@ -94,10 +94,10 @@ export function MyDuesScreen() {
                 <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Figure label={t('myDues.totalDues')} value={f.totalDues} testId="my-total" />
                   <Figure label={t('myDues.overdue')} value={f.overdueAmount} testId="my-overdue" />
-                  {f.advance !== undefined && (
+                  {typeof f.advance === 'string' && (
                     <Figure label={t('myDues.advance')} value={f.advance} testId="my-advance" />
                   )}
-                  {f.openingDues !== undefined && (
+                  {typeof f.openingDues === 'string' && (
                     <Figure label={t('myDues.openingDues')} value={f.openingDues} testId="my-opening" />
                   )}
                 </dl>

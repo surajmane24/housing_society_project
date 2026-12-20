@@ -59,7 +59,16 @@ describe('My dues on the phone (S-33)', () => {
       'GET /api/v1/me': () => json(viewer),
       'GET /api/v1/my-dues': () =>
         json({
-          flats: [flat({ relation: 'TENANT', advance: undefined, dues: [], totalDues: '0.00', overdueAmount: '0.00' })],
+          flats: [
+            flat({
+              relation: 'TENANT',
+              advance: null,
+              openingDues: null,
+              dues: [],
+              totalDues: '0.00',
+              overdueAmount: '0.00',
+            }),
+          ],
         }),
     });
     await renderApp(<MyDuesScreen />, { fetch: s.fetch });

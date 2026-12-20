@@ -13,8 +13,8 @@ FROM pay_society s
 ON CONFLICT DO NOTHING;
 INSERT INTO flat_link (id, society_id, created_at, created_by, updated_at, updated_by, version, flat_id, member_id, tenancy_id,
                        relation, household, family_relation, is_primary, moved_in_on)
-SELECT 'b6000000-0000-4000-8000-000000000005', s.id, now(), 'e2e-seed', now(), 'e2e-seed', 0,
+SELECT 'b6000000-0000-4000-8000-000000000015', s.id, now(), 'e2e-seed', now(), 'e2e-seed', 0,
        'b2000000-0000-4000-8000-000000000001', 'b4000000-0000-4000-8000-000000000005', NULL,
-       'OWNER', 'OWNER', NULL, false, ((now() AT TIME ZONE 'Asia/Kolkata')::date + 2)
+       'OWNER', 'OWNER', NULL, false, (now() AT TIME ZONE 'Asia/Kolkata')::date
 FROM pay_society s
 ON CONFLICT DO NOTHING;

@@ -51,10 +51,10 @@ export function MyDuesScreen() {
               rows={[
                 { key: 'total', label: t('myDues.totalDues'), value: formatInr(f.totalDues ?? '0') },
                 { key: 'overdue', label: t('myDues.overdue'), value: formatInr(f.overdueAmount ?? '0') },
-                ...(f.advance !== undefined
+                ...(typeof f.advance === 'string'
                   ? [{ key: 'advance', label: t('myDues.advance'), value: formatInr(f.advance) }]
                   : []),
-                ...(f.openingDues !== undefined
+                ...(typeof f.openingDues === 'string'
                   ? [{ key: 'opening', label: t('myDues.openingDues'), value: formatInr(f.openingDues) }]
                   : []),
               ]}

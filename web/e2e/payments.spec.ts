@@ -66,8 +66,8 @@ test('S-19, S-27 to S-31: late fee on, dues, a part payment, its receipt PDF, re
   await page.getByRole('link', { name: 'Back to the account' }).click();
   await expect(page.getByText('₹600.00').first()).toBeVisible();
   await page.getByRole('button', { name: 'Reminder text' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Reminder from Green Meadows Society');
-  await expect(page.getByRole('dialog')).toContainText('HSP does not send this message');
+  await expect(page.getByRole('alertdialog')).toContainText('Reminder from Green Meadows Society');
+  await expect(page.getByRole('alertdialog')).toContainText('HSP does not send this message');
   await shot(page, 'S-28-reminder', SCREENSHOTS_F004);
   await page.keyboard.press('Escape');
 
@@ -103,7 +103,7 @@ test('S-19, S-27 to S-31: late fee on, dues, a part payment, its receipt PDF, re
   ).toBe('%PDF-');
 });
 
-test('S-32: opening balances page shows the flats and refuses both dues and advance', async ({ page, request }) => {
+test('S-32: the opening balances page shows the flats', async ({ page, request }) => {
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);
   await page.goto('/billing/opening-balances');

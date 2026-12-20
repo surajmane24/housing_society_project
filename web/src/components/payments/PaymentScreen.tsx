@@ -167,7 +167,7 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
           </Link>
         )}
         <Link href={scope === 'own' ? '/my-dues' : '/payments'} className={buttonVariants({ variant: 'outline' })}>
-          {t('billing.bill.back')}
+          {scope === 'own' ? t('myDues.back') : t('billing.bill.back')}
         </Link>
       </div>
     </section>
