@@ -26,6 +26,8 @@ describe('checkPayment: the same rules as the server', () => {
     ['-5', 'validation.money'],
     ['10000000.00', 'validation.money'],
     ['1e8', 'validation.money'],
+    ['1e2', 'validation.money'],
+    ['1E2', 'validation.money'],
     ['', 'validation.required'],
   ])('amount %s is refused', (amount, key) => expect(check({ amount }).amount).toBe(key));
 

@@ -153,6 +153,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(validation(servlet(webRequest), fields));
     }
 
+    /**
+     * A decimal that cannot be read (a number with an exponent such as "1e2", or text) is a 400 on ITS FIELD, like every other bad value
+     * (BR-7, F-005 BUG-2). Every other unreadable body stays the generic 400.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
+        if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && ife.getTargetType() == java.math.BigDecimal.class && !ife.getPath().isEmpty()) {
+            StringBuilder path = new StringBuilder();
+            for (tools.jackson.core.JacksonException.Reference r : ife.getPath()) {
+                if (r.getPropertyName() != null) {
+                    path.append(path.length() == 0 ? "" : ".").append(r.getPropertyName());
+                } else if (r.getIndex() >= 0) {
+                    path.append('[').append(r.getIndex()).append(']');
+                }
+            }
+            HttpServletRequest request = servlet(webRequest);
+            return respond(validation(request, List.of(new FieldErrorDto(path.toString(), "validation.money", problems.message("validation.money", request)))));
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, webRequest);
+    }
+
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {

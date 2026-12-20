@@ -143,7 +143,6 @@ class QaEdgeIT extends TimeTravelSupport {
     }
 
     /** BUG-2 (Minor): BR-7 and ADR-005 want a plain decimal string; "1e2" is accepted and saved as 100.00. Enable this test when it is fixed. */
-    @org.junit.jupiter.api.Disabled("BUG-2: scientific notation is accepted as an amount")
     @Test
     void scientificNotationIsRefused() throws Exception {
         society("EF", 1, "100.00", LocalDate.of(2026, 11, 30), YearMonth.of(2026, 12), null);
