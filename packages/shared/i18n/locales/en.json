@@ -505,7 +505,8 @@
       "edit": "Edit flat",
       "delete": "Delete flat",
       "back": "Back to flats",
-      "bills": "Bills"
+      "bills": "Bills",
+      "account": "Dues and payments"
     },
     "deleteTitle": "Delete flat {{label}}?",
     "deleteText": "The flat is removed. This cannot be undone.",
