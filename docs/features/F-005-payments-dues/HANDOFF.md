@@ -200,3 +200,43 @@ Check by hand: Off on 20-Dec, run 01-Jan gives 18.92 on a bill without a rule; 0
 
 **Copy-paste prompt:**
 > Use the **tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 10 and table 14, `03-dev-notes.md` and the two last notes in `HANDOFF.md`. Work on `feature/F-005-payments-dues`. Run everything in 10.1 and 10.2 to 10.5, including the late fee while the setting is Off (Q8 option A, AC-10.5), and write `04-test-report.md` with one row for each of the 109 ACs. DC-9 stays "not run". Finish with plan-check, handoff and your own START NEXT AGENT block.
+
+---
+## 2026-12-20 22:50 — tester → security-tester
+**Feature:** F-005 Payments & dues  **Stage result:** DONE WITH ISSUES (PASS WITH MINOR ISSUES: 0 Critical, 0 Major, 6 Minor)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-005-payments-dues`  **Last commit:** see `git log -1` (commit `F-005: test — ...`)  **Pushed:** yes
+
+### What I did
+- Read `01-requirements.md` as the reference; compared what the named tests assert with each AC text; wrote `04-test-report.md` with one row for each of the 109 ACs: **104 ✅, 5 ⚠️ (AC-3.1, 6.1, 7.1, 9.1, 9.4), 0 ❌**. DC-9 not run.
+- Backend `verify` twice (422 + 749, then 435 + 762 with my tests): BUILD SUCCESS, 0 failed; `FlatImportTimingIT` 48.5 s and 49.4 s inside verify (limit 60 s, not raised). Root format, lint, typecheck, `pnpm test` (433 + 168 + 249), web build, mobile export all green. Playwright on new databases as `hsp_app`: 82 of 82 developer specs three times (last run 87 of 87 with my spec).
+- Late fee while Off (Q8 option A, AC-10.5): with my own numbers, Off on 20-Dec, run 01-Jan gives 18.92 on a bill with no rule, 01-Feb gives 39.12, 01-Mar gives 35.32; waiver while Off, grace days, fixed fee, backdated payment, reversal after the run, rule 12 % -> Off -> 10 %: all as approved (`QaLateFeeIT`).
+- Added 20 tests (`QaLateFeeIT`, `QaLedgerIT`, `QaRandomIT`, `QaEdgeIT`, helpers `Br5Check`, `PdfPng`, `web/e2e/tester-f005.spec.ts`): BR-5 from the documents for 5 flats and over 400 random steps with bill cancellations (the developer's random test has none), the missing concurrency pair (payment + changed opening balance), owner-since odd combinations, IST day boundary, gapless numbers, paging, dues sort keys, A4 size.
+- Rendered the receipt, the cancelled receipt and a bill with a late fee to PNG and looked at them: Devanagari names, banks, remarks and every ₹ are correct; free text is shown as typed; CANCELLED stamp present. Screenshots of S-24, S-25, S-26, S-28, S-29 (also Hindi) in `screenshots-qa/`.
+
+### Self-verification
+- 109 of 109 ACs have a row; 5 ⚠️ are BUG-1, 3, 4, 5, 6 (screens that omit parts of an AC). No code of mine in `src/main`.
+- BUG-2: an amount `1e2` is accepted (Minor).
+
+### Instructions for security-tester
+1. Read: `CLAUDE.md`, `02-design.md` section 11, `04-test-report.md` (sections 2, 3, 5), this note.
+2. Do: access matrix of all endpoints and six roles, database as `hsp_app`, money tampering (also BUG-2: `1e2`, and what other number formats the amount takes), free text and PDF, logs and audit, `osv-scanner` on PDFBox, `expo-file-system`, `expo-sharing`; write `05-security-report.md`.
+3. Reuse: `QaLedgerIT` (owner-since combinations), `Br5Check`, `PdfPng` (render a PDF page), `BillingPermissionMatrixIT`.
+4. Watch out for: `BillingVisibility` when one person is Owner and Tenant of the same flat (union of both links for bills and payments, design 7.2); the 52-bit opening-balance version token; the PDF stamp is a drawing.
+
+### Open questions / blockers
+- BUG-1, 3, 4, 5, 6 (Minor): fix before the Manager's sign-off or backlog? → for the Manager / product owner. Repro tests: `web/e2e/tester-f005.spec.ts` (`test.fail` marks, remove with each fix) and `QaEdgeIT.scientificNotationIsRefused` (`@Disabled`, enable with the BUG-2 fix).
+- DC-9 (real phones) stays not run (B-007).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` exists, verdict PASS WITH MINOR ISSUES, status Testing done |
+| **Command** | `/next-step F-005` (security-tester) |
+| **Waiting on you** | Nothing blocking. Decide later whether BUG-1, 3, 4, 5, 6 are fixed before the Manager's sign-off |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 11, `04-test-report.md` and the last note in `HANDOFF.md` (tester → security-tester, 2026-12-20). Work on `feature/F-005-payments-dues`. Run the access matrix, the database checks as `hsp_app`, money tampering, free text and PDF, logs and audit; run `osv-scanner` on PDFBox, `expo-file-system` and `expo-sharing`; write `05-security-report.md`. Finish with plan-check, handoff and your own START NEXT AGENT block.
