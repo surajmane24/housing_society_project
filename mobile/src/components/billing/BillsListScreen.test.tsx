@@ -97,5 +97,8 @@ describe('payment status on the phone (F-005 AC-7.1, 7.2)', () => {
     expect(screen.getByTestId('bills-summary').props.children).toContain('unpaid ₹337.50');
     await fireEvent.press(screen.getByTestId('filter-payment-UNPAID'));
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ paymentStatus: 'UNPAID' }));
+    // the Overdue filter of AC-7.2
+    await fireEvent.press(screen.getByTestId('filter-overdue-true'));
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ overdue: 'true' }));
   });
 });

@@ -57,10 +57,10 @@ public class BillController {
     @PagingParameters
     public BillPage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) UUID wingId,
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) BillStatus status,
-            @RequestParam(required = false) BillPaymentStatus paymentStatus,
+            @RequestParam(required = false) BillPaymentStatus paymentStatus, @RequestParam(required = false) Boolean overdue,
             @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
             @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate"}) PageQuery page) {
-        return queries.list(month, wingId, flatId, status, paymentStatus, search, page);
+        return queries.list(month, wingId, flatId, status, paymentStatus, overdue, search, page);
     }
 
     @GetMapping("/{id}")

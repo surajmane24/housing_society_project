@@ -43,6 +43,7 @@ export function BillsListScreen({
     wingId: '',
     status: '',
     paymentStatus: '',
+    overdue: '',
     flatId: initialFlatId,
   });
   const bills = useBills(client, list.query);
@@ -176,6 +177,13 @@ export function BillsListScreen({
                   label: t(`payments.billStatus.${s}`),
                 }))}
                 onChange={(v) => list.setFilter('paymentStatus', v)}
+              />
+              <SelectFilter
+                id="bills-overdue"
+                label={t('dues.overdueOnly')}
+                value={list.filters.overdue}
+                options={[{ value: 'true', label: t('dues.overdueOnly') }]}
+                onChange={(v) => list.setFilter('overdue', v)}
               />
               <SelectFilter
                 id="bills-status"

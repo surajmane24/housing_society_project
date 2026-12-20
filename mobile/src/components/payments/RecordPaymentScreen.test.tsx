@@ -88,6 +88,8 @@ describe('record a payment on the phone (S-29; AC-3.1 to 3.8)', () => {
     await fireEvent.press(screen.getByTestId('pay-save'));
     await screen.findByTestId('saved-allocations');
     expect(screen.getByText(/R\/2026-27\/000001/)).toBeTruthy();
+    // AC-3.3: the result offers "Download receipt"
+    expect(screen.getByTestId('download-receipt')).toBeTruthy();
     const first = keys(s)[0]!;
     expect(first).toMatch(/^[0-9a-f-]{36}$/);
     await fireEvent.press(screen.getByTestId('record-another'));

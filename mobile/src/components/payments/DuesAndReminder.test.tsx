@@ -78,6 +78,7 @@ describe('dues list on the phone (S-27)', () => {
     });
     await renderApp(<DuesListScreen />, { fetch: s.fetch });
     await screen.findByTestId('due-parts-f1');
+    expect(screen.getByTestId('dues-summary').props.children).toContain('Flats 1 · Dues ₹7,066.12, overdue ₹3,175.00');
     expect(screen.getByTestId('due-parts-f1').props.children.join('')).toBe(
       'Opening dues ₹1,000.00 · Bills outstanding ₹6,066.12',
     );

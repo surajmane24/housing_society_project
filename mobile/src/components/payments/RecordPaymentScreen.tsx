@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { Button } from '@/components/form/Button';
 import { ChoiceField } from '@/components/form/ChoiceField';
 import { confirmAction } from '@/components/form/confirm';
@@ -114,6 +115,7 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
             {t('payments.form.lateFeeHint', { number: h.billNumber, amount: formatInr(h.amount ?? '0') })}
           </FormAlert>
         ))}
+        {p?.id ? <DownloadPdfButton kind="receipt" id={p.id} /> : null}
         <Button
           testID="open-details"
           label={t('payments.form.openDetails')}

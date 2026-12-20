@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.hsp.billing.dto.BillPaymentStatus;
+import com.hsp.common.time.BusinessTime;
 import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.repository.FlatDueRepository;
 import java.util.Map;
@@ -40,8 +41,10 @@ public class BillQueryService {
     private final SocietyService societies;
     private final BillSettlements settlements;
     private final FlatDueRepository dues;
+    private final java.time.Clock clock;
 
-    public BillQueryService(BillRepository bills, BillMapper mapper, SocietyService societies, BillSettlements settlements, FlatDueRepository dues) {
+    public BillQueryService(BillRepository bills, BillMapper mapper, SocietyService societies, BillSettlements settlements, FlatDueRepository dues, java.time.Clock clock) {
+        this.clock = clock;
         this.settlements = settlements;
         this.dues = dues;
         this.bills = bills;
@@ -50,8 +53,8 @@ public class BillQueryService {
     }
 
     @Transactional(readOnly = true)
-    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, BillPaymentStatus paymentStatus, String search, PageQuery page) {
-        Specification<Bill> spec = filters(month == null ? null : BillingCalendar.toDate(month), wingId, flatId, status, search).and(paymentFilter(paymentStatus));
+    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, BillPaymentStatus paymentStatus, Boolean overdue, String search, PageQuery page) {
+        Specification<Bill> spec = filters(month == null ? null : BillingCalendar.toDate(month), wingId, flatId, status, search).and(paymentFilter(paymentStatus, Boolean.TRUE.equals(overdue) ? BusinessTime.today(clock) : null));
         Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel")), "id"));
         Specification<Bill> live = spec.and((r, q, cb) -> cb.equal(r.get("status"), BillStatus.ISSUED));
         BigDecimal liveTotal = bills.findBy(live, q -> q.project("total").all()).stream().map(Bill::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -71,22 +74,26 @@ public class BillQueryService {
         return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
     }
 
-    /** Paid, partly paid or unpaid is read from the due of the bill; a cancelled bill is never in any of them. */
-    static Specification<Bill> paymentFilter(BillPaymentStatus wanted) {
+    /**
+     * Paid, partly paid or unpaid is read from the due of the bill; a cancelled bill is never in any of them. {@code overdueBefore} (today) keeps
+     * only the bills that are overdue by BR-6: something is still outstanding and the due date is before today (AC-7.2).
+     */
+    static Specification<Bill> paymentFilter(BillPaymentStatus wanted, LocalDate overdueBefore) {
         return (root, query, cb) -> {
-            if (wanted == null) {
+            if (wanted == null && overdueBefore == null) {
                 return cb.conjunction();
             }
             var sub = query.subquery(UUID.class);
             var d = sub.from(FlatDue.class);
             Predicate mine = cb.and(cb.equal(d.get("billId"), root.get("id")), cb.isNull(d.get("voidedAt")));
             var paid = cb.sum(d.<BigDecimal>get("chargesPaid"), d.<BigDecimal>get("lateFeePaid"));
-            Predicate shape = switch (wanted) {
+            Predicate shape = wanted == null ? cb.greaterThan(d.<BigDecimal>get("outstanding"), BigDecimal.ZERO) : switch (wanted) {
                 case PAID -> cb.equal(d.get("outstanding"), BigDecimal.ZERO);
                 case PARTLY_PAID -> cb.and(cb.greaterThan(d.<BigDecimal>get("outstanding"), BigDecimal.ZERO), cb.greaterThan(paid, BigDecimal.ZERO));
                 case UNPAID -> cb.and(cb.greaterThan(d.<BigDecimal>get("outstanding"), BigDecimal.ZERO), cb.equal(paid, BigDecimal.ZERO));
             };
-            sub.select(d.<UUID>get("id")).where(mine, shape);
+            Predicate late = overdueBefore == null ? cb.conjunction() : cb.and(cb.greaterThan(d.<BigDecimal>get("outstanding"), BigDecimal.ZERO), cb.lessThan(d.<LocalDate>get("dueDate"), overdueBefore));
+            sub.select(d.<UUID>get("id")).where(mine, shape, late);
             return cb.and(cb.equal(root.get("status"), BillStatus.ISSUED), cb.exists(sub));
         };
     }

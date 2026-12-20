@@ -1300,7 +1300,7 @@
       "oldest": "Oldest due",
       "advance": "Advance"
     },
-    "summary": "Dues {{dues}}, overdue {{overdue}}, advance {{advance}}",
+    "summary": "Flats {{count}} · Dues {{dues}}, overdue {{overdue}}, advance {{advance}}",
     "empty": "No flat has dues.",
     "noMatch": "No flat matches these filters.",
     "loadFailed": "The dues could not be loaded.",

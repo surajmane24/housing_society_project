@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
@@ -120,6 +121,7 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
           </FormAlert>
         ))}
         <div className="flex flex-wrap gap-3">
+          {p?.id && <DownloadPdfButton kind="receipt" id={p.id} />}
           <Link href={`/payments/${p?.id}`} className={buttonVariants()}>
             {t('payments.form.openDetails')}
           </Link>

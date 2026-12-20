@@ -151,6 +151,7 @@ export function DuesListScreen() {
             {dues.data && (
               <p className="text-muted-foreground text-sm" data-testid="dues-summary">
                 {t('dues.summary', {
+                  count: dues.data.totalItems ?? 0,
                   dues: formatInr(dues.data.totalDues ?? '0'),
                   overdue: formatInr(dues.data.totalOverdue ?? '0'),
                   advance: formatInr(dues.data.totalAdvance ?? '0'),

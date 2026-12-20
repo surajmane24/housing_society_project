@@ -3303,6 +3303,7 @@ export interface operations {
                 flatId?: string;
                 status?: "ISSUED" | "CANCELLED";
                 paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
+                overdue?: boolean;
                 search?: string;
             };
             header?: never;

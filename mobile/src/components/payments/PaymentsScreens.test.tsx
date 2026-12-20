@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME } from '@/test/server';
 import { FlatAccountScreen } from './FlatAccountScreen';
@@ -179,5 +179,27 @@ describe('payments list on the phone (S-30)', () => {
     await screen.findByTestId('payment-from-p1');
     expect(screen.getByTestId('payment-from-p1').props.children).toBe('Asha Rao · Reference: ABC123456');
     expect(screen.getByTestId('payment-from-p2').props.children).toBe('Bela Joshi · Reference: 123456');
+  });
+
+  it('filters by the date received, from and to, and asks only with a complete day (AC-6.1)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/payments': () =>
+        json({ items: [], page: 0, size: 20, totalItems: 0, liveCount: 0, liveTotal: '0.00' }),
+    });
+    await renderApp(<PaymentsListScreen />, { fetch: s.fetch });
+    const queries = () =>
+      ((s.fetch as jest.Mock).mock.calls as [Request][])
+        .map(([r]) => new URL(r.url))
+        .filter((u) => u.pathname === '/api/v1/payments')
+        .map((u) => Object.fromEntries(u.searchParams.entries()));
+    await fireEvent.changeText(await screen.findByTestId('filter-from'), '2026-12');
+    await fireEvent.changeText(screen.getByTestId('filter-from'), '2026-12-01');
+    await fireEvent.changeText(screen.getByTestId('filter-to'), '2026-12-31');
+    await waitFor(() =>
+      expect(queries().at(-1)).toMatchObject({ receivedFrom: '2026-12-01', receivedTo: '2026-12-31' }),
+    );
+    expect(queries().some((q) => q.receivedFrom === '2026-12')).toBe(false);
   });
 });

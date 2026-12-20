@@ -4,10 +4,29 @@ import { fakeServer, json, ME, problem } from '@/test/server';
 import { bill } from './billTestData';
 import { BillScreen } from './BillScreen';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+
 const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'BILLS_VIEW'] };
 const resident = { ...ME, roles: ['OWNER'], permissions: ['PROFILE_OWN', 'SESSION_OWN', 'MY_BILLS'] };
 
 describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
+  it('a Treasurer or Society Admin (DUES_VIEW) can go to the account of the flat (AC-6.4)', async () => {
+    mockPush.mockClear();
+    const treasurer = { ...viewer, permissions: [...viewer.permissions, 'DUES_VIEW'] };
+    const s = fakeServer({ 'GET /api/v1/me': () => json(treasurer), 'GET /api/v1/bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('bill-account'));
+    expect(mockPush).toHaveBeenCalledWith('/dues/f1');
+  });
+
+  it('a resident has no link to the account of the flat (AC-6.4)', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-total');
+    expect(screen.queryByTestId('bill-account')).toBeNull();
+  });
+
   it('shows the letterhead, the facts, each line with how it was worked out, the total and the note', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(bill()) });
     await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });

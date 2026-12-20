@@ -12,7 +12,7 @@ import { ListScreen } from '@/components/list/ListScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', month: '', wingId: '', status: '', paymentStatus: '' };
+const INITIAL = { search: '', month: '', wingId: '', status: '', paymentStatus: '', overdue: '' };
 
 /** S-24 on the phone: the bills of the society with search, month, wing and status, and the live total (AC-12.1). */
 export function BillsListScreen() {
@@ -68,6 +68,14 @@ export function BillsListScreen() {
             value={list.filters.paymentStatus}
             options={['UNPAID', 'PARTLY_PAID', 'PAID'].map((s) => ({ value: s, label: t(`payments.billStatus.${s}`) }))}
             onChange={(v) => list.setFilter('paymentStatus', v)}
+          />
+          <ChoiceFilter
+            testID="filter-overdue"
+            label={t('dues.overdueOnly')}
+            allLabel={t('common.all')}
+            value={list.filters.overdue}
+            options={[{ value: 'true', label: t('dues.overdueOnly') }]}
+            onChange={(v) => list.setFilter('overdue', v)}
           />
           {bills.data ? (
             <Text style={styles.muted} testID="bills-summary">

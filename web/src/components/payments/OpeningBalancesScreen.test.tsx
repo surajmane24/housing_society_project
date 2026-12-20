@@ -9,6 +9,7 @@ const viewer = { ...ME, permissions: ['PROFILE_OWN', 'DUES_VIEW'] };
 const rows = Array.from({ length: 120 }, (_, i) => ({
   flatId: `f${i + 1}`,
   flatLabel: `A-${i + 1}`,
+  wingId: i < 60 ? 'wA' : 'wB',
   primaryOwnerName: `Owner ${i + 1}`,
   ...(i === 0 ? { owes: '1500.00', version: 123 } : {}),
 }));
@@ -16,6 +17,16 @@ const rows = Array.from({ length: 120 }, (_, i) => ({
 function server(put?: (body: unknown) => Response, me = admin) {
   return fakeServer({
     'GET /api/v1/me': () => json(me),
+    'GET /api/v1/wings': () =>
+      json({
+        items: [
+          { id: 'wA', code: 'A' },
+          { id: 'wB', code: 'B' },
+        ],
+        page: 0,
+        size: 100,
+        totalItems: 2,
+      }),
     'GET /api/v1/opening-balances': () => json({ asOn: '2026-11-30', setupVersion: 2, rows }),
     'PUT /api/v1/opening-balances': async (req: Request) =>
       put ? put(await req.json()) : json({ asOn: '2026-11-30', rows }),
@@ -49,6 +60,18 @@ describe('opening balances (S-32; F-005 US-8)', () => {
       { flatId: 'f2', owes: '200.00' },
       { flatId: 'f51', advance: '75.50' },
     ]);
+  });
+
+  it('has a wing filter next to the search (AC-8.1), and keeps what was typed while it narrows the list', async () => {
+    renderApp(<OpeningBalancesScreen />, { fetch: server().fetch });
+    await userEvent.type(await screen.findByLabelText('Owes (rupees) A-2'), '9');
+    await screen.findByRole('option', { name: 'B' });
+    await userEvent.selectOptions(screen.getByLabelText('Wing'), 'wB');
+    expect(screen.queryByLabelText('Owes (rupees) A-2')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Owes (rupees) A-61')).toBeInTheDocument();
+    expect(screen.getByTestId('opening-page')).toHaveTextContent('Page 1 of 2');
+    await userEvent.selectOptions(screen.getByLabelText('Wing'), '');
+    expect(screen.getByLabelText('Owes (rupees) A-2')).toHaveValue('9');
   });
 
   it('keeps the typed value while the search narrows the list', async () => {

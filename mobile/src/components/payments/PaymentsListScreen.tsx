@@ -2,17 +2,46 @@ import { usePayments, useWings, type PaymentListItem } from '@hsp/shared/api';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { DateField } from '@/components/households/DateField';
 import { ChoiceFilter, SearchFilter } from '@/components/list/Filters';
 import { ListScreen } from '@/components/list/ListScreen';
 import { BillingNav } from '@/components/payments/BillingNav';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', mode: '', status: '', wingId: '' };
+const INITIAL = { search: '', mode: '', status: '', wingId: '', receivedFrom: '', receivedTo: '' };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** S-30 on the phone: all payments with search, mode, status and wing, and the live total without reversed payments (AC-6.2). */
+/** A day typed as yyyy-mm-dd: the list is asked only when the day is complete (or emptied), never with half a date. */
+function DayFilter({
+  testID,
+  label,
+  value,
+  onChange,
+}: {
+  testID: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  return (
+    <DateField
+      testID={testID}
+      label={label}
+      value={text}
+      onChange={(v) => {
+        setText(v);
+        if (v === '' || DAY.test(v)) onChange(v);
+      }}
+    />
+  );
+}
+
+/** S-30 on the phone: all payments with search, date received (from, to), mode, status and wing, and the live total without reversed payments (AC-6.2). */
 export function PaymentsListScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -59,6 +88,18 @@ export function PaymentsListScreen() {
             value={list.filters.wingId}
             options={(wings.data?.items ?? []).map((w) => ({ value: w.id, label: w.code }))}
             onChange={(v) => list.setFilter('wingId', v)}
+          />
+          <DayFilter
+            testID="filter-from"
+            label={t('payments.filterFrom')}
+            value={list.filters.receivedFrom}
+            onChange={(v) => list.setFilter('receivedFrom', v)}
+          />
+          <DayFilter
+            testID="filter-to"
+            label={t('payments.filterTo')}
+            value={list.filters.receivedTo}
+            onChange={(v) => list.setFilter('receivedTo', v)}
           />
           {payments.data ? (
             <Text style={styles.muted} testID="payments-summary">

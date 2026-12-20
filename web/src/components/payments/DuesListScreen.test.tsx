@@ -77,6 +77,8 @@ describe('dues list (S-27; F-005 US-6)', () => {
       'Days overdue',
     ]);
     const cells = screen.getAllByRole('row')[1]!;
+    // AC-9.3: the summary has the number of flats, total dues and total overdue
+    expect(screen.getByTestId('dues-summary')).toHaveTextContent('Flats 1 · Dues ₹7,066.12, overdue ₹3,175.00');
     expect(cells).toHaveTextContent('₹1,000.00');
     expect(cells).toHaveTextContent('₹6,066.12');
   });

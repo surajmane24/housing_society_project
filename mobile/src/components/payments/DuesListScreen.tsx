@@ -70,6 +70,7 @@ export function DuesListScreen() {
           {dues.data ? (
             <Text style={styles.muted} testID="dues-summary">
               {t('dues.summary', {
+                count: dues.data.totalItems ?? 0,
                 dues: formatInr(dues.data.totalDues ?? '0'),
                 overdue: formatInr(dues.data.totalOverdue ?? '0'),
                 advance: formatInr(dues.data.totalAdvance ?? '0'),

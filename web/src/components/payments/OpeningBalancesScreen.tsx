@@ -7,6 +7,7 @@ import {
   useMe,
   useOpeningBalances,
   useSaveOpeningBalances,
+  useWings,
   type OpeningBalanceRow,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
@@ -16,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
 import { FormAlert } from '@/components/form/FormAlert';
+import { FormField } from '@/components/form/FormField';
+import { NativeSelect } from '@/components/form/NativeSelect';
 import { TextField } from '@/components/form/TextField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -77,16 +80,20 @@ function Editor({
   useEffect(() => setAsOn(savedAsOn), [savedAsOn]);
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [search, setSearch] = useState('');
+  const [wingId, setWingId] = useState('');
+  const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const [page, setPage] = useState(0);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q === ''
-      ? rows
-      : rows.filter((r) => `${r.flatLabel ?? ''} ${r.primaryOwnerName ?? ''}`.toLowerCase().includes(q));
-  }, [rows, search]);
+    return rows.filter(
+      (r) =>
+        (wingId === '' || r.wingId === wingId) &&
+        (q === '' || `${r.flatLabel ?? ''} ${r.primaryOwnerName ?? ''}`.toLowerCase().includes(q)),
+    );
+  }, [rows, search, wingId]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const current = Math.min(page, pages - 1);
   const visible = shown.slice(current * PAGE, (current + 1) * PAGE);
@@ -177,6 +184,25 @@ function Editor({
             disabled={!canEdit}
             onChange={(e) => setAsOn(e.target.value)}
           />
+          <FormField id="opening-wing" label={t('payments.filterWing')}>
+            {(props) => (
+              <NativeSelect
+                {...props}
+                value={wingId}
+                onChange={(e) => {
+                  setWingId(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="">{t('common.all')}</option>
+                {(wings.data?.items ?? []).map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.code}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </FormField>
           <TextField
             id="opening-search"
             label={t('opening.search')}

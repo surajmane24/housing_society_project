@@ -145,6 +145,8 @@ export interface BillFilters {
   status?: string;
   /** `UNPAID`, `PARTLY_PAID` or `PAID` (empty: all). */
   paymentStatus?: string;
+  /** `true`: only the bills that are overdue (BR-6); empty: no filter. */
+  overdue?: string;
   search?: string;
 }
 

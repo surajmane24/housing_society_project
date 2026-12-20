@@ -109,6 +109,8 @@ describe('record a payment (S-29; AC-3.1 to 3.8, 12.5)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Record payment' }));
     expect(await screen.findByTestId('saved-receipt')).toHaveTextContent('Receipt R/2026-27/000001');
     expect(screen.getByTestId('saved-allocations')).toBeInTheDocument();
+    // AC-3.3: the result offers "Download receipt"
+    expect(screen.getByRole('button', { name: 'Download receipt' })).toBeInTheDocument();
     expect(screen.getByText(/late fee of ₹50.00/)).toBeInTheDocument();
     const body = s.calls.find((c) => c.key === 'POST /api/v1/payments')!.body as Record<string, unknown>;
     expect(body).toMatchObject({

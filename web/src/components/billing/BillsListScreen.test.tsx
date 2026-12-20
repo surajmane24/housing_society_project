@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
@@ -152,5 +152,11 @@ describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
     await userEvent.selectOptions(screen.getByLabelText('Payment'), 'UNPAID');
     await screen.findByTestId('bills-summary');
     expect(queries(s).at(-1)).toMatchObject({ paymentStatus: 'UNPAID' });
+    // the Overdue filter of AC-7.2
+    await userEvent.selectOptions(screen.getByLabelText('Payment'), '');
+    await userEvent.selectOptions(screen.getByLabelText('Overdue only'), 'true');
+    await screen.findByTestId('bills-summary');
+    await waitFor(() => expect(queries(s).at(-1)).toMatchObject({ overdue: 'true' }));
+    expect(queries(s).at(-1)).not.toHaveProperty('paymentStatus');
   });
 });

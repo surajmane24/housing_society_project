@@ -1,10 +1,13 @@
-import { ApiError, describeError, useBill, useMyBill } from '@hsp/shared/api';
+import { ApiError, describeError, useBill, useMe, useMyBill } from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
 import { billLineBasis, formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { BillStatusText } from '@/components/billing/BillStatusText';
 import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
 import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
+import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -16,6 +19,10 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const { t } = useTranslation();
   const client = useHspClient();
   const mine = mode === 'mine';
+  const router = useRouter();
+  const me = useMe(client).data;
+  // a Treasurer or Society Admin goes from the bill to the account of the flat (AC-6.4)
+  const canSeeAccount = !mine && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const committeeBill = useBill(client, id, !mine);
   const myBill = useMyBill(client, id, mine);
   const query = mine ? myBill : committeeBill;
@@ -131,6 +138,14 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         </View>
       ) : null}
       <DownloadPdfButton kind="bill" id={id} mine={mine} />
+      {canSeeAccount && b.flatId ? (
+        <Button
+          testID="bill-account"
+          variant="outline"
+          label={t('billing.settlement.account')}
+          onPress={() => router.push(`/dues/${b.flatId}`)}
+        />
+      ) : null}
       {b.status === 'CANCELLED' ? (
         <FormAlert>
           {[
