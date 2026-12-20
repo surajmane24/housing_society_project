@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { billPaymentStatusKey, dueLabel } from './dues';
+import { billPaymentStatusKey, dueLabel, isSettledInFull } from './dues';
 
 const before = (d: string) => `Dues before ${d}`;
 describe('dueLabel', () => {
@@ -13,5 +13,15 @@ describe('dueLabel', () => {
   it('has a key for every status and for none', () => {
     expect(billPaymentStatusKey('PARTLY_PAID')).toBe('payments.billStatus.PARTLY_PAID');
     expect(billPaymentStatusKey(undefined)).toBe('payments.billStatus.NONE');
+  });
+});
+
+describe('isSettledInFull (F-005 AC-3.2)', () => {
+  it('is true only when nothing is left', () => {
+    expect(isSettledInFull('0.00')).toBe(true);
+    expect(isSettledInFull('0')).toBe(true);
+    expect(isSettledInFull(undefined)).toBe(true);
+    expect(isSettledInFull('0.01')).toBe(false);
+    expect(isSettledInFull('3337.50')).toBe(false);
   });
 });

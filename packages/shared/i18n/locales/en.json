@@ -1231,6 +1231,8 @@
     },
     "allocation": {
       "due": "Due",
+      "inFull": "in full",
+      "left": "{{amount}} left",
       "amount": "Applied",
       "after": "Still to pay",
       "advance": "Advance"

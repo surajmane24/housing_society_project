@@ -1,10 +1,10 @@
 import type { DueAllocation, OpenDue } from '@hsp/shared/api';
-import { dueLabel, formatDateOnly, formatInr } from '@hsp/shared/format';
+import { dueLabel, formatDateOnly, formatInr, isSettledInFull } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/theme';
 
-/** Which dues a payment pays and how much of each: the preview of the form and both lists of the receipt. */
+/** Which dues a payment pays and how much of each, each "(in full)" or "(₹x left)" (AC-3.2): the preview of the form and both lists of the receipt. */
 export function AllocationRows({
   rows,
   testID,
@@ -23,13 +23,19 @@ export function AllocationRows({
             <Text style={styles.name}>
               {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'))}
             </Text>
+          </View>
+          <View style={styles.right}>
+            <Text style={styles.amount}>{formatInr(r.amount ?? '0')}</Text>
             {showAfter && r.kind !== 'ADVANCE' ? (
-              <Text style={styles.muted}>
-                {t('payments.allocation.after')}: {formatInr(r.outstandingAfter ?? '0')}
+              <Text style={styles.muted} testID="allocation-left">
+                {`(${
+                  isSettledInFull(r.outstandingAfter)
+                    ? t('payments.allocation.inFull')
+                    : t('payments.allocation.left', { amount: formatInr(r.outstandingAfter ?? '0') })
+                })`}
               </Text>
             ) : null}
           </View>
-          <Text style={styles.amount}>{formatInr(r.amount ?? '0')}</Text>
         </View>
       ))}
     </View>
@@ -70,5 +76,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '500', color: colors.text, flexShrink: 1 },
   muted: { color: colors.muted, fontSize: 14 },
   overdue: { color: colors.danger, fontSize: 14, fontWeight: '600' },
+  right: { alignItems: 'flex-end', gap: 2 },
   amount: { fontSize: 16, fontWeight: '600', color: colors.text },
 });

@@ -19,3 +19,8 @@ export function dueLabel(due: DueLabelInput, before: (date: string) => string, a
 /** The translation key of a payment status of a bill. */
 export const billPaymentStatusKey = (status: string | undefined): string =>
   status ? `payments.billStatus.${status}` : 'payments.billStatus.NONE';
+
+/** True when what is still to pay on a due, a decimal string, is nothing: the payment settles it in full (F-005 AC-3.2). */
+export function isSettledInFull(outstandingAfter: string | undefined): boolean {
+  return /^0+(\.0+)?$/.test(outstandingAfter ?? '0');
+}

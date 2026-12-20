@@ -73,6 +73,24 @@ describe('record a payment on the phone (S-29; AC-3.1 to 3.8)', () => {
     expect(screen.getByText('Record a payment for flat BL-101')).toBeTruthy();
   });
 
+  it('says for each due in the preview whether it is paid in full or what is left (AC-3.2)', async () => {
+    const s = server({
+      'POST /api/v1/payments/preview': () =>
+        json({
+          allocations: [
+            allocation({ outstandingAfter: '0.00', amount: '1500.00' }),
+            allocation({ amount: '500.00', outstandingAfter: '3337.50' }),
+          ],
+          advance: '0.00',
+          duesAfter: '3337.50',
+        }),
+    });
+    await renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });
+    await fireEvent.changeText(await screen.findByTestId('pay-amount'), '2000');
+    const left = await screen.findAllByTestId('allocation-left');
+    expect(left.map((n) => n.props.children)).toEqual(['(in full)', '(₹3,337.50 left)']);
+  });
+
   it('shows the field errors and sends nothing for an empty form', async () => {
     const s = server();
     await renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });

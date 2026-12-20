@@ -1231,6 +1231,8 @@
     },
     "allocation": {
       "due": "बकाया",
+      "inFull": "पूरा",
+      "left": "{{amount}} बाकी",
       "amount": "लगाई गई रकम",
       "after": "चुकाना बाकी",
       "advance": "अग्रिम"

@@ -1231,6 +1231,8 @@
     },
     "allocation": {
       "due": "थकबाकी",
+      "inFull": "पूर्ण",
+      "left": "{{amount}} बाकी",
       "amount": "लावलेली रक्कम",
       "after": "भरायचे बाकी",
       "advance": "आगाऊ"
