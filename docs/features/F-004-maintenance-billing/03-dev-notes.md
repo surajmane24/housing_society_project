@@ -1,6 +1,6 @@
 # F-004 Maintenance billing: developer notes
 
-Status: **Dev done** (2026-12-19). Branch `feature/F-004-maintenance-billing`, every commit pushed. Backend, shared, web, mobile, performance test and browser tests are built; 81 of 82 ACs ✅, 4 ⚠️ (section 8).
+Status: **Dev done** (2026-12-19). Branch `feature/F-004-maintenance-billing`, every commit pushed. Backend, shared, web, mobile, performance test and browser tests are built; 78 ✅ and 4 ⚠️ (82 in total, section 8).
 
 ## 1. Task checklist
 | Task | Status | Commit |
@@ -52,7 +52,7 @@ E2E_DATABASE=<db> pnpm --filter @hsp/web e2e            # billing.spec.ts seeds 
 6. Mobile: no cancel and no print (as designed); the "Billing" menu entry opens the bills list only.
 
 ## 7. Known limitations / least sure about
-- Ten-round concurrency, the manual-vs-automatic and cancel-vs-generate races, `BILL_NUMBER_LIMIT` and `INTERNAL_ERROR` runs are untested (4 ⚠️ ACs).
+- The ten-round concurrency test of two manual runs exists (`BillingTesterIT.twoManualRunsAtOnceTenRounds`). The manual-vs-automatic and cancel-vs-generate races, and the failure codes `BILL_NUMBER_LIMIT`, `CONCURRENT_CHANGE` and `INTERNAL_ERROR` were untested in F-004 (4 ⚠️ ACs); F-005 US-1 adds the failure-code tests (`BillRunFailureIT`).
 - Mobile screens are tested with jest-expo only; no phone check (DC-8 is for the product owner's later device run). `expo export` was not run in this stage.
 - Plural texts: "1 bills were made" (same style as "1 entries" elsewhere).
 - The first full `pnpm test` after new test files can hit a slow first render; the new tests have longer timeouts.
@@ -65,7 +65,7 @@ Legend: ✅ evidence exists; ⚠️ partly (named below the table).
 |---|---|---|
 | 1.1 | ✅ | root `package.json` script (T-1); `pnpm test` from the root 3 runs in a row: run 1 failed once on a slow first render in the new `ChargeHeadScreen.test` (timeouts raised, product code unchanged), then 3 of 3 green (65 to 67 s each; shared 398, web 201, mobile 140 tests) |
 | 1.2 | ✅ | CI run 50360361456 (T-16 commit): `frontend` job green in 2 min 43 s, `backend` 3 min 56 s, `e2e` 6 min 51 s; the run of the last commit is in section 5 |
-| 1.3 | ✅ | `FEATURE_REGISTRY.md` rows added in T-1 (HmacHasher, seals); billing rows still to add |
+| 1.3 | ✅ | `FEATURE_REGISTRY.md` rows exist (HmacHasher, seals, and the billing rows added in T-12 and later: ChargeService.issue, BillingLock, BillingPlanner) |
 | 1.4 | ✅ | `README.md` "CI" and "Prerequisites" text (T-1) |
 | 1.5 | ✅ | `web/README.md` (T-1) |
 | 2.1 | ✅ | `SpreadsheetLimitsTest`, `SecurityImportExportIT.zipBombIsAnswered400AndTheApiStaysUp` |
@@ -147,7 +147,7 @@ Legend: ✅ evidence exists; ⚠️ partly (named below the table).
 | 14.7 | ✅ | `BillingPermissionMatrixIT` (24 actions) |
 
 
-Summary: **✅ 81, ⚠️ 4 (6.4, 9.5, 9.6, 10.2), ❌ 0** of 82 ACs. The four ⚠️ have backend evidence and miss one sub-case each: 6.4 no test with a scheduled rate used in a later month (the backend cannot generate future months); 9.5 one concurrency round of two threads, not 2 x 10; 9.6 only `TOTAL_TOO_LARGE` of the failure codes is exercised; 10.2 the clock cannot be set to a fixed day of the month. (The earlier row "6.7" was a stray row: AC-6.7 belongs to F-002.)
+Summary: **✅ 78, ⚠️ 4 (6.4, 9.5, 9.6, 10.2), ❌ 0** of 82 ACs (78 + 4 = 82 rows). The four ⚠️ have backend evidence and miss one sub-case each: 6.4 no test with a scheduled rate used in a later month (the backend cannot generate future months); 9.5 `BillRunIT.twoAtOnceMakeOneBillPerFlat` is one round of two threads, and the ten-round test is `BillingTesterIT.twoManualRunsAtOnceTenRounds` (manual against automatic is still untested); 9.6 only `TOTAL_TOO_LARGE` of the failure codes is exercised; 10.2 the clock cannot be set to a fixed day of the month. (The earlier row "6.7" was a stray row: AC-6.7 belongs to F-002.)
 
 ## 9. Next steps
-Tester: run the commands in section 4, the AC table of design 10.2, concurrency probes (design 10.5), the phone checks later. Open for later: 6.4, 9.5, 9.6, 10.2 sub-cases.
+Tester: run the commands in section 4, the AC table of design 10.2, concurrency probes (design 10.5, the ten-round test `BillingTesterIT.twoManualRunsAtOnceTenRounds` exists), the phone checks later. Open for later: 6.4, 9.5, 9.6, 10.2 sub-cases.
