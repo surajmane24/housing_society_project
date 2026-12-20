@@ -48,6 +48,39 @@ describe('dues list (S-27; F-005 US-6)', () => {
     expect(queries(s)[0]).toMatchObject({ sort: 'totalDues,desc' });
   });
 
+  it('has every column of AC-9.1 in its order, with opening dues and bills outstanding', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/dues': () =>
+        json({
+          items: [row({ openingDues: '1000.00', billsOutstanding: '6066.12' })],
+          page: 0,
+          size: 20,
+          totalItems: 1,
+          totalDues: '7066.12',
+          totalOverdue: '3175.00',
+          totalAdvance: '0.00',
+        }),
+    });
+    renderApp(<DuesListScreen />, { fetch: s.fetch });
+    await screen.findByRole('link', { name: 'Open the account of BL-101' });
+    const names = screen.getAllByRole('columnheader').map((h) => h.textContent?.replace(/[↑↓▲▼]/g, '').trim());
+    expect(names).toEqual([
+      'Flat',
+      'Owner',
+      'Opening dues',
+      'Bills outstanding',
+      'Total dues',
+      'Overdue',
+      'Oldest due',
+      'Days overdue',
+    ]);
+    const cells = screen.getAllByRole('row')[1]!;
+    expect(cells).toHaveTextContent('₹1,000.00');
+    expect(cells).toHaveTextContent('₹6,066.12');
+  });
+
   it('asks the server for the band and the overdue filter', async () => {
     const s = server();
     renderApp(<DuesListScreen />, { fetch: s.fetch });

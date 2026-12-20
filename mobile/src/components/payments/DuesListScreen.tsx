@@ -91,6 +91,12 @@ export function DuesListScreen() {
             <Text style={styles.total}>{formatInr(advanceView ? (d.advance ?? '0') : (d.totalDues ?? '0'))}</Text>
           </View>
           {d.primaryOwnerName ? <Text style={styles.muted}>{d.primaryOwnerName}</Text> : null}
+          {!advanceView ? (
+            <Text style={styles.muted} testID={`due-parts-${d.flatId}`}>
+              {t('dues.columns.openingDues')} {formatInr(d.openingDues ?? '0')} · {t('dues.columns.billsOutstanding')}{' '}
+              {formatInr(d.billsOutstanding ?? '0')}
+            </Text>
+          ) : null}
           {!advanceView && (d.daysOverdue ?? 0) > 0 ? (
             <Text style={styles.overdue}>
               {t('dues.columns.overdue')} {formatInr(d.overdueAmount ?? '0')} · {d.daysOverdue} {t('dues.columns.days')}

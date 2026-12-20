@@ -47,6 +47,41 @@ describe('dues list on the phone (S-27)', () => {
     await fireEvent.press(screen.getByTestId('due-f1'));
     expect(mockPush).toHaveBeenCalledWith('/dues/f1');
   });
+
+  it('shows the opening dues and the bills outstanding of each flat (AC-9.1)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/dues': () =>
+        json({
+          items: [
+            {
+              flatId: 'f1',
+              flatLabel: 'BL-101',
+              primaryOwnerName: 'Asha Rao',
+              openingDues: '1000.00',
+              billsOutstanding: '6066.12',
+              totalDues: '7066.12',
+              overdueAmount: '3175.00',
+              daysOverdue: 19,
+              oldestDueDate: '2027-01-16',
+              advance: '0.00',
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalItems: 1,
+          totalDues: '7066.12',
+          totalOverdue: '3175.00',
+          totalAdvance: '0.00',
+        }),
+    });
+    await renderApp(<DuesListScreen />, { fetch: s.fetch });
+    await screen.findByTestId('due-parts-f1');
+    expect(screen.getByTestId('due-parts-f1').props.children.join('')).toBe(
+      'Opening dues ₹1,000.00 · Bills outstanding ₹6,066.12',
+    );
+  });
 });
 
 describe('reminder text on the phone (S-28; AC-17.1 to 17.3)', () => {

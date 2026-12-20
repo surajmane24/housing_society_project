@@ -56,6 +56,22 @@ export function DuesListScreen() {
         ]
       : [
           {
+            key: 'opening',
+            header: t('dues.columns.openingDues'),
+            stackOnSmall: true,
+            cell: (d: DuesListItem) => (
+              <span className="block text-right whitespace-nowrap">{formatInr(d.openingDues ?? '0')}</span>
+            ),
+          },
+          {
+            key: 'bills',
+            header: t('dues.columns.billsOutstanding'),
+            stackOnSmall: true,
+            cell: (d: DuesListItem) => (
+              <span className="block text-right whitespace-nowrap">{formatInr(d.billsOutstanding ?? '0')}</span>
+            ),
+          },
+          {
             key: 'total',
             header: t('dues.columns.total'),
             sortField: 'totalDues',
@@ -73,17 +89,17 @@ export function DuesListScreen() {
             ),
           },
           {
+            key: 'oldest',
+            header: t('dues.columns.oldest'),
+            hideOnSmall: true,
+            cell: (d: DuesListItem) => (d.oldestDueDate ? formatDateOnly(d.oldestDueDate) : ''),
+          },
+          {
             key: 'days',
             header: t('dues.columns.days'),
             sortField: 'daysOverdue',
             hideOnSmall: true,
             cell: (d: DuesListItem) => ((d.daysOverdue ?? 0) > 0 ? d.daysOverdue : ''),
-          },
-          {
-            key: 'oldest',
-            header: t('dues.columns.oldest'),
-            hideOnSmall: true,
-            cell: (d: DuesListItem) => (d.oldestDueDate ? formatDateOnly(d.oldestDueDate) : ''),
           },
         ]),
   ];

@@ -129,10 +129,8 @@ test('AC-7.1: the My bills list shows the payment status', async ({ page, reques
   ).toBeVisible({ timeout: 3_000 });
 });
 
-// AC-9.1, 6.1, 9.4: what the committee screens must show. BUG-4 (flat account: no payments of the flat), BUG-5 (dues list: no opening dues and
-// bills outstanding columns), BUG-6 (payments list: no reference column). test.fail as for BUG-1; remove the mark with each fix.
+// AC-9.1, 6.1, 9.4: what the committee screens must show (BUG-4 flat account payments, BUG-5 dues columns, BUG-6 reference column; all fixed).
 test('AC-9.1: the dues list has the columns opening dues and bills outstanding', async ({ page, request }) => {
-  test.fail(true, 'BUG-5: the dues list shows no opening dues and no bills outstanding column (AC-9.1)');
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);
   await page.goto('/dues');

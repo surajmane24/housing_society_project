@@ -1292,6 +1292,7 @@
       "owner": "Owner",
       "total": "Total dues",
       "openingDues": "Opening dues",
+      "billsOutstanding": "Bills outstanding",
       "overdue": "Overdue",
       "days": "Days overdue",
       "oldest": "Oldest due",
