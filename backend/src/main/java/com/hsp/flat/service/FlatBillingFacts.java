@@ -102,6 +102,14 @@ public class FlatBillingFacts {
         return out;
     }
 
+    /** Every live flat of the society as a reference, ordered by wing code and flat number (F-005 US-8, US-9). */
+    @Transactional(readOnly = true)
+    public List<FlatRef> allRefs() {
+        List<Flat> all = new ArrayList<>(flats.findAllWithWing());
+        all.sort(Comparator.comparing((Flat f) -> f.getWing().getCode(), BY_TEXT).thenComparing(Flat::getNumber, BY_TEXT).thenComparing(Flat::getId));
+        return all.stream().map(f -> new FlatRef(f.getId(), f.getWing().getId(), f.getLabel())).toList();
+    }
+
     /** Live flats among these ids (a deleted flat or another society's flat is simply absent). */
     @Transactional(readOnly = true)
     public Map<UUID, FlatRef> refs(Collection<UUID> ids) {

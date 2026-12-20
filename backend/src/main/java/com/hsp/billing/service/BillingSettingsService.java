@@ -6,6 +6,7 @@ import com.hsp.billing.entity.BillingSettings;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.BillingSettingsRepository;
 import com.hsp.billing.repository.ChargeHeadRepository;
+import com.hsp.billing.repository.OpeningBalanceSetupRepository;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.error.ErrorCode;
@@ -39,9 +40,11 @@ public class BillingSettingsService {
     private final CallerCheck callers;
     private final AuditLog audit;
     private final BillingCalendar calendar;
+    private final OpeningBalanceSetupRepository openings;
 
     public BillingSettingsService(BillingSettingsRepository settings, BillRepository bills, ChargeHeadRepository heads, BillingLock lock,
-            CallerCheck callers, AuditLog audit, BillingCalendar calendar) {
+            CallerCheck callers, AuditLog audit, BillingCalendar calendar, OpeningBalanceSetupRepository openings) {
+        this.openings = openings;
         this.settings = settings;
         this.bills = bills;
         this.heads = heads;
@@ -70,6 +73,13 @@ public class BillingSettingsService {
         if (first != null && (first.isBefore(current.minusMonths(12)) || first.isAfter(current.plusMonths(12)))) {
             throw new HspException(ErrorCode.VALIDATION_FAILED, "First billing month out of range", List.of(new FieldViolation("firstBillingMonth",
                     "validation.monthRange", Map.of("min", YearMonth.from(current.minusMonths(12)).toString(), "max", YearMonth.from(current.plusMonths(12)).toString()))));
+        }
+        if (first != null) {
+            LocalDate asOn = openings.findFirstBy().map(o -> o.getAsOn()).orElse(null);
+            if (asOn != null && !first.isAfter(asOn)) {
+                throw new HspException(ErrorCode.VALIDATION_FAILED, "First billing month is not after the opening date", List.of(new FieldViolation("firstBillingMonth",
+                        "validation.firstMonthAfterOpening", Map.of("date", asOn.toString()))), 1);
+            }
         }
         LocalDate oldFirst = existing.map(BillingSettings::getFirstBillingMonth).orElse(null);
         if (bills.existsBy() && !Objects.equals(oldFirst, first)) {
