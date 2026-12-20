@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeServer, json, ME, renderApp } from '@/test/renderApp';
 import { account } from './paymentTestData';
 import { FlatAccountScreen } from './FlatAccountScreen';
@@ -39,5 +40,43 @@ describe('flat account (S-28; AC-6.1, 6.4)', () => {
     first.unmount();
     renderApp(<FlatAccountScreen flatId="f2" />, { fetch: s.fetch });
     expect(await screen.findByText('No dues.')).toBeInTheDocument();
+  });
+});
+
+describe('reminder text (S-28; F-005 US-17)', () => {
+  const serve = (a = account()) =>
+    fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/flat-accounts/f1': () => json(a) });
+
+  it('shows a text with society, flat, total, overdue and oldest date, in the language chosen, and says HSP sends nothing', async () => {
+    const s = serve();
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Reminder text' }));
+    const text = await screen.findByTestId('reminder-text');
+    expect(text).toHaveTextContent('Green Meadows Society');
+    expect(text).toHaveTextContent('BL-101');
+    expect(text).toHaveTextContent('₹2,337.50');
+    expect(text).toHaveTextContent('01-Dec-2026');
+    expect(screen.getByText('HSP does not send this message. Copy it and send it yourself.')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'hi');
+    expect(screen.getByTestId('reminder-text')).toHaveTextContent('मेंटेनेंस बकाया');
+    expect(screen.getByTestId('reminder-text')).not.toHaveTextContent('Asha');
+  });
+
+  it('copies the text', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const s = serve();
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Reminder text' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy the text' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('BL-101'));
+    expect(await screen.findByText('Copied.')).toBeInTheDocument();
+  });
+
+  it('is not offered for a flat without dues', async () => {
+    const s = serve(account({ dues: [], totalDues: '0.00', daysOverdue: 0 }));
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    await screen.findByTestId('total-dues');
+    expect(screen.queryByRole('button', { name: 'Reminder text' })).not.toBeInTheDocument();
   });
 });

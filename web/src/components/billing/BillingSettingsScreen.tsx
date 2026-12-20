@@ -11,11 +11,11 @@ import {
   type BillingSettingsInput,
 } from '@hsp/shared/api';
 import { addMonths, currentMonthIst, formatMonth, monthRange } from '@hsp/shared/format';
-import { billingSettingsSchema, type BillingSettingsFormInput } from '@hsp/shared/validation';
+import { billingSettingsSchema, LATE_FEE_METHODS, type BillingSettingsFormInput } from '@hsp/shared/validation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
@@ -28,6 +28,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 const FIELDS = ['firstBillingMonth', 'billDay', 'dueDays', 'billNote', 'autoBilling'] as const;
+const LATE_SERVER_FIELDS = {
+  'lateFee.rate': 'lateRate',
+  'lateFee.amount': 'lateAmount',
+  'lateFee.graceDays': 'lateGrace',
+} as const;
 
 function toForm(s: BillingSettings): BillingSettingsFormInput {
   return {
@@ -36,6 +41,10 @@ function toForm(s: BillingSettings): BillingSettingsFormInput {
     billDay: String(s.billDay ?? 1),
     dueDays: String(s.dueDays ?? 15),
     billNote: s.billNote ?? '',
+    lateMethod: s.lateFee?.method ?? 'OFF',
+    lateRate: s.lateFee?.rate ?? '12.00',
+    lateAmount: s.lateFee?.amount ?? '',
+    lateGrace: String(s.lateFee?.graceDays ?? 0),
   };
 }
 
@@ -54,6 +63,72 @@ export function BillingSettingsScreen() {
         <FormAlert>{t('billing.settings.loadFailed')}</FormAlert>
       )}
     </section>
+  );
+}
+
+function lateFeeInput(v: BillingSettingsFormInput): NonNullable<BillingSettingsInput['lateFee']> {
+  if (v.lateMethod === 'SIMPLE_INTEREST')
+    return { method: 'SIMPLE_INTEREST', rate: (v.lateRate ?? '').trim(), graceDays: Number(v.lateGrace) };
+  if (v.lateMethod === 'FIXED_AMOUNT')
+    return { method: 'FIXED_AMOUNT', amount: (v.lateAmount ?? '').trim(), graceDays: Number(v.lateGrace) };
+  return { method: 'OFF' };
+}
+
+/** The late-fee part of S-19 (F-005 US-10): the method, its rate or amount, and the grace days. */
+function LateFeeSection({ form }: { form: UseFormReturn<BillingSettingsFormInput> }) {
+  const { t } = useTranslation();
+  const errors = form.formState.errors;
+  const msg = (m?: string) => (m ? t(m) : undefined);
+  const method = form.watch('lateMethod') ?? 'OFF';
+  return (
+    <Card>
+      <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
+        <h2 className="text-lg font-semibold sm:col-span-2">{t('billing.settings.lateFee.title')}</h2>
+        <FormField id="lateMethod" label={t('billing.settings.lateFee.method')}>
+          {(p) => (
+            <NativeSelect {...p} {...form.register('lateMethod')}>
+              {LATE_FEE_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {t(`billing.settings.lateFee.methods.${m}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
+        {method === 'SIMPLE_INTEREST' && (
+          <TextField
+            id="lateRate"
+            label={t('billing.settings.lateFee.rate')}
+            hint={t('billing.settings.lateFee.rateHint')}
+            inputMode="decimal"
+            error={msg(errors.lateRate?.message)}
+            {...form.register('lateRate')}
+          />
+        )}
+        {method === 'FIXED_AMOUNT' && (
+          <TextField
+            id="lateAmount"
+            label={t('billing.settings.lateFee.amount')}
+            inputMode="decimal"
+            error={msg(errors.lateAmount?.message)}
+            {...form.register('lateAmount')}
+          />
+        )}
+        {method !== 'OFF' && (
+          <TextField
+            id="lateGrace"
+            label={t('billing.settings.lateFee.grace')}
+            hint={t('billing.settings.lateFee.graceHint')}
+            inputMode="numeric"
+            error={msg(errors.lateGrace?.message)}
+            {...form.register('lateGrace')}
+          />
+        )}
+        <p className="text-muted-foreground text-sm sm:col-span-2">
+          {method === 'OFF' ? t('billing.settings.lateFee.offHint') : t('billing.settings.lateFee.nextBill')}
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -93,6 +168,7 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
       dueDays: Number(v.dueDays),
       billNote: v.billNote,
       firstBillingMonth: v.firstBillingMonth === '' ? null : v.firstBillingMonth,
+      lateFee: lateFeeInput(v),
       ...(settings.version !== undefined && settings.version !== null ? { version: settings.version } : {}),
     };
     try {
@@ -102,6 +178,9 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
       const fields = fieldErrorTexts(error, t);
       for (const field of FIELDS) {
         if (fields[field]) form.setError(field, { message: fields[field] });
+      }
+      for (const [server, local] of Object.entries(LATE_SERVER_FIELDS)) {
+        if (fields[server]) form.setError(local, { message: fields[server] });
       }
       if (error instanceof ApiError && error.code === 'CONCURRENT_MODIFICATION') {
         setConflict(true);
@@ -177,6 +256,7 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
           </div>
         </CardContent>
       </Card>
+      <LateFeeSection form={form} />
       {failure !== null && <FormAlert>{describeError(failure, t)}</FormAlert>}
       <div>
         <Button type="submit" disabled={form.formState.isSubmitting}>

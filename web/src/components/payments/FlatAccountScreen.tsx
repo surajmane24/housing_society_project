@@ -10,7 +10,8 @@ import { BillingTabs } from '@/components/billing/BillingTabs';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { OpenDuesList } from '@/components/payments/OpenDuesList';
-import { buttonVariants } from '@/components/ui/button';
+import { ReminderDialog } from '@/components/payments/ReminderDialog';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 /** S-28: the account of one flat: totals, the open dues, and the way to record a payment (AC-6.1, 6.4). */
@@ -76,6 +77,9 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
           <Link href={`/dues/${flatId}/pay`} className={buttonVariants()}>
             {t('payments.account.recordPayment')}
           </Link>
+        )}
+        {Number(a.totalDues ?? 0) > 0 && (
+          <ReminderDialog account={a} trigger={<Button variant="outline">{t('reminder.action')}</Button>} />
         )}
         <Link href={`/bills?flatId=${flatId}`} className={buttonVariants({ variant: 'outline' })}>
           {t('payments.account.viewBills')}

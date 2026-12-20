@@ -8,6 +8,7 @@ import {
   useCancelBill,
   useMe,
   useMyBill,
+  useWaiveLateFee,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
@@ -17,6 +18,7 @@ import { useHspClient } from '@/app/providers';
 import { BillLinesTable } from '@/components/billing/BillLinesTable';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
+import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -36,6 +38,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const myBill = useMyBill(client, id, mine);
   const query = mine ? myBill : committeeBill;
   const cancel = useCancelBill(client, id);
+  const waive = useWaiveLateFee(client);
   const canSeeAccount = !mine && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const canCancel = !mine && Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
 
@@ -55,6 +58,8 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
     .filter(Boolean)
     .join(', ');
   const cancelled = b.status === 'CANCELLED';
+  const canWaive = canCancel && !cancelled && (b.lines ?? []).some((l) => l.source === 'PENALTY') && !b.lateFeeWaiver;
+  const elsewhere = b.lateFeesElsewhere ?? [];
   const rows = [
     { key: 'number', label: t('billing.bill.number'), value: b.billNumber, testId: 'bill-number' },
     { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
@@ -92,6 +97,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         </CardContent>
       </Card>
       <BillLinesTable lines={b.lines ?? []} total={b.total ?? '0'} />
+      <LateFeeDetails bill={b} />
       {b.settlement && (
         <div data-testid="bill-settlement">
           <h2 className="text-lg font-semibold">{t('billing.settlement.settlement')}</h2>
@@ -159,9 +165,28 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
             trigger={<Button variant="outline">{t('billing.bill.cancel')}</Button>}
             title={t('billing.bill.cancelTitle', { number: b.billNumber })}
             text={t('billing.bill.cancelText')}
+            extra={
+              elsewhere.length > 0 ? (
+                <p className="text-sm" data-testid="late-fee-elsewhere">
+                  {t('billing.bill.elsewhere', {
+                    list: elsewhere.map((e) => `${e.billNumber} (${formatInr(e.amount ?? '0')})`).join(', '),
+                  })}
+                </p>
+              ) : undefined
+            }
             confirmLabel={t('billing.bill.cancelConfirm')}
             describe={(e) => describeBillingError(e, t)}
             onConfirm={(reason) => cancel.mutateAsync({ reason, version: b.version ?? 0 })}
+          />
+        )}
+        {canWaive && (
+          <CancelBillsDialog
+            trigger={<Button variant="outline">{t('billing.bill.waive')}</Button>}
+            title={t('billing.bill.waiveTitle', { number: b.billNumber })}
+            text={t('billing.bill.waiveText')}
+            confirmLabel={t('billing.bill.waiveConfirm')}
+            describe={(e) => describeBillingError(e, t)}
+            onConfirm={(reason) => waive.mutateAsync({ billId: id, reason })}
           />
         )}
         {canSeeAccount && b.flatId && (

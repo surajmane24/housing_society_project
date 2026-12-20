@@ -38,6 +38,14 @@ export function BillPreviewPanel({
     { label: t('billing.preview.alreadyBilled'), value: preview.flatsAlreadyBilled ?? 0 },
     { label: t('billing.preview.skipped'), value: preview.flatsSkipped ?? 0 },
     { label: t('billing.preview.grandTotal'), value: total },
+    ...((preview.lateFeeFlats ?? 0) > 0
+      ? [
+          {
+            label: t('billing.preview.lateFeeFlats', { count: preview.lateFeeFlats }),
+            value: t('billing.preview.lateFeeTotal', { amount: formatInr(preview.lateFeeTotal ?? '0') }),
+          },
+        ]
+      : []),
   ];
   return (
     <Card data-testid="bill-preview">
@@ -122,7 +130,14 @@ export function BillPreviewPanel({
                     <TableCell className="[overflow-wrap:anywhere]">
                       {(f.billedTo ?? []).length > 0 ? f.billedTo?.join(', ') : t('billing.ownerNotRecorded')}
                     </TableCell>
-                    <TableCell className="text-right whitespace-nowrap">{formatInr(f.total ?? '0')}</TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      {formatInr(f.total ?? '0')}
+                      {f.lateFee && (
+                        <span className="text-muted-foreground block text-xs">
+                          {t('billing.bill.lateFeeLine')} {formatInr(f.lateFee)}
+                        </span>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

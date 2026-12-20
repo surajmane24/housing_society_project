@@ -99,4 +99,84 @@ describe('billing settings (S-19, AC-4.1 to 4.6)', () => {
     expect(await screen.findByText(/Somebody else changed the settings/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(/Bill day of the month/)).toHaveValue('5'));
   });
+
+  describe('late fee (F-005 US-10)', () => {
+    it('is off at first, with no rate field', async () => {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(admin),
+        'GET /api/v1/billing-settings': () => json(defaults),
+      });
+      renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+      expect(await screen.findByLabelText('Late fee')).toHaveValue('OFF');
+      expect(screen.queryByLabelText(/Interest rate/)).not.toBeInTheDocument();
+      expect(screen.getByText(/Bills made while it is off carry no late fee/)).toBeInTheDocument();
+    });
+
+    it('proposes 12.00 with the auditor hint, and sends the interest rule with the grace days', async () => {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(admin),
+        'GET /api/v1/billing-settings': () => json(defaults),
+        'PUT /api/v1/billing-settings': () => json({ ...defaults, version: 0 }),
+      });
+      renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+      await userEvent.selectOptions(await screen.findByLabelText('Late fee'), 'SIMPLE_INTEREST');
+      expect(screen.getByLabelText(/Interest rate/)).toHaveValue('12.00');
+      expect(screen.getByText(/ask your auditor/)).toBeInTheDocument();
+      await userEvent.clear(screen.getByLabelText(/Grace days/));
+      await userEvent.type(screen.getByLabelText(/Grace days/), '5');
+      await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+      await screen.findByText('The billing settings are saved.');
+      expect(s.calls.find((c) => c.key === 'PUT /api/v1/billing-settings')!.body).toMatchObject({
+        lateFee: { method: 'SIMPLE_INTEREST', rate: '12.00', graceDays: 5 },
+      });
+    });
+
+    it('sends the fixed amount, and refuses 0.99 and 5000.01 next to the field', async () => {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(admin),
+        'GET /api/v1/billing-settings': () =>
+          json({ ...defaults, lateFee: { method: 'FIXED_AMOUNT', amount: '100.00', graceDays: 0 } }),
+        'PUT /api/v1/billing-settings': () => json({ ...defaults, version: 0 }),
+      });
+      renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+      const amount = await screen.findByLabelText(/Amount for each late bill/);
+      expect(amount).toHaveValue('100.00');
+      for (const bad of ['0.99', '5000.01']) {
+        await userEvent.clear(amount);
+        await userEvent.type(amount, bad);
+        await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+        expect(await screen.findByText('Enter an amount from 1.00 to 5,000.00 rupees')).toBeInTheDocument();
+      }
+      expect(s.count('PUT /api/v1/billing-settings')).toBe(0);
+      await userEvent.clear(amount);
+      await userEvent.type(amount, '5000.00');
+      await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+      await screen.findByText('The billing settings are saved.');
+      expect(s.calls.find((c) => c.key === 'PUT /api/v1/billing-settings')!.body).toMatchObject({
+        lateFee: { method: 'FIXED_AMOUNT', amount: '5000.00', graceDays: 0 },
+      });
+    });
+
+    it('shows a field error of the server on the rate', async () => {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(admin),
+        'GET /api/v1/billing-settings': () =>
+          json({ ...defaults, lateFee: { method: 'SIMPLE_INTEREST', rate: '12.00', graceDays: 0 } }),
+        'PUT /api/v1/billing-settings': () =>
+          json(
+            {
+              type: 'about:blank',
+              title: 'x',
+              status: 400,
+              code: 'VALIDATION_FAILED',
+              fieldErrors: [{ field: 'lateFee.rate', message: 'Rate is out of range' }],
+            },
+            400,
+          ),
+      });
+      renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+      await userEvent.click(await screen.findByRole('button', { name: 'Save settings' }));
+      expect(await screen.findByText('Rate is out of range')).toBeInTheDocument();
+    });
+  });
 });

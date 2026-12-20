@@ -17,9 +17,11 @@ export function BillingTabs() {
   const dues = Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const tabs = [
     { key: 'bills', href: '/bills', show: true },
+    { key: 'dues', href: '/dues', show: dues },
     { key: 'payments', href: '/payments', show: dues },
     { key: 'runs', href: '/billing/runs', show: manage },
     { key: 'heads', href: '/billing/heads', show: manage },
+    { key: 'opening', href: '/billing/opening-balances', show: dues },
     { key: 'settings', href: '/billing/settings', show: manage },
   ].filter((x) => x.show);
   return (
