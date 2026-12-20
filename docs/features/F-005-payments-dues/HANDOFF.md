@@ -136,3 +136,39 @@ T-9 opening balances (E8), T-10 dues list (E9), T-11 late-fee settings and engin
 
 **Copy-paste prompt:**
 > Use the **developer** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Resume at **T-9**: T-1 to T-8 are done (see `03-dev-notes.md` and the last note in `HANDOFF.md`). Build T-9 to T-20 in order, one commit per task, push after slices B and C. Read `02-design.md` sections 9, 3 to 8, 14 and ADR-014/015 first. Work on `feature/F-005-payments-dues`; never commit to `housing_society_1`. Keep status Design done until web and mobile screens of all slices exist; update the 109-row table in `03-dev-notes.md`; finish with plan-check, handoff and a START NEXT AGENT block (next: tester).
+
+---
+## developer, 2026-12-20: Dev done (T-1 to T-20)
+**Status: `Dev done`.** Branch `feature/F-005-payments-dues`, all committed and pushed. Full evidence in `03-dev-notes.md` (109 of 109 ACs with a test or file as evidence, 109 rows in section 9).
+
+### Results
+- Backend `verify` three times: BUILD SUCCESS, surefire 422, failsafe 745 (1 old skip), 0 failed. Timing tests inside limits (`BillingTimingIT` with late fees, `DuesTimingIT`, `FlatImportTimingIT` 32 s in the full run).
+- Root: format, lint, typecheck clean; `pnpm test` shared 433, mobile 168, web 249, 0 failed. Web build and `expo export` work.
+- Playwright 82 of 82 twice, each on a new database, backend as `hsp_app`. CI green on the last code commit.
+- `FlatImportTimingIT` single failure earlier (60.5 s): the same test takes 56 to 70 s alone on `housing_society_1` itself, so it is machine load, not F-005. Limit not raised.
+
+### How to run (details in `03-dev-notes.md` section 4)
+`cd backend; ./mvnw.cmd -B verify`; from the root `pnpm test` (sequential); browser tests per `web/README.md` on a NEW database as `hsp_app`. Test people: Asha `9000000101` admin, Bela `9000000702` owner, Vikram `9000000703` tenant, Meera `9000000704` family, Nina `9000000705` new owner (seed `web/e2e/seed-payments.sql`).
+
+### Least sure about (look here first)
+1. Owner "since" rules (`BillingVisibility`): the three reasons for an old bill, the tenant rule, owner wins over tenant. Try odd combinations (co-owner added later, former owner, a person who owns one flat and rents another).
+2. Late-fee rounding and cumulative runs after a reversal; the rule changing between runs.
+3. PDF with Hindi or Marathi names: extracted text is unreliable, so look at the rendered page; the "CANCELLED" stamp is a drawing.
+4. The share sheet on a phone (DC-9) is not run; the mobile tests mock `saveOrShareFile`.
+5. Opening-balance `version` is a token (deviation 1 in the notes); stale-version tests are in `OpeningBalancesIT`.
+
+### Deviations and changes to older tests
+Listed with reasons in `03-dev-notes.md` sections 6 and 7 (including the narrowed mobile guard `noOtherStorage.test.ts` and the 5,000 ms async test timeout).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: `03-dev-notes.md` exists with 109 rows, status Dev done, CI green |
+| **Command** | `/next-step F-005` (tester) |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `CLAUDE.md`, `02-design.md` section 10 (your instructions) and table 14, `03-dev-notes.md` and the last note in `HANDOFF.md`. Work on `feature/F-005-payments-dues`. Run everything in 10.1 (backend verify twice, root checks, Playwright twice on new databases as `hsp_app`), do the manual checks of 10.2 to 10.5 with your own numbers, and write `04-test-report.md` with one row for each of the 109 ACs. Start with the areas the developer is least sure about (owner-since rules, late-fee rounding, Hindi/Marathi PDF look). DC-9 stays "not run". Finish with plan-check, handoff and your own START NEXT AGENT block.

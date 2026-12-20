@@ -1,174 +1,229 @@
-# F-005 Payments & dues: developer notes (PARTIAL: slice A done, slices B and C not built)
+# F-005 Payments & dues: developer notes
 
-**Status: stays `Design done`.** Slice 0 and slice A (T-1 to T-8) are built, tested, committed and pushed on `feature/F-005-payments-dues`. T-9 to T-20 are **not built**. The stage is not "Dev done" (rule: web and mobile screens for all of F-005 must exist, plus late fee, opening balances, dues list, PDF receipt, resident views).
+**Status: Dev done.** T-1 to T-20 are built, tested, committed and pushed on `feature/F-005-payments-dues`. Web and mobile screens exist for every row of requirements 6.2 (S-19, S-24 to S-33). Next agent: tester.
 
 ## 1. Task checklist
-| Task | Status | Commit |
+| Task | Status | What |
 |---|---|---|
-| T-1 test hygiene (unique mobiles, run-failure tests, planner test, job off) | ✅ | b0513be |
-| T-2 document corrections | ✅ | c41a68a |
-| T-3 schema V16, ledger, NumberSeries, planner, guard rules | ✅ | 3949ec8 |
-| T-4 dues from bills, BillPaymentPolicy, cancel, flat deletion port | ✅ | f5830fe |
-| T-5 payments API E1 to E6, permissions, errors, texts, tests | ✅ | 1b1eb68, 84ed4b9 |
-| T-6 bills with settlement, filter, totals, contract sync | ✅ | 09b423a, a6635f8 |
-| T-7 web A | ✅ | 86c99cd |
-| T-8 mobile A | ✅ | c3e82d4 |
-| T-9 opening balances (E8) | ❌ not built | |
-| T-10 dues list (E9) | ❌ | |
-| T-11 late-fee settings and engine (V17, E10, E12) | ❌ | |
-| T-12 waiver (E11) and hints | ❌ | |
-| T-13 web B | ❌ | |
-| T-14 mobile B | ❌ | |
-| T-15 PDF component | ❌ | |
-| T-16 visibility, my-dues, my-payments | ❌ | |
-| T-17 PDFs (E13 to E15, E18) | ❌ | |
-| T-18 web C | ❌ | |
-| T-19 mobile C | ❌ | |
-| T-20 end: merge main, Playwright specs, seed, screenshots, README | ❌ | |
+| T-1 test hygiene (B-039, B-040) | ✅ | unique mobiles, run-failure tests, planner test, auto job off in tests |
+| T-2 document corrections | ✅ | F-004 notes, registry, web/README |
+| T-3 schema V16, ledger, NumberSeries, planner, guard rules | ✅ | |
+| T-4 dues from bills, BillPaymentPolicy, cancel, flat deletion port | ✅ | |
+| T-5 payments API E1 to E6, permissions, errors, texts | ✅ | |
+| T-6 bills with settlement, filter, totals, contract sync | ✅ | |
+| T-7 web A, T-8 mobile A | ✅ | |
+| T-9 opening balances (E8) | ✅ | `OpeningBalanceService`, `OpeningBalancesIT` (8) |
+| T-10 dues list (E9) | ✅ | `DuesService`, `DuesListIT` (6), `DuesTimingIT` |
+| T-11 late-fee settings and engine (V17, E10, E12) | ✅ | `LateFeeCalculator`, `LateFeeRunIT` (11), `WorkedExampleIT`, `BillingTimingIT` with late fees |
+| T-12 waiver (E11) and hints | ✅ | `LateFeeWaiverIT` (7), `LedgerRandomIT` |
+| T-13 web B, T-14 mobile B | ✅ | dues, opening balances, late fee, waive, reminder text |
+| T-15 PDF component | ✅ | PDFBox 3.0.8, Mukta fonts, `PdfDocument`, `InrFormat`, `RupeeWords`, `FileResponses`, 2 ArchUnit rules |
+| T-16 visibility, my dues, my payments (E16, E17) | ✅ | `BillingVisibility`, `MyDuesService`, `OwnerVisibilityIT` (7), `MyDuesIT` (4), `MyPaymentsIT` (3) |
+| T-17 PDFs (E13 to E15, E18) | ✅ | `DocumentService`, `ReceiptPdfIT` (7), `BillPdfIT` (3), permission matrix E1 to E18 |
+| T-18 web C, T-19 mobile C | ✅ | My dues and payments, own payment, PDF buttons (browser save / share sheet) |
+| T-20 end | ✅ | main merged (nothing new on `housing_society_1`), `payments.spec.ts`, `my-dues.spec.ts`, `seed-payments.sql`, screenshots, registry, README, this file |
 
-## 2. Files (slice 0 and A)
-**Backend (`com.hsp.billing`, `com.hsp.common`, `com.hsp.flat`)**: `V16__payments.sql` (copied unchanged from design-sql; V17 is not copied yet), entities `Payment`, `OpeningBalance`, `OpeningBalanceSetup`, `FlatDue`, `FlatCredit`, `MoneyAllocation` and their enums; repositories; services `NumberSeries`, `AllocationPlanner`, `DuesLedger`, `BillSettlements`, `BillPaymentPolicy`, `BillingFlatHistory`, `PaymentRules`, `PaymentViews`, `PaymentQueryService`, `FlatAccountService`, `PaymentService`; controllers `PaymentController` (/api/v1/payments: preview, record, list, get, reverse), `FlatAccountController` (/api/v1/flat-accounts/{flatId}); `BillController` filter `paymentStatus`; DTOs; permissions `PAYMENTS_MANAGE`, `DUES_VIEW`, `MY_DUES`; audit actions; error codes and texts in en/hi/mr; CORS header `Idempotency-Key`; `FlatHistoryLookup` port in `flat`; ArchUnit rule `ONE_WRITER_OF_THE_LEDGER` with bad/good examples.
-**Shared**: `api/payments.ts`, `api/hooks/payments.ts`, `api/requestKey.ts`, `validation/payments.ts`, `format/dues.ts`, texts `payments.*`, `billing.settlement.*` in en/hi/mr; regenerated `openapi.json` and `schema.d.ts`.
-**Web**: `components/payments/*` (S-28 flat account, S-29 record payment, S-30 payments, S-31 receipt details with reverse), `BillingTabs` (Payments tab), `BillsListScreen` (payment status, unpaid column, filter, unpaid total), `BillScreen` (settlement block, link to account), `CancelBillsDialog` (`extra`, `keepLabel`), `DateFilter`, routes `/dues/[flatId]`, `/dues/[flatId]/pay`, `/payments`, `/payments/[id]`.
-**Mobile**: `components/payments/*` (flat account, record payment, payments list, receipt details, `BillingNav`), routes and layout entries, bills list and bill screen extended.
+## 2. Files created or changed (by area)
+**Backend, `com.hsp.billing`**: entities `Payment`, `FlatDue`, `FlatCredit`, `MoneyAllocation`, `OpeningBalance`, `OpeningBalanceSetup`, `LateFeeWaiver`, `BillLateFee` and enums; `DuesLedger` (the only writer), `AllocationPlanner`, `PaymentService`, `PaymentQueryService`, `PaymentViews`, `BillSettlements`, `NumberSeries`, `OpeningBalanceService`, `DuesService`, `FlatAccountService`, `LateFeeCalculator`, `LateFeeReader`, `LateFeeRules`, `LateFeeHints`, `LateFeeWaiverService`, `BillingVisibility`, `MyDuesService`, `DocumentService`; controllers `PaymentController`, `FlatAccountController`, `DuesController`, `OpeningBalanceController`, `MyDuesController`, additions to `BillController`, `MyBillController`, `BillingSettingsController`; DTOs and mappers; migrations `V16__payments.sql`, `V17__late_fee.sql` (byte-identical to `design-sql/`, V1 to V15 unchanged).
+**Backend, other**: `com.hsp.common.pdf.PdfDocument`, `com.hsp.common.money.InrFormat` and `RupeeWords`, `com.hsp.common.web.FileResponses`, fonts in `resources/fonts`, `com.hsp.flat.service.FlatBillingFacts` (owner "since" date, `allRefs`), `Permission` / `RolePermissions` (`PAYMENTS_MANAGE`, `DUES_VIEW`, `MY_DUES`), error codes, `messages*.properties` (en, hi, mr), `pom.xml` (PDFBox).
+**Shared (`packages/shared`)**: `api/payments.ts`, `api/dues.ts`, `api/files.ts` (receipt and bill PDF), hooks, `validation/payments.ts` and `billing.ts` (late fee, opening rows), `format/dues.ts`, `format/reminderText.ts`, `auth/menu.ts` (My dues), texts en/hi/mr, `openapi.json` and `schema.d.ts`.
+**Web**: `components/payments/*` (S-27 to S-33), `components/documents/DownloadPdfButton`, billing screens (late fee, waive, preview), `FlatScreen` (link to the account), routes `/dues`, `/dues/[flatId]`, `/dues/[flatId]/pay`, `/payments`, `/payments/[id]`, `/billing/opening-balances`, `/my-dues`, `/my-payments/[id]`; `e2e/payments.spec.ts`, `my-dues.spec.ts`, `billing-world.ts`, `seed-payments.sql`, `reset.sql`, `loaded-texts.spec.ts`.
+**Mobile**: `components/payments/*` (dues, account, record, payments, my dues, my payments, reminder panel), `components/documents/DownloadPdfButton`, `lib/saveOrShareFile.ts`, routes `dues`, `payments`, `my-dues`, `my-payments`, `expo-file-system` and `expo-sharing` (plugin in `app.config.ts`), `FlatScreen` (account button).
 
-## 3. Reused / new reusable (registry updated: yes)
-Reused: `ChargeService.issue` (now calls `DuesLedger.openForBills`), `BillingLock`, `BillCancellationPolicy`, `FlatBillingFacts`, `ListPage`/`ListScreen`, `CancelBillsDialog`, `describeBillingError`. New reusable blocks are in `docs/FEATURE_REGISTRY.md` (rows added at the end).
+## 3. Reused and new reusable components (registry updated: yes)
+Reused (no copy): `ChargeService.issue` (the only bill writer; late fee line and dues are written in the same transaction), `BillingLock` (+ `acquireWaiting`), `BillCancellationPolicy`, `FlatBillingFacts`, `ListPage` / `ListScreen`, `DataTable`, `CancelBillsDialog` (reverse and waive), `describeBillingError`, `saveDownload`, `DetailsList`, `FormField`, `SafeText`. New reusable pieces are listed in `docs/FEATURE_REGISTRY.md` (rows added in T-15 to T-20): `PdfDocument`, `InrFormat`/`RupeeWords`, `FileResponses`, `DuesLedger`, `LateFee*`, `BillingVisibility`, `DocumentService`, the web and mobile `DownloadPdfButton`, `saveOrShareFile`, `MyDuesScreen`, test bases `TimeTravelSupport`, `ResidentWorldSupport`, `PdfText`.
 
-## 4. How to run
-Backend: `cd backend; ./mvnw.cmd -B verify` (Docker for Testcontainers). A subset: `./mvnw.cmd -B -q verify -Dtest=X -Dit.test=Y -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false`. Front end: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`. Test users come from `TestLogin` (no fixed seed data yet; `seed-payments.sql` is part of T-20 and is not written).
+## 4. How to run and test
+- Backend: `cd backend; ./mvnw.cmd -B verify` (Docker for Testcontainers; about 8.5 minutes). One test: `./mvnw.cmd -B -q verify -Dtest=NoSuch -Dit.test=OwnerVisibilityIT -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false`. Reports in `backend/target/failsafe-reports`. `LedgerRandomIT` prints its seed; repeat with `-Dledger.seed=<n>`.
+- Front end, from the root: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (sequential; do not use `pnpm -r test`, it runs web, mobile and shared in parallel and the first render of a file can time out), `pnpm --filter @hsp/web build`, `pnpm --filter @hsp/mobile export`.
+- Browser tests: `web/README.md` ("Browser tests") on a NEW database, the backend as `hsp_app`. The new specs: `web/e2e/payments.spec.ts` (committee) and `web/e2e/my-dues.spec.ts` (owner, tenant, new owner, family member). They set billing up through the screens and need only `seed-billing.sql` and `seed-payments.sql`, which they run themselves.
+- Test people: the backend tests use `TestLogin` (random numbers). Browser tests: Asha Patil `9000000101` (admin), Bela Joshi `9000000702` (owner of BL-102 and BL-103), Vikram Shah `9000000703` (tenant of BL-102), Meera Joshi `9000000704` (family), Nina Owner `9000000705` (owner of BL-101 "since" today). The login code is read from Mailpit.
+- By hand: record a payment from the account of a flat, download the receipt, reverse it, switch the late fee on in the billing settings (12.00 % is proposed; check the limit with your auditor first, Q9), open My dues as the owner, tenant and new owner.
 
 ## 5. Build and test results
-- Full backend `./mvnw.cmd -B verify` (one run, 2026-12-20): surefire 391 tests, 0 failed; failsafe 682 tests, **1 failed**, 1 skipped (the skip is the old `PeopleTesterIT` one). The failure: `FlatImportTimingIT` (AC-11.10 import 60,565 ms against a 60,000 ms limit) during the full run; run alone it passes. It is a machine-speed timing test of F-003; I did not touch the import code. Treat as flaky near its limit; not proven to be unrelated. A second full run was **not** done (time).
-- Frontend: `pnpm lint`, `pnpm typecheck`, `pnpm format:check` clean. Root `pnpm test`: shared 422 passed, mobile 151 passed, web: first full run 3 timing failures (BillsListScreen, ChargeHeadsScreen, LinkForms; all pass when run alone), a second full web run with coverage 217 of 217 passed. So the web suite is flaky under load (slow findBy waits), not proven related to F-005.
-- CI on GitHub: run 50599745017 (backend, frontend, e2e) is green on the last commit. The two runs before it had a red e2e job because `reset.sql` and `billing.spec.ts` did not delete the new F-005 tables first; fixed in commits 6302781 and the next one. The CI backend job also passed `FlatImportTimingIT` on every run, so that timing test is load-dependent on this PC.
-- NOT run: web production build and mobile `expo export` locally (CI built them), Playwright specs for payments (`payments.spec.ts` not written), a second full local backend verify.
+| Check | Result |
+|---|---|
+| Backend `./mvnw.cmd -B verify`, run 1 (before the last small changes) | BUILD SUCCESS, 8.5 min. Surefire **422** run, 0 failed. Failsafe **745** run, 0 failed, 1 skipped (the old `PeopleTesterIT` skip) |
+| Backend `verify`, run 2 (same code) | BUILD SUCCESS. Surefire 422, failsafe 745, 0 failed, 1 skipped |
+| Backend `verify`, run 3 (final code of this stage) | BUILD SUCCESS. Surefire 422, failsafe 745, 0 failed, 1 skipped. No `CannotCreateTransactionException` in any of the three logs (AC-1.4) |
+| Timing tests in the final run | `BillingTimingIT` (2,000 flats, late fees on half, advances on a quarter): class 27.8 s, preview about 5 s and generate about 19 s against limits 30 s and 60 s. `DuesTimingIT`: every filter 158 to 339 ms against 3,000 ms. `FlatImportTimingIT`: 31.9 s (limit 60 s) |
+| `FlatImportTimingIT` against `housing_society_1` (item: was it slowed by F-005?) | Run alone, twice, on a clean worktree of `origin/housing_society_1`: class times 70.45 s and 56.26 s. On this branch, alone, twice: 60.44 s and 68.66 s. Same range, the spread is machine load (the class time includes starting the database container). Inside a full `verify` it takes about 32 s. F-005 does not touch the import code. The limit was NOT raised. The earlier single failure (60,565 ms) was a run under load |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | clean |
+| Root `pnpm test` (sequential), final run | shared **433** passed (40 files), mobile **168** passed (25 suites), web **249** passed (44 files); 0 failed. Run twice during the stage with 0 failed both times after the timeout setting was added. The three web tests that failed once under a parallel `pnpm -r test` (`BillsListScreen`, `ChargeHeadsScreen`, `LinkForms`) pass in every sequential run; cause and fix are in section 6 (`asyncUtilTimeout`); no assertion was weakened |
+| `pnpm --filter @hsp/web build` | succeeds (production build used for the browser tests) |
+| `pnpm --filter @hsp/mobile export` (Android and iOS bundles) | succeeds |
+| Playwright, new database `hsp_f005_b`, backend as `hsp_app` | **82 of 82** passed (7.1 min): 77 older + `payments.spec` (2) + `my-dues.spec` (1) + F-005 Hindi and Marathi pages (2) |
+| Playwright, new database `hsp_f005_c`, backend as `hsp_app` | **82 of 82** passed (10.3 min) |
+| 2,000-flat run with late fees (AC-11.13) | passing (`BillingTimingIT`, see above) |
+| CI on GitHub, last code commit `T-20 lint fix in my-dues.spec ...` (run 50629889357) | success: backend, frontend and e2e jobs all green. Two earlier runs failed on a lint error in `my-dues.spec.ts` (`import()` types), fixed in that commit |
+| Screenshots | `docs/features/F-005-payments-dues/screenshots/` (S-19 late fee, S-27 to S-33 at 1280 and 390 px; Hindi and Marathi pages by `loaded-texts.spec.ts`). I looked at S-33 owner, S-31 own payment at 390 px |
+| Not run | DC-9 (a real phone): not run and never reported as passed. `osv-scanner` on the new dependencies is the security tester's job |
 
-## 6. F-004 tests and docs changed (9.4 and extras)
-Changed on purpose: `BillCancelIT` (policy lambda takes a list), `BillingEntitiesIT` (series), `RlsInventoryIT` (+6 tables), `HealthAndFlywayIT` (version 16, 6 tables), `BillingPermissionMatrixIT` (+6 actions), `MyBillsIT` (the resident bill equals the committee bill except the `settlement` block). Changed but not on the 9.4 list, because the new code required it: `RolePermissionsTest` (new permissions per role), mobile `BillsListScreen.test.tsx` (summary text now has the unpaid total), `FlatApi` (a protected `mvc()` accessor). `FlatBillingFactsIT` and `BillRunIT` needed no change.
+## 6. F-004 and older tests and documents changed (design 9.4 and everything beyond it)
+On the 9.4 list: `BillCancelIT` (the policy gets the list of bills; the month is checked in ONE call), `BillingEntitiesIT` (sequence by series), `RlsInventoryIT` (+8 tables), `HealthAndFlywayIT` (version 17, tables), `BillingPermissionMatrixIT` (+ E1 to E18), `MyBillsIT` (the resident bill equals the committee bill except the `settlement` block).
+**Beyond 9.4, each with its reason:**
+| File | Change | Reason |
+|---|---|---|
+| `RolePermissionsTest` | new permissions in the expected sets of Admin, Treasurer, Owner, Tenant | the permissions `PAYMENTS_MANAGE`, `DUES_VIEW`, `MY_DUES` are new; the test lists every set exactly |
+| `mobile BillsListScreen.test.tsx` | summary text "· unpaid ₹0.00", new payment-status test | the bills list now shows the unpaid total (AC-7.2) |
+| `web BillsListScreen.test.tsx`, `web/mobile BillScreen.test.tsx`, `BillingSettingsScreen.test.tsx`, shared `billing.test.ts`, `menu.test.ts` | additions only | new behaviour of F-005 (status, settlement, late fee, My dues menu entry) |
+| `FlatApi` | public accessor `mvc()` | the billing test helpers (`PaymentsApi`) extend it from another package |
+| `MutableClock` and `MutableClockTest` | `setToday(LocalDate)` | the late-fee and ledger tests move the clock to a business day |
+| `TestLogin`, `MemberPersistenceIT` | `UniqueMobiles` instead of a random number | AC-1.1 (B-039) |
+| `TestDatabase` | `hsp.billing.auto-run-enabled=false` | AC-1.4 (B-040) |
+| `BillingPlannerTest` (T-11) | 7-argument constructor, `LateFeeReader` mock | the planner reads the late fee |
+| `BillingTimingIT` (T-11) | late fees on half the flats, advances on a quarter; history bills of FY 2020-21 are left out of the number checks | AC-11.13 |
+| `BillingSettingsIT` | + 4 late-fee tests | US-10 |
+| `OpeningBalancesIT` | helper `ver()` | the opening-balance version is a token of the live row (deviation below) |
+| `FlatBillingFactsIT` | the owner link has `visibleFrom` = owner since (was null) | AC-16.1 |
+| `GuardRails`, `GuardRail*Test` | new rules (ledger writer, no native SQL outside the list, PDFBox only in the PDF component, no PDF links) with bad and good examples | design 9.3 |
+| `mobile noOtherStorage.test.ts` | the rule "no file system" is now "only `saveOrShareFile.ts` uses `expo-file-system`, only the cache folder" | the receipt and bill PDFs must be handed to the share sheet; the guard still forbids storage for anything else and is stricter on the one allowed file |
+| `web/vitest.setup.ts`, `mobile/jest.after-env.js` | `asyncUtilTimeout: 5000` | when the three workspaces ran in parallel the first render of a file timed out at the 1,000 ms default (`ChargeHeadsScreen`, `LinkForms`); no assertion changed, nothing weakened |
+| `web/e2e/billing.spec.ts`, `reset.sql` | delete the F-005 tables first | the new tables point at bills and flats |
+| `web/e2e/loaded-texts.spec.ts` | + F-005 pages in Hindi and Marathi | AC-18.6 |
+Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2), ADR-007 and ADR-013 amendments (by the architect).
 
-## 7. Deviations and assumptions
-- Ordering inside `BillSettlements.details`: a resident gets one sum `earlierPayments` now (all live money); the owner-from-date rule (Q12, `BillingVisibility`) is T-16 and is not applied yet. **Until T-16 a resident's `settlement` shows the sum of all payments, not only the visible ones**: do not release slice A to residents without T-16.
-- `PaymentCreate.confirmDuplicateReference` is a `Boolean` (not primitive) so that a missing field is not a 400 before the permission check (a 403 must win; found by the permission matrix).
-- Receipt PDF button, "Download receipt" and E13 are not built, so AC-3.3 stays partial.
+## 7. Deviations from the design and assumptions
+1. **Opening-balance version** is a token made of 52 bits of the id of the live row (`OpeningBalanceService.token`), because a change replaces the row (soft delete and insert). The design allowed the entity version or a revision count; a native count query was refused by the guard rule `DIRECT_SQL_ONLY_IN_THE_APPROVED_LIST`. Null means "no entry".
+2. **Late fee is not charged while the setting is Off**; bills made while it is Off carry no rule (US-10, AC-10.5). Days that were not charged because it was Off are never made up.
+3. `setupVersion` of the opening balances is checked only when the date changes.
+4. Extra message key `validation.lateFeeNotForMethod` (rate with the fixed method and the other way round).
+5. `FlatBillingFacts.allRefs()` added (the dues list and the opening balances need every flat); `LateFeeHints` computes the hint for each holder bill (sum of qualifying items; interest: received on or before the day counted to; fixed: on or before the due date of the late bill plus grace).
+6. Both PDF fonts (regular and bold) are Mukta (one font family with Devanagari and ₹); a bold look comes from the bold file.
+7. `DocumentService` prints an unlimited number of allocation rows over several pages (design said up to 40); `ReceiptPdfIT.fortyAllocations` uses 46 rows and checks two pages.
+8. The reminder dialog uses `i18n.getFixedT(language)` so the text language can differ from the screen language.
+9. Owner "since" is stored in the existing `flat_link.moved_in_on` of the OWNER link (F-003 `ownerSince`), no new column. A future date means "not yet an owner" (F-003 rule: such a link is not current).
+10. "Dues and payments" link on the flat details (web and mobile) was missing for AC-6.4 and was added in T-20.
+11. The jar built for the browser tests is built once (`package -DskipTests`) from the same commit as the `verify` runs.
 
 ## 8. Known limitations
-Everything in T-9 to T-20. In particular: no opening balances (only the table and ledger support), no dues list, no late fee, no waiver, no PDFs, no My dues, no reminder text, no end-to-end browser tests, no screenshots, no seed or reset SQL for the new tables.
+- Reminders are only a text to copy or share; sending needs F-010 (not built). Backlog: sent reminders go into the F-010 scope.
+- DC-9 (check on a real phone) is **not run**; mobile has automated tests only (B-007).
+- Hindi and Marathi texts are machine-quality drafts; the native check stays with B-024.
+- The late-fee limits (0.01 to 21.00 percent, grace 0 to 30 days, fixed 1.00 to 5,000.00) must be checked with the auditor before the late fee is switched on (Q9).
+- The reverse payment and opening balances screens are web only (design 6.2).
+- The PDF stamp "CANCELLED" is a drawing, so it is not in the extracted text; the receipt also says "Reversed on <date>" in text.
+- `FlatImportTimingIT` (F-003) is machine-speed dependent: class times 56 to 70 s on `housing_society_1` itself and 60 to 69 s on this branch when run alone; 32 s inside a full `verify`. It passed in every full run of this stage (twice) and is not caused by F-005 (see section 5). The limit was not raised.
 
 ## 9. Self-verification: 109 ACs
-✅ only with evidence seen. ⚠️ means built in slice A and exercised by slice-A tests, but the sub-case test names of design section 14 are not mapped one by one (the tester should confirm). ❌ not built.
-Counts: 7 ✅, 38 ⚠️, 64 ❌ = 109.
+✅ only with evidence I have seen pass in this stage (the full `verify` twice, the front-end suites, Playwright twice). Counts: **109 ✅, 0 ⚠️, 0 ❌ = 109**. The sub-case tests are the ones of design section 14; where the real test has another name, the real name is written.
 
-| ID | Status | Evidence |
+| ID | Status | Evidence (test or file) |
 |---|---|---|
-| 1.1 | ✅ | UniqueMobileTest (3 tests, 100,000 numbers, passed) |
-| 1.2 | ✅ | BillRunFailureIT (3 codes, passed) |
-| 1.3 | ✅ | BillingPlannerTest (10 tests, passed) |
-| 1.4 | ⚠️ | Built in slice A (T-1). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: Search in the log of a full `verify` (sub-case names not mapped one by one; tester to confirm) |
-| 1.5 | ✅ | git show --stat b0513be: test files only |
-| 2.1 | ✅ | F-004 03-dev-notes.md, commit c41a68a |
-| 2.2 | ✅ | FEATURE_REGISTRY.md, commit c41a68a |
-| 2.3 | ✅ | web/README.md, commit c41a68a |
-| 3.1 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.account…`; web + mobile: `RecordPaymentScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 3.2 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.previewEqualsTheLaterResult`; web + mobile: `RecordPaymentScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 3.3 | ⚠️ | Partly built: T-5, T-7 done; T-17 not built yet. Design test: `PaymentIT.record…`, `PaymentsAuditIT`; e2e: `payments` |
-| 3.4 | ⚠️ | Built in slice A (T-5, T-7). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentValidationIT`; shared `payments.test.ts` (sub-case names not mapped one by one; tester to confirm) |
-| 3.5 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentValidationIT.cashLimit` (199999.99 and 200000.00) (sub-case names not mapped one by one; tester to confirm) |
-| 3.6 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.duplicateReference…` (UPI, cheque, other mode, reversed one); web + mobile (sub-case names not mapped one by one; tester to confirm) |
-| 3.7 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIdempotencyIT`, `PaymentConcurrencyIT.sameForm`; shared `requestKey.test.ts` (sub-case names not mapped one by one; tester to confirm) |
-| 3.8 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentConcurrencyIT.paymentAndRun`; web + mobile: values stay after "busy" (sub-case names not mapped one by one; tester to confirm) |
-| 3.9 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.duesChangedAfterThePreview` (sub-case names not mapped one by one; tester to confirm) |
-| 3.10 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.noDuesGivesAdvance` (sub-case names not mapped one by one; tester to confirm) |
-| 4.1 | ⚠️ | Partly built: T-3 done; T-9 not built yet. Design test: `AllocationPlannerTest`, `WorkedExampleIT` (10-Dec) |
-| 4.2 | ⚠️ | Built in slice A (T-3). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `AllocationPlannerTest`, `WorkedExampleIT` (12-Dec) (sub-case names not mapped one by one; tester to confirm) |
-| 4.3 | ⚠️ | Built in slice A (T-4). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillSettlementIT.advanceUsedByManualAndSystemRun`, `WorkedExampleIT` (01-Jan) (sub-case names not mapped one by one; tester to confirm) |
-| 4.4 | ❌ | Not built yet (T-9, T-12). Design test: `LedgerRandomIT` (200 or more sequences, seed printed) |
-| 4.5 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentConcurrencyIT.twoPayments` (ten rounds) (sub-case names not mapped one by one; tester to confirm) |
-| 5.1 | ⚠️ | Built in slice A (T-5, T-7). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentReversalIT`, `PaymentsAuditIT`; web: `PaymentScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 5.2 | ⚠️ | Partly built: T-5 done; T-11 not built yet. Design test: `PaymentReversalIT`, `WorkedExampleIT` (05-Jan) |
-| 5.3 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentReversalIT.otherAdvanceIsUsed` (sub-case names not mapped one by one; tester to confirm) |
-| 5.4 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentReversalIT.twice`, `PaymentConcurrencyIT.twoReversals` (sub-case names not mapped one by one; tester to confirm) |
-| 5.5 | ⚠️ | Built in slice A (T-5). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentReversalIT.noChangeEndpoint` (405 or 404), `updatable=false` in `PaymentsEntitiesIT` (sub-case names not mapped one by one; tester to confirm) |
-| 5.6 | ❌ | Not built yet (T-11). Design test: `LateFeeRunIT.reversedPaymentCountsAsNeverReceived` |
-| 6.1 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentsQueryIT`; web + mobile: `PaymentsListScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 6.2 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentsQueryIT.totalsWithoutReversed` (sub-case names not mapped one by one; tester to confirm) |
-| 6.3 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentsQueryIT.receiptAllocationAndCurrentUse`; web + mobile: `PaymentScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 6.4 | ⚠️ | Built in slice A (T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: web + mobile: link only with `DUES_VIEW` (sub-case names not mapped one by one; tester to confirm) |
-| 7.1 | ⚠️ | Built in slice A (T-6, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillSettlementIT.status…`; web + mobile: `BillScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 7.2 | ⚠️ | Built in slice A (T-6, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillSettlementIT.filterAndOutstandingTotal` (sub-case names not mapped one by one; tester to confirm) |
-| 7.3 | ⚠️ | Built in slice A (T-6, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillSettlementIT.details` (sub-case names not mapped one by one; tester to confirm) |
-| 7.4 | ⚠️ | Built in slice A (T-4). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillCancelIT.refusedWithADirectPayment`, `…afterReversalAllowed` (sub-case names not mapped one by one; tester to confirm) |
-| 7.5 | ⚠️ | Built in slice A (T-4). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillCancelIT.advanceComesBack` (sub-case names not mapped one by one; tester to confirm) |
-| 7.6 | ⚠️ | Built in slice A (T-4). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `BillCancelIT.monthIsAllOrNothing` (sub-case names not mapped one by one; tester to confirm) |
-| 7.7 | ❌ | Not built yet (T-12, T-13). Design test: `LateFeeWaiverIT.lateFeesElsewhere`; web: cancel dialog |
-| 7.8 | ⚠️ | Built in slice A (T-3). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `V16BackfillIT` (Flyway to 15, rows, then 16) (sub-case names not mapped one by one; tester to confirm) |
-| 7.9 | ⚠️ | Built in slice A (T-4). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `FlatDeletionIT` (bill, payment, opening balance; live and ended) (sub-case names not mapped one by one; tester to confirm) |
-| 8.1 | ❌ | Not built yet (T-9, T-13). Design test: `OpeningBalancesIT.list`; web: `OpeningBalancesScreen` |
-| 8.2 | ❌ | Not built yet (T-9, T-13). Design test: `OpeningBalancesIT.allOrNothing`, `PaymentsAuditIT`; web |
-| 8.3 | ❌ | Not built yet (T-9, T-13). Design test: `OpeningBalancesIT.amounts`, `.bothValues` |
-| 8.4 | ❌ | Not built yet (T-9). Design test: `OpeningBalancesIT.asOnDate` (3 cases) |
-| 8.5 | ❌ | Not built yet (T-9). Design test: `OpeningBalancesIT.changesDuesAndAdvanceAtOnce` |
-| 8.6 | ❌ | Not built yet (T-9). Design test: `OpeningBalancesIT.refusedAfterADirectPayment`, `.acceptedOtherwise` |
-| 8.7 | ❌ | Not built yet (T-9). Design test: `OpeningBalancesIT.isNotABill` |
-| 8.8 | ❌ | Not built yet (T-9, T-13). Design test: `OpeningBalancesIT.staleVersion`; web: message |
-| 9.1 | ❌ | Not built yet (T-10, T-13, T-14). Design test: `DuesListIT`; web + mobile: `DuesListScreen` |
-| 9.2 | ❌ | Not built yet (T-10, T-13, T-14). Design test: `DuesListIT.filters` (band edges 30, 31, 60, 61, 90, 91) |
-| 9.3 | ❌ | Not built yet (T-10). Design test: `DuesListIT.totalsOfTheFilter` |
-| 9.4 | ⚠️ | Built in slice A (T-5, T-7, T-8). Slice-A tests exercise it (PaymentIT, PaymentValidationIT, PaymentIdempotencyIT, PaymentReversalIT, PaymentsQueryIT, PaymentConcurrencyIT, BillSettlementIT, BillPaymentStatusIT, screen tests web+mobile). Design-named test: `PaymentIT.account…`; web + mobile: `FlatAccountScreen` (sub-case names not mapped one by one; tester to confirm) |
-| 9.5 | ❌ | Not built yet (T-10). Design test: `DuesListIT.overdueFromTheNextDay` (bill and opening dues) |
-| 9.6 | ❌ | Not built yet (T-10). Design test: `DuesTimingIT` (2,000 × 24, below 3 s) |
-| 10.1 | ❌ | Not built yet (T-11). Design test: `BillingSettingsIT.lateFeeIsOffAtFirst` |
-| 10.2 | ❌ | Not built yet (T-11, T-13). Design test: `BillingSettingsIT.interestLimits`; web: 12.00 proposed, hint |
-| 10.3 | ❌ | Not built yet (T-11, T-13). Design test: `BillingSettingsIT.fixedLimits` |
-| 10.4 | ❌ | Not built yet (T-11). Design test: `BillingSettingsIT.lateFeeErrorsAuditAndVersion` |
-| 10.5 | ❌ | Not built yet (T-11, T-17). Design test: `LateFeeRunIT.billKeepsItsRule`, `BillPdfIT.ruleInWords` |
-| 11.1 | ❌ | Not built yet (T-11, T-13, T-14). Design test: `LateFeeRunIT.lineAndItems` (by hand and system); web + mobile |
-| 11.2 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest` |
-| 11.3 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest`, `LateFeeRunIT.cumulative` |
-| 11.4 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest` |
-| 11.5 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest` (late, on time, in grace) |
-| 11.6 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest.grace` |
-| 11.7 | ❌ | Not built yet (T-11). Design test: `LateFeeCalculatorTest.fixed`, `LateFeeRunIT.fixedOnce` |
-| 11.8 | ❌ | Not built yet (T-11). Design test: `LateFeeRunIT.notOnLateFeeOpeningOrOldBills` |
-| 11.9 | ❌ | Not built yet (T-11, T-13). Design test: `LateFeeRunIT.previewEqualsRunAndSavesNothing`; web: preview |
-| 11.10 | ❌ | Not built yet (T-11). Design test: `LateFeeRunIT.billWithOnlyALateFee`, `BillingPlannerTest` |
-| 11.11 | ❌ | Not built yet (T-11). Design test: `LateFeeRunIT.twoMonthsOnOneDay` |
-| 11.12 | ❌ | Not built yet (T-12). Design test: `LateFeeWaiverIT.cancelAndGenerateAgain` |
-| 11.13 | ❌ | Not built yet (T-11). Design test: `BillingTimingIT` (late fees on half, advances on a quarter) |
-| 12.1 | ❌ | Not built yet (T-12, T-13). Design test: `LateFeeWaiverIT.waive` (bill row unchanged), `PaymentsAuditIT`; web |
-| 12.2 | ❌ | Not built yet (T-12). Design test: `LateFeeWaiverIT.paidPartIsUsedAgain` |
-| 12.3 | ❌ | Not built yet (T-12). Design test: `LateFeeWaiverIT.refused` (3 cases) |
-| 12.4 | ❌ | Not built yet (T-12). Design test: `LateFeeWaiverIT.daysNotChargedAgain` |
-| 12.5 | ❌ | Not built yet (T-12, T-13, T-14). Design test: `LateFeeWaiverIT.hintForABackdatedPayment`; web + mobile |
-| 13.1 | ❌ | Not built yet (T-17, T-18, T-19). Design test: `ReceiptPdfIT.contentAndName`; e2e: download |
-| 13.2 | ❌ | Not built yet (T-17). Design test: `ReceiptPdfIT.staysTheSame` (society, flat, reversal of another payment, waiver) |
-| 13.3 | ❌ | Not built yet (T-17). Design test: `ReceiptPdfIT.cancelled` |
-| 13.4 | ❌ | Not built yet (T-15, T-17). Design test: `PdfDocumentTest.textIsTakenLiterally`, `.noLinksOrActions`, ArchUnit, `ReceiptPdfIT.freeText` |
-| 13.5 | ❌ | Not built yet (T-15). Design test: `PdfDocumentTest.devanagariAndRupeeHaveGlyphs`, rendered page |
-| 13.6 | ❌ | Not built yet (T-15). Design test: `InrFormatTest`, `RupeeWordsTest` |
-| 13.7 | ❌ | Not built yet (T-15, T-17). Design test: `PdfDocumentTest.longTable`, `ReceiptPdfIT.fortyAllocations` |
-| 13.8 | ❌ | Not built yet (T-17). Design test: `ReceiptPdfIT.access`, permission matrix |
-| 14.1 | ❌ | Not built yet (T-17, T-18, T-19). Design test: `BillPdfIT.content`; web + mobile: button |
-| 14.2 | ❌ | Not built yet (T-17). Design test: `BillPdfIT.cancelled` |
-| 15.1 | ❌ | Not built yet (T-16, T-18, T-19). Design test: `MyDuesIT.owner`; web + mobile: `MyDuesScreen`; e2e: `my-dues` |
-| 15.2 | ❌ | Not built yet (T-16). Design test: `MyDuesIT.tenant` |
-| 15.3 | ❌ | Not built yet (T-16, T-18, T-19). Design test: `MyPaymentsIT.list` |
-| 15.4 | ❌ | Not built yet (T-16, T-18, T-19). Design test: `MyPaymentsIT.details`; web + mobile: `PaymentScreen` own |
-| 15.5 | ❌ | Not built yet (T-16, T-18). Design test: `MyPaymentsIT.notFoundAndFamily`; `menu.test.ts` |
-| 15.6 | ❌ | Not built yet (T-18, T-19). Design test: web + mobile: `MyDuesScreen` "No dues" |
-| 16.1 | ❌ | Not built yet (T-16). Design test: `OwnerVisibilityIT` (each of the 3 reasons alone) |
-| 16.2 | ❌ | Not built yet (T-16). Design test: `OwnerVisibilityIT.payments` |
-| 16.3 | ❌ | Not built yet (T-16). Design test: `OwnerVisibilityIT.stillVisibleAfterPaying` |
-| 16.4 | ❌ | Not built yet (T-16). Design test: `OwnerVisibilityIT.withoutDate` |
-| 16.5 | ❌ | Not built yet (T-16, T-17). Design test: `OwnerVisibilityIT.notFoundInListDetailsAndPdf` |
-| 17.1 | ❌ | Not built yet (T-13, T-14). Design test: shared `reminderText.test.ts` (3 languages); web: copy; mobile: share sheet |
-| 17.2 | ❌ | Not built yet (T-13, T-14). Design test: `reminderText.test.ts` (no number, name, link); web + mobile: hint |
-| 17.3 | ❌ | Not built yet (T-13, T-14). Design test: web + mobile: `FlatAccountScreen` without dues |
-| 18.1 | ⚠️ | Partly built: T-3 done; T-11 not built yet. Design test: `RlsInventoryIT` (8 tables) |
-| 18.2 | ⚠️ | Partly built: T-3, T-5 done; T-17 not built yet. Design test: `PaymentsRlsIT`, `PaymentsSocietyIT` |
-| 18.3 | ⚠️ | Partly built: T-5 done; T-9, T-17 not built yet. Design test: `BillingPermissionMatrixIT` (6 roles × E1 to E18), `menu.test.ts` |
-| 18.4 | ⚠️ | Partly built: T-5 done; T-9, T-12 not built yet. Design test: `PaymentsAuditIT` (every action of BR-17; no name or number) |
-| 18.5 | ⚠️ | Partly built: T-5 done; T-17 not built yet. Design test: `PaymentsLogIT`; money as string in `PaymentIT` |
-| 18.6 | ❌ | Not built yet (every). Design test: i18n key test (exists); e2e: `loaded-texts` |
+| 1.1 | ✅ | UniqueMobileTest (3 tests, 100,000 numbers); TestLogin and MemberPersistenceIT use UniqueMobiles |
+| 1.2 | ✅ | BillRunFailureIT (3 tests: number limit, number taken behind our back, internal error; nothing saved, no number used) |
+| 1.3 | ✅ | BillingPlannerTest (10 tests, rules 1 to 9 and "already billed") |
+| 1.4 | ✅ | TestDatabase sets hsp.billing.auto-run-enabled=false; `grep -c CannotCreateTransactionException verify1.log verify2.log` = 0 (checked, section 5) |
+| 1.5 | ✅ | git show --stat b0513be: test files and test settings only |
+| 2.1 | ✅ | F-004 03-dev-notes.md (commit c41a68a): 78 ✅, 4 ⚠️ |
+| 2.2 | ✅ | FEATURE_REGISTRY.md (commit c41a68a): "(planned) ChargeService" row removed |
+| 2.3 | ✅ | web/README.md step 2 (commit c41a68a) |
+| 3.1 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance; web RecordPaymentScreen.test (6), FlatAccountScreen.test; mobile RecordPaymentScreen.test; e2e payments.spec (record from the account) |
+| 3.2 | ✅ | PaymentIT.previewEqualsTheLaterResultAndSavesNothing; web + mobile RecordPaymentScreen.test "asks for the preview after the amount is typed" |
+| 3.3 | ✅ | PaymentIT.recordUpiGivesAReceiptNumberAndSettlesTheBill; PaymentsAuditIT; ReceiptPdfIT.contentAndName; payments.spec ("Download receipt" saves a PDF) |
+| 3.4 | ✅ | PaymentValidationIT (amountLimits, receivedOnLimits, referenceRules, chequeRules, aFieldOfAnotherModeIsRefused, payerRemarkAndFlat, everyErrorIsListedAtOnce, extraFieldsHaveNoEffect); shared payments.test.ts |
+| 3.5 | ✅ | PaymentValidationIT.cashLimit (199,999.99 accepted, 200,000.00 refused) |
+| 3.6 | ✅ | PaymentIT.aSecondPaymentWithTheSameReferenceAsksForConfirmation, aReversedPaymentDoesNotBlockItsReferenceAndChequesCompareNumberAndBank; web + mobile RecordPaymentScreen.test "a used reference asks first" |
+| 3.7 | ✅ | PaymentIdempotencyIT (4 tests), PaymentConcurrencyIT.theSameFormTwiceAtOnceIsSavedOnce; shared requestKey.test.ts; web + mobile "a failed save keeps every value and the same key" |
+| 3.8 | ✅ | PaymentConcurrencyIT.aPaymentAndABillRunAtOnce; web + mobile RecordPaymentScreen.test (values stay after a failed save) |
+| 3.9 | ✅ | PaymentIT.duesChangedAfterThePreviewAreUsedAsTheyAreAtSaving |
+| 3.10 | ✅ | PaymentIT.noDuesGivesAnAdvanceNeverANegativeDue |
+| 4.1 | ✅ | AllocationPlannerTest.workedExampleTenDecember_openingFirstThenTheBill; WorkedExampleIT.theEightRowsOfTheWorkedExample (whole requirements 4.1) |
+| 4.2 | ✅ | AllocationPlannerTest.workedExampleTwelveDecember_theRestIsAdvance; WorkedExampleIT |
+| 4.3 | ✅ | BillSettlementIT.advanceUsedByTheRunThatMakesTheBill; WorkedExampleIT (01-Jan); LateFeeRunIT |
+| 4.4 | ✅ | LedgerRandomIT.twoHundredRandomSequencesKeepTheBalanceRule (200 flats x 3 bill runs, pay, reverse, waive, opening changes; seed printed; two seeds run) |
+| 4.5 | ✅ | PaymentConcurrencyIT.twoPaymentsForTheSameFlatAtOnce |
+| 5.1 | ✅ | PaymentReversalIT.reversalReopensTheDuesAndTheReceiptStaysAsItWas; PaymentsAuditIT; web PaymentScreen.test (reverse dialog); payments.spec (reverse) |
+| 5.2 | ✅ | PaymentReversalIT.reversalReopensTheDuesAndTheReceiptStaysAsItWas; WorkedExampleIT (05-Jan reversal) |
+| 5.3 | ✅ | PaymentReversalIT.otherAdvanceIsUsedForTheReopenedDues |
+| 5.4 | ✅ | PaymentReversalIT.reversingTwiceAndWithAnOldVersion; PaymentConcurrencyIT.twoReversalsOfOnePayment |
+| 5.5 | ✅ | PaymentReversalIT.thereIsNoWayToChangeOrDeleteAPayment, theColumnsOfAPaymentAreSetOnceExceptTheReversal |
+| 5.6 | ✅ | LateFeeRunIT.aReversedPaymentCountsAsNeverReceivedAndTheNextRunChargesTheMissingDays |
+| 6.1 | ✅ | PaymentsQueryIT.listFiltersOrderAndTotals; web + mobile payments list tests (PaymentsListScreen.test, PaymentsScreens.test); payments.spec (S-30) |
+| 6.2 | ✅ | PaymentsQueryIT.listFiltersOrderAndTotals (live total without reversed) |
+| 6.3 | ✅ | PaymentsQueryIT.receiptAllocationAndCurrentUseAreTwoThings; web PaymentScreen.test; mobile PaymentsScreens.test |
+| 6.4 | ✅ | bill: web BillScreen.test "Open the account of this flat"; flat details: web FlatScreen.test + mobile Structure.test "dues account only with DUES_VIEW" (added in this stage; the link on the flat details was missing) |
+| 7.1 | ✅ | BillSettlementIT.everyBillOpensADue; BillPaymentStatusIT (2 tests); web + mobile BillScreen.test |
+| 7.2 | ✅ | BillPaymentStatusIT.statusFilterTotalAndDetails; web + mobile BillsListScreen.test (payment status, unpaid total) |
+| 7.3 | ✅ | BillPaymentStatusIT.statusFilterTotalAndDetails; web + mobile BillScreen.test (settlement block) |
+| 7.4 | ✅ | BillSettlementIT.refusedWithADirectPaymentAndAllowedAfterTheReversal, releasedMoneyOfAPaymentStillBlocksTheCancel; BillCancelIT.policyRefusal |
+| 7.5 | ✅ | BillSettlementIT.aBillPaidOnlyFromAnAdvanceCanBeCancelledAndTheMoneyComesBack |
+| 7.6 | ✅ | BillSettlementIT.cancellingAMonthIsAllOrNothing, aMonthIsCancelledInOneStepSoFreedMoneyDoesNotGoToAnotherCancelledBill; BillCancelIT (month checked in ONE call) |
+| 7.7 | ✅ | LateFeeWaiverIT.lateFeesElsewhere; web BillLateFee.test (cancel dialog names the bill that holds the late fee) |
+| 7.8 | ✅ | V16BackfillIT.everyLiveBillBecomesAnUnpaidDue |
+| 7.9 | ✅ | BillSettlementIT.aFlatWithBillingHistoryCannotBeDeleted, aClearedOpeningBalanceAndACancelledBillStillBlockTheDelete; PaymentConcurrencyIT.aPaymentAndTheDeletionOfTheFlat; web FlatScreen.test "explains why a flat with history cannot be deleted" |
+| 8.1 | ✅ | OpeningBalancesIT.listShowsEveryFlatWithEmptyEntries; web OpeningBalancesScreen.test (6); payments.spec S-32 (page shows the flats) |
+| 8.2 | ✅ | OpeningBalancesIT.oneWrongRowSavesNothingAndEveryWrongFieldIsNamed, changingTheDateMovesOpeningDuesAndIsAudited; web OpeningBalancesScreen.test |
+| 8.3 | ✅ | OpeningBalancesIT.oneWrongRowSavesNothingAndEveryWrongFieldIsNamed (amounts, both values); shared billing.test.ts (checkOpeningRow); web OpeningBalancesScreen.test "both" |
+| 8.4 | ✅ | OpeningBalancesIT.theAsOnDateIsCheckedInThreeCases |
+| 8.5 | ✅ | OpeningBalancesIT.anOpeningAdvanceIsUsedByTheNextBillAndChangesDuesAndAdvanceAtOnce |
+| 8.6 | ✅ | OpeningBalancesIT.refusedAfterADirectPaymentAndAcceptedOtherwise |
+| 8.7 | ✅ | OpeningBalancesIT.isNotABillFirstMonthStaysOpenAndDuesAppear |
+| 8.8 | ✅ | OpeningBalancesIT.aRowSomeoneElseChangedIsRefusedAsStale; web OpeningBalancesScreen.test (conflict message) |
+| 9.1 | ✅ | DuesListIT.listShowsOneRowPerFlatWithDuesHighestFirstAndTotals; web DuesListScreen.test; mobile DuesAndReminder.test; payments.spec S-27 |
+| 9.2 | ✅ | DuesListIT.filtersAndTheBandEdges (30, 31, 60, 61, 90, 91), advanceViewListsFlatsThatPaidAhead; web DuesListScreen.test (band, overdue filter, advance view) |
+| 9.3 | ✅ | DuesListIT.totalsFollowTheFilterNotThePage; web DuesListScreen.test (summary) |
+| 9.4 | ✅ | PaymentIT.accountOfAFlatShowsDuesOverdueAndAdvance; web FlatAccountScreen.test; mobile DuesAndReminder.test / PaymentsScreens.test |
+| 9.5 | ✅ | DuesListIT.aFlatIsOverdueFromTheDayAfterTheDueDateAndOpeningDuesFromTheDayAfterAsOn |
+| 9.6 | ✅ | DuesTimingIT.firstPageOfTheDuesListWithEveryFilterIsFast (2,000 flats x 24 bills; every filter 158 to 339 ms against 3,000 ms) |
+| 10.1 | ✅ | BillingSettingsIT.lateFeeIsOffAtFirstAndAMissingLateFeeLeavesItAsItIs |
+| 10.2 | ✅ | BillingSettingsIT.interestLimits; web BillingSettingsScreen.test (12.00 proposed, hint); shared billing.test.ts |
+| 10.3 | ✅ | BillingSettingsIT.fixedLimits; shared billing.test.ts (checkLateFee) |
+| 10.4 | ✅ | BillingSettingsIT.lateFeeErrorsAuditAndVersion |
+| 10.5 | ✅ | LateFeeRunIT.eachBillKeepsTheRuleInForceWhenItWasMade; BillPdfIT.ruleInWords |
+| 11.1 | ✅ | LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative; web BillLateFee.test, mobile BillScreen.test (late-fee line and details) |
+| 11.2 | ✅ | LateFeeCalculatorTest.firstRunUnpaidCounts15DaysAnd18_92; WorkedExampleIT (late fee 18.92 on 01-Jan); LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative |
+| 11.3 | ✅ | LateFeeCalculatorTest.nextRunChargesOnlyTheDifference; LateFeeRunIT.lineAndItemsByHandAndBySystemAndCumulative; WorkedExampleIT |
+| 11.4 | ✅ | LateFeeCalculatorTest.partPaymentDuringTheDelaySplitsTheDaysAndRoundsOnce |
+| 11.5 | ✅ | LateFeeCalculatorTest.paidInFullLateCountsUpToTheDayBeforeReceipt, paidOnTheDueDateOrBeforeIsOnTime, theDueDateItselfAndTheNextDayAreNotLate |
+| 11.6 | ✅ | LateFeeCalculatorTest.graceDays |
+| 11.7 | ✅ | LateFeeCalculatorTest.fixedAmountIsChargedOnceHoweverLongItStaysUnpaid; LateFeeRunIT.fixedAmountIsChargedOncePerLateBill, fixedAmountOnTheDayAfterTheDueDateHasNoDays |
+| 11.8 | ✅ | LateFeeRunIT.notOnTheLateFeeLineNorOnOpeningDuesNorOnBillsMadeWhileOff |
+| 11.9 | ✅ | LateFeeRunIT.previewEqualsTheRunAndSavesNothing; web BillPreviewLateFee.test (2) |
+| 11.10 | ✅ | LateFeeRunIT.aFlatWithOnlyALateFeeGetsABillWithOnlyThatLine |
+| 11.11 | ✅ | LateFeeRunIT.twoMonthsOnTheSameDayChargeTheLateFeeOnTheFirstOnly |
+| 11.12 | ✅ | LateFeeWaiverIT.cancelAndGenerateAgain |
+| 11.13 | ✅ | BillingTimingIT.twoThousandFlatsPreviewIn30SecondsAndGenerateIn60 (late fees on half, advances on a quarter; preview about 4.7 to 5.0 s, generate about 18.7 to 19.1 s) |
+| 12.1 | ✅ | LateFeeWaiverIT.waiveLeavesTheBillRowAsItWas (audit row checked); web BillLateFee.test (waive dialog) |
+| 12.2 | ✅ | LateFeeWaiverIT.paidPartIsUsedAgain |
+| 12.3 | ✅ | LateFeeWaiverIT.refused (3 cases) |
+| 12.4 | ✅ | LateFeeWaiverIT.daysNotChargedAgain |
+| 12.5 | ✅ | LateFeeWaiverIT.hintForABackdatedPayment; web RecordPaymentScreen.test (hint on the result), mobile RecordPaymentScreen.test "names the bill that now carries a late fee" (added in this stage) |
+| 13.1 | ✅ | ReceiptPdfIT.contentAndName; web PaymentScreen/MyDuesScreen.test + mobile MyDuesAndPdf.test (download); payments.spec and my-dues.spec (PDF saved, starts with %PDF-) |
+| 13.2 | ✅ | ReceiptPdfIT.staysTheSame (society name and flat number changed afterwards, PDF text identical) |
+| 13.3 | ✅ | ReceiptPdfIT.cancelled ("Reversed on", kind, no reason text, CANCELLED stamp) |
+| 13.4 | ✅ | PdfDocumentTest.textIsTakenLiterally, noLinksActionsOrForms; GuardRailRulesTest (PDFBOX_ONLY_IN_THE_PDF_COMPONENT, NO_PDF_LINKS_ACTIONS_OR_FORMS); ReceiptPdfIT.freeText |
+| 13.5 | ✅ | PdfDocumentTest.devanagariAndRupeeHaveGlyphs; rendered page devanagari.png looked at; ReceiptPdfIT.devanagariAndRupee (no "?") |
+| 13.6 | ✅ | InrFormatTest (2), RupeeWordsTest (2); ReceiptPdfIT.devanagariAndRupee (₹1,05,000.50 and the words) |
+| 13.7 | ✅ | PdfDocumentTest.everyPageHasTheMarkTheHeaderAndPageXOfY; ReceiptPdfIT.fortyAllocations (46 rows, at least 2 pages, receipt number on every page) |
+| 13.8 | ✅ | ReceiptPdfIT.access (404, 401, 403, my-payments not found, family 403, other society 404); BillingPermissionMatrixIT |
+| 14.1 | ✅ | BillPdfIT.content (committee and "my" address); web BillScreen.test "Download PDF from his own address"; mobile BillScreen.test "bill PDF on the phone" (added in this stage); payments.spec (bill PDF saved) |
+| 14.2 | ✅ | BillPdfIT.cancelledAndAccess |
+| 15.1 | ✅ | MyDuesIT.owner, ownerSeesOpeningDues; web MyDuesScreen.test; mobile MyDuesAndPdf.test; my-dues.spec |
+| 15.2 | ✅ | MyDuesIT.tenant; web + mobile tests (tenant has no advance, no opening); my-dues.spec |
+| 15.3 | ✅ | MyPaymentsIT.list; web MyDuesScreen.test (list, flat filter); mobile MyDuesAndPdf.test; my-dues.spec |
+| 15.4 | ✅ | MyPaymentsIT.details; web MyDuesScreen.test (own payment); mobile MyDuesAndPdf.test; my-dues.spec |
+| 15.5 | ✅ | MyPaymentsIT.notFoundAndFamily; MyDuesIT.notForOthers; menu.test.ts (MY_DUES); my-dues.spec (family: no menu item, forbidden page) |
+| 15.6 | ✅ | web MyDuesScreen.test ("No dues"), mobile MyDuesAndPdf.test ("No dues"), my-dues.spec (new owner) |
+| 16.1 | ✅ | OwnerVisibilityIT.bills (reasons 1 and 3 alone: dated from his date; paid by a live payment from his date), anOldBillThatIsStillOpenIsSeenWhateverItsDate (reason 2 alone); my-dues.spec (the new owner sees the open bill) |
+| 16.2 | ✅ | OwnerVisibilityIT.payments, tenantSeesFromMoveInOnly; my-dues.spec |
+| 16.3 | ✅ | OwnerVisibilityIT.bills (the January bill of the old owner stays visible after the new owner's payments) |
+| 16.4 | ✅ | OwnerVisibilityIT.withoutDate |
+| 16.5 | ✅ | OwnerVisibilityIT.notFoundInListDetailsAndByAnotherResident; BillPdfIT.cancelledAndAccess; ReceiptPdfIT.access |
+| 17.1 | ✅ | shared reminderText.test.ts (3 languages); web FlatAccountScreen.test (reminder dialog); mobile DuesAndReminder.test (share sheet); payments.spec (dialog text) |
+| 17.2 | ✅ | reminderText.test.ts (no number, no name, no link); web + mobile tests ("HSP does not send this message"); payments.spec |
+| 17.3 | ✅ | web FlatAccountScreen.test and mobile DuesAndReminder.test (no action without dues) |
+| 18.1 | ✅ | RlsInventoryIT (8 tables); PaymentsRlsIT (4 tests); V16/V17 policies and grants |
+| 18.2 | ✅ | PaymentsRlsIT, PaymentsSocietyIT.anotherSocietysIdsAreNotFound; ReceiptPdfIT.access (other society 404) |
+| 18.3 | ✅ | BillingPermissionMatrixIT (6 roles x every action E1 to E18, 4 tests, passed); menu.test.ts (MY_DUES needs a flat) |
+| 18.4 | ✅ | PaymentsAuditIT.recordAndReverseWriteOneRowEachWithoutPersonalData; LateFeeWaiverIT (audit), OpeningBalancesIT (audit), BillingSettingsIT.lateFeeErrorsAuditAndVersion |
+| 18.5 | ✅ | PaymentsLogIT.theLogHasNoPayerReferenceChequeBankOrAmount; PaymentIT (money as strings); contract sync (openapi.json: decimal strings) |
+| 18.6 | ✅ | shared i18n keys.test.ts and translations.test.ts (en = hi = mr keys); web loaded-texts.spec (F-005 pages in Hindi and Marathi) |
 
-Task rows of the design (T-1 to T-20): see the checklist in section 1; T-1 to T-8 done, T-9 to T-20 not built.
+### Tasks of the design (T-1 to T-20)
+All 20 are ✅ (section 1; commits on the branch, one for each task, message `F-005: dev — T-<n> ...`).
+
+## 10. Self-check against the design checklists
+**Section 10 (tester):** the worked example 4.1 (all rows, clock at each date) is `WorkedExampleIT`; the late-fee table is `LateFeeCalculatorTest` and `LateFeeRunIT` (every row of the table: 18.92, 58.04 - 18.92 = 39.12, 13.66, 13.88, grace, fixed once, fixed on the day after the due date, backdated payment hint, reversed cheque, rule changes over three months); BR-5 after random mixes is `LedgerRandomIT` (200 flats, three runs, seeds printed); amount, date, cheque and reference edges are `PaymentValidationIT`; concurrency (eight pairs) is `PaymentConcurrencyIT` (7 tests; the rounds are inside them); PDFs were opened and rendered (`backend/target/pdf-check/devanagari.png`, `stamp.png` looked at); screenshots of S-19, S-24 to S-33 at 1280 and 390 px are in `screenshots/` (English) and `F005-hi/mr-*` (Hindi, Marathi, written by `loaded-texts.spec.ts`).
+**Section 11 (security tester):** access matrix of all endpoints and six roles is `BillingPermissionMatrixIT`; the new-owner, tenant and former-owner cases are `OwnerVisibilityIT`, `MyDuesIT`, `MyPaymentsIT`, `ReceiptPdfIT.access`, `BillPdfIT.cancelledAndAccess`; database as `hsp_app` is `PaymentsRlsIT` and `RlsInventoryIT`; money tampering is `PaymentValidationIT`, `PaymentIdempotencyIT`, `PaymentReversalIT`; free text and PDF are `PdfDocumentTest`, `ReceiptPdfIT.freeText`; logs and audit are `PaymentsLogIT`, `PaymentsAuditIT`; the 5,001-row opening-balance request is refused in `OpeningBalancesIT`; the three new ArchUnit rules each have a failing example. Not done by me (security tester's job): `osv-scanner` on PDFBox, `expo-file-system`, `expo-sharing`.
+**Section 12 (Manager):** (1) 109 of 109 here; (2) slice 0 changed only tests and documents, B-039 and B-040 closed; (3) web and mobile screens exist for every row of 6.2; (4) results in section 5; (5) `WorkedExampleIT`, `LedgerRandomIT`, `PaymentConcurrencyIT` green; (6) `DuesTimingIT` 8 s class time, each filter below 340 ms (limit 3,000 ms); `BillingTimingIT` preview about 5 s, generate about 19 s (limits 30 and 60 s); (8) V16 and V17 byte-identical to `design-sql/` (checked with `cmp`), V1 to V15 unchanged (`git diff`); (9) Hindi and Marathi complete (key test), screenshots in the feature folder, registry updated; (10) ADR-014 and ADR-015 followed; (11) DC-9 stays "not run".
