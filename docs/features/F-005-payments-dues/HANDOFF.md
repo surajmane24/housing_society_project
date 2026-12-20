@@ -285,3 +285,20 @@ Ready: ✅ (04-test-report.md round 2 exists; status Testing done)
 Command: git switch feature/F-005-payments-dues, then run the security-tester agent
 Waiting on you: nothing blocking; decide whether BUG-7 and BUG-8 (Minor) are fixed before sign-off or go to the backlog
 Prompt: Use the security-tester agent for F-005 Payments & dues (docs/features/F-005-payments-dues/). Read CLAUDE.md, 02-design.md section 11, 04-test-report.md (round 2, section 6) and the last note in HANDOFF.md. Work on feature/F-005-payments-dues. Run the access matrix (incl. the new overdue filter), database checks as hsp_app, money tampering (exponents refused in every decimal), free text and PDF, logs and audit; run osv-scanner on PDFBox, expo-file-system, expo-sharing; write 05-security-report.md. Finish with plan-check, handoff and your own START NEXT AGENT block.
+
+---
+## security-tester -> manager (round 1, 2026-12-21)
+Status: Security done. Verdict **PASS WITH RISKS**: 0 Critical, 0 High, 1 Medium, 2 Low, 3 observations (`05-security-report.md`). Nothing blocks the sign-off (ADR-008).
+What I did: probed the running code through the real API on PostgreSQL 16 as `hsp_app` (new `PaymentsSecurityTesterIT`, 19 tests, 17 run + 2 disabled repro of SEC-1; `BillingVisibilityBothLinksTest`, 2 tests; helper `PdfSafety`) and re-ran 21 affected classes: 192 tests, 0 failed, 2 skipped. The report says per check whether I ran it or only read it.
+Findings: **SEC-1 (Medium)** a tenant sees opening dues, advance and an older bill (number, month, due date, amount) in the use of a payment received after his move-in, in `GET /my-payments/{id}` and in the receipt PDF (violates AC-15.2, design 7.2, Q13; the same tenant gets 404 on that bill and `null` advance in `/my-dues`). Fix: filter the rows by viewer in `PaymentViews.resident` and `DocumentService.receipt` (fold into one "other dues" row); then remove the `@Disabled` of the two tests. SEC-2 (Low): shared PDFs stay in the phone cache after sharing and logout. SEC-3 (Low): no DB trigger stops an UPDATE of a recorded payment by the app role (backlog).
+Clean: access matrix of 17 F-005 actions x 6 roles, 401, invited, deactivated, other society; the new `overdue` filter; new owner, former owner and tenant through lists, ids and PDFs (except SEC-1); Idempotency-Key across person and society; 8 parallel reversals, waivers and same-key payments; exponents refused in 8 decimals with nothing echoed; hostile text and PDF (no link, action, picture, address); logs and audit rows; RLS on all 8 tables; PDFBox 3.0.8 (3 artifacts), expo-file-system 58.0.18, expo-sharing 58.0.24: no advisory (OSV by name and version, `pnpm audit --prod`; `osv-scanner` not installed, not installed by me).
+For the Manager: decide whether SEC-1 is fixed with BUG-7 and BUG-8 (about half a day) or planned; AC-15.4 ("allocation as on the receipt") needs a wording for the tenant. Plan SEC-2 (Phase 1) and SEC-3 (with F-013).
+
+▶ START NEXT AGENT
+Next agent: manager
+Feature: F-005 Payments & dues (docs/features/F-005-payments-dues/)
+Branch: feature/F-005-payments-dues
+Ready: ✅ (05-security-report.md exists; status Security done)
+Command: git switch feature/F-005-payments-dues, then run the manager agent
+Waiting on you: fix list decision (SEC-1, BUG-7, BUG-8) and the tenant payment-view wording
+Prompt: Use the manager agent for F-005 Payments & dues (docs/features/F-005-payments-dues/). Read 05-security-report.md (SEC-1 Medium, SEC-2 and SEC-3 Low), 04-test-report.md round 2 and the last note in HANDOFF.md. Decide the fix list (SEC-1, BUG-7, BUG-8) and whether the developer runs again before sign-off; plan SEC-2 and SEC-3 in the backlog; write 06-manager-review.md.
