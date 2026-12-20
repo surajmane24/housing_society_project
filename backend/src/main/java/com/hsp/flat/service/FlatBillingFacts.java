@@ -124,7 +124,7 @@ public class FlatBillingFacts {
     }
 
     /**
-     * The current Owner and Tenant links of a member (D-5). A Tenant sees bills dated on or after {@code visibleFrom}: his own
+     * The current Owner and Tenant links of a member (D-5). An Owner sees from "owner since" (null: no limit, "before" the records start); a Tenant sees bills dated on or after {@code visibleFrom}: his own
      * move-in date, else the date of the tenancy. Family links give nothing.
      */
     @Transactional(readOnly = true)
@@ -132,7 +132,7 @@ public class FlatBillingFacts {
         List<BillViewerLink> out = new ArrayList<>();
         for (FlatLink l : links.findCurrentOfMember(memberId)) {
             if (l.getRelation() == LinkRelation.OWNER) {
-                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.OWNER, null));
+                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.OWNER, l.getMovedInOn()));
             } else if (l.getRelation() == LinkRelation.TENANT) {
                 LocalDate from = l.getMovedInOn() != null ? l.getMovedInOn() : l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null;
                 out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.TENANT, from));

@@ -100,7 +100,7 @@ class FlatBillingFactsIT extends AbstractIntegrationTest {
         var owner = links.stream().filter(l -> l.relation() == LinkRelation.OWNER).findFirst().orElseThrow();
         var tenant = links.stream().filter(l -> l.relation() == LinkRelation.TENANT).findFirst().orElseThrow();
         assertThat(owner.label()).isEqualTo("FC-1");
-        assertThat(owner.visibleFrom()).isNull();
+        assertThat(owner.visibleFrom()).isEqualTo(LocalDate.of(2018, 1, 1)); // owner since: F-005 US-16 (it was null before)
         assertThat(tenant.label()).isEqualTo("FC-2");
         assertThat(tenant.visibleFrom()).isEqualTo(LocalDate.of(2024, 6, 15));
     }

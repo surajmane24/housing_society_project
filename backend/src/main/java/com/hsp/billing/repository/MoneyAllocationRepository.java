@@ -37,6 +37,10 @@ public interface MoneyAllocationRepository extends HspRepository<MoneyAllocation
             """)
     List<ChargeMoney> chargeMoney(@Param("charges") com.hsp.billing.entity.AllocationPart charges);
 
+    /** Live bills of a flat that hold live money from a live payment received on or after {@code from}: a new owner sees them (AC-16.1). */
+    @Query("select distinct a.billId from MoneyAllocation a, FlatCredit c where c.id = a.creditId and a.flatId = :flatId and a.billId is not null and a.releasedAt is null and c.voidedAt is null and c.kind = :payment and c.receivedOn >= :from")
+    List<UUID> billIdsPaidSince(@Param("flatId") UUID flatId, @Param("from") java.time.LocalDate from, @Param("payment") com.hsp.billing.entity.CreditKind payment);
+
     interface ChargeMoney {
         UUID getBillId();
 

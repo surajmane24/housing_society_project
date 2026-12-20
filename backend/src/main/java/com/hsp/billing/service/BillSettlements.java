@@ -80,33 +80,43 @@ public class BillSettlements {
         return new Summary(s, out.signum() > 0 && today.isAfter(d.getDueDate()), out);
     }
 
-    /** Details of one bill: the committee sees each live allocation; a resident only one sum until the visibility rule of T-16 decides more. */
+    /** The committee sees every live allocation. */
     @Transactional(readOnly = true)
     public BillSettlement details(Bill b, boolean committee) {
+        return details(b, committee ? c -> true : c -> false);
+    }
+
+    /**
+     * Details of one bill. {@code visible} says which credits the reader may see by receipt number and date (BillingVisibility); money from
+     * the others is one sum {@code earlierPayments} without number or date, and null when nothing is hidden (F-005 design 7.2).
+     */
+    @Transactional(readOnly = true)
+    public BillSettlement details(Bill b, java.util.function.Predicate<FlatCredit> visible) {
         if (b.getStatus() != BillStatus.ISSUED) {
             return null;
         }
         FlatDue d = dues.findByBillIdIn(List.of(b.getId())).stream().findFirst().orElse(null);
         Summary s = summary(b, d, BusinessTime.today(clock));
         if (d == null) {
-            return new BillSettlement(s.paymentStatus(), s.overdue(), s.outstanding(), false, List.of(), committee ? null : BigDecimal.ZERO.setScale(2));
+            return new BillSettlement(s.paymentStatus(), s.overdue(), s.outstanding(), false, List.of(), null);
         }
         List<MoneyAllocation> live = allocations.findByDueIdInAndReleasedAtIsNull(List.of(d.getId()));
         Map<UUID, BigDecimal> perCredit = new LinkedHashMap<>();
         live.forEach(a -> perCredit.merge(a.getCreditId(), a.getAmount(), BigDecimal::add));
-        BigDecimal total = perCredit.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
         boolean waived = d.getLateFeeWaived().signum() > 0;
-        if (!committee) {
-            return new BillSettlement(s.paymentStatus(), s.overdue(), s.outstanding(), waived, List.of(), total);
-        }
         Map<UUID, FlatCredit> creditOf = credits.findAllById(perCredit.keySet()).stream().collect(Collectors.toMap(FlatCredit::getId, Function.identity()));
         List<BillAllocation> rows = new ArrayList<>();
+        BigDecimal hidden = BigDecimal.ZERO;
         for (Map.Entry<UUID, BigDecimal> e : perCredit.entrySet()) {
             FlatCredit c = creditOf.get(e.getKey());
+            if (!visible.test(c)) {
+                hidden = hidden.add(e.getValue());
+                continue;
+            }
             rows.add(c.getKind() == CreditKind.OPENING ? new BillAllocation(Source.OPENING_ADVANCE, null, null, c.getReceivedOn(), e.getValue())
                     : new BillAllocation(Source.PAYMENT, c.getPaymentId(), c.getReceiptNumber(), c.getReceivedOn(), e.getValue()));
         }
         rows.sort(Comparator.comparing(BillAllocation::receivedOn).thenComparing(r -> r.receiptNumber() == null ? "" : r.receiptNumber()));
-        return new BillSettlement(s.paymentStatus(), s.overdue(), s.outstanding(), waived, rows, null);
+        return new BillSettlement(s.paymentStatus(), s.overdue(), s.outstanding(), waived, rows, hidden.signum() == 0 ? null : hidden.setScale(2));
     }
 }
