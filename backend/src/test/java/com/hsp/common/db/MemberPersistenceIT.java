@@ -9,6 +9,7 @@ import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.UniqueMobiles;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
@@ -19,7 +20,6 @@ import com.hsp.society.repository.SocietyRepository;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +43,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     }
 
     private static MobileNumber randomMobile() {
-        return MobileNumber.of("9" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L)));
+        return UniqueMobiles.nextNumber();
     }
 
     /** F-024: a society is made inside its own transaction (the policy of society lets a transaction bound to it insert its own row). */

@@ -37,5 +37,7 @@ public final class TestDatabase {
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
         registry.add("spring.flyway.user", container::getUsername);
         registry.add("spring.flyway.password", container::getPassword);
+        // F-005 AC-1.4: the automatic bill job is off in every test, also with the prod profile (tests call BillingAutoRunJob.runOnce())
+        registry.add("hsp.billing.auto-run-enabled", () -> "false");
     }
 }
