@@ -8,7 +8,7 @@ import { payment } from './paymentTestData';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
-const mockShare = jest.fn(async () => true);
+const mockShare = jest.fn(async (file: unknown) => file !== undefined);
 jest.mock('@/lib/saveOrShareFile', () => ({ saveOrShareFile: (f: unknown) => mockShare(f) }));
 
 const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'MY_DUES'], flatLabels: ['BL-101'] };
