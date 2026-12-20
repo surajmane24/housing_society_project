@@ -159,4 +159,40 @@ describe('one bill (S-25; AC-12.2, 12.3, 13.3)', () => {
     expect(sum).toHaveTextContent('Paid so far: ₹2,000.00');
     expect(screen.queryByRole('link', { name: 'Open the account of this flat' })).not.toBeInTheDocument();
   });
+
+  it('a resident gets "Download PDF" from his own address and a payment link to My payments (F-005 AC-14.1)', async () => {
+    const mine = bill({
+      settlement: {
+        paymentStatus: 'PAID',
+        overdue: false,
+        outstanding: '0.00',
+        allocations: [
+          {
+            source: 'PAYMENT',
+            paymentId: 'p9',
+            receiptNumber: 'R/2026-27/000009',
+            receivedOn: '2027-02-02',
+            amount: '10.00',
+          },
+        ],
+      },
+    });
+    const pdf = vi.fn(
+      () =>
+        new Response(new Blob(['%PDF-1.7']), {
+          headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="Bill-1.pdf"' },
+        }),
+    );
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(mine),
+      'GET /api/v1/my-bills/b1/pdf': pdf,
+    });
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:y'), revokeObjectURL: vi.fn() });
+    renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    expect(await screen.findByRole('link', { name: 'R/2026-27/000009' })).toHaveAttribute('href', '/my-payments/p9');
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await vi.waitFor(() => expect(pdf).toHaveBeenCalled());
+    expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
+  });
 });

@@ -85,7 +85,8 @@
     "status": "System status",
     "importFlats": "Import flats",
     "billing": "Billing",
-    "myBills": "My bills"
+    "myBills": "My bills",
+    "myDues": "My dues"
   },
   "profile": {
     "title": "My profile",
@@ -1339,5 +1340,34 @@
     "share": "Share",
     "notSent": "HSP does not send this message. Copy it and send it yourself.",
     "close": "Close"
+  },
+  "myDues": {
+    "title": "My dues and payments",
+    "loadFailed": "Your dues could not be loaded.",
+    "noFlat": "No flat is linked to you yet.",
+    "flatTitle": "Flat {{flat}}",
+    "ownerTag": "Owner",
+    "tenantTag": "Tenant",
+    "totalDues": "Total dues",
+    "overdue": "Overdue",
+    "advance": "Paid in advance",
+    "openingDues": "Dues from before the bills started",
+    "noDues": "No dues. Thank you!",
+    "openDues": "Open dues",
+    "paymentsTitle": "My payments",
+    "paymentsEmpty": "No payment is shown yet.",
+    "paymentsNoMatch": "No payment for this flat.",
+    "paymentsLoadFailed": "Your payments could not be loaded.",
+    "flatFilter": "Flat",
+    "openPayment": "Open receipt {{number}}",
+    "tenantNote": "You see the bills and payments from the day you moved in.",
+    "ownerNote": "You see the bills and payments from the day you became owner, and every bill that is still open.",
+    "back": "Back to my dues"
+  },
+  "document": {
+    "receipt": "Download receipt",
+    "bill": "Download PDF",
+    "preparing": "Preparing…",
+    "failed": "The PDF could not be made. Try again."
   }
 }

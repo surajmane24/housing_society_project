@@ -1,6 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { HspClient } from '../client';
-import { downloadImportErrorFile, downloadImportTemplate, exportFlats, previewImport, runImport } from '../files';
+import {
+  downloadBillPdf,
+  downloadImportErrorFile,
+  downloadReceipt,
+  downloadImportTemplate,
+  exportFlats,
+  previewImport,
+  runImport,
+} from '../files';
 import type { FlatFilters } from '../structure';
 import { peopleQueryKey } from './people';
 import { flatsQueryKey, wingsQueryKey } from './structure';
@@ -34,4 +42,13 @@ export function useRunImport(client: HspClient) {
 
 export function useExportFlats(client: HspClient) {
   return useMutation({ mutationFn: (filters: FlatFilters) => exportFlats(client, filters) });
+}
+
+/** A receipt or a bill as PDF; the screen saves the file (`saveDownload` on the web, `saveOrShareFile` on the phone). */
+export function useDownloadReceipt(client: HspClient) {
+  return useMutation({ mutationFn: (v: { id: string; mine?: boolean }) => downloadReceipt(client, v.id, v.mine) });
+}
+
+export function useDownloadBillPdf(client: HspClient) {
+  return useMutation({ mutationFn: (v: { id: string; mine?: boolean }) => downloadBillPdf(client, v.id, v.mine) });
 }

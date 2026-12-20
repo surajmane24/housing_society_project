@@ -1,6 +1,14 @@
 'use client';
 
-import { ApiError, describeBillingError, describeError, useMe, usePayment, useReversePayment } from '@hsp/shared/api';
+import {
+  ApiError,
+  describeBillingError,
+  describeError,
+  useMe,
+  useMyPayment,
+  usePayment,
+  useReversePayment,
+} from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { dueLabel, formatDateOnly, formatDateTime, formatInr } from '@hsp/shared/format';
 import { REVERSAL_KINDS } from '@hsp/shared/validation';
@@ -14,6 +22,7 @@ import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { DetailsList } from '@/components/list/DetailsList';
 import { AllocationList } from '@/components/payments/AllocationList';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -26,7 +35,10 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const query = usePayment(client, id);
+  const own = scope === 'own';
+  const committeeQuery = usePayment(client, id, !own);
+  const ownQuery = useMyPayment(client, id, own);
+  const query = own ? ownQuery : committeeQuery;
   const reverse = useReversePayment(client);
   const [kind, setKind] = useState<(typeof REVERSAL_KINDS)[number]>('PAYMENT_FAILED');
   const canReverse = scope === 'all' && Boolean(me && hasPermission(me.permissions, 'PAYMENTS_MANAGE'));
@@ -110,16 +122,19 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
         <p className="text-muted-foreground mb-2 text-sm">{t('payments.details.receiptAllocationsHint')}</p>
         <AllocationList rows={p.receiptAllocations ?? []} testId="receipt-allocations" showAfter={false} />
       </div>
-      <div>
-        <h2 className="text-lg font-semibold">{t('payments.details.currentUse')}</h2>
-        <p className="text-muted-foreground mb-2 text-sm">{t('payments.details.currentUseHint')}</p>
-        {(p.currentUse ?? []).length === 0 ? (
-          <p data-testid="current-use-empty">{t('payments.details.nothingNow')}</p>
-        ) : (
-          <AllocationList rows={p.currentUse ?? []} testId="current-use" showAfter={false} />
-        )}
-      </div>
+      {!own && (
+        <div>
+          <h2 className="text-lg font-semibold">{t('payments.details.currentUse')}</h2>
+          <p className="text-muted-foreground mb-2 text-sm">{t('payments.details.currentUseHint')}</p>
+          {(p.currentUse ?? []).length === 0 ? (
+            <p data-testid="current-use-empty">{t('payments.details.nothingNow')}</p>
+          ) : (
+            <AllocationList rows={p.currentUse ?? []} testId="current-use" showAfter={false} />
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-3" data-print-hide>
+        <DownloadPdfButton kind="receipt" id={id} mine={own} />
         {canReverse && !reversed && (
           <CancelBillsDialog
             trigger={<Button variant="outline">{t('payments.details.reverse')}</Button>}

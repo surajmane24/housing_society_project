@@ -33,8 +33,8 @@ export const usePayments = (client: HspClient, filters: PaymentFilters) =>
     placeholderData: keepPreviousData,
   });
 
-export const usePayment = (client: HspClient, id: string) =>
-  useQuery({ queryKey: [...paymentsKey, 'one', id], queryFn: () => getPayment(client, id) });
+export const usePayment = (client: HspClient, id: string, enabled = true) =>
+  useQuery({ queryKey: [...paymentsKey, 'one', id], queryFn: () => getPayment(client, id), enabled });
 
 export const useFlatAccount = (client: HspClient, flatId: string) =>
   useQuery({ queryKey: [...accountsKey, flatId], queryFn: () => getFlatAccount(client, flatId) });

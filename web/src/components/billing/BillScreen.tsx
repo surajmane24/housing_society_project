@@ -19,6 +19,7 @@ import { BillLinesTable } from '@/components/billing/BillLinesTable';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -118,7 +119,10 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
                     amount: formatInr(a.amount ?? '0'),
                   })}{' '}
                   {a.paymentId && (
-                    <Link href={`/payments/${a.paymentId}`} className="underline-offset-4 hover:underline">
+                    <Link
+                      href={mine ? `/my-payments/${a.paymentId}` : `/payments/${a.paymentId}`}
+                      className="underline-offset-4 hover:underline"
+                    >
                       {a.receiptNumber}
                     </Link>
                   )}
@@ -194,6 +198,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
             {t('billing.settlement.account')}
           </Link>
         )}
+        <DownloadPdfButton kind="bill" id={id} mine={mine} />
         <Link href={mine ? '/my-bills' : '/bills'} className={buttonVariants({ variant: 'outline' })}>
           {mine ? t('billing.myBills.back') : t('billing.bill.back')}
         </Link>

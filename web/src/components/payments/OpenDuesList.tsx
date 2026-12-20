@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-/** The open dues of a flat, oldest first, with the overdue ones marked. Used by the flat account and (slice C) My dues. */
-export function OpenDuesList({ dues, linkBills = false }: { dues: OpenDue[]; linkBills?: boolean }) {
+/** The open dues of a flat, oldest first, with the overdue ones marked. Used by the flat account and by My dues (`linkBills="mine"` links to My bills). */
+export function OpenDuesList({ dues, linkBills = false }: { dues: OpenDue[]; linkBills?: boolean | 'mine' }) {
   const { t } = useTranslation();
   return (
     <Table data-testid="open-dues">
@@ -30,7 +30,10 @@ export function OpenDuesList({ dues, linkBills = false }: { dues: OpenDue[]; lin
             <TableRow key={`${d.kind}-${d.billId ?? i}`}>
               <TableCell className="[overflow-wrap:anywhere]">
                 {linkBills && d.billId ? (
-                  <Link href={`/bills/${d.billId}`} className="underline-offset-4 hover:underline">
+                  <Link
+                    href={linkBills === 'mine' ? `/my-bills/${d.billId}` : `/bills/${d.billId}`}
+                    className="underline-offset-4 hover:underline"
+                  >
                     {label}
                   </Link>
                 ) : (
