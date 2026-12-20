@@ -196,3 +196,6 @@
 | `billPaymentColumns` (web), `BillPaymentText` (phone) | The "Payment" and "Outstanding" of a bill list: committee list and My bills | `web/src/components/billing`, `mobile/src/components/billing` | F-005 BUG-3 |
 | `FlatPayments` | The payments of one flat on its account, ten to a page | `web/src/components/payments`, `mobile/src/components/payments` | F-005 BUG-4 |
 | `GET /api/v1/bills?overdue=true`, `BillQueryService.paymentFilter` | Only overdue bills (BR-6) in the committee list | `com.hsp.billing` | F-005 AC-7.2 |
+| `billPaymentLabel` (shared format) | Payment status plus Overdue as words ("Partly paid · Overdue") for every bill screen, web and phone | `packages/shared/format/billing.ts` | F-005 AC-7.1 |
+| `isSettledInFull`, `AllocationList` / `AllocationRows` "(in full)" / "(₹x left)" | The wording of the payment preview | `packages/shared/format/dues.ts`, `web|mobile/src/components/payments` | F-005 AC-3.2 |
+| `ListScreen` `sortOptions` + `nextSort` on the phone dues list | Sort buttons (flat, total dues, overdue, days) | `mobile/src/components/payments/DuesListScreen.tsx` | F-005 AC-9.1 |

@@ -254,3 +254,17 @@ Command: git switch feature/F-005-payments-dues, then run the tester agent
 Prompt: Re-check F-005 after the rework (03-dev-notes.md 5a): BUG-1 to BUG-6 and the audit gaps, update 04-test-report.md.
 Read first: 03-dev-notes.md section 5a, 04-test-report.md.
 Waiting on product owner: the three unclear items in 03-dev-notes.md 5a.
+
+---
+## developer -> tester (rework part 2, 2026-12-21)
+Status: Dev done (rework). The three "unclear" points of the first rework were settled by the Manager from the approved text and are built: AC-7.1 status and Overdue together (helper billPaymentLabel), AC-3.2 "(in full)" / "(₹x left)" in the payment preview, AC-9.1 sort buttons on the phone dues list. Deviation for the Manager (section 7, no. 11 of 03-dev-notes.md): the Overdue filter is `overdue=true`, not `paymentStatus=OVERDUE` as in design E7; OpenAPI in sync. Rows 3.2, 7.1, 9.1 and section 5a and 6 updated.
+Results: pnpm test shared 438, mobile 182, web 259; lint, typecheck, format:check, web build, expo export clean; Playwright billing, payments, my-dues, loaded-texts, tester-f005 on a new database as hsp_app: 20 of 20. No backend change in this part (backend verify of the first rework: 422 + 771).
+Note: the saved result and the receipt show the allocations without "(in full)": the API sends outstandingAfter only in the preview.
+
+▶ START NEXT AGENT
+Next agent: tester (short re-check, then security tester)
+Ready: ✅
+Command: git switch feature/F-005-payments-dues, then run the tester agent
+Prompt: Re-check F-005 after the rework (03-dev-notes.md 5a), update 04-test-report.md.
+Read first: 03-dev-notes.md sections 5a, 6, 7 (no. 11); HANDOFF.md last two notes.
+Waiting on product owner: nothing; the Manager rules on deviation no. 11.
