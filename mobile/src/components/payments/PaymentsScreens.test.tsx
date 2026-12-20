@@ -90,4 +90,46 @@ describe('payments list on the phone (S-30)', () => {
     await fireEvent.press(screen.getByTestId('payment-p1'));
     expect(mockPush).toHaveBeenCalledWith('/payments/p1');
   });
+
+  it('shows received from and the reference (the cheque number for a cheque) in each row (AC-6.1)', async () => {
+    const item = (extra: Record<string, unknown>) => ({
+      flatLabel: 'BL-101',
+      amount: '2500.00',
+      receivedOn: '2026-12-20',
+      status: 'RECORDED',
+      ...extra,
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/payments': () =>
+        json({
+          items: [
+            item({
+              id: 'p1',
+              receiptNumber: 'R/2026-27/000001',
+              mode: 'UPI',
+              reference: 'ABC123456',
+              receivedFrom: 'Asha Rao',
+            }),
+            item({
+              id: 'p2',
+              receiptNumber: 'R/2026-27/000002',
+              mode: 'CHEQUE',
+              reference: '123456',
+              receivedFrom: 'Bela Joshi',
+            }),
+          ],
+          page: 0,
+          size: 20,
+          totalItems: 2,
+          liveCount: 2,
+          liveTotal: '5000.00',
+        }),
+    });
+    await renderApp(<PaymentsListScreen />, { fetch: s.fetch });
+    await screen.findByTestId('payment-from-p1');
+    expect(screen.getByTestId('payment-from-p1').props.children).toBe('Asha Rao · Reference: ABC123456');
+    expect(screen.getByTestId('payment-from-p2').props.children).toBe('Bela Joshi · Reference: 123456');
+  });
 });

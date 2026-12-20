@@ -48,6 +48,41 @@ describe('payments list (S-30; AC-6.2)', () => {
     expect(screen.getByRole('cell', { name: 'Reversed' })).toBeInTheDocument();
   });
 
+  it('shows every column of AC-6.1, with the reference (the cheque number for a cheque)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/payments': () =>
+        json({
+          items: [
+            item(),
+            item({
+              id: 'p2',
+              receiptNumber: 'R/2026-27/000002',
+              mode: 'CHEQUE',
+              reference: '123456',
+              receivedFrom: 'Bela Joshi',
+            }),
+          ],
+          page: 0,
+          size: 20,
+          totalItems: 2,
+          liveCount: 2,
+          liveTotal: '5000.00',
+        }),
+    });
+    renderApp(<PaymentsListScreen />, { fetch: s.fetch });
+    await screen.findByRole('link', { name: 'Open receipt R/2026-27/000001' });
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    for (const name of ['Receipt', 'Flat', 'Received on', 'Mode', 'Received from', 'Reference', 'Amount', 'Status']) {
+      expect(headers.some((h) => h?.startsWith(name))).toBe(true);
+    }
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('ABC123456');
+    expect(rows[2]).toHaveTextContent('123456');
+    expect(rows[2]).toHaveTextContent('Cheque');
+  });
+
   it('asks the server for a filter, and for the newest receipt first by default', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),

@@ -55,6 +55,12 @@ export function PaymentsListScreen() {
     },
     { key: 'payer', header: t('payments.columns.payer'), hideOnSmall: true, cell: (p) => p.receivedFrom },
     {
+      key: 'reference',
+      header: t('payments.columns.reference'),
+      stackOnSmall: true,
+      cell: (p) => <span className="[overflow-wrap:anywhere]">{p.reference ?? ''}</span>, // the cheque number for a cheque
+    },
+    {
       key: 'amount',
       header: t('payments.columns.amount'),
       sortField: 'amount',

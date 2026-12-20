@@ -141,7 +141,6 @@ test('AC-9.1: the dues list has the columns opening dues and bills outstanding',
 });
 
 test('AC-6.1: the payments list has a reference column', async ({ page, request }) => {
-  test.fail(true, 'BUG-6: the payments list shows no reference column (AC-6.1)');
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);
   await page.goto('/payments');

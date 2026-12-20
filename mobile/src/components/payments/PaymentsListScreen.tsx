@@ -91,6 +91,11 @@ export function PaymentsListScreen() {
               .filter(Boolean)
               .join(' · ')}
           </Text>
+          <Text style={styles.muted} testID={`payment-from-${p.id}`}>
+            {[p.receivedFrom, p.reference ? `${t('payments.columns.reference')}: ${p.reference}` : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
           <Text style={p.status === 'REVERSED' ? styles.reversed : styles.muted}>
             {p.status ? t(`payments.status.${p.status}`) : ''}
           </Text>
