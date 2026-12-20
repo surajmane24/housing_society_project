@@ -6,3 +6,4 @@ export * from './flats';
 export * from './month';
 export * from './billing';
 export * from './dues';
+export * from './reminderText';

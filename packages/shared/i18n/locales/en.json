@@ -185,7 +185,10 @@
     "flatNotFound": "This flat does not exist",
     "unitsRequired": "Enter the number of units (1 to 99)",
     "unitsNotAllowed": "Units are only for Per unit",
-    "confirmMonth": "Type the month exactly as shown"
+    "confirmMonth": "Type the month exactly as shown",
+    "lateFeeRate": "Enter a rate from 0.01 to 21.00 percent a year",
+    "lateFeeAmount": "Enter an amount from 1.00 to 5,000.00 rupees",
+    "lateFeeGrace": "Enter 0 to 30 days"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -800,7 +803,9 @@
       "runs": "Bill runs",
       "heads": "Charge heads",
       "settings": "Settings",
-      "payments": "Payments"
+      "payments": "Payments",
+      "dues": "Dues",
+      "openingBalances": "Opening balances"
     },
     "method": {
       "FIXED_PER_FLAT": "Fixed per flat",
@@ -859,7 +864,23 @@
         "FIRST_BILLING_MONTH": "the first billing month",
         "ACTIVE_HEAD": "at least one active charge head"
       },
-      "conflict": "Somebody else changed the settings. The current values are shown; check them and save again."
+      "conflict": "Somebody else changed the settings. The current values are shown; check them and save again.",
+      "lateFee": {
+        "title": "Late fee",
+        "method": "Late fee",
+        "methods": {
+          "OFF": "Off: no late fee",
+          "SIMPLE_INTEREST": "Simple interest a year",
+          "FIXED_AMOUNT": "Fixed amount for each late bill"
+        },
+        "rate": "Interest rate (percent a year)",
+        "rateHint": "12.00 is common. Check your bye-laws or ask your auditor before you switch it on.",
+        "amount": "Amount for each late bill (rupees)",
+        "grace": "Grace days after the due date",
+        "graceHint": "0 means the fee counts from the day after the due date.",
+        "offHint": "No late fee is charged. Bills made while it is off carry no late fee.",
+        "nextBill": "The late fee is charged on the next monthly bill, not at once."
+      }
     },
     "heads": {
       "title": "Charge heads",
@@ -1003,7 +1024,9 @@
       "nothing": "Nothing new to bill for this month.",
       "previous": "Previous",
       "next": "Next",
-      "previewFailed": "The preview could not be made."
+      "previewFailed": "The preview could not be made.",
+      "lateFeeFlats": "{{count}} flats with a late fee",
+      "lateFeeTotal": "Late fees: {{amount}}"
     },
     "bills": {
       "title": "Bills",
@@ -1071,7 +1094,25 @@
       "reason": "Reason (5 to 200 characters)",
       "cancelConfirm": "Cancel the bill",
       "cancelled": "The bill is cancelled.",
-      "keep": "Keep the bill"
+      "keep": "Keep the bill",
+      "lateFeeLine": "Late fee",
+      "lateFeeHow": "How the late fee was worked out",
+      "lateFeeBill": "Bill",
+      "lateFeeDays": "Days",
+      "lateFeeCountedTo": "Counted to",
+      "lateFeeAmount": "Amount",
+      "lateFeeRule": {
+        "SIMPLE_INTEREST": "Late fee: simple interest {{rate}} percent a year, counted per day from the day after the due date, {{grace}} grace days",
+        "FIXED_AMOUNT": "Late fee: {{amount}} once, when unpaid after {{grace}} grace days"
+      },
+      "waive": "Waive late fee",
+      "waiveTitle": "Waive the late fee of bill {{number}}?",
+      "waiveText": "The whole late fee of this bill is waived. The bill itself stays as it is. Money already paid to the late fee is used for other dues or kept as advance.",
+      "waiveConfirm": "Waive late fee",
+      "waived": "Late fee waived: {{amount}}",
+      "waivedBy": "{{name}}, {{date}}: {{reason}}",
+      "elsewhere": "The late fee of this bill is charged on later bills: {{list}}. Cancelling this bill does not remove it from them.",
+      "waiveFailed": "The late fee could not be waived."
     },
     "myBills": {
       "title": "My bills",
@@ -1224,5 +1265,79 @@
       "reasonLabel": "Reason (5 to 200 characters)",
       "affects": "These dues open again: {{list}}."
     }
+  },
+  "dues": {
+    "title": "Pending dues",
+    "views": {
+      "DUES": "Dues",
+      "ADVANCE": "Advance"
+    },
+    "filterView": "Show",
+    "filterWing": "Wing",
+    "filterBand": "Overdue by",
+    "bands": {
+      "D1_30": "1 to 30 days",
+      "D31_60": "31 to 60 days",
+      "D61_90": "61 to 90 days",
+      "OVER_90": "Over 90 days"
+    },
+    "overdueOnly": "Overdue only",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Flat or owner",
+    "columns": {
+      "flat": "Flat",
+      "owner": "Owner",
+      "total": "Total dues",
+      "openingDues": "Opening dues",
+      "overdue": "Overdue",
+      "days": "Days overdue",
+      "oldest": "Oldest due",
+      "advance": "Advance"
+    },
+    "summary": "Dues {{dues}}, overdue {{overdue}}, advance {{advance}}",
+    "empty": "No flat has dues.",
+    "noMatch": "No flat matches these filters.",
+    "loadFailed": "The dues could not be loaded.",
+    "open": "Open the account of {{flat}}"
+  },
+  "opening": {
+    "title": "Opening balances",
+    "intro": "Enter what each flat owed, or had paid in advance, on the day you start using HSP. Enter either dues or advance for a flat.",
+    "asOn": "As on",
+    "asOnHint": "The last day before the first bill. Dues count as due on this date.",
+    "flat": "Flat",
+    "owner": "Owner",
+    "owes": "Owes (rupees)",
+    "advance": "Advance (rupees)",
+    "search": "Search",
+    "searchPlaceholder": "Flat or owner",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Opening balances saved.",
+    "changed": "{{count}} flats changed.",
+    "conflict": "Someone else changed these balances. They are loaded again; please check and save again.",
+    "loadFailed": "The opening balances could not be loaded.",
+    "both": "Enter dues or advance, not both",
+    "rowError": "Flat {{flat}}: {{message}}",
+    "noChange": "Nothing changed.",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "There are no flats yet.",
+    "needDate": "Choose the As on date first."
+  },
+  "reminder": {
+    "line1": "Reminder from {{society}}: the maintenance dues of flat {{flat}} are {{total}}.",
+    "overdue": "Of this, {{overdue}} is overdue.",
+    "oldest": "The oldest unpaid due date is {{date}}.",
+    "closing": "Please pay at the earliest. Thank you.",
+    "action": "Reminder text",
+    "title": "Reminder text for {{flat}}",
+    "language": "Language",
+    "copy": "Copy the text",
+    "copied": "Copied.",
+    "share": "Share",
+    "notSent": "HSP does not send this message. Copy it and send it yourself.",
+    "close": "Close"
   }
 }
