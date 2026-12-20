@@ -1,7 +1,8 @@
-import { ApiError, describeError, usePayment } from '@hsp/shared/api';
+import { ApiError, describeError, useMyPayment, usePayment } from '@hsp/shared/api';
 import { formatDateOnly, formatDateTime, formatInr } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -13,9 +14,13 @@ import { colors } from '@/theme';
  * S-31 on the phone: one receipt with its two lists, "On this receipt" (never changes) and "Where the money is now". Reversing a
  * payment is a web-only step (design 6.2), so there is no button here.
  */
-export function PaymentScreen({ id }: { id: string }) {
+export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all' | 'own' }) {
   const { t } = useTranslation();
-  const query = usePayment(useHspClient(), id);
+  const client = useHspClient();
+  const own = scope === 'own';
+  const committeeQuery = usePayment(client, id, !own);
+  const ownQuery = useMyPayment(client, id, own);
+  const query = own ? ownQuery : committeeQuery;
   if (query.isPending) {
     return (
       <AppScreen>
@@ -77,15 +82,18 @@ export function PaymentScreen({ id }: { id: string }) {
         <Text style={styles.muted}>{t('payments.details.receiptAllocationsHint')}</Text>
         <AllocationRows rows={p.receiptAllocations ?? []} testID="receipt-allocations" showAfter={false} />
       </View>
-      <View style={styles.block}>
-        <Text style={styles.heading}>{t('payments.details.currentUse')}</Text>
-        <Text style={styles.muted}>{t('payments.details.currentUseHint')}</Text>
-        {(p.currentUse ?? []).length === 0 ? (
-          <Text testID="current-use-empty">{t('payments.details.nothingNow')}</Text>
-        ) : (
-          <AllocationRows rows={p.currentUse ?? []} testID="current-use" showAfter={false} />
-        )}
-      </View>
+      {own ? null : (
+        <View style={styles.block}>
+          <Text style={styles.heading}>{t('payments.details.currentUse')}</Text>
+          <Text style={styles.muted}>{t('payments.details.currentUseHint')}</Text>
+          {(p.currentUse ?? []).length === 0 ? (
+            <Text testID="current-use-empty">{t('payments.details.nothingNow')}</Text>
+          ) : (
+            <AllocationRows rows={p.currentUse ?? []} testID="current-use" showAfter={false} />
+          )}
+        </View>
+      )}
+      <DownloadPdfButton kind="receipt" id={id} mine={own} />
     </AppScreen>
   );
 }

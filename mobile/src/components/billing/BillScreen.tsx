@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { BillStatusText } from '@/components/billing/BillStatusText';
 import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -129,6 +130,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           </Text>
         </View>
       ) : null}
+      <DownloadPdfButton kind="bill" id={id} mine={mine} />
       {b.status === 'CANCELLED' ? (
         <FormAlert>
           {[

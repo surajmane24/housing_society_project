@@ -75,6 +75,9 @@ export default function AppLayout() {
         <Stack.Screen name="payments/[id]" />
         <Stack.Screen name="my-bills/index" />
         <Stack.Screen name="my-bills/[id]" />
+        <Stack.Screen name="my-dues/index" />
+        <Stack.Screen name="my-payments/index" />
+        <Stack.Screen name="my-payments/[id]" />
       </Stack.Protected>
     </Stack>
   );

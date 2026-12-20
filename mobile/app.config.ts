@@ -9,7 +9,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: { supportsTablet: true, bundleIdentifier: 'com.hsp.app' },
   android: { package: 'com.hsp.app' },
-  plugins: ['expo-router', 'expo-localization', 'expo-secure-store'],
+  plugins: ['expo-router', 'expo-localization', 'expo-secure-store', 'expo-sharing'],
   experiments: { typedRoutes: true },
 };
 
