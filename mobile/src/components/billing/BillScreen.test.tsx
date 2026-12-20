@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME, problem } from '@/test/server';
 import { bill } from './billTestData';
@@ -96,5 +96,29 @@ describe('late fee on the bill on the phone (F-005 US-11, US-12)', () => {
     expect(screen.getByTestId('late-fee-item-2026-27/000001')).toBeTruthy();
     expect(screen.getByTestId('late-fee-waiver')).toBeTruthy();
     expect(screen.queryByText('Waive late fee')).toBeNull();
+  });
+});
+
+const mockShare = jest.fn(async (file: unknown) => file !== undefined);
+jest.mock('@/lib/saveOrShareFile', () => ({ saveOrShareFile: (f: unknown) => mockShare(f) }));
+
+describe('bill PDF on the phone (F-005 US-14)', () => {
+  it('a resident downloads the bill from the own address and it goes to the share sheet', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(bill()),
+      'GET /api/v1/my-bills/b1/pdf': () =>
+        new Response(new Blob(['%PDF-1.7']), {
+          headers: {
+            'content-type': 'application/pdf',
+            'content-disposition': 'attachment; filename="Bill-2026-27-000001.pdf"',
+          },
+        }),
+    });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('download-bill'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect((mockShare.mock.calls[0] as unknown as [{ fileName: string }])[0].fileName).toBe('Bill-2026-27-000001.pdf');
+    expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
   });
 });

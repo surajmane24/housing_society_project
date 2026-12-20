@@ -53,6 +53,9 @@ class ReceiptPdfIT extends ResidentWorldSupport {
         // the society and the flat change later (AC-13.2): the receipt still shows what was true
         owner.update("update society set name = 'Totally New Name' where id = ?", admin.society().getId());
         owner.update("update flat set number = 'ZZ9' where id = ?::uuid", flat);
+        // the money is used again later: another payment is reversed and the late fee of the February bill is waived (AC-13.2)
+        reverse(payB);
+        api.post(admin, "/api/v1/bills/" + billId(flat, YearMonth.of(2027, 2)) + "/waive-late-fee", "{\"reason\":\"Goodwill of the committee\",\"version\":0}").andExpect(status().isOk());
         String after = PdfText.of(pdf(admin, "/api/v1/payments/" + payD + "/receipt"));
         assertThat(after).doesNotContain("Totally New Name").doesNotContain("ZZ9").contains("RB-1");
         assertThat(PdfText.of(before)).isEqualTo(after);

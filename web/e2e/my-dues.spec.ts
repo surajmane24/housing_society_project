@@ -1,3 +1,4 @@
+import type { APIRequestContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { billNumber, recordPayment, setUpBillingAndGenerate } from './billing-world';
@@ -31,11 +32,7 @@ const TENANT = { mobile: '+91 90000 00703', digits: '919000000703' };
 const FAMILY = { mobile: '+91 90000 00704', digits: '919000000704' };
 const NINA = { mobile: '+91 90000 00705', digits: '919000000705' };
 
-async function logInAs(
-  page: import('@playwright/test').Page,
-  request: import('@playwright/test').APIRequestContext,
-  who: typeof OWNER,
-) {
+async function logInAs(page: Page, request: APIRequestContext, who: typeof OWNER) {
   // leave the page first: its own token renewal must not set the cookie again after it is cleared
   await page.goto('about:blank');
   await page.context().clearCookies();

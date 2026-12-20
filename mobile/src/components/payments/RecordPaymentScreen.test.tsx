@@ -62,6 +62,16 @@ describe('record a payment on the phone (S-29; AC-3.1 to 3.8)', () => {
     expect(keys(s)[1]).not.toBe(first);
   });
 
+  it('names the bill that now carries a late fee when the payment is dated before charged days (F-005 AC-12.5)', async () => {
+    const hint = { billId: 'b1', billNumber: '2026-27/000001', amount: '50.00' };
+    const s = server({ 'POST /api/v1/payments': () => json({ payment: payment(), lateFeeHints: [hint] }, 201) });
+    await renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });
+    await fill();
+    await fireEvent.press(screen.getByTestId('pay-save'));
+    await screen.findByTestId('saved-allocations');
+    expect(screen.getByText(/late fee of ₹50.00/)).toBeTruthy();
+  });
+
   it('a failed save keeps the values and the same key for the next try', async () => {
     let n = 0;
     const s = server({
