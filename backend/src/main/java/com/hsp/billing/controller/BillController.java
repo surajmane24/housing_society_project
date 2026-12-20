@@ -1,6 +1,7 @@
 package com.hsp.billing.controller;
 
 import com.hsp.billing.dto.BillDetails;
+import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.billing.dto.BillPage;
 import com.hsp.billing.dto.CancelBillRequest;
 import com.hsp.billing.dto.CancelMonthRequest;
@@ -47,9 +48,10 @@ public class BillController {
     @PagingParameters
     public BillPage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) UUID wingId,
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) BillStatus status,
+            @RequestParam(required = false) BillPaymentStatus paymentStatus,
             @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
             @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate"}) PageQuery page) {
-        return queries.list(month, wingId, flatId, status, search, page);
+        return queries.list(month, wingId, flatId, status, paymentStatus, search, page);
     }
 
     @GetMapping("/{id}")

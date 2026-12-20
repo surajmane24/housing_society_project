@@ -66,7 +66,7 @@ public class BillCancelService {
         policies.forEach(p -> p.check(List.of(b)));
         doCancel(b, reason.strip(), caller, false);
         ledger.cancelBills(List.of(b));
-        return mapper.details(b, societies.letterhead(SocietyContext.require()));
+        return mapper.details(b, societies.letterhead(SocietyContext.require()), null);
     }
 
     @Transactional

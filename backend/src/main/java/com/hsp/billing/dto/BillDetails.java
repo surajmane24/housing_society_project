@@ -17,4 +17,4 @@ import java.util.UUID;
 public record BillDetails(UUID id, String billNumber, BillKind kind, @Schema(type = "string", pattern = "^[0-9]{4}-(0[1-9]|1[0-2])$", example = "2026-12") YearMonth billingMonth,
         LocalDate billDate, LocalDate dueDate, UUID flatId, String flatLabel, FlatUse flatUse, BigDecimal area, AreaBasis areaBasis, List<String> billedTo,
         List<BillLineView> lines, BigDecimal total, String note, BillStatus status, String cancelReason, Instant cancelledAt, String cancelledByName,
-        Letterhead society, Long version) {}
+        Letterhead society, Long version, BillSettlement settlement) {}

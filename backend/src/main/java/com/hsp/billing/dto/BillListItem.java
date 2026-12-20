@@ -10,4 +10,4 @@ import java.util.UUID;
 
 public record BillListItem(UUID id, String billNumber, UUID flatId, String flatLabel, List<String> billedTo,
         @Schema(type = "string", pattern = "^[0-9]{4}-(0[1-9]|1[0-2])$", example = "2026-12") YearMonth billingMonth, LocalDate billDate, LocalDate dueDate,
-        BigDecimal total, BillStatus status) {}
+        BigDecimal total, BillStatus status, BillPaymentStatus paymentStatus, boolean overdue, BigDecimal outstanding) {}

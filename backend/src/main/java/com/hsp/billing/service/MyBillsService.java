@@ -39,8 +39,10 @@ public class MyBillsService {
     private final FlatBillingFacts facts;
     private final BillMapper mapper;
     private final SocietyService societies;
+    private final BillSettlements settlements;
 
-    public MyBillsService(BillRepository bills, FlatBillingFacts facts, BillMapper mapper, SocietyService societies) {
+    public MyBillsService(BillRepository bills, FlatBillingFacts facts, BillMapper mapper, SocietyService societies, BillSettlements settlements) {
+        this.settlements = settlements;
         this.bills = bills;
         this.facts = facts;
         this.mapper = mapper;
@@ -57,8 +59,10 @@ public class MyBillsService {
         }
         Specification<Bill> spec = scope(links).and((r, q, cb) -> flatId == null ? cb.conjunction() : cb.equal(r.get("flatId"), flatId));
         Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel")), "id"));
+        Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
         List<MyBillItem> items = found.getContent().stream().map(b -> new MyBillItem(b.getId(), b.getBillNumber(), b.getFlatId(), b.getFlatLabel(),
-                BillingCalendar.toMonth(b.getBillingMonth()), b.getTotal(), b.getDueDate(), b.getStatus())).toList();
+                BillingCalendar.toMonth(b.getBillingMonth()), b.getTotal(), b.getDueDate(), b.getStatus(), sums.get(b.getId()).paymentStatus(), sums.get(b.getId()).overdue(),
+                sums.get(b.getId()).outstanding())).toList();
         return new MyBillPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), flats);
     }
 
@@ -71,7 +75,7 @@ public class MyBillsService {
         if (!visible) {
             throw new NotFoundException("Bill not found");
         }
-        return mapper.details(b, societies.letterhead(SocietyContext.require()));
+        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, false));
     }
 
     private static Specification<Bill> scope(List<BillViewerLink> links) {

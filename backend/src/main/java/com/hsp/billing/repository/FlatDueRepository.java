@@ -25,4 +25,8 @@ public interface FlatDueRepository extends HspRepository<FlatDue, UUID> {
     List<FlatDue> findByKindAndVoidedAtIsNull(DueKind kind);
 
     boolean existsByFlatId(UUID flatId);
+
+    /** Sum of what is still unpaid on these bills (live dues only). */
+    @Query("select coalesce(sum(d.outstanding), 0) from FlatDue d where d.billId in :billIds and d.voidedAt is null")
+    java.math.BigDecimal outstandingOfBills(@Param("billIds") Collection<UUID> billIds);
 }
