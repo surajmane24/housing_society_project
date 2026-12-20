@@ -27,4 +27,21 @@ public interface MoneyAllocationRepository extends HspRepository<MoneyAllocation
     /** Bills among these that have an allocation of this origin (released or not) whose credit is not voided (trap 9). */
     @Query("select distinct a.billId from MoneyAllocation a, FlatCredit c where c.id = a.creditId and a.billId in :billIds and a.origin = :origin and c.voidedAt is null")
     List<UUID> billIdsWithLivePayment(@Param("billIds") Collection<UUID> billIds, @Param("origin") AllocationOrigin origin);
+
+    /** Live money on the charges of bills, per bill and date received (live credits only): the second query of a run (F-005 design 5.4). */
+    @Query("""
+            select a.billId as billId, c.receivedOn as receivedOn, sum(a.amount) as amount
+            from MoneyAllocation a, FlatCredit c
+            where c.id = a.creditId and a.part = :charges and a.releasedAt is null and c.voidedAt is null and a.billId is not null
+            group by a.billId, c.receivedOn
+            """)
+    List<ChargeMoney> chargeMoney(@Param("charges") com.hsp.billing.entity.AllocationPart charges);
+
+    interface ChargeMoney {
+        UUID getBillId();
+
+        java.time.LocalDate getReceivedOn();
+
+        java.math.BigDecimal getAmount();
+    }
 }

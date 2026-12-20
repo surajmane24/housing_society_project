@@ -2,6 +2,7 @@ package com.hsp.billing.service;
 
 import com.hsp.billing.dto.BillingSettingsUpdate;
 import com.hsp.billing.dto.BillingSettingsView;
+import com.hsp.billing.dto.LateFeeSettings;
 import com.hsp.billing.entity.BillingSettings;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.BillingSettingsRepository;
@@ -97,6 +98,15 @@ public class BillingSettingsService {
                 throw new HspException(ErrorCode.BILLING_NOT_READY, "Billing is not ready").with("missing", missing);
             }
         }
+        LateFeeSettings lateFee = request.lateFee() == null ? lateFeeOf(existing.orElse(null)) : request.lateFee();
+        if (request.lateFee() != null) {
+            List<FieldViolation> bad = LateFeeRules.validate(request.lateFee(), "lateFee");
+            if (!bad.isEmpty()) {
+                throw new HspException(ErrorCode.VALIDATION_FAILED, bad.size() + " field(s) are invalid", bad, bad.size());
+            }
+            lateFee = LateFeeRules.normalize(request.lateFee());
+        }
+        LateFeeSettings oldLate = lateFeeOf(existing.orElse(null));
         String note = clean(request.billNote());
         BillingSettings s = existing.orElseGet(BillingSettings::new);
         Map<String, Object> from = new LinkedHashMap<>();
@@ -106,11 +116,16 @@ public class BillingSettingsService {
         change(from, to, "billDay", existing.isPresent() ? (int) s.getBillDay() : 1, request.billDay());
         change(from, to, "dueDays", existing.isPresent() ? (int) s.getDueDays() : 15, request.dueDays());
         change(from, to, "billNote", existing.map(BillingSettings::getBillNote).orElse(null), note);
+        change(from, to, "lateFeeMethod", oldLate.method().name(), lateFee.method().name());
+        change(from, to, "lateFeeRate", oldLate.rate() == null ? null : oldLate.rate().toPlainString(), lateFee.rate() == null ? null : lateFee.rate().toPlainString());
+        change(from, to, "lateFeeAmount", oldLate.amount() == null ? null : oldLate.amount().toPlainString(), lateFee.amount() == null ? null : lateFee.amount().toPlainString());
+        change(from, to, "lateFeeGraceDays", oldLate.graceDays(), lateFee.graceDays());
         s.setAutoBilling(request.autoBilling());
         s.setFirstBillingMonth(first);
         s.setBillDay(request.billDay().shortValue());
         s.setDueDays(request.dueDays().shortValue());
         s.setBillNote(note);
+        s.setLateFee(lateFee.method(), lateFee.rate(), lateFee.amount(), lateFee.graceDays() == null ? null : lateFee.graceDays().shortValue());
         s = settings.saveAndFlush(s);
         if (!to.isEmpty() || existing.isEmpty()) {
             audit.record(AuditAction.BILLING_SETTINGS_CHANGED, s.getSocietyId(), new AuditLog.Target("billing_settings", s.getId()),
@@ -140,6 +155,14 @@ public class BillingSettingsService {
                 s == null || s.getFirstBillingMonth() == null ? null : BillingCalendar.toMonth(s.getFirstBillingMonth()),
                 s == null ? 1 : s.getBillDay(), s == null ? 15 : s.getDueDays(), s == null ? null : s.getBillNote(),
                 s == null ? null : s.getVersion(), bills.existsBy(), BillingCalendar.toMonth(calendar.firstOpenMonth()),
-                (int) heads.countByActiveTrue());
+                (int) heads.countByActiveTrue(), lateFeeOf(s));
+    }
+
+    /** The late-fee setting of a row; Off when the row is missing or never set (AC-10.1). */
+    static LateFeeSettings lateFeeOf(BillingSettings s) {
+        if (s == null || s.getLateFeeMethod() == null || s.getLateFeeMethod() == com.hsp.billing.entity.LateFeeMethod.OFF) {
+            return LateFeeSettings.off();
+        }
+        return new LateFeeSettings(s.getLateFeeMethod(), s.getLateFeeRate(), s.getLateFeeAmount(), s.getLateFeeGraceDays() == null ? null : (int) s.getLateFeeGraceDays());
     }
 }

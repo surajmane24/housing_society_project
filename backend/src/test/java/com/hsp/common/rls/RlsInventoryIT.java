@@ -47,6 +47,9 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("flat_due", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat_credit", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("money_allocation", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-005 V17: the late-fee breakdown and the waiver
+            Map.entry("bill_late_fee", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("late_fee_waiver", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

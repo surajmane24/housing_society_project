@@ -3,6 +3,8 @@ package com.hsp.billing.entity;
 import com.hsp.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +30,19 @@ public class BillingSettings extends BaseEntity {
 
     @Column(name = "bill_note", length = 500)
     private String billNote;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "late_fee_method", nullable = false, length = 20)
+    private LateFeeMethod lateFeeMethod = LateFeeMethod.OFF;
+
+    @Column(name = "late_fee_rate", precision = 4, scale = 2)
+    private BigDecimal lateFeeRate;
+
+    @Column(name = "late_fee_amount", precision = 12, scale = 2)
+    private BigDecimal lateFeeAmount;
+
+    @Column(name = "late_fee_grace_days")
+    private Short lateFeeGraceDays;
 
     public BillingSettings() {}
 
@@ -69,5 +84,28 @@ public class BillingSettings extends BaseEntity {
 
     public void setBillNote(String billNote) {
         this.billNote = billNote;
+    }
+
+    public LateFeeMethod getLateFeeMethod() {
+        return lateFeeMethod;
+    }
+
+    public BigDecimal getLateFeeRate() {
+        return lateFeeRate;
+    }
+
+    public BigDecimal getLateFeeAmount() {
+        return lateFeeAmount;
+    }
+
+    public Short getLateFeeGraceDays() {
+        return lateFeeGraceDays;
+    }
+
+    public void setLateFee(LateFeeMethod method, BigDecimal rate, BigDecimal amount, Short graceDays) {
+        this.lateFeeMethod = method;
+        this.lateFeeRate = rate;
+        this.lateFeeAmount = amount;
+        this.lateFeeGraceDays = graceDays;
     }
 }

@@ -75,7 +75,7 @@ public class MyBillsService {
         if (!visible) {
             throw new NotFoundException("Bill not found");
         }
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, false));
+        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, false), false);
     }
 
     private static Specification<Bill> scope(List<BillViewerLink> links) {

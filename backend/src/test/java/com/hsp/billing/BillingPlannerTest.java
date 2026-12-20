@@ -23,6 +23,7 @@ import com.hsp.billing.repository.ChargeHeadRepository;
 import com.hsp.billing.repository.ChargeRateRepository;
 import com.hsp.billing.service.BillDraft;
 import com.hsp.billing.service.BillingPlanner;
+import com.hsp.billing.service.LateFeeReader;
 import com.hsp.billing.service.BillingPlanner.Plan;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -54,7 +55,8 @@ class BillingPlannerTest {
     ChargeHeadFlatRepository headFlats = mock(ChargeHeadFlatRepository.class);
     BillRepository bills = mock(BillRepository.class);
     FlatBillingFacts facts = mock(FlatBillingFacts.class);
-    BillingPlanner planner = new BillingPlanner(settings, heads, rates, headFlats, bills, facts);
+    LateFeeReader lateFees = mock(LateFeeReader.class);
+    BillingPlanner planner = new BillingPlanner(settings, heads, rates, headFlats, bills, facts, lateFees);
 
     final List<ChargeHead> activeHeads = new ArrayList<>();
     final List<ChargeRate> allRates = new ArrayList<>();

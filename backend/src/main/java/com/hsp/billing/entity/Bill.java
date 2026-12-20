@@ -85,6 +85,24 @@ public class Bill extends BaseEntity {
     @Column(name = "total", nullable = false, precision = 12, scale = 2, updatable = false)
     private BigDecimal total;
 
+    /** The late-fee rule in force when the bill was made (F-005 BR-12); null = no late fee (Off, or made before F-005). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "late_fee_method", length = 20, updatable = false)
+    private LateFeeMethod lateFeeMethod;
+
+    @Column(name = "late_fee_rate", precision = 4, scale = 2, updatable = false)
+    private BigDecimal lateFeeRate;
+
+    @Column(name = "late_fee_amount", precision = 12, scale = 2, updatable = false)
+    private BigDecimal lateFeeAmount;
+
+    @Column(name = "late_fee_grace_days", updatable = false)
+    private Short lateFeeGraceDays;
+
+    /** The late-fee part of {@code total}; 0 when the bill has no "Late fee" line. */
+    @Column(name = "late_fee_total", nullable = false, precision = 12, scale = 2, updatable = false)
+    private BigDecimal lateFeeTotal = BigDecimal.ZERO;
+
     @Column(name = "note", length = 500, updatable = false)
     private String note;
 
@@ -156,6 +174,16 @@ public class Bill extends BaseEntity {
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal v) { this.total = v; }
     public String getNote() { return note; }
+    public LateFeeMethod getLateFeeMethod() { return lateFeeMethod; }
+    public void setLateFeeMethod(LateFeeMethod v) { this.lateFeeMethod = v; }
+    public BigDecimal getLateFeeRate() { return lateFeeRate; }
+    public void setLateFeeRate(BigDecimal v) { this.lateFeeRate = v; }
+    public BigDecimal getLateFeeAmount() { return lateFeeAmount; }
+    public void setLateFeeAmount(BigDecimal v) { this.lateFeeAmount = v; }
+    public Short getLateFeeGraceDays() { return lateFeeGraceDays; }
+    public void setLateFeeGraceDays(Short v) { this.lateFeeGraceDays = v; }
+    public BigDecimal getLateFeeTotal() { return lateFeeTotal; }
+    public void setLateFeeTotal(BigDecimal v) { this.lateFeeTotal = v; }
     public void setNote(String v) { this.note = v; }
     public BillStatus getStatus() { return status; }
     public String getCancelReason() { return cancelReason; }

@@ -33,4 +33,15 @@ class MutableClockTest {
         clock.advance(Duration.ofDays(2));
         assertThat(india.instant()).isAfter(Instant.now().plus(Duration.ofDays(1)));
     }
+
+    @Test
+    void setTodayGivesTheBusinessDayAtNoonInIndia() {
+        MutableClock clock = new MutableClock();
+        for (LocalDate day : new LocalDate[] {LocalDate.of(2027, 3, 31), LocalDate.of(2027, 4, 1), LocalDate.of(2028, 2, 29), LocalDate.of(2026, 12, 16)}) {
+            clock.setToday(day);
+            assertThat(BusinessTime.today(clock)).isEqualTo(day);
+        }
+        clock.reset();
+        assertThat(BusinessTime.today(clock)).isEqualTo(BusinessTime.today(new MutableClock()));
+    }
 }

@@ -45,6 +45,12 @@ class OpeningBalancesIT extends AbstractIntegrationTest {
         return new S(admin, api, f1, f2);
     }
 
+
+    /** The revision of the entry of this flat, as the screen would read and send it back (AC-8.8). */
+    long ver(S s, String flat) throws Exception {
+        String json = s.api().get(s.admin(), "/api/v1/opening-balances").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return ((Number) ((java.util.List<?>) com.jayway.jsonpath.JsonPath.read(json, "$.rows[?(@.flatId == '" + flat + "')].version")).get(0)).longValue();
+    }
     static String row(String flat, String owes, String advance, Long version) {
         return "{\"flatId\":\"" + flat + "\",\"owes\":" + (owes == null ? "null" : "\"" + owes + "\"") + ",\"advance\":" + (advance == null ? "null" : "\"" + advance + "\"") + ",\"version\":" + version + "}";
     }
@@ -60,7 +66,7 @@ class OpeningBalancesIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.rows.length()").value(2)).andExpect(jsonPath("$.rows[0].flatLabel").value("OA-1")).andExpect(jsonPath("$.rows[0].owes").doesNotExist())
                 .andExpect(jsonPath("$.rows[0].version").doesNotExist()).andExpect(jsonPath("$.rows[1].flatLabel").value("OA-2"));
         s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1500.00", null, null))).andExpect(status().isOk()).andExpect(jsonPath("$.asOn").value(ASON))
-                .andExpect(jsonPath("$.rows[0].owes").value("1500.00")).andExpect(jsonPath("$.rows[0].version").value(0)).andExpect(jsonPath("$.rows[1].owes").doesNotExist());
+                .andExpect(jsonPath("$.rows[0].owes").value("1500.00")).andExpect(jsonPath("$.rows[0].version").isNumber()).andExpect(jsonPath("$.rows[1].owes").doesNotExist());
     }
 
     @Test
@@ -131,12 +137,12 @@ class OpeningBalancesIT extends AbstractIntegrationTest {
         BillsApiSupport.generate(s.api(), s.admin());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f1()).andExpect(jsonPath("$.advance").value("0.00")).andExpect(jsonPath("$.totalDues").value("1337.50"));
         // the advance becomes dues: the money is released and the flat owes bill + opening dues
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "400.00", null, 0L))).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].owes").value("400.00"))
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "400.00", null, ver(s, s.f1())))).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].owes").value("400.00"))
                 .andExpect(jsonPath("$.rows[0].advance").doesNotExist());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f1()).andExpect(jsonPath("$.advance").value("0.00")).andExpect(jsonPath("$.totalDues").value("2737.50"))
                 .andExpect(jsonPath("$.dues[0].kind").value("OPENING"));
         // cleared
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), null, null, 1L))).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].version").doesNotExist());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), null, null, ver(s, s.f1())))).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].version").doesNotExist());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f1()).andExpect(jsonPath("$.totalDues").value("2337.50"));
         assertThat(owner.queryForObject("select count(*) from audit_log where society_id = ? and action = 'OPENING_BALANCE_CHANGED'", Integer.class, s.admin().society().getId())).isEqualTo(3);
     }
@@ -147,17 +153,17 @@ class OpeningBalancesIT extends AbstractIntegrationTest {
         s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1500.00", null, null), row(s.f2(), null, null, null))).andExpect(status().isOk());
         String id = s.api().paymentId(s.admin(), s.f1(), "1000.00", "DIRECT00001");
         // a live payment paid these dues when it was recorded: change and clear are refused
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1200.00", null, 0L))).andExpect(status().isBadRequest())
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1200.00", null, ver(s, s.f1())))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("rows[0].owes")).andExpect(jsonPath("$.fieldErrors[0].message").value(org.hamcrest.Matchers.containsString("R/")));
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), null, null, 0L))).andExpect(status().isBadRequest());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), null, null, ver(s, s.f1())))).andExpect(status().isBadRequest());
         // after the payment is reversed the change is accepted
         s.api().post(s.admin(), "/api/v1/payments/" + id + "/reverse", "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Payment failed\",\"version\":0}").andExpect(status().isOk());
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1200.00", null, 0L))).andExpect(status().isOk());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "1200.00", null, ver(s, s.f1())))).andExpect(status().isOk());
         // money that came from an advance (allocated later) does not block: advance 300, then opening dues 200 on the other flat
         s.api().paymentId(s.admin(), s.f2(), "300.00", "ADVANCE0001");
         s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f2(), "200.00", null, null))).andExpect(status().isOk());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f2()).andExpect(jsonPath("$.totalDues").value("0.00")).andExpect(jsonPath("$.advance").value("100.00"));
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f2(), "50.00", null, 0L))).andExpect(status().isOk());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f2(), "50.00", null, ver(s, s.f2())))).andExpect(status().isOk());
         s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f2()).andExpect(jsonPath("$.advance").value("250.00"));
     }
 
@@ -165,8 +171,9 @@ class OpeningBalancesIT extends AbstractIntegrationTest {
     void aRowSomeoneElseChangedIsRefusedAsStale() throws Exception {
         S s = society("OH", true, false);
         s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "100.00", null, null))).andExpect(status().isOk());
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "150.00", null, 0L))).andExpect(status().isOk());
-        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "170.00", null, 0L))).andExpect(status().isConflict());
+        long seen = ver(s, s.f1());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "150.00", null, seen))).andExpect(status().isOk());
+        s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "170.00", null, seen))).andExpect(status().isConflict());
         // "no entry yet" is stale too once an entry exists
         s.api().put(s.admin(), "/api/v1/opening-balances", body(ASON, null, row(s.f1(), "170.00", null, null))).andExpect(status().isConflict());
         assertThat(owner.queryForObject("select amount from opening_balance where flat_id = ?::uuid and deleted_at is null", BigDecimal.class, s.f1())).isEqualByComparingTo("150.00");

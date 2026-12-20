@@ -68,7 +68,7 @@ public class BillQueryService {
     @Transactional(readOnly = true)
     public BillDetails get(UUID id) {
         Bill b = bills.findWithLinesById(id).orElseThrow(() -> new NotFoundException("Bill not found"));
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true));
+        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
     }
 
     /** Paid, partly paid or unpaid is read from the due of the bill; a cancelled bill is never in any of them. */

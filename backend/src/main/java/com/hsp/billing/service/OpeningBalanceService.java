@@ -80,7 +80,6 @@ public class OpeningBalanceService {
     @Transactional(readOnly = true)
     public OpeningBalances get() {
         OpeningBalanceSetup setup = setups.findFirstBy().orElse(null);
-        Map<UUID, Long> revision = revisions();
         Map<UUID, OpeningBalance> byFlat = balances.findAll().stream().collect(Collectors.toMap(OpeningBalance::getFlatId, Function.identity()));
         List<FlatRef> flats = facts.allRefs();
         Map<UUID, String> owners = facts.primaryOwners(flats.stream().map(FlatRef::flatId).toList());
@@ -88,7 +87,7 @@ public class OpeningBalanceService {
         for (FlatRef f : flats) {
             OpeningBalance b = byFlat.get(f.flatId());
             rows.add(new OpeningBalanceRow(f.flatId(), f.wingId(), f.label(), owners.get(f.flatId()), b != null && b.getKind() == OpeningKind.DUES ? b.getAmount() : null,
-                    b != null && b.getKind() == OpeningKind.ADVANCE ? b.getAmount() : null, b == null ? null : revision.get(f.flatId()) - 1));
+                    b != null && b.getKind() == OpeningKind.ADVANCE ? b.getAmount() : null, b == null ? null : token(b)));
         }
         return new OpeningBalances(setup == null ? null : setup.getAsOn(), setup == null ? null : setup.getVersion(), rows);
     }
@@ -99,7 +98,6 @@ public class OpeningBalanceService {
         callers.requireStillAllowed(caller, Permission.PAYMENTS_MANAGE);
         OpeningBalanceSetup setup = setups.findFirstBy().orElse(null);
         Map<UUID, OpeningBalance> current = balances.findAll().stream().collect(Collectors.toMap(OpeningBalance::getFlatId, Function.identity()));
-        Map<UUID, Long> revision = revisions();
         Map<UUID, FlatRef> refs = facts.refs(request.rows().stream().map(OpeningBalanceInput::flatId).distinct().toList());
         List<FieldViolation> problems = new ArrayList<>();
 
@@ -149,7 +147,7 @@ public class OpeningBalanceService {
         }
         for (OpeningBalanceInput r : request.rows()) {
             OpeningBalance cur = current.get(r.flatId());
-            if (r.version() == null ? cur != null : (cur == null || revision.get(r.flatId()) - 1 != r.version())) {
+            if (r.version() == null ? cur != null : (cur == null || token(cur) != r.version())) {
                 throw new OptimisticLockingFailureException("Opening balance of flat " + r.flatId() + " changed");
             }
         }
@@ -218,12 +216,11 @@ public class OpeningBalanceService {
         return get();
     }
 
-    /** Rows each flat has ever had (see {@code OpeningBalanceRepository.revisionCounts}). */
-    private Map<UUID, Long> revisions() {
-        Map<UUID, Long> out = new HashMap<>();
-        for (Object[] r : balances.revisionCounts()) {
-            out.put((UUID) r[0], ((Number) r[1]).longValue());
-        }
-        return out;
+    /**
+     * The revision a client sends back (AC-8.8). A change replaces the row (ADR-015), so the row's own {@code version} starts again at 0;
+     * the token is 52 bits of the row's id instead (safe as a JSON number), and a new row always has a new id.
+     */
+    static long token(OpeningBalance b) {
+        return b.getId().getLeastSignificantBits() & ((1L << 52) - 1);
     }
 }

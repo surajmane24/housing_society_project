@@ -57,15 +57,19 @@ class BillingTimingIT extends AbstractIntegrationTest {
             flats.append(i == 0 ? "" : ",").append("{\"flatId\":\"").append(flatIds.get(i)).append("\",\"units\":").append(1 + i % 3).append('}');
         }
         api.put(admin, "/api/v1/charge-heads/" + parking + "/flats", "{\"version\":" + api.headVersion(admin, parking) + ",\"flats\":[" + flats + "]}").andExpect(status().isOk());
-        api.put(admin, "/api/v1/billing-settings", "{\"autoBilling\":false,\"firstBillingMonth\":\"" + BillRunIT.now() + "\",\"billDay\":1,\"dueDays\":15,\"billNote\":null,\"version\":null}")
+        api.put(admin, "/api/v1/billing-settings", "{\"autoBilling\":false,\"firstBillingMonth\":\"" + BillRunIT.now() + "\",\"billDay\":1,\"dueDays\":15,\"billNote\":null,\"version\":null,\"lateFee\":{\"method\":\"SIMPLE_INTEREST\",\"rate\":\"12.00\",\"amount\":null,\"graceDays\":0}}")
                 .andExpect(status().isOk());
 
+        // F-005 AC-11.13: late fees on half the flats (an unpaid bill of last month, 12 %) and an opening advance on a quarter of them
+        insertHistory(society, flatIds);
         long t0 = System.nanoTime();
         String preview = api.get(admin, "/api/v1/bill-runs/preview?month=" + BillRunIT.now()).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long previewMs = (System.nanoTime() - t0) / 1_000_000;
         int toBill = com.jayway.jsonpath.JsonPath.read(preview, "$.flatsToBill");
         int skipped = com.jayway.jsonpath.JsonPath.read(preview, "$.flatsSkipped");
         assertThat(toBill + skipped).isEqualTo(FLATS);
+        assertThat((int) com.jayway.jsonpath.JsonPath.read(preview, "$.lateFeeFlats")).isEqualTo(FLATS / 2);
+        assertThat(new java.math.BigDecimal(com.jayway.jsonpath.JsonPath.read(preview, "$.lateFeeTotal").toString())).isPositive();
 
         long t1 = System.nanoTime();
         String run = api.post(admin, "/api/v1/bill-runs", "{\"month\":\"" + BillRunIT.now() + "\"}").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -75,9 +79,11 @@ class BillingTimingIT extends AbstractIntegrationTest {
         log.info("BillingTimingIT: {} flats, preview {} ms, generate {} ms, bills {}, skipped {}", FLATS, previewMs, generateMs, made, skipped);
         System.out.printf("BillingTimingIT: %d flats, preview %d ms, generate %d ms, bills %d, skipped %d%n", FLATS, previewMs, generateMs, made, skipped);
         assertThat(made).isEqualTo(FLATS - skipped).isEqualTo(toBill);
-        assertThat(jdbc.queryForList("select number_in_year from bill where society_id = ? order by number_in_year", Integer.class, society))
+        assertThat(jdbc.queryForObject("select count(*) from bill where society_id = ? and late_fee_total > 0", Integer.class, society)).isEqualTo(FLATS / 2 + 0);
+        assertThat(jdbc.queryForObject("select count(*) from flat_credit where society_id = ? and used > 0", Integer.class, society)).isEqualTo(FLATS / 4);
+        assertThat(jdbc.queryForList("select number_in_year from bill where society_id = ? and financial_year <> '2020-21' order by number_in_year", Integer.class, society))
                 .hasSize(made).first().isEqualTo(1);
-        assertThat(jdbc.queryForObject("select max(number_in_year) from bill where society_id = ?", Integer.class, society)).isEqualTo(made);
+        assertThat(jdbc.queryForObject("select max(number_in_year) from bill where society_id = ? and financial_year <> '2020-21'", Integer.class, society)).isEqualTo(made);
         assertThat(previewMs).as("preview within 30 s (AC-8.4)").isLessThan(30_000);
         assertThat(generateMs).as("generate within 60 s (AC-9.8)").isLessThan(60_000);
     }
@@ -123,5 +129,42 @@ class BillingTimingIT extends AbstractIntegrationTest {
                 + " values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, ?)", linkRows);
         assertThat(jdbc.queryForObject("select count(*) from flat where society_id = ?", Integer.class, society)).isEqualTo(FLATS);
         return flats;
+    }
+
+    /**
+     * The state before the run (AC-11.13): the first {@code FLATS / 2} flats have an unpaid bill of an earlier month with a 12 % rule (they get a
+     * late fee), and the next {@code FLATS / 4} flats have an opening advance of 100.00 (used by the new bill). Written as the table owner.
+     */
+    private void insertHistory(UUID society, List<UUID> flatIds) {
+        UUID run = UUID.randomUUID();
+        LocalDate month = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).withDayOfMonth(1).minusMonths(1);
+        jdbc.update("insert into bill_run (id, society_id, " + AUDIT + ", billing_month, trigger_kind, started_at, finished_at, status, bills_made, total)"
+                + " values (?, ?, " + NOW + ", ?, 'SYSTEM', now(), now(), 'DONE', 1, 500.00)", run, society, month);
+        List<Object[]> bills = new ArrayList<>();
+        List<Object[]> dues = new ArrayList<>();
+        for (int i = 0; i < FLATS / 2; i++) {
+            UUID bill = UUID.randomUUID();
+            int n = i + 1;
+            String number = "2020-21/" + String.format("%06d", n);
+            bills.add(new Object[] {bill, society, run, flatIds.get(i), jdbc.queryForObject("select wing_id from flat where id = ?", UUID.class, flatIds.get(0)), "TM-" + n, month, n, number,
+                    month, month.plusDays(15)});
+            dues.add(new Object[] {UUID.randomUUID(), society, flatIds.get(i), bill, number, month.plusDays(15)});
+        }
+        jdbc.batchUpdate("insert into bill (id, society_id, " + AUDIT + ", bill_run_id, flat_id, wing_id, flat_label, flat_use, area, area_basis, billing_month, financial_year,"
+                + " number_in_year, bill_number, bill_date, due_date, billed_to, total, late_fee_method, late_fee_rate, late_fee_grace_days, late_fee_total)"
+                + " values (?, ?, " + NOW + ", ?, ?, ?, ?, 'RESIDENTIAL', 850.00, 'CARPET', ?, '2020-21', ?, ?, ?, ?, ARRAY[]::varchar[], 500.00, 'SIMPLE_INTEREST', 12.00, 0, 0)", bills);
+        jdbc.batchUpdate("insert into flat_due (id, society_id, " + AUDIT + ", flat_id, kind, bill_id, bill_number, due_date, charges, outstanding) values (?, ?, " + NOW
+                + ", ?, 'BILL', ?, ?, ?, 500.00, 500.00)", dues);
+        List<Object[]> openings = new ArrayList<>();
+        List<Object[]> credits = new ArrayList<>();
+        LocalDate asOn = month.minusDays(1);
+        for (int i = FLATS / 2; i < FLATS / 2 + FLATS / 4; i++) {
+            UUID opening = UUID.randomUUID();
+            openings.add(new Object[] {opening, society, flatIds.get(i)});
+            credits.add(new Object[] {UUID.randomUUID(), society, flatIds.get(i), opening, asOn});
+        }
+        jdbc.batchUpdate("insert into opening_balance (id, society_id, " + AUDIT + ", flat_id, kind, amount) values (?, ?, " + NOW + ", ?, 'ADVANCE', 100.00)", openings);
+        jdbc.batchUpdate("insert into flat_credit (id, society_id, " + AUDIT + ", flat_id, kind, opening_balance_id, received_on, amount, remaining)"
+                + " values (?, ?, " + NOW + ", ?, 'OPENING', ?, ?, 100.00, 100.00)", credits);
     }
 }

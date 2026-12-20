@@ -119,4 +119,78 @@ class BillingSettingsIT extends AbstractIntegrationTest {
         api().get(committee, URL).andExpect(status().isForbidden());
         api().put(committee, URL, body(false, null, 1, 15, null, null)).andExpect(status().isForbidden());
     }
+
+    // ---- F-005 US-10: late-fee settings ----
+
+    static String withLate(String late, Long version) {
+        String b = body(false, now().toString(), 1, 15, null, version);
+        return late == null ? b : b.substring(0, b.length() - 1) + ",\"lateFee\":" + late + "}";
+    }
+
+    static String late(String method, String rate, String amount, Integer grace) {
+        return "{\"method\":\"" + method + "\",\"rate\":" + (rate == null ? "null" : "\"" + rate + "\"") + ",\"amount\":" + (amount == null ? "null" : "\"" + amount + "\"") + ",\"graceDays\":" + grace + "}";
+    }
+
+    @Test
+    void lateFeeIsOffAtFirstAndAMissingLateFeeLeavesItAsItIs() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        api().get(admin, URL).andExpect(jsonPath("$.lateFee.method").value("OFF")).andExpect(jsonPath("$.lateFee.rate").doesNotExist()).andExpect(jsonPath("$.lateFee.graceDays").doesNotExist());
+        api().put(admin, URL, withLate(null, null)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.method").value("OFF"));
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", null, 3), 0L)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.method").value("SIMPLE_INTEREST"))
+                .andExpect(jsonPath("$.lateFee.rate").value("12.00")).andExpect(jsonPath("$.lateFee.graceDays").value(3));
+        // a PUT without lateFee (the old form) does not touch it
+        api().put(admin, URL, withLate(null, 1L)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.method").value("SIMPLE_INTEREST")).andExpect(jsonPath("$.lateFee.rate").value("12.00"));
+        api().put(admin, URL, withLate(late("OFF", null, null, null), 1L)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.method").value("OFF")).andExpect(jsonPath("$.lateFee.graceDays").doesNotExist());
+    }
+
+    @Test
+    void interestLimits() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        for (String bad : new String[] {"0.00", "0.001", "21.01", "100", "-1.00"}) {
+            api().put(admin, URL, withLate(late("SIMPLE_INTEREST", bad, null, 0), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.rate"));
+        }
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", null, null, 0), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.rate"));
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", null, 31), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.graceDays"));
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", null, -1), null)).andExpect(status().isBadRequest());
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", null, null), null)).andExpect(status().isBadRequest());
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", "100.00", 0), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.amount"));
+        assertThat(jdbc.queryForObject("select count(*) from billing_settings where society_id = ?", Integer.class, admin.society().getId())).isZero();
+        // the edges are accepted
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "0.01", null, 0), null)).andExpect(status().isOk());
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "21.00", null, 30), 0L)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.rate").value("21.00"));
+    }
+
+    @Test
+    void fixedLimits() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        for (String bad : new String[] {"0.99", "5000.01", "0.001", "-5.00"}) {
+            api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, bad, 0), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.amount"));
+        }
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, null, 0), null)).andExpect(status().isBadRequest());
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", "12.00", "100.00", 0), null)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("lateFee.rate"));
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, "100.00", 31), null)).andExpect(status().isBadRequest());
+        api().put(admin, URL, withLate(late("OFF", "12.00", null, null), null)).andExpect(status().isBadRequest());
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, "1.00", 0), null)).andExpect(status().isOk());
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, "5000.00", 30), 0L)).andExpect(status().isOk()).andExpect(jsonPath("$.lateFee.amount").value("5000.00"));
+    }
+
+    @Test
+    void lateFeeErrorsAuditAndVersion() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        api().put(admin, URL, withLate(late("SIMPLE_INTEREST", "12.00", null, 5), null)).andExpect(status().isOk());
+        String detail = jdbc.queryForObject("select detail::text from audit_log where action = 'BILLING_SETTINGS_CHANGED' and society_id = ? order by occurred_at desc limit 1", String.class,
+                admin.society().getId());
+        assertThat(detail).contains("lateFeeMethod").contains("SIMPLE_INTEREST").contains("lateFeeRate").contains("12.00").contains("lateFeeGraceDays");
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, "100.00", 5), 0L)).andExpect(status().isOk());
+        detail = jdbc.queryForObject("select detail::text from audit_log where action = 'BILLING_SETTINGS_CHANGED' and society_id = ? order by occurred_at desc limit 1", String.class,
+                admin.society().getId());
+        assertThat(detail).contains("lateFeeAmount").contains("100.00").doesNotContain("lateFeeGraceDays");
+        // a stale version is refused and a field error saves nothing
+        api().put(admin, URL, withLate(late("OFF", null, null, null), 0L)).andExpect(status().isConflict());
+        api().put(admin, URL, withLate(late("FIXED_AMOUNT", null, "9999.00", 5), 1L)).andExpect(status().isBadRequest());
+        api().get(admin, URL).andExpect(jsonPath("$.lateFee.amount").value("100.00"));
+        // a person without BILLING_MANAGE cannot change it
+        LoggedIn owner = login.active(admin.society(), Set.of(Role.OWNER));
+        api().put(owner, URL, withLate(late("OFF", null, null, null), 1L)).andExpect(status().isForbidden());
+    }
 }
