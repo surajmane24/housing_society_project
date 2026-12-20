@@ -1,0 +1,26 @@
+package com.hsp.billing.repository;
+
+import com.hsp.billing.entity.CreditKind;
+import com.hsp.billing.entity.FlatCredit;
+import com.hsp.common.entity.HspRepository;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
+@Transactional(readOnly = true)
+public interface FlatCreditRepository extends HspRepository<FlatCredit, UUID> {
+
+    /** Credits of these flats that still have money: not voided, remaining above zero. */
+    @Query("select c from FlatCredit c where c.flatId in :flatIds and c.voidedAt is null and c.remaining > 0")
+    List<FlatCredit> openCredits(@Param("flatIds") Collection<UUID> flatIds);
+
+    Optional<FlatCredit> findByPaymentId(UUID paymentId);
+
+    Optional<FlatCredit> findByOpeningBalanceId(UUID openingBalanceId);
+
+    List<FlatCredit> findByKindAndVoidedAtIsNull(CreditKind kind);
+}

@@ -228,6 +228,14 @@
     "ACTIVE_HEAD_LIMIT": "At most {{limit}} charge heads can be active at the same time.",
     "BILL_ALREADY_CANCELLED": "This bill is already cancelled.",
     "BILL_HAS_PAYMENT": "Bill {{billNumber}} has a payment and cannot be cancelled.",
+    "PAYMENT_REFERENCE_USED": "This reference is already on receipt {{receiptNumber}} of flat {{flatLabel}}. Record it again only if it is a different payment.",
+    "PAYMENT_ALREADY_SAVED": "This form was already saved as receipt {{receiptNumber}}. Open a new form to record another payment.",
+    "PAYMENT_ALREADY_REVERSED": "Receipt {{receiptNumber}} is already reversed.",
+    "RECEIPT_NUMBER_LIMIT": "All receipt numbers of this financial year are used.",
+    "NO_LATE_FEE": "This bill has no late fee to waive.",
+    "LATE_FEE_ALREADY_WAIVED": "The late fee of this bill is already waived.",
+    "FLAT_HAS_BILLING_HISTORY": "Flat {{flatLabel}} has bills, payments or an opening balance and cannot be deleted.",
+    "DOCUMENT_FAILED": "The PDF could not be made. Try again.",
     "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason."
   },
   "people": {

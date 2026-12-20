@@ -133,7 +133,7 @@ class BillingEntitiesIT extends AbstractIntegrationTest {
             assertThat(heads.countByActiveTrue()).isEqualTo(1);
             assertThat(rates.findByChargeHeadIdOrderByEffectiveFromDesc(ids[1])).hasSize(1);
             assertThat(headFlats.findByChargeHeadId(ids[1])).hasSize(1);
-            assertThat(sequences.findByFinancialYear("2026-27").orElseThrow().getLastNumber()).isEqualTo(1);
+            assertThat(sequences.findBySeriesAndFinancialYear(com.hsp.billing.entity.SeriesKind.BILL, "2026-27").orElseThrow().getLastNumber()).isEqualTo(1);
             return null;
         }));
         // another society sees none of it

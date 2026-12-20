@@ -4,10 +4,9 @@ import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillLine;
 import com.hsp.billing.entity.BillRun;
-import com.hsp.billing.entity.BillSequence;
 import com.hsp.billing.entity.RunFailure;
+import com.hsp.billing.entity.SeriesKind;
 import com.hsp.billing.repository.BillRepository;
-import com.hsp.billing.repository.BillSequenceRepository;
 import com.hsp.billing.service.BillDraft.LineDraft;
 import com.hsp.society.entity.AreaBasis;
 import java.time.LocalDate;
@@ -29,12 +28,12 @@ public class ChargeService {
     /** What to issue: the kind, the month, the dates, the note and the basis of area for every bill of the batch. */
     public record IssueRequest(BillKind kind, LocalDate month, LocalDate billDate, LocalDate dueDate, String note, AreaBasis areaBasis, List<BillDraft> drafts) {}
 
-    private final BillSequenceRepository sequences;
+    private final NumberSeries numbers;
     private final BillRepository bills;
     private final BillingLock lock;
 
-    public ChargeService(BillSequenceRepository sequences, BillRepository bills, BillingLock lock) {
-        this.sequences = sequences;
+    public ChargeService(NumberSeries numbers, BillRepository bills, BillingLock lock) {
+        this.numbers = numbers;
         this.bills = bills;
         this.lock = lock;
     }
@@ -47,19 +46,15 @@ public class ChargeService {
             return List.of();
         }
         String fy = FinancialYear.of(request.billDate());
-        BillSequence seq = sequences.findByFinancialYear(fy).orElseGet(() -> {
-            BillSequence n = new BillSequence();
-            n.setFinancialYear(fy);
-            n.setLastNumber(0);
-            return n;
-        });
-        int first = seq.getLastNumber() + 1;
         int n = request.drafts().size();
-        if ((long) seq.getLastNumber() + n > 999_999) {
-            throw new BillingFailure(RunFailure.BILL_NUMBER_LIMIT, null);
-        }
         List<Bill> out = new ArrayList<>(n);
         try {
+            int first;
+            try {
+                first = numbers.take(SeriesKind.BILL, fy, n);
+            } catch (NumberSeries.LimitReached e) {
+                throw new BillingFailure(RunFailure.BILL_NUMBER_LIMIT, null);
+            }
             int i = 0;
             for (BillDraft d : request.drafts()) {
                 int number = first + i++;
@@ -95,8 +90,6 @@ public class ChargeService {
                 }
                 out.add(b);
             }
-            seq.setLastNumber(seq.getLastNumber() + n);
-            sequences.saveAndFlush(seq);
             bills.saveAll(out);
             bills.flush();
         } catch (DataIntegrityViolationException e) {

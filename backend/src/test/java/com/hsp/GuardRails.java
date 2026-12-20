@@ -330,6 +330,21 @@ final class GuardRails {
                             com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
             .allowEmptyShould(true);
 
+    /**
+     * F-005 (ADR-007 amendment 2026-12-20, ADR-015): the write methods of the three ledger repositories are called only by
+     * {@code DuesLedger}, so every change of what is owed or settled runs the same settle step under the billing lock.
+     */
+    static final ArchRule ONE_WRITER_OF_THE_LEDGER = noClasses()
+            .that().doNotHaveFullyQualifiedName("com.hsp.billing.service.DuesLedger")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.FlatDueRepository")
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.FlatCreditRepository"))
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.MoneyAllocationRepository"))))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
+            .allowEmptyShould(true);
+
     /** G-F3-4 (ADR-010): Apache POI is used only inside the spreadsheet component, which is the one place that treats formulas with care. */
     static final ArchRule POI_ONLY_IN_THE_SPREADSHEET_COMPONENT = noClasses()
             .that().resideOutsideOfPackage("com.hsp.common.spreadsheet..")

@@ -228,6 +228,14 @@
     "ACTIVE_HEAD_LIMIT": "एका वेळी जास्तीत जास्त {{limit}} शुल्क बाबी सक्रिय असू शकतात.",
     "BILL_ALREADY_CANCELLED": "हे बिल आधीच रद्द झाले आहे.",
     "BILL_HAS_PAYMENT": "बिल {{billNumber}} वर भरणा आहे आणि ते रद्द करता येत नाही.",
+    "PAYMENT_REFERENCE_USED": "हा संदर्भ फ्लॅट {{flatLabel}} च्या पावती {{receiptNumber}} वर आधीच आहे. तो वेगळा भरणा असेल तरच पुन्हा नोंदवा.",
+    "PAYMENT_ALREADY_SAVED": "हा फॉर्म पावती {{receiptNumber}} म्हणून आधीच जतन झाला आहे. दुसरा भरणा नोंदवण्यासाठी नवा फॉर्म उघडा.",
+    "PAYMENT_ALREADY_REVERSED": "पावती {{receiptNumber}} आधीच उलटवली आहे.",
+    "RECEIPT_NUMBER_LIMIT": "या आर्थिक वर्षाचे सर्व पावती क्रमांक वापरले गेले आहेत.",
+    "NO_LATE_FEE": "या बिलावर माफ करण्यासाठी विलंब शुल्क नाही.",
+    "LATE_FEE_ALREADY_WAIVED": "या बिलाचे विलंब शुल्क आधीच माफ केले आहे.",
+    "FLAT_HAS_BILLING_HISTORY": "फ्लॅट {{flatLabel}} वर बिले, भरणा किंवा सुरुवातीची शिल्लक आहे, म्हणून तो हटवता येत नाही.",
+    "DOCUMENT_FAILED": "PDF तयार करता आला नाही. पुन्हा प्रयत्न करा.",
     "BILL_RUN_FAILED": "बिल रन थांबला आणि काहीही जतन झाले नाही. कारण बिल रन यादीत दिसते."
   },
   "people": {

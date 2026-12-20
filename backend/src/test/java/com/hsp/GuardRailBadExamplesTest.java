@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
-            "com.hsp.society.badexamples", "com.hsp.flat.badexamples");
+            "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -81,6 +81,12 @@ class GuardRailBadExamplesTest {
     @Test
     void aLinkWrittenOutsideTheLinkCommandServiceIsRefused() {
         fails(GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE, "BadLinkWriter");
+    }
+
+    /** F-005: the ledger is written only by DuesLedger. */
+    @Test
+    void aLedgerWriteOutsideDuesLedgerIsRefused() {
+        fails(GuardRails.ONE_WRITER_OF_THE_LEDGER, "BadLedgerWriter");
     }
 
     /** G-F3-4: POI used outside the spreadsheet component, and a formula that is evaluated or written. */

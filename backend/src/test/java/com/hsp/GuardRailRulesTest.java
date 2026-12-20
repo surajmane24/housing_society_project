@@ -58,6 +58,9 @@ class GuardRailRulesTest {
     static final ArchRule linksWrittenOnlyByLinkCommandService = GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE;
 
     @ArchTest
+    static final ArchRule oneWriterOfTheLedger = GuardRails.ONE_WRITER_OF_THE_LEDGER;
+
+    @ArchTest
     static final ArchRule poiOnlyInTheSpreadsheetComponent = GuardRails.POI_ONLY_IN_THE_SPREADSHEET_COMPONENT;
 
     @ArchTest
