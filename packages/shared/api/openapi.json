@@ -41,6 +41,32 @@
         "required" : [ "flatVersion", "ownerSince", "person" ],
         "type" : "object"
       },
+      "BillAllocation" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "paymentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "receiptNumber" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [ "PAYMENT", "OPENING_ADVANCE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BillDetails" : {
         "properties" : {
           "area" : {
@@ -112,6 +138,9 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "settlement" : {
+            "$ref" : "#/components/schemas/BillSettlement"
           },
           "society" : {
             "$ref" : "#/components/schemas/Letterhead"
@@ -202,6 +231,19 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          },
           "status" : {
             "enum" : [ "ISSUED", "CANCELLED" ],
             "type" : "string"
@@ -224,6 +266,12 @@
             "type" : "array"
           },
           "liveTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "outstandingTotal" : {
             "description" : "Money as a decimal string (never a JSON number). Currency INR.",
             "example" : "1234.50",
             "format" : "decimal",
@@ -419,6 +467,39 @@
           },
           "trigger" : {
             "enum" : [ "MANUAL", "SYSTEM" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillSettlement" : {
+        "properties" : {
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillAllocation"
+            },
+            "type" : "array"
+          },
+          "earlierPayments" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "lateFeeWaived" : {
+            "type" : "boolean"
+          },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
             "type" : "string"
           }
         },
@@ -791,6 +872,45 @@
         "required" : [ "date", "version" ],
         "type" : "object"
       },
+      "DueAllocation" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "billingMonth" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "duesBefore" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "OPENING", "BILL", "ADVANCE" ],
+            "type" : "string"
+          },
+          "outstandingAfter" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "EndPreview" : {
         "properties" : {
           "endingLinks" : {
@@ -866,6 +986,56 @@
           }
         },
         "required" : [ "field", "message", "messageKey" ],
+        "type" : "object"
+      },
+      "FlatAccount" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "daysOverdue" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dues" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpenDue"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "oldestDueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "overdueAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "societyName" : {
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FlatDetails" : {
@@ -1287,6 +1457,24 @@
         "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
         "type" : "object"
       },
+      "LateFeeHint" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Letterhead" : {
         "properties" : {
           "addressLine1" : {
@@ -1549,6 +1737,19 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          },
           "status" : {
             "enum" : [ "ISSUED", "CANCELLED" ],
             "type" : "string"
@@ -1727,6 +1928,42 @@
           }
         },
         "required" : [ "effectiveFrom", "version" ],
+        "type" : "object"
+      },
+      "OpenDue" : {
+        "properties" : {
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "billingMonth" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "duesBefore" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "OPENING", "BILL", "ADVANCE" ],
+            "type" : "string"
+          },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          }
+        },
         "type" : "object"
       },
       "OtpRequest" : {
@@ -1938,6 +2175,315 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PaymentCreate" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "bankName" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "chequeDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "chequeNumber" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "confirmDuplicateReference" : {
+            "type" : "boolean"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          },
+          "receivedFrom" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "remark" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "flatId", "mode", "receivedFrom", "receivedOn" ],
+        "type" : "object"
+      },
+      "PaymentDetails" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "chequeDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "chequeNumber" : {
+            "type" : "string"
+          },
+          "currentUse" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DueAllocation"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          },
+          "receiptAllocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DueAllocation"
+            },
+            "type" : "array"
+          },
+          "receiptDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "receiptNumber" : {
+            "type" : "string"
+          },
+          "receivedFrom" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "remark" : {
+            "type" : "string"
+          },
+          "reversal" : {
+            "$ref" : "#/components/schemas/PaymentReversal"
+          },
+          "status" : {
+            "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentListItem" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          },
+          "receiptNumber" : {
+            "type" : "string"
+          },
+          "receivedFrom" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentListItem"
+            },
+            "type" : "array"
+          },
+          "liveCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "liveTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentPreview" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DueAllocation"
+            },
+            "type" : "array"
+          },
+          "duesAfter" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentPreviewRequest" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "flatId" ],
+        "type" : "object"
+      },
+      "PaymentResult" : {
+        "properties" : {
+          "lateFeeHints" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LateFeeHint"
+            },
+            "type" : "array"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PaymentDetails"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentReversal" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "PAYMENT_FAILED", "ENTERED_BY_MISTAKE" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reversedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reversedByName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentReverseRequest" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "PAYMENT_FAILED", "ENTERED_BY_MISTAKE" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "kind", "reason", "version" ],
         "type" : "object"
       },
       "Person" : {
@@ -3083,7 +3629,7 @@
     },
     "/api/v1/bill-runs" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -3174,7 +3720,7 @@
     },
     "/api/v1/bill-runs/preview" : {
       "get" : {
-        "operationId" : "preview_1",
+        "operationId" : "preview_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "month",
@@ -3200,7 +3746,7 @@
     },
     "/api/v1/bill-runs/{id}" : {
       "get" : {
-        "operationId" : "get_9",
+        "operationId" : "get_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3271,7 +3817,7 @@
     },
     "/api/v1/bills" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -3336,6 +3882,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "paymentStatus",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "search",
           "required" : false,
           "schema" : {
@@ -3389,7 +3943,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3453,7 +4007,7 @@
     },
     "/api/v1/charge-heads" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -3838,6 +4392,33 @@
         "tags" : [ "charge-head-controller" ]
       }
     },
+    "/api/v1/flat-accounts/{flatId}" : {
+      "get" : {
+        "operationId" : "get_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flat-account-controller" ]
+      }
+    },
     "/api/v1/flat-imports" : {
       "post" : {
         "operationId" : "run",
@@ -3917,7 +4498,7 @@
     },
     "/api/v1/flat-imports/preview" : {
       "post" : {
-        "operationId" : "preview",
+        "operationId" : "preview_1",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -3970,7 +4551,7 @@
     },
     "/api/v1/flat-link-proposals" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -4048,7 +4629,7 @@
     },
     "/api/v1/flats" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -4932,7 +5513,7 @@
     },
     "/api/v1/my-bills" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -4990,7 +5571,7 @@
     },
     "/api/v1/my-bills/{id}" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5017,7 +5598,7 @@
     },
     "/api/v1/my-flats" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -5038,7 +5619,7 @@
     },
     "/api/v1/my-flats/{flatId}" : {
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -5143,6 +5724,239 @@
           }
         },
         "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/payments" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "mode",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      },
+      "post" : {
+        "operationId" : "record",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/payments/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/payments/{id}" : {
+      "get" : {
+        "operationId" : "get_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/payments/{id}/reverse" : {
+      "post" : {
+        "operationId" : "reverse",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentReverseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
       }
     },
     "/api/v1/people" : {
