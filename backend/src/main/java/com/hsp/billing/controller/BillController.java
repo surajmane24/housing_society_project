@@ -1,5 +1,8 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.service.DocumentService;
+import com.hsp.common.web.FileResponses;
+import org.springframework.http.ResponseEntity;
 import com.hsp.billing.dto.BillDetails;
 import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.billing.dto.BillPage;
@@ -38,10 +41,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class BillController {
 
     private final BillQueryService queries;
+    private final DocumentService documents;
     private final BillCancelService cancels;
     private final LateFeeWaiverService waivers;
 
-    public BillController(BillQueryService queries, BillCancelService cancels, LateFeeWaiverService waivers) {
+    public BillController(BillQueryService queries, BillCancelService cancels, LateFeeWaiverService waivers, DocumentService documents) {
+        this.documents = documents;
         this.waivers = waivers;
         this.queries = queries;
         this.cancels = cancels;
@@ -80,5 +85,12 @@ public class BillController {
     @PreAuthorize("hasAuthority('BILLING_MANAGE')")
     public CancelMonthResult cancelMonth(@Valid @RequestBody CancelMonthRequest request) {
         return cancels.cancelMonth(CurrentUser.require(), request.month(), request.confirmMonth(), request.reason());
+    }
+
+    @GetMapping("/{id}/pdf")
+    @PreAuthorize("hasAuthority('BILLS_VIEW')")
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        DocumentService.Document d = documents.bill(id);
+        return FileResponses.pdf(d.bytes(), d.fileName());
     }
 }

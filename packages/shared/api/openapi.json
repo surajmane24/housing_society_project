@@ -2014,6 +2014,17 @@
         },
         "type" : "object"
       },
+      "MyDues" : {
+        "properties" : {
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyFlatDues"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "MyFamilyRequest" : {
         "properties" : {
           "familyRelation" : {
@@ -2117,6 +2128,81 @@
           }
         },
         "required" : [ "area", "areaBasis", "flatId", "floor", "head", "household", "label", "myHousehold", "myLinkId", "myRelation", "primary", "type", "wingName" ],
+        "type" : "object"
+      },
+      "MyFlatDues" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "dues" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpenDue"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "openingDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdueAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT", "FAMILY" ],
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MyPaymentPage" : {
+        "properties" : {
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyBillFlat"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "NewRateRequest" : {
@@ -4346,6 +4432,34 @@
         "tags" : [ "bill-controller" ]
       }
     },
+    "/api/v1/bills/{id}/pdf" : {
+      "get" : {
+        "operationId" : "pdf_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
     "/api/v1/bills/{id}/waive-late-fee" : {
       "post" : {
         "operationId" : "waiveLateFee",
@@ -6065,6 +6179,52 @@
         "tags" : [ "my-bill-controller" ]
       }
     },
+    "/api/v1/my-bills/{id}/pdf" : {
+      "get" : {
+        "operationId" : "pdf",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-bill-controller" ]
+      }
+    },
+    "/api/v1/my-dues" : {
+      "get" : {
+        "operationId" : "dues",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyDues"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-dues-controller" ]
+      }
+    },
     "/api/v1/my-flats" : {
       "get" : {
         "operationId" : "list_6",
@@ -6193,6 +6353,119 @@
           }
         },
         "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/my-payments" : {
+      "get" : {
+        "operationId" : "payments",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyPaymentPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-dues-controller" ]
+      }
+    },
+    "/api/v1/my-payments/{id}" : {
+      "get" : {
+        "operationId" : "payment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-dues-controller" ]
+      }
+    },
+    "/api/v1/my-payments/{id}/receipt" : {
+      "get" : {
+        "operationId" : "receipt_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-dues-controller" ]
       }
     },
     "/api/v1/opening-balances" : {
@@ -6426,6 +6699,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PaymentDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/payments/{id}/receipt" : {
+      "get" : {
+        "operationId" : "receipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
                 }
               }
             },

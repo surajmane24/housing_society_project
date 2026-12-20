@@ -1,5 +1,7 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.service.DocumentService;
+import com.hsp.common.web.FileResponses;
 import com.hsp.billing.dto.PaymentCreate;
 import com.hsp.billing.dto.PaymentDetails;
 import com.hsp.billing.dto.PaymentPage;
@@ -42,9 +44,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaymentController {
 
     private final PaymentService service;
+    private final DocumentService documents;
     private final PaymentQueryService queries;
 
-    public PaymentController(PaymentService service, PaymentQueryService queries) {
+    public PaymentController(PaymentService service, PaymentQueryService queries, DocumentService documents) {
+        this.documents = documents;
         this.service = service;
         this.queries = queries;
     }
@@ -77,6 +81,13 @@ public class PaymentController {
     @PreAuthorize("hasAuthority('DUES_VIEW')")
     public PaymentDetails get(@PathVariable UUID id) {
         return queries.get(id);
+    }
+
+    @GetMapping("/{id}/receipt")
+    @PreAuthorize("hasAuthority('DUES_VIEW')")
+    public ResponseEntity<byte[]> receipt(@PathVariable UUID id) {
+        DocumentService.Document d = documents.receipt(id);
+        return FileResponses.pdf(d.bytes(), d.fileName());
     }
 
     @PostMapping("/{id}/reverse")
