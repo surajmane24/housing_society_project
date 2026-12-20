@@ -1,4 +1,4 @@
-import { formatInr } from '@hsp/shared/format';
+import { billPaymentLabel, formatInr } from '@hsp/shared/format';
 import type { TFunction } from 'i18next';
 import type { Column } from '@/components/list/DataTable';
 
@@ -11,7 +11,7 @@ interface PaymentFields {
 }
 
 /**
- * The two columns "Payment" (Unpaid, Partly paid, Paid, or Overdue) and "Outstanding" of a bill list: the committee list and My bills show the
+ * The two columns "Payment" (Unpaid, Partly paid or Paid, plus Overdue) and "Outstanding" of a bill list: the committee list and My bills show the
  * same words (AC-7.1). A cancelled bill has no payment status: only its status column says "Cancelled".
  */
 export function billPaymentColumns<T extends PaymentFields>(t: TFunction): Column<T>[] {
@@ -21,9 +21,7 @@ export function billPaymentColumns<T extends PaymentFields>(t: TFunction): Colum
       header: t('billing.bills.columns.payment'),
       cell: (b) =>
         b.paymentStatus ? (
-          <span data-testid={`payment-status-${b.billNumber}`}>
-            {t(`payments.billStatus.${b.overdue ? 'OVERDUE' : b.paymentStatus}`)}
-          </span>
+          <span data-testid={`payment-status-${b.billNumber}`}>{billPaymentLabel(t, b.paymentStatus, b.overdue)}</span>
         ) : (
           t('payments.billStatus.NONE')
         ),

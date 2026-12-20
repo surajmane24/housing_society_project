@@ -63,7 +63,7 @@ describe('My bills on the phone (S-26; AC-13.1, 13.6)', () => {
     expect(text('b1')).toBe('Unpaid · ₹3,837.50');
     expect(text('b2')).toBe('Partly paid · ₹1,000.00');
     expect(text('b3')).toBe('Paid · ₹0.00');
-    expect(text('b4')).toBe('Overdue · ₹500.00');
+    expect(text('b4')).toBe('Unpaid · Overdue · ₹500.00');
     expect(screen.queryByTestId('payment-status-b5')).toBeNull();
     expect(screen.getAllByTestId('bill-status').map((n) => n.props.children)).toContain('Cancelled');
   });

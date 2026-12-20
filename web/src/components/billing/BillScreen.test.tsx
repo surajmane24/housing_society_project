@@ -155,7 +155,7 @@ describe('one bill (S-25; AC-12.2, 12.3, 13.3)', () => {
     const r = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(mine) });
     renderApp(<BillScreen id="b1" mode="mine" />, { fetch: r.fetch });
     const sum = await screen.findByTestId('bill-settlement');
-    expect(sum).toHaveTextContent('Overdue');
+    expect(sum).toHaveTextContent('Partly paid · Overdue'); // both: the status and Overdue (AC-7.1)
     expect(sum).toHaveTextContent('Paid so far: ₹2,000.00');
     expect(screen.queryByRole('link', { name: 'Open the account of this flat' })).not.toBeInTheDocument();
   });

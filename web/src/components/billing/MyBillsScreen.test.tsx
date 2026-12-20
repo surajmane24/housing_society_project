@@ -75,7 +75,7 @@ describe('My bills (S-26; AC-13.1, 13.6)', () => {
     expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Unpaid');
     expect(screen.getByTestId('payment-status-2026-27/000002')).toHaveTextContent('Partly paid');
     expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Paid');
-    expect(screen.getByTestId('payment-status-2026-27/000004')).toHaveTextContent('Overdue');
+    expect(screen.getByTestId('payment-status-2026-27/000004')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
     expect(screen.queryByTestId('payment-status-2026-27/000005')).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Unpaid' })).toBeInTheDocument();
     const rows = screen.getAllByRole('row');

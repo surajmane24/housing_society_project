@@ -1,6 +1,14 @@
 import { ApiError, describeError, useBill, useMe, useMyBill } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { billLineBasis, formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
+import {
+  billLineBasis,
+  billPaymentLabel,
+  formatArea,
+  formatDateOnly,
+  formatDateTime,
+  formatInr,
+  formatMonth,
+} from '@hsp/shared/format';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -105,7 +113,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         <View style={styles.settlement} testID="bill-settlement">
           <Text style={styles.lineName}>{t('billing.settlement.settlement')}</Text>
           <Text style={styles.value}>
-            {t(`payments.billStatus.${b.settlement.overdue ? 'OVERDUE' : b.settlement.paymentStatus}`)} ·{' '}
+            {billPaymentLabel(t, b.settlement.paymentStatus, b.settlement.overdue)} ·{' '}
             {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
           </Text>
           {(b.settlement.allocations ?? []).map((a) => (

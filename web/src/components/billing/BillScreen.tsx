@@ -11,7 +11,14 @@ import {
   useWaiveLateFee,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
+import {
+  billPaymentLabel,
+  formatArea,
+  formatDateOnly,
+  formatDateTime,
+  formatInr,
+  formatMonth,
+} from '@hsp/shared/format';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -103,7 +110,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         <div data-testid="bill-settlement">
           <h2 className="text-lg font-semibold">{t('billing.settlement.settlement')}</h2>
           <p>
-            {t(`payments.billStatus.${b.settlement.overdue ? 'OVERDUE' : b.settlement.paymentStatus}`)} ·{' '}
+            {billPaymentLabel(t, b.settlement.paymentStatus, b.settlement.overdue)} ·{' '}
             {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
           </p>
           {(b.settlement.allocations ?? []).length === 0 && !b.settlement.earlierPayments && (

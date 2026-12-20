@@ -147,7 +147,7 @@ describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
     });
     renderApp(<BillsListScreen />, { fetch: s.fetch });
     expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Partly paid');
-    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Overdue');
+    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
     expect(screen.getByTestId('bills-summary')).toHaveTextContent('unpaid ₹2,675.00');
     await userEvent.selectOptions(screen.getByLabelText('Payment'), 'UNPAID');
     await screen.findByTestId('bills-summary');

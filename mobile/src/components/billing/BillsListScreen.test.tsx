@@ -93,7 +93,7 @@ describe('payment status on the phone (F-005 AC-7.1, 7.2)', () => {
     });
     await renderApp(<BillsListScreen />, { fetch: s.fetch });
     await screen.findByText('BL-101');
-    expect(screen.getByTestId('payment-status-b1').props.children.join('')).toContain('Overdue');
+    expect(screen.getByTestId('payment-status-b1').props.children.join('')).toContain('Partly paid · Overdue');
     expect(screen.getByTestId('bills-summary').props.children).toContain('unpaid ₹337.50');
     await fireEvent.press(screen.getByTestId('filter-payment-UNPAID'));
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ paymentStatus: 'UNPAID' }));

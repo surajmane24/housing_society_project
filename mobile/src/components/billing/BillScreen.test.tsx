@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME, problem } from '@/test/server';
 import { bill } from './billTestData';
@@ -18,6 +18,23 @@ describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
     await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
     await fireEvent.press(await screen.findByTestId('bill-account'));
     expect(mockPush).toHaveBeenCalledWith('/dues/f1');
+  });
+
+  it('the settlement shows the payment status and Overdue next to it, never instead of it (AC-7.1)', async () => {
+    const settlement = {
+      paymentStatus: 'PARTLY_PAID',
+      overdue: true,
+      outstanding: '337.50',
+      allocations: [],
+      earlierPayments: '2000.00',
+    };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/bills/b1': () => json(bill({ settlement })),
+    });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('bill-settlement');
+    expect(within(box).getByText(/Partly paid · Overdue/)).toBeTruthy();
   });
 
   it('a resident has no link to the account of the flat (AC-6.4)', async () => {

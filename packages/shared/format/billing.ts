@@ -29,3 +29,17 @@ export function rateText(
   if (rate.commercialRate) parts.push(`${words.commercial} ${formatInr(rate.commercialRate)}`);
   return parts.join(' · ');
 }
+
+/**
+ * The payment status of a live bill as words (F-005 AC-7.1): one of Unpaid, Partly paid or Paid, plus "Overdue" when BR-6 applies, never
+ * Overdue instead of the status: `Partly paid · Overdue`. One helper for the committee list, the bill details and My bills, web and phone.
+ */
+export function billPaymentLabel(
+  t: (key: string) => string,
+  paymentStatus: string | undefined,
+  overdue: boolean | undefined,
+): string {
+  if (!paymentStatus) return '';
+  const status = t(`payments.billStatus.${paymentStatus}`);
+  return overdue ? `${status} · ${t('payments.billStatus.OVERDUE')}` : status;
+}
