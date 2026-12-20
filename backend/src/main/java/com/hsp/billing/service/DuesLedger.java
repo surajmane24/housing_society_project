@@ -1,6 +1,7 @@
 package com.hsp.billing.service;
 
 import com.hsp.billing.entity.AllocationOrigin;
+import com.hsp.billing.entity.AllocationPart;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.CreditKind;
 import com.hsp.billing.entity.DueKind;
@@ -140,6 +141,23 @@ public class DuesLedger {
             }
         }
         settle(Set.of(flatId), null);
+    }
+
+    /**
+     * The whole late fee of a bill is waived (BR-13). The late-fee money already given to it is released (LATE_FEE_WAIVED) and
+     * becomes free again, then the due waives its whole late fee and the flat is settled (the freed money pays the oldest dues, or
+     * stays as advance). The bill row is never touched.
+     */
+    public java.math.BigDecimal waiveLateFee(UUID billId) {
+        lock.requireHeld();
+        FlatDue d = dues.findByBillId(billId).orElseThrow(() -> new IllegalStateException("A bill without a due: " + billId));
+        List<MoneyAllocation> live = allocations.findByDueIdInAndReleasedAtIsNull(List.of(d.getId())).stream().filter(a -> a.getPart() == AllocationPart.LATE_FEE).toList();
+        release(live, ReleaseReason.LATE_FEE_WAIVED);
+        java.math.BigDecimal waived = d.getLateFee();
+        d.waiveLateFee();
+        dues.saveAndFlush(d);
+        settle(Set.of(d.getFlatId()), null);
+        return waived;
     }
 
     /** The "As on" date changed: live opening dues get the new due date, live opening credits the new date received. */

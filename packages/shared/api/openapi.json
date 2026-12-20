@@ -130,6 +130,24 @@
             "enum" : [ "MONTHLY" ],
             "type" : "string"
           },
+          "lateFeeItems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LateFeeItemView"
+            },
+            "type" : "array"
+          },
+          "lateFeeRule" : {
+            "$ref" : "#/components/schemas/LateFeeSettings"
+          },
+          "lateFeeWaiver" : {
+            "$ref" : "#/components/schemas/LateFeeWaiverView"
+          },
+          "lateFeesElsewhere" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LateFeeElsewhere"
+            },
+            "type" : "array"
+          },
           "lines" : {
             "items" : {
               "$ref" : "#/components/schemas/BillLineView"
@@ -191,6 +209,10 @@
             "description" : "Money as a decimal string (never a JSON number). Currency INR.",
             "example" : "1234.50",
             "format" : "decimal",
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [ "CHARGE_HEAD", "PENALTY" ],
             "type" : "string"
           }
         },
@@ -331,6 +353,16 @@
               "$ref" : "#/components/schemas/PreviewHead"
             },
             "type" : "array"
+          },
+          "lateFeeFlats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lateFeeTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
           },
           "month" : {
             "example" : "2026-12",
@@ -532,6 +564,9 @@
             "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type" : [ "string", "null" ]
           },
+          "lateFee" : {
+            "$ref" : "#/components/schemas/LateFeeSettings"
+          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
@@ -572,6 +607,9 @@
             "example" : "2026-12",
             "pattern" : "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type" : "string"
+          },
+          "lateFee" : {
+            "$ref" : "#/components/schemas/LateFeeSettings"
           },
           "version" : {
             "format" : "int64",
@@ -903,6 +941,100 @@
             "type" : "string"
           },
           "outstandingAfter" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DuesListItem" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billsOutstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "daysOverdue" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "oldestDueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "openingDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "overdueAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DuesPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DuesListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalAdvance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalOverdue" : {
             "description" : "Money as a decimal string (never a JSON number). Currency INR.",
             "example" : "1234.50",
             "format" : "decimal",
@@ -1457,6 +1589,24 @@
         "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
         "type" : "object"
       },
+      "LateFeeElsewhere" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "LateFeeHint" : {
         "properties" : {
           "amount" : {
@@ -1470,6 +1620,78 @@
             "type" : "string"
           },
           "billNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LateFeeItemView" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "countedTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lateBillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LateFeeSettings" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "graceDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "method" : {
+            "enum" : [ "OFF", "SIMPLE_INTEREST", "FIXED_AMOUNT" ],
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LateFeeWaiverView" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "waivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "waivedByName" : {
             "type" : "string"
           }
         },
@@ -1964,6 +2186,108 @@
             "type" : "boolean"
           }
         },
+        "type" : "object"
+      },
+      "OpeningBalanceInput" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "owes" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flatId" ],
+        "type" : "object"
+      },
+      "OpeningBalanceRow" : {
+        "properties" : {
+          "advance" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "owes" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "primaryOwnerName" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalances" : {
+        "properties" : {
+          "asOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningBalanceRow"
+            },
+            "type" : "array"
+          },
+          "setupVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalancesUpdate" : {
+        "properties" : {
+          "asOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningBalanceInput"
+            },
+            "maxItems" : 5000,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "setupVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "rows" ],
         "type" : "object"
       },
       "OtpRequest" : {
@@ -2644,6 +2968,12 @@
             "type" : "string"
           },
           "label" : {
+            "type" : "string"
+          },
+          "lateFee" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
             "type" : "string"
           },
           "lines" : {
@@ -3357,6 +3687,17 @@
         "required" : [ "version" ],
         "type" : "object"
       },
+      "WaiveLateFeeRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
       "WingCreate" : {
         "properties" : {
           "code" : {
@@ -3746,7 +4087,7 @@
     },
     "/api/v1/bill-runs/{id}" : {
       "get" : {
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3773,7 +4114,7 @@
     },
     "/api/v1/billing-settings" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -3789,7 +4130,7 @@
         "tags" : [ "billing-settings-controller" ]
       },
       "put" : {
-        "operationId" : "save",
+        "operationId" : "save_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3817,7 +4158,7 @@
     },
     "/api/v1/bills" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -3943,7 +4284,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3985,6 +4326,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/CancelBillRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bill-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/waive-late-fee" : {
+      "post" : {
+        "operationId" : "waiveLateFee",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaiveLateFeeRequest"
               }
             }
           },
@@ -4116,7 +4494,7 @@
         "tags" : [ "charge-head-controller" ]
       },
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4392,9 +4770,100 @@
         "tags" : [ "charge-head-controller" ]
       }
     },
+    "/api/v1/dues" : {
+      "get" : {
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DUES", "ADVANCE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "overdueOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "band",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DuesPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-controller" ]
+      }
+    },
     "/api/v1/flat-accounts/{flatId}" : {
       "get" : {
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -5321,7 +5790,7 @@
         "tags" : [ "flat-controller" ]
       },
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5571,7 +6040,7 @@
     },
     "/api/v1/my-bills/{id}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5619,7 +6088,7 @@
     },
     "/api/v1/my-flats/{flatId}" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -5724,6 +6193,50 @@
           }
         },
         "tags" : [ "my-flat-controller" ]
+      }
+    },
+    "/api/v1/opening-balances" : {
+      "get" : {
+        "operationId" : "get_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpeningBalances"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "opening-balance-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpeningBalancesUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpeningBalances"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "opening-balance-controller" ]
       }
     },
     "/api/v1/payments" : {
@@ -5897,7 +6410,7 @@
     },
     "/api/v1/payments/{id}" : {
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

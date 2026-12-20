@@ -68,9 +68,11 @@ public class PaymentService {
     private final PaymentViews views;
     private final AuditLog audit;
     private final Clock clock;
+    private final LateFeeHints hints;
 
     public PaymentService(BillingLock lock, CallerCheck callers, PaymentRepository payments, OpeningBalanceSetupRepository setups, FlatBillingFacts facts, SocietyService societies,
-            ResidentAccessService access, NumberSeries numbers, DuesLedger ledger, PaymentViews views, AuditLog audit, Clock clock) {
+            ResidentAccessService access, NumberSeries numbers, DuesLedger ledger, PaymentViews views, AuditLog audit, Clock clock, LateFeeHints hints) {
+        this.hints = hints;
         this.lock = lock;
         this.callers = callers;
         this.payments = payments;
@@ -157,7 +159,7 @@ public class PaymentService {
         d.put("mode", p.getMode().name());
         d.put("receivedOn", p.getReceivedOn().toString());
         audit.record(AuditAction.PAYMENT_RECORDED, p.getSocietyId(), new AuditLog.Target("payment", p.getId()), d);
-        return new Recorded(new PaymentResult(views.committee(p), List.of()), true);
+        return new Recorded(new PaymentResult(views.committee(p), hints.after(p)), true);
     }
 
     @Transactional

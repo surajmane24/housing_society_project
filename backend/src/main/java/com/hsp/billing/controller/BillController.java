@@ -7,7 +7,9 @@ import com.hsp.billing.dto.CancelBillRequest;
 import com.hsp.billing.dto.CancelMonthRequest;
 import com.hsp.billing.dto.CancelMonthResult;
 import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.dto.WaiveLateFeeRequest;
 import com.hsp.billing.service.BillCancelService;
+import com.hsp.billing.service.LateFeeWaiverService;
 import com.hsp.billing.service.BillQueryService;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PagingParameters;
@@ -37,8 +39,10 @@ public class BillController {
 
     private final BillQueryService queries;
     private final BillCancelService cancels;
+    private final LateFeeWaiverService waivers;
 
-    public BillController(BillQueryService queries, BillCancelService cancels) {
+    public BillController(BillQueryService queries, BillCancelService cancels, LateFeeWaiverService waivers) {
+        this.waivers = waivers;
         this.queries = queries;
         this.cancels = cancels;
     }
@@ -64,6 +68,12 @@ public class BillController {
     @PreAuthorize("hasAuthority('BILLING_MANAGE')")
     public BillDetails cancel(@PathVariable UUID id, @Valid @RequestBody CancelBillRequest request) {
         return cancels.cancel(CurrentUser.require(), id, request.reason(), request.version());
+    }
+
+    @PostMapping("/{id}/waive-late-fee")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public BillDetails waiveLateFee(@PathVariable UUID id, @Valid @RequestBody WaiveLateFeeRequest request) {
+        return waivers.waive(CurrentUser.require(), id, request.reason());
     }
 
     @PostMapping("/cancel-month")
