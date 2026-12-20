@@ -10,4 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 public interface PaymentRepository extends HspRepository<Payment, UUID> {
 
     Optional<Payment> findByRequestKey(UUID requestKey);
+
+    boolean existsByFlatId(UUID flatId);
 }

@@ -31,11 +31,13 @@ public class ChargeService {
     private final NumberSeries numbers;
     private final BillRepository bills;
     private final BillingLock lock;
+    private final DuesLedger ledger;
 
-    public ChargeService(NumberSeries numbers, BillRepository bills, BillingLock lock) {
+    public ChargeService(NumberSeries numbers, BillRepository bills, BillingLock lock, DuesLedger ledger) {
         this.numbers = numbers;
         this.bills = bills;
         this.lock = lock;
+        this.ledger = ledger;
     }
 
     /** @throws BillingFailure {@code BILL_NUMBER_LIMIT} or {@code CONCURRENT_CHANGE} (a unique index fired: impossible under the lock) */
@@ -92,6 +94,7 @@ public class ChargeService {
             }
             bills.saveAll(out);
             bills.flush();
+            ledger.openForBills(out);
         } catch (DataIntegrityViolationException e) {
             throw new BillingFailure(RunFailure.CONCURRENT_CHANGE, null);
         }

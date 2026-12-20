@@ -39,9 +39,10 @@ public class BillCancelService {
     private final List<BillCancellationPolicy> policies;
     private final BillMapper mapper;
     private final SocietyService societies;
+    private final DuesLedger ledger;
 
     public BillCancelService(BillRepository bills, BillingLock lock, CallerCheck callers, AuditLog audit, Clock clock, List<BillCancellationPolicy> policies,
-            BillMapper mapper, SocietyService societies) {
+            BillMapper mapper, SocietyService societies, DuesLedger ledger) {
         this.bills = bills;
         this.lock = lock;
         this.callers = callers;
@@ -50,6 +51,7 @@ public class BillCancelService {
         this.policies = policies;
         this.mapper = mapper;
         this.societies = societies;
+        this.ledger = ledger;
     }
 
     @Transactional
@@ -61,8 +63,9 @@ public class BillCancelService {
         if (b.getStatus() != BillStatus.ISSUED) {
             throw new HspException(ErrorCode.BILL_ALREADY_CANCELLED, "Bill is already cancelled");
         }
-        policies.forEach(p -> p.check(b));
+        policies.forEach(p -> p.check(List.of(b)));
         doCancel(b, reason.strip(), caller, false);
+        ledger.cancelBills(List.of(b));
         return mapper.details(b, societies.letterhead(SocietyContext.require()));
     }
 
@@ -75,8 +78,9 @@ public class BillCancelService {
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         LocalDate first = BillingCalendar.toDate(month);
         List<Bill> live = bills.findByBillingMonthAndStatusAndKind(first, BillStatus.ISSUED, BillKind.MONTHLY);
-        live.forEach(b -> policies.forEach(p -> p.check(b)));
+        policies.forEach(p -> p.check(live));
         live.forEach(b -> doCancel(b, reason.strip(), caller, true));
+        ledger.cancelBills(live);
         return new CancelMonthResult(month, live.size());
     }
 

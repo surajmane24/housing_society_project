@@ -27,6 +27,8 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
 
     boolean existsBy();
 
+    boolean existsByFlatId(UUID flatId);
+
     List<Bill> findByBillingMonthAndStatusAndKind(LocalDate billingMonth, BillStatus status, BillKind kind);
 
     @EntityGraph(attributePaths = "lines")

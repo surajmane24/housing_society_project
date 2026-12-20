@@ -23,4 +23,6 @@ public interface FlatDueRepository extends HspRepository<FlatDue, UUID> {
     Optional<FlatDue> findByOpeningBalanceId(UUID openingBalanceId);
 
     List<FlatDue> findByKindAndVoidedAtIsNull(DueKind kind);
+
+    boolean existsByFlatId(UUID flatId);
 }

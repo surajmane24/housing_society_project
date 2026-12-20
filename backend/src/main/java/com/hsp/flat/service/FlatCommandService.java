@@ -39,9 +39,10 @@ public class FlatCommandService {
     private final SocietyService societies;
     private final CallerCheck callers;
     private final AuditLog audit;
+    private final java.util.List<FlatHistoryLookup> histories;
 
     public FlatCommandService(FlatRepository flats, WingService wings, FlatQueryService query, FlatUsage usage, SocietyService societies,
-            CallerCheck callers, AuditLog audit) {
+            CallerCheck callers, AuditLog audit, java.util.List<FlatHistoryLookup> histories) {
         this.flats = flats;
         this.wings = wings;
         this.query = query;
@@ -49,6 +50,7 @@ public class FlatCommandService {
         this.societies = societies;
         this.callers = callers;
         this.audit = audit;
+        this.histories = histories;
     }
 
     @Transactional
@@ -96,6 +98,11 @@ public class FlatCommandService {
         flat.requireVersion(version);
         if (usage.hasHistory(id)) {
             throw new HspException(ErrorCode.FLAT_HAS_HISTORY, "The flat has or had residents");
+        }
+        for (FlatHistoryLookup other : histories) {
+            if (other.hasHistory(id)) {
+                throw new HspException(ErrorCode.FLAT_HAS_BILLING_HISTORY, "The flat has bills, payments or an opening balance", java.util.List.of(), flat.getLabel()).with("flatLabel", flat.getLabel());
+            }
         }
         String label = flat.getLabel();
         flats.delete(flat);
