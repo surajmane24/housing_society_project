@@ -107,3 +107,32 @@ After that, run: `/next-step F-005` (→ tester), only when the status is Dev do
 > 4. Your task: build T-1 to T-20 in this order, one commit per task, push after each slice → deliver code, tests, web and mobile screens and `03-dev-notes.md` with one row for each of the 109 ACs.
 > 5. Focus on: the traps of 9.3 and the sub-case tests of 9.5. Reuse: `ChargeService.issue`, `BillingLock`, `BillCancellationPolicy`, `FlatBillingFacts`, `ListPage`/`ListScreen`. Watch out: the stage is not Dev done until the web and mobile screens exist; opening dues are not a bill; a waiver never changes the bill; the late fee is cumulative.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## developer, 2026-12-20: slice 0 and slice A built (T-1 to T-8); STOPPED at a slice boundary
+**Status stays `Design done`.** Branch `feature/F-005-payments-dues`, all work committed and pushed (last commit c3e82d4 plus the notes commit).
+
+### Done
+T-1 to T-8: test hygiene, document corrections, V16 and the ledger, dues from bills and cancel policy, payments API (E1 to E6), bills with payment status (E7), web A (S-28 to S-31, reverse, bill list and bill status, tabs), mobile A (same without reverse, `BillingNav`). Details, files, results and the 109-row AC table (7 ✅, 38 ⚠️, 64 ❌) are in `03-dev-notes.md`.
+
+### Not built (must be done before Dev done)
+T-9 opening balances (E8), T-10 dues list (E9), T-11 late-fee settings and engine (copy `design-sql/V17__late_fee.sql`, E10, E12), T-12 waiver (E11) and hints, T-13 web B, T-14 mobile B, T-15 PDF component (PDFBox, Mukta font, 2 ArchUnit rules), T-16 `BillingVisibility`, my-dues, my-payments, T-17 PDFs (E13 to E15, E18), T-18 web C, T-19 mobile C, T-20 end (merge `origin/housing_society_1`, Playwright specs, seed/reset SQL, screenshots, registry, README, final notes).
+
+### Open items and risks for whoever continues
+- Full backend verify (one run): 391 unit tests ok; failsafe 682 tests, 1 failure `FlatImportTimingIT` (60,565 ms vs 60,000 ms limit), passes alone (timing test near its limit). Web full vitest had 3 timing failures in the first run and 0 in the second. Neither is proven related to F-005; rerun both.
+- A resident's bill `settlement` shows one sum of all live money until T-16 applies the owner-from-date rule: do not give slice A to residents before T-16.
+- Not run yet: web production build, `expo export`, Playwright, CI.
+- Changes to F-004 tests are listed in `03-dev-notes.md` section 6.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (continue at T-9) |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: slice A is committed and pushed; the design and `design-sql/V17__late_fee.sql` exist; status stays Design done |
+| **Command** | `/next-step F-005` (developer, resume) |
+| **Waiting on you** | Nothing. Decide whether to run the tester on slice A now (not recommended: the stage is not Dev done) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Resume at **T-9**: T-1 to T-8 are done (see `03-dev-notes.md` and the last note in `HANDOFF.md`). Build T-9 to T-20 in order, one commit per task, push after slices B and C. Read `02-design.md` sections 9, 3 to 8, 14 and ADR-014/015 first. Work on `feature/F-005-payments-dues`; never commit to `housing_society_1`. Keep status Design done until web and mobile screens of all slices exist; update the 109-row table in `03-dev-notes.md`; finish with plan-check, handoff and a START NEXT AGENT block (next: tester).
