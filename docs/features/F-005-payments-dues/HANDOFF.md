@@ -50,3 +50,12 @@ After that, run: `/next-step F-005` (→ architect)
 > 4. Your task: design F-005 with B-039 and B-040 (US-1, US-2) as the first developer task, then slices A to C → deliver `02-design.md` and the ADRs it needs (at least the PDF library), committed and pushed on the feature branch.
 > 5. Focus on: D-1 to D-7 and the seven traps of section 13; an AC → task → test table for all 109 ACs; the worked example 4.1 as one automated test. Reuse: `ChargeService.issue`, `BillingLock`, `BillCancellationPolicy`, `FlatBillingFacts`, `ListPage`/`ListScreen`. Watch out: opening dues are not a bill; the waiver must not rewrite a bill; the late fee is cumulative; the PDF escapes free text.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-20 — product owner → architect
+
+- Q1 to Q18 answered: every recommended default accepted (recorded in `01-requirements.md` section 10). Q12 = bills from "owner since" plus older bills still unpaid or that the owner paid; Q14 = reminder text to copy or share, automatic sending moves to F-010.
+- The architect is **Ready: ✅**. Use the copy-paste prompt of the note above.
+- Product owner's request: clear instructions for the developer, tester and security tester, so that the sign-off needs no extra round.
+- Recorded and committed by the main session.
