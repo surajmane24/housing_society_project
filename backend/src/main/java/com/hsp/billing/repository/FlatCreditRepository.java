@@ -18,6 +18,10 @@ public interface FlatCreditRepository extends HspRepository<FlatCredit, UUID> {
     @Query("select c from FlatCredit c where c.flatId in :flatIds and c.voidedAt is null and c.remaining > 0")
     List<FlatCredit> openCredits(@Param("flatIds") Collection<UUID> flatIds);
 
+    /** The advance of every flat that has one: pairs of flat id and the money left (D-6). */
+    @Query("select c.flatId, sum(c.remaining) from FlatCredit c where c.voidedAt is null and c.remaining > 0 group by c.flatId")
+    List<Object[]> advancePerFlat();
+
     Optional<FlatCredit> findByPaymentId(UUID paymentId);
 
     Optional<FlatCredit> findByOpeningBalanceId(UUID openingBalanceId);

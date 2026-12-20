@@ -26,6 +26,32 @@ public interface FlatDueRepository extends HspRepository<FlatDue, UUID> {
 
     boolean existsByFlatId(UUID flatId);
 
+    /** What every flat with an open due owes: one row per flat (D-6). Interface projection; the enum values come as parameters. */
+    @Query("""
+            select d.flatId as flatId,
+                   coalesce(sum(case when d.kind = :opening then d.outstanding else 0 end), 0) as openingDues,
+                   coalesce(sum(case when d.kind = :bill then d.outstanding else 0 end), 0) as billsOutstanding,
+                   coalesce(sum(d.outstanding), 0) as totalDues,
+                   coalesce(sum(case when d.dueDate < :today then d.outstanding else 0 end), 0) as overdueAmount,
+                   min(d.dueDate) as oldestDueDate
+            from FlatDue d where d.voidedAt is null and d.outstanding > 0 group by d.flatId
+            """)
+    List<FlatDues> sumPerFlat(@Param("opening") DueKind opening, @Param("bill") DueKind bill, @Param("today") java.time.LocalDate today);
+
+    interface FlatDues {
+        UUID getFlatId();
+
+        java.math.BigDecimal getOpeningDues();
+
+        java.math.BigDecimal getBillsOutstanding();
+
+        java.math.BigDecimal getTotalDues();
+
+        java.math.BigDecimal getOverdueAmount();
+
+        java.time.LocalDate getOldestDueDate();
+    }
+
     /** Sum of what is still unpaid on these bills (live dues only). */
     @Query("select coalesce(sum(d.outstanding), 0) from FlatDue d where d.billId in :billIds and d.voidedAt is null")
     java.math.BigDecimal outstandingOfBills(@Param("billIds") Collection<UUID> billIds);
