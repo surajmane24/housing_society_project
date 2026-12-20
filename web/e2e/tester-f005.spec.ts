@@ -71,14 +71,13 @@ test('S-24, S-25, S-28, S-29 photographed; the form starts with today as the dat
   await shot(page, 'S-28-flat-account', QA);
 });
 
-// AC-3.1: "Received from" starts with the primary owner's name (BL-101: Asha Rao). BUG-1: it starts empty. test.fail keeps the run green
-// while the bug exists and turns red ("unexpected pass") when it is fixed, so the line is then taken out.
+// AC-3.1: "Received from" starts with the primary owner's name (BL-101: Asha Rao) and the dues of the flat are on the form (BUG-1, fixed).
 test('AC-3.1: the form proposes the primary owner as "Received from"', async ({ page, request }) => {
-  test.fail(true, 'BUG-1: the payment form does not propose the primary owner (AC-3.1)');
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);
   await openRecordForm(page, 'BL-101');
   await expect(page.getByLabel('Received from')).toHaveValue('Asha Rao', { timeout: 3_000 });
+  await expect(page.getByTestId('form-dues')).toBeVisible();
   // a flat without an owner starts empty
   await openRecordForm(page, 'BL-G01');
   await expect(page.getByLabel('Received from')).toHaveValue('');

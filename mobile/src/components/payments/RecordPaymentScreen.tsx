@@ -10,7 +10,7 @@ import {
 import { formatInr, todayIst } from '@hsp/shared/format';
 import { checkPayment, paymentBody, PAYMENT_MODES, type PaymentFormValues } from '@hsp/shared/validation';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
@@ -20,13 +20,14 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { DateField } from '@/components/households/DateField';
 import { AppScreen } from '@/components/layout/AppScreen';
-import { AllocationRows } from '@/components/payments/AllocationRows';
+import { DetailsList } from '@/components/list/DetailsList';
+import { AllocationRows, OpenDueRows } from '@/components/payments/AllocationRows';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/;
 
-function emptyForm(): PaymentFormValues {
+function emptyForm(receivedFrom = ''): PaymentFormValues {
   return {
     amount: '',
     mode: 'UPI',
@@ -35,7 +36,7 @@ function emptyForm(): PaymentFormValues {
     chequeNumber: '',
     chequeDate: '',
     bankName: '',
-    receivedFrom: '',
+    receivedFrom,
     remark: '',
   };
 }
@@ -64,6 +65,13 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
   }, [form.amount]);
   const preview = usePaymentPreview(client, flatId, asked, asked !== '' && saved === null);
   const set = (patch: Partial<PaymentFormValues>) => setForm((f) => ({ ...f, ...patch }));
+  const ownerName = account.data?.primaryOwnerName ?? '';
+  // "Received from" starts with the primary owner (AC-3.1); a late answer never overwrites what was typed.
+  const fromTouched = useRef(false);
+  useEffect(() => {
+    if (ownerName !== '' && !fromTouched.current)
+      setForm((f) => (f.receivedFrom === '' ? { ...f, receivedFrom: ownerName } : f));
+  }, [ownerName]);
 
   const send = async (confirm: boolean) => {
     setFailure(null);
@@ -117,7 +125,8 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
           label={t('payments.form.recordAnother')}
           onPress={() => {
             setSaved(null);
-            setForm(emptyForm());
+            fromTouched.current = false;
+            setForm(emptyForm(ownerName));
             setErrors({});
             setKey(newRequestKey());
             setAsked('');
@@ -139,6 +148,22 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
       <Text style={styles.title} accessibilityRole="header">
         {t('payments.form.title', { flat: account.data?.flatLabel ?? '' })}
       </Text>
+      {account.data ? (
+        <View style={styles.preview} testID="form-dues">
+          <Text style={styles.heading}>{t('payments.form.duesTitle')}</Text>
+          <DetailsList
+            rows={[
+              { key: 'total', label: t('payments.account.totalDues'), value: formatInr(account.data.totalDues ?? '0') },
+              { key: 'advance', label: t('payments.account.advance'), value: formatInr(account.data.advance ?? '0') },
+            ]}
+          />
+          {(account.data.dues ?? []).length === 0 ? (
+            <Text style={styles.muted}>{t('payments.account.noDues')}</Text>
+          ) : (
+            <OpenDueRows dues={account.data.dues ?? []} />
+          )}
+        </View>
+      ) : null}
       <TextField
         testID="pay-amount"
         label={t('payments.form.amount')}
@@ -208,7 +233,10 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
         testID="pay-from"
         label={t('payments.form.receivedFrom')}
         value={form.receivedFrom}
-        onChangeText={(v) => set({ receivedFrom: v })}
+        onChangeText={(v) => {
+          fromTouched.current = true;
+          set({ receivedFrom: v });
+        }}
         error={errors.receivedFrom}
       />
       <TextField

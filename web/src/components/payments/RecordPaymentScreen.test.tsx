@@ -22,10 +22,59 @@ const keys = (s: { fetch: unknown }) =>
 async function fill(amount = '2000', reference = 'abc123456') {
   await userEvent.type(await screen.findByLabelText('Amount'), amount);
   await userEvent.type(screen.getByLabelText(/Reference/), reference);
+  // the primary owner is put in the field when the account arrives (AC-3.1); the person may change it
+  await screen.findByTestId('form-dues');
+  await userEvent.clear(screen.getByLabelText('Received from'));
   await userEvent.type(screen.getByLabelText('Received from'), 'Asha Rao');
 }
 
 describe('record a payment (S-29; AC-3.1 to 3.8, 12.5)', () => {
+  it('shows the dues of the flat and the primary owner before any amount is typed (AC-3.1)', async () => {
+    const s = server();
+    renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('form-dues');
+    expect(screen.getByTestId('form-total-dues')).toHaveTextContent('₹2,337.50');
+    expect(screen.getByTestId('form-advance')).toHaveTextContent('₹0.00');
+    // the open bill with its due date and what is outstanding
+    expect(box).toHaveTextContent('01-Dec-2026');
+    expect(box).toHaveTextContent('₹2,337.50');
+    expect(screen.getByLabelText('Amount')).toHaveValue('');
+    expect(screen.getByLabelText('Received from')).toHaveValue('Asha Rao');
+    expect(s.count('POST /api/v1/payments/preview')).toBe(0);
+  });
+
+  it('leaves "Received from" empty when the flat has no owner, and shows the advance and opening dues', async () => {
+    const s = server({
+      'GET /api/v1/flat-accounts/f1': () =>
+        json(
+          account({
+            primaryOwnerName: undefined,
+            totalDues: '1000.00',
+            advance: '250.00',
+            dues: [{ kind: 'OPENING', duesBefore: '2026-11-30', outstanding: '1000.00', overdue: false }],
+          }),
+        ),
+    });
+    renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('form-dues');
+    expect(screen.getByLabelText('Received from')).toHaveValue('');
+    expect(screen.getByTestId('form-advance')).toHaveTextContent('₹250.00');
+    expect(box).toHaveTextContent('Dues before 30-Nov-2026');
+  });
+
+  it('a late answer of the account does not overwrite what was typed in "Received from"', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const s = server({
+      'GET /api/v1/flat-accounts/f1': (() => gate.then(() => json(account()))) as unknown as (r: Request) => Response,
+    });
+    renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });
+    await userEvent.type(await screen.findByLabelText('Received from'), 'Mr Shah');
+    release();
+    await screen.findByTestId('form-dues');
+    expect(screen.getByLabelText('Received from')).toHaveValue('Mr Shah');
+  });
+
   it('asks for the preview after the amount is typed and shows which dues it pays and what is left', async () => {
     const s = server();
     renderApp(<RecordPaymentScreen flatId="f1" />, { fetch: s.fetch });

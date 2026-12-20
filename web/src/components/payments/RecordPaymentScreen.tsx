@@ -12,22 +12,24 @@ import {
 import { formatInr, todayIst } from '@hsp/shared/format';
 import { checkPayment, paymentBody, PAYMENT_MODES, type PaymentFormValues } from '@hsp/shared/validation';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
+import { DetailsList } from '@/components/list/DetailsList';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { TextField } from '@/components/form/TextField';
 import { AllocationList } from '@/components/payments/AllocationList';
+import { OpenDuesList } from '@/components/payments/OpenDuesList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/;
 
-function emptyForm(): PaymentFormValues {
+function emptyForm(receivedFrom = ''): PaymentFormValues {
   return {
     amount: '',
     mode: 'UPI',
@@ -36,7 +38,7 @@ function emptyForm(): PaymentFormValues {
     chequeNumber: '',
     chequeDate: '',
     bankName: '',
-    receivedFrom: '',
+    receivedFrom,
     remark: '',
   };
 }
@@ -67,6 +69,14 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
 
   const set = (patch: Partial<PaymentFormValues>) => setForm((f) => ({ ...f, ...patch }));
   const flatLabel = account.data?.flatLabel ?? '';
+  const ownerName = account.data?.primaryOwnerName ?? '';
+  // "Received from" starts with the primary owner (AC-3.1). The name arrives with the account, maybe after the person has started typing:
+  // it is only put in while the field was never touched, so a late answer never overwrites what was typed.
+  const fromTouched = useRef(false);
+  useEffect(() => {
+    if (ownerName !== '' && !fromTouched.current)
+      setForm((f) => (f.receivedFrom === '' ? { ...f, receivedFrom: ownerName } : f));
+  }, [ownerName]);
 
   const send = async (confirm: boolean) => {
     setFailure(null);
@@ -117,7 +127,8 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
             variant="outline"
             onClick={() => {
               setSaved(null);
-              setForm(emptyForm());
+              fromTouched.current = false;
+              setForm(emptyForm(ownerName));
               setErrors({});
               setKey(newRequestKey());
               setAsked('');
@@ -138,6 +149,34 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
     <div className="flex flex-col gap-4">
       <BillingTabs />
       <h1 className="text-2xl font-semibold">{t('payments.form.title', { flat: flatLabel })}</h1>
+      {account.data && (
+        <Card>
+          <CardContent className="flex flex-col gap-3 pt-6" data-testid="form-dues">
+            <h2 className="font-semibold">{t('payments.form.duesTitle')}</h2>
+            <DetailsList
+              rows={[
+                {
+                  key: 'total',
+                  label: t('payments.account.totalDues'),
+                  value: formatInr(account.data.totalDues ?? '0'),
+                  testId: 'form-total-dues',
+                },
+                {
+                  key: 'advance',
+                  label: t('payments.account.advance'),
+                  value: formatInr(account.data.advance ?? '0'),
+                  testId: 'form-advance',
+                },
+              ]}
+            />
+            {(account.data.dues ?? []).length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t('payments.account.noDues')}</p>
+            ) : (
+              <OpenDuesList dues={account.data.dues ?? []} />
+            )}
+          </CardContent>
+        </Card>
+      )}
       <form
         className="grid gap-4 sm:grid-cols-2"
         noValidate
@@ -229,7 +268,10 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
           autoComplete="off"
           value={form.receivedFrom}
           error={errors.receivedFrom}
-          onChange={(e) => set({ receivedFrom: e.target.value })}
+          onChange={(e) => {
+            fromTouched.current = true;
+            set({ receivedFrom: e.target.value });
+          }}
         />
         <TextField
           id="pay-remark"

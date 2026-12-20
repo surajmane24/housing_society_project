@@ -1210,6 +1210,7 @@
       "remark": "Remark (optional)",
       "previewTitle": "How this payment is used",
       "previewEmpty": "Enter an amount to see how it is used.",
+      "duesTitle": "Dues of this flat",
       "previewFailed": "The preview could not be loaded. You can still save the payment.",
       "duesAfter": "Dues after this payment: {{amount}}",
       "advanceAfter": "Advance after this payment: {{amount}}",
