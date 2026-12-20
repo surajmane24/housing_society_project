@@ -1185,6 +1185,8 @@
       "oldestDue": "सर्वात जुनी देय तारीख",
       "owner": "मालक",
       "noDues": "थकबाकी नाही.",
+      "paymentsTitle": "या फ्लॅटचे भरणे",
+      "noPayments": "अजून एकही भरणा नाही.",
       "recordPayment": "भरणा नोंदवा",
       "viewBills": "या फ्लॅटची बिले पहा",
       "columns": {

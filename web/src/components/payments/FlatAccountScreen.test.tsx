@@ -43,6 +43,86 @@ describe('flat account (S-28; AC-6.1, 6.4)', () => {
   });
 });
 
+describe('the payments of the flat on its account (AC-9.4)', () => {
+  const pay = (n: number, extra: Record<string, unknown> = {}) => ({
+    id: 'p' + n,
+    receiptNumber: 'R/2026-27/' + String(n).padStart(6, '0'),
+    flatId: 'f1',
+    flatLabel: 'BL-101',
+    amount: '1000.00',
+    mode: 'UPI',
+    reference: 'REF' + n,
+    receivedFrom: 'Asha Rao',
+    receivedOn: '2026-12-10',
+    status: 'RECORDED',
+    ...extra,
+  });
+
+  it('lists them newest first with the reversed ones and their status, each opening its receipt', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': () =>
+        json({
+          items: [pay(2, { status: 'REVERSED' }), pay(1)],
+          page: 0,
+          size: 10,
+          totalItems: 2,
+          liveCount: 1,
+          liveTotal: '1000.00',
+        }),
+    });
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('flat-payments');
+    expect(await screen.findByRole('link', { name: 'Open receipt R/2026-27/000002' })).toHaveAttribute(
+      'href',
+      '/payments/p2',
+    );
+    expect(screen.getByRole('link', { name: 'Open receipt R/2026-27/000001' })).toHaveAttribute('href', '/payments/p1');
+    expect(box).toHaveTextContent('Payments of this flat');
+    expect(box).toHaveTextContent('Reversed');
+    expect(box).toHaveTextContent('Recorded');
+    const call = s.calls.find((c) => c.key === 'GET /api/v1/payments');
+    expect(call).toBeDefined();
+    const url = (s.fetch as unknown as { mock: { calls: [Request][] } }).mock.calls
+      .map(([r]) => new URL(r.url))
+      .find((u) => u.pathname === '/api/v1/payments')!;
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      flatId: 'f1',
+      sort: 'receiptNumber,desc',
+      page: '0',
+      size: '10',
+    });
+  });
+
+  it('says so when the flat has no payment, and shows more than ten payments on pages', async () => {
+    const many = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': (r: Request) => {
+        const page = Number(new URL(r.url).searchParams.get('page'));
+        const items = Array.from({ length: page === 2 ? 5 : 10 }, (_, i) => pay(25 - page * 10 - i));
+        return json({ items, page, size: 10, totalItems: 25, liveCount: 25, liveTotal: '25000.00' });
+      },
+    });
+    const first = renderApp(<FlatAccountScreen flatId="f1" />, { fetch: many.fetch });
+    expect(await screen.findByRole('link', { name: 'Open receipt R/2026-27/000025' })).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('link', { name: 'Open receipt R/2026-27/000015' })).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
+    first.unmount();
+    const none = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': () =>
+        json({ items: [], page: 0, size: 10, totalItems: 0, liveCount: 0, liveTotal: '0.00' }),
+    });
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: none.fetch });
+    expect(await screen.findByText('No payments yet.')).toBeInTheDocument();
+  });
+});
+
 describe('reminder text (S-28; F-005 US-17)', () => {
   const serve = (a = account()) =>
     fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/flat-accounts/f1': () => json(a) });

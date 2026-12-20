@@ -9,6 +9,7 @@ import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
+import { FlatPayments } from '@/components/payments/FlatPayments';
 import { OpenDuesList } from '@/components/payments/OpenDuesList';
 import { ReminderDialog } from '@/components/payments/ReminderDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -72,6 +73,7 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
       ) : (
         <OpenDuesList dues={a.dues ?? []} linkBills />
       )}
+      <FlatPayments flatId={flatId} />
       <div className="flex flex-wrap gap-3">
         {canPay && (
           <Link href={`/dues/${flatId}/pay`} className={buttonVariants()}>

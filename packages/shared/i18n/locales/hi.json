@@ -1185,6 +1185,8 @@
       "oldestDue": "सबसे पुरानी देय तिथि",
       "owner": "मालिक",
       "noDues": "कोई बकाया नहीं।",
+      "paymentsTitle": "इस फ्लैट के भुगतान",
+      "noPayments": "अभी कोई भुगतान नहीं।",
       "recordPayment": "भुगतान दर्ज करें",
       "viewBills": "इस फ्लैट के बिल देखें",
       "columns": {

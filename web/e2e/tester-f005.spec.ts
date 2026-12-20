@@ -146,7 +146,6 @@ test('AC-6.1: the payments list has a reference column', async ({ page, request 
 });
 
 test('AC-9.4: the flat account lists the payments of the flat', async ({ page, request }) => {
-  test.fail(true, 'BUG-4: the flat account shows no payments of the flat (AC-9.4)');
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);
   await page.goto('/dues/b2000000-0000-4000-8000-000000000002');

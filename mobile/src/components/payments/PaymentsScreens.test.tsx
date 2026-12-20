@@ -67,6 +67,54 @@ describe('payment details on the phone (S-31)', () => {
   });
 });
 
+describe('the payments of the flat on its account on the phone (AC-9.4)', () => {
+  const pay = (n: number, extra: Record<string, unknown> = {}) => ({
+    id: 'p' + n,
+    receiptNumber: 'R/2026-27/' + String(n).padStart(6, '0'),
+    flatLabel: 'BL-101',
+    amount: '1000.00',
+    mode: 'UPI',
+    receivedOn: '2026-12-10',
+    status: 'RECORDED',
+    ...extra,
+  });
+
+  it('lists them newest first with the reversed ones and their status, opens a receipt, and pages beyond ten', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': (r: Request) => {
+        const page = Number(new URL(r.url).searchParams.get('page'));
+        const items =
+          page === 0
+            ? [pay(25, { status: 'REVERSED' }), ...Array.from({ length: 9 }, (_, i) => pay(24 - i))]
+            : Array.from({ length: 10 }, (_, i) => pay(15 - i));
+        return json({ items, page, size: 10, totalItems: 25, liveCount: 24, liveTotal: '24000.00' });
+      },
+    });
+    await renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    await screen.findByTestId('flat-payment-p25');
+    expect(screen.getByText('Payments of this flat')).toBeTruthy();
+    expect(screen.getByText('10-Dec-2026 · UPI · Reversed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('flat-payment-p25'));
+    expect(mockPush).toHaveBeenCalledWith('/payments/p25');
+    await fireEvent.press(screen.getByTestId('flat-payments-next'));
+    await screen.findByTestId('flat-payment-p15');
+    expect(screen.getByText('Page 2 of 3')).toBeTruthy();
+  });
+
+  it('says so when the flat has no payment', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account()),
+      'GET /api/v1/payments': () =>
+        json({ items: [], page: 0, size: 10, totalItems: 0, liveCount: 0, liveTotal: '0.00' }),
+    });
+    await renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    await screen.findByText('No payments yet.');
+  });
+});
+
 describe('payments list on the phone (S-30)', () => {
   it('shows the rows with the total that leaves reversed payments out, and opens a receipt', async () => {
     const item = {

@@ -1185,6 +1185,8 @@
       "oldestDue": "Oldest due date",
       "owner": "Owner",
       "noDues": "No dues.",
+      "paymentsTitle": "Payments of this flat",
+      "noPayments": "No payments yet.",
       "recordPayment": "Record payment",
       "viewBills": "Show bills of this flat",
       "columns": {

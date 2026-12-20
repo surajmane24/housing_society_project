@@ -9,6 +9,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
 import { OpenDueRows } from '@/components/payments/AllocationRows';
+import { FlatPayments } from '@/components/payments/FlatPayments';
 import { ReminderPanel } from '@/components/payments/ReminderPanel';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -67,6 +68,7 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
       ) : (
         <OpenDueRows dues={a.dues ?? []} onOpenBill={(id) => router.push(`/bills/${id}`)} />
       )}
+      <FlatPayments flatId={flatId} />
       {canPay ? (
         <Button
           testID="record-payment"
