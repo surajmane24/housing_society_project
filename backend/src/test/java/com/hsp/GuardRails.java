@@ -351,6 +351,17 @@ final class GuardRails {
             .should().dependOnClassesThat().resideInAPackage("org.apache.poi..")
             .allowEmptyShould(true);
 
+    /** ADR-014: Apache PDFBox (and its font reader) is used only inside the PDF component, which cleans every text before it is drawn. */
+    static final ArchRule PDFBOX_ONLY_IN_THE_PDF_COMPONENT = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.pdf..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.apache.pdfbox..", "org.apache.fontbox..")
+            .allowEmptyShould(true);
+
+    /** ADR-014, F-005 AC-13.4: no PDF with a link, an action, a form or a script: nobody uses the interactive part of PDFBox. */
+    static final ArchRule NO_PDF_LINKS_ACTIONS_OR_FORMS = noClasses()
+            .should().dependOnClassesThat().resideInAPackage("org.apache.pdfbox.pdmodel.interactive..")
+            .allowEmptyShould(true);
+
     /** G-F3-4: nobody evaluates a spreadsheet formula or writes one (a cell is read as a value or flagged, never run). */
     static final ArchRule NO_FORMULA_EVALUATION_OR_WRITING = noClasses()
             .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(

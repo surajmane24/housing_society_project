@@ -89,6 +89,17 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.ONE_WRITER_OF_THE_LEDGER, "BadLedgerWriter");
     }
 
+    /** ADR-014: PDFBox used outside the PDF component, and a link written into a PDF. */
+    @Test
+    void pdfboxOutsideThePdfComponentIsRefused() {
+        fails(GuardRails.PDFBOX_ONLY_IN_THE_PDF_COMPONENT, "BadPdfOutsideComponent");
+    }
+
+    @Test
+    void aPdfLinkIsRefused() {
+        fails(GuardRails.NO_PDF_LINKS_ACTIONS_OR_FORMS, "BadPdfLink");
+    }
+
     /** G-F3-4: POI used outside the spreadsheet component, and a formula that is evaluated or written. */
     @Test
     void poiOutsideTheSpreadsheetComponentIsRefused() {
