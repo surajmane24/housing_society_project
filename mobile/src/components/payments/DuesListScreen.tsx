@@ -1,6 +1,6 @@
 import { useDues, useWings, type DuesListItem } from '@hsp/shared/api';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
-import { useListState } from '@hsp/shared/list';
+import { nextSort, useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,7 +13,7 @@ import { colors } from '@/theme';
 const INITIAL = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
 const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
 
-/** S-27 on the phone: pending dues of every flat with view, wing, overdue and band filters (F-005 US-6). */
+/** S-27 on the phone: pending dues of every flat with view, wing, overdue and band filters (F-005 US-6), sortable by flat, total dues, overdue amount and days overdue, highest dues first to begin with (AC-9.1). */
 export function DuesListScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -79,6 +79,14 @@ export function DuesListScreen() {
           ) : null}
         </>
       }
+      sortOptions={[
+        { field: 'flatLabel', label: t('dues.columns.flat') },
+        { field: 'totalDues', label: t('dues.columns.total') },
+        { field: 'overdueAmount', label: t('dues.columns.overdue') },
+        { field: 'daysOverdue', label: t('dues.columns.days') },
+      ]}
+      sort={list.sort}
+      onSort={(field) => list.setSort(nextSort(list.sort, field))}
       renderRow={(d) => (
         <Pressable
           testID={`due-${d.flatId}`}

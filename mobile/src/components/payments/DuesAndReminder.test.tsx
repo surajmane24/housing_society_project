@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME } from '@/test/server';
@@ -82,6 +82,39 @@ describe('dues list on the phone (S-27)', () => {
     expect(screen.getByTestId('due-parts-f1').props.children.join('')).toBe(
       'Opening dues ₹1,000.00 · Bills outstanding ₹6,066.12',
     );
+  });
+
+  it('sorts by flat, total dues, overdue amount and days overdue, both ways; total dues highest first to begin with (AC-9.1)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/dues': () =>
+        json({
+          items: [],
+          page: 0,
+          size: 20,
+          totalItems: 0,
+          totalDues: '0.00',
+          totalOverdue: '0.00',
+          totalAdvance: '0.00',
+        }),
+    });
+    await renderApp(<DuesListScreen />, { fetch: s.fetch });
+    const sorts = () =>
+      ((s.fetch as jest.Mock).mock.calls as [Request][])
+        .map(([r]) => new URL(r.url))
+        .filter((u) => u.pathname === '/api/v1/dues')
+        .map((u) => u.searchParams.get('sort'));
+    await waitFor(() => expect(sorts().at(-1)).toBe('totalDues,desc'));
+    for (const key of ['flatLabel', 'totalDues', 'overdueAmount', 'daysOverdue']) {
+      expect(screen.getByTestId('sort-' + key)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId('sort-daysOverdue'));
+    await waitFor(() => expect(sorts().at(-1)).toBe('daysOverdue,asc'));
+    await fireEvent.press(screen.getByTestId('sort-daysOverdue'));
+    await waitFor(() => expect(sorts().at(-1)).toBe('daysOverdue,desc'));
+    await fireEvent.press(screen.getByTestId('sort-flatLabel'));
+    await waitFor(() => expect(sorts().at(-1)).toBe('flatLabel,asc'));
   });
 });
 
