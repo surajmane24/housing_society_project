@@ -268,3 +268,20 @@ Command: git switch feature/F-005-payments-dues, then run the tester agent
 Prompt: Re-check F-005 after the rework (03-dev-notes.md 5a), update 04-test-report.md.
 Read first: 03-dev-notes.md sections 5a, 6, 7 (no. 11); HANDOFF.md last two notes.
 Waiting on product owner: nothing; the Manager rules on deviation no. 11.
+
+---
+## tester -> security-tester (round 2, 2026-12-21)
+Status: Testing done (round 2). Verdict PASS WITH MINOR ISSUES: 0 Critical, 0 Major. BUG-1 to BUG-6 re-tested with their original steps and **closed**. Two new Minor defects open: BUG-7 (waiver text "Late fee waived: ₹x" lacks the "−" of AC-12.1, `billing.bill.waived` in en/hi/mr) and BUG-8 (at 390 px the dues table on the Record payment form is cut off, "Still to pay" only by scrolling inside the card). 109 AC rows: 108 ✅, 1 ⚠️ (AC-12.1), 0 ❌. DC-9 not run.
+What I did: read the changed screens (web and phone) word by word against the AC text; checked the nine further changes (Overdue filter, Download receipt on the result, flats count, wing filter, phone date filters, phone account link, status with Overdue, "(in full)"/"(₹x left)", phone dues sort); BUG-2 regression over payments, charge-head rates, opening balances, late-fee settings (new `QaDecimalInputsIT`, 2 tests); UTC to IST test changes (same rules asserted, no product code uses the UTC day); no test weakened (diff since 7cdf8f9 compared with dev notes section 6).
+Results: backend verify 422 + 771 (1 old skip), BUILD SUCCESS, 0 CannotCreateTransactionException; FlatImportTimingIT 29.7 s (limit 60 s), BillingTimingIT 27.1 s, DuesTimingIT 6.6 s; format, lint, typecheck clean; pnpm test shared 438, mobile 182, web 259; web build and mobile export OK; Playwright 90 of 90 twice on new databases (hsp_f005_qa5, qa6) as hsp_app.
+For the Manager: deviation no. 11 of the dev notes: the Overdue filter of the bills list is the parameter `overdue=true` (design E7 said `paymentStatus=OVERDUE`); I agree (Overdue is an addition to the status, AC-7.1), design text and contract should say so.
+For the security tester: new query parameter `overdue` on `GET /api/v1/bills` (Boolean, same permissions as the list); one new JSON reader for every BigDecimal in a request body (`MoneyJacksonConfig`) and a new branch in `GlobalExceptionHandler.handleHttpMessageNotReadable` (answers 400 on the field; check that no input or internal text is echoed). Files of mine: `backend/src/test/java/com/hsp/billing/QaDecimalInputsIT.java`, `04-test-report.md` section 6, `screenshots-qa/` (S-28 retaken).
+
+▶ START NEXT AGENT
+Next agent: security-tester
+Feature: F-005 Payments & dues (docs/features/F-005-payments-dues/)
+Branch: feature/F-005-payments-dues
+Ready: ✅ (04-test-report.md round 2 exists; status Testing done)
+Command: git switch feature/F-005-payments-dues, then run the security-tester agent
+Waiting on you: nothing blocking; decide whether BUG-7 and BUG-8 (Minor) are fixed before sign-off or go to the backlog
+Prompt: Use the security-tester agent for F-005 Payments & dues (docs/features/F-005-payments-dues/). Read CLAUDE.md, 02-design.md section 11, 04-test-report.md (round 2, section 6) and the last note in HANDOFF.md. Work on feature/F-005-payments-dues. Run the access matrix (incl. the new overdue filter), database checks as hsp_app, money tampering (exponents refused in every decimal), free text and PDF, logs and audit; run osv-scanner on PDFBox, expo-file-system, expo-sharing; write 05-security-report.md. Finish with plan-check, handoff and your own START NEXT AGENT block.
