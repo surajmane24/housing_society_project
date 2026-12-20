@@ -6,3 +6,4 @@ export * from './text';
 export * from './structure';
 export * from './households';
 export * from './billing';
+export * from './payments';

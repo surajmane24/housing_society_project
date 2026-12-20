@@ -1,0 +1,21 @@
+import { formatDateOnly } from './date';
+import { formatMonth } from './month';
+
+export interface DueLabelInput {
+  kind?: 'OPENING' | 'BILL' | 'ADVANCE';
+  billNumber?: string;
+  billingMonth?: string;
+  duesBefore?: string;
+}
+
+/** "Dues before 01-Dec-2026" for opening dues, "2026-27/000123 · Dec 2026" for a bill (design 6.1). `before` is the translated "Dues before {{date}}". */
+export function dueLabel(due: DueLabelInput, before: (date: string) => string, advance: string): string {
+  if (due.kind === 'OPENING') return before(due.duesBefore ? formatDateOnly(due.duesBefore) : '');
+  if (due.kind === 'ADVANCE') return advance;
+  const month = due.billingMonth ? ` · ${formatMonth(due.billingMonth)}` : '';
+  return `${due.billNumber ?? ''}${month}`;
+}
+
+/** The translation key of a payment status of a bill. */
+export const billPaymentStatusKey = (status: string | undefined): string =>
+  status ? `payments.billStatus.${status}` : 'payments.billStatus.NONE';

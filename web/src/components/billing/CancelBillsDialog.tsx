@@ -17,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 /**
- * Cancel one bill (a reason) or every bill of a month (a reason and the month typed as shown, AC-11.1, 11.3). The dialog checks
+ * Cancel one bill (a reason), reverse a payment (the same dialog with `extra`), or every bill of a month (a reason and the month typed as shown, AC-11.1, 11.3). The dialog checks
  * the two fields with the shared schemas, calls `onConfirm(reason)`, and closes only when the call worked; a refusal stays inside.
  */
 export function CancelBillsDialog({
@@ -28,6 +28,8 @@ export function CancelBillsDialog({
   typedLabel,
   onConfirm,
   describe,
+  extra,
+  keepLabel,
 }: {
   trigger: ReactNode;
   title: string;
@@ -37,6 +39,10 @@ export function CancelBillsDialog({
   typedLabel?: string;
   onConfirm: (reason: string) => Promise<unknown>;
   describe: (error: unknown) => string;
+  /** More content under the text: the effect of the action, or an extra choice. */
+  extra?: ReactNode;
+  /** The label of the button that closes the dialog without acting. */
+  keepLabel?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -81,6 +87,7 @@ export function CancelBillsDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{text}</AlertDialogDescription>
+        {extra}
         <TextField
           id="cancel-reason"
           label={t('billing.bill.reason')}
@@ -102,7 +109,7 @@ export function CancelBillsDialog({
         )}
         {failure !== null && <FormAlert>{describe(failure)}</FormAlert>}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('billing.bill.keep')}</AlertDialogCancel>
+          <AlertDialogCancel>{keepLabel ?? t('billing.bill.keep')}</AlertDialogCancel>
           <Button type="button" disabled={busy} onClick={() => void submit()}>
             {confirmLabel}
           </Button>

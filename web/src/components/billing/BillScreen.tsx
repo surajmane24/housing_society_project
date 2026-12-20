@@ -10,7 +10,7 @@ import {
   useMyBill,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatArea, formatDateOnly, formatDateTime, formatMonth } from '@hsp/shared/format';
+import { formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -36,6 +36,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const myBill = useMyBill(client, id, mine);
   const query = mine ? myBill : committeeBill;
   const cancel = useCancelBill(client, id);
+  const canSeeAccount = !mine && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const canCancel = !mine && Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
 
   if (query.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
@@ -91,6 +92,46 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         </CardContent>
       </Card>
       <BillLinesTable lines={b.lines ?? []} total={b.total ?? '0'} />
+      {b.settlement && (
+        <div data-testid="bill-settlement">
+          <h2 className="text-lg font-semibold">{t('billing.settlement.settlement')}</h2>
+          <p>
+            {t(`payments.billStatus.${b.settlement.overdue ? 'OVERDUE' : b.settlement.paymentStatus}`)} ·{' '}
+            {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
+          </p>
+          {(b.settlement.allocations ?? []).length === 0 && !b.settlement.earlierPayments && (
+            <p className="text-muted-foreground text-sm">{t('billing.settlement.none')}</p>
+          )}
+          {(b.settlement.allocations ?? []).map((a) => (
+            <p key={`${a.paymentId ?? 'advance'}-${a.receivedOn}`} className="text-sm">
+              {a.source === 'PAYMENT' ? (
+                <>
+                  {t('billing.settlement.paidBy', {
+                    number: a.receiptNumber,
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })}{' '}
+                  {a.paymentId && (
+                    <Link href={`/payments/${a.paymentId}`} className="underline-offset-4 hover:underline">
+                      {a.receiptNumber}
+                    </Link>
+                  )}
+                </>
+              ) : (
+                t('billing.settlement.fromAdvance', {
+                  date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                  amount: formatInr(a.amount ?? '0'),
+                })
+              )}
+            </p>
+          ))}
+          {b.settlement.earlierPayments && (
+            <p className="text-sm">
+              {t('billing.settlement.sum', { amount: formatInr(b.settlement.earlierPayments) })}
+            </p>
+          )}
+        </div>
+      )}
       {b.note && (
         <div>
           <h2 className="text-muted-foreground text-sm">{t('billing.bill.note')}</h2>
@@ -122,6 +163,11 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
             describe={(e) => describeBillingError(e, t)}
             onConfirm={(reason) => cancel.mutateAsync({ reason, version: b.version ?? 0 })}
           />
+        )}
+        {canSeeAccount && b.flatId && (
+          <Link href={`/dues/${b.flatId}`} className={buttonVariants({ variant: 'outline' })}>
+            {t('billing.settlement.account')}
+          </Link>
         )}
         <Link href={mine ? '/my-bills' : '/bills'} className={buttonVariants({ variant: 'outline' })}>
           {mine ? t('billing.myBills.back') : t('billing.bill.back')}

@@ -113,4 +113,50 @@ describe('one bill (S-25; AC-12.2, 12.3, 13.3)', () => {
     expect(await screen.findByText('Owner not recorded')).toBeInTheDocument();
     expect(screen.getByText(long).className).toContain('[overflow-wrap:anywhere]');
   });
+
+  it('shows what is paid on the bill: each receipt for the committee, one sum for a resident (F-005 AC-7.2, 7.3)', async () => {
+    const withMoney = bill({
+      settlement: {
+        paymentStatus: 'PARTLY_PAID',
+        overdue: false,
+        outstanding: '337.50',
+        allocations: [
+          {
+            source: 'PAYMENT',
+            paymentId: 'p1',
+            receiptNumber: 'R/2026-27/000001',
+            receivedOn: '2026-12-10',
+            amount: '2000.00',
+          },
+        ],
+      },
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json({ ...admin, permissions: [...admin.permissions, 'DUES_VIEW'] }),
+      'GET /api/v1/bills/b1': () => json(withMoney),
+    });
+    const first = renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    const block = await screen.findByTestId('bill-settlement');
+    expect(block).toHaveTextContent('Partly paid');
+    expect(block).toHaveTextContent('Unpaid: ₹337.50');
+    expect(block).toHaveTextContent('Paid by receipt R/2026-27/000001 on 10-Dec-2026: ₹2,000.00');
+    expect(screen.getByRole('link', { name: 'R/2026-27/000001' })).toHaveAttribute('href', '/payments/p1');
+    expect(screen.getByRole('link', { name: 'Open the account of this flat' })).toHaveAttribute('href', '/dues/f1');
+    first.unmount();
+    const mine = bill({
+      settlement: {
+        paymentStatus: 'PARTLY_PAID',
+        overdue: true,
+        outstanding: '337.50',
+        allocations: [],
+        earlierPayments: '2000.00',
+      },
+    });
+    const r = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(mine) });
+    renderApp(<BillScreen id="b1" mode="mine" />, { fetch: r.fetch });
+    const sum = await screen.findByTestId('bill-settlement');
+    expect(sum).toHaveTextContent('Overdue');
+    expect(sum).toHaveTextContent('Paid so far: ₹2,000.00');
+    expect(screen.queryByRole('link', { name: 'Open the account of this flat' })).not.toBeInTheDocument();
+  });
 });

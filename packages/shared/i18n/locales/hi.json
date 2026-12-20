@@ -799,7 +799,8 @@
       "bills": "बिल",
       "runs": "बिल रन",
       "heads": "शुल्क मद",
-      "settings": "सेटिंग्स"
+      "settings": "सेटिंग्स",
+      "payments": "भुगतान"
     },
     "method": {
       "FIXED_PER_FLAT": "प्रति फ्लैट तय राशि",
@@ -1016,7 +1017,9 @@
         "month": "माह",
         "total": "कुल",
         "due": "देय तिथि",
-        "status": "स्थिति"
+        "status": "स्थिति",
+        "payment": "भुगतान",
+        "outstanding": "बकाया"
       },
       "filterMonth": "माह",
       "filterWing": "विंग",
@@ -1032,7 +1035,9 @@
       "cancelMonthText": "इस माह के सभी चालू बिल रद्द हो जाएँगे। क्रमांक उपयोग में माने जाएँगे। पुष्टि के लिए माह लिखें: {{month}}।",
       "typeMonth": "माह लिखें",
       "cancelMonthConfirm": "सभी बिल रद्द करें",
-      "monthCancelled": "{{month}} के {{count}} बिल रद्द किए गए।"
+      "monthCancelled": "{{month}} के {{count}} बिल रद्द किए गए।",
+      "filterPayment": "भुगतान",
+      "summaryDues": "{{count}} बिल · चालू कुल {{total}} · बकाया {{outstanding}}"
     },
     "bill": {
       "title": "बिल {{number}}",
@@ -1075,6 +1080,149 @@
       "loadFailed": "आपके बिल लोड नहीं हो सके।",
       "flatFilter": "फ्लैट",
       "back": "मेरे बिलों पर वापस"
+    },
+    "settlement": {
+      "settlement": "भुगतान",
+      "outstanding": "बकाया: {{amount}}",
+      "paidBy": "रसीद {{number}} से {{date}} को भुगतान: {{amount}}",
+      "fromAdvance": "शुरुआती अग्रिम से {{date}} को भुगतान: {{amount}}",
+      "none": "इस बिल में अभी कोई रकम नहीं लगी है।",
+      "sum": "अब तक चुकाया: {{amount}}",
+      "account": "इस फ्लैट का खाता खोलें"
+    }
+  },
+  "payments": {
+    "title": "भुगतान",
+    "loadFailed": "भुगतान लोड नहीं हो सके।",
+    "empty": "अभी कोई भुगतान नहीं है।",
+    "noMatch": "इन फ़िल्टरों से कोई भुगतान नहीं मिला।",
+    "searchLabel": "फ्लैट, रसीद, संदर्भ या चेक नंबर से खोजें",
+    "searchPlaceholder": "जैसे A-101 या R/2026-27/000001",
+    "columns": {
+      "receipt": "रसीद",
+      "flat": "फ्लैट",
+      "receivedOn": "प्राप्ति की तारीख",
+      "mode": "तरीका",
+      "amount": "रकम",
+      "payer": "किससे मिला",
+      "status": "स्थिति",
+      "reference": "संदर्भ"
+    },
+    "filterMode": "तरीका",
+    "filterStatus": "स्थिति",
+    "filterWing": "विंग",
+    "filterFrom": "इस तारीख से",
+    "filterTo": "इस तारीख तक",
+    "summary": "{{count}} भुगतान · कुल {{total}} (उलटे गए भुगतान नहीं गिने गए)",
+    "open": "रसीद {{number}} खोलें",
+    "mode": {
+      "CASH": "नकद",
+      "UPI": "यूपीआई",
+      "BANK_TRANSFER": "बैंक ट्रांसफर",
+      "CHEQUE": "चेक"
+    },
+    "status": {
+      "RECORDED": "दर्ज",
+      "REVERSED": "उलटा गया"
+    },
+    "billStatus": {
+      "UNPAID": "बकाया",
+      "PARTLY_PAID": "आंशिक भुगतान",
+      "PAID": "चुकाया",
+      "OVERDUE": "देय तिथि निकल गई",
+      "NONE": "-"
+    },
+    "account": {
+      "title": "फ्लैट {{flat}} का खाता",
+      "loadFailed": "खाता लोड नहीं हो सका।",
+      "totalDues": "कुल बकाया",
+      "advance": "अग्रिम (जमा रकम)",
+      "overdue": "देय तिथि निकली रकम",
+      "overdueDays": "{{days}} दिन की देरी",
+      "oldestDue": "सबसे पुरानी देय तिथि",
+      "owner": "मालिक",
+      "noDues": "कोई बकाया नहीं।",
+      "recordPayment": "भुगतान दर्ज करें",
+      "viewBills": "इस फ्लैट के बिल देखें",
+      "columns": {
+        "due": "बकाया",
+        "dueDate": "देय तिथि",
+        "outstanding": "चुकाना बाकी",
+        "status": "स्थिति"
+      },
+      "dueBefore": "{{date}} से पहले का बकाया",
+      "advanceLabel": "अग्रिम",
+      "overdueTag": "देय तिथि निकली"
+    },
+    "form": {
+      "title": "फ्लैट {{flat}} का भुगतान दर्ज करें",
+      "amount": "रकम",
+      "mode": "तरीका",
+      "receivedOn": "प्राप्ति की तारीख",
+      "reference": "संदर्भ (यूपीआई या बैंक लेनदेन नंबर)",
+      "chequeNumber": "चेक नंबर (6 अंक)",
+      "chequeDate": "चेक की तारीख",
+      "bankName": "बैंक",
+      "receivedFrom": "किससे मिला",
+      "remark": "टिप्पणी (वैकल्पिक)",
+      "previewTitle": "यह भुगतान कैसे लगेगा",
+      "previewEmpty": "रकम भरें, फिर देखें कि वह कैसे लगेगी।",
+      "previewFailed": "पूर्वावलोकन लोड नहीं हो सका। आप फिर भी भुगतान दर्ज कर सकते हैं।",
+      "duesAfter": "इस भुगतान के बाद बकाया: {{amount}}",
+      "advanceAfter": "इस भुगतान के बाद अग्रिम: {{amount}}",
+      "save": "भुगतान दर्ज करें",
+      "saving": "सहेज रहे हैं...",
+      "cancel": "रद्द करें",
+      "duplicateTitle": "यह संदर्भ पहले से उपयोग में है",
+      "duplicateConfirm": "फिर भी दर्ज करें",
+      "fixErrors": "कृपया चिह्नित खाने सुधारें।",
+      "saved": "भुगतान दर्ज हुआ",
+      "receiptNumber": "रसीद {{number}}",
+      "recordAnother": "एक और भुगतान दर्ज करें",
+      "openDetails": "रसीद का विवरण खोलें",
+      "backToAccount": "खाते पर वापस जाएं",
+      "lateFeeHint": "बिल {{number}} पर अब {{amount}} विलंब शुल्क है। आप बिल पर इसे माफ़ कर सकते हैं।"
+    },
+    "allocation": {
+      "due": "बकाया",
+      "amount": "लगाई गई रकम",
+      "after": "चुकाना बाकी",
+      "advance": "अग्रिम"
+    },
+    "details": {
+      "title": "रसीद {{number}}",
+      "loadFailed": "भुगतान लोड नहीं हो सका।",
+      "flat": "फ्लैट",
+      "amount": "रकम",
+      "mode": "तरीका",
+      "receivedOn": "प्राप्ति की तारीख",
+      "receiptDate": "रसीद की तारीख",
+      "reference": "संदर्भ",
+      "chequeNumber": "चेक नंबर",
+      "chequeDate": "चेक की तारीख",
+      "bank": "बैंक",
+      "receivedFrom": "किससे मिला",
+      "remark": "टिप्पणी",
+      "recordedBy": "{{name}} ने {{date}} को दर्ज किया",
+      "status": "स्थिति",
+      "receiptAllocations": "इस रसीद पर",
+      "receiptAllocationsHint": "भुगतान दर्ज होते समय रकम इसी तरह लगी थी। यह कभी नहीं बदलता।",
+      "currentUse": "रकम अब कहाँ लगी है",
+      "currentUseHint": "भुगतान उलटने या बिल रद्द करने पर रकम दूसरे बकाया पर जा सकती है।",
+      "nothingNow": "इस भुगतान की कोई रकम उपयोग में नहीं है।",
+      "reversed": "यह भुगतान {{date}} को {{name}} ने उलटा।",
+      "reversedKind": {
+        "PAYMENT_FAILED": "भुगतान विफल हुआ",
+        "ENTERED_BY_MISTAKE": "गलती से दर्ज हुआ"
+      },
+      "reversedReason": "कारण: {{reason}}",
+      "reverse": "यह भुगतान उलटें",
+      "reverseTitle": "रसीद {{number}} उलटें?",
+      "reverseText": "जो बकाया इससे चुका था वह फिर खुल जाएगा और दूसरी अग्रिम रकम तुरंत उन पर लगेगी। रसीद सूची में उलटी हुई दिखेगी। निवासी कारण देख सकते हैं।",
+      "reverseKind": "यह क्यों उलटा जा रहा है?",
+      "reverseConfirm": "भुगतान उलटें",
+      "reasonLabel": "कारण (5 से 200 अक्षर)",
+      "affects": "ये बकाया फिर खुलेंगे: {{list}}।"
     }
   }
 }

@@ -143,6 +143,8 @@ export interface BillFilters {
   flatId?: string;
   /** `ISSUED` or `CANCELLED` (empty: all). */
   status?: string;
+  /** `UNPAID`, `PARTLY_PAID` or `PAID` (empty: all). */
+  paymentStatus?: string;
   search?: string;
 }
 

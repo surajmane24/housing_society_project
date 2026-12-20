@@ -799,7 +799,8 @@
       "bills": "बिले",
       "runs": "बिल रन",
       "heads": "शुल्क बाबी",
-      "settings": "सेटिंग्ज"
+      "settings": "सेटिंग्ज",
+      "payments": "भरणा"
     },
     "method": {
       "FIXED_PER_FLAT": "प्रति फ्लॅट ठरावीक रक्कम",
@@ -1016,7 +1017,9 @@
         "month": "महिना",
         "total": "एकूण",
         "due": "देय तारीख",
-        "status": "स्थिती"
+        "status": "स्थिती",
+        "payment": "भरणा",
+        "outstanding": "थकबाकी"
       },
       "filterMonth": "महिना",
       "filterWing": "विंग",
@@ -1032,7 +1035,9 @@
       "cancelMonthText": "या महिन्याची सर्व चालू बिले रद्द होतील. क्रमांक वापरलेले राहतील. खात्रीसाठी महिना लिहा: {{month}}.",
       "typeMonth": "महिना लिहा",
       "cancelMonthConfirm": "सर्व बिले रद्द करा",
-      "monthCancelled": "{{month}} ची {{count}} बिले रद्द केली."
+      "monthCancelled": "{{month}} ची {{count}} बिले रद्द केली.",
+      "filterPayment": "भरणा",
+      "summaryDues": "{{count}} बिले · चालू एकूण {{total}} · थकबाकी {{outstanding}}"
     },
     "bill": {
       "title": "बिल {{number}}",
@@ -1075,6 +1080,149 @@
       "loadFailed": "तुमची बिले लोड करता आली नाहीत.",
       "flatFilter": "फ्लॅट",
       "back": "माझ्या बिलांकडे परत"
+    },
+    "settlement": {
+      "settlement": "भरणा",
+      "outstanding": "थकबाकी: {{amount}}",
+      "paidBy": "पावती {{number}} ने {{date}} रोजी भरणा: {{amount}}",
+      "fromAdvance": "सुरुवातीच्या आगाऊ रकमेतून {{date}} रोजी भरणा: {{amount}}",
+      "none": "या बिलाला अजून कोणतीही रक्कम लागलेली नाही.",
+      "sum": "आतापर्यंत भरले: {{amount}}",
+      "account": "या फ्लॅटचे खाते उघडा"
+    }
+  },
+  "payments": {
+    "title": "भरणा",
+    "loadFailed": "भरणा लोड करता आला नाही.",
+    "empty": "अजून कोणताही भरणा नाही.",
+    "noMatch": "या फिल्टरना कोणताही भरणा जुळत नाही.",
+    "searchLabel": "फ्लॅट, पावती, संदर्भ किंवा चेक क्रमांकाने शोधा",
+    "searchPlaceholder": "उदा. A-101 किंवा R/2026-27/000001",
+    "columns": {
+      "receipt": "पावती",
+      "flat": "फ्लॅट",
+      "receivedOn": "मिळाल्याची तारीख",
+      "mode": "पद्धत",
+      "amount": "रक्कम",
+      "payer": "कोणाकडून मिळाले",
+      "status": "स्थिती",
+      "reference": "संदर्भ"
+    },
+    "filterMode": "पद्धत",
+    "filterStatus": "स्थिती",
+    "filterWing": "विंग",
+    "filterFrom": "या तारखेपासून",
+    "filterTo": "या तारखेपर्यंत",
+    "summary": "{{count}} भरणा · एकूण {{total}} (उलटवलेले भरणे मोजलेले नाहीत)",
+    "open": "पावती {{number}} उघडा",
+    "mode": {
+      "CASH": "रोख",
+      "UPI": "यूपीआय",
+      "BANK_TRANSFER": "बँक हस्तांतर",
+      "CHEQUE": "चेक"
+    },
+    "status": {
+      "RECORDED": "नोंदवले",
+      "REVERSED": "उलटवले"
+    },
+    "billStatus": {
+      "UNPAID": "थकबाकी",
+      "PARTLY_PAID": "अंशतः भरले",
+      "PAID": "भरले",
+      "OVERDUE": "मुदत उलटली",
+      "NONE": "-"
+    },
+    "account": {
+      "title": "फ्लॅट {{flat}} चे खाते",
+      "loadFailed": "खाते लोड करता आले नाही.",
+      "totalDues": "एकूण थकबाकी",
+      "advance": "आगाऊ रक्कम (जमा)",
+      "overdue": "मुदत उलटलेली रक्कम",
+      "overdueDays": "{{days}} दिवस उशीर",
+      "oldestDue": "सर्वात जुनी देय तारीख",
+      "owner": "मालक",
+      "noDues": "थकबाकी नाही.",
+      "recordPayment": "भरणा नोंदवा",
+      "viewBills": "या फ्लॅटची बिले पहा",
+      "columns": {
+        "due": "थकबाकी",
+        "dueDate": "देय तारीख",
+        "outstanding": "भरायचे बाकी",
+        "status": "स्थिती"
+      },
+      "dueBefore": "{{date}} पूर्वीची थकबाकी",
+      "advanceLabel": "आगाऊ",
+      "overdueTag": "मुदत उलटली"
+    },
+    "form": {
+      "title": "फ्लॅट {{flat}} चा भरणा नोंदवा",
+      "amount": "रक्कम",
+      "mode": "पद्धत",
+      "receivedOn": "मिळाल्याची तारीख",
+      "reference": "संदर्भ (यूपीआय किंवा बँक व्यवहार क्रमांक)",
+      "chequeNumber": "चेक क्रमांक (6 अंक)",
+      "chequeDate": "चेकची तारीख",
+      "bankName": "बँक",
+      "receivedFrom": "कोणाकडून मिळाले",
+      "remark": "टिप्पणी (ऐच्छिक)",
+      "previewTitle": "हा भरणा कसा लागेल",
+      "previewEmpty": "रक्कम भरा, मग ती कशी लागेल ते पहा.",
+      "previewFailed": "पूर्वावलोकन लोड करता आले नाही. तरीही तुम्ही भरणा नोंदवू शकता.",
+      "duesAfter": "या भरण्यानंतर थकबाकी: {{amount}}",
+      "advanceAfter": "या भरण्यानंतर आगाऊ रक्कम: {{amount}}",
+      "save": "भरणा नोंदवा",
+      "saving": "जतन करत आहे...",
+      "cancel": "रद्द करा",
+      "duplicateTitle": "हा संदर्भ आधीच वापरलेला आहे",
+      "duplicateConfirm": "तरीही नोंदवा",
+      "fixErrors": "कृपया खुणा केलेली खाने दुरुस्त करा.",
+      "saved": "भरणा नोंदवला",
+      "receiptNumber": "पावती {{number}}",
+      "recordAnother": "आणखी एक भरणा नोंदवा",
+      "openDetails": "पावतीचा तपशील उघडा",
+      "backToAccount": "खात्याकडे परत जा",
+      "lateFeeHint": "बिल {{number}} वर आता {{amount}} विलंब शुल्क आहे. तुम्ही ते बिलावर माफ करू शकता."
+    },
+    "allocation": {
+      "due": "थकबाकी",
+      "amount": "लावलेली रक्कम",
+      "after": "भरायचे बाकी",
+      "advance": "आगाऊ"
+    },
+    "details": {
+      "title": "पावती {{number}}",
+      "loadFailed": "भरणा लोड करता आला नाही.",
+      "flat": "फ्लॅट",
+      "amount": "रक्कम",
+      "mode": "पद्धत",
+      "receivedOn": "मिळाल्याची तारीख",
+      "receiptDate": "पावतीची तारीख",
+      "reference": "संदर्भ",
+      "chequeNumber": "चेक क्रमांक",
+      "chequeDate": "चेकची तारीख",
+      "bank": "बँक",
+      "receivedFrom": "कोणाकडून मिळाले",
+      "remark": "टिप्पणी",
+      "recordedBy": "{{name}} यांनी {{date}} रोजी नोंदवले",
+      "status": "स्थिती",
+      "receiptAllocations": "या पावतीवर",
+      "receiptAllocationsHint": "भरणा नोंदवला तेव्हा रक्कम अशी लागली होती. हे कधीही बदलत नाही.",
+      "currentUse": "रक्कम आता कुठे लागली आहे",
+      "currentUseHint": "भरणा उलटवल्यास किंवा बिल रद्द केल्यास रक्कम इतर थकबाकीला जाऊ शकते.",
+      "nothingNow": "या भरण्याची कोणतीही रक्कम वापरात नाही.",
+      "reversed": "हा भरणा {{date}} रोजी {{name}} यांनी उलटवला.",
+      "reversedKind": {
+        "PAYMENT_FAILED": "भरणा अयशस्वी",
+        "ENTERED_BY_MISTAKE": "चुकून नोंदवला"
+      },
+      "reversedReason": "कारण: {{reason}}",
+      "reverse": "हा भरणा उलटवा",
+      "reverseTitle": "पावती {{number}} उलटवायची?",
+      "reverseText": "यातून भरलेली थकबाकी पुन्हा उघडते आणि इतर आगाऊ रक्कम लगेच त्यांना लावली जाते. पावती यादीत उलटवलेली म्हणून राहते. रहिवासी कारण पाहू शकतात.",
+      "reverseKind": "हा का उलटवत आहात?",
+      "reverseConfirm": "भरणा उलटवा",
+      "reasonLabel": "कारण (5 ते 200 अक्षरे)",
+      "affects": "या थकबाकी पुन्हा उघडतील: {{list}}."
     }
   }
 }

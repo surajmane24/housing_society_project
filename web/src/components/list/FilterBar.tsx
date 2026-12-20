@@ -78,3 +78,22 @@ export function SelectFilter({
     </FormField>
   );
 }
+
+/** A date (YYYY-MM-DD) as a filter, e.g. "Received from" and "until". Empty means no limit. */
+export function DateFilter({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <FormField id={id} label={label}>
+      {(fieldProps) => <Input {...fieldProps} type="date" value={value} onChange={(e) => onChange(e.target.value)} />}
+    </FormField>
+  );
+}

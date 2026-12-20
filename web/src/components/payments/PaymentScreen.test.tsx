@@ -1,0 +1,81 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
+import { payment } from './paymentTestData';
+import { PaymentScreen } from './PaymentScreen';
+
+const admin = { ...ME, permissions: ['PROFILE_OWN', 'PAYMENTS_MANAGE', 'DUES_VIEW'] };
+const viewer = { ...ME, permissions: ['PROFILE_OWN', 'DUES_VIEW'] };
+
+describe('one payment (S-31; AC-3.3, 5.1 to 5.5, 6.3)', () => {
+  it('shows the receipt facts and the two lists, one of them what the money pays now', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(payment()) });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    expect(await screen.findByTestId('receipt-title')).toHaveTextContent('Receipt R/2026-27/000001');
+    expect(screen.getByTestId('payment-amount')).toHaveTextContent('₹2,500.00');
+    expect(screen.getByTestId('receipt-allocations')).toHaveTextContent('2026-27/000001');
+    expect(screen.getByTestId('current-use')).toBeInTheDocument();
+    expect(screen.getByText('On this receipt')).toBeInTheDocument();
+    expect(screen.getByText('Where the money is now')).toBeInTheDocument();
+  });
+
+  it('reverses with a kind, a reason and the version it saw', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/payments/p1': () => json(payment()),
+      'POST /api/v1/payments/p1/reverse': () => json(payment({ status: 'REVERSED', currentUse: [] })),
+    });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Reverse this payment' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('These dues open again: 2026-27/000001');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Why is it reversed?'), 'ENTERED_BY_MISTAKE');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+    expect(await within(dialog).findByText('This text is too long or too short')).toBeInTheDocument();
+    expect(s.count('POST /api/v1/payments/p1/reverse')).toBe(0);
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'de');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+    await screen.findByTestId('receipt-title');
+    expect(s.calls.find((c) => c.key === 'POST /api/v1/payments/p1/reverse')!.body).toEqual({
+      kind: 'ENTERED_BY_MISTAKE',
+      reason: 'abcde',
+      version: 0,
+    });
+  });
+
+  it('a reversed payment shows who, when and why, keeps the receipt list, and has no reverse button', async () => {
+    const reversed = payment({
+      status: 'REVERSED',
+      currentUse: [],
+      reversal: {
+        kind: 'PAYMENT_FAILED',
+        reason: 'Cheque bounced',
+        reversedAt: '2026-12-21T05:00:00Z',
+        reversedByName: 'Meera Joshi',
+      },
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(reversed) });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    expect(await screen.findByText(/reversed on 21-Dec-2026/i)).toBeInTheDocument();
+    expect(screen.getByText('Reason: Cheque bounced')).toBeInTheDocument();
+    expect(screen.getByTestId('current-use-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('receipt-allocations')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reverse this payment' })).not.toBeInTheDocument();
+  });
+
+  it('a person who may only view has no reverse button; an unknown payment is said so', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/payments/p1': () => json(payment()),
+      'GET /api/v1/payments/x': () => problem(404, 'NOT_FOUND'),
+    });
+    const first = renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    await screen.findByTestId('receipt-title');
+    expect(screen.queryByRole('button', { name: 'Reverse this payment' })).not.toBeInTheDocument();
+    first.unmount();
+    renderApp(<PaymentScreen id="x" />, { fetch: s.fetch });
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});

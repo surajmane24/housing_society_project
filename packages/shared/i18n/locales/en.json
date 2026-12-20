@@ -799,7 +799,8 @@
       "bills": "Bills",
       "runs": "Bill runs",
       "heads": "Charge heads",
-      "settings": "Settings"
+      "settings": "Settings",
+      "payments": "Payments"
     },
     "method": {
       "FIXED_PER_FLAT": "Fixed per flat",
@@ -1016,7 +1017,9 @@
         "month": "Month",
         "total": "Total",
         "due": "Due",
-        "status": "Status"
+        "status": "Status",
+        "payment": "Payment",
+        "outstanding": "Unpaid"
       },
       "filterMonth": "Month",
       "filterWing": "Wing",
@@ -1032,7 +1035,9 @@
       "cancelMonthText": "Every live bill of this month is cancelled. The numbers stay used. Type the month to confirm: {{month}}.",
       "typeMonth": "Type the month",
       "cancelMonthConfirm": "Cancel all bills",
-      "monthCancelled": "{{count}} bills of {{month}} were cancelled."
+      "monthCancelled": "{{count}} bills of {{month}} were cancelled.",
+      "filterPayment": "Payment",
+      "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}"
     },
     "bill": {
       "title": "Bill {{number}}",
@@ -1075,6 +1080,149 @@
       "loadFailed": "Your bills could not be loaded.",
       "flatFilter": "Flat",
       "back": "Back to my bills"
+    },
+    "settlement": {
+      "settlement": "Payment",
+      "outstanding": "Unpaid: {{amount}}",
+      "paidBy": "Paid by receipt {{number}} on {{date}}: {{amount}}",
+      "fromAdvance": "Paid from the opening advance on {{date}}: {{amount}}",
+      "none": "No money is applied to this bill yet.",
+      "sum": "Paid so far: {{amount}}",
+      "account": "Open the account of this flat"
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "loadFailed": "The payments could not be loaded.",
+    "empty": "No payments yet.",
+    "noMatch": "No payment fits these filters.",
+    "searchLabel": "Search by flat, receipt, reference or cheque number",
+    "searchPlaceholder": "For example A-101 or R/2026-27/000001",
+    "columns": {
+      "receipt": "Receipt",
+      "flat": "Flat",
+      "receivedOn": "Received on",
+      "mode": "Mode",
+      "amount": "Amount",
+      "payer": "Received from",
+      "status": "Status",
+      "reference": "Reference"
+    },
+    "filterMode": "Mode",
+    "filterStatus": "Status",
+    "filterWing": "Wing",
+    "filterFrom": "Received from",
+    "filterTo": "Received until",
+    "summary": "{{count}} payments · total {{total}} (reversed payments are not counted)",
+    "open": "Open receipt {{number}}",
+    "mode": {
+      "CASH": "Cash",
+      "UPI": "UPI",
+      "BANK_TRANSFER": "Bank transfer",
+      "CHEQUE": "Cheque"
+    },
+    "status": {
+      "RECORDED": "Recorded",
+      "REVERSED": "Reversed"
+    },
+    "billStatus": {
+      "UNPAID": "Unpaid",
+      "PARTLY_PAID": "Partly paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue",
+      "NONE": "-"
+    },
+    "account": {
+      "title": "Account of flat {{flat}}",
+      "loadFailed": "The account could not be loaded.",
+      "totalDues": "Total dues",
+      "advance": "Advance (money in hand)",
+      "overdue": "Overdue",
+      "overdueDays": "{{days}} days overdue",
+      "oldestDue": "Oldest due date",
+      "owner": "Owner",
+      "noDues": "No dues.",
+      "recordPayment": "Record payment",
+      "viewBills": "Show bills of this flat",
+      "columns": {
+        "due": "Due",
+        "dueDate": "Due date",
+        "outstanding": "Still to pay",
+        "status": "Status"
+      },
+      "dueBefore": "Dues before {{date}}",
+      "advanceLabel": "Advance",
+      "overdueTag": "Overdue"
+    },
+    "form": {
+      "title": "Record a payment for flat {{flat}}",
+      "amount": "Amount",
+      "mode": "Mode",
+      "receivedOn": "Received on",
+      "reference": "Reference (UPI or bank transaction id)",
+      "chequeNumber": "Cheque number (6 digits)",
+      "chequeDate": "Cheque date",
+      "bankName": "Bank",
+      "receivedFrom": "Received from",
+      "remark": "Remark (optional)",
+      "previewTitle": "How this payment is used",
+      "previewEmpty": "Enter an amount to see how it is used.",
+      "previewFailed": "The preview could not be loaded. You can still save the payment.",
+      "duesAfter": "Dues after this payment: {{amount}}",
+      "advanceAfter": "Advance after this payment: {{amount}}",
+      "save": "Record payment",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "duplicateTitle": "This reference is already used",
+      "duplicateConfirm": "Record it anyway",
+      "fixErrors": "Please correct the marked fields.",
+      "saved": "Payment recorded",
+      "receiptNumber": "Receipt {{number}}",
+      "recordAnother": "Record another payment",
+      "openDetails": "Open receipt details",
+      "backToAccount": "Back to the account",
+      "lateFeeHint": "Bill {{number}} now carries a late fee of {{amount}}. You can waive it on the bill."
+    },
+    "allocation": {
+      "due": "Due",
+      "amount": "Applied",
+      "after": "Still to pay",
+      "advance": "Advance"
+    },
+    "details": {
+      "title": "Receipt {{number}}",
+      "loadFailed": "The payment could not be loaded.",
+      "flat": "Flat",
+      "amount": "Amount",
+      "mode": "Mode",
+      "receivedOn": "Received on",
+      "receiptDate": "Receipt date",
+      "reference": "Reference",
+      "chequeNumber": "Cheque number",
+      "chequeDate": "Cheque date",
+      "bank": "Bank",
+      "receivedFrom": "Received from",
+      "remark": "Remark",
+      "recordedBy": "Recorded by {{name}} on {{date}}",
+      "status": "Status",
+      "receiptAllocations": "On this receipt",
+      "receiptAllocationsHint": "This is how the money was applied when the payment was recorded. It never changes.",
+      "currentUse": "Where the money is now",
+      "currentUseHint": "Reversing a payment or cancelling a bill can move money to other dues.",
+      "nothingNow": "No money of this payment is in use.",
+      "reversed": "This payment was reversed on {{date}} by {{name}}.",
+      "reversedKind": {
+        "PAYMENT_FAILED": "Payment failed",
+        "ENTERED_BY_MISTAKE": "Entered by mistake"
+      },
+      "reversedReason": "Reason: {{reason}}",
+      "reverse": "Reverse this payment",
+      "reverseTitle": "Reverse receipt {{number}}?",
+      "reverseText": "The dues it paid are open again and other advance money is used for them at once. The receipt stays in the list as reversed. Residents can see the reason.",
+      "reverseKind": "Why is it reversed?",
+      "reverseConfirm": "Reverse payment",
+      "reasonLabel": "Reason (5 to 200 characters)",
+      "affects": "These dues open again: {{list}}."
     }
   }
 }
