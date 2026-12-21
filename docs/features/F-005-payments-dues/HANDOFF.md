@@ -302,3 +302,49 @@ Ready: ✅ (05-security-report.md exists; status Security done)
 Command: git switch feature/F-005-payments-dues, then run the manager agent
 Waiting on you: fix list decision (SEC-1, BUG-7, BUG-8) and the tenant payment-view wording
 Prompt: Use the manager agent for F-005 Payments & dues (docs/features/F-005-payments-dues/). Read 05-security-report.md (SEC-1 Medium, SEC-2 and SEC-3 Low), 04-test-report.md round 2 and the last note in HANDOFF.md. Decide the fix list (SEC-1, BUG-7, BUG-8) and whether the developer runs again before sign-off; plan SEC-2 and SEC-3 in the backlog; write 06-manager-review.md.
+
+---
+## 2026-12-21 — manager → developer (final review round 1)
+**Feature:** F-005 Payments & dues  **Stage result:** SENT BACK
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-005-payments-dues`  **Last commit:** `F-005: manager — round 1 review, sent back for SEC-1, BUG-7, BUG-8, backlog SEC-2 and SEC-3`  **Pushed:** yes
+
+### What I did
+- Wrote `06-manager-review.md` round 1: every stage (BA, architect, developer incl. rework parts 1 and 2, tester rounds 1 and 2, security) checked against its input. All followed their input; 109/109 ACs have a row in dev notes and test report; 0 Critical/Major defects, 0 Critical/High findings.
+- Ran 4 feature IT classes myself (`PaymentsSecurityTesterIT`, `BillOverdueFilterIT`, `MyPaymentsIT`, `LateFeeWaiverIT`): 30 tests, 28 passed, 0 failed, 2 skipped (SEC-1 repro). CI 50674757042 green on `1afe64a`. V16/V17 equal `design-sql/`. `housing_society_1` unchanged (`d9aa737`).
+- Found the root cause of SEC-1: design refinement R-5 (13.1) contradicts design 7.2 and AC-15.2. R-5 rejected and replaced by ruling 2.
+- Ruling 1: deviation 11 (`overdue=true` instead of `paymentStatus=OVERDUE`, design E7) **accepted**, no alias.
+- Ruling 2 (product owner decision 2026-12-21): AC-15.4 clarified in `01-requirements.md`: rows the viewer may not see (for a tenant: opening dues, advance, bills from before his link) fold into one row "Other dues of the flat" with no bill number, month or due date; rows add up to the payment; committee sees all.
+- Plan: status Rework – developer; backlog B-041 (SEC-2, Phase 1, before the B-007 phone checks), B-042 (SEC-3, Phase 2 with F-013), B-043 (tester observations, Phase 1 screenshot checks); one risk; status log line.
+
+### Self-verification
+- Input items covered: 7 / 7 of the task (review, ruling on deviation 11, tenant wording for AC-15.4, fix list with estimates, SEC-2 and SEC-3 in the backlog, path, plan-check and handoff). Design checklist 12: items 1 to 10 checked (section 1 and 3 of the review); item 11 (DC-9 into B-007, reminders into the F-010 scope, B-038/B-039/B-040 closed) and item 12 (product-owner notes) are done at round 2, when F-005 is signed off.
+- ⚠️ The full backend suite was not run by me (ADR-011: phase end).
+
+### Instructions for developer
+1. Read: `06-manager-review.md` (rulings 1 and 2, fix list section 5) → `01-requirements.md` AC-12.1, AC-15.2 to AC-15.4 → `02-design.md` 3.4, 7.2, 13.1 → `05-security-report.md` SEC-1 → `04-test-report.md` BUG-7, BUG-8.
+2. Do: fix list items 1 to 5 in this order (SEC-1 about 0.5 day, BUG-7 0.1, BUG-8 0.15, documents 0.1; total about 0.85 day), one commit each, pushed.
+3. Reuse: `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, the existing `PaymentViews.rows`, `stackOnSmall` of the web lists.
+4. Watch out for: the owner's and the committee's views must not change; a tenant's receipt PDF must not contain "opening", "advance" or the hidden bill number anywhere; add `OTHER` to the contract and run `pnpm api:sync`; never weaken or skip a test; report the CI run id of your last push.
+
+### Open questions / blockers
+- None. After the developer: tester short re-check (BUG-7, BUG-8, AC-15.2/15.4 for owner, owner since S and tenant), then security re-check of SEC-1 only, then Manager round 2.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `06-manager-review.md` round 1 with the fix list exists; status Rework – developer; the product owner's decisions are recorded (ruling 2, AC-15.4 clarification) |
+| **Command** | `/next-step F-005` (developer) |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (round 1: rulings 1 and 2, fix list section 5) → `01-requirements.md` AC-12.1 and AC-15.2 to AC-15.4 (with the 2026-12-21 clarification) → `02-design.md` sections 3.4 and 7.2 → `05-security-report.md` SEC-1 → `04-test-report.md` BUG-7 and BUG-8 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-21).
+> 2. Work on branch `feature/F-005-payments-dues` (`git switch feature/F-005-payments-dues`). Never commit to `housing_society_1`.
+> 3. Check before starting: `06-manager-review.md` exists with verdict SENT BACK → developer, the F-005 status is Rework – developer, the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: fix SEC-1, BUG-7 and BUG-8 exactly as in the fix list (items 1 to 5), one commit each, pushed → deliver code, tests and `03-dev-notes.md` section 5b.
+> 5. Focus on: SEC-1 first. In `PaymentViews.resident` and `DocumentService` fold the rows the viewer may not see into one `OTHER` row "Other dues of the flat" (ruling 2), keep the committee's receipt complete, add `OTHER` to the contract, then remove the two `@Disabled` lines in `PaymentsSecurityTesterIT` and add tests (a) to (e). BUG-7: `billing.bill.waived` = "Late fee waived −{{amount}}" in en, hi, mr. BUG-8: stack the dues card at 390 px with `stackOnSmall`. Reuse `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, `stackOnSmall`. Watch out: an owner's view must not change; no "opening" or "advance" text anywhere in a tenant's receipt; do not weaken any test; report the CI run id of your last push.
+> 6. Finish with `plan-check`, `handoff` (next: tester short re-check) and your own ▶ START NEXT AGENT block.
