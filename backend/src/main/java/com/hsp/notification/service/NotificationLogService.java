@@ -61,7 +61,7 @@ public class NotificationLogService {
     static final Duration WINDOW = Duration.ofDays(90);
     static final int MAX_RANGE_DAYS = 92;
     /** Without {@code NOTIFICATION_LOG_VIEW_ALL}: money and committee Categories only (D-15). */
-    static final Set<String> MONEY_AND_COMMITTEE = Set.of("BILLS_PAYMENTS", Categories.COMMITTEE_ALERTS);
+    static final Set<String> MONEY_AND_COMMITTEE = Set.of(Categories.BILLS_PAYMENTS, Categories.COMMITTEE_ALERTS);
     private static final Pattern CODE = Pattern.compile("^[A-Z][A-Z0-9_]{1,39}$");
     private static final Pattern SIX_DIGITS = Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])");
     private static final String DOTS = "••••••";

@@ -42,7 +42,7 @@ public class FlatAccountService {
     private final com.hsp.notification.api.NotificationService notifications;
 
     /** The three Dues reminder types of F-010 (design 5.8); "Last reminder" is the newest of any of them. */
-    static final java.util.Set<String> DUES_REMINDER_TYPES = java.util.Set.of("DUES_REMINDER", "DUES_DUE_SOON", "DUES_OVERDUE");
+    static final java.util.Set<String> DUES_REMINDER_TYPES = BillingNotificationTypes.DUES_TYPES;
 
     public FlatAccountService(FlatDueRepository dues, FlatCreditRepository credits, BillRepository bills, FlatBillingFacts facts, SocietyService societies, Clock clock,
             com.hsp.notification.api.NotificationService notifications) {

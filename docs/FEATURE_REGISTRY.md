@@ -252,3 +252,12 @@
 | `TestNotificationService`, N10, `TestMessageSection` | Send a test message to yourself, synchronous, per-Channel result, 3 per hour | `com.hsp.notification`, `components/notifications` | F-010 T-D3 |
 | `NotificationLogService`, N15/N16, web `NotificationLogScreen`, `DeliveryChips` | The notification log (Society Admin all; Treasurer money and committee Categories only; codes masked; 90 days) | `com.hsp.notification`, `web/src` | F-010 T-D4 |
 | `NotificationService.lastRequest`, `FlatAccount.lastReminder` | When a flat last got a reminder, shown on the flat account (web and phone) | `com.hsp.notification.api`, `com.hsp.billing` | F-010 T-D4 |
+
+### F-010 slice E (money types)
+
+| Component | What it does | Where | Added by |
+|---|---|---|---|
+| `BillingNotificationTypes` | The money Category "Bills & payments" (`Categories.BILLS_PAYMENTS`, relation-bound) and the seven money types (`DUES_REMINDER`, `DUES_DUE_SOON`, `DUES_OVERDUE`, `BILL_ISSUED`, `PAYMENT_RECORDED`, `PAYMENT_REVERSED`, `BILL_RUN_FAILED`) with their Channels, Placeholders and society switches; `DUES_TYPES`, `RESIDENT_TYPES` replace the string constants of slice D | `com.hsp.billing.service` | F-010 T-E1 |
+| `BillingNotificationAudience` | The `NotificationAudience` of the money types: only current Owners and Tenants of the flat who may see the bill/payment (`BillingVisibility`, owner wins), each with the figures of his own My dues (`MyDuesService.flatDues`); a tenant never gets opening dues or bills from before his move-in, family members never get one, nobody with nothing to pay gets a reminder | `com.hsp.billing.service` | F-010 T-E1 |
+| `BillingSourceAccess` | The `NotificationSourceAccess` of `BILL`, `PAYMENT`, `FLAT_DUES`, `BILL_RUN`: "Open" by the same rules as the billing screens | `com.hsp.billing.service` | F-010 T-E1 |
+| `MyDuesService.flatDues(link, today)` | The My dues figures of one flat for one viewer link (used by My dues and by every money Notification) | `com.hsp.billing.service` | F-010 T-E1 |
