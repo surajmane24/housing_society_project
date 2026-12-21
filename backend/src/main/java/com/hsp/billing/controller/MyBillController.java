@@ -1,5 +1,8 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.service.DocumentService;
+import com.hsp.common.web.FileResponses;
+import org.springframework.http.ResponseEntity;
 import com.hsp.billing.dto.BillDetails;
 import com.hsp.billing.dto.MyBillPage;
 import com.hsp.billing.service.MyBillsService;
@@ -22,8 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyBillController {
 
     private final MyBillsService service;
+    private final DocumentService documents;
 
-    public MyBillController(MyBillsService service) {
+    public MyBillController(MyBillsService service, DocumentService documents) {
+        this.documents = documents;
         this.service = service;
     }
 
@@ -38,5 +43,12 @@ public class MyBillController {
     @PreAuthorize("hasAuthority('MY_BILLS')")
     public BillDetails get(@PathVariable UUID id) {
         return service.get(CurrentUser.require(), id);
+    }
+
+    @GetMapping("/{id}/pdf")
+    @PreAuthorize("hasAuthority('MY_BILLS')")
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        DocumentService.Document d = documents.myBill(CurrentUser.require(), id);
+        return FileResponses.pdf(d.bytes(), d.fileName());
     }
 }

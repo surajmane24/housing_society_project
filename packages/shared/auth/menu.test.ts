@@ -45,6 +45,12 @@ describe('billing entries (F-004 AC-4.7, AC-13.5)', () => {
     expect(visibleMenu(['BILLS_VIEW'], { platform: 'mobile' }).map((i) => i.path)).toContain('/bills');
     expect(visibleMenu(['FLATS_VIEW', 'PEOPLE_VIEW']).map((i) => i.path)).not.toContain('/bills');
   });
+  it('My dues and payments needs MY_DUES and a flat of the person (F-005)', () => {
+    expect(visibleMenu(['MY_DUES'], { hasFlat: true }).map((i) => i.path)).toContain('/my-dues');
+    expect(visibleMenu(['MY_DUES'], { hasFlat: false }).map((i) => i.path)).not.toContain('/my-dues');
+    expect(visibleMenu(['MY_BILLS'], { hasFlat: true }).map((i) => i.path)).not.toContain('/my-dues');
+  });
+
   it('My bills needs MY_BILLS and a flat of the person', () => {
     expect(visibleMenu(['MY_BILLS'], { hasFlat: true }).map((i) => i.path)).toContain('/my-bills');
     expect(visibleMenu(['MY_BILLS'], { hasFlat: false }).map((i) => i.path)).not.toContain('/my-bills');

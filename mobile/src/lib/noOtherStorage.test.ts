@@ -13,14 +13,20 @@ describe('nothing is written to ordinary storage (AC-2.8)', () => {
   const root = path.resolve(__dirname, '../..');
   const files = [...sourceFiles(path.join(root, 'src')), ...sourceFiles(path.join(root, 'app'))];
 
-  it('the app code does not use AsyncStorage, MMKV, localStorage, SQLite or the file system', () => {
+  it('the app code does not use AsyncStorage, MMKV, localStorage or SQLite, and only one file uses the file system', () => {
     expect(files.length).toBeGreaterThan(10);
     const offenders = files.filter((f) =>
-      /AsyncStorage|react-native-mmkv|localStorage|sessionStorage|expo-sqlite|expo-file-system/.test(
-        readFileSync(f, 'utf8'),
-      ),
+      /AsyncStorage|react-native-mmkv|localStorage|sessionStorage|expo-sqlite/.test(readFileSync(f, 'utf8')),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('only saveOrShareFile.ts uses the file system: it writes a downloaded PDF to the cache folder to share it (F-005), never a token', () => {
+    const users = files.filter((f) => readFileSync(f, 'utf8').includes("'expo-file-system'"));
+    expect(users.map((f) => path.basename(f))).toEqual(['saveOrShareFile.ts']);
+    const source = readFileSync(users[0]!, 'utf8');
+    expect(source).toContain('Paths.cache');
+    expect(source).not.toContain('Paths.document');
   });
 
   it('expo-secure-store is imported in exactly one file', () => {

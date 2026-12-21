@@ -49,6 +49,18 @@ describe('flat (S-13, flat data)', () => {
     expect(await screen.findByRole('link', { name: 'Bills' })).toHaveAttribute('href', `/bills?flatId=${ID}`);
   });
 
+  it('links to the dues account of this flat only with DUES_VIEW (F-005 AC-6.4)', async () => {
+    const withDues = { ...viewer, permissions: [...viewer.permissions, 'DUES_VIEW'] };
+    const s = fakeServer({ 'GET /api/v1/me': () => json(withDues), [`GET /api/v1/flats/${ID}`]: () => json(flat) });
+    const first = renderApp(<FlatScreen id={ID} />, { fetch: s.fetch });
+    expect(await screen.findByRole('link', { name: 'Dues and payments' })).toHaveAttribute('href', `/dues/${ID}`);
+    first.unmount();
+    const t = fakeServer({ 'GET /api/v1/me': () => json(viewer), [`GET /api/v1/flats/${ID}`]: () => json(flat) });
+    renderApp(<FlatScreen id={ID} />, { fetch: t.fetch });
+    await screen.findByTestId('flat-label');
+    expect(screen.queryByRole('link', { name: 'Dues and payments' })).not.toBeInTheDocument();
+  });
+
   it('shows no Bills link without BILLS_VIEW', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), [`GET /api/v1/flats/${ID}`]: () => json(flat) });
     renderApp(<FlatScreen id={ID} />, { fetch: s.fetch });

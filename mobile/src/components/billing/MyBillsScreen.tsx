@@ -4,6 +4,7 @@ import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BillPaymentText } from '@/components/billing/BillPaymentText';
 import { BillStatusText } from '@/components/billing/BillStatusText';
 import { ChoiceFilter } from '@/components/list/Filters';
 import { ListScreen } from '@/components/list/ListScreen';
@@ -56,6 +57,7 @@ export function MyBillsScreen() {
             </Text>
           ) : null}
           <BillStatusText status={b.status} />
+          <BillPaymentText id={b.id} paymentStatus={b.paymentStatus} overdue={b.overdue} outstanding={b.outstanding} />
         </Pressable>
       )}
       rowKey={(b) => b.id ?? ''}

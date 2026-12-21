@@ -113,4 +113,86 @@ describe('one bill (S-25; AC-12.2, 12.3, 13.3)', () => {
     expect(await screen.findByText('Owner not recorded')).toBeInTheDocument();
     expect(screen.getByText(long).className).toContain('[overflow-wrap:anywhere]');
   });
+
+  it('shows what is paid on the bill: each receipt for the committee, one sum for a resident (F-005 AC-7.2, 7.3)', async () => {
+    const withMoney = bill({
+      settlement: {
+        paymentStatus: 'PARTLY_PAID',
+        overdue: false,
+        outstanding: '337.50',
+        allocations: [
+          {
+            source: 'PAYMENT',
+            paymentId: 'p1',
+            receiptNumber: 'R/2026-27/000001',
+            receivedOn: '2026-12-10',
+            amount: '2000.00',
+          },
+        ],
+      },
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json({ ...admin, permissions: [...admin.permissions, 'DUES_VIEW'] }),
+      'GET /api/v1/bills/b1': () => json(withMoney),
+    });
+    const first = renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    const block = await screen.findByTestId('bill-settlement');
+    expect(block).toHaveTextContent('Partly paid');
+    expect(block).toHaveTextContent('Unpaid: ₹337.50');
+    expect(block).toHaveTextContent('Paid by receipt R/2026-27/000001 on 10-Dec-2026: ₹2,000.00');
+    expect(screen.getByRole('link', { name: 'R/2026-27/000001' })).toHaveAttribute('href', '/payments/p1');
+    expect(screen.getByRole('link', { name: 'Open the account of this flat' })).toHaveAttribute('href', '/dues/f1');
+    first.unmount();
+    const mine = bill({
+      settlement: {
+        paymentStatus: 'PARTLY_PAID',
+        overdue: true,
+        outstanding: '337.50',
+        allocations: [],
+        earlierPayments: '2000.00',
+      },
+    });
+    const r = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(mine) });
+    renderApp(<BillScreen id="b1" mode="mine" />, { fetch: r.fetch });
+    const sum = await screen.findByTestId('bill-settlement');
+    expect(sum).toHaveTextContent('Partly paid · Overdue'); // both: the status and Overdue (AC-7.1)
+    expect(sum).toHaveTextContent('Paid so far: ₹2,000.00');
+    expect(screen.queryByRole('link', { name: 'Open the account of this flat' })).not.toBeInTheDocument();
+  });
+
+  it('a resident gets "Download PDF" from his own address and a payment link to My payments (F-005 AC-14.1)', async () => {
+    const mine = bill({
+      settlement: {
+        paymentStatus: 'PAID',
+        overdue: false,
+        outstanding: '0.00',
+        allocations: [
+          {
+            source: 'PAYMENT',
+            paymentId: 'p9',
+            receiptNumber: 'R/2026-27/000009',
+            receivedOn: '2027-02-02',
+            amount: '10.00',
+          },
+        ],
+      },
+    });
+    const pdf = vi.fn(
+      () =>
+        new Response(new Blob(['%PDF-1.7']), {
+          headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="Bill-1.pdf"' },
+        }),
+    );
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(mine),
+      'GET /api/v1/my-bills/b1/pdf': pdf,
+    });
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:y'), revokeObjectURL: vi.fn() });
+    renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    expect(await screen.findByRole('link', { name: 'R/2026-27/000009' })).toHaveAttribute('href', '/my-payments/p9');
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await vi.waitFor(() => expect(pdf).toHaveBeenCalled());
+    expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
+  });
 });

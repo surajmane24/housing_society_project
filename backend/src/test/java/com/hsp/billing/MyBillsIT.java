@@ -58,7 +58,8 @@ class MyBillsIT extends AbstractIntegrationTest {
         String id = billOf(w, "MA-1");
         String mine = w.api().get(me, "/api/v1/my-bills/" + id).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String committee = w.api().get(w.admin(), "/api/v1/bills/" + id).andReturn().getResponse().getContentAsString();
-        assertThat(mine).isEqualTo(committee);
+        // F-005 (design 9.4): the bill itself is the same; only the settlement block differs (the committee sees each payment, a resident a sum)
+        assertThat(withoutSettlement(mine)).isEqualTo(withoutSettlement(committee));
         // a flat that is not mine, and the bills of the committee API are closed to me
         w.api().get(me, "/api/v1/my-bills/" + billOf(w, "MA-3")).andExpect(status().isNotFound());
         w.api().get(me, "/api/v1/bills").andExpect(status().isForbidden());
@@ -117,5 +118,11 @@ class MyBillsIT extends AbstractIntegrationTest {
         Member ownerB = BillsApiSupport.person(login, b.admin(), "Bina", Role.OWNER);
         BillsApiSupport.addOwner(b.api(), b.admin(), b.f1(), ownerB);
         a.api().get(login.login(ownerB, "WEB"), "/api/v1/my-bills/" + billOf(a, "ME-1")).andExpect(status().isNotFound());
+    }
+
+    static tools.jackson.databind.JsonNode withoutSettlement(String json) throws Exception {
+        tools.jackson.databind.node.ObjectNode n = (tools.jackson.databind.node.ObjectNode) new tools.jackson.databind.json.JsonMapper().readTree(json);
+        n.remove("settlement");
+        return n;
     }
 }

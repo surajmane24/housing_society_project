@@ -1,5 +1,5 @@
 # HSP — Architecture overview
-Owner: Architect agent. Keep it short and current. Last updated 2026-12-18 (F-004 design: billing module, ADR-013 billing engine, X-9, ADR-006/007/012 amended). Before: 2026-12-17 (F-024 design: row-level security, two database users, ADR-012, ADR-007 amended). Before: 2026-12-12 (F-002 slice B, F-003 design, ADR-009, ADR-010).
+Owner: Architect agent. Keep it short and current. Last updated 2026-12-20 (F-005 design: dues ledger ADR-015, PDF ADR-014, ADR-007/013 amended). Before: 2026-12-18 (F-004 design: billing module, ADR-013 billing engine, X-9, ADR-006/007/012 amended). Before: 2026-12-17 (F-024 design: row-level security, two database users, ADR-012, ADR-007 amended). Before: 2026-12-12 (F-002 slice B, F-003 design, ADR-009, ADR-010).
 
 ## 1. High level
 ```
@@ -24,7 +24,7 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-18 (F-00
 | `auth` | Login codes, sessions, renewal tokens | `people` through `AccessDirectory` and events |
 | `flat` (F-003) | Wings, flats, tenancies, flat links (who lives where, from when to when), My flat, US-10 linking, import and export | `people` services (never `Person` or its repository), `society` |
 | `setup` | Operator commands | `people`, `society` |
-| `billing` (F-004, ADR-013) | Billing settings, charge heads and rates, selected flats, bill runs, bills and lines, bill numbers; the generic engine (`ChargeCalculator`, `ChargeService.issue`, `BillCancellationPolicy`) that F-005, F-006, F-015 reuse; the automatic monthly run | `flat` through `FlatBillingFacts`, `society` (`areaBasisOf`, `letterhead`), `people` (`CallerCheck`, `ResidentAccessService.summaries`) |
+| `billing` (F-004, ADR-013) | Billing settings, charge heads and rates, selected flats, bill runs, bills and lines, bill numbers; the generic engine (`ChargeCalculator`, `ChargeService.issue`, `BillCancellationPolicy`) that F-005, F-006, F-015 reuse; the automatic monthly run. **F-005 (ADR-015):** payments, receipts, opening balances, the dues ledger (`flat_due`, `flat_credit`, `money_allocation`, one writer `DuesLedger`), late fee and waiver, `BillingVisibility` (what a resident sees) | `flat` through `FlatBillingFacts`, `society` (`areaBasisOf`, `letterhead`), `people` (`CallerCheck`, `ResidentAccessService.summaries`) |
 
 **Resident roles follow links (ADR-009):** Owner, Tenant and Family member are stored in `society_member.roles` like every role, but only `ResidentAccessService` writes them, after each link change in the same transaction. The last link ending (with no committee role) deactivates the person and ends the sessions. The login path reads only the member row, as before.
 
@@ -51,11 +51,13 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-18 (F-00
 | Base entity | `AuditedEntity` (id UUID, created/updated at/by, deleted at/by, version) → `BaseEntity` (+ `societyId` `@TenantId`). Standard column block in F-001 design §4 |
 | Soft delete | `HspRepositoryImpl` turns deletes into updates; `@SQLRestriction("deleted_at IS NULL")` on every entity; partial unique indexes |
 | Concurrency | `@Version` optimistic locking on every entity |
-| Concurrency (per society) | Every change of people, flat links or an import first takes the society row lock (`SocietyService.lock`), then reloads the caller and checks his rights again. One import per society: `AdvisoryLock.tryLock` (F-003). Every billing write takes the billing lock `AdvisoryLock.tryLock("billing:<society>")` first; busy = 409 `BILLING_BUSY` (F-004, ADR-013) |
+| Concurrency (per society) | Every change of people, flat links or an import first takes the society row lock (`SocietyService.lock`), then reloads the caller and checks his rights again. One import per society: `AdvisoryLock.tryLock` (F-003). Every billing write takes the billing lock `AdvisoryLock.tryLock("billing:<society>")` first; busy = 409 `BILLING_BUSY` (F-004, ADR-013). Payments, reversals, waivers and opening balances try for up to 3 seconds first (F-005) |
 | Database constraints | Partial unique indexes are the second line behind the service checks; `ConstraintErrors` maps each constraint name to an error code and field (F-003, SEC-28). The JDBC driver runs with `logServerErrorDetail=false`, so no value (e.g. a mobile number) reaches a log |
 | Text input | `SafeText` on every name and label: no Unicode Cc, Cf, Zl, Zp or lone surrogates, except ZWJ/ZWNJ between two Devanagari characters; must start with a letter or digit. Java and TS share one fixture file (F-003, O-S1) |
 | Number search | `MobileSearch`: without `PEOPLE_VIEW_MOBILE` only the last 4 digits or fewer; with it, the whole number or digits inside the 10 digits (F-003, SEC-26) |
 | Spreadsheets | `com.hsp.common.spreadsheet` on Apache POI: formulas never evaluated on import, text cells with a risky first character written with the quote-prefix style on export; preview stores nothing, import re-uploads with the file hash and saves all or nothing (ADR-010) |
+| PDF documents | `com.hsp.common.pdf` on Apache PDFBox with the embedded font Mukta: user text is drawn as text, never read as markup; no links, no outside request; made on request, not stored (F-005, ADR-014) |
+| Save once | Forms that create money records send `Idempotency-Key` (a UUID per opened form). Same key and content = the same record; same key with other content = 409 (F-005) |
 | Lists (UI) | One generic list per app: web `ListPage` + `DataTable` + `FilterBar` + `Pagination`, mobile `ListScreen` + filters, both driven by the shared `useListState` and a query hook. Columns are data (`hideOnSmall`, `stackOnSmall` from F-003); texts such as "could not load" are props |
 | Audit | `created_by/updated_by` via JPA auditing (person id, `operator` or `system`) + append-only `audit_log` through `AuditLog.record` (F-002) |
 | Money | `BigDecimal` / `numeric(12,2)`, INR, JSON string; aggregates of many records (a bill run total) `numeric(14,2)`. Bill numbers gapless per society and financial year (`bill_sequence`, ADR-013) |
@@ -70,7 +72,7 @@ Owner: Architect agent. Keep it short and current. Last updated 2026-12-18 (F-00
 | Architecture rules | ArchUnit tests in the backend build; ESLint rule blocking `fetch` outside `packages/shared/api` |
 
 ## 5. Tooling & versions (pin exact versions in build files)
-Java 21 · Spring Boot 4.2.x (ADR-003) · springdoc 3.x · PostgreSQL 16 (one pinned 16.x image, F-003) · Apache POI 5.4+ (ADR-010) · Flyway · Testcontainers · ArchUnit · MapStruct · Node 24 LTS · pnpm 10 workspaces · Next.js 16 · Tailwind 4 · shadcn/ui · TanStack Query · i18next · zod · Expo SDK 58 · Vitest (shared, web) · jest-expo (mobile) · Playwright / Maestro for E2E (from F-002/M2).
+Java 21 · Spring Boot 4.2.x (ADR-003) · springdoc 3.x · PostgreSQL 16 (one pinned 16.x image, F-003) · Apache POI 5.4+ (ADR-010) · Apache PDFBox 3.0 (ADR-014) · Flyway · Testcontainers · ArchUnit · MapStruct · Node 24 LTS · pnpm 10 workspaces · Next.js 16 · Tailwind 4 · shadcn/ui · TanStack Query · i18next · zod · Expo SDK 58 · Vitest (shared, web) · jest-expo (mobile) · Playwright / Maestro for E2E (from F-002/M2).
 
 ## 6. Environments & CI
 - **local:** `compose.yaml` → postgres 16 (two users: owner `hsp` for Flyway and tooling, application role `hsp_app` created by `infra/postgres/initdb/10-hsp-app-role.sh`; existing volume: `pnpm db:app-role`, F-024), S3-compatible store (ADR-004), Mailpit. One command: `pnpm infra:up`. Then dev → staging → production (not set up in F-001).

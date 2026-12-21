@@ -330,10 +330,36 @@ final class GuardRails {
                             com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
             .allowEmptyShould(true);
 
+    /**
+     * F-005 (ADR-007 amendment 2026-12-20, ADR-015): the write methods of the three ledger repositories are called only by
+     * {@code DuesLedger}, so every change of what is owed or settled runs the same settle step under the billing lock.
+     */
+    static final ArchRule ONE_WRITER_OF_THE_LEDGER = noClasses()
+            .that().doNotHaveFullyQualifiedName("com.hsp.billing.service.DuesLedger")
+            .should().callMethodWhere(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                    com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner(
+                            com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.FlatDueRepository")
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.FlatCreditRepository"))
+                                    .or(com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo("com.hsp.billing.repository.MoneyAllocationRepository"))))
+                    .and(com.tngtech.archunit.core.domain.JavaCall.Predicates.target(
+                            com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching("(save|delete|forceIncrementVersion).*"))))
+            .allowEmptyShould(true);
+
     /** G-F3-4 (ADR-010): Apache POI is used only inside the spreadsheet component, which is the one place that treats formulas with care. */
     static final ArchRule POI_ONLY_IN_THE_SPREADSHEET_COMPONENT = noClasses()
             .that().resideOutsideOfPackage("com.hsp.common.spreadsheet..")
             .should().dependOnClassesThat().resideInAPackage("org.apache.poi..")
+            .allowEmptyShould(true);
+
+    /** ADR-014: Apache PDFBox (and its font reader) is used only inside the PDF component, which cleans every text before it is drawn. */
+    static final ArchRule PDFBOX_ONLY_IN_THE_PDF_COMPONENT = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.pdf..")
+            .should().dependOnClassesThat().resideInAnyPackage("org.apache.pdfbox..", "org.apache.fontbox..")
+            .allowEmptyShould(true);
+
+    /** ADR-014, F-005 AC-13.4: no PDF with a link, an action, a form or a script: nobody uses the interactive part of PDFBox. */
+    static final ArchRule NO_PDF_LINKS_ACTIONS_OR_FORMS = noClasses()
+            .should().dependOnClassesThat().resideInAPackage("org.apache.pdfbox.pdmodel.interactive..")
             .allowEmptyShould(true);
 
     /** G-F3-4: nobody evaluates a spreadsheet formula or writes one (a cell is read as a value or flagged, never run). */

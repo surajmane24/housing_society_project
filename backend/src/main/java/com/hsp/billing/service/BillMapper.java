@@ -3,15 +3,30 @@ package com.hsp.billing.service;
 import com.hsp.billing.dto.BillDetails;
 import com.hsp.billing.dto.BillLineView;
 import com.hsp.billing.dto.BillListItem;
+import com.hsp.billing.dto.BillSettlement;
+import com.hsp.billing.dto.LateFeeElsewhere;
+import com.hsp.billing.dto.LateFeeItemView;
+import com.hsp.billing.dto.LateFeeSettings;
+import com.hsp.billing.dto.LateFeeWaiverView;
 import com.hsp.billing.entity.Bill;
+import com.hsp.billing.entity.BillLateFee;
 import com.hsp.billing.entity.BillLine;
+import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.entity.LateFeeWaiver;
+import com.hsp.billing.repository.BillLateFeeRepository;
+import com.hsp.billing.repository.BillRepository;
+import com.hsp.billing.repository.LateFeeWaiverRepository;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import com.hsp.society.dto.Letterhead;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Bill to DTO, one place for the committee's and the resident's answers. Money fields stay BigDecimal (JSON strings with 2 decimals). */
@@ -19,27 +34,68 @@ import org.springframework.stereotype.Component;
 public class BillMapper {
 
     private final ResidentAccessService access;
+    private final BillLateFeeRepository lateFees;
+    private final LateFeeWaiverRepository waivers;
+    private final BillRepository bills;
 
-    public BillMapper(ResidentAccessService access) {
+    public BillMapper(ResidentAccessService access, BillLateFeeRepository lateFees, LateFeeWaiverRepository waivers, BillRepository bills) {
         this.access = access;
+        this.lateFees = lateFees;
+        this.waivers = waivers;
+        this.bills = bills;
     }
 
-    public static BillListItem item(Bill b) {
+    public static BillListItem item(Bill b, BillSettlements.Summary s) {
         return new BillListItem(b.getId(), b.getBillNumber(), b.getFlatId(), b.getFlatLabel(), b.getBilledTo(), BillingCalendar.toMonth(b.getBillingMonth()),
-                b.getBillDate(), b.getDueDate(), b.getTotal(), b.getStatus());
+                b.getBillDate(), b.getDueDate(), b.getTotal(), b.getStatus(), s.paymentStatus(), s.overdue(), s.outstanding());
     }
 
-    public BillDetails details(Bill b, Letterhead society) {
+    /** @param committee true for the committee: only then {@code lateFeesElsewhere} is filled (AC-7.7, design 7.2) */
+    public BillDetails details(Bill b, Letterhead society, BillSettlement settlement, boolean committee) {
         List<BillLineView> lines = b.getLines().stream().sorted(Comparator.comparingInt(BillLine::getLineNo))
-                .map(l -> new BillLineView(l.getLineNo(), l.getHeadName(), l.getMethod(), l.getRate(), l.getQuantity(), l.getAmount())).toList();
+                .map(l -> new BillLineView(l.getLineNo(), l.getHeadName(), l.getMethod(), l.getRate(), l.getQuantity(), l.getAmount(), l.getSource())).toList();
         String by = null;
         if (b.getCancelledByMemberId() != null) {
-            Map<java.util.UUID, MemberSummary> names = access.summaries(Set.of(b.getCancelledByMemberId()), false);
+            Map<UUID, MemberSummary> names = access.summaries(Set.of(b.getCancelledByMemberId()), false);
             MemberSummary s = names.get(b.getCancelledByMemberId());
             by = s == null ? null : s.name();
         }
+        LateFeeSettings rule = b.getLateFeeMethod() == null ? null
+                : new LateFeeSettings(b.getLateFeeMethod(), b.getLateFeeRate(), b.getLateFeeAmount(), b.getLateFeeGraceDays() == null ? null : (int) b.getLateFeeGraceDays());
+        List<LateFeeItemView> items = lateFees.findByBillIdInOrderByLateBillNumberAsc(List.of(b.getId())).stream()
+                .map(l -> new LateFeeItemView(l.getLateBillId(), l.getLateBillNumber(), l.getDays(), l.getCountedTo(), l.getAmount())).toList();
         return new BillDetails(b.getId(), b.getBillNumber(), b.getKind(), BillingCalendar.toMonth(b.getBillingMonth()), b.getBillDate(), b.getDueDate(), b.getFlatId(),
                 b.getFlatLabel(), b.getFlatUse(), b.getArea(), b.getAreaBasis(), b.getBilledTo(), lines, b.getTotal(), b.getNote(), b.getStatus(), b.getCancelReason(),
-                b.getCancelledAt(), by, society, b.getVersion());
+                b.getCancelledAt(), by, society, b.getVersion(), settlement, waiver(b), rule, items, committee ? elsewhere(b) : List.of());
+    }
+
+    private LateFeeWaiverView waiver(Bill b) {
+        LateFeeWaiver w = waivers.findByBillId(b.getId()).orElse(null);
+        if (w == null) {
+            return null;
+        }
+        MemberSummary who = access.summaries(Set.of(w.getWaivedByMemberId()), false).get(w.getWaivedByMemberId());
+        return new LateFeeWaiverView(w.getAmount(), w.getReason(), w.getWaivedAt(), who == null ? null : who.name());
+    }
+
+    /** Later live bills that hold the late fee of this (live) bill (AC-7.7). */
+    private List<LateFeeElsewhere> elsewhere(Bill b) {
+        if (b.getStatus() != BillStatus.ISSUED) {
+            return List.of();
+        }
+        List<BillLateFee> held = lateFees.findByLateBillIdIn(List.of(b.getId()));
+        if (held.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Bill> holders = bills.findAllById(held.stream().map(BillLateFee::getBillId).toList()).stream().collect(Collectors.toMap(Bill::getId, Function.identity()));
+        List<LateFeeElsewhere> out = new ArrayList<>();
+        for (BillLateFee l : held) {
+            Bill h = holders.get(l.getBillId());
+            if (h != null && h.getStatus() == BillStatus.ISSUED) {
+                out.add(new LateFeeElsewhere(h.getId(), h.getBillNumber(), l.getAmount()));
+            }
+        }
+        out.sort(Comparator.comparing(LateFeeElsewhere::billNumber));
+        return out;
     }
 }

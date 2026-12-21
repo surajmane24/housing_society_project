@@ -29,7 +29,10 @@ pnpm infra:up
 docker exec hsp-postgres-1 psql -U hsp -d postgres -c "CREATE DATABASE hsp_f002_web"
 
 # 2. the first society and admin (invented data the tests expect)
-DB_URL=jdbc:postgresql://localhost:5432/hsp_f002_web HSP_SETUP_SOCIETY_NAME="Green Meadows Society" \
+#    Needs: (a) the backend has started ONCE on this new database, so that Flyway has made the tables (step 3, then stop it and
+#    start step 2, or run step 3 first and open a second terminal for this one); (b) SPRING_PROFILES_ACTIVE=local (the dev settings; another profile in your shell, for example prod, makes the command stop), because
+#    pnpm setup:first-society runs the backend in the setup mode with them.
+SPRING_PROFILES_ACTIVE=local DB_URL=jdbc:postgresql://localhost:5432/hsp_f002_web HSP_SETUP_SOCIETY_NAME="Green Meadows Society" \
   HSP_SETUP_ADMIN_NAME="Asha Patil" HSP_SETUP_ADMIN_MOBILE=9000000101 pnpm setup:first-society
 
 # 3. the backend on that database (local profile) in one terminal

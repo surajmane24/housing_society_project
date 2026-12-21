@@ -15,6 +15,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class BillingLock {
 
+    private static final long WAIT_NANOS = 3_000_000_000L;
+    private static final long RETRY_MILLIS = 100;
+
     private final AdvisoryLock locks;
 
     public BillingLock(AdvisoryLock locks) {
@@ -29,6 +32,26 @@ public class BillingLock {
     public void acquire() {
         if (!tryAcquire()) {
             throw new HspException(ErrorCode.BILLING_BUSY, "Billing lock of the society is held");
+        }
+    }
+
+    /**
+     * F-005 (D-2, trap 12): for payments, reversals and opening balances. Tries every 100 ms for at most 3 seconds, then answers
+     * {@code BILLING_BUSY}. It never uses the blocking {@code pg_advisory_xact_lock}: a waiting request would hold a connection
+     * and could not be given up.
+     */
+    public void acquireWaiting() {
+        long until = System.nanoTime() + WAIT_NANOS;
+        while (!tryAcquire()) {
+            if (System.nanoTime() >= until) {
+                throw new HspException(ErrorCode.BILLING_BUSY, "Billing lock of the society is held");
+            }
+            try {
+                Thread.sleep(RETRY_MILLIS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new HspException(ErrorCode.BILLING_BUSY, "Interrupted while waiting for the billing lock");
+            }
         }
     }
 

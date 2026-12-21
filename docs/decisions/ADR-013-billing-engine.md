@@ -26,3 +26,11 @@ F-004 brings the first money data. The registry plans one `ChargeService` for ev
 - Every later money feature reuses `ChargeService.issue` and `BillCancellationPolicy`; reviews reject a second writer of `bill`.
 - While a run holds the lock (up to about a minute for 2,000 flats), set-up changes of that society get `BILLING_BUSY`.
 - Run totals are `numeric(14,2)` (aggregate of up to 2,000 bills); amounts of records stay `numeric(12,2)`.
+
+## Amended 2026-12-20 (F-005 design, architect)
+- **Numbers:** `bill_sequence` gets a column `series` (`BILL`, `RECEIPT`). `NumberSeries.take(series, financialYear, count)` is the only writer, used by `ChargeService.issue` and by payments.
+- **Lines:** source `PENALTY` = the late fee. It has no head, method, rate or quantity; its basis is in `bill_late_fee`. `BillDraft` carries an optional late fee; `issue` writes it as the last line.
+- **`ChargeService.issue` also opens the dues** of the new bills and uses advances (ADR-015), in the same transaction.
+- **Lock:** payments, reversals, waivers and opening balances use `BillingLock.acquireWaiting()`: it tries for up to 3 seconds, then answers `BILLING_BUSY`. Set-up, runs and cancellations still refuse at once.
+- **`BillCancellationPolicy.check` takes a list of bills**, so that cancelling a month asks the database once and not once per bill. All bills are still checked before the first one is cancelled.
+- Bills still never change: payment status, waiver and late-fee use are read from the ledger.

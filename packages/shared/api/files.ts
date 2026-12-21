@@ -38,7 +38,7 @@ const multipart = (fields: Record<string, string | Blob>) => (): FormData => {
   return form;
 };
 
-async function download(
+export async function download(
   response: Response | undefined,
   blob: Blob | undefined,
   fallbackName: string,
@@ -105,4 +105,20 @@ export async function exportFlats(client: HspClient, filters: FlatFilters = {}):
 /** Seen from the preview: how many rows of the file will add something (for the "Import" button text). */
 export function importAddsAnything(counts: ImportCounts): boolean {
   return counts.newWings + counts.newFlats + counts.newPeople + counts.newLinks > 0;
+}
+
+/** The receipt of a payment as PDF (F-005 AC-13.1). `mine`: the resident's own address (`/my-payments`), which hides what he may not see. */
+export async function downloadReceipt(client: HspClient, id: string, mine = false): Promise<DownloadedFile> {
+  const { data, response } = mine
+    ? await client.GET('/api/v1/my-payments/{id}/receipt', { params: { path: { id } }, parseAs: 'blob' })
+    : await client.GET('/api/v1/payments/{id}/receipt', { params: { path: { id } }, parseAs: 'blob' });
+  return download(response, data as Blob | undefined, 'Receipt.pdf');
+}
+
+/** A bill as PDF (F-005 AC-14.1); `mine` for the resident's own address (`/my-bills`). */
+export async function downloadBillPdf(client: HspClient, id: string, mine = false): Promise<DownloadedFile> {
+  const { data, response } = mine
+    ? await client.GET('/api/v1/my-bills/{id}/pdf', { params: { path: { id } }, parseAs: 'blob' })
+    : await client.GET('/api/v1/bills/{id}/pdf', { params: { path: { id } }, parseAs: 'blob' });
+  return download(response, data as Blob | undefined, 'Bill.pdf');
 }

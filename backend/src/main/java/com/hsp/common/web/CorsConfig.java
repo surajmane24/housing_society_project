@@ -30,7 +30,7 @@ public class CorsConfig {
         cfg.setAllowedOrigins(props.allowedOrigins());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language",
-                RequestIdFilter.HEADER));
+                RequestIdFilter.HEADER, "Idempotency-Key"));
         cfg.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Content-Disposition")); // the web app reads the file name of a download
         cfg.setAllowCredentials(credentials ? Boolean.TRUE : null);
         cfg.setMaxAge(3600L);

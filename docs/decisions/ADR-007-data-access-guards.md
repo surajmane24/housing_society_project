@@ -126,3 +126,13 @@ List changes (F-004 `02-design.md` section 7.3); no other rule changes.
 | `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.billing.service.BillingAutoRunJob`: `runAs` |
 | `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_auto_billing` only in `BillingSocietyStore.java` |
 New society tables `billing_settings`, `charge_head`, `charge_rate`, `charge_head_flat`, `bill_run`, `bill_run_skip`, `bill_sequence`, `bill`, `bill_line` (V15) have composite foreign keys `(parent_id, society_id)` and the standard RLS policy. `MyBillsService` uses a Spring Data `Specification` that names no platform entity (K17 rule unchanged).
+
+## Amended 2026-12-20 (F-005 design, architect)
+No new entry in any allowed list: F-005 uses no direct SQL, no entity manager and no society context of its own.
+| Rule | Change |
+|---|---|
+| `PDFBOX_ONLY_IN_THE_PDF_COMPONENT` (new) | types of `org.apache.pdfbox..` and `org.apache.fontbox..` only in `com.hsp.common.pdf` (ADR-014) |
+| `PDF_COMPONENT_HAS_NO_NETWORK` (new) | `com.hsp.common.pdf` uses no type of `java.net..` and no PDFBox action or link annotation |
+| `ONE_WRITER_OF_THE_LEDGER` (new) | `save*` of `FlatDueRepository`, `FlatCreditRepository` and `MoneyAllocationRepository` only from `com.hsp.billing.service.DuesLedger` (ADR-015) |
+
+New society tables (V16, V17) `payment`, `opening_balance_setup`, `opening_balance`, `flat_due`, `flat_credit`, `money_allocation`, `bill_late_fee`, `late_fee_waiver` have composite foreign keys `(parent_id, society_id)`, the standard RLS policy and no DELETE grant.

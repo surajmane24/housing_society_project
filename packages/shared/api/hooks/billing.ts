@@ -56,6 +56,9 @@ function useAfterBillChange() {
     void queryClient.invalidateQueries({ queryKey: myBillsKey });
     void queryClient.invalidateQueries({ queryKey: ['billing', 'preview'] });
     void queryClient.invalidateQueries({ queryKey: billingSettingsKey });
+    // F-005: a bill that is made or cancelled opens or closes a due
+    void queryClient.invalidateQueries({ queryKey: ['payments'] });
+    void queryClient.invalidateQueries({ queryKey: ['flat-accounts'] });
   };
 }
 

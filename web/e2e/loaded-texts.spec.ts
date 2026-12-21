@@ -52,3 +52,30 @@ for (const [code, name, title] of [
     }
   });
 }
+
+/** F-005: the payments and dues pages are shown in Hindi and Marathi, with no raw translation key on screen. */
+for (const [code, name, title] of [
+  ['hi', 'हिन्दी', 'बकाया राशि'],
+  ['mr', 'मराठी', 'थकबाकी'],
+] as const) {
+  test(`F-005: the payments and dues pages in ${name}`, async ({ page, request }) => {
+    await logInAsAdmin(page, request);
+    try {
+      sql(`UPDATE person SET language = '${code}' WHERE mobile = '+919000000101'`);
+      await page.goto('/dues');
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      for (const path of ['/dues', '/payments', '/billing/opening-balances', '/billing/settings']) {
+        await page.goto(path);
+        await expect(page.getByRole('navigation', { name: /बिलिंग/ })).toBeVisible();
+        const body = await page.locator('body').innerText();
+        expect(body, `no raw translation keys on ${path}`).not.toMatch(
+          /\b(billing|menu|common|errors|validation|dues|payments|opening|reminder|myDues|document)\.[a-zA-Z]+\b/,
+        );
+        await shot(page, `F005-${code}${path.replaceAll('/', '-')}`, SCREENSHOTS_F003);
+      }
+    } finally {
+      sql(`UPDATE person SET language = 'en' WHERE mobile = '+919000000101'`);
+      await page.evaluate(() => window.localStorage.setItem('hsp.lang', 'en'));
+    }
+  });
+}

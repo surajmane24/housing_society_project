@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
+import { billPaymentColumns } from '@/components/billing/billPaymentColumns';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import type { Column } from '@/components/list/DataTable';
@@ -36,7 +37,15 @@ export function BillsListScreen({
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const list = useListState({ search: '', month: initialMonth, wingId: '', status: '', flatId: initialFlatId });
+  const list = useListState({
+    search: '',
+    month: initialMonth,
+    wingId: '',
+    status: '',
+    paymentStatus: '',
+    overdue: '',
+    flatId: initialFlatId,
+  });
   const bills = useBills(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const flat = useFlat(client, list.filters.flatId, list.filters.flatId !== '');
@@ -94,6 +103,7 @@ export function BillsListScreen({
       cell: (b) => (b.dueDate ? formatDateOnly(b.dueDate) : ''),
     },
     { key: 'status', header: t('billing.bills.columns.status'), cell: (b) => <BillStatusBadge status={b.status} /> },
+    ...billPaymentColumns<BillListItem>(t),
   ];
 
   return (
@@ -159,6 +169,23 @@ export function BillsListScreen({
                 onChange={(v) => list.setFilter('wingId', v)}
               />
               <SelectFilter
+                id="bills-payment"
+                label={t('billing.bills.filterPayment')}
+                value={list.filters.paymentStatus}
+                options={['UNPAID', 'PARTLY_PAID', 'PAID'].map((s) => ({
+                  value: s,
+                  label: t(`payments.billStatus.${s}`),
+                }))}
+                onChange={(v) => list.setFilter('paymentStatus', v)}
+              />
+              <SelectFilter
+                id="bills-overdue"
+                label={t('dues.overdueOnly')}
+                value={list.filters.overdue}
+                options={[{ value: 'true', label: t('dues.overdueOnly') }]}
+                onChange={(v) => list.setFilter('overdue', v)}
+              />
+              <SelectFilter
                 id="bills-status"
                 label={t('billing.bills.filterStatus')}
                 value={list.filters.status}
@@ -168,9 +195,10 @@ export function BillsListScreen({
             </FilterBar>
             {bills.data && (
               <p className="text-muted-foreground text-sm" data-testid="bills-summary">
-                {t('billing.bills.summary', {
+                {t('billing.bills.summaryDues', {
                   count: bills.data.totalItems ?? 0,
                   total: formatInr(bills.data.liveTotal ?? '0'),
+                  outstanding: formatInr(bills.data.outstandingTotal ?? '0'),
                 })}
               </p>
             )}

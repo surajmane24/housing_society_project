@@ -97,28 +97,69 @@ export const newRateSchema = z
     }
   });
 
+/** Late-fee method names, as the API sends them (F-005 AC-10.x). */
+export const LATE_FEE_METHODS = ['OFF', 'SIMPLE_INTEREST', 'FIXED_AMOUNT'] as const;
+export type LateFeeMethodName = (typeof LATE_FEE_METHODS)[number];
+/** The limits of the backend `LateFeeRules`: interest 0.01 to 21.00 % a year, fixed 1.00 to 5,000.00, grace 0 to 30 days. */
+export const LATE_FEE_LIMITS = { rateMax: 21, amountMax: 5000, graceMax: 30 } as const;
+
+const TWO_DECIMALS = /^\d{1,7}(\.\d{1,2})?$/;
+
+/** The messages (translation keys) of the late-fee fields as typed; an empty object means all is well. */
+export function checkLateFee(v: {
+  lateMethod?: string;
+  lateRate?: string;
+  lateAmount?: string;
+  lateGrace?: string;
+}): Partial<Record<'lateRate' | 'lateAmount' | 'lateGrace', string>> {
+  const out: Partial<Record<'lateRate' | 'lateAmount' | 'lateGrace', string>> = {};
+  const method = v.lateMethod ?? 'OFF';
+  if (method === 'OFF') return out;
+  if (method === 'SIMPLE_INTEREST') {
+    const r = (v.lateRate ?? '').trim();
+    if (!TWO_DECIMALS.test(r) || Number(r) < 0.01 || Number(r) > LATE_FEE_LIMITS.rateMax)
+      out.lateRate = 'validation.lateFeeRate';
+  } else {
+    const a = (v.lateAmount ?? '').trim();
+    if (!TWO_DECIMALS.test(a) || Number(a) < 1 || Number(a) > LATE_FEE_LIMITS.amountMax)
+      out.lateAmount = 'validation.lateFeeAmount';
+  }
+  const g = (v.lateGrace ?? '').trim();
+  if (!/^\d{1,2}$/.test(g) || Number(g) > LATE_FEE_LIMITS.graceMax) out.lateGrace = 'validation.lateFeeGrace';
+  return out;
+}
+
 /** The billing settings form (S-F004-1). Bill day 1..28, due days 0..60, note up to 500 characters with line breaks. */
-export const billingSettingsSchema = z.object({
-  autoBilling: z.boolean(),
-  firstBillingMonth: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'validation.required' })
-    .or(z.literal('')),
-  billDay: z
-    .string()
-    .trim()
-    .regex(/^\d{1,2}$/, { error: 'validation.max' })
-    .refine((v) => Number(v) >= 1 && Number(v) <= 28, { error: 'validation.max' }),
-  dueDays: z
-    .string()
-    .trim()
-    .regex(/^\d{1,2}$/, { error: 'validation.max' })
-    .refine((v) => Number(v) >= 0 && Number(v) <= 60, { error: 'validation.max' }),
-  billNote: z
-    .string()
-    .max(500, { error: 'validation.size' })
-    .refine((v) => isSafeText(v, { allowLineBreaks: true }), { error: 'validation.text' }),
-});
+export const billingSettingsSchema = z
+  .object({
+    autoBilling: z.boolean(),
+    firstBillingMonth: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: 'validation.required' })
+      .or(z.literal('')),
+    billDay: z
+      .string()
+      .trim()
+      .regex(/^\d{1,2}$/, { error: 'validation.max' })
+      .refine((v) => Number(v) >= 1 && Number(v) <= 28, { error: 'validation.max' }),
+    dueDays: z
+      .string()
+      .trim()
+      .regex(/^\d{1,2}$/, { error: 'validation.max' })
+      .refine((v) => Number(v) >= 0 && Number(v) <= 60, { error: 'validation.max' }),
+    billNote: z
+      .string()
+      .max(500, { error: 'validation.size' })
+      .refine((v) => isSafeText(v, { allowLineBreaks: true }), { error: 'validation.text' }),
+    lateMethod: z.enum(LATE_FEE_METHODS).optional(),
+    lateRate: z.string().optional(),
+    lateAmount: z.string().optional(),
+    lateGrace: z.string().optional(),
+  })
+  .superRefine((v, ctx) => {
+    for (const [field, message] of Object.entries(checkLateFee(v)))
+      ctx.addIssue({ code: 'custom', path: [field], message });
+  });
 export type BillingSettingsFormInput = z.input<typeof billingSettingsSchema>;
 
 /** A reason to cancel bills: 5 to 200 characters (AC-11.1). */
@@ -138,3 +179,19 @@ export const cancelMonthSchema = (label: string) =>
       .string()
       .refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: 'validation.confirmMonth' }),
   });
+
+/** The messages (translation keys) of one opening-balance row as typed: dues or advance, never both; at most 9,999,999.99 with two decimals (AC-8.x). */
+export function checkOpeningRow(v: { owes?: string; advance?: string }): {
+  owes?: string;
+  advance?: string;
+  both?: string;
+} {
+  const out: { owes?: string; advance?: string; both?: string } = {};
+  const owes = (v.owes ?? '').trim();
+  const advance = (v.advance ?? '').trim();
+  const bad = (x: string) => x !== '' && !/^\d{1,7}(\.\d{1,2})?$/.test(x);
+  if (bad(owes)) out.owes = 'validation.money';
+  if (bad(advance)) out.advance = 'validation.money';
+  if (owes !== '' && advance !== '') out.both = 'opening.both';
+  return out;
+}

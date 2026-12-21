@@ -28,7 +28,19 @@ public record ConstraintErrors(ErrorCode code, String field) {
             Map.entry("ux_billing_settings_society", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
             Map.entry("ux_bill_live_month", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_bill_number", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
-            Map.entry("ux_bill_sequence_year", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)));
+            Map.entry("ux_bill_sequence_year", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            // F-005: under the billing lock none of these can fire; if one does, somebody got past the lock, so it is "busy" (second guard)
+            Map.entry("ux_payment_request", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_payment_number", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_flat_due_bill", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_flat_due_opening", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_flat_credit_payment", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_flat_credit_opening", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_opening_balance_flat", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_opening_balance_setup_society", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_bill_late_fee", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_bill_line_penalty", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_late_fee_waiver_bill", new ConstraintErrors(ErrorCode.LATE_FEE_ALREADY_WAIVED, null)));
 
     /** The answer for a constraint name, if it is known (names are compared in lower case). */
     public static Optional<ConstraintErrors> lookup(String constraintName) {

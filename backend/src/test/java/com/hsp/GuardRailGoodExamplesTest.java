@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class GuardRailGoodExamplesTest {
 
-    private static final JavaClasses GOOD = new ClassFileImporter().importPackages("com.hsp.goodexamples");
+    private static final JavaClasses GOOD = new ClassFileImporter().importPackages("com.hsp.goodexamples", "com.hsp.billing.goodexamples");
 
     @Test
     void ordinaryQueriesPassTheQueryRules() {

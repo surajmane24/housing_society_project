@@ -56,7 +56,7 @@ public class TestLogin {
     }
 
     public static MobileNumber randomMobile() {
-        return MobileNumber.of("9" + String.format("%09d", ThreadLocalRandom.current().nextLong(1_000_000_000L)));
+        return UniqueMobiles.nextNumber();
     }
 
     public static String randomAddress() {

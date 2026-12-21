@@ -40,6 +40,34 @@ describe('My bills on the phone (S-26; AC-13.1, 13.6)', () => {
     expect(mockPush).toHaveBeenCalledWith('/my-bills/b1');
   });
 
+  it('shows the payment status and the outstanding amount of each live bill, and only "Cancelled" for a cancelled one (AC-7.1)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills': () =>
+        json(
+          page(
+            [one],
+            [
+              billItem({ id: 'b1', paymentStatus: 'UNPAID', outstanding: '3837.50' }),
+              billItem({ id: 'b2', paymentStatus: 'PARTLY_PAID', outstanding: '1000.00' }),
+              billItem({ id: 'b3', paymentStatus: 'PAID', outstanding: '0.00' }),
+              billItem({ id: 'b4', paymentStatus: 'UNPAID', overdue: true, outstanding: '500.00' }),
+              billItem({ id: 'b5', status: 'CANCELLED' }),
+            ],
+          ),
+        ),
+    });
+    await renderApp(<MyBillsScreen />, { fetch: s.fetch });
+    const text = (id: string) => (screen.getByTestId('payment-status-' + id).props.children as string[]).join('');
+    await screen.findByTestId('payment-status-b1');
+    expect(text('b1')).toBe('Unpaid · ₹3,837.50');
+    expect(text('b2')).toBe('Partly paid · ₹1,000.00');
+    expect(text('b3')).toBe('Paid · ₹0.00');
+    expect(text('b4')).toBe('Unpaid · Overdue · ₹500.00');
+    expect(screen.queryByTestId('payment-status-b5')).toBeNull();
+    expect(screen.getAllByTestId('bill-status').map((n) => n.props.children)).toContain('Cancelled');
+  });
+
   it('the flat filter shows only with two flats and asks for the chosen flat', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(resident),

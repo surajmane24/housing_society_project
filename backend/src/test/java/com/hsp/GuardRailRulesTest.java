@@ -58,7 +58,16 @@ class GuardRailRulesTest {
     static final ArchRule linksWrittenOnlyByLinkCommandService = GuardRails.LINKS_WRITTEN_ONLY_BY_LINK_COMMAND_SERVICE;
 
     @ArchTest
+    static final ArchRule oneWriterOfTheLedger = GuardRails.ONE_WRITER_OF_THE_LEDGER;
+
+    @ArchTest
     static final ArchRule poiOnlyInTheSpreadsheetComponent = GuardRails.POI_ONLY_IN_THE_SPREADSHEET_COMPONENT;
+
+    @ArchTest
+    static final ArchRule pdfboxOnlyInThePdfComponent = GuardRails.PDFBOX_ONLY_IN_THE_PDF_COMPONENT;
+
+    @ArchTest
+    static final ArchRule noPdfLinksActionsOrForms = GuardRails.NO_PDF_LINKS_ACTIONS_OR_FORMS;
 
     @ArchTest
     static final ArchRule noFormulaEvaluationOrWriting = GuardRails.NO_FORMULA_EVALUATION_OR_WRITING;

@@ -85,6 +85,31 @@ public class FlatBillingFacts {
         return out;
     }
 
+    /** The name of the primary owner of each flat (the primary link first, then by name); a flat without a current owner is absent (F-005 US-6, US-9). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> primaryOwners(Collection<UUID> flatIds) {
+        Map<UUID, String> out = new HashMap<>();
+        if (flatIds.isEmpty()) {
+            return out;
+        }
+        Map<UUID, List<FlatLink>> byFlat = new HashMap<>();
+        links.findCurrentOfFlats(List.copyOf(flatIds)).stream().filter(l -> l.getRelation() == LinkRelation.OWNER)
+                .forEach(l -> byFlat.computeIfAbsent(l.getFlat().getId(), k -> new ArrayList<>()).add(l));
+        Map<UUID, MemberSummary> names = access.summaries(byFlat.values().stream().flatMap(List::stream).map(FlatLink::getMemberId).distinct().toList(), false);
+        byFlat.forEach((flat, owners) -> owners.stream().filter(l -> names.containsKey(l.getMemberId()))
+                .min(Comparator.comparing((FlatLink l) -> !l.isPrimary()).thenComparing(l -> names.get(l.getMemberId()).name(), BY_TEXT).thenComparing(FlatLink::getMemberId))
+                .ifPresent(l -> out.put(flat, names.get(l.getMemberId()).name())));
+        return out;
+    }
+
+    /** Every live flat of the society as a reference, ordered by wing code and flat number (F-005 US-8, US-9). */
+    @Transactional(readOnly = true)
+    public List<FlatRef> allRefs() {
+        List<Flat> all = new ArrayList<>(flats.findAllWithWing());
+        all.sort(Comparator.comparing((Flat f) -> f.getWing().getCode(), BY_TEXT).thenComparing(Flat::getNumber, BY_TEXT).thenComparing(Flat::getId));
+        return all.stream().map(f -> new FlatRef(f.getId(), f.getWing().getId(), f.getLabel())).toList();
+    }
+
     /** Live flats among these ids (a deleted flat or another society's flat is simply absent). */
     @Transactional(readOnly = true)
     public Map<UUID, FlatRef> refs(Collection<UUID> ids) {
@@ -99,7 +124,7 @@ public class FlatBillingFacts {
     }
 
     /**
-     * The current Owner and Tenant links of a member (D-5). A Tenant sees bills dated on or after {@code visibleFrom}: his own
+     * The current Owner and Tenant links of a member (D-5). An Owner sees from "owner since" (null: no limit, "before" the records start); a Tenant sees bills dated on or after {@code visibleFrom}: his own
      * move-in date, else the date of the tenancy. Family links give nothing.
      */
     @Transactional(readOnly = true)
@@ -107,7 +132,7 @@ public class FlatBillingFacts {
         List<BillViewerLink> out = new ArrayList<>();
         for (FlatLink l : links.findCurrentOfMember(memberId)) {
             if (l.getRelation() == LinkRelation.OWNER) {
-                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.OWNER, null));
+                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.OWNER, l.getMovedInOn()));
             } else if (l.getRelation() == LinkRelation.TENANT) {
                 LocalDate from = l.getMovedInOn() != null ? l.getMovedInOn() : l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null;
                 out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.TENANT, from));

@@ -1,13 +1,49 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME, problem } from '@/test/server';
 import { bill } from './billTestData';
 import { BillScreen } from './BillScreen';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+
 const viewer = { ...ME, permissions: ['PROFILE_OWN', 'SESSION_OWN', 'BILLS_VIEW'] };
 const resident = { ...ME, roles: ['OWNER'], permissions: ['PROFILE_OWN', 'SESSION_OWN', 'MY_BILLS'] };
 
 describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
+  it('a Treasurer or Society Admin (DUES_VIEW) can go to the account of the flat (AC-6.4)', async () => {
+    mockPush.mockClear();
+    const treasurer = { ...viewer, permissions: [...viewer.permissions, 'DUES_VIEW'] };
+    const s = fakeServer({ 'GET /api/v1/me': () => json(treasurer), 'GET /api/v1/bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('bill-account'));
+    expect(mockPush).toHaveBeenCalledWith('/dues/f1');
+  });
+
+  it('the settlement shows the payment status and Overdue next to it, never instead of it (AC-7.1)', async () => {
+    const settlement = {
+      paymentStatus: 'PARTLY_PAID',
+      overdue: true,
+      outstanding: '337.50',
+      allocations: [],
+      earlierPayments: '2000.00',
+    };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/bills/b1': () => json(bill({ settlement })),
+    });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    const box = await screen.findByTestId('bill-settlement');
+    expect(within(box).getByText(/Partly paid · Overdue/)).toBeTruthy();
+  });
+
+  it('a resident has no link to the account of the flat (AC-6.4)', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(resident), 'GET /api/v1/my-bills/b1': () => json(bill()) });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-total');
+    expect(screen.queryByTestId('bill-account')).toBeNull();
+  });
+
   it('shows the letterhead, the facts, each line with how it was worked out, the total and the note', async () => {
     const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(bill()) });
     await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
@@ -65,5 +101,61 @@ describe('one bill on the phone (S-25; AC-12.2, 13.3)', () => {
     });
     await renderApp(<BillScreen id="x" mode="mine" />, { fetch: s.fetch });
     expect(await screen.findByText('This bill does not exist.')).toBeTruthy();
+  });
+});
+
+describe('late fee on the bill on the phone (F-005 US-11, US-12)', () => {
+  it('shows the late fee line, the rule in words, how it was worked out and a waiver', async () => {
+    const withFee = bill({
+      total: '3891.12',
+      lines: [
+        { lineNo: 1, headName: 'Maintenance', method: 'FIXED_PER_FLAT', amount: '3837.50', source: 'CHARGE_HEAD' },
+        { lineNo: 2, headName: 'Late fee', source: 'PENALTY', amount: '53.62' },
+      ],
+      lateFeeRule: { method: 'SIMPLE_INTEREST', rate: '12.00', graceDays: 0 },
+      lateFeeItems: [{ billNumber: '2026-27/000001', days: 34, countedTo: '2027-01-19', amount: '37.31' }],
+      lateFeeWaiver: {
+        amount: '53.62',
+        reason: 'Committee decision',
+        waivedByName: 'Asha Patil',
+        waivedAt: '2027-02-02T05:00:00Z',
+      },
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(viewer), 'GET /api/v1/bills/b1': () => json(withFee) });
+    await renderApp(<BillScreen id="b1" />, { fetch: s.fetch });
+    await screen.findByTestId('bill-line-2');
+    expect(screen.getByText('Late fee')).toBeTruthy();
+    expect(screen.getByTestId('bill-total').props.children).toBe('₹3,891.12');
+    expect(String(screen.getByTestId('late-fee-rule').props.children)).toContain(
+      'simple interest 12.00 percent a year',
+    );
+    expect(screen.getByTestId('late-fee-item-2026-27/000001')).toBeTruthy();
+    expect(screen.getByTestId('late-fee-waiver')).toBeTruthy();
+    expect(screen.getByText('Late fee waived −₹53.62')).toBeTruthy();
+    expect(screen.queryByText('Waive late fee')).toBeNull();
+  });
+});
+
+const mockShare = jest.fn(async (file: unknown) => file !== undefined);
+jest.mock('@/lib/saveOrShareFile', () => ({ saveOrShareFile: (f: unknown) => mockShare(f) }));
+
+describe('bill PDF on the phone (F-005 US-14)', () => {
+  it('a resident downloads the bill from the own address and it goes to the share sheet', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills/b1': () => json(bill()),
+      'GET /api/v1/my-bills/b1/pdf': () =>
+        new Response(new Blob(['%PDF-1.7']), {
+          headers: {
+            'content-type': 'application/pdf',
+            'content-disposition': 'attachment; filename="Bill-2026-27-000001.pdf"',
+          },
+        }),
+    });
+    await renderApp(<BillScreen id="b1" mode="mine" />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('download-bill'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect((mockShare.mock.calls[0] as unknown as [{ fileName: string }])[0].fileName).toBe('Bill-2026-27-000001.pdf');
+    expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
   });
 });

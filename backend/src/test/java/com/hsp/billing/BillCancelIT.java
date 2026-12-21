@@ -30,12 +30,14 @@ import org.springframework.test.web.servlet.MockMvc;
 class BillCancelIT extends AbstractIntegrationTest {
 
     static final AtomicBoolean REFUSE = new AtomicBoolean();
+    static final java.util.concurrent.atomic.AtomicInteger LAST_SIZE = new java.util.concurrent.atomic.AtomicInteger();
 
     @TestConfiguration
     static class PolicyConfig {
         @Bean
         BillCancellationPolicy testPolicy() {
-            return (Bill bill) -> {
+            return (List<Bill> bills) -> {
+                LAST_SIZE.set(bills.size());
                 if (REFUSE.get()) {
                     throw new HspException(ErrorCode.BILL_HAS_PAYMENT, "has payment");
                 }
@@ -125,6 +127,7 @@ class BillCancelIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.code").value("BILL_HAS_PAYMENT"));
         s.api().post(s.admin(), "/api/v1/bills/cancel-month", "{\"month\":\"" + m + "\",\"confirmMonth\":\"" + m + "\",\"reason\":\"Rates were wrong\"}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BILL_HAS_PAYMENT"));
+        assertThat(LAST_SIZE.get()).as("the month is checked in ONE call with all bills").isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from bill where society_id = ? and status = 'ISSUED'", Integer.class, s.admin().society().getId())).isEqualTo(2);
     }
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   billingSettingsSchema,
+  checkLateFee,
+  checkOpeningRow,
   cancelMonthSchema,
   cancelReasonSchema,
   chargeHeadSchema,
@@ -117,5 +119,56 @@ describe('cancelMonthSchema', () => {
   });
   it('needs a reason of 5 to 200 characters', () => {
     expect(schema.safeParse({ reason: 'abc', typed: 'December 2026' }).success).toBe(false);
+  });
+});
+
+describe('checkLateFee (AC-10.x)', () => {
+  it('accepts off, and the edges of both methods', () => {
+    expect(checkLateFee({ lateMethod: 'OFF' })).toEqual({});
+    expect(checkLateFee({ lateMethod: 'SIMPLE_INTEREST', lateRate: '0.01', lateGrace: '0' })).toEqual({});
+    expect(checkLateFee({ lateMethod: 'SIMPLE_INTEREST', lateRate: '21', lateGrace: '30' })).toEqual({});
+    expect(checkLateFee({ lateMethod: 'FIXED_AMOUNT', lateAmount: '1.00', lateGrace: '5' })).toEqual({});
+    expect(checkLateFee({ lateMethod: 'FIXED_AMOUNT', lateAmount: '5000', lateGrace: '5' })).toEqual({});
+  });
+  it('refuses values outside the limits', () => {
+    for (const r of ['0', '0.00', '21.01', '1.234', '-1', 'x', '', '1e1', '1E1']) {
+      expect(checkLateFee({ lateMethod: 'SIMPLE_INTEREST', lateRate: r, lateGrace: '0' }).lateRate).toBe(
+        'validation.lateFeeRate',
+      );
+    }
+    for (const a of ['0.99', '5000.01', '', 'abc', '1e3']) {
+      expect(checkLateFee({ lateMethod: 'FIXED_AMOUNT', lateAmount: a, lateGrace: '0' }).lateAmount).toBe(
+        'validation.lateFeeAmount',
+      );
+    }
+    for (const g of ['31', '-1', '', '1.5']) {
+      expect(checkLateFee({ lateMethod: 'SIMPLE_INTEREST', lateRate: '12', lateGrace: g }).lateGrace).toBe(
+        'validation.lateFeeGrace',
+      );
+    }
+  });
+});
+
+describe('checkOpeningRow (AC-8.x)', () => {
+  it('accepts dues or advance, or neither', () => {
+    expect(checkOpeningRow({ owes: '1500.00', advance: '' })).toEqual({});
+    expect(checkOpeningRow({ owes: '', advance: '200' })).toEqual({});
+    expect(checkOpeningRow({})).toEqual({});
+    expect(checkOpeningRow({ owes: '9999999.99' })).toEqual({});
+  });
+  it('refuses both, three decimals and too large', () => {
+    expect(checkOpeningRow({ owes: '1', advance: '2' }).both).toBe('opening.both');
+    expect(checkOpeningRow({ owes: '1.001' }).owes).toBe('validation.money');
+    expect(checkOpeningRow({ advance: '10000000' }).advance).toBe('validation.money');
+  });
+});
+
+describe('no scientific notation in any money or rate field (F-005 BUG-2, BR-7)', () => {
+  it('refuses 1e2 and 1E2 in charge rates and opening balances', () => {
+    for (const v of ['1e2', '1E2']) {
+      expect(checkRate('FIXED_PER_FLAT', { residentialRate: v }).residentialRate).toBeDefined();
+      expect(checkOpeningRow({ owes: v, advance: '' }).owes).toBe('validation.money');
+      expect(checkOpeningRow({ owes: '', advance: v }).advance).toBe('validation.money');
+    }
   });
 });

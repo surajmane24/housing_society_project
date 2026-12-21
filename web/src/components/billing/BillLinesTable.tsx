@@ -20,8 +20,12 @@ export function BillLinesTable({ lines, total }: { lines: NonNullable<BillDetail
       <TableBody>
         {lines.map((l) => (
           <TableRow key={l.lineNo}>
-            <TableCell className="[overflow-wrap:anywhere]">{l.headName}</TableCell>
-            <TableCell className="whitespace-nowrap">{billLineBasis(l, t('billing.fixed'))}</TableCell>
+            <TableCell className="[overflow-wrap:anywhere]">
+              {l.source === 'PENALTY' ? t('billing.bill.lateFeeLine') : l.headName}
+            </TableCell>
+            <TableCell className="whitespace-nowrap">
+              {l.source === 'PENALTY' ? '' : billLineBasis(l, t('billing.fixed'))}
+            </TableCell>
             <TableCell className="text-right whitespace-nowrap">{formatInr(l.amount ?? '0')}</TableCell>
           </TableRow>
         ))}

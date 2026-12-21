@@ -24,6 +24,7 @@ export function FlatScreen({ id }: { id: string }) {
   const remove = useDeleteFlat(client);
   const [failure, setFailure] = useState<unknown>(null);
   const canEdit = Boolean(me && hasPermission(me.permissions, 'FLATS_EDIT'));
+  const canSeeAccount = Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
 
   if (flat.isPending) {
     return (
@@ -101,6 +102,14 @@ export function FlatScreen({ id }: { id: string }) {
       ) : null}
       {canEdit ? (
         <Button testID="flat-delete" variant="outline" label={t('flats.details.delete')} onPress={ask} />
+      ) : null}
+      {canSeeAccount ? (
+        <Button
+          testID="flat-account"
+          variant="outline"
+          label={t('flats.details.account')}
+          onPress={() => router.push(`/dues/${f.id}`)}
+        />
       ) : null}
       <Button
         testID="flat-back"

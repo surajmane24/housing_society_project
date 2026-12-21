@@ -19,6 +19,15 @@ public class MutableClock extends Clock {
         offset = Duration.ZERO;
     }
 
+    /**
+     * F-005 trap 17: moves the clock to a given business day, at noon in India (so the day cannot flip to the day before or after in UTC).
+     * A test that does this must log in again afterwards (tokens and sessions are made by this clock) and call {@link #reset()} in
+     * {@code @AfterEach}, because the clock is shared by every test of the same application context.
+     */
+    public void setToday(java.time.LocalDate day) {
+        offset = Duration.between(Instant.now(), day.atTime(12, 0).atZone(ZoneId.of("Asia/Kolkata")).toInstant());
+    }
+
     @Override
     public ZoneId getZone() {
         return ZoneOffset.UTC;

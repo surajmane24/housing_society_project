@@ -1,12 +1,18 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.service.DocumentService;
+import com.hsp.common.web.FileResponses;
+import org.springframework.http.ResponseEntity;
 import com.hsp.billing.dto.BillDetails;
+import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.billing.dto.BillPage;
 import com.hsp.billing.dto.CancelBillRequest;
 import com.hsp.billing.dto.CancelMonthRequest;
 import com.hsp.billing.dto.CancelMonthResult;
 import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.dto.WaiveLateFeeRequest;
 import com.hsp.billing.service.BillCancelService;
+import com.hsp.billing.service.LateFeeWaiverService;
 import com.hsp.billing.service.BillQueryService;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PagingParameters;
@@ -35,9 +41,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class BillController {
 
     private final BillQueryService queries;
+    private final DocumentService documents;
     private final BillCancelService cancels;
+    private final LateFeeWaiverService waivers;
 
-    public BillController(BillQueryService queries, BillCancelService cancels) {
+    public BillController(BillQueryService queries, BillCancelService cancels, LateFeeWaiverService waivers, DocumentService documents) {
+        this.documents = documents;
+        this.waivers = waivers;
         this.queries = queries;
         this.cancels = cancels;
     }
@@ -47,9 +57,10 @@ public class BillController {
     @PagingParameters
     public BillPage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) UUID wingId,
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) BillStatus status,
+            @RequestParam(required = false) BillPaymentStatus paymentStatus, @RequestParam(required = false) Boolean overdue,
             @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
             @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate"}) PageQuery page) {
-        return queries.list(month, wingId, flatId, status, search, page);
+        return queries.list(month, wingId, flatId, status, paymentStatus, overdue, search, page);
     }
 
     @GetMapping("/{id}")
@@ -64,9 +75,22 @@ public class BillController {
         return cancels.cancel(CurrentUser.require(), id, request.reason(), request.version());
     }
 
+    @PostMapping("/{id}/waive-late-fee")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public BillDetails waiveLateFee(@PathVariable UUID id, @Valid @RequestBody WaiveLateFeeRequest request) {
+        return waivers.waive(CurrentUser.require(), id, request.reason());
+    }
+
     @PostMapping("/cancel-month")
     @PreAuthorize("hasAuthority('BILLING_MANAGE')")
     public CancelMonthResult cancelMonth(@Valid @RequestBody CancelMonthRequest request) {
         return cancels.cancelMonth(CurrentUser.require(), request.month(), request.confirmMonth(), request.reason());
+    }
+
+    @GetMapping("/{id}/pdf")
+    @PreAuthorize("hasAuthority('BILLS_VIEW')")
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        DocumentService.Document d = documents.bill(id);
+        return FileResponses.pdf(d.bytes(), d.fileName());
     }
 }

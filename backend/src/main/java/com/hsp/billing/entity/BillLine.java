@@ -40,13 +40,13 @@ public class BillLine extends BaseEntity {
     private String headName;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "method", nullable = false, length = 20, updatable = false)
+    @Column(name = "method", length = 20, updatable = false)
     private ChargeMethod method;
 
-    @Column(name = "rate", nullable = false, precision = 12, scale = 2, updatable = false)
+    @Column(name = "rate", precision = 12, scale = 2, updatable = false)
     private BigDecimal rate;
 
-    @Column(name = "quantity", nullable = false, precision = 9, scale = 2, updatable = false)
+    @Column(name = "quantity", precision = 9, scale = 2, updatable = false)
     private BigDecimal quantity;
 
     @Column(name = "amount", nullable = false, precision = 12, scale = 2, updatable = false)

@@ -105,11 +105,12 @@ public class BillRunService {
             throw notAllowed(first, current.plusMonths(1));
         }
         Plan plan = planner.plan(month, BusinessTime.today(clock));
-        List<PreviewFlat> flats = plan.drafts().stream().map(d -> new PreviewFlat(d.flatId(), d.label(), d.billedTo(), d.total(), lines(d))).toList();
+        List<PreviewFlat> flats = plan.drafts().stream().map(d -> new PreviewFlat(d.flatId(), d.label(), d.billedTo(), d.total(), lines(d), d.lateFee() == null ? null : d.lateFee().amount())).toList();
         return new BillPreview(ym, plan.billDate(), plan.dueDate(), plan.drafts().size(), plan.skipped().size(), plan.alreadyBilled(), plan.grandTotal(),
                 plan.perHead().stream().map(h -> new PreviewHead(h.headId(), h.name(), h.lines(), h.total())).toList(),
                 plan.skipped().stream().map(s -> new SkippedFlat(s.flatId(), s.label(), SkipReason.NOTHING_TO_CHARGE.name())).toList(),
-                plan.problems().stream().map(p -> new RunProblem(p.flatId(), p.label(), RunFailure.TOTAL_TOO_LARGE.name(), p.total())).toList(), flats);
+                plan.problems().stream().map(p -> new RunProblem(p.flatId(), p.label(), RunFailure.TOTAL_TOO_LARGE.name(), p.total())).toList(), flats,
+                plan.lateFeeFlats(), plan.lateFeeTotal());
     }
 
     private static List<PreviewLine> lines(BillDraft d) {
@@ -225,7 +226,7 @@ public class BillRunService {
             skips.save(skip);
         }
         charges.issue(run, new ChargeService.IssueRequest(BillKind.MONTHLY, month, today, plan.dueDate(), ready.settings().getBillNote(),
-                societies.areaBasisOf(SocietyContext.require()), plan.drafts()));
+                societies.areaBasisOf(SocietyContext.require()), plan.drafts(), BillingPlanner.ruleOf(ready.settings())));
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("month", BillingCalendar.toMonth(month).toString());
         detail.put("trigger", trigger.name());
@@ -234,6 +235,7 @@ public class BillRunService {
         detail.put("flatsSkipped", run.getFlatsSkipped());
         detail.put("flatsAlreadyBilled", run.getFlatsAlreadyBilled());
         detail.put("total", run.getTotal().toPlainString());
+        detail.put("lateFeeTotal", plan.lateFeeTotal().setScale(2).toPlainString());
         audit.record(AuditAction.BILL_RUN, run.getSocietyId(), new AuditLog.Target("bill_run", run.getId()), detail);
         return run;
     }

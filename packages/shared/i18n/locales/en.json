@@ -85,7 +85,8 @@
     "status": "System status",
     "importFlats": "Import flats",
     "billing": "Billing",
-    "myBills": "My bills"
+    "myBills": "My bills",
+    "myDues": "My dues"
   },
   "profile": {
     "title": "My profile",
@@ -154,6 +155,12 @@
     "flatLength": "The flat must have at most 30 characters",
     "size": "This text is too long or too short",
     "invalid": "This value is not valid",
+    "cashLimit": "Cash payments must be below 2,00,000.00. Use a cheque, UPI or bank transfer.",
+    "receivedTooOld": "The date received can be at most 365 days ago",
+    "reference": "Enter 6 to 35 letters or digits, no spaces",
+    "chequeNumber": "Enter the 6-digit cheque number",
+    "chequeDate": "The cheque date must not be after the date received, nor more than 3 months before it",
+    "fieldNotForMode": "This field does not belong to the chosen payment mode",
     "duplicate": "This value is already used",
     "min": "This number is too small",
     "max": "This number is too large",
@@ -179,7 +186,10 @@
     "flatNotFound": "This flat does not exist",
     "unitsRequired": "Enter the number of units (1 to 99)",
     "unitsNotAllowed": "Units are only for Per unit",
-    "confirmMonth": "Type the month exactly as shown"
+    "confirmMonth": "Type the month exactly as shown",
+    "lateFeeRate": "Enter a rate from 0.01 to 21.00 percent a year",
+    "lateFeeAmount": "Enter an amount from 1.00 to 5,000.00 rupees",
+    "lateFeeGrace": "Enter 0 to 30 days"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -228,6 +238,14 @@
     "ACTIVE_HEAD_LIMIT": "At most {{limit}} charge heads can be active at the same time.",
     "BILL_ALREADY_CANCELLED": "This bill is already cancelled.",
     "BILL_HAS_PAYMENT": "Bill {{billNumber}} has a payment and cannot be cancelled.",
+    "PAYMENT_REFERENCE_USED": "This reference is already on receipt {{receiptNumber}} of flat {{flatLabel}}. Record it again only if it is a different payment.",
+    "PAYMENT_ALREADY_SAVED": "This form was already saved as receipt {{receiptNumber}}. Open a new form to record another payment.",
+    "PAYMENT_ALREADY_REVERSED": "Receipt {{receiptNumber}} is already reversed.",
+    "RECEIPT_NUMBER_LIMIT": "All receipt numbers of this financial year are used.",
+    "NO_LATE_FEE": "This bill has no late fee to waive.",
+    "LATE_FEE_ALREADY_WAIVED": "The late fee of this bill is already waived.",
+    "FLAT_HAS_BILLING_HISTORY": "Flat {{flatLabel}} has bills, payments or an opening balance and cannot be deleted.",
+    "DOCUMENT_FAILED": "The PDF could not be made. Try again.",
     "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason."
   },
   "people": {
@@ -487,7 +505,8 @@
       "edit": "Edit flat",
       "delete": "Delete flat",
       "back": "Back to flats",
-      "bills": "Bills"
+      "bills": "Bills",
+      "account": "Dues and payments"
     },
     "deleteTitle": "Delete flat {{label}}?",
     "deleteText": "The flat is removed. This cannot be undone.",
@@ -785,7 +804,10 @@
       "bills": "Bills",
       "runs": "Bill runs",
       "heads": "Charge heads",
-      "settings": "Settings"
+      "settings": "Settings",
+      "payments": "Payments",
+      "dues": "Dues",
+      "opening": "Opening balances"
     },
     "method": {
       "FIXED_PER_FLAT": "Fixed per flat",
@@ -844,7 +866,23 @@
         "FIRST_BILLING_MONTH": "the first billing month",
         "ACTIVE_HEAD": "at least one active charge head"
       },
-      "conflict": "Somebody else changed the settings. The current values are shown; check them and save again."
+      "conflict": "Somebody else changed the settings. The current values are shown; check them and save again.",
+      "lateFee": {
+        "title": "Late fee",
+        "method": "Late fee",
+        "methods": {
+          "OFF": "Off: no late fee",
+          "SIMPLE_INTEREST": "Simple interest a year",
+          "FIXED_AMOUNT": "Fixed amount for each late bill"
+        },
+        "rate": "Interest rate (percent a year)",
+        "rateHint": "12.00 is common. Check your bye-laws or ask your auditor before you switch it on.",
+        "amount": "Amount for each late bill (rupees)",
+        "grace": "Grace days after the due date",
+        "graceHint": "0 means the fee counts from the day after the due date.",
+        "offHint": "New bills carry no late fee. Earlier bills made with a late fee keep their rule until they are paid.",
+        "nextBill": "The late fee is charged on the next monthly bill, not at once."
+      }
     },
     "heads": {
       "title": "Charge heads",
@@ -988,7 +1026,9 @@
       "nothing": "Nothing new to bill for this month.",
       "previous": "Previous",
       "next": "Next",
-      "previewFailed": "The preview could not be made."
+      "previewFailed": "The preview could not be made.",
+      "lateFeeFlats": "{{count}} flats with a late fee",
+      "lateFeeTotal": "Late fees: {{amount}}"
     },
     "bills": {
       "title": "Bills",
@@ -1002,7 +1042,9 @@
         "month": "Month",
         "total": "Total",
         "due": "Due",
-        "status": "Status"
+        "status": "Status",
+        "payment": "Payment",
+        "outstanding": "Unpaid"
       },
       "filterMonth": "Month",
       "filterWing": "Wing",
@@ -1018,7 +1060,9 @@
       "cancelMonthText": "Every live bill of this month is cancelled. The numbers stay used. Type the month to confirm: {{month}}.",
       "typeMonth": "Type the month",
       "cancelMonthConfirm": "Cancel all bills",
-      "monthCancelled": "{{count}} bills of {{month}} were cancelled."
+      "monthCancelled": "{{count}} bills of {{month}} were cancelled.",
+      "filterPayment": "Payment",
+      "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}"
     },
     "bill": {
       "title": "Bill {{number}}",
@@ -1052,7 +1096,25 @@
       "reason": "Reason (5 to 200 characters)",
       "cancelConfirm": "Cancel the bill",
       "cancelled": "The bill is cancelled.",
-      "keep": "Keep the bill"
+      "keep": "Keep the bill",
+      "lateFeeLine": "Late fee",
+      "lateFeeHow": "How the late fee was worked out",
+      "lateFeeBill": "Bill",
+      "lateFeeDays": "Days",
+      "lateFeeCountedTo": "Counted to",
+      "lateFeeAmount": "Amount",
+      "lateFeeRule": {
+        "SIMPLE_INTEREST": "Late fee: simple interest {{rate}} percent a year, counted per day from the day after the due date, {{grace}} grace days",
+        "FIXED_AMOUNT": "Late fee: {{amount}} once, when unpaid after {{grace}} grace days"
+      },
+      "waive": "Waive late fee",
+      "waiveTitle": "Waive the late fee of bill {{number}}?",
+      "waiveText": "The whole late fee of this bill is waived. The bill itself stays as it is. Money already paid to the late fee is used for other dues or kept as advance.",
+      "waiveConfirm": "Waive late fee",
+      "waived": "Late fee waived −{{amount}}",
+      "waivedBy": "{{name}}, {{date}}: {{reason}}",
+      "elsewhere": "The late fee of this bill is charged on later bills: {{list}}. Cancelling this bill does not remove it from them.",
+      "waiveFailed": "The late fee could not be waived."
     },
     "myBills": {
       "title": "My bills",
@@ -1061,6 +1123,259 @@
       "loadFailed": "Your bills could not be loaded.",
       "flatFilter": "Flat",
       "back": "Back to my bills"
+    },
+    "settlement": {
+      "settlement": "Payment",
+      "outstanding": "Unpaid: {{amount}}",
+      "paidBy": "Paid by receipt {{number}} on {{date}}: {{amount}}",
+      "fromAdvance": "Paid from the opening advance on {{date}}: {{amount}}",
+      "none": "No money is applied to this bill yet.",
+      "sum": "Paid so far: {{amount}}",
+      "account": "Open the account of this flat"
     }
+  },
+  "payments": {
+    "title": "Payments",
+    "loadFailed": "The payments could not be loaded.",
+    "empty": "No payments yet.",
+    "noMatch": "No payment fits these filters.",
+    "searchLabel": "Search by flat, receipt, reference or cheque number",
+    "searchPlaceholder": "For example A-101 or R/2026-27/000001",
+    "columns": {
+      "receipt": "Receipt",
+      "flat": "Flat",
+      "receivedOn": "Received on",
+      "mode": "Mode",
+      "amount": "Amount",
+      "payer": "Received from",
+      "status": "Status",
+      "reference": "Reference"
+    },
+    "filterMode": "Mode",
+    "filterStatus": "Status",
+    "filterWing": "Wing",
+    "filterFrom": "Received from",
+    "filterTo": "Received until",
+    "summary": "{{count}} payments · total {{total}} (reversed payments are not counted)",
+    "open": "Open receipt {{number}}",
+    "mode": {
+      "CASH": "Cash",
+      "UPI": "UPI",
+      "BANK_TRANSFER": "Bank transfer",
+      "CHEQUE": "Cheque"
+    },
+    "status": {
+      "RECORDED": "Recorded",
+      "REVERSED": "Reversed"
+    },
+    "billStatus": {
+      "UNPAID": "Unpaid",
+      "PARTLY_PAID": "Partly paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue",
+      "NONE": "-"
+    },
+    "account": {
+      "title": "Account of flat {{flat}}",
+      "loadFailed": "The account could not be loaded.",
+      "totalDues": "Total dues",
+      "advance": "Advance (money in hand)",
+      "overdue": "Overdue",
+      "overdueDays": "{{days}} days overdue",
+      "oldestDue": "Oldest due date",
+      "owner": "Owner",
+      "noDues": "No dues.",
+      "paymentsTitle": "Payments of this flat",
+      "noPayments": "No payments yet.",
+      "recordPayment": "Record payment",
+      "viewBills": "Show bills of this flat",
+      "columns": {
+        "due": "Due",
+        "dueDate": "Due date",
+        "outstanding": "Still to pay",
+        "status": "Status"
+      },
+      "dueBefore": "Dues before {{date}}",
+      "advanceLabel": "Advance",
+      "otherLabel": "Other dues of the flat",
+      "overdueTag": "Overdue"
+    },
+    "form": {
+      "title": "Record a payment for flat {{flat}}",
+      "amount": "Amount",
+      "mode": "Mode",
+      "receivedOn": "Received on",
+      "reference": "Reference (UPI or bank transaction id)",
+      "chequeNumber": "Cheque number (6 digits)",
+      "chequeDate": "Cheque date",
+      "bankName": "Bank",
+      "receivedFrom": "Received from",
+      "remark": "Remark (optional)",
+      "previewTitle": "How this payment is used",
+      "previewEmpty": "Enter an amount to see how it is used.",
+      "duesTitle": "Dues of this flat",
+      "previewFailed": "The preview could not be loaded. You can still save the payment.",
+      "duesAfter": "Dues after this payment: {{amount}}",
+      "advanceAfter": "Advance after this payment: {{amount}}",
+      "save": "Record payment",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "duplicateTitle": "This reference is already used",
+      "duplicateConfirm": "Record it anyway",
+      "fixErrors": "Please correct the marked fields.",
+      "saved": "Payment recorded",
+      "receiptNumber": "Receipt {{number}}",
+      "recordAnother": "Record another payment",
+      "openDetails": "Open receipt details",
+      "backToAccount": "Back to the account",
+      "lateFeeHint": "Bill {{number}} now carries a late fee of {{amount}}. You can waive it on the bill."
+    },
+    "allocation": {
+      "due": "Due",
+      "inFull": "in full",
+      "left": "{{amount}} left",
+      "amount": "Applied",
+      "after": "Still to pay",
+      "advance": "Advance"
+    },
+    "details": {
+      "title": "Receipt {{number}}",
+      "loadFailed": "The payment could not be loaded.",
+      "flat": "Flat",
+      "amount": "Amount",
+      "mode": "Mode",
+      "receivedOn": "Received on",
+      "receiptDate": "Receipt date",
+      "reference": "Reference",
+      "chequeNumber": "Cheque number",
+      "chequeDate": "Cheque date",
+      "bank": "Bank",
+      "receivedFrom": "Received from",
+      "remark": "Remark",
+      "recordedBy": "Recorded by {{name}} on {{date}}",
+      "status": "Status",
+      "receiptAllocations": "On this receipt",
+      "receiptAllocationsHint": "This is how the money was applied when the payment was recorded. It never changes.",
+      "currentUse": "Where the money is now",
+      "currentUseHint": "Reversing a payment or cancelling a bill can move money to other dues.",
+      "nothingNow": "No money of this payment is in use.",
+      "reversed": "This payment was reversed on {{date}} by {{name}}.",
+      "reversedKind": {
+        "PAYMENT_FAILED": "Payment failed",
+        "ENTERED_BY_MISTAKE": "Entered by mistake"
+      },
+      "reversedReason": "Reason: {{reason}}",
+      "reverse": "Reverse this payment",
+      "reverseTitle": "Reverse receipt {{number}}?",
+      "reverseText": "The dues it paid are open again and other advance money is used for them at once. The receipt stays in the list as reversed. Residents can see the reason.",
+      "reverseKind": "Why is it reversed?",
+      "reverseConfirm": "Reverse payment",
+      "reasonLabel": "Reason (5 to 200 characters)",
+      "affects": "These dues open again: {{list}}."
+    }
+  },
+  "dues": {
+    "title": "Pending dues",
+    "views": {
+      "DUES": "Dues",
+      "ADVANCE": "Advance"
+    },
+    "filterView": "Show",
+    "filterWing": "Wing",
+    "filterBand": "Overdue by",
+    "bands": {
+      "D1_30": "1 to 30 days",
+      "D31_60": "31 to 60 days",
+      "D61_90": "61 to 90 days",
+      "OVER_90": "Over 90 days"
+    },
+    "overdueOnly": "Overdue only",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Flat or owner",
+    "columns": {
+      "flat": "Flat",
+      "owner": "Owner",
+      "total": "Total dues",
+      "openingDues": "Opening dues",
+      "billsOutstanding": "Bills outstanding",
+      "overdue": "Overdue",
+      "days": "Days overdue",
+      "oldest": "Oldest due",
+      "advance": "Advance"
+    },
+    "summary": "Flats {{count}} · Dues {{dues}}, overdue {{overdue}}, advance {{advance}}",
+    "empty": "No flat has dues.",
+    "noMatch": "No flat matches these filters.",
+    "loadFailed": "The dues could not be loaded.",
+    "open": "Open the account of {{flat}}"
+  },
+  "opening": {
+    "title": "Opening balances",
+    "intro": "Enter what each flat owed, or had paid in advance, on the day you start using HSP. Enter either dues or advance for a flat.",
+    "asOn": "As on",
+    "asOnHint": "The last day before the first bill. Dues count as due on this date.",
+    "flat": "Flat",
+    "owner": "Owner",
+    "owes": "Owes (rupees)",
+    "advance": "Advance (rupees)",
+    "search": "Search",
+    "searchPlaceholder": "Flat or owner",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Opening balances saved.",
+    "changed": "{{count}} flats changed.",
+    "conflict": "Someone else changed these balances. They are loaded again; please check and save again.",
+    "loadFailed": "The opening balances could not be loaded.",
+    "both": "Enter dues or advance, not both",
+    "noChange": "Nothing changed.",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "There are no flats yet.",
+    "needDate": "Choose the As on date first.",
+    "rowErrors": "Some rows have errors. Fix them and save again."
+  },
+  "reminder": {
+    "line1": "Reminder from {{society}}: the maintenance dues of flat {{flat}} are {{total}}.",
+    "overdue": "Of this, {{overdue}} is overdue.",
+    "oldest": "The oldest unpaid due date is {{date}}.",
+    "closing": "Please pay at the earliest. Thank you.",
+    "action": "Reminder text",
+    "title": "Reminder text for {{flat}}",
+    "language": "Language",
+    "copy": "Copy the text",
+    "copied": "Copied.",
+    "share": "Share",
+    "notSent": "HSP does not send this message. Copy it and send it yourself.",
+    "close": "Close"
+  },
+  "myDues": {
+    "title": "My dues and payments",
+    "loadFailed": "Your dues could not be loaded.",
+    "noFlat": "No flat is linked to you yet.",
+    "flatTitle": "Flat {{flat}}",
+    "ownerTag": "Owner",
+    "tenantTag": "Tenant",
+    "totalDues": "Total dues",
+    "overdue": "Overdue",
+    "advance": "Paid in advance",
+    "openingDues": "Dues from before the bills started",
+    "noDues": "No dues. Thank you!",
+    "openDues": "Open dues",
+    "paymentsTitle": "My payments",
+    "paymentsEmpty": "No payment is shown yet.",
+    "paymentsNoMatch": "No payment for this flat.",
+    "paymentsLoadFailed": "Your payments could not be loaded.",
+    "flatFilter": "Flat",
+    "openPayment": "Open receipt {{number}}",
+    "tenantNote": "You see the bills and payments from the day you moved in.",
+    "ownerNote": "You see the bills and payments from the day you became owner, and every bill that is still open.",
+    "back": "Back to my dues"
+  },
+  "document": {
+    "receipt": "Download receipt",
+    "bill": "Download PDF",
+    "preparing": "Preparing…",
+    "failed": "The PDF could not be made. Try again."
   }
 }

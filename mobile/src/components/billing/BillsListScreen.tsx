@@ -4,13 +4,15 @@ import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BillPaymentText } from '@/components/billing/BillPaymentText';
 import { BillStatusText } from '@/components/billing/BillStatusText';
 import { ChoiceFilter, SearchFilter } from '@/components/list/Filters';
+import { BillingNav } from '@/components/payments/BillingNav';
 import { ListScreen } from '@/components/list/ListScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', month: '', wingId: '', status: '' };
+const INITIAL = { search: '', month: '', wingId: '', status: '', paymentStatus: '', overdue: '' };
 
 /** S-24 on the phone: the bills of the society with search, month, wing and status, and the live total (AC-12.1). */
 export function BillsListScreen() {
@@ -28,6 +30,7 @@ export function BillsListScreen() {
       title={t('billing.bills.title')}
       filters={
         <>
+          <BillingNav current="bills" />
           <SearchFilter
             label={t('billing.bills.searchLabel')}
             placeholder={t('billing.bills.searchPlaceholder')}
@@ -58,11 +61,28 @@ export function BillsListScreen() {
             options={['ISSUED', 'CANCELLED'].map((s) => ({ value: s, label: t(`billing.status.${s}`) }))}
             onChange={(v) => list.setFilter('status', v)}
           />
+          <ChoiceFilter
+            testID="filter-payment"
+            label={t('billing.bills.filterPayment')}
+            allLabel={t('common.all')}
+            value={list.filters.paymentStatus}
+            options={['UNPAID', 'PARTLY_PAID', 'PAID'].map((s) => ({ value: s, label: t(`payments.billStatus.${s}`) }))}
+            onChange={(v) => list.setFilter('paymentStatus', v)}
+          />
+          <ChoiceFilter
+            testID="filter-overdue"
+            label={t('dues.overdueOnly')}
+            allLabel={t('common.all')}
+            value={list.filters.overdue}
+            options={[{ value: 'true', label: t('dues.overdueOnly') }]}
+            onChange={(v) => list.setFilter('overdue', v)}
+          />
           {bills.data ? (
             <Text style={styles.muted} testID="bills-summary">
-              {t('billing.bills.summary', {
+              {t('billing.bills.summaryDues', {
                 count: bills.data.totalItems ?? 0,
                 total: formatInr(bills.data.liveTotal ?? '0'),
+                outstanding: formatInr(bills.data.outstandingTotal ?? '0'),
               })}
             </Text>
           ) : null}
@@ -84,6 +104,7 @@ export function BillsListScreen() {
             {[b.billingMonth ? formatMonth(b.billingMonth) : '', b.billNumber].filter(Boolean).join(' · ')}
           </Text>
           <BillStatusText status={b.status} />
+          <BillPaymentText id={b.id} paymentStatus={b.paymentStatus} overdue={b.overdue} outstanding={b.outstanding} />
         </Pressable>
       )}
       rowKey={(b) => b.id ?? ''}
@@ -105,6 +126,7 @@ export function BillsListScreen() {
 
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
+  overdue: { color: colors.danger, fontSize: 14, fontWeight: '600' },
   row: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 4 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1, minWidth: 0 },

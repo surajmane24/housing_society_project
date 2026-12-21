@@ -22,6 +22,7 @@
     <mapstruct.version>1.6.3</mapstruct.version>
     <springdoc.version>3.2.1</springdoc.version>
     <poi.version>5.5.1</poi.version>
+    <pdfbox.version>3.0.8</pdfbox.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
   </properties>
@@ -78,6 +79,22 @@
       <groupId>org.apache.poi</groupId>
       <artifactId>poi-ooxml</artifactId>
       <version>${poi.version}</version>
+    </dependency>
+    <!-- F-005 T-15, ADR-014: PDF documents; used only in com.hsp.common.pdf (build rule PDFBOX_ONLY_IN_THE_PDF_COMPONENT) -->
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.bouncycastle</groupId>
+          <artifactId>bcprov-jdk18on</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.bouncycastle</groupId>
+          <artifactId>bcpkix-jdk18on</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.mapstruct</groupId>

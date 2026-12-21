@@ -62,6 +62,18 @@ public enum ErrorCode {
     BILL_ALREADY_CANCELLED(HttpStatus.CONFLICT),
     /** Reserved for F-005: a {@code BillCancellationPolicy} refuses the cancel because the bill has a payment. */
     BILL_HAS_PAYMENT(HttpStatus.CONFLICT),
+    /** F-005: the same reference is on a live payment of the same mode; properties receiptNumber, flatLabel, paymentId. */
+    PAYMENT_REFERENCE_USED(HttpStatus.CONFLICT),
+    /** F-005: the same form key came again with other content or from another person. */
+    PAYMENT_ALREADY_SAVED(HttpStatus.CONFLICT),
+    PAYMENT_ALREADY_REVERSED(HttpStatus.CONFLICT),
+    RECEIPT_NUMBER_LIMIT(HttpStatus.CONFLICT),
+    NO_LATE_FEE(HttpStatus.CONFLICT),
+    LATE_FEE_ALREADY_WAIVED(HttpStatus.CONFLICT),
+    /** F-005: a flat with a bill, payment or opening balance cannot be deleted. */
+    FLAT_HAS_BILLING_HISTORY(HttpStatus.CONFLICT),
+    /** F-005: a PDF could not be made. */
+    DOCUMENT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR),
     /** F-004: a manual bill run stopped, nothing was saved; properties {@code runId}, {@code failureCode}, {@code flatLabel}. */
     BILL_RUN_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */

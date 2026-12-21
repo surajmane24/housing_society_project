@@ -27,6 +27,7 @@ export function FlatScreen({ id }: { id: string }) {
   const canEdit = Boolean(me && hasPermission(me.permissions, 'FLATS_EDIT'));
   const canManage = Boolean(me && hasPermission(me.permissions, 'RESIDENTS_MANAGE'));
   const canSeeBills = Boolean(me && hasPermission(me.permissions, 'BILLS_VIEW'));
+  const canSeeAccount = Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
 
   if (flat.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   const f = flat.data;
@@ -103,6 +104,11 @@ export function FlatScreen({ id }: { id: string }) {
         {canSeeBills && (
           <Link href={`/bills?flatId=${f.id}`} className={buttonVariants({ variant: 'outline' })}>
             {t('flats.details.bills')}
+          </Link>
+        )}
+        {canSeeAccount && (
+          <Link href={`/dues/${f.id}`} className={buttonVariants({ variant: 'outline' })}>
+            {t('flats.details.account')}
           </Link>
         )}
         <Link href="/flats" className={buttonVariants({ variant: 'outline' })}>

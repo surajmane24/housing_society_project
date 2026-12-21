@@ -271,6 +271,28 @@ describe('flat (S-13, flat data)', () => {
     expect(screen.queryByTestId('flat-delete')).toBeNull();
   });
 
+  it('has the dues account button only with DUES_VIEW (F-005 AC-6.4)', async () => {
+    const withDues = { ...viewer, permissions: [...viewer.permissions, 'DUES_VIEW'] };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(withDues),
+      [`GET /api/v1/flats/${FLAT}`]: () => json(flatDetails),
+    });
+    await renderApp(<FlatScreen id={FLAT} />, { fetch: s.fetch, start: true });
+    expect(await screen.findByTestId('flat-account', {}, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('flat-account'));
+    expect(mockPush).toHaveBeenCalledWith(`/dues/${FLAT}`);
+  });
+
+  it('shows no dues account button without DUES_VIEW', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      [`GET /api/v1/flats/${FLAT}`]: () => json(flatDetails),
+    });
+    await renderApp(<FlatScreen id={FLAT} />, { fetch: s.fetch, start: true });
+    await screen.findByTestId('flat-label', {}, { timeout: 8000 });
+    expect(screen.queryByTestId('flat-account')).toBeNull();
+  });
+
   it('says so when the flat does not exist', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),

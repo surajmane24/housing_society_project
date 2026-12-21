@@ -53,7 +53,7 @@ public class BillingPlanner {
     public record HeadTotal(UUID headId, String name, int lines, BigDecimal total) {}
 
     public record Plan(LocalDate month, LocalDate billDate, LocalDate dueDate, List<BillDraft> drafts, List<Skipped> skipped, List<Problem> problems,
-            int alreadyBilled, List<HeadTotal> perHead, BigDecimal grandTotal) {}
+            int alreadyBilled, List<HeadTotal> perHead, BigDecimal grandTotal, int lateFeeFlats, BigDecimal lateFeeTotal) {}
 
     /** Settings and active heads, when billing is ready (a first billing month and at least one active head). */
     public record Ready(BillingSettings settings, List<ChargeHead> heads) {}
@@ -64,9 +64,11 @@ public class BillingPlanner {
     private final ChargeHeadFlatRepository headFlats;
     private final BillRepository bills;
     private final FlatBillingFacts facts;
+    private final LateFeeReader lateFees;
 
     public BillingPlanner(BillingSettingsRepository settings, ChargeHeadRepository heads, ChargeRateRepository rates,
-            ChargeHeadFlatRepository headFlats, BillRepository bills, FlatBillingFacts facts) {
+            ChargeHeadFlatRepository headFlats, BillRepository bills, FlatBillingFacts facts, LateFeeReader lateFees) {
+        this.lateFees = lateFees;
         this.settings = settings;
         this.heads = heads;
         this.rates = rates;
@@ -112,6 +114,11 @@ public class BillingPlanner {
             selected.computeIfAbsent(f.getChargeHeadId(), k -> new HashMap<>()).put(f.getFlatId(), f.getUnits());
         }
         Set<UUID> already = new HashSet<>(bills.liveFlatIds(month, BillKind.MONTHLY, BillStatus.ISSUED));
+        // The late fee of earlier bills is always worked out, also while the setting is Off: each bill keeps the rule it was made with (Q8, AC-10.5, BR-12).
+        // Three queries for the whole society.
+        Map<UUID, BillDraft.LateFeeDraft> lateFeeOf = lateFees.forRun(billDate);
+        int lateFeeFlats = 0;
+        BigDecimal lateFeeTotal = BigDecimal.ZERO;
         List<BillDraft> drafts = new ArrayList<>();
         List<Skipped> skipped = new ArrayList<>();
         List<Problem> problems = new ArrayList<>();
@@ -135,11 +142,16 @@ public class BillingPlanner {
                     lines.add(line);
                 }
             }
-            if (lines.isEmpty()) {
+            BillDraft.LateFeeDraft lateFee = lateFeeOf.get(flat.flatId());
+            if (lines.isEmpty() && lateFee == null) {
                 skipped.add(new Skipped(flat.flatId(), flat.label()));
                 continue;
             }
-            BillDraft draft = new BillDraft(flat.flatId(), flat.wingId(), flat.label(), flat.use(), flat.area(), flat.ownerNames(), lines);
+            if (lateFee != null) {
+                lateFeeFlats++;
+                lateFeeTotal = lateFeeTotal.add(lateFee.amount());
+            }
+            BillDraft draft = new BillDraft(flat.flatId(), flat.wingId(), flat.label(), flat.use(), flat.area(), flat.ownerNames(), lines, lateFee);
             BigDecimal total = draft.total();
             if (total.compareTo(MAX_TOTAL) > 0) {
                 problems.add(new Problem(flat.flatId(), flat.label(), total));
@@ -158,7 +170,18 @@ public class BillingPlanner {
             }
         }
         int dueDays = ready.settings().getDueDays();
-        return new Plan(month, billDate, billDate.plusDays(dueDays), drafts, skipped, problems, alreadyBilled, perHead, grand);
+        return new Plan(month, billDate, billDate.plusDays(dueDays), drafts, skipped, problems, alreadyBilled, perHead, grand, lateFeeFlats, lateFeeTotal);
+    }
+
+    /**
+     * The rule a NEW bill copies, or null when late fee is Off (the new bill then carries no rule). It decides nothing about the late fee of
+     * earlier bills: they are charged by their own rule in every run, also while the setting is Off (Q8, AC-10.5).
+     */
+    public static com.hsp.billing.dto.LateFeeSettings ruleOf(BillingSettings s) {
+        if (s == null || s.getLateFeeMethod() == null || s.getLateFeeMethod() == com.hsp.billing.entity.LateFeeMethod.OFF) {
+            return null;
+        }
+        return new com.hsp.billing.dto.LateFeeSettings(s.getLateFeeMethod(), s.getLateFeeRate(), s.getLateFeeAmount(), s.getLateFeeGraceDays() == null ? 0 : (int) s.getLateFeeGraceDays());
     }
 
     private static boolean applies(ChargeHead head, BillableFlat flat, Map<UUID, Short> selectedFlats) {

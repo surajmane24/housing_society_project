@@ -8,15 +8,25 @@ import {
   useCancelBill,
   useMe,
   useMyBill,
+  useWaiveLateFee,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatArea, formatDateOnly, formatDateTime, formatMonth } from '@hsp/shared/format';
+import {
+  billPaymentLabel,
+  formatArea,
+  formatDateOnly,
+  formatDateTime,
+  formatInr,
+  formatMonth,
+} from '@hsp/shared/format';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillLinesTable } from '@/components/billing/BillLinesTable';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
+import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -36,6 +46,8 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const myBill = useMyBill(client, id, mine);
   const query = mine ? myBill : committeeBill;
   const cancel = useCancelBill(client, id);
+  const waive = useWaiveLateFee(client);
+  const canSeeAccount = !mine && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const canCancel = !mine && Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
 
   if (query.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
@@ -54,6 +66,8 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
     .filter(Boolean)
     .join(', ');
   const cancelled = b.status === 'CANCELLED';
+  const canWaive = canCancel && !cancelled && (b.lines ?? []).some((l) => l.source === 'PENALTY') && !b.lateFeeWaiver;
+  const elsewhere = b.lateFeesElsewhere ?? [];
   const rows = [
     { key: 'number', label: t('billing.bill.number'), value: b.billNumber, testId: 'bill-number' },
     { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
@@ -91,6 +105,50 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         </CardContent>
       </Card>
       <BillLinesTable lines={b.lines ?? []} total={b.total ?? '0'} />
+      <LateFeeDetails bill={b} />
+      {b.settlement && (
+        <div data-testid="bill-settlement">
+          <h2 className="text-lg font-semibold">{t('billing.settlement.settlement')}</h2>
+          <p>
+            {billPaymentLabel(t, b.settlement.paymentStatus, b.settlement.overdue)} ·{' '}
+            {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
+          </p>
+          {(b.settlement.allocations ?? []).length === 0 && !b.settlement.earlierPayments && (
+            <p className="text-muted-foreground text-sm">{t('billing.settlement.none')}</p>
+          )}
+          {(b.settlement.allocations ?? []).map((a) => (
+            <p key={`${a.paymentId ?? 'advance'}-${a.receivedOn}`} className="text-sm">
+              {a.source === 'PAYMENT' ? (
+                <>
+                  {t('billing.settlement.paidBy', {
+                    number: a.receiptNumber,
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })}{' '}
+                  {a.paymentId && (
+                    <Link
+                      href={mine ? `/my-payments/${a.paymentId}` : `/payments/${a.paymentId}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {a.receiptNumber}
+                    </Link>
+                  )}
+                </>
+              ) : (
+                t('billing.settlement.fromAdvance', {
+                  date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                  amount: formatInr(a.amount ?? '0'),
+                })
+              )}
+            </p>
+          ))}
+          {b.settlement.earlierPayments && (
+            <p className="text-sm">
+              {t('billing.settlement.sum', { amount: formatInr(b.settlement.earlierPayments) })}
+            </p>
+          )}
+        </div>
+      )}
       {b.note && (
         <div>
           <h2 className="text-muted-foreground text-sm">{t('billing.bill.note')}</h2>
@@ -118,11 +176,36 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
             trigger={<Button variant="outline">{t('billing.bill.cancel')}</Button>}
             title={t('billing.bill.cancelTitle', { number: b.billNumber })}
             text={t('billing.bill.cancelText')}
+            extra={
+              elsewhere.length > 0 ? (
+                <p className="text-sm" data-testid="late-fee-elsewhere">
+                  {t('billing.bill.elsewhere', {
+                    list: elsewhere.map((e) => `${e.billNumber} (${formatInr(e.amount ?? '0')})`).join(', '),
+                  })}
+                </p>
+              ) : undefined
+            }
             confirmLabel={t('billing.bill.cancelConfirm')}
             describe={(e) => describeBillingError(e, t)}
             onConfirm={(reason) => cancel.mutateAsync({ reason, version: b.version ?? 0 })}
           />
         )}
+        {canWaive && (
+          <CancelBillsDialog
+            trigger={<Button variant="outline">{t('billing.bill.waive')}</Button>}
+            title={t('billing.bill.waiveTitle', { number: b.billNumber })}
+            text={t('billing.bill.waiveText')}
+            confirmLabel={t('billing.bill.waiveConfirm')}
+            describe={(e) => describeBillingError(e, t)}
+            onConfirm={(reason) => waive.mutateAsync({ billId: id, reason })}
+          />
+        )}
+        {canSeeAccount && b.flatId && (
+          <Link href={`/dues/${b.flatId}`} className={buttonVariants({ variant: 'outline' })}>
+            {t('billing.settlement.account')}
+          </Link>
+        )}
+        <DownloadPdfButton kind="bill" id={id} mine={mine} />
         <Link href={mine ? '/my-bills' : '/bills'} className={buttonVariants({ variant: 'outline' })}>
           {mine ? t('billing.myBills.back') : t('billing.bill.back')}
         </Link>

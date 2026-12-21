@@ -40,6 +40,16 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("bill_sequence", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("bill", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("bill_line", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-005 V16: payments, opening balances and the dues ledger
+            Map.entry("payment", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("opening_balance_setup", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("opening_balance", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("flat_due", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("flat_credit", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("money_allocation", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-005 V17: the late-fee breakdown and the waiver
+            Map.entry("bill_late_fee", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("late_fee_waiver", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

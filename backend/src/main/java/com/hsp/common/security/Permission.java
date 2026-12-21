@@ -36,5 +36,11 @@ public enum Permission {
     /** F-004: all bills and bill runs of the society. */
     BILLS_VIEW,
     /** F-004: the bills of the flats the person owns or rents. */
-    MY_BILLS
+    MY_BILLS,
+    /** F-005: record and reverse payments, opening balances. */
+    PAYMENTS_MANAGE,
+    /** F-005: payments, dues, flat accounts and receipts of the whole society. */
+    DUES_VIEW,
+    /** F-005: the dues, payments and receipts of the flats the person owns or rents. */
+    MY_DUES
 }

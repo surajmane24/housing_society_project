@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillStatusBadge } from '@/components/billing/BillStatusBadge';
+import { billPaymentColumns } from '@/components/billing/billPaymentColumns';
 import type { Column } from '@/components/list/DataTable';
 import { FilterBar, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
@@ -60,6 +61,7 @@ export function MyBillsScreen() {
       cell: (b) => (b.dueDate ? formatDateOnly(b.dueDate) : ''),
     },
     { key: 'status', header: t('billing.bills.columns.status'), cell: (b) => <BillStatusBadge status={b.status} /> },
+    ...billPaymentColumns<Row>(t),
   ];
   return (
     <ListPage

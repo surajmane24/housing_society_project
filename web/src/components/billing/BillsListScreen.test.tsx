@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
@@ -126,5 +126,37 @@ describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
   it('says there are no bills yet', async () => {
     renderApp(<BillsListScreen />, { fetch: base({ 'GET /api/v1/bills': () => json(page([], '0.00')) }).fetch });
     expect(await screen.findByText('No bills yet.')).toBeInTheDocument();
+  });
+
+  it('shows payment status and what is unpaid, filters by payment status, and the unpaid total (F-005 AC-7.1, 7.2)', async () => {
+    const s = base({
+      'GET /api/v1/bills': () =>
+        json({
+          ...page([
+            billItem({ paymentStatus: 'PARTLY_PAID', overdue: false, outstanding: '337.50' }),
+            billItem({
+              id: 'b3',
+              billNumber: '2026-27/000003',
+              paymentStatus: 'UNPAID',
+              overdue: true,
+              outstanding: '2337.50',
+            }),
+          ]),
+          outstandingTotal: '2675.00',
+        }),
+    });
+    renderApp(<BillsListScreen />, { fetch: s.fetch });
+    expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Partly paid');
+    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
+    expect(screen.getByTestId('bills-summary')).toHaveTextContent('unpaid ₹2,675.00');
+    await userEvent.selectOptions(screen.getByLabelText('Payment'), 'UNPAID');
+    await screen.findByTestId('bills-summary');
+    expect(queries(s).at(-1)).toMatchObject({ paymentStatus: 'UNPAID' });
+    // the Overdue filter of AC-7.2
+    await userEvent.selectOptions(screen.getByLabelText('Payment'), '');
+    await userEvent.selectOptions(screen.getByLabelText('Overdue only'), 'true');
+    await screen.findByTestId('bills-summary');
+    await waitFor(() => expect(queries(s).at(-1)).toMatchObject({ overdue: 'true' }));
+    expect(queries(s).at(-1)).not.toHaveProperty('paymentStatus');
   });
 });

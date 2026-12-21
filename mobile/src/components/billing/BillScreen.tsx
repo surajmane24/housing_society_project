@@ -1,8 +1,21 @@
-import { ApiError, describeError, useBill, useMyBill } from '@hsp/shared/api';
-import { billLineBasis, formatArea, formatDateOnly, formatDateTime, formatInr, formatMonth } from '@hsp/shared/format';
+import { ApiError, describeError, useBill, useMe, useMyBill } from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
+import {
+  billLineBasis,
+  billPaymentLabel,
+  formatArea,
+  formatDateOnly,
+  formatDateTime,
+  formatInr,
+  formatMonth,
+} from '@hsp/shared/format';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { BillStatusText } from '@/components/billing/BillStatusText';
+import { LateFeeDetails } from '@/components/billing/LateFeeDetails';
+import { DownloadPdfButton } from '@/components/documents/DownloadPdfButton';
+import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -14,6 +27,10 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const { t } = useTranslation();
   const client = useHspClient();
   const mine = mode === 'mine';
+  const router = useRouter();
+  const me = useMe(client).data;
+  // a Treasurer or Society Admin goes from the bill to the account of the flat (AC-6.4)
+  const canSeeAccount = !mine && Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const committeeBill = useBill(client, id, !mine);
   const myBill = useMyBill(client, id, mine);
   const query = mine ? myBill : committeeBill;
@@ -78,8 +95,8 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         {(b.lines ?? []).map((l) => (
           <View key={l.lineNo} style={styles.line} testID={`bill-line-${l.lineNo}`}>
             <View style={styles.lineText}>
-              <Text style={styles.lineName}>{l.headName}</Text>
-              <Text style={styles.muted}>{billLineBasis(l, t('billing.fixed'))}</Text>
+              <Text style={styles.lineName}>{l.source === 'PENALTY' ? t('billing.bill.lateFeeLine') : l.headName}</Text>
+              {l.source === 'PENALTY' ? null : <Text style={styles.muted}>{billLineBasis(l, t('billing.fixed'))}</Text>}
             </View>
             <Text style={styles.amount}>{formatInr(l.amount ?? '0')}</Text>
           </View>
@@ -91,6 +108,35 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           </Text>
         </View>
       </View>
+      <LateFeeDetails bill={b} />
+      {b.settlement ? (
+        <View style={styles.settlement} testID="bill-settlement">
+          <Text style={styles.lineName}>{t('billing.settlement.settlement')}</Text>
+          <Text style={styles.value}>
+            {billPaymentLabel(t, b.settlement.paymentStatus, b.settlement.overdue)} ·{' '}
+            {t('billing.settlement.outstanding', { amount: formatInr(b.settlement.outstanding ?? '0') })}
+          </Text>
+          {(b.settlement.allocations ?? []).map((a) => (
+            <Text key={`${a.paymentId ?? 'advance'}-${a.receivedOn}`} style={styles.muted}>
+              {a.source === 'PAYMENT'
+                ? t('billing.settlement.paidBy', {
+                    number: a.receiptNumber,
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })
+                : t('billing.settlement.fromAdvance', {
+                    date: a.receivedOn ? formatDateOnly(a.receivedOn) : '',
+                    amount: formatInr(a.amount ?? '0'),
+                  })}
+            </Text>
+          ))}
+          {b.settlement.earlierPayments ? (
+            <Text style={styles.muted}>
+              {t('billing.settlement.sum', { amount: formatInr(b.settlement.earlierPayments) })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {b.note ? (
         <View>
           <Text style={styles.muted}>{t('billing.bill.note')}</Text>
@@ -98,6 +144,15 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
             {b.note}
           </Text>
         </View>
+      ) : null}
+      <DownloadPdfButton kind="bill" id={id} mine={mine} />
+      {canSeeAccount && b.flatId ? (
+        <Button
+          testID="bill-account"
+          variant="outline"
+          label={t('billing.settlement.account')}
+          onPress={() => router.push(`/dues/${b.flatId}`)}
+        />
       ) : null}
       {b.status === 'CANCELLED' ? (
         <FormAlert>
@@ -123,4 +178,5 @@ const styles = StyleSheet.create({
   lineName: { fontSize: 16, fontWeight: '500', color: colors.text, flexShrink: 1, minWidth: 0 },
   amount: { fontSize: 16, fontWeight: '600', color: colors.text },
   value: { fontSize: 16, color: colors.text },
+  settlement: { gap: 4 },
 });

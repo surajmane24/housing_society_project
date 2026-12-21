@@ -43,6 +43,48 @@ describe('My bills (S-26; AC-13.1, 13.6)', () => {
     expect(screen.getAllByText('Cancelled').length).toBeGreaterThan(0);
   });
 
+  it('shows the payment status and the outstanding amount of each live bill, and only "Cancelled" for a cancelled one (AC-7.1)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills': () =>
+        json(
+          page(
+            [one],
+            [
+              billItem({ id: 'b1', billNumber: '2026-27/000001', paymentStatus: 'UNPAID', outstanding: '3837.50' }),
+              billItem({
+                id: 'b2',
+                billNumber: '2026-27/000002',
+                paymentStatus: 'PARTLY_PAID',
+                outstanding: '1000.00',
+              }),
+              billItem({ id: 'b3', billNumber: '2026-27/000003', paymentStatus: 'PAID', outstanding: '0.00' }),
+              billItem({
+                id: 'b4',
+                billNumber: '2026-27/000004',
+                paymentStatus: 'UNPAID',
+                overdue: true,
+                outstanding: '500.00',
+              }),
+              billItem({ id: 'b5', billNumber: '2026-27/000005', status: 'CANCELLED' }),
+            ],
+          ),
+        ),
+    });
+    renderApp(<MyBillsScreen />, { fetch: s.fetch });
+    expect(await screen.findByTestId('payment-status-2026-27/000001')).toHaveTextContent('Unpaid');
+    expect(screen.getByTestId('payment-status-2026-27/000002')).toHaveTextContent('Partly paid');
+    expect(screen.getByTestId('payment-status-2026-27/000003')).toHaveTextContent('Paid');
+    expect(screen.getByTestId('payment-status-2026-27/000004')).toHaveTextContent('Unpaid · Overdue'); // both words (AC-7.1)
+    expect(screen.queryByTestId('payment-status-2026-27/000005')).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Unpaid' })).toBeInTheDocument();
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('₹3,837.50');
+    expect(rows[2]).toHaveTextContent('₹1,000.00');
+    expect(rows[5]).toHaveTextContent('Cancelled');
+    expect(rows[5]).not.toHaveTextContent(/Unpaid|Partly paid|Paid|Overdue/);
+  });
+
   it('shows the flat filter only with two or more flats, and asks for that flat', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(resident),

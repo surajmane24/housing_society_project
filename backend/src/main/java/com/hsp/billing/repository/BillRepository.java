@@ -25,7 +25,37 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
     @Query("select max(b.billingMonth) from Bill b")
     Optional<LocalDate> latestMonth();
 
+    /** Live bills that carry a late-fee rule, with the charges of their due (never the late-fee part): the first of the three queries of a run (F-005 design 5.4). */
+    @Query("""
+            select b.id as billId, b.flatId as flatId, b.billNumber as billNumber, b.dueDate as dueDate, b.lateFeeMethod as lateFeeMethod, b.lateFeeRate as lateFeeRate,
+                   b.lateFeeAmount as lateFeeAmount, b.lateFeeGraceDays as lateFeeGraceDays, d.charges as charges
+            from Bill b, FlatDue d where d.billId = b.id and d.voidedAt is null and b.status = :issued and b.lateFeeMethod is not null
+            """)
+    List<LateBill> lateBills(@Param("issued") BillStatus issued);
+
+    interface LateBill {
+        UUID getBillId();
+
+        UUID getFlatId();
+
+        String getBillNumber();
+
+        LocalDate getDueDate();
+
+        com.hsp.billing.entity.LateFeeMethod getLateFeeMethod();
+
+        java.math.BigDecimal getLateFeeRate();
+
+        java.math.BigDecimal getLateFeeAmount();
+
+        Short getLateFeeGraceDays();
+
+        java.math.BigDecimal getCharges();
+    }
+
     boolean existsBy();
+
+    boolean existsByFlatId(UUID flatId);
 
     List<Bill> findByBillingMonthAndStatusAndKind(LocalDate billingMonth, BillStatus status, BillKind kind);
 

@@ -8,4 +8,4 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 public record MyBillItem(UUID id, String billNumber, UUID flatId, String flatLabel,
-        @Schema(type = "string", pattern = "^[0-9]{4}-(0[1-9]|1[0-2])$", example = "2026-12") YearMonth billingMonth, BigDecimal total, LocalDate dueDate, BillStatus status) {}
+        @Schema(type = "string", pattern = "^[0-9]{4}-(0[1-9]|1[0-2])$", example = "2026-12") YearMonth billingMonth, BigDecimal total, LocalDate dueDate, BillStatus status, BillPaymentStatus paymentStatus, boolean overdue, BigDecimal outstanding) {}

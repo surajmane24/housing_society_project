@@ -125,7 +125,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["generate"];
         delete?: never;
@@ -141,7 +141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_1"];
+        get: operations["preview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -157,7 +157,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -173,8 +173,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
-        put: operations["save"];
+        get: operations["get_6"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -189,7 +189,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,7 +221,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -246,6 +246,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bills/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/waive-late-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["waiveLateFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/charge-heads": {
         parameters: {
             query?: never;
@@ -253,7 +285,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -269,7 +301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_5"];
         put: operations["update_5"];
         post?: never;
         delete: operations["delete_2"];
@@ -358,6 +390,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-accounts/{flatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flat-imports": {
         parameters: {
             query?: never;
@@ -399,7 +463,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview"];
+        post: operations["preview_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -429,7 +493,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -461,7 +525,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -685,7 +749,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_4"];
         put: operations["update_4"];
         post?: never;
         delete: operations["delete_1"];
@@ -749,7 +813,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -765,7 +829,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
+        get: operations["get_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-bills/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-dues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dues"];
         put?: never;
         post?: never;
         delete?: never;
@@ -781,7 +877,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -797,7 +893,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -832,6 +928,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["endFamily"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["receipt_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reverse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1016,6 +1256,21 @@ export interface components {
             person: components["schemas"]["PersonChoice"];
             primary?: boolean;
         };
+        BillAllocation: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: uuid */
+            paymentId?: string;
+            receiptNumber?: string;
+            /** Format: date */
+            receivedOn?: string;
+            /** @enum {string} */
+            source?: "PAYMENT" | "OPENING_ADVANCE";
+        };
         BillDetails: {
             /**
              * Format: decimal
@@ -1046,8 +1301,13 @@ export interface components {
             id?: string;
             /** @enum {string} */
             kind?: "MONTHLY";
+            lateFeeItems?: components["schemas"]["LateFeeItemView"][];
+            lateFeeRule?: components["schemas"]["LateFeeSettings"];
+            lateFeeWaiver?: components["schemas"]["LateFeeWaiverView"];
+            lateFeesElsewhere?: components["schemas"]["LateFeeElsewhere"][];
             lines?: components["schemas"]["BillLineView"][];
             note?: string;
+            settlement?: components["schemas"]["BillSettlement"];
             society?: components["schemas"]["Letterhead"];
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
@@ -1084,6 +1344,8 @@ export interface components {
              * @example 1234.50
              */
             rate?: string;
+            /** @enum {string} */
+            source?: "CHARGE_HEAD" | "PENALTY";
         };
         BillListItem: {
             /** Format: date */
@@ -1099,6 +1361,15 @@ export interface components {
             flatLabel?: string;
             /** Format: uuid */
             id?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding?: string;
+            overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
             /**
@@ -1116,6 +1387,12 @@ export interface components {
              * @example 1234.50
              */
             liveTotal?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstandingTotal?: string;
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -1142,6 +1419,14 @@ export interface components {
              */
             grandTotal?: string;
             heads?: components["schemas"]["PreviewHead"][];
+            /** Format: int32 */
+            lateFeeFlats?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            lateFeeTotal?: string;
             /** @example 2026-12 */
             month?: string;
             problems?: components["schemas"]["RunProblem"][];
@@ -1206,6 +1491,25 @@ export interface components {
             /** @enum {string} */
             trigger?: "MANUAL" | "SYSTEM";
         };
+        BillSettlement: {
+            allocations?: components["schemas"]["BillAllocation"][];
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            earlierPayments?: string;
+            lateFeeWaived?: boolean;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding?: string;
+            overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
+        };
         BillingSettingsUpdate: {
             autoBilling: boolean;
             /** Format: int32 */
@@ -1215,6 +1519,7 @@ export interface components {
             dueDays: number;
             /** @example 2026-12 */
             firstBillingMonth?: string | null;
+            lateFee?: components["schemas"]["LateFeeSettings"];
             /** Format: int64 */
             version?: number;
         };
@@ -1232,6 +1537,7 @@ export interface components {
             firstBillingMonth?: string | null;
             /** @example 2026-12 */
             firstOpenMonth?: string;
+            lateFee?: components["schemas"]["LateFeeSettings"];
             /** Format: int64 */
             version?: number;
         };
@@ -1345,6 +1651,97 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        DueAllocation: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+            billingMonth?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            duesBefore?: string;
+            /** @enum {string} */
+            kind?: "OPENING" | "BILL" | "ADVANCE" | "OTHER";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstandingAfter?: string;
+        };
+        DuesListItem: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            billsOutstanding?: string;
+            /** Format: int32 */
+            daysOverdue?: number;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: date */
+            oldestDueDate?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            openingDues?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            overdueAmount?: string;
+            primaryOwnerName?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalDues?: string;
+        };
+        DuesPage: {
+            items?: components["schemas"]["DuesListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalAdvance?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalDues?: string;
+            /** Format: int64 */
+            totalItems?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalOverdue?: string;
+        };
         EndPreview: {
             endingLinks: components["schemas"]["LinkView"][];
             losingAccess: components["schemas"]["Person"][];
@@ -1369,6 +1766,36 @@ export interface components {
             field: string;
             message: string;
             messageKey: string;
+        };
+        FlatAccount: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            /** Format: int32 */
+            daysOverdue?: number;
+            dues?: components["schemas"]["OpenDue"][];
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: date */
+            oldestDueDate?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            overdueAmount?: string;
+            primaryOwnerName?: string;
+            societyName?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalDues?: string;
         };
         FlatDetails: {
             /**
@@ -1543,6 +1970,73 @@ export interface components {
             /** @enum {string} */
             relation: "OWNER" | "TENANT" | "FAMILY";
         };
+        LateFeeElsewhere: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+        };
+        LateFeeHint: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+        };
+        LateFeeItemView: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            billNumber?: string;
+            /** Format: date */
+            countedTo?: string;
+            /** Format: int32 */
+            days?: number;
+            /** Format: uuid */
+            lateBillId?: string;
+        };
+        LateFeeSettings: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: int32 */
+            graceDays?: number;
+            /** @enum {string} */
+            method?: "OFF" | "SIMPLE_INTEREST" | "FIXED_AMOUNT";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            rate?: string;
+        };
+        LateFeeWaiverView: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            reason?: string;
+            /** Format: date-time */
+            waivedAt?: string;
+            waivedByName?: string;
+        };
         Letterhead: {
             addressLine1?: string;
             addressLine2?: string;
@@ -1644,6 +2138,15 @@ export interface components {
             flatLabel?: string;
             /** Format: uuid */
             id?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding?: string;
+            overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
             /**
@@ -1662,6 +2165,9 @@ export interface components {
             size?: number;
             /** Format: int64 */
             totalItems?: number;
+        };
+        MyDues: {
+            flats?: components["schemas"]["MyFlatDues"][];
         };
         MyFamilyRequest: {
             /** @enum {string} */
@@ -1706,6 +2212,48 @@ export interface components {
             type: "ONE_RK" | "ONE_BHK" | "TWO_BHK" | "THREE_BHK" | "FOUR_BHK" | "FIVE_BHK_PLUS" | "PENTHOUSE" | "ROW_HOUSE" | "SHOP" | "OFFICE" | "OTHER";
             wingName: string;
         };
+        MyFlatDues: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            dues?: components["schemas"]["OpenDue"][];
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            openingDues?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            overdueAmount?: string;
+            /** @enum {string} */
+            relation?: "OWNER" | "TENANT" | "FAMILY";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalDues?: string;
+        };
+        MyPaymentPage: {
+            flats?: components["schemas"]["MyBillFlat"][];
+            items?: components["schemas"]["PaymentListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+        };
         NewRateRequest: {
             /**
              * Format: decimal
@@ -1729,6 +2277,79 @@ export interface components {
             unitRate?: string;
             /** Format: int64 */
             version: number;
+        };
+        OpenDue: {
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+            billingMonth?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            duesBefore?: string;
+            /** @enum {string} */
+            kind?: "OPENING" | "BILL" | "ADVANCE" | "OTHER";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding?: string;
+            overdue?: boolean;
+        };
+        OpeningBalanceInput: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            /** Format: uuid */
+            flatId: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            owes?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        OpeningBalanceRow: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            owes?: string;
+            primaryOwnerName?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: uuid */
+            wingId?: string;
+        };
+        OpeningBalances: {
+            /** Format: date */
+            asOn?: string;
+            rows?: components["schemas"]["OpeningBalanceRow"][];
+            /** Format: int64 */
+            setupVersion?: number;
+        };
+        OpeningBalancesUpdate: {
+            /** Format: date */
+            asOn?: string;
+            rows: components["schemas"]["OpeningBalanceInput"][];
+            /** Format: int64 */
+            setupVersion?: number;
         };
         OtpRequest: {
             mobile: string;
@@ -1808,6 +2429,148 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
+        PaymentCreate: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            bankName?: string;
+            /** Format: date */
+            chequeDate?: string;
+            chequeNumber?: string;
+            confirmDuplicateReference?: boolean;
+            /** Format: uuid */
+            flatId: string;
+            /** @enum {string} */
+            mode: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            receivedFrom: string;
+            /** Format: date */
+            receivedOn: string;
+            reference?: string;
+            remark?: string;
+        };
+        PaymentDetails: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            bankName?: string;
+            /** Format: date */
+            chequeDate?: string;
+            chequeNumber?: string;
+            currentUse?: components["schemas"]["DueAllocation"][];
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            receiptAllocations?: components["schemas"]["DueAllocation"][];
+            /** Format: date */
+            receiptDate?: string;
+            receiptNumber?: string;
+            receivedFrom?: string;
+            /** Format: date */
+            receivedOn?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            recordedByName?: string;
+            reference?: string;
+            remark?: string;
+            reversal?: components["schemas"]["PaymentReversal"];
+            /** @enum {string} */
+            status?: "RECORDED" | "REVERSED";
+            /** Format: int64 */
+            version?: number;
+        };
+        PaymentListItem: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            receiptNumber?: string;
+            receivedFrom?: string;
+            /** Format: date */
+            receivedOn?: string;
+            reference?: string;
+            /** @enum {string} */
+            status?: "RECORDED" | "REVERSED";
+        };
+        PaymentPage: {
+            items?: components["schemas"]["PaymentListItem"][];
+            /** Format: int64 */
+            liveCount?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            liveTotal?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+        };
+        PaymentPreview: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            advance?: string;
+            allocations?: components["schemas"]["DueAllocation"][];
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            duesAfter?: string;
+        };
+        PaymentPreviewRequest: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: uuid */
+            flatId: string;
+        };
+        PaymentResult: {
+            lateFeeHints?: components["schemas"]["LateFeeHint"][];
+            payment?: components["schemas"]["PaymentDetails"];
+        };
+        PaymentReversal: {
+            /** @enum {string} */
+            kind?: "PAYMENT_FAILED" | "ENTERED_BY_MISTAKE";
+            reason?: string;
+            /** Format: date-time */
+            reversedAt?: string;
+            reversedByName?: string;
+        };
+        PaymentReverseRequest: {
+            /** @enum {string} */
+            kind: "PAYMENT_FAILED" | "ENTERED_BY_MISTAKE";
+            reason: string;
+            /** Format: int64 */
+            version: number;
+        };
         Person: {
             /** Format: uuid */
             memberId: string;
@@ -1864,6 +2627,12 @@ export interface components {
             /** Format: uuid */
             flatId?: string;
             label?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            lateFee?: string;
             lines?: components["schemas"]["PreviewLine"][];
             /**
              * Format: decimal
@@ -2175,6 +2944,9 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        WaiveLateFeeRequest: {
+            reason: string;
+        };
         WingCreate: {
             code: string;
             name?: string;
@@ -2376,7 +3148,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -2429,7 +3201,7 @@ export interface operations {
             };
         };
     };
-    preview_1: {
+    preview_2: {
         parameters: {
             query: {
                 month: string;
@@ -2451,7 +3223,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -2473,7 +3245,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2493,7 +3265,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2517,7 +3289,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_10: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -2530,6 +3302,8 @@ export interface operations {
                 wingId?: string;
                 flatId?: string;
                 status?: "ISSUED" | "CANCELLED";
+                paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
+                overdue?: boolean;
                 search?: string;
             };
             header?: never;
@@ -2573,7 +3347,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -2621,7 +3395,55 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    pdf_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    waiveLateFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaiveLateFeeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillDetails"];
+                };
+            };
+        };
+    };
+    list_4: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -2673,7 +3495,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2894,6 +3716,60 @@ export interface operations {
             };
         };
     };
+    list_9: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                view?: "DUES" | "ADVANCE";
+                wingId?: string;
+                overdueOnly?: boolean;
+                band?: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DuesPage"];
+                };
+            };
+        };
+    };
+    get_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatAccount"];
+                };
+            };
+        };
+    };
     run: {
         parameters: {
             query: {
@@ -2950,7 +3826,7 @@ export interface operations {
             };
         };
     };
-    preview: {
+    preview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2997,7 +3873,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -3048,7 +3924,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -3447,7 +4323,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3614,7 +4490,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -3642,7 +4518,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3664,7 +4540,49 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    dues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyDues"];
+                };
+            };
+        };
+    };
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3684,7 +4602,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3755,6 +4673,276 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyFlat"];
+                };
+            };
+        };
+    };
+    payments: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                flatId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyPaymentPage"];
+                };
+            };
+        };
+    };
+    payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentDetails"];
+                };
+            };
+        };
+    };
+    receipt_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpeningBalances"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningBalancesUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpeningBalances"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                receivedFrom?: string;
+                receivedTo?: string;
+                wingId?: string;
+                flatId?: string;
+                mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+                status?: "RECORDED" | "REVERSED";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentPage"];
+                };
+            };
+        };
+    };
+    record: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResult"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentPreview"];
+                };
+            };
+        };
+    };
+    get_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentDetails"];
+                };
+            };
+        };
+    };
+    receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentDetails"];
                 };
             };
         };
