@@ -3,10 +3,13 @@ package com.hsp.flat.service;
 import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.repository.FlatLinkRepository;
+import com.hsp.flat.repository.FlatRepository;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -24,9 +27,21 @@ public class FlatRecipients {
     public record FlatLinkFact(UUID flatId, UUID memberId, LinkRelation relation, LocalDate visibleFrom) {}
 
     private final FlatLinkRepository links;
+    private final FlatRepository flats;
 
-    public FlatRecipients(FlatLinkRepository links) {
+    public FlatRecipients(FlatLinkRepository links, FlatRepository flats) {
         this.links = links;
+        this.flats = flats;
+    }
+
+    /** The labels ({@code A-302}) of these flats of the society (Inbox items, log). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> labels(Collection<UUID> flatIds) {
+        Map<UUID, String> out = new HashMap<>();
+        if (!flatIds.isEmpty()) {
+            flats.findAllById(Set.copyOf(flatIds)).forEach(f -> out.put(f.getId(), f.getLabel()));
+        }
+        return out;
     }
 
     /** The current links of these flats with one of these relations. */
