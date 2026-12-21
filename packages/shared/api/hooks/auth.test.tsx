@@ -77,6 +77,26 @@ describe('auth hooks', () => {
     expect(session.getState().status).toBe('signedIn');
     expect(session.getAccessToken()).toBe('tok');
   });
+
+  it('F-010 AC-7.4: beforeEnd (the phone removes its push registration) runs first; its failure never stops the logout', async () => {
+    for (const fails of [false, true]) {
+      const order: string[] = [];
+      const { client, session } = setup(async (r) => {
+        order.push(new URL(r.url).pathname);
+        return json(204, null);
+      });
+      await session.signIn({ accessToken: 'tok', expiresInSeconds: 600, personId: 'p' });
+      const beforeEnd = async () => {
+        order.push('beforeEnd');
+        if (fails) throw new Error('offline');
+      };
+      const { result } = renderHook(() => useLogout(client, session, { beforeEnd }), { wrapper });
+      result.current.mutate();
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(order).toEqual(['beforeEnd', '/api/v1/auth/logout']);
+      expect(session.getState()).toEqual({ status: 'signedOut', reason: 'loggedOut' });
+    }
+  });
 });
 
 describe('useLoginFlow', () => {

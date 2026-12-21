@@ -35,14 +35,30 @@ export function useLogin(client: HspClient, session: Session, clientType: Client
   });
 }
 
+/** Options of a logout. */
+export interface EndOptions {
+  /**
+   * Runs first, best effort (its failure never stops the logout): the phone removes its push registration (F-010 N12) while its
+   * session still works.
+   */
+  beforeEnd?: () => Promise<void>;
+}
+
 /**
  * Logs out: the API first, then this device. When the API cannot be reached the person stays signed in and the error is
  * shown, because the cookie can only be removed by the API (design 6.2). A 401 means the session is over anyway.
  */
-function useEnd(client: HspClient, session: Session, call: (c: HspClient) => Promise<void>) {
+function useEnd(client: HspClient, session: Session, call: (c: HspClient) => Promise<void>, options: EndOptions = {}) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      if (options.beforeEnd) {
+        try {
+          await options.beforeEnd();
+        } catch {
+          // best effort: the server removes the registration with the session anyway (F-010 AC-7.4)
+        }
+      }
       try {
         await call(client);
       } catch (error) {
@@ -54,12 +70,12 @@ function useEnd(client: HspClient, session: Session, call: (c: HspClient) => Pro
   });
 }
 
-export function useLogout(client: HspClient, session: Session) {
-  return useEnd(client, session, logout);
+export function useLogout(client: HspClient, session: Session, options?: EndOptions) {
+  return useEnd(client, session, logout, options);
 }
 
-export function useLogoutAll(client: HspClient, session: Session) {
-  return useEnd(client, session, logoutAll);
+export function useLogoutAll(client: HspClient, session: Session, options?: EndOptions) {
+  return useEnd(client, session, logoutAll, options);
 }
 
 export function useMe(client: HspClient, enabled = true) {

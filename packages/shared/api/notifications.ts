@@ -49,3 +49,21 @@ export async function markAllInboxItemsRead(client: HspClient): Promise<number> 
   const { data } = await client.POST('/api/v1/me/inbox-items/read-all');
   return need(data).count;
 }
+
+// ---- F-010 slice C: the phone's push registration (N11, N12). Mobile only; the token never comes back from the server.
+
+export type DeviceRegistrationRequest = S['DeviceRegistrationRequest'];
+
+/** Registers (or refreshes) this phone for push in the current session (N11); throws `ApiError` (403 for a web session). */
+export async function registerDevice(
+  client: HspClient,
+  installationId: string,
+  body: DeviceRegistrationRequest,
+): Promise<void> {
+  await client.PUT('/api/v1/me/devices/{installationId}', { params: { path: { installationId } }, body });
+}
+
+/** Removes this phone's registration (N12); the phone calls it before the logout. No error when there is none. */
+export async function unregisterDevice(client: HspClient, installationId: string): Promise<void> {
+  await client.DELETE('/api/v1/me/devices/{installationId}', { params: { path: { installationId } } });
+}

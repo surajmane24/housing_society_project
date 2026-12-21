@@ -6,6 +6,7 @@ import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { Loading } from '@/components/layout/Loading';
+import { usePushRegistration } from '@/lib/usePush';
 import { wantedPage } from '@/navigation/wantedPage';
 import { useHspClient } from '@/providers';
 
@@ -20,6 +21,10 @@ export default function AppLayout() {
   useEffect(() => {
     if (language && language !== i18n.language) void i18n.changeLanguage(language);
   }, [language, i18n]);
+
+  // F-010 AC-7.1: the phone registers for push after login (and after the welcome step), asking for the permission first
+  const client = useHspClient();
+  usePushRegistration(client, me.data);
 
   // After login, and after the welcome step if there is one, the wanted page opens (AC-2.3)
   const router = useRouter();

@@ -18,3 +18,15 @@ export function createSecureTokenStore(): RefreshTokenStore {
     clear: () => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   };
 }
+
+export const INSTALLATION_KEY = 'hsp.installationId';
+
+/**
+ * F-010 (design 6.3): the id of this app installation for the push registration, a UUID made once. Not a secret, but kept in the same
+ * protected storage (the only storage the app uses, AC-2.8); a new install or cleared app data gets a new one.
+ */
+export const installationIdStore = {
+  get: () => SecureStore.getItemAsync(INSTALLATION_KEY),
+  set: (id: string) =>
+    SecureStore.setItemAsync(INSTALLATION_KEY, id, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+};
