@@ -1401,11 +1401,13 @@
     "textTitle": "Text (English):",
     "note": "Each person gets it in their own language, with the amounts they can see",
     "lastNone": "Last reminder: none",
+    "last": "Last reminder: {{at}}, {{count}} people",
     "last_one": "Last reminder: {{at}}, {{count}} person",
     "last_other": "Last reminder: {{at}}, {{count}} people",
     "cancel": "Cancel",
     "confirm": "Send reminder",
     "sending": "Sending…",
+    "sent": "Reminder sent to {{count}} people",
     "sent_one": "Reminder sent to {{count}} person",
     "sent_other": "Reminder sent to {{count}} people",
     "blocked": {
