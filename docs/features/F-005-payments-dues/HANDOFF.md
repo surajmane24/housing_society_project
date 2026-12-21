@@ -396,3 +396,40 @@ Results: see `03-dev-notes.md` 5b. Checked with `plan-check`: only the fix list 
 > 2. Branch `feature/F-005-payments-dues`, working tree clean. One full run per round (project memory), plus the CI result.
 > 3. Re-test BUG-7 (en, hi, mr), BUG-8 (Record payment form at 390 px; S-28 unchanged), AC-15.2 and AC-15.4 for an owner, an owner since S, a tenant (JSON and receipt PDF: one "Other dues of the flat" row, no opening, advance or older bill number) and the committee (every row, JSON and PDF). Add your own cases (owner of one flat and tenant of another, cancelled bill). Append a round 3 to `04-test-report.md` and close or reopen BUG-7 and BUG-8.
 > 4. Finish with `plan-check`, `handoff` (next: security-tester, SEC-1 re-check only) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — tester → security-tester (round 3, short re-check)
+**Feature:** F-005 Payments & dues  **Stage result:** Testing done, verdict **PASS** (0 Critical, 0 Major, 0 Minor open, no new bug)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-005-payments-dues`
+
+### What I did
+- BUG-7 and BUG-8 re-tested and **closed** (text in en, hi, mr; Record payment form at 390 px, S-29 and S-28 photographs, CI Playwright). AC-12.1 is now ✅ (109 of 109).
+- SEC-1 seen from the tester's side: owner (all rows, unchanged), owner since S, tenant (one `OTHER` row = 6,000.00, no bill number, no opening, no advance in JSON or PDF), committee (all rows). Own cases pass: owner of one flat and tenant of another (both directions), a payment whose bill was cancelled after a reversal.
+- `billNumberOnly` in `PaymentsSecurityTesterIT`: not a weakening (reasons in `04-test-report.md` 7.1).
+- Added `PaymentsRound3TesterIT` (5 tests). Runs: `mvn verify` 424 + 800 green, `pnpm test` 438 / 183 / 260; CI runs 50715004949 and 50715989455 green. Playwright not re-run locally (CI covers it).
+
+### Instructions for security-tester (SEC-1 re-check only)
+1. Read `05-security-report.md` SEC-1, `06-manager-review.md` ruling 2, `03-dev-notes.md` 5b, `04-test-report.md` section 7.
+2. Try to get opening dues, advance or an older bill number as a tenant, a former owner, a family member, a resident of another flat, with direct ids, JSON and PDF; check whether the folded `OTHER` amount lets a tenant derive the hidden figures (say so as residual risk).
+3. SEC-2 (B-041) and SEC-3 (B-042) stay in the backlog. Update `05-security-report.md`, then hand to the manager (round 2).
+
+### Open questions / blockers
+None. DC-9 (real phones) still not run.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (SEC-1 re-check only) |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` round 3 exists, verdict PASS, status Testing done |
+| **Command** | `/next-step F-005` (security-tester) |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`), SEC-1 re-check only.
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (SEC-1) → `06-manager-review.md` (ruling 2) → `03-dev-notes.md` section 5b → `04-test-report.md` section 7 (round 3) → the latest `HANDOFF.md` note (tester → security-tester).
+> 2. Branch `feature/F-005-payments-dues`, tree clean. Never commit to `housing_society_1`.
+> 3. Re-test SEC-1 with your own attacks: a tenant, a former owner, a new owner "since S", a person who is owner of one flat and tenant of another (`PaymentsRound3TesterIT`), a family member, a resident of another flat, direct ids, JSON and receipt PDF; the `OTHER` row (amount, no bill number, month or date, sums to the payment); whether the folded amount lets a tenant work out the opening dues or advance (residual risk if so). Check the committee's receipt is still complete. SEC-2 and SEC-3 stay in the backlog.
+> 4. Update `05-security-report.md` (round 2 section), commit, push, plan-check, handoff (next: manager round 2) and your own ▶ START NEXT AGENT block.
