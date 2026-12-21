@@ -1,0 +1,115 @@
+package com.hsp.notification;
+
+import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.ChannelSender;
+import com.hsp.notification.api.DeliveryReason;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Queue;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * TEST ONLY: a {@link ChannelSender} that keeps what it was asked to send, with switches for the tests (as
+ * {@code RecordingLoginCodeSender}): scripted answers, a delay, members without a device or address, "not set up", an exception.
+ * Slice A has no real sender; slice B (e-mail) and C (push, {@code RecordingPushSender} in main) replace these beans.
+ */
+public class RecordingSender implements ChannelSender {
+
+    private final Channel channel;
+    private final List<OutgoingMessage> calls = new CopyOnWriteArrayList<>();
+    private final Map<UUID, AtomicInteger> callsPerDelivery = new ConcurrentHashMap<>();
+    private final Queue<SendResult> script = new ConcurrentLinkedQueue<>();
+    private final Set<UUID> unreachable = ConcurrentHashMap.newKeySet();
+    private volatile long delayMillis;
+    private volatile boolean setUp = true;
+    private volatile RuntimeException failure;
+
+    public RecordingSender(Channel channel) {
+        this.channel = channel;
+    }
+
+    @Override
+    public Channel channel() {
+        return channel;
+    }
+
+    @Override
+    public boolean isSetUp() {
+        return setUp;
+    }
+
+    @Override
+    public Optional<DeliveryReason> unreachable(UUID memberId) {
+        return unreachable.contains(memberId)
+                ? Optional.of(channel == Channel.PUSH ? DeliveryReason.NO_DEVICE : DeliveryReason.NO_CONFIRMED_EMAIL)
+                : Optional.empty();
+    }
+
+    @Override
+    public SendResult send(OutgoingMessage message) {
+        calls.add(message);
+        callsPerDelivery.computeIfAbsent(message.deliveryId(), k -> new AtomicInteger()).incrementAndGet();
+        if (delayMillis > 0) {
+            try {
+                Thread.sleep(delayMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        RuntimeException f = failure;
+        if (f != null) {
+            throw f;
+        }
+        SendResult next = script.poll();
+        return next != null ? next : SendResult.accepted();
+    }
+
+    /** The next answers, in order; afterwards every call is accepted. */
+    public void answer(SendResult... results) {
+        script.addAll(List.of(results));
+    }
+
+    public void delay(long millis) {
+        delayMillis = millis;
+    }
+
+    public void setUp(boolean value) {
+        setUp = value;
+    }
+
+    public void cannotReach(UUID member) {
+        unreachable.add(member);
+    }
+
+    public void failWith(RuntimeException e) {
+        failure = e;
+    }
+
+    public List<OutgoingMessage> calls() {
+        return List.copyOf(calls);
+    }
+
+    public List<OutgoingMessage> callsFor(UUID member) {
+        return calls.stream().filter(m -> m.memberId().equals(member)).toList();
+    }
+
+    public Map<UUID, AtomicInteger> callsPerDelivery() {
+        return callsPerDelivery;
+    }
+
+    public void reset() {
+        calls.clear();
+        callsPerDelivery.clear();
+        script.clear();
+        unreachable.clear();
+        delayMillis = 0;
+        setUp = true;
+        failure = null;
+    }
+}

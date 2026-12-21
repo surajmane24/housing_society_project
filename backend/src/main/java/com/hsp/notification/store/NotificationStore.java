@@ -1,8 +1,11 @@
 package com.hsp.notification.store;
 
+import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.Priority;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -85,6 +88,172 @@ public class NotificationStore {
                 .addValue("transient", r.transientValues())
                 .addValue("notBefore", Timestamp.from(r.notBefore()))
                 .addValue("requestedBy", r.requestedBy());
+    }
+
+
+    // ---- processing (design 5.2 step 5): claims hold the row lock until the processing transaction ends
+
+    /** Up to {@code limit} due PENDING requests, oldest first, locked; rows another server holds are skipped (AC-8.5). */
+    public List<UUID> claimRequests(Instant now, int limit) {
+        return jdbc.sql("""
+                select id from notification_request
+                 where status = 'PENDING' and not_before <= :now and deleted_at is null
+                 order by created_at, id
+                 limit :limit
+                 for update skip locked
+                """).param("now", Timestamp.from(now)).param("limit", limit).query(UUID.class).list();
+    }
+
+    /** The one request, locked, when it is still PENDING and nobody else holds it. */
+    public boolean claimRequest(UUID id) {
+        return jdbc.sql("select id from notification_request where id = :id and status = 'PENDING' for update skip locked")
+                .param("id", id).query(UUID.class).optional().isPresent();
+    }
+
+    /** Marks a request FAILED in its own transaction (nothing of it was created, AC-1.4). */
+    public void markRequestFailed(UUID id, String code, Instant now, String actor) {
+        jdbc.sql("""
+                update notification_request set status = 'FAILED', failure_code = :code, recipient_count = 0, processed_at = :now,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where id = :id and status = 'PENDING'
+                """).param("id", id).param("code", code).param("now", Timestamp.from(now)).param("actor", actor).update();
+    }
+
+    // ---- Deliveries (design 5.4)
+
+    /** A claimed Delivery with what the sender needs (no address, no token). */
+    public record ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
+            Priority priority, String type, String title, String body, int attemptCount) {
+
+        @Override
+        public String toString() {
+            return "ClaimedDelivery[" + id + " " + channel + " " + type + " attempt " + attemptCount + "]";
+        }
+    }
+
+    /**
+     * Step 5 (R-1): a Delivery whose lease ran out still has an unfinished attempt: the server stopped during the provider call. The
+     * attempt becomes INTERRUPTED and the Delivery FAILED INTERRUPTED; it is never sent again (it may have reached the provider).
+     */
+    public int interruptExpired(Instant now, String actor) {
+        List<UUID> ids = jdbc.sql("""
+                select id from delivery
+                 where status in ('QUEUED', 'HELD') and claimed_until is not null and claimed_until < :now and deleted_at is null
+                 order by claimed_until, id
+                 limit 200
+                 for update skip locked
+                """).param("now", Timestamp.from(now)).query(UUID.class).list();
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        jdbc.sql("""
+                update delivery_attempt set result = 'INTERRUPTED', reason = 'INTERRUPTED', finished_at = :now,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where delivery_id in (:ids) and result is null
+                """).param("ids", ids).param("now", Timestamp.from(now)).param("actor", actor).update();
+        return jdbc.sql("""
+                update delivery set status = 'FAILED', reason = 'INTERRUPTED', next_attempt_at = null, claimed_until = null,
+                       finished_at = :now, updated_at = :now, updated_by = :actor, version = version + 1
+                 where id in (:ids)
+                """).param("ids", ids).param("now", Timestamp.from(now)).param("actor", actor).update();
+    }
+
+    /**
+     * Step 1: up to {@code limit} due Deliveries with a free lease ({@code SKIP LOCKED}: two servers take different rows, AC-8.5); each
+     * gets the lease, one more attempt and an attempt row without result (started). The caller commits before calling a provider.
+     */
+    public List<ClaimedDelivery> claimDeliveries(Instant now, Instant leaseUntil, int limit, String actor) {
+        List<UUID> ids = jdbc.sql("""
+                select id from delivery
+                 where status in ('QUEUED', 'HELD') and next_attempt_at <= :now and claimed_until is null and deleted_at is null
+                 order by next_attempt_at, id
+                 limit :limit
+                 for update skip locked
+                """).param("now", Timestamp.from(now)).param("limit", limit).query(UUID.class).list();
+        return claim(ids, now, leaseUntil, actor);
+    }
+
+    /** The same claim for given Deliveries of one Notification (dispatcher, test message); ones held by a worker are skipped. */
+    public List<ClaimedDelivery> claimDeliveriesOf(UUID notificationId, Instant now, Instant leaseUntil, String actor) {
+        List<UUID> ids = jdbc.sql("""
+                select id from delivery
+                 where notification_id = :notification and status in ('QUEUED', 'HELD') and claimed_until is null and deleted_at is null
+                 order by id
+                 for update skip locked
+                """).param("notification", notificationId).query(UUID.class).list();
+        return claim(ids, now, leaseUntil, actor);
+    }
+
+    private List<ClaimedDelivery> claim(List<UUID> ids, Instant now, Instant leaseUntil, String actor) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        jdbc.sql("""
+                update delivery set claimed_until = :lease, attempt_count = attempt_count + 1,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where id in (:ids)
+                """).param("ids", ids).param("lease", Timestamp.from(leaseUntil)).param("now", Timestamp.from(now))
+                .param("actor", actor).update();
+        UUID society = com.hsp.common.tenancy.SocietyContext.require();
+        List<MapSqlParameterSource> attempts = new ArrayList<>();
+        java.util.Map<UUID, UUID> attemptOf = new java.util.HashMap<>();
+        for (UUID id : ids) {
+            UUID attempt = UUID.randomUUID();
+            attemptOf.put(id, attempt);
+            attempts.add(new MapSqlParameterSource().addValue("id", attempt).addValue("society", society).addValue("delivery", id)
+                    .addValue("now", Timestamp.from(now)).addValue("actor", actor));
+        }
+        named.batchUpdate("""
+                insert into delivery_attempt (id, society_id, created_at, created_by, updated_at, updated_by, version, delivery_id, started_at)
+                values (:id, :society, :now, :actor, :now, :actor, 0, :delivery, :now)
+                """, attempts.toArray(SqlParameterSource[]::new));
+        return jdbc.sql("""
+                select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
+                       d.attempt_count
+                  from delivery d
+                  join notification n on n.id = d.notification_id
+                  left join inbox_item i on i.notification_id = d.notification_id
+                 where d.id in (:ids)
+                 order by d.next_attempt_at, d.id
+                """).param("ids", ids).query((rs, n) -> new ClaimedDelivery(rs.getObject("id", UUID.class),
+                attemptOf.get(rs.getObject("id", UUID.class)), rs.getObject("notification_id", UUID.class),
+                rs.getObject("inbox_item_id", UUID.class), rs.getObject("recipient_member_id", UUID.class),
+                Channel.valueOf(rs.getString("channel")), Priority.valueOf(rs.getString("priority")), rs.getString("type"),
+                rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"))).list();
+    }
+
+    /** How a claimed Delivery ends this round. {@code retryAt} only for {@code QUEUED} (temporary failure with tries left). */
+    public enum Finish {
+        SENT, QUEUED, FAILED, SKIPPED
+    }
+
+    /**
+     * Step 4: finishes the attempt and the Delivery and frees the lease, only while this server still holds it ({@code claimed_until}
+     * unchanged). False when the lease was lost (the Delivery was marked INTERRUPTED meanwhile): then nothing changes.
+     */
+    public boolean finish(UUID deliveryId, UUID attemptId, Instant leaseUntil, String attemptResult, DeliveryReason reason, Finish finish,
+            Instant retryAt, Instant now, String actor) {
+        int changed = jdbc.sql("""
+                update delivery set status = :status, reason = :reason,
+                       next_attempt_at = :retryAt, claimed_until = null,
+                       sent_at = case when :status = 'SENT' then cast(:now as timestamptz) else null end,
+                       finished_at = case when :status = 'QUEUED' then null else cast(:now as timestamptz) end,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where id = :id and claimed_until = :lease
+                """).param("id", deliveryId).param("status", finish.name())
+                .param("reason", finish == Finish.SENT || finish == Finish.QUEUED ? null : reason == null ? null : reason.name())
+                .param("retryAt", retryAt == null ? null : Timestamp.from(retryAt)).param("lease", Timestamp.from(leaseUntil))
+                .param("now", Timestamp.from(now)).param("actor", actor).update();
+        if (changed == 0) {
+            return false;
+        }
+        jdbc.sql("""
+                update delivery_attempt set result = :result, reason = :reason, finished_at = :now,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where id = :id and result is null
+                """).param("id", attemptId).param("result", attemptResult).param("reason", reason == null ? null : reason.name())
+                .param("now", Timestamp.from(now)).param("actor", actor).update();
+        return true;
     }
 
     /** Ids of the societies with a request or a Delivery due now (no other data). Only caller: {@code NotificationWorker}. */

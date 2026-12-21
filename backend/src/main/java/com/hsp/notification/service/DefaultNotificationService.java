@@ -8,6 +8,7 @@ import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
+import com.hsp.notification.repository.NotificationRequestRepository;
 import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.RequestRow;
 import java.time.Clock;
@@ -32,10 +33,14 @@ public class DefaultNotificationService implements NotificationService {
     private final NotificationStore store;
     private final RequestCodec codec;
     private final ApplicationEventPublisher events;
+    private final NotificationProcessor processor;
+    private final NotificationRequestRepository requests;
     private final Clock clock;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
-            ApplicationEventPublisher events, Clock clock) {
+            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock) {
+        this.processor = processor;
+        this.requests = requests;
         this.catalogue = catalogue;
         this.store = store;
         this.codec = codec;
@@ -78,7 +83,20 @@ public class DefaultNotificationService implements NotificationService {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public List<Recipient> requestNow(NotificationRequest request) {
-        throw new UnsupportedOperationException("requestNow comes with the processor (T-A5)");
+        NotificationTypeDefinition type = check(request);
+        if (type.transientValues()) {
+            // the secret is kept only in memory and sent by the dispatcher (design 5.11): comes with the e-mail code, T-B2
+            throw new UnsupportedOperationException("Types with secret Values are sent with the e-mail confirmation (T-B2)");
+        }
+        RequestRow row = row(request, type);
+        boolean created = store.insert(row);
+        UUID id = created ? row.id() : store.requestId(type.code(), request.key()).orElseThrow();
+        // the same key again gives the same answer; a request still waiting for the worker is expanded here
+        List<Recipient> recipients = store.claimRequest(id)
+                ? processor.expand(requests.findById(id).orElseThrow(), request.values())
+                : processor.recipientsOf(id);
+        events.publishEvent(new NotificationsRequested(1));
+        return recipients;
     }
 
     /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */

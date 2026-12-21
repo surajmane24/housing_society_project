@@ -80,7 +80,11 @@ final class GuardRails {
             // F-024: change-mobile finds the society of the person first, then works inside it
             "com.hsp.setup.SetupCommand", Set.of("runAs"),
             // F-004: the automatic bill run works inside each society in turn (design 5.6)
-            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"));
+            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"),
+            // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
+            // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
+            "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
+            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 

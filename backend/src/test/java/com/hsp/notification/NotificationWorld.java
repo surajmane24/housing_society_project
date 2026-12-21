@@ -82,4 +82,20 @@ public final class NotificationWorld {
         owner.update("insert into society_notification_settings (id, society_id, created_at, created_by, updated_at, updated_by, tenants_included, "
                 + "resident_bill_payment) values (?, ?, now(), 'test', now(), 'test', ?, ?)", UUID.randomUUID(), society, tenantsIncluded, residentBillPayment);
     }
+
+    /** Set-up shortcut: the person of the member has a confirmed e-mail address (slice B makes it by the code). */
+    public void confirmedEmail(Member m, String address) {
+        owner.update("update person set email = ?, email_confirmed_at = now() where id = (select person_id from society_member where id = ?)", address, m.getId());
+    }
+
+    /** The language of the person of the member. */
+    public void language(Member m, String language) {
+        owner.update("update person set language = ? where id = (select person_id from society_member where id = ?)", language, m.getId());
+    }
+
+    /** A Preference row of the member (slice D makes it through the settings screen). */
+    public void preference(Member m, String category, String channel, boolean enabled) {
+        owner.update("insert into notification_preference (id, society_id, created_at, created_by, updated_at, updated_by, member_id, category, channel, "
+                + "enabled) values (?, ?, now(), 'test', now(), 'test', ?, ?, ?, ?)", UUID.randomUUID(), society, m.getId(), category, channel, enabled);
+    }
 }
