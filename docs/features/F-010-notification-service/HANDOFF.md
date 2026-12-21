@@ -264,3 +264,48 @@ Run `NotificationTesterIT` (11 tests, 0 skipped), `NotificationProcessingIT`, `N
 > 4. Task: security review of slice A: own-inbox access (other person, committee, other society, ended link), RLS of the V18 tables as `hsp_app`, the U+0001 marker of BUG-1 (nothing that reads `placeholder_values` may show it), hostile text in every Channel text, log content (ids only, no texts or addresses), double sends, retention. Slices B to E are not built; do not report their ACs. Deliver `05-security-report.md` (slice A) with own tests, committed and pushed.
 > 5. Stop any server you start, by process id. Do not weaken any test. One full run plus CI.
 > 6. Finish with plan-check, handoff (next: manager, or developer if a Critical/High finding) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — security-tester → manager (slice A)
+**Feature:** F-010 Notification service  **Stage result:** DONE (PASS WITH RISKS)
+**Plan status set to:** Security slice A done
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: security — slice A ..." that carries this note  **Pushed:** yes
+
+### What I did
+- Security review of slice A (T-A1 to T-A8): own-inbox access for six roles, another society, ended link, guessed ids and extra parameters; V18 tables and the four functions as `hsp_app`; NUL marker; hostile and very long texts; logs; double sends and the lease; retention; permission matrix; dependencies. Report: `05-security-report.md`.
+- Result: 0 Critical, 0 High, 0 Medium, 3 Low (SEC-1 R-6, SEC-2 UNKNOWN_TYPE, SEC-3 no DB guard against UPDATE of sent texts), 5 observations.
+- 16 new tests in `NotificationSecurityTesterIT`, all green; the notification, inbox, delivery and RLS classes re-run green; `pnpm audit --prod` and `pnpm audit`: none. No existing test changed.
+
+### Self-verification
+- Checklist items 1, 3, 4, 5, 9, 10 covered; 2, 6, 7, 11 N/A with reason; 8 note (B-004). Slices B to E not reviewed, no AC of theirs reported.
+
+### Instructions for manager
+1. Read: `05-security-report.md` sections 2, 4, 5; `04-test-report.md` 5 and 9.
+2. Rule on **R-6** (SEC-1): recommended R-6a = money items of a flat stay visible only while the person still holds the relation he was selected by (store `audience_relations`, built in T-E1); otherwise Medium gate for slice E.
+3. Rule on **UNKNOWN_TYPE** (SEC-2): recommended = stay PENDING with a growing `not_before`, FAILED after 24 hours; until built, deploy new types only after all servers run the new version.
+4. SEC-3: add to B-042 (database guard against UPDATE of payments and notification texts).
+5. Hints for later slices: OBS-2 (clear `placeholder_values` of a DONE request when money types arrive), OBS-5 and OBS-1 (slice C: hash for `release_push_token` computed on the server, token never in answers or logs).
+6. Watch out: the parallel slices B, C and D must keep every slice A test as it is; the two recorded-behaviour tests are changed only together with a ruling.
+
+### Open questions / blockers
+- R-6 rule and UNKNOWN_TYPE rule → for manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (slice A review and the two rulings) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` (slice A) committed and pushed; status Security slice A done; no Critical or High finding |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | none (the Manager rules on R-6 and UNKNOWN_TYPE; slices B to E are built in parallel and wait for their own stages) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), review of slice A (core and inbox).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (sections 2, 4, 5) → `04-test-report.md` (sections 5 and 9) → `03-dev-notes.md` (sections 6 to 8) → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` exists and the status is Security slice A done. If not, stop and report BLOCKED.
+> 4. Your task: review slice A against its ACs and decide (a) rule R-6a for money items before slice E (SEC-1), (b) the rule for an unknown type in a rolling deployment (SEC-2), (c) whether SEC-3 joins B-042. Write the ruling in `06-manager-review.md` (slice A part).
+> 5. Focus on: SEC-1 to SEC-3 (all Low, none blocks), observations OBS-1 to OBS-5 (OBS-2 and OBS-5 are hints for slices E and C). Reuse: the tests `r6_formerOwnerNowTenantStillSeesTheItemsOfHisOwnerTime` and `aRequestOfANewerVersionFailsForGoodAndDoesNotPoisonTheRound` are turned round on purpose when a rule is built.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
