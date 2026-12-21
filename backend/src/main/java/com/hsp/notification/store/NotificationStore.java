@@ -51,18 +51,53 @@ public class NotificationStore {
         return named.update(INSERT, params(row)) == 1;
     }
 
-    /** One JDBC batch of the same insert (D-16); the number of new rows. */
+    // the same insert for many rows at once: one statement per chunk over arrays (T-E2 budget, AC-1.6: a bill run of 2,000 flats)
+    private static final String INSERT_MANY = """
+            insert into notification_request (id, society_id, created_at, created_by, updated_at, updated_by, version, type, request_key,
+                priority, source_kind, source_id, flat_id, recipient_rule, placeholder_values, transient_values, not_before,
+                requested_by_member_id, status)
+            select r.id, r.society, r.at, r.actor, r.at, r.actor, 0, r.type, r.key, r.priority, r.source_kind, r.source_id, r.flat_id,
+                   cast(r.rule as jsonb), cast(r.vals as jsonb), r.transient, r.not_before, r.requested_by, 'PENDING'
+              from unnest(?::uuid[], ?::uuid[], ?::timestamptz[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[], ?::uuid[], ?::uuid[],
+                          ?::text[], ?::text[], ?::boolean[], ?::timestamptz[], ?::uuid[])
+                   as r(id, society, at, actor, type, key, priority, source_kind, source_id, flat_id, rule, vals, transient, not_before, requested_by)
+            on conflict (society_id, type, request_key) do nothing
+            """;
+    private static final int CHUNK = 1000;
+
+    /**
+     * Many requests in one statement per {@value #CHUNK} rows (D-16: one round trip instead of one per row), the same conflict target as
+     * {@link #insert}; the number of new rows (exact: a row whose type and key exist is not counted).
+     */
     public int insertAll(List<RequestRow> rows) {
         if (rows.isEmpty()) {
             return 0;
         }
-        int[] counts = named.batchUpdate(INSERT, rows.stream().map(NotificationStore::params).toArray(SqlParameterSource[]::new));
-        int n = 0;
-        for (int c : counts) {
-            // the driver may answer SUCCESS_NO_INFO (-2) in a batch; then the count is unknown, the rows are there or were there
-            n += c > 0 ? c : 0;
+        int created = 0;
+        for (int from = 0; from < rows.size(); from += CHUNK) {
+            List<RequestRow> part = rows.subList(from, Math.min(rows.size(), from + CHUNK));
+            created += named.getJdbcTemplate().execute((java.sql.Connection c) -> {
+                try (java.sql.PreparedStatement ps = c.prepareStatement(INSERT_MANY)) {
+                    ps.setArray(1, c.createArrayOf("uuid", part.stream().map(RequestRow::id).toArray()));
+                    ps.setArray(2, c.createArrayOf("uuid", part.stream().map(RequestRow::societyId).toArray()));
+                    ps.setArray(3, c.createArrayOf("timestamptz", part.stream().map(r -> Timestamp.from(r.at())).toArray()));
+                    ps.setArray(4, c.createArrayOf("text", part.stream().map(RequestRow::actor).toArray()));
+                    ps.setArray(5, c.createArrayOf("text", part.stream().map(RequestRow::type).toArray()));
+                    ps.setArray(6, c.createArrayOf("text", part.stream().map(RequestRow::key).toArray()));
+                    ps.setArray(7, c.createArrayOf("text", part.stream().map(r -> r.priority().name()).toArray()));
+                    ps.setArray(8, c.createArrayOf("text", part.stream().map(RequestRow::sourceKind).toArray()));
+                    ps.setArray(9, c.createArrayOf("uuid", part.stream().map(RequestRow::sourceId).toArray()));
+                    ps.setArray(10, c.createArrayOf("uuid", part.stream().map(RequestRow::flatId).toArray()));
+                    ps.setArray(11, c.createArrayOf("text", part.stream().map(RequestRow::ruleJson).toArray()));
+                    ps.setArray(12, c.createArrayOf("text", part.stream().map(RequestRow::valuesJson).toArray()));
+                    ps.setArray(13, c.createArrayOf("boolean", part.stream().map(RequestRow::transientValues).toArray()));
+                    ps.setArray(14, c.createArrayOf("timestamptz", part.stream().map(r -> Timestamp.from(r.notBefore())).toArray()));
+                    ps.setArray(15, c.createArrayOf("uuid", part.stream().map(RequestRow::requestedBy).toArray()));
+                    return ps.executeUpdate();
+                }
+            });
         }
-        return n;
+        return created;
     }
 
     /** The id of the request with this type and key (the new one or the one that was there). */
