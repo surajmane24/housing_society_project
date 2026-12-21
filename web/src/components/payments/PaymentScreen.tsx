@@ -87,7 +87,14 @@ export function PaymentScreen({ id, scope = 'all' }: { id: string; scope?: 'all'
   ];
   const opened = (p.receiptAllocations ?? [])
     .filter((a) => a.kind !== 'ADVANCE')
-    .map((a) => dueLabel(a, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'), t('payments.account.otherLabel')))
+    .map((a) =>
+      dueLabel(
+        a,
+        (date) => t('payments.account.dueBefore', { date }),
+        t('payments.account.advanceLabel'),
+        t('payments.account.otherLabel'),
+      ),
+    )
     .join(', ');
 
   return (

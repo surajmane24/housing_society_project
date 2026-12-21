@@ -28,7 +28,12 @@ export function AllocationList({
         {rows.map((r, i) => (
           <TableRow key={`${r.kind}-${r.billId ?? r.duesBefore ?? i}`}>
             <TableCell className="[overflow-wrap:anywhere]">
-              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'), t('payments.account.otherLabel'))}
+              {dueLabel(
+                r,
+                (date) => t('payments.account.dueBefore', { date }),
+                t('payments.account.advanceLabel'),
+                t('payments.account.otherLabel'),
+              )}
               {r.dueDate && r.kind !== 'ADVANCE' && r.kind !== 'OTHER' && (
                 <span className="text-muted-foreground block text-xs">{formatDateOnly(r.dueDate)}</span>
               )}

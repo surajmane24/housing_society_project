@@ -24,6 +24,8 @@ export interface Column<T> {
   wrap?: 'anywhere' | 'nowrap';
   /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
   stackLabel?: boolean;
+  /** Align the header and the cell to the right (money columns). */
+  align?: 'right';
   cell: (row: T) => ReactNode;
 }
 
@@ -56,7 +58,7 @@ export function DataTable<T>({
               return (
                 <TableHead
                   key={c.key}
-                  className={cn(hiddenOnSmall(c) && 'hidden sm:table-cell')}
+                  className={cn(hiddenOnSmall(c) && 'hidden sm:table-cell', c.align === 'right' && 'text-right')}
                   aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
                 >
                   {c.sortField && onSort ? (
@@ -87,6 +89,7 @@ export function DataTable<T>({
                   className={cn(
                     c.wrap === 'nowrap' ? 'whitespace-nowrap' : 'min-w-0 [overflow-wrap:anywhere]',
                     hiddenOnSmall(c) && 'hidden sm:table-cell',
+                    c.align === 'right' && 'text-right',
                   )}
                 >
                   {c.cell(row)}

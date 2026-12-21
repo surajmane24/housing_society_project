@@ -83,6 +83,40 @@ test('AC-3.1: the form proposes the primary owner as "Received from"', async ({ 
   await expect(page.getByLabel('Received from')).toHaveValue('');
 });
 
+// BUG-8 (round 2): the "Dues of this flat" card of the Record payment form holds every due, its "Still to pay" and the status inside the card at 390 px, with no sideways scroll in the card.
+test('BUG-8: the dues card of the Record payment form fits at 390 px and the 1280 px table is unchanged', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await logInAsAdmin(page, request);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openRecordForm(page, 'BL-101');
+  const card = page.getByTestId('form-dues').locator('xpath=..');
+  await expect(page.getByTestId('open-dues')).toBeVisible();
+  const cardBox = (await card.boundingBox())!;
+  const rows = page.getByTestId('open-dues').locator('tbody tr');
+  expect(await rows.count()).toBeGreaterThan(0);
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth), 'no inner horizontal overflow').toBe(true);
+  expect(await page.getByTestId('open-dues').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  for (let i = 0; i < (await rows.count()); i++) {
+    const row = rows.nth(i);
+    // the stacked second line holds the due date and "Still to pay" (a bill of this flat has an amount in rupees)
+    const stacked = row.locator('[data-stacked="outstanding"]');
+    await expect(stacked).toBeVisible();
+    await expect(stacked).toContainText('₹');
+    const box = (await stacked.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+    await expect(row.locator('[data-stacked="dueDate"]')).toBeVisible();
+  }
+  expect(await fitsTheWidth(page)).toBe(true);
+  // 1280 px: the table keeps its four columns
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByTestId('open-dues').locator('thead th')).toHaveCount(4);
+  await expect(page.getByTestId('open-dues').locator('thead th').nth(2)).toBeVisible();
+});
+
 test('S-29 in Hindi: no raw keys, fits the phone width', async ({ page, request }) => {
   test.setTimeout(120_000);
   await logInAsAdmin(page, request);

@@ -21,7 +21,12 @@ export function AllocationRows({
         <View key={`${r.kind}-${r.billId ?? r.duesBefore ?? i}`} style={styles.row}>
           <View style={styles.text}>
             <Text style={styles.name}>
-              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'), t('payments.account.otherLabel'))}
+              {dueLabel(
+                r,
+                (date) => t('payments.account.dueBefore', { date }),
+                t('payments.account.advanceLabel'),
+                t('payments.account.otherLabel'),
+              )}
             </Text>
           </View>
           <View style={styles.right}>
