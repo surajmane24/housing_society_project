@@ -588,6 +588,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 - None for the tester. T-END (OBS-2, log link style) comes after the slice E tester and security rounds.
 - Product owner 2026-12-21: hi and mr texts approved (Q11); `approved-languages` default is now `en,hi,mr`. The 42 `sendReminder` hi/mr keys added in slice E are new drafts, listed in dev notes 11.1 for the final review.
 - Product owner 2026-12-21: free services only until full development is done. Q13 (Firebase project, Apple membership before the phone checks): after full development is done (product owner 2026-12-21); a free Firebase project may be created earlier if needed.
+- AC-1.6 budget: CI `50837187792` measured the bill-run hook at 22.1 %; `NotificationStore.insertAll` now writes one unnest statement per 1,000 rows (dev notes 11.3 no. 10); CI `50840445552`: 8.8 %. Please look at this slice A change too.
 - CI flake fixed: `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly` now waits until no Delivery is Queued (dev notes 11.6).
 
 ## ▶ START NEXT AGENT
@@ -596,7 +597,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 | **Next agent** | `tester` (slice E, money types) |
 | **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
 | **Branch** | `feature/F-010-notification-service` |
-| **Ready to start?** | ✅ Yes: slice E built, notes section 11 committed and pushed, CI `50832409802` green on `6fdde94` (attempt 2; attempt 1 stopped on a Maven Central HTTP 429 in the SBOM step, after the tests) |
+| **Ready to start?** | ✅ Yes: slice E built, notes section 11 committed and pushed, CI `50840445552` green on `6cb520c` (backend, frontend, e2e; `NotificationTimingIT` on CI: hook 246 ms = 8.8 %, inbox 11.3 s) |
 | **Command** | `/next-step F-010` (tester agent) |
 | **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
 

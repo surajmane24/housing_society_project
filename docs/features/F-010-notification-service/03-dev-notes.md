@@ -612,7 +612,7 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 ### 11.5 Slice E acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| AC-1.6 | ⚠️ | `NotificationTimingIT.twoThousandFlatsBillRunWithNotifications`: hook 836 ms = 5.9 % of the run (≤ 20 %), inbox 45.7 s for 2,400 items (≤ 60 s), 2,400 Deliveries left Queued in 10.3 s (≤ 15 min). Green alone and in CI; **failed once in the full local run (inbox 100.9 s) while a browser stack and `pnpm test` ran on the same machine** (11.7) |
+| AC-1.6 | ⚠️ (CI ✅) | `NotificationTimingIT.twoThousandFlatsBillRunWithNotifications`: hook 836 ms = 5.9 % of the run (≤ 20 %), inbox 45.7 s for 2,400 items (≤ 60 s), 2,400 Deliveries left Queued in 10.3 s (≤ 15 min). Green alone and in CI; **failed once in the full local run (inbox 100.9 s) while a browser stack and `pnpm test` ran on the same machine** (11.7) |
 | AC-4.6 | ✅ | `BillingNotificationAudienceIT.billsAndPaymentsReachOnlyThoseWhoMaySeeThem` (`source.available` true, false after the bill is gone), `BillingSourceAccess` |
 | AC-10.5 | ✅ | `DuesReminderJobTest.cronIsTenIst`, `DuesReminderJobIT` |
 | AC-14.1 | ✅ | `DuesReminderIT.onlyAdminAndTreasurerOfTheSocietyMayUseIt`; `SendReminderDialog.test` (DUES_REMIND only); `SendReminderSheet.test`; e2e `dev-f010-e.spec.ts` |
@@ -652,7 +652,7 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | clean |
 | Browser | `dev-f010-e.spec.ts` 1 of 1 on a new database `hsp_f010_dev5` (jar as `hsp_app`, `next start`): S-40 and S-41 fit 390 and 1280 px in en, hi, mr; send once, 24 h rule, bulk with skips. Servers stopped by PID (web 16468, backend 21800), database dropped |
 | After the product owner decisions (approved-languages default, NotificationLogIT settle) | all unit tests 662 of 662; `ProductionCookieIT`, `ProductionAttackSurfaceIT`, `ProductionProfileConfigIT`, `NotificationChannelsStartIT`, `NotificationLogIT`, `NotificationTesterIT` green; shared i18n 29 of 29 (incl. `textEncoding.tester.test.ts`) |
-| AC-1.6 on CI | run `50837187792` on `06c0216`: `NotificationTimingIT` hook 730 ms = 22.1 % of a 4.0 s run (> 20 %); fixed by deviation 10; affected classes re-run green (hook 4.2 %) |
+| AC-1.6 on CI | run `50837187792` on `06c0216`: `NotificationTimingIT` hook 730 ms = 22.1 % of a 4.0 s run (> 20 %); fixed by deviation 10; affected classes re-run green (hook 4.2 % locally); CI `50840445552` on `6cb520c` green: hook 246 ms = 8.8 %, inbox 11.3 s, Deliveries left Queued in 3.1 s |
 | CI flake | run `50828196785` on `d8b2001`: backend red in `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly` (slice D test, `?status=SENT` expected 2, was 1): a Delivery was still Queued when the log was read (a background worker round claimed it in between). Fixed by waiting: new `NotificationTestSupport.processAndSettle(society, member)` processes, then sends until no Delivery of the member is Queued (at most 15 s); the assertions are unchanged (not a weakening). Green 4 of 4 locally (3 runs before the fix also green) |
 | CI | `50824976730` on `5416205`: backend, frontend, e2e all green (the e2e job had been red since `c8b434e` because of the reset order, see 11.3 no. 8) |
 
