@@ -561,3 +561,48 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 5. Focus: R-1 never send twice (bulk reminders, reminder job twice a day, two servers); amounts per Recipient equal `MyDuesService` (tenant sees his own amount, never another's); R-6a for the former owner now tenant; SEC-5 with a slow mail server during a bulk run; hostile Values in reminder texts; screens of T-E6 at 390 / 1280 px in en, hi, mr (and the mobile sheet by component tests). Q-M1 (amounts on a locked phone): keep as designed unless the product owner answers before T-E2.
 > 6. Rules: per-task targeted tests, one full run at the end of the slice (`mvn -q verify`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`) plus green CI; do not weaken any test except the three named above; F-004 and F-005 tests unchanged; stop every server you start by PID; registry rows for new reusable pieces; dev notes section 11 (slice E) with AC table and self-check 1 to 7.
 > 7. Finish with `plan-check` (status "Dev slice E done"), `handoff` (next: tester slice E) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 · developer (slice E, Opus) → tester (slice E)
+**Status:** Dev slice E done (T-E0, T-E0b, T-E1 to T-E6). T-END not started.
+
+### What was done
+- T-E0 `ac03f09` (V19, R-6a, UNKNOWN_TYPE backoff, three tests turned round on purpose), T-E0b `b201d63` (SEC-5, SEC-4, M-1), T-E1 `3cf8818`, Q-M1 record `b3c49bf`, T-E2 `c8b434e`, T-E3 `cc1e8bd`, T-E4 `09b2de5`, T-E5 `bdca048`, T-E6 `6965b3f` + `5416205`, browser spec and e2e reset fix `a40e01f`, notes + `MoneyTextsHostileTest` (this commit).
+- 31 slice E ACs: 30 ✅, 1 ⚠️ (AC-1.6 inbox timing, see below). Table in `03-dev-notes.md` 11.5; self-check 11.8.
+- Product owner 2026-12-21: Q-M1 Option A, keep as designed (recorded in requirements, manager review, dev notes 11.1).
+- Full run: backend 641 unit + 1010 IT (1 failure: `NotificationTimingIT` inbox 100.9 s under parallel load; alone 2 of 2 green, inbox 45.7 s), `pnpm test` 503 / 219 / 308, lint, typecheck, format:check clean. CI `50824976730` green on `5416205` (backend, frontend, e2e).
+
+### How to run
+- Backend slice E classes: `cd backend && mvn -q -o -Dtest='BillingNotificationTypes*,DuesReminder*Test,ReminderWordingParityTest,MoneyTextsHostileTest' -Dit.test='BillingNotificationAudienceIT,MoneyHooksIT,DuesReminderIT,BulkDuesReminderIT,DuesReminderJobIT,NotificationTimingIT' -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false verify` (run `NotificationTimingIT` with nothing else on the machine).
+- Front-end: `pnpm --filter @hsp/web exec vitest run src/components/payments`, `pnpm --filter @hsp/mobile exec jest src/components/payments`, `pnpm --filter @hsp/shared exec vitest run format/reminderText.test.ts`.
+- Browser: new empty database, `java -jar` setup + backend with `SPRING_PROFILES_ACTIVE=local` (runs as `hsp_app`), `next build` + `next start`, then `E2E_DATABASE=<db> pnpm --filter @hsp/web exec playwright test e2e/dev-f010-e.spec.ts`. Test data: `web/e2e/seed-billing.sql` (BL-102 has owner Bela Joshi and tenant Vikram Shah); the admin is +91 90000 00101.
+- Screenshots: `screenshots-dev/S-F010e-*` (18).
+
+### Least sure about
+- AC-1.6 inbox ≤ 1 min on a loaded laptop (11.7): CI and a quiet run pass, a busy machine did not.
+- The 24 h rule counts a reminder that reached 0 people only while PENDING (a request with `recipient_count = 0` after processing does not block); check that this matches AC-14.6 as you read it.
+- hi/mr wording of the new `sendReminder` texts (drafts, Q11).
+- Overdue cadence counted in IST calendar days (deviation 11.3 no. 5).
+
+### Open questions / blockers
+- None for the tester. T-END (OBS-2, log link style) comes after the slice E tester and security rounds.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (slice E, money types) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: slice E built, notes section 11 committed and pushed, CI green on `5416205` |
+| **Command** | `/next-step F-010` (tester agent) |
+| **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **slice E (money types)**: T-E0, T-E0b, T-E1 to T-E6.
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 11 (all of it) → `02-design.md` 5.8, 8.1, 8.2, 9.1 (slice E rows), 9.3 traps, 10 (tester plan) and the section 14 rows with T-E tasks → `01-requirements.md` US-14 to US-17, AC-1.6, AC-4.6, AC-10.5, AC-7.8 (Q-M1: Option A kept) → `06-manager-review.md` rulings 4a, 4b, B4 → the latest note in `HANDOFF.md` (developer → tester, slice E).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Dev slice E done", the working tree is clean and CI of the head is green. Otherwise stop and report BLOCKED.
+> 4. Task: test slice E against its ACs (dev notes 11.5) and the T-E0 / T-E0b rulings (R-6a, UNKNOWN_TYPE backoff, SEC-5, SEC-4, M-1). Deliver `04-test-report.md` (slice E round) with your own tests where coverage is thin, committed and pushed.
+> 5. Focus: amounts per Recipient equal that person's "My dues & payments" at that moment (owner with opening dues, tenant moved in later: never opening dues, advance or "Other dues", in inbox, push recording and Mailpit e-mail); never twice (double click, two tabs with one form key, bulk pressed twice in parallel, reminder job twice a day, two servers); 24 h rule and its message; 500-flat cap; automatic reminders (due soon once per bill, overdue every N days, Off sends nothing and no catch-up); `BILL_RUN_FAILED` only for automatic runs; R-6a former owner now tenant; hostile Values in every money text; the S-40 / S-41 screens at 390 and 1280 px in en, hi and mr and the phone sheet; `NotificationTimingIT` with nothing else running.
+> 6. Rules: one full run plus CI; do not weaken any F-004, F-005 or slice A to D test; stop any server you start by PID. T-END is not built: do not report OBS-2 or the log link style as defects.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

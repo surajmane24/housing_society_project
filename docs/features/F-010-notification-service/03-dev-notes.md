@@ -555,3 +555,107 @@ Reuse: `ListPage`, `FilterBar`, `DetailsList`, `RequirePermission`, `AdvisoryLoc
 ##### Final numbers (2026-12-21)
 - Full `mvn -q verify` in `backend/` after the last code commit (962e0e8): exit 0, 1406 tests, 0 failures, 0 errors. (First full run found `SqlNameRulesTest` failing because a comment named the purge function; fixed in 962e0e8.)
 - CI run 50769837919 on 962e0e8: frontend green, e2e green (95 passed), backend job stopped at the gitleaks step ("5 leaks found"). My own commits (458263d..HEAD) scan clean with the pinned gitleaks 8.30.1. The 5 findings are test fixtures of slice C (`ApnsPushSenderTest`, `FcmPushSenderTest`, `mobile/src/lib/push.test.ts`, commits dfd60140, 84771427, c9bdd030), seen because CI fetches all branches. The backend tests did not run in CI for this reason; slice C needs a `.gitleaksignore` entry. Not touched here.
+
+## 11. Slice E (money types), developer (Opus), 2026-12-21
+
+### 11.1 Tasks and commits
+| Task | Status | Commit |
+|---|---|---|
+| T-E0 V19 `audience_relations`, R-6a relation-bound inbox filter, UNKNOWN_TYPE stays PENDING with backoff (FAILED after 24 h), DONE requests keep no Values, README runbook; three tests turned round on purpose (11.4) | ✅ | `ac03f09` |
+| T-E0b SEC-5 daily e-mail slot taken only inside a started call (repro test switched on, slow-SMTP test), SEC-4 STARTTLS required and server name checked in prod/staging, M-1 start check lease > 2 x send-wait | ✅ | `b201d63` |
+| T-E1 money types, `BILLS_PAYMENTS` category (relation-bound), `BillingNotificationAudience` (each Recipient's own "My dues" figures), `BillingSourceAccess`, `MyDuesService.flatDues`, slice D string constants replaced | ✅ | `3cf8818` |
+| Q-M1 recorded in requirements and manager review | ✅ | `b3c49bf` |
+| T-E2 hooks of 8.1 in `BillRunService` and `PaymentService`, `NotificationTimingIT` (2,000 flats), one-query viewer links | ✅ | `c8b434e` |
+| T-E3 `DuesReminderText` + `reminder-text.json` + parity tests, E1/E2 (preview, send one: lock, 24 h rule, NO_DUES / NOBODY, same form key = same answer, audit) | ✅ | `cc1e8bd` |
+| T-E4 `DuesListService.flatIds`, E3/E4 (500 cap, skips with reason, no flat twice, one audit row) | ✅ | `09b2de5` |
+| T-E5 `DuesReminderJob` (10:00 IST), `societies_with_auto_dues_reminders`, timing 2,000 flats; contract regenerated | ✅ | `bdca048` |
+| T-E6 web `SendReminderDialog`, `BulkReminderDialog`, mobile `SendReminderSheet`, shared API/hooks/words, en/hi/mr | ✅ | `6965b3f`, `5416205` (base plural keys) |
+| T-E6 screens in the browser (`dev-f010-e.spec.ts`) + e2e resets clear notification requests before flats (CI e2e was red since `c8b434e`) | ✅ | `a40e01f` |
+| Hostile Values in every money text (`MoneyTextsHostileTest`), notes, registry, plan | ✅ | this notes commit |
+| T-END | not in this run | — |
+
+**Product owner 2026-12-21: Option A, keep as designed** (Q-M1, AC-7.8: money push texts show the amount on a locked phone).
+
+### 11.2 Files (slice E)
+- **Backend, billing:** `service/BillingNotificationTypes`, `BillingNotificationAudience`, `BillingSourceAccess`, `BillingNotifications` (hooks), `DuesReminderText`, `DuesReminderService`, `DuesReminderJob`; `controller/DuesReminderController` (E1 to E4); DTOs `FlatReminderPreview`, `ReminderRecipient`, `ChannelWill`, `ReminderSent`, `SendReminderRequest`, `BulkReminderFilter`, `BulkReminderPreview`, `ReminderSkips`, `BulkReminderResult`, `SkippedReminder`; changed (F-004/F-005, design 9.4): `BillRunService` (BILL_ISSUED after `charges.issue`; BILL_RUN_FAILED only for `trigger == SYSTEM`), `PaymentService` (PAYMENT_RECORDED on the created path only, PAYMENT_REVERSED with the kind), `MyDuesService.flatDues` (extracted body), `DuesListService` (private `rows` + public `flatIds`), `FlatAccountService` constants, `BillRepository.idsAndFlatsOfRun`, `FlatDueRepository.openBillDuesOn`, `BillingSocietyStore.societiesWithAutoDuesReminders`, `BillingFacts/FlatBillingFacts.billViewerLinks` + shared `visibleFrom`, `BillingVisibility.links(Collection)`, `FlatLinkRepository.findCurrentViewerLinks`.
+- **Backend, notification (api additions):** `NotificationService.preview`, `previewText`, `recentRequests`, `find`, `reminderSettings`; `DefaultNotificationService`, `NotificationProcessor.preview/previewText`, `NotificationRequestRepository.findRecentPerFlat/findByTypeAndRequestKey`, `Categories.BILLS_PAYMENTS`; T-E0/T-E0b files as in the commits.
+- **Backend, config/tests:** `GuardRails` (runAs for `DuesReminderJob`, narrow path), `application-test.yml` (`dues-reminder-enabled: false`), README (automatic reminders, runbook). Tests: `BillingNotificationAudienceIT` (5), `MoneyHooksIT` (3), `NotificationTimingIT` (2), `DuesReminderIT` (6), `BulkDuesReminderIT` (4), `DuesReminderJobIT` (4), `DuesReminderJobTest` (2), `DuesReminderTextTest` (15), `ReminderWordingParityTest` (3), `MoneyTextsHostileTest` (21), plus the T-E0/T-E0b tests. `BillingTimingIT.insertSociety` made static with a mobile-number start (F-004 test refactor only, no assertion changed).
+- **Shared:** `api/dues.ts` (E1 to E4 + types), `api/hooks/dues.ts` (4 hooks), `format/reminderText.ts` (`reminderChannelText`, `reminderBlockedText`), `test-fixtures/reminder-text.json`, `i18n/locales/{en,hi,mr}.json` (`sendReminder` block), `api/openapi.json` + `schema.d.ts` (regenerated).
+- **Web:** `components/payments/SendReminderDialog.tsx` (+test, 6), `BulkReminderDialog.tsx` (+test, 4), `FlatAccountScreen.tsx` (button for `DUES_REMIND` next to "Reminder text"), `DuesListScreen.tsx` (`action` "Send reminders", not on the advance view); e2e `dev-f010-e.spec.ts`; resets of 9 e2e specs.
+- **Mobile:** `components/payments/SendReminderSheet.tsx` (+test, 5), `FlatAccountScreen.tsx`.
+- **Docs:** `FEATURE_REGISTRY.md` slice E rows (T-E1 to T-E6), screenshots `screenshots-dev/S-F010e-*` (18).
+
+### 11.3 Deviations from the design (and why)
+1. **SEC-5 fix choice:** the daily e-mail slot is taken inside the started call (`skipBeforeSend` runs in the send thread), not "given back on requeue": one slot per call really made, no give-back path to get wrong.
+2. **Test class names differ** from design 14: `MoneyNotificationsIT` → `MoneyHooksIT` (hooks) + `BillingNotificationAudienceIT` (audience, switches, visibility, family); `DuesReminderTenantIT` → `BillingNotificationAudienceIT.aTenantNeverSeesOpeningDuesAndNobodyWithNothingToPayGetsAReminder`. Mapping in 11.5.
+3. **New `NotificationService` methods** (`preview`, `previewText`, `recentRequests`, `find`, `reminderSettings`): E1 needs the recipients and channels before sending, the 24 h rule needs the last request per flat, "same form key = same answer" needs the stored request; billing may only use `com.hsp.notification.api` (ArchUnit). All run inside the caller's transaction (`MANDATORY`).
+4. **"Run ≤ +20 %" (AC-1.6)** is measured by timing the hook again on the same data and comparing it with the rest of the run (5.9 % alone, 7.6 % in an earlier run), not by two separate 2,000-flat runs (a second run would bill a new month and measure noise).
+5. **Overdue cadence counted in days** (IST calendar days since the last `DUES_OVERDUE`, `today − (N−1)`), not in hours, so a job at 10:00 that ran a minute late does not skip a day.
+6. **The S-40 English text** comes from the server (`textEn`, the real Template), not from `buildReminderText` on the client; the parity fixture proves both give the same words.
+7. **Shared words** `reminderChannelText` / `reminderBlockedText` in `packages/shared/format` (web and phone use one source; not named in the design).
+8. **E2E resets** (9 specs, F-002 to F-005 and F-010 B-D) now delete `inbox_item` and `notification_request` before the flats: since T-E2 a bill run writes requests that point at flats. Test data clean-up only; no assertion changed.
+9. **429 / 409 on send** refresh the preview instead of showing the error text: the generic RATE_LIMITED text talks about login codes; the fresh preview shows "Last reminder sent <at>; you can send again after <next>" (AC-14.6).
+
+### 11.4 Tests turned round on purpose (T-E0, Manager rulings 4a and 4b.3)
+1. `NotificationSecurityTesterIT` R-6 test: a former owner now a tenant of the same flat no longer sees the money item of his owner time (R-6a).
+2. `NotificationTesterIT` AC-4.7 test: an owner whose link ended sees the two notices and the tenant-time money item, never the owner-time money item (R-6a).
+3. `NotificationSecurityTesterIT` unknown type: was "FAILED for good at once"; now 1 h old stays PENDING with a later `not_before`, 25 h old is FAILED `UNKNOWN_TYPE` and keeps its Values.
+Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabled`). Nothing else weakened.
+
+### 11.5 Slice E acceptance criteria
+| AC | Status | Evidence |
+|---|---|---|
+| AC-1.6 | ⚠️ | `NotificationTimingIT.twoThousandFlatsBillRunWithNotifications`: hook 836 ms = 5.9 % of the run (≤ 20 %), inbox 45.7 s for 2,400 items (≤ 60 s), 2,400 Deliveries left Queued in 10.3 s (≤ 15 min). Green alone and in CI; **failed once in the full local run (inbox 100.9 s) while a browser stack and `pnpm test` ran on the same machine** (11.7) |
+| AC-4.6 | ✅ | `BillingNotificationAudienceIT.billsAndPaymentsReachOnlyThoseWhoMaySeeThem` (`source.available` true, false after the bill is gone), `BillingSourceAccess` |
+| AC-10.5 | ✅ | `DuesReminderJobTest.cronIsTenIst`, `DuesReminderJobIT` |
+| AC-14.1 | ✅ | `DuesReminderIT.onlyAdminAndTreasurerOfTheSocietyMayUseIt`; `SendReminderDialog.test` (DUES_REMIND only); `SendReminderSheet.test`; e2e `dev-f010-e.spec.ts` |
+| AC-14.2 | ✅ | `DuesReminderIT.previewShowsCommitteeFiguresEnglishTextAndWhoGetsItOnWhichChannel`; `SendReminderDialog.test` (channels with reasons, text, note, "Last reminder: none"); screenshots `S-F010e-send-reminder-*` |
+| AC-14.3 | ✅ | `DuesReminderIT.sendReachesEachPersonOnceAndTheSameFormAgainGivesTheSameAnswer`; e2e "Reminder sent to 2 people" |
+| AC-14.4 | ✅ | `BillingNotificationAudienceIT.eachRecipientGetsTheFiguresOfHisOwnMyDues`, `aTenantNeverSeesOpeningDuesAndNobodyWithNothingToPayGetsAReminder` |
+| AC-14.5 | ✅ | `BillingNotificationAudienceIT.aTenantNeverSeesOpeningDuesAndNobodyWithNothingToPayGetsAReminder` (no opening dues, advance, pre-move-in bill, no "other") |
+| AC-14.6 | ✅ | `DuesReminderIT.aSecondReminderWithin24HoursIsRefusedWithTheNextTime`; `SendReminderDialog.test` (blocked text, 429 refresh), `SendReminderSheet.test`; e2e + `S-F010e-send-reminder-24h-*` |
+| AC-14.7 | ✅ | `DuesReminderIT.nobodyToReceiveAndNoDues`; dialog and sheet tests |
+| AC-14.8 | ✅ | `DuesReminderIT.sendReaches…` (one audit row, target flat, recipients 2, kind ONE, no text) |
+| AC-15.1 | ✅ | `BulkDuesReminderIT.previewCountsFlatsSkipsAndPeople`; `BulkReminderDialog.test`; `S-F010e-bulk-reminder-*` |
+| AC-15.2 | ✅ | `BulkDuesReminderIT.sendRemindsTheRestListsSkipsWritesOneAuditAndARepeatChangesNothing`; `BulkReminderDialog.test`; `S-F010e-bulk-reminder-result-en-*` |
+| AC-15.3 | ✅ | `BulkDuesReminderIT.moreThan500FlatsAreRefused`; `BulkReminderDialog.test` (TOO_MANY_FLATS text) |
+| AC-15.4 | ✅ | `BulkDuesReminderIT.twoPressesAtTheSameTimeRemindNoFlatTwice`, repeat in `sendRemindsTheRest…` |
+| AC-15.5 | ✅ | `BulkDuesReminderIT.sendRemindsTheRest…` (one BULK audit row, none on repeat) |
+| AC-16.1 | ✅ | `DuesReminderJobIT.dueSoonOncePerBillThreeDaysBefore` |
+| AC-16.2 | ✅ | `DuesReminderJobIT.overdueOnTheFirstOverdueDayThenEvery7DaysNeverWithin24HoursOfAnother`; `BillingNotificationAudienceIT` (overdue as each person sees it) |
+| AC-16.3 | ✅ | `DuesReminderJobIT.offSendsNothingAndSwitchingOnSendsNoPastDays` |
+| AC-16.4 | ✅ | `DuesReminderJobIT.dueSoon…` / `overdue…` ("twice the same day writes nothing more") |
+| AC-16.5 | ✅ | `DuesReminderJobTest.oneSocietyFailingDoesNotStopTheNext` |
+| AC-16.6 | ✅ | `DuesReminderJobIT.paidBeforeProcessingMeansNoReminder` |
+| AC-16.7 | ✅ | `NotificationTimingIT.twoThousandFlatsOverdueRemindersWithinFiveMinutes` (job 1.0 s, 2,400 inbox items after 44.1 s; limit 5 min) |
+| AC-17.1 | ✅ | `MoneyHooksIT.aBillRunRequestsOneBillIssuedPerBillAndARepeatAddsNone` |
+| AC-17.2 | ✅ | `MoneyHooksIT.aPaymentIsAnnouncedOnceAndItsReversalShowsTheKindNotTheReason` |
+| AC-17.3 | ✅ | same test (kind as a label in the Recipient's language, never the reason) |
+| AC-17.4 | ✅ | `MoneyHooksIT.onlyAnAutomaticRunThatFailsAlertsTheCommitteeOncePerDay` |
+| AC-17.5 | ✅ | `BillingNotificationAudienceIT.theSocietySwitchesApply` |
+| AC-17.6 | ✅ | `BillingNotificationAudienceIT.theSocietySwitchesApply`, `billsAndPaymentsReachOnlyThoseWhoMaySeeThem` |
+| AC-17.7 | ✅ | `BillingNotificationAudienceIT` (family never gets money, even when the rule names FAMILY) |
+
+### 11.6 Results (one full run, 2026-12-21)
+| Check | Result |
+|---|---|
+| Backend `mvn -q verify` on `bdca048` code (+ T-E6, no backend change) | unit 641 run, 0 failed; IT 1010 run, **1 failed** (`NotificationTimingIT` inbox 100.9 s > 60 s, machine shared with the browser stack and `pnpm test`), 1 skipped (old `PeopleTesterIT` skip). Re-run of `NotificationTimingIT` alone: 2 of 2 green (inbox 45.7 s) |
+| `MoneyTextsHostileTest` (added after the full run) | 21 of 21 |
+| `pnpm test` | shared 503, mobile 219 (32 suites), web 308: all passed (the first run failed on `i18n/keys.test.ts`: `sendReminder.last`/`sent` had only plural forms, fixed in `5416205`; one later run had the slow key test time out under load, passed on the next run and alone) |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | clean |
+| Browser | `dev-f010-e.spec.ts` 1 of 1 on a new database `hsp_f010_dev5` (jar as `hsp_app`, `next start`): S-40 and S-41 fit 390 and 1280 px in en, hi, mr; send once, 24 h rule, bulk with skips. Servers stopped by PID (web 16468, backend 21800), database dropped |
+| CI | `50824976730` on `5416205`: backend, frontend, e2e all green (the e2e job had been red since `c8b434e` because of the reset order, see 11.3 no. 8) |
+
+### 11.7 Known limitations
+- `NotificationTimingIT` (AC-1.6 inbox ≤ 1 min) has little room on a busy developer machine: 38 to 46 s alone, 100.9 s with a browser stack and front-end tests running at the same time. The slice A core expansion costs about 16 ms per request locally; CI is much faster. A tester running it should not run other suites at the same time.
+- The bulk dialog is web only (design: mobile has `SendReminderSheet` for one flat).
+- hi/mr texts of the `sendReminder` block are drafts for the product owner (like the other F-010 texts, Q11).
+
+### 11.8 Self-check
+1. **Every viewer.** Recipients and amounts come from `MyDuesService.flatDues` per person: owner (all figures), owner with a since date and tenant (only bills he may see, never opening dues, advance or "Other dues"), family (never a money Notification), former resident and another flat (no link → no Recipient), committee (E1 to E4 need `DUES_REMIND`; the S-40 preview shows the committee's figures and is never shown to residents, R-11). Tests: `BillingNotificationAudienceIT` (5), `DuesReminderIT.onlyAdminAndTreasurerOfTheSocietyMayUseIt` (resident, family, other society), R-6a tests of T-E0. Inbox, push and e-mail texts are rendered from the same per-person Values.
+2. **Trap list (design 9.3).** R-1 never twice: request keys + `ON CONFLICT`, lock `dues-reminder:<society>`, `BulkDuesReminderIT.twoPressesAtTheSameTime…`, `DuesReminderIT.sendReaches…` (same form key = same answer), `DuesReminderJobIT` twice a day; quiet hours hold `BILL_ISSUED` pushes (counted as left Queued, AC-1.6); `BILL_RUN_FAILED` automatic only (`MoneyHooksIT`); amounts at processing time (`paidBeforeProcessingMeansNoReminder`); bill-run budget (`NotificationTimingIT`); one source for wording (`reminder-text.json`, `DuesReminderTextTest`, `ReminderWordingParityTest`, `reminderText.test.ts`).
+3. **Deviations** (11.3) checked against the permission table and security section: none widens access; 9 (429 refresh) shows only what the committee already sees.
+4. **Inputs.** `requestKey` missing or not a UUID → 400 (`DuesReminderIT.aMissingOrBadFormKeyIsRefused`); bulk `search` max 30; band an enum; hostile Values (control and format characters, line breaks in one-line fields, `$1`, `{x}`, HTML) in every money text, every Channel, en/hi/mr: `MoneyTextsHostileTest` (21); a hostile name stays text in the dialog (`SendReminderDialog.test`). No amount is typed in slice E.
+5. **Screens.** S-40 and S-41 at 390 and 1280 px in en, hi, mr (`dev-f010-e.spec.ts`, 18 screenshots); mobile sheet by component tests (phone device check with DC-10 later).
+6. **Nothing weakened.** Only the three T-E0 tests (11.4), as ordered. F-004/F-005 tests: `BillingTimingIT.insertSociety` refactor (shared helper), e2e resets (11.3 no. 8); no assertion loosened.
+7. **Clean push.** format:check and lint clean; CI `50824976730` green on `5416205`; the run of the notes commit is in HANDOFF.
