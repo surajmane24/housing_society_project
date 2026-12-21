@@ -70,13 +70,13 @@ B-042 is widened: the same `BEFORE UPDATE` guard for `notification` (all text an
 | Dev 6.12 V18 functions added to `PlatformTablesRlsIT` | Accepted (extension, nothing loosened) |
 | Dev 6.13 `readAt` cut to microseconds | Accepted |
 | Dev 6.14 `ReminderWordingParityTest` in T-E3 | Accepted (as designed) |
-| Dev 6.15 hi / mr drafts, `approved-languages` default `en` | Accepted (= R-5, Q11) |
+| Dev 6.15 hi / mr drafts, `approved-languages` default `en` | Accepted (= R-5, Q11). Product owner 2026-12-21: hi and mr texts approved (Q11) |
 | Dev 6.16 production-profile test contexts without worker; UNKNOWN_TYPE fails at once | Test change accepted. The production behaviour is replaced by ruling 4b |
 | R-1 interrupted send never retried | Accepted (security 3b, tester TC-8.4-T) |
 | R-2 confirmation code retries in memory | Accepted (checked in slice B) |
 | R-3 overdue wins on the same day | Accepted (slice E) |
 | R-4 iOS through APNs (T-C3, or cut to a backlog item with DC-10) | Accepted. If T-C3 is cut, the slice C developer says so and the Manager opens the backlog item; the stack note goes in ADR-016 |
-| R-5 hi / mr drafts until approved | Accepted |
+| R-5 hi / mr drafts until approved | Accepted. Product owner 2026-12-21: hi and mr texts approved (Q11); `approved-languages` default now `en,hi,mr` |
 | R-6 BR-17 "any current link" | **Changed by R-6a** (4a) for relation-bound categories; unchanged for the others |
 | R-7 daily e-mail limit per installation | Accepted |
 | R-8 `BILL_RUN_FAILED` only for automatic runs | Accepted |
@@ -203,7 +203,7 @@ A per-target-address limit (3 an hour per `address_hash`, installation-wide) and
 | Tester 11.6.1: log type text not visibly a link | **T-END** (0.05 day): link styling of the type cell in `NotificationLogScreen` (same link class as other lists); screenshot at 1280 / 390 |
 | Tester 10.6.2: a busy second phone is not retried when another phone accepted | Accepted (never twice wins); for the product owner's information in the final review |
 | Tester 11.6.2 / 11.6.3: soft-deleted attempt rows, slow provider waits a round | Accepted (ruling (a)) |
-| hi / mr e-mail confirmation texts are drafts | Stays with Q11 / R-5 (`approved-languages` default `en`) |
+| hi / mr e-mail confirmation texts are drafts | Stays with Q11 / R-5. Product owner 2026-12-21: hi and mr texts approved (Q11) |
 
 ### (f) Deviations of slices B, C, D and the merge fixes
 | Item | Ruling |

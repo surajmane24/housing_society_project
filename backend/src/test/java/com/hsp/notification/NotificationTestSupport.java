@@ -52,6 +52,28 @@ public class NotificationTestSupport {
         return SocietyContext.runAs(society, worker::runFor);
     }
 
+    /**
+     * Processes like {@link #process(UUID)}, then keeps sending until no Delivery of the member is Queued any more (at most 15 s). A
+     * Delivery the background worker claimed at the same moment is skipped by this round and finished by that worker; a test that
+     * reads Delivery statuses waits for it here instead of reading a half-done state.
+     */
+    public void processAndSettle(UUID society, UUID member) {
+        process(society);
+        long end = System.nanoTime() + 15_000_000_000L;
+        while (System.nanoTime() < end) {
+            Integer queued = owner.queryForObject("select count(*) from delivery where recipient_member_id = ? and status = 'QUEUED' and next_attempt_at <= now()",
+                    Integer.class, member);
+            if (queued == null || queued == 0) return;
+            sendOnly(society);
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     /** Only the expansion (Deliveries stay Queued). */
     public int expandOnly(UUID society) {
         return SocietyContext.runAs(society, processor::processDue);

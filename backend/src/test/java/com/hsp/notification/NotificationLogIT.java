@@ -139,7 +139,8 @@ class NotificationLogIT extends AbstractIntegrationTest {
         notice(w.society, m, null, "cat-a");
         notice(w.society, m, null, "cat-b");
         notice(w.society, m, null, "cat-c");
-        nts.process(w.society);
+        // the status filter below reads Delivery statuses: wait till none is left Queued (CI flake 50828196785, a worker round in between)
+        nts.processAndSettle(w.society, m.getId());
         List<UUID> ids = owner.queryForList("select id from notification where recipient_member_id = ? order by created_at, id", UUID.class, m.getId());
         // the real Categories exist only with later slices: relabel two rows as the Treasurer's two Categories
         owner.update("update notification set category = 'BILLS_PAYMENTS' where id = ?", ids.get(0));

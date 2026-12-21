@@ -137,6 +137,8 @@ hsp:
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
   notification:
+    # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
+    approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}
     email:
       # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
       sender: smtp

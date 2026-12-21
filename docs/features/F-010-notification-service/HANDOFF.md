@@ -586,6 +586,9 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 
 ### Open questions / blockers
 - None for the tester. T-END (OBS-2, log link style) comes after the slice E tester and security rounds.
+- Product owner 2026-12-21: hi and mr texts approved (Q11); `approved-languages` default is now `en,hi,mr`. The 42 `sendReminder` hi/mr keys added in slice E are new drafts, listed in dev notes 11.1 for the final review.
+- Product owner 2026-12-21: free services only until full development is done. Q13 (Firebase project, Apple membership before the phone checks): after full development is done (product owner 2026-12-21); a free Firebase project may be created earlier if needed.
+- CI flake fixed: `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly` now waits until no Delivery is Queued (dev notes 11.6).
 
 ## ▶ START NEXT AGENT
 | | |
