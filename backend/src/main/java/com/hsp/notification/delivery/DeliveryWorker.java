@@ -17,18 +17,20 @@ import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -40,7 +42,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * commits; checks the person is still Active; calls the {@link ChannelSender} on a pool of 4 threads; then records the result in
  * its own transaction: accepted → Sent; permanent → Failed (AC-8.3); temporary → Queued again after 1, 5, 30 minutes, Failed after
  * the 4th attempt (AC-8.2). A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
- * never sent again (R-1, AC-8.4). Attempt rows hold no text, address or token (AC-8.7); the inbox is never touched (AC-8.8).
+ * never sent again (R-1, AC-8.4). The wait for an answer ({@code sendWait}) counts per Delivery from the start of its own call; a call
+ * that started and got no answer in time is Failed {@code INTERRUPTED} and never retried (R-1); a call that never started because no
+ * send thread was free in time goes back to the queue unsent (BUG-2, rework round 3). Attempt rows hold no text, address or token
+ * (AC-8.7); the inbox is never touched (AC-8.8).
  * Runs with the society set, outside a transaction (the pool threads get the same society through {@code SocietyContext.runAs}).
  */
 @Component
@@ -92,9 +97,10 @@ public class DeliveryWorker {
             if (claimed == null || claimed.isEmpty()) {
                 return total;
             }
-            send(claimed, leaseUntil, actor);
-            total += claimed.size();
-            if (claimed.size() < properties.deliveryBatch()) {
+            int requeued = send(claimed, leaseUntil, actor);
+            total += claimed.size() - requeued;
+            // BUG-2: when calls had to go back to the queue the send threads are busy; the next round of the worker takes them
+            if (requeued > 0 || claimed.size() < properties.deliveryBatch()) {
                 return total;
             }
         }
@@ -109,8 +115,7 @@ public class DeliveryWorker {
         if (claimed == null || claimed.isEmpty()) {
             return 0;
         }
-        send(claimed, leaseUntil, actor);
-        return claimed.size();
+        return claimed.size() - send(claimed, leaseUntil, actor);
     }
 
     private Instant lease(Instant now) {
@@ -118,11 +123,12 @@ public class DeliveryWorker {
         return now.plus(properties.lease()).truncatedTo(ChronoUnit.MICROS);
     }
 
-    private void send(List<ClaimedDelivery> claimed, Instant leaseUntil, String actor) {
+    /** Sends a claimed batch; the number of Deliveries whose call never started and that went back to the queue (BUG-2). */
+    private int send(List<ClaimedDelivery> claimed, Instant leaseUntil, String actor) {
         UUID society = SocietyContext.require();
+        long startBy = startBy(System.nanoTime());
         Map<UUID, ContactFacts> facts = readTx.execute(s -> contacts.contacts(claimed.stream().map(ClaimedDelivery::memberId).distinct().toList()));
-        Map<ClaimedDelivery, Future<SendResult>> calls = new LinkedHashMap<>();
-        List<ClaimedDelivery> notSent = new ArrayList<>();
+        Map<ClaimedDelivery, SendTask> calls = new LinkedHashMap<>();
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
@@ -150,29 +156,140 @@ public class DeliveryWorker {
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);
                 continue;
             }
-            calls.put(c, pool.submit(() -> SocietyContext.runAs(society, () -> sender.get().send(message))));
-            notSent.add(c);
+            SendTask task = new SendTask(() -> SocietyContext.runAs(society, () -> sender.get().send(message)), startBy);
+            task.future = pool.submit(task);
+            calls.put(c, task);
         }
-        long waitUntil = System.nanoTime() + properties.sendWait().toNanos();
-        for (Map.Entry<ClaimedDelivery, Future<SendResult>> call : calls.entrySet()) {
+        int requeued = 0;
+        for (Map.Entry<ClaimedDelivery, SendTask> call : calls.entrySet()) {
             ClaimedDelivery c = call.getKey();
+            SendTask task = call.getValue();
             SendResult result;
             try {
-                result = call.getValue().get(Math.max(0, waitUntil - System.nanoTime()), TimeUnit.NANOSECONDS);
+                result = task.await(properties.sendWait().toNanos());
+            } catch (SendTask.NotStarted e) {
+                // BUG-2: its call never started (no free send thread in time): nothing reached a provider, so it goes back to the queue
+                requeued += requeue(c, leaseUntil, actor) ? 1 : 0;
+                continue;
             } catch (TimeoutException e) {
-                // the provider did not answer in time: it may have sent, so this is never tried again (R-1)
-                call.getValue().cancel(true);
+                // the call started and the provider did not answer within the wait, counted from that start: it may have sent, so it
+                // is never tried again (R-1)
+                task.future.cancel(true);
                 log.error("Delivery {} ({} {}): no answer from the provider in time", c.id(), c.channel(), c.type());
                 finish(c, leaseUntil, AttemptResult.INTERRUPTED, DeliveryReason.INTERRUPTED, Finish.FAILED, null, actor);
                 continue;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return; // the lease runs out; the next round marks the open attempts INTERRUPTED
+                // the server stops: calls that never started go back to the queue; started ones keep their lease, and the next round
+                // marks their open attempts INTERRUPTED (R-1)
+                calls.forEach((d, t) -> {
+                    if (t.withdraw()) {
+                        try {
+                            requeue(d, leaseUntil, actor);
+                        } catch (RuntimeException ignored) {
+                            // the lease runs out and the next round marks it INTERRUPTED: lost, never doubled
+                        }
+                    }
+                });
+                return requeued;
             } catch (ExecutionException e) {
                 log.error("Delivery {} ({} {}): the sender failed: {}", c.id(), c.channel(), c.type(), e.getCause().getClass().getSimpleName());
                 result = SendResult.permanent(DeliveryReason.PROVIDER_ERROR);
             }
             record(c, leaseUntil, result, actor);
+        }
+        return requeued;
+    }
+
+    /**
+     * The newest moment a call of this batch may still start (BUG-2): it then has its full wait ({@code sendWait}) and the result is
+     * written with time to spare before the lease runs out (lease minus twice the wait: 60 s with the defaults). Later ones go back to
+     * the queue unsent.
+     */
+    private long startBy(long batchStart) {
+        long budget = properties.lease().toNanos() - 2 * properties.sendWait().toNanos();
+        return batchStart + Math.max(0, budget);
+    }
+
+    private boolean requeue(ClaimedDelivery c, Instant leaseUntil, String actor) {
+        Boolean done = tx.execute(s -> store.requeueNotStarted(c.id(), c.attemptId(), leaseUntil, clock.instant(), actor));
+        if (!Boolean.TRUE.equals(done)) {
+            log.warn("Delivery {} was no longer held by this server; it is not put back in the queue", c.id());
+            return false;
+        }
+        log.info("Delivery {} ({} {}): no send thread in time, back in the queue", c.id(), c.channel(), c.type());
+        return true;
+    }
+
+    /**
+     * One provider call on the pool (BUG-2). It starts only once ({@link #withdraw} and the start race on one state) and only before
+     * {@code startBy}; the caller waits for each call from its own start, never from the start of the batch.
+     */
+    static final class SendTask implements Callable<SendResult> {
+
+        private static final int WAITING = 0;
+        private static final int STARTED = 1;
+        private static final int WITHDRAWN = 2;
+
+        /** The call never started and never will: nothing reached a provider. */
+        static final class NotStarted extends Exception {
+            NotStarted() {
+                super(null, null, false, false);
+            }
+        }
+
+        private final Callable<SendResult> call;
+        private final long startBy;
+        private final AtomicInteger state = new AtomicInteger(WAITING);
+        private final CountDownLatch decided = new CountDownLatch(1);
+        private volatile long startedAt;
+        volatile Future<SendResult> future;
+
+        SendTask(Callable<SendResult> call, long startBy) {
+            this.call = call;
+            this.startBy = startBy;
+        }
+
+        @Override
+        public SendResult call() throws Exception {
+            if (System.nanoTime() - startBy >= 0) {
+                withdraw();
+                return null;
+            }
+            if (!state.compareAndSet(WAITING, STARTED)) {
+                return null; // withdrawn by the caller meanwhile
+            }
+            startedAt = System.nanoTime();
+            decided.countDown();
+            return call.call();
+        }
+
+        /** True when this call can no longer start (it had not started); false when it started. */
+        boolean withdraw() {
+            boolean withdrawn = state.compareAndSet(WAITING, WITHDRAWN) || state.get() == WITHDRAWN;
+            if (withdrawn) {
+                decided.countDown();
+                Future<SendResult> f = future;
+                if (f != null) {
+                    f.cancel(false);
+                }
+            }
+            return withdrawn;
+        }
+
+        /** The answer, waiting at most {@code waitNanos} from the call's own start; {@link NotStarted} when it never started. */
+        SendResult await(long waitNanos) throws NotStarted, TimeoutException, InterruptedException, ExecutionException {
+            while (state.get() == WAITING) {
+                long left = startBy - System.nanoTime();
+                if (left <= 0 || !decided.await(left, TimeUnit.NANOSECONDS)) {
+                    withdraw(); // false when it started just now: the loop ends with STARTED
+                }
+            }
+            if (state.get() == WITHDRAWN) {
+                throw new NotStarted();
+            }
+            long left = startedAt + waitNanos - System.nanoTime();
+            return future.get(Math.max(0, left), TimeUnit.NANOSECONDS);
         }
     }
 

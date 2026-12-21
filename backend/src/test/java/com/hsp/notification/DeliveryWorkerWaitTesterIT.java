@@ -48,7 +48,6 @@ class DeliveryWorkerWaitTesterIT extends AbstractIntegrationTest {
         email.reset();
     }
 
-    @org.junit.jupiter.api.Disabled("BUG-2 (round 3): switch on with the fix; fails today: 8 of 12 Deliveries Failed INTERRUPTED by a provider that answers in 1.5 s")
     @Test
     void aSlowButWorkingProviderLosesNoDeliveryToTheWaitLimit() {
         var admin = login.active(java.util.Set.of(Role.SOCIETY_ADMIN));

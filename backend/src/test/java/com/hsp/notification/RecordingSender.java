@@ -29,6 +29,8 @@ public class RecordingSender implements ChannelSender {
     private volatile long delayMillis;
     private volatile boolean setUp = true;
     private volatile RuntimeException failure;
+    private final java.util.concurrent.atomic.AtomicLong hangOnceMillis = new java.util.concurrent.atomic.AtomicLong();
+    private volatile UUID hungDelivery;
 
     public RecordingSender(Channel channel) {
         this.channel = channel;
@@ -55,9 +57,14 @@ public class RecordingSender implements ChannelSender {
     public SendResult send(OutgoingMessage message) {
         calls.add(message);
         callsPerDelivery.computeIfAbsent(message.deliveryId(), k -> new AtomicInteger()).incrementAndGet();
-        if (delayMillis > 0) {
+        long hang = hangOnceMillis.getAndSet(0);
+        if (hang > 0) {
+            hungDelivery = message.deliveryId();
+        }
+        long sleep = hang > 0 ? hang : delayMillis;
+        if (sleep > 0) {
             try {
-                Thread.sleep(delayMillis);
+                Thread.sleep(sleep);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -73,6 +80,16 @@ public class RecordingSender implements ChannelSender {
     /** The next answers, in order; afterwards every call is accepted. */
     public void answer(SendResult... results) {
         script.addAll(List.of(results));
+    }
+
+    /** The next call (only that one) hangs this long, as a provider that stops answering; it returns early when interrupted. */
+    public void hangOnce(long millis) {
+        hangOnceMillis.set(millis);
+    }
+
+    /** The Delivery of the call that hung ({@link #hangOnce}), or null. */
+    public UUID hungDelivery() {
+        return hungDelivery;
     }
 
     public void delay(long millis) {
@@ -111,5 +128,7 @@ public class RecordingSender implements ChannelSender {
         delayMillis = 0;
         setUp = true;
         failure = null;
+        hangOnceMillis.set(0);
+        hungDelivery = null;
     }
 }

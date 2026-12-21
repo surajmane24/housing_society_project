@@ -154,7 +154,7 @@ public class NotificationStore {
         jdbc.sql("""
                 update delivery_attempt set result = 'INTERRUPTED', reason = 'INTERRUPTED', finished_at = :now,
                        updated_at = :now, updated_by = :actor, version = version + 1
-                 where delivery_id in (:ids) and result is null
+                 where delivery_id in (:ids) and result is null and deleted_at is null
                 """).param("ids", ids).param("now", Timestamp.from(now)).param("actor", actor).update();
         return jdbc.sql("""
                 update delivery set status = 'FAILED', reason = 'INTERRUPTED', next_attempt_at = null, claimed_until = null,
@@ -258,6 +258,30 @@ public class NotificationStore {
                  where id = :id and result is null
                 """).param("id", attemptId).param("result", attemptResult).param("reason", reason == null ? null : reason.name())
                 .param("now", Timestamp.from(now)).param("actor", actor).update();
+        return true;
+    }
+
+    /**
+     * BUG-2 (rework round 3): a claimed Delivery whose provider call never started (it waited too long for a send thread) goes back
+     * to Queued or Held as it was: the lease is freed, the attempt count goes back by one and the open attempt is withdrawn (soft
+     * deleted: it never happened), so a later round sends it. Only while this server still holds the lease ({@code claimed_until}
+     * unchanged), like {@link #finish}; false when the lease was lost, then nothing changes. Never used for a call that started (R-1).
+     */
+    public boolean requeueNotStarted(UUID deliveryId, UUID attemptId, Instant leaseUntil, Instant now, String actor) {
+        int changed = jdbc.sql("""
+                update delivery set claimed_until = null, attempt_count = attempt_count - 1,
+                       updated_at = :now, updated_by = :actor, version = version + 1
+                 where id = :id and claimed_until = :lease and status in ('QUEUED', 'HELD') and attempt_count > 0
+                """).param("id", deliveryId).param("lease", Timestamp.from(leaseUntil)).param("now", Timestamp.from(now))
+                .param("actor", actor).update();
+        if (changed == 0) {
+            return false;
+        }
+        jdbc.sql("""
+                update delivery_attempt set deleted_at = :now, deleted_by = :actor, updated_at = :now, updated_by = :actor,
+                       version = version + 1
+                 where id = :id and result is null and deleted_at is null
+                """).param("id", attemptId).param("now", Timestamp.from(now)).param("actor", actor).update();
         return true;
     }
 
