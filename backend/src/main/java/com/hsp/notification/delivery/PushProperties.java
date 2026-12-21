@@ -11,9 +11,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     APNs), anything else: no push sender (the test profile uses its scripted test sender)
  * @param connectTimeout limit to open the connection to a provider (5 s)
  * @param readTimeout limit for the provider's answer once the request is sent (10 s, AC-8.6)
+ * @param quietHoursEnabled quiet hours 22:00 to 07:00 (AC-10.1); only tests that do not test them switch them off (refused in strict
+ *     profiles)
+ * @param maxPerHour Normal pushes per person per hour (BR-13, AC-10.4: 10)
  */
 @ConfigurationProperties("hsp.notification.push")
-public record PushProperties(String mode, Fcm fcm, Apns apns, Duration connectTimeout, Duration readTimeout) {
+public record PushProperties(String mode, Fcm fcm, Apns apns, Duration connectTimeout, Duration readTimeout, Boolean quietHoursEnabled,
+        Integer maxPerHour) {
 
     public static final String RECORDING = "recording";
     public static final String PROVIDERS = "providers";
@@ -24,6 +28,8 @@ public record PushProperties(String mode, Fcm fcm, Apns apns, Duration connectTi
         apns = apns == null ? new Apns(null, null, null, null, null, false) : apns;
         connectTimeout = connectTimeout == null ? Duration.ofSeconds(5) : connectTimeout;
         readTimeout = readTimeout == null ? Duration.ofSeconds(10) : readTimeout;
+        quietHoursEnabled = quietHoursEnabled == null || quietHoursEnabled;
+        maxPerHour = maxPerHour == null ? 10 : maxPerHour;
     }
 
     /**

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Design 5.4 "At creation": the status of each external Delivery when its Notification is made; the first matching check wins.
- * Quiet hours ({@code HELD}) come with slice C (T-C4).
+ * Quiet hours ({@code HELD}) are the last step ({@link #quietHoursHold}, slice C T-C4).
  */
 @Component
 public class ChannelPlanner {
@@ -44,6 +44,7 @@ public class ChannelPlanner {
 
     private final ChannelSenders senders;
     private final PreferenceRepository preferences;
+    private com.hsp.notification.delivery.QuietHours quietHours;
 
     public ChannelPlanner(ChannelSenders senders, PreferenceRepository preferences) {
         this.senders = senders;
@@ -78,6 +79,27 @@ public class ChannelPlanner {
         if (unreachable.isPresent()) {
             return Plan.skipped(unreachable.get());
         }
+        Optional<Plan> quiet = quietHoursHold(channel, category, priority, at);
+        if (quiet.isPresent()) {
+            return quiet.get();
+        }
         return new Plan(DeliveryStatus.QUEUED, null, at);
+    }
+
+    /**
+     * T-C4 step "quiet hours" (AC-10.1, BR-11, trap 11): a Normal push that would go out between 22:00 and 07:00 India time is HELD until
+     * the next 07:00. Not held: Urgent pushes (AC-10.2), the Category "Account" (e-mail code, test message, AC-12.1), e-mail and the inbox.
+     */
+    Optional<Plan> quietHoursHold(Channel channel, NotificationCategory category, Priority priority, Instant at) {
+        if (channel != Channel.PUSH || priority == Priority.URGENT || com.hsp.notification.api.Categories.ACCOUNT.equals(category.code())) {
+            return Optional.empty();
+        }
+        return quietHours.holdUntil(at).map(until -> new Plan(DeliveryStatus.HELD, null, until));
+    }
+
+    /** T-C4 (slice C): set by Spring; a setter so the quiet-hours step stays apart from the constructor (slice D adds Preferences there). */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setQuietHours(com.hsp.notification.delivery.QuietHours quietHours) {
+        this.quietHours = quietHours;
     }
 }

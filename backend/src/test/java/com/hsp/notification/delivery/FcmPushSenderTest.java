@@ -82,7 +82,7 @@ class FcmPushSenderTest {
 
     private FcmPushSender sender(Duration readTimeout) throws Exception {
         PushProperties p = new PushProperties("providers", new PushProperties.Fcm(null, credentials(fake.url() + TOKEN_PATH).toString(), fake.url()),
-                null, Duration.ofSeconds(2), readTimeout);
+                null, Duration.ofSeconds(2), readTimeout, null, null);
         return new FcmPushSender(p, json, clock);
     }
 
@@ -226,11 +226,11 @@ class FcmPushSenderTest {
             closedPort = socket.getLocalPort();
         }
         PushProperties p = new PushProperties("providers", new PushProperties.Fcm(null, credentials(fake.url() + TOKEN_PATH).toString(),
-                "http://127.0.0.1:" + closedPort), null, Duration.ofSeconds(2), Duration.ofSeconds(2));
+                "http://127.0.0.1:" + closedPort), null, Duration.ofSeconds(2), Duration.ofSeconds(2), null, null);
         assertThat(new FcmPushSender(p, json, clock).send(phone, message(Priority.NORMAL))).isEqualTo(SendResult.temporary(DeliveryReason.NO_CONNECTION));
 
         PushProperties noTokenEndpoint = new PushProperties("providers", new PushProperties.Fcm(null,
-                credentials("http://127.0.0.1:" + closedPort + TOKEN_PATH).toString(), fake.url()), null, Duration.ofSeconds(2), Duration.ofSeconds(2));
+                credentials("http://127.0.0.1:" + closedPort + TOKEN_PATH).toString(), fake.url()), null, Duration.ofSeconds(2), Duration.ofSeconds(2), null, null);
         SendResult r = new FcmPushSender(noTokenEndpoint, json, clock).send(phone, message(Priority.NORMAL));
         assertThat(r.outcome()).isEqualTo(Outcome.TEMPORARY_FAILURE);
         assertThat(fake.requests(SEND)).as("no push without a token").isEmpty();
@@ -253,7 +253,7 @@ class FcmPushSenderTest {
     /** AC-19.1/19.2: no file → FCM off; a bad file → off with one line that does not show the content. */
     @Test
     void missingOrBadCredentialsMeanOff(CapturedOutput output) throws Exception {
-        PushProperties none = new PushProperties("providers", new PushProperties.Fcm(null, "  ", null), null, null, null);
+        PushProperties none = new PushProperties("providers", new PushProperties.Fcm(null, "  ", null), null, null, null, null, null);
         FcmPushSender off = new FcmPushSender(none, json, clock);
         assertThat(off.isSetUp()).isFalse();
         assertThat(off.send(phone, message(Priority.NORMAL))).isEqualTo(SendResult.permanent(DeliveryReason.NOT_SET_UP));
@@ -261,11 +261,11 @@ class FcmPushSenderTest {
         Path bad = dir.resolve("bad.json");
         Files.writeString(bad, "{\"private_key\":\"-----BEGIN PRIVATE KEY-----\\nnot-a-key-secret\\n-----END PRIVATE KEY-----\","
                 + "\"client_email\":\"x@y\",\"project_id\":\"p\"}");
-        FcmPushSender broken = new FcmPushSender(new PushProperties("providers", new PushProperties.Fcm(null, bad.toString(), null), null, null, null),
+        FcmPushSender broken = new FcmPushSender(new PushProperties("providers", new PushProperties.Fcm(null, bad.toString(), null), null, null, null, null, null),
                 json, clock);
         assertThat(broken.isSetUp()).isFalse();
         FcmPushSender missingFile = new FcmPushSender(new PushProperties("providers",
-                new PushProperties.Fcm(null, dir.resolve("absent.json").toString(), null), null, null, null), json, clock);
+                new PushProperties.Fcm(null, dir.resolve("absent.json").toString(), null), null, null, null, null, null), json, clock);
         assertThat(missingFile.isSetUp()).isFalse();
         assertThat(output.getAll()).contains("FCM is off").doesNotContain("not-a-key-secret");
     }

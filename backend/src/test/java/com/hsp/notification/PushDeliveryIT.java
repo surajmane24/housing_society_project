@@ -37,7 +37,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -46,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * every phone in the person's language (AC-7.2), no phone (AC-7.6), a phone the provider no longer knows (AC-7.5), payload (AC-7.8),
  * phones that log out before the send, and the "never twice" rule with several phones (R-1, AC-8.2, AC-8.3).
  */
-@TestPropertySource(properties = "hsp.notification.push.mode=recording")
+@PushTest
 @ExtendWith(OutputCaptureExtension.class)
 class PushDeliveryIT extends AbstractIntegrationTest {
 
@@ -61,8 +60,14 @@ class PushDeliveryIT extends AbstractIntegrationTest {
     final JdbcTemplate owner = OwnerJdbc.template();
 
     @BeforeEach
-    @AfterEach
     void clean() {
+        phones.reset();
+        // quiet hours are on in this context: these tests run at noon India time, whatever the hour of the build
+        PushTest.Clock.at(clock, java.time.LocalTime.NOON);
+    }
+
+    @AfterEach
+    void resetClock() {
         phones.reset();
         clock.reset();
     }
@@ -229,7 +234,8 @@ class PushDeliveryIT extends AbstractIntegrationTest {
         LoggedIn admin = login.active(java.util.Set.of(Role.SOCIETY_ADMIN));
         Member m = admin.member();
         UUID installation = phone(m);
-        owner.update("update login_session set expires_at = now() - interval '1 minute' where id = ?", sessions.get(installation).sessionId());
+        owner.update("update login_session set expires_at = ? where id = ?", java.sql.Timestamp.from(clock.instant().minusSeconds(60)),
+                sessions.get(installation).sessionId());
         notice(admin.society().getId(), m, "test:expired");
         nts.process(admin.society().getId());
         assertThat(push(m)).containsEntry("status", "SKIPPED").containsEntry("reason", "NO_DEVICE");
