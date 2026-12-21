@@ -596,7 +596,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 | **Next agent** | `tester` (slice E, money types) |
 | **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
 | **Branch** | `feature/F-010-notification-service` |
-| **Ready to start?** | ✅ Yes: slice E built, notes section 11 committed and pushed, CI green on `5416205` |
+| **Ready to start?** | ✅ Yes: slice E built, notes section 11 committed and pushed, CI `50832409802` green on `6fdde94` (attempt 2; attempt 1 stopped on a Maven Central HTTP 429 in the SBOM step, after the tests) |
 | **Command** | `/next-step F-010` (tester agent) |
 | **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
 
