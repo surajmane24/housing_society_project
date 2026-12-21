@@ -42,7 +42,6 @@ class NotificationTimingTesterIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("BUG-6 (F-010 slice E tester): inbox 63.5 s and 66.4 s for 6,000 Recipients run alone on the local set-up, AC-1.6 allows 60 s; switch on with the fix")
     void twoThousandFlatsWithSixThousandRecipients() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
