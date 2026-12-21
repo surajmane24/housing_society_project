@@ -48,3 +48,6 @@ web/playwright-report/
 # Browser tests: saved logins
 web/.e2e-state/
 web/e2e-screenshots/
+
+# Agent worktrees (parallel slices)
+.claude/worktrees/
