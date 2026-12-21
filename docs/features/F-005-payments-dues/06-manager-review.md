@@ -110,3 +110,69 @@ For the product owner (design 12 item 12): check the late-fee limit with the soc
 > 4. Your task: fix SEC-1, BUG-7 and BUG-8 exactly as in the fix list (items 1 to 5), one commit each, pushed → deliver code, tests and `03-dev-notes.md` section 5b.
 > 5. Focus on: SEC-1 first. In `PaymentViews.resident` and `DocumentService` fold the rows the viewer may not see into one `OTHER` row "Other dues of the flat" (ruling 2), keep the committee's receipt complete, add `OTHER` to the contract, then remove the two `@Disabled` lines in `PaymentsSecurityTesterIT` and add tests (a) to (e). BUG-7: `billing.bill.waived` = "Late fee waived −{{amount}}" in en, hi, mr. BUG-8: stack the dues card at 390 px with `stackOnSmall`. Reuse `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, `stackOnSmall`. Watch out: an owner's view must not change; no "opening" or "advance" text anywhere in a tenant's receipt; do not weaken any test; report the CI run id of your last push.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check) and your own ▶ START NEXT AGENT block.
+
+---
+
+# Round 2 (2026-12-21): final sign-off
+**Author:** manager · **Mode:** C (final sign-off), round 2 · **Head reviewed:** `8f6390c` (CI run 50719506367 green)
+
+## Verdict: APPROVED, F-005 DONE
+SEC-1 (Medium), BUG-7 and BUG-8 (Minor) are fixed and confirmed by the tester (round 3) and the security tester (round 2). 109 of 109 ACs pass. No Critical or Major defect and no Critical, High or Medium finding is open. The only new item, SEC-4 (Low), was **accepted by the product owner on 2026-12-21 with no backlog item**. F-005 is marked **Done** in `docs/PROJECT_PLAN.md`, and the pull request to `housing_society_1` is open for the product owner.
+
+## R2-1. Instruction compliance of the rework round
+| Stage | Followed its input? | Input fully covered? | Golden rules | Notes |
+|---|---|---|---|---|
+| Developer fix round (`97cf3fc`, `770837e`, `1e2f073`, `da67a47`, `3e01eff`, `4f0a440`) | ✅ Fix list items 1 to 5 of round 1, in the order given (SEC-1 first) | ✅ SEC-1 1.1 to 1.5 incl. tests (a) to (e); BUG-7 en/hi/mr; BUG-8 with `stackOnSmall` on `DataTable` and a Playwright 390 px check; design notes under 3.4 (E7), 7.2 and 13.1; dev notes 5b; rows 12.1, 15.2, 15.4; deviation 11 marked accepted | ✅ One generic `PaymentViews.fold` driven by `BillingVisibility`/`billViewerLinks`, with no tenant-only code (I read `PaymentViews.java` lines 72 to 110). The committee path uses `PaymentViews.committee(...)`. Registry updated. One commit per item | ⚠️ Commit `1e2f073` was pushed with 4 files not formatted by Prettier (CI 50713007549 frontend red). It was fixed in the next commits, and CI has been green since 50715004949. The dev notes do not mention the red run: a process slip with no product impact. The `billNumberOnly` change to the two SEC-1 tests is disclosed and is not a weakening (tester 7.1, and my check below) |
+| Tester round 3 (`ca99972`) | ✅ The developer's START block: BUG-7, BUG-8, AC-15.2/15.4 for owner, owner since S, tenant and committee, plus own cases | ✅ BUG-7 and BUG-8 closed with evidence; own cases (owner of one flat and tenant of the other in both directions, bill cancelled after a reversal); `PaymentsRound3TesterIT` (5 tests) | ✅ The round-1 lesson was applied: each resident AC was checked for each resident kind | One full run plus CI, as the memory rule says (Playwright through CI) |
+| Security tester round 2 (`8f6390c`) | ✅ SEC-1 only, every viewer named in the prompt, direct ids, JSON and PDF, parameter tampering | ✅ Per-viewer table; other endpoints that could expose allocation rows checked; dependency audit still valid (no `pom.xml`/lock change); `PaymentsRound2SecurityIT` (6 tests) | ✅ Residual risk SEC-4 written up with a test (`theFoldedAmountEqualsTheHiddenKindWhenOnlyOneKindIsHidden`) and an optional stricter variant | SEC-2/SEC-3 correctly left in the backlog |
+
+## R2-2. Items from round 1
+| ID | Round 1 decision | Round 2 result | Evidence |
+|---|---|---|---|
+| SEC-1 (Medium) | Fix now (ruling 2) | **Closed** | `PaymentsSecurityTesterIT`: no `@Disabled` left (grep), 22/22 green in my run; `PaymentsRound2SecurityIT` 6/6, `PaymentsRound3TesterIT` 5/5; security report round 2, table "Results per viewer" |
+| BUG-7 (Minor) | Fix now | **Closed** | `packages/shared/i18n/locales/{en,hi,mr}.json` line 1114 `"Late fee waived −{{amount}}"` / `"विलंब शुल्क माफ −{{amount}}"` (U+2212, no colon), checked by me; web `BillLateFee.test`, phone `BillScreen.test`; `LateFeeWaiverIT` 7/7 in my run |
+| BUG-8 (Minor) | Fix now | **Closed** | Playwright "BUG-8" in `tester-f005.spec.ts`, green in CI e2e (50715004949, 50719506367); `screenshots-qa/S-29-record-payment-390.png` retaken; S-28 unchanged (tester 7.1) |
+| Deviation 11 | Accepted (ruling 1) | Recorded in design 3.4 (line 153) and dev notes section 7 | `grep "Manager ruling 2026-12-21" 02-design.md` |
+| Ruling 2 / R-5 | Replaces R-5 | Recorded in design 7.2 (line 333) and 13.1, and in the AC-15.4 clarification in `01-requirements.md` | as left |
+| SEC-4 (Low, new) | — | **Accepted by the product owner 2026-12-21, no backlog item.** It is the residual of ruling 2, which chose "one row with its amount so the rows add up". The tenant learns at most one past amount of his own flat, never a bill number, a date or the current balance | security report round 2, "Residual risk" |
+| SEC-2 (Low) | Backlog | **B-041**, Phase 1 (before the B-007 phone checks): confirmed in the plan | `PROJECT_PLAN.md` §5 |
+| SEC-3 (Low) | Backlog | **B-042**, Phase 2 with F-013: confirmed | §5 |
+| Tester observations | Backlog | **B-043**, Phase 1 with the web screenshot checks: confirmed | §5 |
+| DC-9 | Into B-007 at round 2 | **Done**: DC-9 added to B-007 (not passed until run, B-041 before it) | §5 B-007 |
+| Sending of reminders (Q14) | Into the F-010 scope at round 2 | **Done**: added to the F-010 row's scope; the risk of 2026-12-20 is resolved | §3 F-010, §6 |
+| B-038, B-039, B-040 | Built in F-005 (US-16, US-1, US-2) | **Closed** in the backlog | §5 |
+
+## R2-3. Traceability (final)
+The round-1 table (section 2) stands. Changes from round 1:
+| Request point | US | AC | Code | Test | Result |
+|---|---|---|---|---|---|
+| Admin marks payment | US-3 | 3.1 (390 px) | `OpenDuesList` on `DataTable` `stackOnSmall` | Playwright BUG-8 | PASS |
+| Auto late fee / waiver | US-12 | 12.1 | `billing.bill.waived` en/hi/mr | `BillLateFee.test`, `BillScreen.test`, `LateFeeWaiverIT` | PASS |
+| PDF receipt | US-13 | 13.x (tenant receipt) | `DocumentService.myReceipt` (folded) / `receipt(UUID)` (committee, full) | `ReceiptPdfIT`, `PaymentsSecurityTesterIT`, `PaymentsRound2SecurityIT` | PASS |
+| Resident payment history | US-15 | 15.2, 15.4 | `PaymentViews.resident(p, viewerLinks)` + `fold`, `AllocationKind.OTHER`, `payments.account.otherLabel` | `PaymentsSecurityTesterIT` (a) to (d), `PaymentsRound3TesterIT`, `PaymentsRound2SecurityIT`, web `PaymentScreen.test`, phone `PaymentsScreens.test` | PASS for owner, owner since S, tenant, committee |
+| Owner from date | US-16 | 16.1 | `BillingVisibility` | `aNewOwnerSinceTheDayOfThePaymentSeesNoOtherRow`, `formerOwnerAndNewOwnerSinceDates` | PASS |
+Result: **109 of 109 ACs PASS**, each with a test and a row in the design (table 14), the dev notes (section 9) and the test report (section 1).
+
+## R2-4. Evidence I checked myself
+- **Tests run by me** (2026-12-21, Maven 3.10.3 `verify -Dit.test=PaymentsSecurityTesterIT,PaymentsRound2SecurityIT,PaymentsRound3TesterIT,MyPaymentsIT,ReceiptPdfIT,LateFeeWaiverIT`, PostgreSQL 16 Testcontainers): **50 tests, 0 failed, 0 errors, 0 skipped** (22 + 6 + 5 + 3 + 7 + 7), exit 0. The two former SEC-1 repro tests now run and pass. Full suite not run (ADR-011: phase end). The tester's full run on this code: surefire 424, failsafe 800, 0 failed.
+- **CI:** **50719506367** on head `8f6390c`: **success**, frontend, backend and e2e all green. **50718484888** on `ca99972`: frontend and backend success, **e2e cancelled** because the newer push started 50719506367. It is not red, and 50719506367 covers the same code plus the security tests. 50715004949 (`3e01eff`, last product-code commit) and 50715989455: success. 50713007549 (`1e2f073`): frontend red on Prettier, fixed in the next commits.
+- **Code read:** `PaymentViews.resident/fold`. `OPENING`/`ADVANCE` are hidden without an Owner link on the payment's own flat, a `BILL` is hidden when `canSeeBill` refuses it, a single `OTHER` row comes last, and no row is added when nothing is hidden.
+- **`billNumberOnly`:** I agree with the tester (7.1). The old check matched the tail of the receipt number `R/2026-27/000001`, and the new check still catches a bill number that stands on its own.
+- **Migrations:** only V16 and V17 added since `d9aa737`; V1 to V15 unchanged.
+- **Main branch:** `origin/housing_society_1` = `d9aa737`, an ancestor of the feature head after `git fetch`, so no merge is needed.
+
+## R2-5. Open items after sign-off (none blocking)
+| ID | Severity | Where |
+|---|---|---|
+| SEC-2 | Low | B-041, Phase 1 (before B-007) |
+| SEC-3 | Low | B-042, Phase 2 with F-013 |
+| SEC-4 | Low | Accepted by the product owner, no item |
+| Tester observations | Low | B-043, Phase 1 |
+| DC-9 | device check | B-007, never counted as passed before it runs |
+| Hindi/Marathi wording (incl. "Other dues of the flat") | Low | B-024 |
+| Late-fee limit (Q9) | business | Product owner: the society's auditor must confirm the limit **before** the late fee is switched on (it is Off until then) |
+
+## R2-6. Plan update
+F-005 status **Done** (Manager, 2026-12-21). F-010 scope extended with the sending of reminders; DC-9 added to B-007; B-038, B-039, B-040 closed; the reminders risk (2026-12-20) is resolved; the late-fee risk is still open, and the product owner has been reminded. Status log line added. Pull request `feature/F-005-payments-dues` → `housing_society_1` opened. The product owner merges it.
+
+**Next in Phase 1:** with F-004 and F-005 Done, the second batch is **F-010 Notification service** (depends on F-002, Done; it unblocks F-008, F-009 and the reminder sending, and through F-009 also F-012), **F-006 Extra / one-time charges** (F-004, Done) and **F-007 Expense management** (F-003, Done). I recommend F-010 first. The product owner may change the order.
