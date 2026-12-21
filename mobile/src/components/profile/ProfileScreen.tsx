@@ -6,6 +6,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { useAuth, useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -58,6 +59,7 @@ export function ProfileScreen() {
         <Row label={t('profile.roles')} value={me.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row label={t('profile.status')} value={t(`member.status.${me.status}`)} />
       </View>
+      <EmailConfirmSection key={me.email} me={me} />
       {editing ? (
         <ProfileEditForm me={me} onDone={() => setEditing(false)} />
       ) : (
