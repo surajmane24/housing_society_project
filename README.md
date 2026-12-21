@@ -110,6 +110,20 @@ cd backend
 Profiles: `SPRING_PROFILES_ACTIVE` = `local` | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
 API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
 
+## E-mail settings (F-010)
+
+The notification service sends e-mail through SMTP. Locally every mail goes to Mailpit (<http://localhost:8025>) and nothing leaves your machine. Settings come from environment variables only:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `HSP_MAIL_ENABLED` | switches e-mail on; off means every e-mail is skipped with "switched off" | `false` (`true` in `local` and `dev`) |
+| `HSP_MAIL_FROM` | the From address (must be valid) | empty |
+| `HSP_MAIL_DAILY_LIMIT` | most e-mails per day; the rest are skipped with "daily limit" | `2000` |
+| `MAIL_HOST`, `MAIL_SMTP_PORT` | the SMTP server (staging, production) | `MAIL_SMTP_PORT` 587 |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login (secrets, never commit) | empty |
+
+Staging and production refuse to start when the mail host is the local catcher (`localhost`, `127.0.0.1`, `mailpit`). The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
+
 ## Database migrations
 
 Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).
