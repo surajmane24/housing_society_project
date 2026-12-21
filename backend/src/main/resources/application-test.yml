@@ -7,6 +7,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://unused:5432/unused}
     username: ${DB_USERNAME:unused}
     password: ${DB_PASSWORD:unused}
+    hikari:
+      # F-010: cached test contexts give their idle connections back (CI reached max_connections, SQLSTATE 53300)
+      minimum-idle: 1
+      idle-timeout: 10000
   flyway:
     # The real users come from TestDatabase (app role for the pool, container user = owner for Flyway)
     user: ${DB_OWNER_USERNAME:unused_owner}
