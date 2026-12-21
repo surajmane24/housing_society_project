@@ -39,6 +39,7 @@ hsp:
   notification:
     # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
     worker-enabled: false
+    cleanup-enabled: false
     # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
     template-bundles: notifications,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
