@@ -35,7 +35,12 @@ final class SqlNameRules {
             Map.entry("society_of_mobile", "AccessDirectory.java"),
             Map.entry("any_society_exists", "SocietyStore.java"),
             // F-004 (V15, X-9): the societies whose automatic billing is On, only the ids
-            Map.entry("societies_with_auto_billing", "BillingSocietyStore.java"));
+            Map.entry("societies_with_auto_billing", "BillingSocietyStore.java"),
+            // F-010 (V18, design 4.2): the four narrow functions, each in its one store
+            Map.entry("societies_with_notification_work", "NotificationStore.java"),
+            Map.entry("purge_old_notifications", "NotificationStore.java"),
+            Map.entry("release_push_token", "DeviceStore.java"),
+            Map.entry("societies_with_auto_dues_reminders", "BillingSocietyStore.java"));
 
     private static final Pattern HSP_RLS_NAME = Pattern.compile("hsp_rls\\.([A-Za-z_][A-Za-z0-9_]*)");
 
