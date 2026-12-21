@@ -563,16 +563,18 @@ Work in this order; commit per task (`F-010: dev — T-A1 V18 notification table
 | T-D1 | Preferences N6, N7 (`PreferenceService`), web + mobile `NotificationSettingsSection` | AC-9.1–9.6 | 1.0 |
 | T-D3 | Test message N10 (sync send) + web/mobile button and result | AC-12.1–12.3 | 0.5 |
 | T-D4 | Log N15, N16 + web `NotificationLogScreen`; `FlatAccount.lastReminder` + its line on web and phone | AC-13.1–13.4, 13.6 | 1.25 |
-| **Slice E: money types** | | | **5.5** |
-| T-E1 | `BillingNotificationTypes`, `BillingNotificationAudience`, `MyDuesService.flatDues` extraction, `BillingSourceAccess`; society switches | AC-14.4, 14.5, 17.5–17.7, 4.6 (money sources) | 1.25 |
+| **Slice E: money types** (Manager 2026-12-21: + T-E0, T-E0b) | | | **7.45** (design 5.5) |
+| T-E0 (Manager, slice A review 4a, 4b, 4e, 5) | V19 `audience_relations`, relation-bound categories, R-6a inbox filter; UNKNOWN_TYPE stays PENDING with backoff, FAILED after 24 h; clear `placeholder_values` of DONE requests; turn round the three named tests; README runbook line | SEC-1, SEC-2, OBS-2 (slice A) | 1.5 |
+| T-E0b (Manager, slices B to D review B4, B5) | SEC-5 daily e-mail slot only for a started call (worker and dispatcher), repro test on; SEC-4 `starttls.required` + `checkserveridentity` in prod / staging, README, test; M-1 start check `lease > 2 x send-wait` | SEC-4, SEC-5, M-1 | 0.45 |
+| T-E1 | `BillingNotificationTypes`, `BillingNotificationAudience`, `MyDuesService.flatDues` extraction, `BillingSourceAccess`; society switches; replace slice D string constants (Treasurer categories, `DUES_*`) (Manager B4 f) | AC-14.4, 14.5, 17.5–17.7, 4.6 (money sources) | 1.25 |
 | T-E2 | Hooks of 8.1 in `BillRunService` and `PaymentService`; `NotificationTimingIT` (2,000 flats: run ≤ +20 %, inbox ≤ 1 min, deliveries leave Queued ≤ 15 min) | AC-1.6, 17.1–17.4 | 0.75 |
 | T-E3 | `DuesReminderText` + `reminder-text.json` fixture + parity tests; `DuesReminderService.preview/sendOne` (E1, E2), lock, 24 h rule, audit | AC-14.1–14.3, 14.6–14.8, D-4 | 1.0 |
 | T-E4 | `DuesListService.flatIds`, E3, E4 (500 cap, skips, one audit) | AC-15.1–15.5 | 0.5 |
 | T-E5 | `DuesReminderJob` + `societies_with_auto_dues_reminders` + `BillingSocietyStore` method; timing test 2,000 flats ≤ 5 min | AC-10.5, 16.1–16.7 | 1.0 |
 | T-E6 | Web `SendReminderDialog`, `BulkReminderDialog`; mobile `SendReminderSheet` | AC-14.1, 14.2, 14.6, 14.7, 15.1, 15.2 (screens) | 1.0 |
-| **End** | | | **1.0** |
-| T-END | `FEATURE_REGISTRY.md` (blocks of 2.1, fix the "DuesService" row), `03-dev-notes.md` with the AC table, README settings; full `./mvnw verify`, `pnpm test`; **one Playwright flow** in the feature (Treasurer sends a reminder → owner sees it in the inbox → Open → My dues; tenant of the same flat sees his own amount) | all | 1.0 |
-| **Total** | | | **27.25** (26.5 without T-C3) |
+| **End** (Manager 2026-12-21: + OBS-2 guard, log link style) | | | **1.2** (design 1.0) |
+| T-END | `FEATURE_REGISTRY.md` (blocks of 2.1, fix the "DuesService" row), `03-dev-notes.md` with the AC table, README settings; Manager additions: OBS-2 `NotificationChannelGuard` by address class (loopback, any-local, link-local), log type cell styled as a link; full `./mvnw verify`, `pnpm test`; **one Playwright flow** in the feature (Treasurer sends a reminder → owner sees it in the inbox → Open → My dues; tenant of the same flat sees his own amount) | all | 1.0 |
+| **Total** | | | **29.4** after the Manager additions (design 27.25; T-C3 built) |
 
 ### 9.2 Size and cut options
 | Slice | Days | Cut option (requirements section 3) |

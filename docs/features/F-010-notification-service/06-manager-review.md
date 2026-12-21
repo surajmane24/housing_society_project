@@ -1,6 +1,8 @@
 # F-010 Notification service: Manager review
 **Author:** manager · **Date:** 2026-12-21 · **Mode:** B (stage verification), slice A (core and inbox, T-A1 to T-A8), round 1 · **Build:** `93dab13` (CI run 50755148753 green)
 
+**Round 2 (slices B to D), 2026-12-21: APPROVED, see the part "Slices B to D review" at the end of this file. F-010 is still NOT Done.**
+
 ## Verdict: slice A APPROVED. F-010 is NOT Done
 Slice A is accepted against its 38 ACs and its stage inputs. 0 Critical / Major defects open (BUG-1 Major fixed and closed in tester round 2), 0 Critical / High / Medium security findings (SEC-1 to SEC-3 Low). Nothing blocks (ADR-008). F-010 stays open: slices B, C, D (being built in parallel), slice E, T-END and the final manager review (mode C) remain. The rulings in section 4 change the slice E task list (section 5).
 
@@ -138,3 +140,127 @@ Slice E becomes 7.0 days (was 5.5); F-010 total 28.75 (28.0 without T-C3). Slice
 > 4. Task: test slices B to D against their ACs; deliver `04-test-report.md` (round 3: slices B to D) with new tester tests where coverage is thin, committed and pushed.
 > 5. Focus on: a real sender returns TEMPORARY only when nothing was delivered (4d, dev 6.4); secret Values (confirmation code) never stored; push token never in answers, logs, attempts, `toString` (OBS-5); quiet hours with the clock; preferences per role (AC-9.6); test message per-Channel result; log filtered by category for the Treasurer, addresses masked; every slice A test still green and unchanged. Screens at 390 / 1280 px in en, hi, mr. Slice E is not built: do not report its ACs.
 > 6. Finish with plan-check, handoff and your own ▶ START NEXT AGENT block.
+
+
+---
+# Slices B to D review (e-mail, push, settings / test message / log)
+**Author:** manager · **Date:** 2026-12-21 · **Mode:** B (stage verification), slices B, C, D (T-B1 to T-B4, T-C1 to T-C5 incl. T-C3 APNs, T-D1 to T-D4), round 2 · **Build:** `06c1d40` (CI run 50800816069 green, backend + frontend + e2e)
+
+## B1. Verdict: slices B to D APPROVED. F-010 is NOT Done
+55 ACs of slices B to D (tester round 3 table 10.1, re-checked in round 4): 55 met after the rework (BUG-3 closed AC-6.1 to 6.3 in hi/mr; BUG-2 closed AC-8.2 / 8.6 for real senders; BUG-4 closed AC-13.1 at 390 px). AC-7.3 (tap opens the item on a real phone) is ⚠️ by component test only until DC-10 (B-007), as planned. 0 Critical / Major defects open (BUG-2, BUG-3 Major and BUG-4, BUG-5 Minor closed in round 4). Security PASS WITH RISKS: 0 Critical, 0 High, 0 Medium, 3 Low (SEC-4 to SEC-6). Nothing blocks (ADR-008). F-010 stays open: slice E (with the items of section B5), its tester and security rounds, T-END and the final review (mode C) remain.
+
+## B2. Instruction compliance
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules | Notes |
+|---|---|---|---|---|
+| Developers B, C, D (sub-branches, Opus for C) | Yes: tasks of design 9.1 in order, commit per task, own notes files `03-dev-notes-slice-b/-c/-d.md`, no edit of plan / HANDOFF / dev notes, no migration | Yes: B 4/4 tasks, C 5/5 (T-C3 APNs built, so R-4 cut not needed, no backlog item), D 4/4. AC tables per slice (dev notes 10.B §4, 10.C §8, 10.D §4) | Reuse sections present; generic `ChannelSender` SPI extended by two default methods instead of a second path; self-check lists 1 to 7 filled; registry rows (C and D added by the main session at the merge) | Each slice marked the browser check ⚠️ (servers forbidden during the parallel build) and handed it to the tester: honest. Slice C flagged the slice A `DeliveryWorker` suspicion itself (became BUG-2) |
+| Main session (merge, 4f.3) | Yes, see B3 | Yes | Notes folded, registry, `api:sync` | Three merge fixes named in the HANDOFF note (B6) |
+| Tester round 3 (`66eabb4` + tests) | Yes: every focus item (TEMPORARY only when nothing delivered, secret Values, OBS-5 token search over every table, quiet hours, per-role settings, per-Channel test result, Treasurer log scope, 390 / 1280 in en / hi / mr, slice A tests unchanged) | Yes: 55 of 55 ACs with a row; slice E not reported | 4 ITs, 4 Playwright specs, encoding guard test, 30 screenshots; no dev test changed | Confirmed the slice C suspicion with a repro (BUG-2) and found the double encoding the parity test missed (BUG-3): good catches |
+| Developer rework round 3 (`2323e3b` .. `94d3319`) | Yes: BUG-2 to BUG-5, switched on both tester tests, rework log 9 and 9.1 | Yes | Self-check 1 to 7; two test adaptations explained | Two own choices flagged as "unsure" (start limit, soft-deleted attempt): ruled in B4 (a) |
+| Tester round 4 (`66a6dd2`) | Yes: short re-check as asked, plus two own hostile cases | Yes | `DeliveryWorkerRound4TesterIT` (2) | Checked the two adapted tests are not weakenings (11.3) |
+| Security tester (`402fd10`, `06c1d40`) | Yes: every focus item of the handoff | Yes: checklist 1 to 11, secrets table, 7 detailed areas, dependencies | 15 own tests (14 active, 1 `@Disabled` repro); no existing test changed | `06c1d40` rewords a sentence that quoted a made-up token and lists the pushed commit in `.gitleaksignore`: correct handling (no history rewrite) |
+
+## B3. Section 4f conditions of the parallel work: all met
+| # | Condition | Evidence I checked | Result |
+|---|---|---|---|
+| 1 | Sub-branches from the slice A head, commit per task, no force-push, no `--no-verify`, no commit to `housing_society_1` | Slice B notes: branched at `458263d`; per-task commits listed in 10.B §1, 10.C §1, 10.D §1; `origin/housing_society_1` untouched by F-010 | ✅ |
+| 2 | Sub-branch developers did not edit plan / HANDOFF / dev notes; own notes files; no migration | `git log --all` shows `03-dev-notes-slice-b/-c/-d.md` only on the sub-branches (`edc6bd6`, `ae0b98e`, `5d0e30e`), removed by the fold in `d64ba7b`; `git diff --stat 93dab13 HEAD -- backend/src/main/resources/db/migration` is **empty**: V19 is still free for T-E0 | ✅ |
+| 3a | Merged one at a time with merge commits, no rebase | `ca10364` (parents `c6c8bf6`, `edc6bd6`), `8ee3d97` (`ca10364`, `f9132d0`), `d64ba7b` (`480ee18`, `5d0e30e`): three two-parent commits in sequence | ✅ |
+| 3b | `pnpm api:sync` after the merges | HANDOFF main-session note: `openapi.json` / `schema.d.ts` regenerated after each merge; CI frontend job (contract check) green | ✅ |
+| 3c | Notes folded | `03-dev-notes.md` section 10 (10.B, 10.C, 10.D), headings moved down, slice files gone from the feature branch | ✅ |
+| 3d | One full run and green CI before the tester | Full `mvn verify` on `d64ba7b` 579 unit + 955 IT green; CI 50774328318 green on `91b85cf` before tester round 3 started | ✅ |
+| 3e | Any test changed by a merge named | `EmailConfirmSection.test.tsx` (scoped with `within(...)`, texts unchanged, `91b85cf`), `TestDatabase` (`max_connections=300`, `480ee18`) named in the HANDOFF note | ✅ |
+| 4 | Every slice A test unchanged | `git diff --name-status 93dab13 HEAD -- backend/src/test`: modified are only `GuardRails` (3 approved-list entries for `EmailStore`, `DeviceStore`, `NotificationDispatcher.runAs`, `releaseTokenElsewhere`; no rule loosened), `NotificationPermissionMatrixIT` (+ N12 row), `RecordingSender`, `NotificationTestSupport`, `NotificationTestTypes`, `notifications-test.properties` (test doubles extended: `hangOnce`, gate on a property), `TestDatabase`. No slice A assertion removed. The two recorded-behaviour tests stay for T-E0 | ✅ |
+| 5 | Sub-branches not deleted | `origin/feature/F-010-notification-service-slice-b/-c/-d` still present | ✅ |
+| 6 | Repeat needs an ADR-011 amendment | No repeat requested | ✅ (still binding) |
+One gap in the process, not in the result: the slice D CI run on its sub-branch (50769837919) stopped at gitleaks (10.D §6), because CI fetches all branches and saw slice C's test fixtures before slice C's `.gitleaksignore` entries (`f9132d0`) existed; slice D's backend tests therefore ran only locally and in the merged-head CI. Lesson for any later parallel work: one shared `.gitleaksignore` commit on the parent branch before the sub-branches push.
+
+## B4. Rulings
+### (a) BUG-2 fix in approved slice A code: ACCEPTED, with one condition (M-1, slice E T-E0b)
+The change keeps the R-1 rule (a call that started is never re-sent): one state per call (`SendTask` waiting / started / withdrawn with `compareAndSet`), the wait counts from the call's own start, and only calls that never started go back via `NotificationStore.requeueNotStarted` (I read the SQL: `claimed_until = :lease and status in ('QUEUED','HELD') and attempt_count > 0`, attempt update only after the Delivery matched). Proven by `DeliveryWorkerWaitTesterIT`, `DeliveryWorkerWaitIT`, `DeliveryWorkerRequeueIT`, `DeliveryWorkerRound4TesterIT` (two workers, server stop with lease expiry: every call exactly once) and the security tester's RLS / lease test. Sub-decisions:
+1. **Start limit = lease − 2 × send-wait (60 s with defaults): accepted.** A started call has its full wait and the result is written before the lease runs out.
+2. **Soft-deleted unused attempt row: accepted.** Hidden by `@SQLRestriction`, ignored by `interruptExpired`, purged with its request by the 90-day retention; the app role keeps no DELETE.
+3. **`attempt_count − 1`: accepted** (waiting for a thread does not use up the retry ladder).
+4. **Condition M-1 (my finding, Low, slice E T-E0b):** `DeliveryWorker.startBy` uses `Math.max(0, lease − 2 × sendWait)`. With a setting where `lease ≤ 2 × send-wait` (for example `lease=1m`, `send-wait=30s`) every call is withdrawn before it starts: nothing is ever sent, every round re-queues, and (with SEC-5 still open) each round burns e-mail slots. `NotificationProperties` has no check. Fix: refuse to start (all profiles) when `lease ≤ 2 × send-wait` or `send-wait ≤ 0`, with a message naming the two settings; unit test. 0.1 day.
+5. SEC-5 is a side effect of this fix and is ruled in (c).
+
+### (b) SEC-4 (SMTP STARTTLS optional, server name not checked): slice E T-E0b
+Two lines in `application-prod.yml` and `application-staging.yml`: `"[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS_REQUIRED:true}` and `"[mail.smtp.ssl.checkserveridentity]": true`, the README mail table updated, and a test that the strict profiles carry both (`NotificationChannelsStartIT` or a profile test). Built in T-E0b (0.1 day), not left for T-END, so the slice E security round checks it. **Gate:** no real mail host in any environment before this is merged (added to the Phase 1 phase-end checks).
+
+### (c) SEC-5 (a Delivery put back unsent takes a second daily e-mail slot): slice E T-E0b
+Fix as recommended: take the slot only when the call has started (inside `send`), or give it back in `requeueNotStarted` for today's `email_daily_count` row; the developer picks one and says why. Enable `DeliveryRequeueSecurityTesterIT.aDeliveryPutBackUnsentDoesNotCountTwiceAgainstTheDailyLimit` (its `@Disabled` reason says "SEC-2", it is SEC-5: remove the annotation, do not copy the label). Also check the dispatcher path (`NotificationDispatcher` line 160 calls `skipBeforeSend` too). Slice E bulk reminders (T-E4, up to 500 flats) and the reminder job (T-E5) make the slow-provider case likelier, so it goes in before T-E4. 0.25 day. **Gate:** before e-mail is switched on with a real mail host (Phase 1 phase-end checks).
+
+### (d) SEC-6 (confirmation mail aimed at any address; shared daily cap): backlog B-045, with B-004
+A per-target-address limit (3 an hour per `address_hash`, installation-wide) and a separate smaller daily cap for `ACCOUNT` mails. Planned with B-004 (Phase 1, before the first deployment to any server, at the latest with F-025). Not in slice E: no slice E story touches confirmation, and B-004 is the project's rate-limit work package. If a real mail host comes before B-004, B-045 goes first.
+
+### (e) Observations
+| Item | Ruling |
+|---|---|
+| OBS-1 (code guessing odds) | Accepted by design (D-17); B-045 also cuts it |
+| OBS-2 (catcher host list) | **T-END** (0.15 day): `NotificationChannelGuard` also refuses any host that resolves to a loopback, any-local or link-local address (`InetAddress`), plus `mailhog` and `host.docker.internal` by name; message must not repeat the host; unit test with `localhost.`, `127.0.0.2`, `0.0.0.0`. Defence in depth, before the first real mail host |
+| OBS-3 (token take-over needs the token) | Accepted; covered by B-044 (encryption at rest) |
+| OBS-4 (unbounded dispatcher queue; test message in the request thread) | Backlog **B-046** (Low), with B-004: bounded dispatcher queue with a "busy, try later" answer, test message on the dispatcher. Per-person limits keep it bounded today |
+| OBS-5 (lock-screen text) | Designed (AC-7.8). **Product owner question F-010 Q-M1** (does not block slice E): should money push bodies (bill issued, payment recorded, dues reminders) carry no amount, so nothing shows on a locked phone? Default if not answered before T-E2: **keep as designed** (amounts shown; the phone's own "hide content" setting is the person's) |
+| Tester 11.6.1: log type text not visibly a link | **T-END** (0.05 day): link styling of the type cell in `NotificationLogScreen` (same link class as other lists); screenshot at 1280 / 390 |
+| Tester 10.6.2: a busy second phone is not retried when another phone accepted | Accepted (never twice wins); for the product owner's information in the final review |
+| Tester 11.6.2 / 11.6.3: soft-deleted attempt rows, slow provider waits a round | Accepted (ruling (a)) |
+| hi / mr e-mail confirmation texts are drafts | Stays with Q11 / R-5 (`approved-languages` default `en`) |
+
+### (f) Deviations of slices B, C, D and the merge fixes
+| Item | Ruling |
+|---|---|
+| B: two default methods on `ChannelSender`, one hook in `DeliveryWorker` | Accepted (generic, no effect on other senders) |
+| B: mid-send timeout = permanent TIMEOUT | Accepted (R-1; matches the 4d condition "TEMPORARY only when nothing was delivered") |
+| B: N8 answers 202 when e-mail is not set up (Delivery SKIPPED NOT_SET_UP) | Accepted; the log shows it |
+| B: `email-codes-per-hour` by `@Value` | Accepted; T-END may move it into `NotificationLimits` if cheap (no estimate) |
+| C 1: one attempt row per Delivery, phones combined | Accepted |
+| C 2: JDK `HttpClient` for FCM and APNs | Accepted (HTTP/2 for APNs; one timeout rule in `PushHttp`) |
+| C 3, 4: read timeout permanent; connect 5 s, read 10 s | Accepted (R-1) |
+| C 5, 6, 7: session ids in `SessionsEnded`; setter injection; test profile quiet hours off with `@PushTest` | Accepted (strict profiles refuse quiet hours off, proven) |
+| C 8: `PushChannelGuard` separate from `NotificationChannelGuard` | Accepted; merging them is optional at T-END, no estimate |
+| C 9: push label offered to slice B's start-up line | Accepted |
+| C 10: NO_DEVICE at send time is FAILED | Accepted |
+| C 11: gone phone + busy phone retried for the remaining phone | Accepted |
+| C 12: push hourly limit in `PushProperties` | Accepted |
+| C 13: APNs JWT refreshed after 40 min; `Unregistered` like 410 | Accepted |
+| D: two controllers instead of one | Accepted (contract paths unchanged) |
+| D: test-message limit constants in `TestNotificationService`; `deviceCount` in `NotificationStore`; N7 duplicate last wins; log status filter; one audit row per field; queued test Delivery shown "Not sent / Timeout"; log web only | Accepted |
+| D: Treasurer categories and `DUES_*` type codes as string constants | Accepted for now; **slice E T-E1 replaces them** with the real category and `BillingNotificationTypes` constants (no new estimate, inside T-E1) |
+| D: Jackson accepts `"3\u0000"`, `1e1`, `3.5` for int fields | Same as billing; joins the general input rule work in B-004 (noted in B-046) |
+| Merge fix: duplicate top-level `hsp:` key in `application-dev.yml` | Accepted (folded into the existing block) |
+| Merge fix: test PostgreSQL `max_connections=300`, idle test pools shrink (`480ee18`, `TestDatabase`, `application-test.yml`) | Accepted: test-only, no production setting changed |
+| Merge fix: `EmailConfirmSection` tests scoped with `within(...)` (`91b85cf`) | Accepted: expected texts unchanged, only the search scope; not a weakening |
+| `.gitleaksignore`: 5 slice C entries (PEM lines of run-time key pairs, made-up tokens) and 1 security-report entry (`402fd10`) | Accepted: each entry is commit + file + rule + line, cannot hide a later line; checked by the security tester; history not rewritten |
+
+## B5. Slice E task list additions (binding for the slice E developer; T-E0 from the slice A review stays as it is)
+| Task | Description | Source | Est. (days) |
+|---|---|---|---|
+| T-E0 (slice A review 5) | V19 `audience_relations`, relation-bound categories, R-6a inbox filter; UNKNOWN_TYPE stays PENDING with backoff, FAILED after 24 h; clear `placeholder_values` of DONE requests; turn round the three named tests; README runbook line | SEC-1, SEC-2, OBS-2 (slice A) | 1.5 |
+| **T-E0b** (after T-E0, before T-E1) | (1) **SEC-5**: daily e-mail slot taken only for a call that started (or given back on re-queue), both worker and dispatcher paths; enable the repro test. (2) **SEC-4**: `starttls.required` and `checkserveridentity` in the prod and staging profiles, README mail table, profile test. (3) **M-1**: start-up check `lease > 2 × send-wait` and `send-wait > 0`, unit test | Rulings B4 (a), (b), (c) | 0.45 |
+| T-E1 (addition) | Replace slice D's string constants (Treasurer categories in `NotificationLogService`, `DUES_*` in `FlatAccountService`) with the real constants | Ruling B4 (f) | inside T-E1 |
+| T-END (additions) | OBS-2 catcher guard by address class; log type cell styled as a link | Ruling B4 (e) | 0.2 |
+**Slice E becomes 7.45 days** (was 7.0); **T-END 1.2** (was 1.0); **F-010 total 29.4 days** (was 28.75; T-C3 was built). Slice E is built with Opus (product owner).
+
+## B6. Evidence I checked myself
+- **CI:** run 50800816069 on `06c1d40` (head): success (backend, frontend, e2e), 9 min 48 s. The run before it (50798908902 on `402fd10`) failed at gitleaks on the quoted token; fixed by `06c1d40` as described.
+- **Tests run by me (slices B to D classes only, ADR-011), on `06c1d40`, Testcontainers PostgreSQL 16:** 12 unit classes, 63 tests (`Email*Test` incl. `EmailHeaderSecurityTest`, `ChannelSetupTest`, `PersonEmailTest`, `NotificationChannelGuardTest`, `PushChannelGuardTest`, `FcmPushSenderTest`, `ApnsPushSenderTest`, `PushChannelSenderTest`, `QuietHoursTest`), 0 failures; 24 IT classes, 108 tests (`Email*IT`, `NotificationMailpitIT`, `NotificationChannelsStartIT`, `DeviceRegistrationIT`, `PushDeliveryIT`, `QuietHoursIT`, `PreferencesIT`, `SocietyNotificationSettingsIT`, `NotificationSettingsPermissionMatrixIT`, `TestNotificationIT`, `NotificationLogIT`, `FlatAccountLastReminderIT`, `DeliveryWorker*IT`, `NotificationSlicesBD*IT`, `DeliveryRequeueSecurityTesterIT`), 0 failures, 0 errors, 1 skipped (the SEC-5 repro, on purpose).
+- **Code opened:** `DeliveryWorker.send`, `startBy`, `requeue`, `SendTask` (ruling (a), M-1); `NotificationStore.requeueNotStarted`; `NotificationProperties` (no lease / wait check); `application-prod.yml` / `-staging.yml` mail block (SEC-4 confirmed: only `starttls.enable`); `EmailStore` upsert and the `skipBeforeSend` callers (SEC-5 confirmed, two callers); `DeliveryRequeueSecurityTesterIT` line 135 (label "SEC-2").
+- **Git checks:** section B3 (merge parents, migration diff empty, test diff, remote sub-branches, `.gitleaksignore` diff).
+
+## B7. Plan update
+- F-010 status: **Manager slices B to D approved**; F-010 not Done.
+- Backlog: new **B-045** (SEC-6), **B-046** (OBS-4 and the lenient int parsing).
+- Phase 1 phase-end checks: SEC-4 and SEC-5 (T-E0b) merged before any environment uses a real mail host.
+- Design 9.1: T-E0 and T-E0b rows added, slice E and End totals updated (Manager note).
+- Path to Done: (1) developer slice E (Opus): T-E0, T-E0b, T-E1 to T-E6 → (2) tester slice E → (3) security tester slice E (checks T-E0 / R-6a as the Medium gate, SEC-4, SEC-5 fixed) → (4) developer T-END (with OBS-2, link style) → (5) Manager final review (mode C), traceability of all 120 ACs, pull request.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice E, money types, Opus) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: slices A to D approved, this review committed and pushed, V19 free, working tree clean |
+| **Command** | `/next-step F-010` (run the developer with Opus) |
+| **Waiting on you** | Optional: F-010 Q-M1 (amounts in money push texts on a locked phone; default keep as designed). Merge nothing yet: F-010 is not Done |
+
+The copy-paste prompt is in `HANDOFF.md` (manager → developer, slices B to D review).

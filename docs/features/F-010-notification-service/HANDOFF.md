@@ -522,3 +522,42 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: review slices B to D against their ACs and decide: (a) SEC-4 (two SMTP settings) before the first real mail host, (b) SEC-5 (daily e-mail slot counted for a Delivery put back unsent; disabled repro test `DeliveryRequeueSecurityTesterIT`) fix before e-mail goes live, (c) SEC-6 (confirmation mail aim and shared daily cap) with B-004 or sooner, (d) whether OBS-2 (catcher host list) and OBS-4 (bounded dispatcher queue) go to the backlog. Write the ruling in `06-manager-review.md` (slices B to D part).
 > 5. Focus on: none of SEC-4 to SEC-6 blocks (all Low); OBS-5 of slice A (push token) is proven closed by test; B-044 (token at rest) stays in the backlog. Slice E is not built: do not review its ACs.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — manager → developer (slices B to D review; next: slice E, Opus)
+**Feature:** F-010 Notification service  **Stage result:** slices B to D APPROVED (mode B, round 2); F-010 not Done
+**Plan status set to:** Manager slices B to D approved
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: manager — slices B to D review ..." that carries this note  **Pushed:** yes
+
+### What I did
+- Reviewed slices B, C, D against their 55 ACs and every stage input (three slice developers, merge, tester rounds 3 and 4, rework round 3, security). Re-ran the B to D classes on `06c1d40`: 63 unit + 108 IT green (1 skipped: the SEC-5 repro); CI 50800816069 green. Checked every section 4f condition by git (merge parents, empty migration diff, slice A test diff, sub-branches on `origin`, `.gitleaksignore`). Wrote the part "Slices B to D review" of `06-manager-review.md`.
+- Rulings: (a) BUG-2 fix in slice A code accepted (start limit, soft-deleted attempt, `attempt_count − 1`) with condition M-1 (no start check for `lease ≤ 2 × send-wait`: nothing would ever be sent); (b) SEC-4 and (c) SEC-5 into new task **T-E0b** with M-1 (0.45 d, after T-E0, before T-E1); (d) SEC-6 → B-045 with B-004; (e) OBS-4 → B-046, OBS-2 and the log link style → T-END (0.2 d), OBS-5 → product owner question Q-M1 (default keep as designed); (f) all deviations of B, C, D and the merge fixes accepted; slice D string constants replaced in T-E1.
+- Design 9.1 rows T-E0, T-E0b added; slice E 7.45 d, End 1.2 d, total 29.4 d. Phase 1 check added: no real mail host before T-E0b.
+
+### Open questions / blockers
+- Q-M1 (product owner, optional): money push bodies without an amount on a locked phone? Default before T-E2: keep as designed (AC-7.8).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice E, money types), **Opus** |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: slices A to D approved, this review committed and pushed, V19 free, working tree clean |
+| **Command** | `/next-step F-010` (developer agent with the Opus model) |
+| **Waiting on you** | Optional: Q-M1 (amounts in money push texts on a locked phone; default keep as designed). Do not merge anything: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **developer** agent (model **Opus**) for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **slice E (money types)**: T-E0, T-E0b, then T-E1 to T-E6.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (slice A sections 4a, 4b, 4e, 5; part "Slices B to D review" sections B4, B5) → `02-design.md` 9.1 (slice E rows incl. the Manager's T-E0 / T-E0b), 8.1, 10 and the section 14 rows with T-E tasks → `01-requirements.md` US-14 to US-17, AC-1.6, AC-4.6, AC-10.5 → `03-dev-notes.md` sections 6, 9, 10 → `05-security-report.md` (slice A sections 4, 5; slices B to D section 4) → the latest note in `HANDOFF.md` (manager → developer).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`. Do not touch `.claude/worktrees` or the `-slice-b/-c/-d` branches.
+> 3. Check before starting: status "Manager slices B to D approved", working tree clean, CI of the head green, no `V19__*` migration exists yet. Otherwise stop and report BLOCKED.
+> 4. Tasks in this order, one commit per task (`F-010: dev — T-E0 ...`), test-first for the risky rules:
+>    - **T-E0 (1.5 d, Manager slice A review 4a, 4b, 4e):** `V19__notification_audience_relations.sql` (`audience_relations` on `notification` and `inbox_item`; update `RlsInventoryIT` / `HealthAndFlywayIT` version lists); a generic relation-bound flag on `NotificationCategory` (`BILLS_PAYMENTS` on); `RecipientFinder` stores `Candidate.relations`; R-6a inbox filter on N1 to N5, the count and read-all (relation-bound item with a flat visible only while a current link to that flat with one of the stored relations exists; others keep BR-17; nothing deleted). UNKNOWN_TYPE: stay PENDING with `not_before` 5 min / 15 min / 1 h / 4 h (step from `created_at`, no new column), one log line per round, FAILED `UNKNOWN_TYPE` after 24 h, FAILED keeps its Values; a test that the worker does not spin. OBS-2: clear `placeholder_values` when a request becomes DONE (PENDING and FAILED keep them); test that a DONE money request holds no figure. Turn round **on purpose**, with a line in the dev notes: `r6_formerOwnerNowTenantStillSeesTheItemsOfHisOwnerTime`, `formerOwnerWhoIsNowTenantOfTheSameFlat` (money items hidden for the former owner now tenant, notices still visible), `aRequestOfANewerVersionFailsForGoodAndDoesNotPoisonTheRound` (1 h old → PENDING with later `not_before`; 25 h old → FAILED). README runbook line: set a FAILED request back to PENDING.
+>    - **T-E0b (0.45 d, Manager slices B to D review B4 a to c):** (1) **SEC-5**: the daily e-mail slot (`email_daily_count`) is taken only for a call that really started, or given back by `requeueNotStarted` for today's row; cover both callers of `skipBeforeSend` (`DeliveryWorker`, `NotificationDispatcher`); say which way and why; remove `@Disabled` from `DeliveryRequeueSecurityTesterIT.aDeliveryPutBackUnsentDoesNotCountTwiceAgainstTheDailyLimit` (its label says "SEC-2"; it is SEC-5). (2) **SEC-4**: in `application-prod.yml` and `application-staging.yml` add `"[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS_REQUIRED:true}` and `"[mail.smtp.ssl.checkserveridentity]": true`; README mail table; a test that both strict profiles carry them. (3) **M-1**: refuse to start (all profiles) when `hsp.notification.lease ≤ 2 × send-wait` or `send-wait ≤ 0`, message names both settings; unit test.
+>    - **T-E1 to T-E6** as in design 9.1 (types and audience, hooks + `NotificationTimingIT`, single reminder, bulk reminder with the 500 cap, reminder job, web and mobile dialogs). In T-E1 also replace slice D's string constants (Treasurer categories in `NotificationLogService`, `DUES_*` in `FlatAccountService`) with the real constants. No money type is requested before T-E0 is merged (ruling 4a.6).
+>    - Not in this run: T-END (separate step after the slice E tester and security rounds; it carries OBS-2 and the log link style).
+> 5. Focus: R-1 never send twice (bulk reminders, reminder job twice a day, two servers); amounts per Recipient equal `MyDuesService` (tenant sees his own amount, never another's); R-6a for the former owner now tenant; SEC-5 with a slow mail server during a bulk run; hostile Values in reminder texts; screens of T-E6 at 390 / 1280 px in en, hi, mr (and the mobile sheet by component tests). Q-M1 (amounts on a locked phone): keep as designed unless the product owner answers before T-E2.
+> 6. Rules: per-task targeted tests, one full run at the end of the slice (`mvn -q verify`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`) plus green CI; do not weaken any test except the three named above; F-004 and F-005 tests unchanged; stop every server you start by PID; registry rows for new reusable pieces; dev notes section 11 (slice E) with AC table and self-check 1 to 7.
+> 7. Finish with `plan-check` (status "Dev slice E done"), `handoff` (next: tester slice E) and your own ▶ START NEXT AGENT block.
