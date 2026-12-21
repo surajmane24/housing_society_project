@@ -164,3 +164,38 @@ Notification request · Notification type (type catalogue) · Category · Priori
 > 4. Your task: test slice A against its ACs (dev notes 8.1) → deliver `04-test-report.md` (round 1, slice A) with new tester tests where coverage is thin, committed and pushed on the feature branch.
 > 5. Focus on: exactly one Notification per Recipient and request key after commit (same key twice, two concurrent workers, restart and lease expiry, an interrupted send never retried); a rolled-back change leaves no request; residents see only their own inbox (another person, the committee, another society, an ended link); hostile Values in every Channel text (`safe-text.json` cases, line breaks in one-line fields, `$1`, `{x}`); retention (12 months inbox, 90 days log); the inbox and bell on the web at 390 px and 1280 px and in hi/mr; mobile inbox and home count. One full run per testing round plus CI (lighter testing rule). Do not weaken any F-004 or F-005 test. Stop any servers you start. Slices B to E are not built: do not report their ACs as defects.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — tester → developer
+**Feature:** F-010 Notification service  **Stage result:** FAIL (slice A round 1: 1 Major)
+**Plan status set to:** Rework – dev (slice A)
+**Branch:** `feature/F-010-notification-service`
+
+### What I did
+- Full backend run (514 + 849 green), front-end suites, lint, typecheck, format. New `NotificationTesterIT` (10 tests) and Playwright `tester-f010.spec.ts` (4 specs, en/hi/mr at 390 and 1280 px, screenshots in `screenshots-qa/`). Report: `04-test-report.md`.
+- Double sends, rollback, own inbox, hostile text, retention, several societies: all pass except BUG-1.
+
+### Defects to fix
+- **BUG-1 (Major):** a NUL character in a Value makes `NotificationService.request` throw (jsonb refuses `\u0000`) and aborts the caller's transaction (AC-3.1). Strip NUL (or run the safe-text rule) before the request row is written. Then remove `@Disabled` from `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` and run it.
+
+### Open for the Manager
+- Observation 2 (former owner, now tenant, sees owner-time items, design R-6) before slice E; `UNKNOWN_TYPE` in a rolling deployment.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` committed and pushed; status Rework – dev (slice A) |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Tell the developer whether to go on with slice B after BUG-1 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), rework of slice A.
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` (section 2, BUG-1, and section 5) → the latest note in `HANDOFF.md` (tester → developer, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`.
+> 3. Check before starting: `04-test-report.md` exists and the working tree is clean.
+> 4. Task: fix BUG-1 (NUL in a Value breaks `request`/`requestAll`), switch on `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction`, add a row to `03-dev-notes.md` section 9, push, report the CI run id. Then (if the product owner agrees) go on with slice B.
+> 5. Do not weaken any test; run `mvn verify` once and `pnpm test`.
+> 6. Finish with `plan-check`, `handoff` (next: tester for a short re-check, then security-tester slice A) and your own ▶ START NEXT AGENT block.
