@@ -363,7 +363,7 @@ Nothing in an F-004, F-005 or slice A to D test was changed.
 | `pnpm test` | shared 503, mobile 219 (32 suites), web 308: all passed |
 | New spec: `tsc --noEmit`, eslint, prettier | clean |
 | Playwright, new database `hsp_f010_qa_e`, jar as `hsp_app` (`local`), `next start` on a fresh build, real Mailpit | `dev-f010-e.spec.ts` 1 of 1, `tester-f010-e.spec.ts` 1 of 1; full suite left to CI e2e |
-| CI | run of my commit: see the HANDOFF note |
+| CI | run 50856702430 on `c198450`: frontend and e2e green (incl. `tester-f010-e.spec.ts`), backend red on my own test: `MoneyTypesTesterIT.parallelPressesOfOneFlatSendOneReminder` waited at a 10-party barrier on the common fork-join pool, which has one thread on the CI runner (a tester test bug, not a product defect). Fixed in the next commit (own thread pool, also in `NotificationStoreBulkTesterIT`); both classes re-run green locally. The CI run of the fix is in the HANDOFF note |
 Servers I started (backend PID 23660, web PID 3028) were stopped by PID; the database was dropped.
 
 ## ▶ START NEXT AGENT

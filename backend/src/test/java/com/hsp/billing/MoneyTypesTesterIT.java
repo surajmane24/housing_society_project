@@ -113,6 +113,8 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
     }
 
     private static <T> List<T> parallel(int n, java.util.function.IntFunction<T> call) throws Exception {
+        // own threads: the common pool has one thread on a two-core CI runner, so n tasks would never meet at the barrier
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(n);
         CyclicBarrier start = new CyclicBarrier(n);
         List<CompletableFuture<T>> all = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -124,12 +126,13 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
                 }
-            }));
+            }, pool));
         }
         List<T> out = new ArrayList<>();
         for (CompletableFuture<T> f : all) {
             out.add(f.get(120, TimeUnit.SECONDS));
         }
+        pool.shutdown();
         return out;
     }
 

@@ -621,7 +621,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 - `NotificationStore.insertAll` (deviation 10): no defect (`NotificationStoreBulkTesterIT`, 5 tests: 999/1,000/1,001/2,001, duplicates in and across chunks and calls, columns equal to the single insert, parallel callers ten rounds, 1,001 processed once each).
 - `MoneyTypesTesterIT` (8, green): each person's own "My dues" in inbox, push and e-mail (owner with opening dues, tenant moved in later); R-6a with real money items; 100 parallel presses; bulk twice in parallel 20 rounds; job on two servers plus a manual press for 10 days; 24 h to the second; exactly 500 flats; hostile society name.
 - Browser `tester-f010-e.spec.ts` (green, real Mailpit): two tabs and double clicks send once; Mailpit e-mails and push Deliveries carry each person's figures; tenant inbox at 390 px; S-40/S-41 at 1280 and 390 px in en, hi, mr; 18 screenshots `screenshots-qa/QA-F010e-*`.
-- Full run: backend 662 unit + 1,024 IT, 0 failed, 2 skipped (old `PeopleTesterIT`, BUG-6 repro); `pnpm test` 503 / 219 / 308. CI of this commit: see below.
+- Full run: backend 662 unit + 1,024 IT, 0 failed, 2 skipped (old `PeopleTesterIT`, BUG-6 repro); `pnpm test` 503 / 219 / 308. CI 50856702430 on `c198450`: frontend and e2e green, backend red on my own test (barrier on the one-thread common pool of the runner), fixed with own thread pools; CI of the fix: CI_PENDING.
 
 ### Open
 - BUG-6 (developer, or a Manager ruling on the hardware the AC means).

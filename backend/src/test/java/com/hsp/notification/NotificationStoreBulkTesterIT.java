@@ -182,6 +182,7 @@ class NotificationStoreBulkTesterIT extends AbstractIntegrationTest {
             List<NotificationRequest> a = batch(me, prefix, 0, 1500);
             List<NotificationRequest> b = batch(me, prefix, 500, 2000);
             CyclicBarrier start = new CyclicBarrier(2);
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2); // not the common pool (one thread on CI)
             List<CompletableFuture<Integer>> calls = List.of(a, b).stream().map(part -> CompletableFuture.supplyAsync(() -> {
                 try {
                     start.await(10, TimeUnit.SECONDS);
@@ -189,11 +190,12 @@ class NotificationStoreBulkTesterIT extends AbstractIntegrationTest {
                     throw new IllegalStateException(e);
                 }
                 return requestAll(society, part);
-            })).toList();
+            }, pool)).toList();
             int sum = 0;
             for (CompletableFuture<Integer> c : calls) {
                 sum += c.get(60, TimeUnit.SECONDS);
             }
+            pool.shutdown();
             assertThat(sum).as("round " + round + ": new rows of both callers").isEqualTo(2000);
             assertThat(count("select count(*) from notification_request where society_id = ? and request_key like ?", society, prefix + "%")).isEqualTo(2000);
         }
