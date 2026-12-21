@@ -49,6 +49,16 @@ describe('payment details on the phone (S-31)', () => {
     expect(screen.queryByText('Reverse this payment')).toBeNull();
   });
 
+  it('a resident view shows the folded OTHER row as "Other dues of the flat" (ruling 2)', async () => {
+    const folded = payment({ currentUse: null, receiptAllocations: [{ kind: 'OTHER', amount: '6000.00' }] });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(folded) });
+    await renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    await screen.findByText('Receipt R/2026-27/000001');
+    expect(screen.getByText('Other dues of the flat')).toBeTruthy();
+    expect(screen.getByText('₹6,000.00')).toBeTruthy();
+    expect(screen.queryByText('Advance')).toBeNull();
+  });
+
   it('a reversed payment shows who and why, and nothing in use now', async () => {
     const reversed = payment({
       status: 'REVERSED',

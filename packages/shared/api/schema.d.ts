@@ -1667,7 +1667,7 @@ export interface components {
             /** Format: date */
             duesBefore?: string;
             /** @enum {string} */
-            kind?: "OPENING" | "BILL" | "ADVANCE";
+            kind?: "OPENING" | "BILL" | "ADVANCE" | "OTHER";
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -2288,7 +2288,7 @@ export interface components {
             /** Format: date */
             duesBefore?: string;
             /** @enum {string} */
-            kind?: "OPENING" | "BILL" | "ADVANCE";
+            kind?: "OPENING" | "BILL" | "ADVANCE" | "OTHER";
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.

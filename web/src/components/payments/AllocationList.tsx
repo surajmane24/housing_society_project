@@ -28,14 +28,14 @@ export function AllocationList({
         {rows.map((r, i) => (
           <TableRow key={`${r.kind}-${r.billId ?? r.duesBefore ?? i}`}>
             <TableCell className="[overflow-wrap:anywhere]">
-              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'))}
-              {r.dueDate && r.kind !== 'ADVANCE' && (
+              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'), t('payments.account.otherLabel'))}
+              {r.dueDate && r.kind !== 'ADVANCE' && r.kind !== 'OTHER' && (
                 <span className="text-muted-foreground block text-xs">{formatDateOnly(r.dueDate)}</span>
               )}
             </TableCell>
             <TableCell className="text-right whitespace-nowrap">
               {formatInr(r.amount ?? '0')}
-              {showAfter && r.kind !== 'ADVANCE' && (
+              {showAfter && r.kind !== 'ADVANCE' && r.kind !== 'OTHER' && (
                 <span className="text-muted-foreground block text-xs" data-testid="allocation-left">
                   (
                   {isSettledInFull(r.outstandingAfter)

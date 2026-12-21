@@ -1197,6 +1197,7 @@
       },
       "dueBefore": "{{date}} पूर्वीची थकबाकी",
       "advanceLabel": "आगाऊ",
+      "otherLabel": "फ्लॅटची इतर थकबाकी",
       "overdueTag": "मुदत उलटली"
     },
     "form": {

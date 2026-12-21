@@ -937,7 +937,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "OPENING", "BILL", "ADVANCE" ],
+            "enum" : [ "OPENING", "BILL", "ADVANCE", "OTHER" ],
             "type" : "string"
           },
           "outstandingAfter" : {
@@ -2259,7 +2259,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "OPENING", "BILL", "ADVANCE" ],
+            "enum" : [ "OPENING", "BILL", "ADVANCE", "OTHER" ],
             "type" : "string"
           },
           "outstanding" : {

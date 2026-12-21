@@ -1197,6 +1197,7 @@
       },
       "dueBefore": "Dues before {{date}}",
       "advanceLabel": "Advance",
+      "otherLabel": "Other dues of the flat",
       "overdueTag": "Overdue"
     },
     "form": {

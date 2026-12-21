@@ -21,12 +21,12 @@ export function AllocationRows({
         <View key={`${r.kind}-${r.billId ?? r.duesBefore ?? i}`} style={styles.row}>
           <View style={styles.text}>
             <Text style={styles.name}>
-              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'))}
+              {dueLabel(r, (date) => t('payments.account.dueBefore', { date }), t('payments.account.advanceLabel'), t('payments.account.otherLabel'))}
             </Text>
           </View>
           <View style={styles.right}>
             <Text style={styles.amount}>{formatInr(r.amount ?? '0')}</Text>
-            {showAfter && r.kind !== 'ADVANCE' ? (
+            {showAfter && r.kind !== 'ADVANCE' && r.kind !== 'OTHER' ? (
               <Text style={styles.muted} testID="allocation-left">
                 {`(${
                   isSettledInFull(r.outstandingAfter)

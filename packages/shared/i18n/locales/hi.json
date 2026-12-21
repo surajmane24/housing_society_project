@@ -1197,6 +1197,7 @@
       },
       "dueBefore": "{{date}} से पहले का बकाया",
       "advanceLabel": "अग्रिम",
+      "otherLabel": "फ्लैट की अन्य बकाया राशि",
       "overdueTag": "देय तिथि निकली"
     },
     "form": {

@@ -20,6 +20,20 @@ describe('one payment (S-31; AC-3.3, 5.1 to 5.5, 6.3)', () => {
     expect(screen.getByText('Where the money is now')).toBeInTheDocument();
   });
 
+  it('a resident view shows the folded OTHER row as "Other dues of the flat", with no bill number and no "left" text (ruling 2)', async () => {
+    const folded = payment({
+      currentUse: null,
+      receiptAllocations: [{ kind: 'OTHER', amount: '6000.00' }],
+    });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(folded) });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    const list = await screen.findByTestId('receipt-allocations');
+    expect(list).toHaveTextContent('Other dues of the flat');
+    expect(list).toHaveTextContent('₹6,000.00');
+    expect(list).not.toHaveTextContent('Advance');
+    expect(screen.queryByTestId('allocation-left')).not.toBeInTheDocument();
+  });
+
   it('reverses with a kind, a reason and the version it saw', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),
