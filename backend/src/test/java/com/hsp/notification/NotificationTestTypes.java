@@ -35,6 +35,9 @@ public class NotificationTestTypes {
     /** Obeys the tenant switch (design 5.2 step 2). */
     public static final String TENANT_SWITCH = "TEST_TENANT_SWITCH";
 
+    /** Slice C (AC-10.2): Urgent push, in-app and push; quiet hours, Preference Off and the hourly limit do not stop its push. */
+    public static final String URGENT = "TEST_URGENT";
+
     /** Refined by {@link #testAudience()}: drops "Dropped Person", gives each other Recipient his own amount. */
     public static final String AUDIENCE = "TEST_AUDIENCE";
 
@@ -84,5 +87,11 @@ public class NotificationTestTypes {
     NotificationTypeDefinition testTenantSwitch() {
         return NotificationTypeDefinition.of(TENANT_SWITCH, CATEGORY).channels(Channel.IN_APP).placeholders("flat")
                 .switches(SocietySwitch.TENANTS).build();
+    }
+
+    @Bean
+    NotificationTypeDefinition testUrgent() {
+        return NotificationTypeDefinition.of(URGENT, CATEGORY).channels(Channel.IN_APP, Channel.PUSH).placeholders("flat")
+                .priority(com.hsp.notification.api.Priority.URGENT).build();
     }
 }

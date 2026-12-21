@@ -51,3 +51,8 @@ web/e2e-screenshots/
 
 # Agent worktrees (parallel slices)
 .claude/worktrees/
+# Push provider keys (F-010): never in git
+*.p8
+firebase-service-account*.json
+google-services.json
+GoogleService-Info.plist

@@ -44,3 +44,6 @@ hsp:
       # F-010 (AC-5.5, AC-19.4): local e-mail goes to the mail catcher (Mailpit, http://localhost:8025)
       enabled: ${HSP_MAIL_ENABLED:true}
       from-address: ${HSP_MAIL_FROM:no-reply@hsp.local}
+    # F-010 slice C: pushes are kept in memory by the recording sender (no Firebase account needed, AC-19.4)
+    push:
+      mode: ${HSP_PUSH_MODE:recording}

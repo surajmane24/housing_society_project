@@ -17,6 +17,9 @@ class NotificationPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("GET /me/inbox-items/unread-count", Permission.NOTIFICATIONS_OWN, id -> get("/api/v1/me/inbox-items/unread-count")),
                 new Action("GET /me/inbox-items/{id}", Permission.NOTIFICATIONS_OWN, id -> get("/api/v1/me/inbox-items/" + id)),
                 new Action("POST /me/inbox-items/{id}/read", Permission.NOTIFICATIONS_OWN, id -> post("/api/v1/me/inbox-items/" + id + "/read")),
-                new Action("POST /me/inbox-items/read-all", Permission.NOTIFICATIONS_OWN, id -> post("/api/v1/me/inbox-items/read-all")));
+                new Action("POST /me/inbox-items/read-all", Permission.NOTIFICATIONS_OWN, id -> post("/api/v1/me/inbox-items/read-all")),
+                // slice C: N12 (N11 needs a phone-app session: every role is checked in DeviceRegistrationIT)
+                new Action("DELETE /me/devices/{installationId}", Permission.NOTIFICATIONS_OWN,
+                        id -> org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/me/devices/" + id)));
     }
 }

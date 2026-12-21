@@ -56,6 +56,7 @@ public class DeliveryWorker {
     private final TransactionTemplate readTx;
     private final Clock clock;
     private final ThreadPoolExecutor pool;
+    private PushChecks pushChecks;
 
     public DeliveryWorker(NotificationStore store, ChannelSenders senders, NotificationContacts contacts, NotificationProperties properties,
             PlatformTransactionManager transactions, Clock clock) {
@@ -122,11 +123,18 @@ public class DeliveryWorker {
         Map<UUID, ContactFacts> facts = readTx.execute(s -> contacts.contacts(claimed.stream().map(ClaimedDelivery::memberId).distinct().toList()));
         Map<ClaimedDelivery, Future<SendResult>> calls = new LinkedHashMap<>();
         List<ClaimedDelivery> notSent = new ArrayList<>();
+        PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
             if (f == null || !f.isActive()) {
                 // E-17: the person left or was deactivated after the Notification was made
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PERSON_NOT_ACTIVE, Finish.SKIPPED, null, actor);
+                continue;
+            }
+            // T-C4 (design 5.4 step 2, push part): a held push whose item was read, and the Normal pushes per hour
+            Optional<DeliveryReason> pushSkip = pushRound.skip(c);
+            if (pushSkip.isPresent()) {
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, pushSkip.get(), Finish.SKIPPED, null, actor);
                 continue;
             }
             Optional<ChannelSender> sender = senders.of(c.channel());
@@ -187,6 +195,12 @@ public class DeliveryWorker {
         if (!Boolean.TRUE.equals(done)) {
             log.warn("Delivery {} was no longer held by this server; its result {} is not recorded", c.id(), attempt);
         }
+    }
+
+    /** T-C4 (slice C): set by Spring; a setter so the push checks stay apart from the constructor (other slices add checks there). */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPushChecks(PushChecks pushChecks) {
+        this.pushChecks = pushChecks;
     }
 
     @PreDestroy

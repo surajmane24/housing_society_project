@@ -910,6 +910,29 @@
         "required" : [ "date", "version" ],
         "type" : "object"
       },
+      "DeviceRegistrationRequest" : {
+        "properties" : {
+          "appLanguage" : {
+            "enum" : [ "en", "hi", "mr" ],
+            "minLength" : 1,
+            "pattern" : "en|hi|mr",
+            "type" : "string"
+          },
+          "platform" : {
+            "enum" : [ "ANDROID", "IOS" ],
+            "type" : "string"
+          },
+          "pushToken" : {
+            "maxLength" : 512,
+            "minLength" : 16,
+            "pattern" : "[A-Za-z0-9:_\\-.]{16,512}",
+            "type" : "string",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "appLanguage", "platform", "pushToken" ],
+        "type" : "object"
+      },
       "DueAllocation" : {
         "properties" : {
           "amount" : {
@@ -6256,6 +6279,54 @@
           }
         },
         "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/devices/{installationId}" : {
+      "delete" : {
+        "operationId" : "unregister",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "installationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-device-controller" ]
+      },
+      "put" : {
+        "operationId" : "register",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "installationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeviceRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-device-controller" ]
       }
     },
     "/api/v1/me/email-confirmation" : {

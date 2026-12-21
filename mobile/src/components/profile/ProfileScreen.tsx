@@ -8,6 +8,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
+import { unregisterPush } from '@/lib/push';
 import { useAuth, useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
@@ -31,8 +32,10 @@ export function ProfileScreen() {
   const client = useHspClient();
   const { session } = useAuth();
   const me = useMe(client).data;
-  const logout = useLogout(client, session);
-  const logoutAll = useLogoutAll(client, session);
+  // F-010 AC-7.4: the phone removes its push registration first (best effort; the server also removes it with the session)
+  const beforeEnd = () => unregisterPush(client);
+  const logout = useLogout(client, session, { beforeEnd });
+  const logoutAll = useLogoutAll(client, session, { beforeEnd });
   const [editing, setEditing] = useState(false);
   if (!me) return null;
 

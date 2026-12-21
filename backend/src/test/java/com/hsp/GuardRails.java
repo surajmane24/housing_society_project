@@ -59,6 +59,8 @@ final class GuardRails {
             "com.hsp.notification.store.NotificationStore",
             // F-010 slice B: the e-mail daily counter and the masked address
             "com.hsp.notification.store.EmailStore",
+            // F-010 slice C: device_registration is not a JPA entity (rows really deleted on logout), one narrow function
+            "com.hsp.notification.device.DeviceStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -118,7 +120,9 @@ final class GuardRails {
             Map.entry(PEOPLE_COMMANDS + ".societyOfMobile", Set.of("com.hsp.setup.SetupCommand")),
             // F-010 (design 4.2): the societies with notification work, and the retention
             Map.entry("com.hsp.notification.store.NotificationStore.societiesWithWork", Set.of("com.hsp.notification.service.NotificationWorker")),
-            Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")));
+            Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
+            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */
     static final List<String> PLATFORM_ENTITIES = List.of("com.hsp.society.entity.Society", "com.hsp.people.entity.Person");

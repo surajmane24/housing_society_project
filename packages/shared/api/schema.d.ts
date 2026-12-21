@@ -806,6 +806,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/devices/{installationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["register"];
+        post?: never;
+        delete: operations["unregister"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/email-confirmation": {
         parameters: {
             query?: never;
@@ -1762,6 +1778,13 @@ export interface components {
             date: string;
             /** Format: int64 */
             version: number;
+        };
+        DeviceRegistrationRequest: {
+            /** @enum {string} */
+            appLanguage: "en" | "hi" | "mr";
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS";
+            pushToken: string;
         };
         DueAllocation: {
             /**
@@ -4658,6 +4681,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["MeDto"];
                 };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unregister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

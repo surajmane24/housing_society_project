@@ -33,7 +33,9 @@ public class NotificationTestSupport {
         this.deliveries = deliveries;
     }
 
+    /** The PUSH Channel of the slice A tests; push tests use {@code PushChannelSender} with {@code RecordingPushSender} instead. */
     @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "hsp.notification.push.mode", havingValue = "scripted")
     static RecordingSender recordingPushSender() {
         return new RecordingSender(Channel.PUSH);
     }

@@ -266,4 +266,32 @@ public class NotificationStore {
         Integer n = jdbc.sql("select hsp_rls.purge_old_notifications()").query(Integer.class).single();
         return n == null ? 0 : n;
     }
+
+    // ---- Push checks before the send (slice C, T-C4, design 5.4 step 2)
+
+    /** AC-10.3: of these Deliveries, the HELD pushes whose Inbox item was read meanwhile. */
+    public java.util.Set<UUID> heldPushesAlreadyRead(java.util.Collection<UUID> deliveryIds) {
+        if (deliveryIds.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(jdbc.sql("""
+                select d.id from delivery d join inbox_item i on i.notification_id = d.notification_id
+                 where d.id in (:ids) and d.channel = 'PUSH' and d.status = 'HELD' and i.read_at is not null
+                """).param("ids", deliveryIds).query(UUID.class).list());
+    }
+
+    /** AC-10.4: Normal pushes Sent to each of these members since the time (index ix_delivery_push_hour); members without any are absent. */
+    public java.util.Map<UUID, Integer> normalPushesSentSince(java.util.Collection<UUID> members, Instant since) {
+        java.util.Map<UUID, Integer> out = new java.util.HashMap<>();
+        if (members.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                select recipient_member_id, count(*) as n from delivery
+                 where recipient_member_id in (:members) and channel = 'PUSH' and status = 'SENT' and priority = 'NORMAL' and sent_at > :since
+                 group by recipient_member_id
+                """).param("members", members).param("since", Timestamp.from(since))
+                .query((rs, i) -> out.put(rs.getObject("recipient_member_id", UUID.class), rs.getInt("n"))).list();
+        return out;
+    }
 }

@@ -52,6 +52,14 @@ hsp:
       sender: recording
       enabled: true
       from-address: no-reply@hsp.local
+    # F-010 slice C: the PUSH Channel of the tests is the scripted test sender of NotificationTestSupport (slice A tests); the push
+    # tests switch to the real PushChannelSender with the recording phone sender (hsp.notification.push.mode=recording)
+    push:
+      mode: scripted
+      # results must not depend on the hour the build runs, nor on how many pushes one test person gets: quiet hours and the
+      # limit of 10 per hour are tested where they are switched on (PushTest: QuietHoursIT, PushDeliveryIT)
+      quiet-hours-enabled: false
+      max-per-hour: 1000000
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef
