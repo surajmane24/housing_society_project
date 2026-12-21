@@ -65,4 +65,14 @@ public class FlatRecipients {
         }
         return out;
     }
+
+    /** The flats the member has a current link to, each with the relations of those links (F-010 R-6a: relation-bound items). */
+    @Transactional(readOnly = true)
+    public Map<UUID, Set<LinkRelation>> currentRelations(UUID memberId) {
+        Map<UUID, Set<LinkRelation>> out = new HashMap<>();
+        for (FlatLink l : links.findCurrentOfMember(memberId)) {
+            out.computeIfAbsent(l.getFlat().getId(), k -> java.util.EnumSet.noneOf(LinkRelation.class)).add(l.getRelation());
+        }
+        return out;
+    }
 }

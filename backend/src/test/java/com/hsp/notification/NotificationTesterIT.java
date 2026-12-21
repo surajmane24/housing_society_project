@@ -221,8 +221,10 @@ class NotificationTesterIT extends AbstractIntegrationTest {
     }
 
     /**
-     * AC-4.7, BR-17, design R-6: an owner whose link ended and who is now a tenant of the same flat has a current link, so the old
-     * items of that flat stay; a person who ended with no link at all sees nothing of the flat; another flat's items are never shown.
+     * AC-4.7, BR-17, design R-6 as changed by R-6a (Manager ruling 4a; turned round on purpose in T-E0, dev notes 11): an owner whose link
+     * ended and who is now a tenant of the same flat has a current link, so the old notices of that flat stay, but the money items
+     * (relation-bound Category) of his owner time are hidden; money items made for him as the tenant are shown. A person who ended with no
+     * link at all sees nothing of the flat; another flat's items are never shown.
      */
     @Test
     void formerOwnerWhoIsNowTenantOfTheSameFlat() throws Exception {
@@ -232,13 +234,14 @@ class NotificationTesterIT extends AbstractIntegrationTest {
         Member m = w.person("Olga Owner", Role.OWNER);
         w.owner(flat, m);
         notifyFlat(w, flat, "ot-1", "Flat 801 as owner");
+        notifyFlat(w, NotificationTestTypes.MONEY_ITEM, flat, "ot-1m", "Flat 801 money as owner");
         notifyFlat(w, other, "ot-2", "Flat 802 of somebody else");
         Member neighbour = w.person("Nina Neighbour", Role.OWNER);
         w.owner(other, neighbour);
         notifyFlat(w, other, "ot-3", "Flat 802 for neighbour");
         nts.process(w.society);
         LoggedIn me = w.as(m);
-        w.api.get(me, "/api/v1/me/inbox-items").andExpect(jsonPath("$.totalItems").value(1));
+        w.api.get(me, "/api/v1/me/inbox-items").andExpect(jsonPath("$.totalItems").value(2));
         w.endLinks(flat, m);
         w.api.get(me, "/api/v1/me/inbox-items").andExpect(jsonPath("$.totalItems").value(0));
         w.api.get(me, "/api/v1/me/inbox-items/unread-count").andExpect(jsonPath("$.count").value(0));
@@ -247,18 +250,26 @@ class NotificationTesterIT extends AbstractIntegrationTest {
         w.owner(flat, buyer);
         w.tenant(flat, m, "2026-12-01");
         notifyFlat(w, flat, "ot-4", "Flat 801 as tenant");
+        notifyFlat(w, NotificationTestTypes.MONEY_ITEM, flat, "ot-4m", "Flat 801 money as tenant");
         nts.process(w.society);
-        w.api.get(me, "/api/v1/me/inbox-items").andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(2));
-        w.api.get(me, "/api/v1/me/inbox-items/unread-count").andExpect(jsonPath("$.count").value(2));
+        // R-6a: the two notices and the tenant-time money item; never the owner-time money item
+        String list = w.api.get(me, "/api/v1/me/inbox-items").andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(3))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(list).contains("Flat 801 money as tenant").doesNotContain("Flat 801 money as owner");
+        w.api.get(me, "/api/v1/me/inbox-items/unread-count").andExpect(jsonPath("$.count").value(3));
         // the other flat's items never appear for him
         List<String> titles = owner.queryForList("select title from inbox_item where recipient_member_id = ? and flat_id = ?", String.class, m.getId(), other);
         assertThat(titles).isEmpty();
-        // the buyer never sees the items made for the earlier owner
-        w.api.get(w.as(buyer), "/api/v1/me/inbox-items").andExpect(jsonPath("$.totalItems").value(1));
+        // the buyer never sees the items made for the earlier owner (he gets the two of the tenant time, as owner)
+        w.api.get(w.as(buyer), "/api/v1/me/inbox-items").andExpect(jsonPath("$.totalItems").value(2));
     }
 
     private void notifyFlat(NotificationWorld w, UUID flat, String key, String label) {
-        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.INBOX_ONLY).key(key)
+        notifyFlat(w, NotificationTestTypes.INBOX_ONLY, flat, key, label);
+    }
+
+    private void notifyFlat(NotificationWorld w, String type, UUID flat, String key, String label) {
+        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(type).key(key)
                 .recipients(RecipientRule.flatResidents(flat, LinkRelation.OWNER, LinkRelation.TENANT)).flat(flat).value("flat", Value.text(label)).build())));
     }
 

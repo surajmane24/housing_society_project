@@ -47,13 +47,13 @@ public class NotificationRequestRecord extends BaseEntity {
     private String recipientRule;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "placeholder_values", nullable = false, updatable = false, columnDefinition = "jsonb")
+    @Column(name = "placeholder_values", nullable = false, columnDefinition = "jsonb")
     private String placeholderValues;
 
     @Column(name = "transient_values", nullable = false, updatable = false)
     private boolean transientValues;
 
-    @Column(name = "not_before", nullable = false, updatable = false)
+    @Column(name = "not_before", nullable = false)
     private Instant notBefore;
 
     @Column(name = "requested_by_member_id", updatable = false)
@@ -134,12 +134,25 @@ public class NotificationRequestRecord extends BaseEntity {
         return processedAt;
     }
 
-    /** The request was expanded into {@code recipients} Notifications. */
+    /**
+     * The request was expanded into {@code recipients} Notifications. OBS-2 (Manager ruling 4e): its Values (amounts, names) are
+     * cleared, the texts live in the Notifications; nothing reads the Values of a DONE request (the same key again answers from the
+     * Notifications). PENDING and FAILED requests keep them (a FAILED one may be set back to PENDING, README runbook).
+     */
     public void markDone(int recipients, Instant at) {
         this.status = RequestStatus.DONE;
         this.recipientCount = recipients;
         this.failureCode = null;
         this.processedAt = at;
+        this.placeholderValues = "{}";
+    }
+
+    /**
+     * Manager ruling 4b (SEC-2): a server that does not know the type, Recipient rule kind or Value kind (a newer version wrote it)
+     * leaves the request PENDING and looks again at {@code next}, so a newer server can take it during a rolling deployment.
+     */
+    public void deferUntil(Instant next) {
+        this.notBefore = next;
     }
 
     /** The request could not be processed; nothing of it was created (AC-1.4). */

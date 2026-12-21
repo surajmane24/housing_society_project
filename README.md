@@ -144,6 +144,21 @@ The notification service sends e-mail through SMTP. Locally every mail goes to M
 
 Staging and production refuse to start when the mail host is the local catcher (`localhost`, `127.0.0.1`, `mailpit`). The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
 
+## Notification runbook (F-010)
+
+**A request of a type this server does not know** (for example during a rolling deployment, when a newer server wrote it) stays `PENDING` and is looked at again after 5 minutes, 15 minutes, 1 hour and then every 4 hours; the log says "is not understood by this server". After 24 hours it becomes `FAILED` with `failure_code = 'UNKNOWN_TYPE'` and keeps its Values. Deploy a new notification type only when every server runs the new version (Phase 1 rule).
+
+**Set a FAILED request back to PENDING** (after a mistaken deployment, once every server knows the type), as the database owner, for one society and only for requests that never produced a Notification:
+
+```sql
+UPDATE notification_request
+   SET status = 'PENDING', failure_code = NULL, recipient_count = NULL, processed_at = NULL, not_before = now(),
+       updated_at = now(), updated_by = 'runbook', version = version + 1
+ WHERE society_id = '<society id>' AND status = 'FAILED' AND failure_code = 'UNKNOWN_TYPE' AND created_at > now() - interval '90 days';
+```
+
+The worker takes them within a few seconds. Requests that are `DONE` keep no Values (they cannot be sent again, and must never be).
+
 ## Database migrations
 
 Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).

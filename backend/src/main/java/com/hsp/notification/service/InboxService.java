@@ -7,7 +7,9 @@ import com.hsp.common.error.NotFoundException;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.service.FlatRecipients;
+import com.hsp.notification.api.NotificationCategory;
 import com.hsp.notification.api.NotificationReadState;
 import com.hsp.notification.api.NotificationSourceAccess;
 import com.hsp.notification.api.Source;
@@ -19,6 +21,7 @@ import com.hsp.notification.entity.InboxItem;
 import com.hsp.notification.repository.InboxItemRepository;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +72,9 @@ public class InboxService implements NotificationReadState {
         if (category != null && (!CODE.matcher(category).matches() || !catalogue.isCategory(category))) {
             throw new HspException(ErrorCode.BAD_REQUEST, "Unknown notification category in the inbox filter");
         }
-        Page<InboxItem> found = items.findVisible(me.memberId(), visibleFlats(me), unreadOnly, category, PageRequest.of(page.page(), page.size()));
+        Scope s = scope(me);
+        Page<InboxItem> found = items.findVisible(s.member, s.flats, s.bound, s.owner, s.tenant, s.family, unreadOnly, category,
+                PageRequest.of(page.page(), page.size()));
         Map<UUID, String> labels = flats.labels(found.getContent().stream().map(InboxItem::getFlatId).filter(Objects::nonNull).toList());
         List<InboxItemListItem> list = found.getContent().stream().map(i -> new InboxItemListItem(i.getId(), i.getType(), i.getCategory(),
                 i.getTitle(), bodyStart(i.getBody()), i.getCreatedAt(), i.isRead(), labels.get(i.getFlatId()))).toList();
@@ -78,7 +83,8 @@ public class InboxService implements NotificationReadState {
 
     @Transactional(readOnly = true)
     public InboxCount unreadCount(CurrentUser me) {
-        return new InboxCount(items.countUnread(me.memberId(), visibleFlats(me)));
+        Scope s = scope(me);
+        return new InboxCount(items.countUnread(s.member, s.flats, s.bound, s.owner, s.tenant, s.family));
     }
 
     /** N3: no side effect. */
@@ -98,7 +104,8 @@ public class InboxService implements NotificationReadState {
     /** N5: only the caller's visible unread items; the number changed. */
     @Transactional
     public InboxCount markAllRead(CurrentUser me) {
-        return new InboxCount(items.markAllRead(me.memberId(), visibleFlats(me), clock.instant(), AuditLog.currentActor()));
+        Scope s = scope(me);
+        return new InboxCount(items.markAllRead(s.member, s.flats, s.bound, s.owner, s.tenant, s.family, clock.instant(), AuditLog.currentActor()));
     }
 
     @Override
@@ -108,13 +115,33 @@ public class InboxService implements NotificationReadState {
     }
 
     private InboxItem find(CurrentUser me, UUID id) {
-        return items.findVisible(id, me.memberId(), visibleFlats(me)).orElseThrow(() -> new NotFoundException("Inbox item not found"));
+        Scope s = scope(me);
+        return items.findVisible(id, s.member, s.flats, s.bound, s.owner, s.tenant, s.family)
+                .orElseThrow(() -> new NotFoundException("Inbox item not found"));
     }
 
-    /** BR-17: the flats the caller has a current link to; never empty for the query (an id no flat has). */
-    private Set<UUID> visibleFlats(CurrentUser me) {
-        Set<UUID> current = flats.currentFlatIds(me.memberId());
-        return current.isEmpty() ? Set.of(SocietyContext.NO_SOCIETY) : current;
+    /**
+     * What the caller may see (the parameters of {@code InboxItemRepository.VISIBLE}): BR-17 the flats of his current links; R-6a the
+     * relation-bound Categories and the flats of his current links per relation. No collection is empty (an id / code nothing has).
+     */
+    private record Scope(UUID member, Collection<UUID> flats, Collection<String> bound, Collection<UUID> owner, Collection<UUID> tenant,
+            Collection<UUID> family) {}
+
+    private static final String NO_CATEGORY = "-";
+
+    private Scope scope(CurrentUser me) {
+        Map<UUID, Set<LinkRelation>> current = flats.currentRelations(me.memberId());
+        List<String> bound = catalogue.categories().stream().filter(NotificationCategory::relationBound).map(NotificationCategory::code).toList();
+        return new Scope(me.memberId(), orNone(current.keySet()), bound.isEmpty() ? List.of(NO_CATEGORY) : bound, flatsOf(current, LinkRelation.OWNER),
+                flatsOf(current, LinkRelation.TENANT), flatsOf(current, LinkRelation.FAMILY));
+    }
+
+    private static Collection<UUID> flatsOf(Map<UUID, Set<LinkRelation>> current, LinkRelation relation) {
+        return orNone(current.entrySet().stream().filter(e -> e.getValue().contains(relation)).map(Map.Entry::getKey).toList());
+    }
+
+    private static Collection<UUID> orNone(Collection<UUID> ids) {
+        return ids.isEmpty() ? Set.of(SocietyContext.NO_SOCIETY) : List.copyOf(ids);
     }
 
     private InboxItemDetails details(CurrentUser me, InboxItem i) {

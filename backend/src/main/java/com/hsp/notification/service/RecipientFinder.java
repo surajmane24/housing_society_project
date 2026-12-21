@@ -69,7 +69,8 @@ public class RecipientFinder {
             if (f != null && f.isActive()) {
                 // the e-mail code goes to the address that is being confirmed (US-6); every other type only to a confirmed address (BR-9)
                 boolean emailUsable = type.unconfirmedEmailAllowed() ? f.email() != null && !f.email().isBlank() : f.emailConfirmed();
-                recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), emailUsable, Map.of()));
+                // R-6a: the relations he matched by are kept (stored with the Notification and the Inbox item)
+                recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), emailUsable, Map.of(), c.relations()));
             }
         }
         NotificationAudience audience = audiences.get(type.code());

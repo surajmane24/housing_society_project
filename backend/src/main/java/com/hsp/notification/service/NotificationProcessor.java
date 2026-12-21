@@ -23,6 +23,7 @@ import com.hsp.notification.template.TemplateRenderer;
 import com.hsp.notification.template.TemplateRenderer.Rendered;
 import com.hsp.people.service.NotificationContacts;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -136,11 +137,58 @@ public class NotificationProcessor {
             return;
         }
         if (!catalogue.isType(r.getType())) {
-            log.error("Notification request {} has the unknown type {}", r.getId(), r.getType());
-            r.markFailed(UNKNOWN_TYPE, clock.instant());
+            deferUnknown(r);
             return;
         }
-        expand(r, codec.values(r.getPlaceholderValues()));
+        Map<String, Value> values;
+        try {
+            codec.rule(r.getRecipientRule());
+            values = codec.values(r.getPlaceholderValues());
+        } catch (UnknownKindException e) {
+            deferUnknown(r);
+            return;
+        }
+        expand(r, values);
+    }
+
+    /** Ruling 4b: after 5 min, 15 min, 1 h, then every 4 h, counted from {@code created_at}; FAILED {@code UNKNOWN_TYPE} after 24 h. */
+    static final Duration UNKNOWN_GIVE_UP = Duration.ofHours(24);
+
+    /**
+     * Manager ruling 4b (SEC-2): a request this server cannot understand (type, Recipient rule kind, Value kind of a newer version) stays
+     * PENDING and is looked at again later, so a newer server of a rolling deployment can take it; {@code not_before} moves on every
+     * round (the worker never spins on it). After 24 h it is FAILED {@code UNKNOWN_TYPE} and keeps its Values (README runbook: an
+     * operator may set it back to PENDING). One log line per round, id and type only.
+     */
+    void deferUnknown(NotificationRequestRecord r) {
+        Instant now = clock.instant();
+        Duration age = Duration.between(r.getCreatedAt(), now);
+        if (age.compareTo(UNKNOWN_GIVE_UP) >= 0) {
+            log.error("Notification request {} of type {} is still not understood after 24 hours: FAILED {}", r.getId(), r.getType(), UNKNOWN_TYPE);
+            r.markFailed(UNKNOWN_TYPE, now);
+            return;
+        }
+        Instant next = now.plus(unknownStep(age));
+        Instant last = r.getCreatedAt().plus(UNKNOWN_GIVE_UP);
+        if (next.isAfter(last)) {
+            next = last;
+        }
+        r.deferUntil(next);
+        log.warn("Notification request {} of type {} is not understood by this server (newer version?); next look at {}", r.getId(), r.getType(), next);
+    }
+
+    /** The wait after a round at this age of the request: 5 min, 15 min, 1 h, then 4 h. */
+    static Duration unknownStep(Duration age) {
+        if (age.compareTo(Duration.ofMinutes(5)) < 0) {
+            return Duration.ofMinutes(5);
+        }
+        if (age.compareTo(Duration.ofMinutes(20)) < 0) {
+            return Duration.ofMinutes(15);
+        }
+        if (age.compareTo(Duration.ofMinutes(80)) < 0) {
+            return Duration.ofHours(1);
+        }
+        return Duration.ofHours(4);
     }
 
     /**
@@ -182,7 +230,7 @@ public class NotificationProcessor {
             Rendered t = texts.get(i);
             Notification n = notifications.save(new Notification(r.getId(), type.code(), category.code(), r.getPriority(), recipient.memberId(),
                     r.getFlatId(), r.getSourceKind(), r.getSourceId(), t.language(), first(t.inAppTitle(), t.emailSubject(), t.pushTitle()),
-                    first(t.inAppBody(), t.emailBody(), t.pushBody())));
+                    first(t.inAppBody(), t.emailBody(), t.pushBody()), recipient.relations()));
             if (type.hasInbox()) {
                 items.add(new InboxItem(n));
             }

@@ -47,6 +47,10 @@ public class InboxItem extends BaseEntity {
     @Column(name = "read_at")
     private Instant readAt;
 
+    /** R-6a (V19): copied from the Notification; read by the inbox filter for relation-bound Categories. */
+    @Column(name = "audience_relations", length = 40, nullable = false, updatable = false)
+    private String audienceRelations = "";
+
     protected InboxItem() {}
 
     public InboxItem(Notification n) {
@@ -59,6 +63,11 @@ public class InboxItem extends BaseEntity {
         this.sourceId = n.getSourceId();
         this.title = n.getTitle();
         this.body = n.getBody();
+        this.audienceRelations = n.getAudienceRelations();
+    }
+
+    public String getAudienceRelations() {
+        return audienceRelations;
     }
 
     public UUID getNotificationId() {

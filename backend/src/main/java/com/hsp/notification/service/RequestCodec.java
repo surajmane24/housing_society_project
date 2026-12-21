@@ -51,16 +51,25 @@ public class RequestCodec {
             case "PERSONS" -> new RecipientRule.Persons(((List<String>) in.get("memberIds")).stream().map(UUID::fromString).toList());
             case "FLAT_RESIDENTS" -> {
                 Set<LinkRelation> relations = EnumSet.noneOf(LinkRelation.class);
-                ((List<String>) in.get("relations")).forEach(r -> relations.add(LinkRelation.valueOf(r)));
+                ((List<String>) in.get("relations")).forEach(r -> relations.add(known(LinkRelation.class, r)));
                 yield new RecipientRule.FlatResidents(UUID.fromString((String) in.get("flatId")), relations);
             }
             case "SOCIETY_ROLES" -> {
                 Set<Role> roles = EnumSet.noneOf(Role.class);
-                ((List<String>) in.get("roles")).forEach(r -> roles.add(Role.valueOf(r)));
+                ((List<String>) in.get("roles")).forEach(r -> roles.add(known(Role.class, r)));
                 yield new RecipientRule.SocietyRoles(roles);
             }
-            default -> throw new IllegalArgumentException("Unknown Recipient rule kind " + kind);
+            default -> throw new UnknownKindException("Unknown Recipient rule kind " + kind);
         };
+    }
+
+    /** An enum name of a newer version is an unknown kind (ruling 4b), not a broken request. */
+    private static <E extends Enum<E>> E known(Class<E> type, String name) {
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new UnknownKindException("Unknown " + type.getSimpleName() + " " + name);
+        }
     }
 
     /** The Values to store: every Value except secrets. */
@@ -125,7 +134,7 @@ public class RequestCodec {
             case "month" -> Value.month(YearMonth.parse(v));
             case "label" -> Value.label(v);
             case "omit" -> Value.omit();
-            default -> throw new IllegalArgumentException("Unknown stored Value type " + type);
+            default -> throw new UnknownKindException("Unknown stored Value type " + type);
         };
     }
 

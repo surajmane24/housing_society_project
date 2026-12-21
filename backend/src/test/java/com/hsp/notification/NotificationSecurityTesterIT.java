@@ -247,12 +247,12 @@ class NotificationSecurityTesterIT extends AbstractIntegrationTest {
         return out;
     }
 
-    // ---------------------------------------------------------------- R-6 (recorded, see the report)
+    // ---------------------------------------------------------------- R-6 / R-6a (turned round on purpose in T-E0, Manager ruling 4a.5)
 
     /**
-     * R-6, CURRENT behaviour: a former owner who is now a tenant of the same flat still sees, and can open, the items made while he was the
-     * owner (BR-17 follows "any current link"). Nothing of the new owner is shown. Slice A has no money type; before slice E sends money
-     * items the Manager's ruling (SEC-1 of the report) changes this: then this test is turned round for the money categories.
+     * R-6a (Manager ruling 4a; turned round on purpose by the slice E developer in T-E0, dev notes 11): a former owner who is now a tenant
+     * of the same flat no longer sees, nor opens, the money items (relation-bound Category) made while he was the owner; a notice of the
+     * same time (BR-17 Category) stays visible. Nothing of the new owner is shown. Was: "still sees the items of his owner time".
      */
     @Test
     void r6_formerOwnerNowTenantStillSeesTheItemsOfHisOwnerTime() throws Exception {
@@ -260,24 +260,32 @@ class NotificationSecurityTesterIT extends AbstractIntegrationTest {
         UUID flat = w.flat("R6-1");
         Member olga = w.person("Olga former owner", Role.OWNER);
         w.owner(flat, olga);
-        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.INBOX_ONLY).key("sec:r6:owner")
+        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.MONEY_ITEM).key("sec:r6:owner")
                 .recipients(RecipientRule.flatResidents(flat, LinkRelation.OWNER)).flat(flat).value("flat", Value.text("OWNER-TIME FIGURE 12,000")).build())));
+        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.INBOX_ONLY).key("sec:r6:notice")
+                .recipients(RecipientRule.flatResidents(flat, LinkRelation.OWNER)).flat(flat).value("flat", Value.text("OWNER-TIME NOTICE")).build())));
         nts.process(w.society);
         w.endLinks(flat, olga);
         Member buyer = w.person("Bram buyer", Role.OWNER);
         w.owner(flat, buyer);
         w.tenant(flat, olga, "2026-12-01");
-        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.INBOX_ONLY).key("sec:r6:buyer")
+        SocietyContext.runAs(w.society, () -> tx.execute(s -> notifications.request(NotificationRequest.of(NotificationTestTypes.MONEY_ITEM).key("sec:r6:buyer")
                 .recipients(RecipientRule.flatResidents(flat, LinkRelation.OWNER)).flat(flat).value("flat", Value.text("BUYER-TIME FIGURE 99,000")).build())));
         nts.process(w.society);
         LoggedIn olgaNow = w.as(olga);
         String body = w.api.get(olgaNow, "/api/v1/me/inbox-items").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(body).as("recorded: the ex-owner sees the item of his owner time").contains("OWNER-TIME FIGURE 12,000");
+        assertThat(body).as("R-6a: the money item of his owner time is hidden now that he is a tenant").doesNotContain("OWNER-TIME FIGURE");
+        assertThat(body).as("the notice of the same time stays (BR-17)").contains("OWNER-TIME NOTICE");
         assertThat(body).as("never the item made for the new owner").doesNotContain("BUYER-TIME");
-        String itemOfOwnerTime = String.valueOf(owner.queryForMap("select id from inbox_item where recipient_member_id = ?", olga.getId()).get("id"));
-        w.api.get(olgaNow, "/api/v1/me/inbox-items/" + itemOfOwnerTime).andExpect(status().isOk());
+        w.api.get(olgaNow, "/api/v1/me/inbox-items/unread-count").andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.count").value(1));
+        String moneyOfOwnerTime = String.valueOf(owner.queryForMap("select id from inbox_item where recipient_member_id = ? and type = ?", olga.getId(),
+                NotificationTestTypes.MONEY_ITEM).get("id"));
+        w.api.get(olgaNow, "/api/v1/me/inbox-items/" + moneyOfOwnerTime).andExpect(status().isNotFound());
+        w.api.post(olgaNow, "/api/v1/me/inbox-items/" + moneyOfOwnerTime + "/read", "").andExpect(status().isNotFound());
         String buyerItem = itemOf(buyer.getId());
         w.api.get(olgaNow, "/api/v1/me/inbox-items/" + buyerItem).andExpect(status().isNotFound());
+        assertThat(count("select count(*) from inbox_item where recipient_member_id = ?", olga.getId())).as("nothing is deleted").isEqualTo(2);
     }
 
     // ---------------------------------------------------------------- the V18 tables as hsp_app
@@ -500,9 +508,10 @@ class NotificationSecurityTesterIT extends AbstractIntegrationTest {
     // ---------------------------------------------------------------- UNKNOWN_TYPE and rolling deployment
 
     /**
-     * What a server does with a request it cannot understand (a type, a Recipient rule kind or a Value kind of a newer version): the request
-     * is FAILED for good, nothing is created, the others of the round are processed, a later round does not try again. Recorded for the
-     * Manager's ruling (SEC-2 of the report): the notification of a newer type is lost during a rolling deployment.
+     * What a server does with a request it cannot understand (a type, a Recipient rule kind or a Value kind of a newer version). Turned round
+     * on purpose in T-E0 (Manager ruling 4b.3, dev notes 11); was "FAILED for good at once". Now: 1 hour old → stays PENDING with a later
+     * {@code not_before} (a newer server may take it), nothing is created; 25 hours old → FAILED {@code UNKNOWN_TYPE} and keeps its Values.
+     * The others of the round are processed, and a later round in the same minute does not look at the PENDING ones again.
      */
     @Test
     void aRequestOfANewerVersionFailsForGoodAndDoesNotPoisonTheRound() throws Exception {
@@ -510,24 +519,38 @@ class NotificationSecurityTesterIT extends AbstractIntegrationTest {
         Member m = w.person("Newer person", Role.OWNER);
         String rule = "{\"kind\":\"PERSONS\",\"memberIds\":[\"" + m.getId() + "\"]}";
         String values = "{\"flat\":{\"t\":\"text\",\"v\":\"x\"}}";
-        insertRaw(w.society, "FUTURE_TYPE_FROM_NEXT_RELEASE", "sec:new:type", rule, values);
-        insertRaw(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:rule", "{\"kind\":\"FUTURE_RULE\",\"memberIds\":[]}", values);
-        insertRaw(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:value", rule, "{\"flat\":{\"t\":\"hologram\",\"v\":\"x\"}}");
+        for (String age : new String[] {"1 hour", "25 hours"}) {
+            String k = age.replace(" ", "");
+            insertRaw(w.society, "FUTURE_TYPE_FROM_NEXT_RELEASE", "sec:new:type:" + k, rule, values, age);
+            insertRaw(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:rule:" + k, "{\"kind\":\"FUTURE_RULE\",\"memberIds\":[]}", values, age);
+            insertRaw(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:value:" + k, rule, "{\"flat\":{\"t\":\"hologram\",\"v\":\"x\"}}", age);
+        }
         inboxOnly(w.society, m.getId(), "sec:new:good", "good", null);
+        Instant before = Instant.now();
         nts.process(w.society);
-        assertThat(nts.request(w.society, "FUTURE_TYPE_FROM_NEXT_RELEASE", "sec:new:type")).containsEntry("status", "FAILED").containsEntry("failure_code", "UNKNOWN_TYPE");
-        assertThat(nts.request(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:rule")).containsEntry("status", "FAILED").containsEntry("failure_code", "INTERNAL_ERROR");
-        assertThat(nts.request(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:value")).containsEntry("status", "FAILED").containsEntry("failure_code", "INTERNAL_ERROR");
+        for (String[] r : new String[][] {{"FUTURE_TYPE_FROM_NEXT_RELEASE", "sec:new:type:"}, {NotificationTestTypes.INBOX_ONLY, "sec:new:rule:"},
+                {NotificationTestTypes.INBOX_ONLY, "sec:new:value:"}}) {
+            Map<String, Object> young = owner.queryForMap("select status, failure_code, not_before, placeholder_values::text as vals from notification_request "
+                    + "where society_id = ? and type = ? and request_key = ?", w.society, r[0], r[1] + "1hour");
+            assertThat(young.get("status")).as(r[1] + " 1 h old stays PENDING").isEqualTo("PENDING");
+            assertThat(((java.sql.Timestamp) young.get("not_before")).toInstant()).as(r[1] + " is looked at again in 1 hour (step for an age under 80 min)")
+                    .isAfter(before.plus(59, ChronoUnit.MINUTES));
+            Map<String, Object> old = owner.queryForMap("select status, failure_code, placeholder_values::text as vals from notification_request "
+                    + "where society_id = ? and type = ? and request_key = ?", w.society, r[0], r[1] + "25hours");
+            assertThat(old).as(r[1] + " 25 h old").containsEntry("status", "FAILED").containsEntry("failure_code", "UNKNOWN_TYPE");
+            assertThat((String) old.get("vals")).as("FAILED keeps its Values (runbook)").isNotEqualTo("{}");
+        }
         assertThat(nts.request(w.society, NotificationTestTypes.INBOX_ONLY, "sec:new:good")).containsEntry("status", "DONE");
         assertThat(nts.inboxOf(m.getId())).hasSize(1);
-        nts.process(w.society);
-        assertThat(nts.request(w.society, "FUTURE_TYPE_FROM_NEXT_RELEASE", "sec:new:type")).as("a later round does not try again").containsEntry("status", "FAILED");
+        assertThat(nts.process(w.society)).as("a later round does not look at them again before their time").isZero();
+        assertThat(count("select count(*) from notification_request where society_id = ? and status = 'PENDING'", w.society)).isEqualTo(3);
     }
 
-    private void insertRaw(UUID society, String type, String key, String rule, String values) {
+    private void insertRaw(UUID society, String type, String key, String rule, String values, String age) {
         owner.update("insert into notification_request (id, society_id, created_at, created_by, updated_at, updated_by, version, type, request_key, priority, "
-                + "recipient_rule, placeholder_values, transient_values, not_before, status) values (?, ?, now(), 'test', now(), 'test', 0, ?, ?, 'NORMAL', "
-                + "cast(? as jsonb), cast(? as jsonb), false, now() - interval '1 minute', 'PENDING')", UUID.randomUUID(), society, type, key, rule, values);
+                + "recipient_rule, placeholder_values, transient_values, not_before, status) values (?, ?, now() - cast(? as interval), 'test', now(), 'test', 0, ?, ?, "
+                + "'NORMAL', cast(? as jsonb), cast(? as jsonb), false, now() - interval '1 minute', 'PENDING')", UUID.randomUUID(), society, age, type, key, rule,
+                values);
     }
 
     // ---------------------------------------------------------------- very long and unusual texts

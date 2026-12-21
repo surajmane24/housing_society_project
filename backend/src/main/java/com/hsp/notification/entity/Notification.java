@@ -1,13 +1,17 @@
 package com.hsp.notification.entity;
 
 import com.hsp.common.entity.BaseEntity;
+import com.hsp.flat.entity.LinkRelation;
 import com.hsp.notification.api.Priority;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.hibernate.annotations.SQLRestriction;
 
 /**
@@ -53,10 +57,14 @@ public class Notification extends BaseEntity {
     @Column(name = "body", length = 4000, nullable = false, updatable = false)
     private String body;
 
+    /** R-6a (V19): the link relations he was selected by, comma list in enum order ({@code OWNER,TENANT}); empty = any link. */
+    @Column(name = "audience_relations", length = 40, nullable = false, updatable = false)
+    private String audienceRelations = "";
+
     protected Notification() {}
 
     public Notification(UUID requestId, String type, String category, Priority priority, UUID recipientMemberId, UUID flatId,
-            String sourceKind, UUID sourceId, String language, String title, String body) {
+            String sourceKind, UUID sourceId, String language, String title, String body, Set<LinkRelation> audienceRelations) {
         this.requestId = requestId;
         this.type = type;
         this.category = category;
@@ -68,6 +76,15 @@ public class Notification extends BaseEntity {
         this.language = language;
         this.title = title;
         this.body = body;
+        this.audienceRelations = relationsText(audienceRelations);
+    }
+
+    /** The stored form of a relation set: names in enum order, comma separated; empty for none (V19 CHECK). */
+    public static String relationsText(Set<LinkRelation> relations) {
+        if (relations == null || relations.isEmpty()) {
+            return "";
+        }
+        return EnumSet.copyOf(relations).stream().map(Enum::name).collect(Collectors.joining(","));
     }
 
     public UUID getRequestId() {
@@ -112,5 +129,9 @@ public class Notification extends BaseEntity {
 
     public String getBody() {
         return body;
+    }
+
+    public String getAudienceRelations() {
+        return audienceRelations;
     }
 }

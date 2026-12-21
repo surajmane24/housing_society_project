@@ -41,6 +41,20 @@ public class NotificationTestTypes {
     /** Refined by {@link #testAudience()}: drops "Dropped Person", gives each other Recipient his own amount. */
     public static final String AUDIENCE = "TEST_AUDIENCE";
 
+    /** Slice E, T-E0 (R-6a): a relation-bound Category like "Bills & payments", and an inbox-only type in it. */
+    public static final String MONEY_CATEGORY = "TEST_MONEY_BOUND";
+    public static final String MONEY_ITEM = "TEST_MONEY_ITEM";
+
+    @Bean
+    NotificationCategory testMoneyBoundCategory() {
+        return NotificationCategory.of(MONEY_CATEGORY, false, true, EnumSet.allOf(Role.class)).asRelationBound();
+    }
+
+    @Bean
+    NotificationTypeDefinition testMoneyItem() {
+        return NotificationTypeDefinition.of(MONEY_ITEM, MONEY_CATEGORY).channels(Channel.IN_APP).placeholders("flat").build();
+    }
+
     @Bean
     NotificationTypeDefinition testAudienceType() {
         return NotificationTypeDefinition.of(AUDIENCE, CATEGORY).channels(Channel.IN_APP).placeholders("amount").build();
