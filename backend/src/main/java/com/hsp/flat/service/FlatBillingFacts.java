@@ -131,13 +131,22 @@ public class FlatBillingFacts {
     public List<BillViewerLink> billViewerLinks(UUID memberId) {
         List<BillViewerLink> out = new ArrayList<>();
         for (FlatLink l : links.findCurrentOfMember(memberId)) {
-            if (l.getRelation() == LinkRelation.OWNER) {
-                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.OWNER, l.getMovedInOn()));
-            } else if (l.getRelation() == LinkRelation.TENANT) {
-                LocalDate from = l.getMovedInOn() != null ? l.getMovedInOn() : l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null;
-                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), LinkRelation.TENANT, from));
+            if (l.getRelation() == LinkRelation.OWNER || l.getRelation() == LinkRelation.TENANT) {
+                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), l.getRelation(), visibleFrom(l)));
             }
         }
         return out;
+    }
+
+    /**
+     * The first date a link may see bills from (D-5): an Owner from "owner since" (null: no limit), a Tenant from his own move-in date,
+     * else the date of the tenancy. Family links see nothing (null is returned, the caller does not ask). Shared with
+     * {@link FlatRecipients} (F-010), so both use one rule.
+     */
+    public static LocalDate visibleFrom(FlatLink l) {
+        if (l.getRelation() == LinkRelation.TENANT) {
+            return l.getMovedInOn() != null ? l.getMovedInOn() : l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null;
+        }
+        return l.getRelation() == LinkRelation.OWNER ? l.getMovedInOn() : null;
     }
 }

@@ -29,6 +29,10 @@ public class Person extends AuditedEntity {
     @Column(name = "language", nullable = false, length = 5)
     private String language = "en";
 
+    /** F-010 (V18, D-17): when the e-mail address was confirmed; null = not confirmed. Read-only until slice B writes it (T-B2). */
+    @Column(name = "email_confirmed_at", insertable = false, updatable = false)
+    private java.time.Instant emailConfirmedAt;
+
     protected Person() {}
 
     public Person(String name, MobileNumber mobile) {
@@ -66,5 +70,9 @@ public class Person extends AuditedEntity {
 
     public void setLanguage(String language) {
         this.language = language;
+    }
+
+    public java.time.Instant getEmailConfirmedAt() {
+        return emailConfirmedAt;
     }
 }

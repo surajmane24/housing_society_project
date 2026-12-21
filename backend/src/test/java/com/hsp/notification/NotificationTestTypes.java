@@ -5,7 +5,14 @@ import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.NotificationCategory;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.SocietySwitch;
+import com.hsp.notification.api.NotificationAudience;
+import com.hsp.notification.api.Recipient;
+import com.hsp.notification.api.Value;
+import java.math.BigDecimal;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,6 +32,30 @@ public class NotificationTestTypes {
     public static final String BROKEN = "TEST_BROKEN";
     /** Obeys the tenant switch (design 5.2 step 2). */
     public static final String TENANT_SWITCH = "TEST_TENANT_SWITCH";
+
+    /** Refined by {@link #testAudience()}: drops "Dropped Person", gives each other Recipient his own amount. */
+    public static final String AUDIENCE = "TEST_AUDIENCE";
+
+    @Bean
+    NotificationTypeDefinition testAudienceType() {
+        return NotificationTypeDefinition.of(AUDIENCE, CATEGORY).channels(Channel.IN_APP).placeholders("amount").build();
+    }
+
+    @Bean
+    NotificationAudience testAudience() {
+        return new NotificationAudience() {
+            @Override
+            public Set<String> types() {
+                return Set.of(AUDIENCE);
+            }
+
+            @Override
+            public List<Recipient> refine(AudienceRequest request, List<Recipient> candidates) {
+                return candidates.stream().filter(r -> !r.name().equals("Dropped Person"))
+                        .map(r -> r.withValues(Map.of("amount", Value.money(new BigDecimal(r.name().length() + ".00"))))).toList();
+            }
+        };
+    }
 
     @Bean
     NotificationCategory testNoticesCategory() {
