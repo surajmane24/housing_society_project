@@ -149,6 +149,8 @@ DTO names must be unique in the whole backend (springdoc uses the simple class n
 |---|---|---|
 | E4 | `receivedFrom`, `receivedTo` (dates), `wingId`, `flatId`, `mode`, `status`, `search` (flat label, receipt number, reference, cheque number) | `receiptNumber,desc`; `receivedOn`, `amount`, `flatLabel` |
 | E7 `/bills` | + `paymentStatus` = `UNPAID`, `PARTLY_PAID`, `PAID`, `OVERDUE` | as F-004 |
+
+> **Manager ruling 2026-12-21 (deviation 11, accepted, no alias):** the bills list takes the Boolean `overdue=true`, combinable with `paymentStatus=UNPAID|PARTLY_PAID|PAID`. `paymentStatus=OVERDUE` is refused with 400 (`OVERDUE` is not a value of `BillPaymentStatus`). AC-7.1: Overdue is an addition to the status, not a fourth status.
 | E9 | `view` = `DUES` (default) or `ADVANCE`, `wingId`, `overdueOnly`, `band` = `D1_30`, `D31_60`, `D61_90`, `OVER_90`, `search` (flat label) | `totalDues,desc`; `flatLabel`, `overdueAmount`, `daysOverdue`; with `view=ADVANCE`: `advance,desc` |
 | E17 | `flatId` | `receiptNumber,desc` |
 
@@ -327,6 +329,8 @@ A fixed fee can have `days = 0` (run on the day after the due date). Then `count
 Late-fee settings and waiver use `BILLING_MANAGE`. A committee person linked to a flat has the Owner or Tenant role too and gets `MY_DUES` through it.
 
 ### 7.2 What a resident sees (`BillingVisibility`)
+
+> **Manager ruling 2026-12-21 (ruling 2, SEC-1, AC-15.4):** in the use of a payment (`GET /my-payments/{id}` and the resident receipt PDF) the rows the viewer may not see are folded into ONE last row of kind `OTHER`, "Other dues of the flat", amount = their sum, no bill number, month or due date. Hidden: `OPENING` and `ADVANCE` without a current Owner link on the flat; a `BILL` row that `BillingVisibility.canSeeBill` refuses. The committee (`GET /payments/{id}`, its receipt PDF) always sees every row. Built in `PaymentViews.resident(payment, viewerLinks)`.
 From `FlatBillingFacts.billViewerLinks`: `visibleFrom` is "owner since" for an owner (null = no limit) and the move-in date for a tenant. With several links, one that allows is enough; for dues, an Owner link wins over a Tenant link on the same flat.
 
 | Thing | Owner, no date | Owner since S | Tenant since S |
@@ -562,7 +566,7 @@ Record, reverse, waive, save opening balances, provoke each error, search by ref
 | R-2 | Deleted flats | A flat deleted before F-005 that still has live bills keeps their status, but is not in the dues list and cannot take a payment | Flats with billing history can no longer be deleted (AC-7.9), so no new case can arise |
 | R-3 | AC-13.4, 13.5 | Characters outside Latin and Devanagari appear as "?" in PDFs | The embedded font has no glyph for them. "Shows exactly these characters" holds for the texts of AC-13.4 |
 | R-4 | AC-7.3, US-16 | On a bill, a resident sees money from payments he may not see as one sum "Earlier payments" | Without it the receipt numbers and dates of the previous owner would be visible, against AC-16.2 |
-| R-5 | AC-15.4 | The allocation on a payment is shown as on the receipt, also for a due the resident may not open; then without a link | The AC asks for "as on the receipt" |
+| R-5 | AC-15.4 | The allocation on a payment is shown as on the receipt, also for a due the resident may not open; then without a link | The AC asks for "as on the receipt" | **Manager ruling 2026-12-21: R-5 rejected and replaced by ruling 2** (06-manager-review.md): rows the viewer may not see are folded into one `OTHER` row "Other dues of the flat" (see 7.2 note).
 | R-6 | AC-15.5 | A Family-only member gets 403 on all "my" endpoints | As F-004 R-1 |
 | R-7 | AC-3.7 | The same form sent again with changed values is refused with the number of the saved receipt | Otherwise a change would be lost without a word |
 

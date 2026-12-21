@@ -99,6 +99,30 @@ Still open for nobody: DC-9 (real phones) stays not run.
 
 New message keys (en, hi, mr in the same commits): `payments.form.duesTitle`, `dues.columns.billsOutstanding`, `payments.account.paymentsTitle`, `payments.account.noPayments`; changed: `dues.summary`. The Hindi and Marathi texts are machine-quality drafts (B-024).
 
+## 5b. Rework 2026-12-21 (Manager round 1): SEC-1, BUG-7, BUG-8
+The product owner decided to fix SEC-1 (Medium), BUG-7 and BUG-8 (Minor) before the sign-off (`06-manager-review.md` section 5). One commit per item; `04-test-report.md` and `05-security-report.md` were not touched.
+
+| Item | AC | What changed | Test that proves it |
+|---|---|---|---|
+| SEC-1 (backend, commit `97cf3fc`) | 15.2, 15.4, 16.1 | `PaymentViews.resident(payment, viewerLinks)` takes the caller's links (`BillingVisibility.links`, from `FlatBillingFacts.billViewerLinks`) and folds every row the viewer may not see into ONE last row `OTHER` (amount = their sum, no bill number, month, due date, duesBefore): `OPENING` and `ADVANCE` unless the viewer has a current Owner link on the payment's flat, a `BILL` row that `BillingVisibility.canSeeBill` refuses. No folded row when nothing is hidden. `MyDuesService.payment` passes the caller. `DocumentService.receipt` is split: the committee path (`receipt(UUID)`) uses `PaymentViews.committee(...).receiptAllocations()` (every row), the resident path (`myReceipt`) the folded rows; the PDF prints "Other dues of the flat" and the amount only. `AllocationKind.OTHER` added. One generic rule, nothing only for tenants | the two `@Disabled` lines removed from `PaymentsSecurityTesterIT` (`aTenantSeesNoOpeningDuesNoAdvanceAndNoOlderBillInAPaymentOfTheFlat`, `aTenantsReceiptPdfShowsNoOpeningDuesNoAdvanceAndNoOlderBill`); new (a) `aTenantsRowsFoldIntoOneOtherRowThatAddsUpToThePayment` (one `OTHER` row of 6000.00 = 1500.00 + 3837.50 + 662.50, no bill number, no dates, PDF has "Other dues of the flat"); (b) and (c) `anOwnerAndTheCommitteeStillSeeEveryRow` (owner JSON equals the committee JSON: `OPENING`, `BILL`, `ADVANCE`; owner PDF and committee PDF have the bill number, "Dues before", "Advance", no "Other dues"); (d) `aNewOwnerSinceTheDayOfThePaymentSeesNoOtherRow` |
+| SEC-1 (contract and screens, commit `770837e`) | 15.4 | `OTHER` in the OpenAPI enum, `pnpm api:sync` (`openapi.json`, `schema.d.ts`); `dueLabel(..., other)` in `packages/shared/format/dues.ts`; web `AllocationList` and phone `AllocationRows` show the label (`payments.account.otherLabel`: en "Other dues of the flat", hi "फ्लैट की अन्य बकाया राशि", mr "फ्लॅटची इतर थकबाकी", native review stays with B-024) and no "(in full) / left" line for it | (e) web `PaymentScreen.test` and phone `PaymentsScreens.test` (a payment with one `OTHER` row), shared `dues.test`; `translations.test`, `keys.test` green |
+| BUG-7 (commit `1e2f073`) | 12.1 | `billing.bill.waived` = "Late fee waived −{{amount}}" (U+2212, no colon) in en, hi ("विलंब शुल्क माफ −{{amount}}"), mr (same text). The two screens (`LateFeeDetails.tsx`, web and phone) use the key; the bill PDF row "Late fee waived" is a label with the amount in its own cell and is unchanged | web `BillLateFee.test` and phone `BillScreen.test` assert "Late fee waived −₹53.62" |
+| BUG-8 (commit `da67a47`) | 3.1 | `OpenDuesList` is now built on `DataTable` (new column option `align: 'right'`), with the prop `stackOnSmall`, set only by the Record payment form: below 640 px the due date, "Still to pay" and the status are a second line under the due. The account page (S-28) and My dues keep the table | Playwright `tester-f005.spec` "BUG-8" (390 px: card and list have no inner overflow, every row's "Still to pay" line is inside the card box, 1280 px still has four columns); screenshots `screenshots-qa/S-29-record-payment-390.png`, `S-29-record-payment-hi-390.png`, `S-28-flat-account-390.png` retaken |
+
+**A test detail (not a weakening):** the two SEC-1 tests searched the text for the bill number `2026-27/000001`, which is also the end of the receipt number `R/2026-27/000001` on every receipt, so they failed even for a correct fix. They now search for the bill number as its own text (`billNumberOnly`: not after a letter, digit or "/"). A bill number in the text still fails them; they keep "opening" and "advance" (any case) checks unchanged.
+
+Rows 12.1, 15.2, 15.4 of section 9 updated; deviation 11 marked accepted; design notes added under 3.4 (E7), 7.2 and 13.1 (R-5); registry updated.
+
+### Results (rework 2026-12-21)
+| Check | Result |
+|---|---|
+| Backend feature ITs (`PaymentsSecurityTesterIT`, `MyPaymentsIT`, `ReceiptPdfIT`, `OwnerVisibilityIT`, `MyDuesIT`, `PaymentsQueryIT`) | 45 tests, 0 failed (the two repro tests now run) |
+| Backend full `mvn verify` once | BUILD SUCCESS: surefire 424, failsafe 795, 0 failed, 1 old skip |
+| `pnpm test` | shared 438, mobile 183, web 260, 0 failed |
+| format:check, lint, typecheck | clean |
+| Playwright `tester-f005`, `payments`, `my-dues`, `loaded-texts` on the new database `hsp_f005_r3`, backend jar as `hsp_app`, production web build | 18 of 18 passed (the BUG-8 test is new) |
+| CI of the last push | see the handoff note |
+
 ## 6. F-004 and older tests and documents changed (design 9.4 and everything beyond it)
 On the 9.4 list: `BillCancelIT` (the policy gets the list of bills; the month is checked in ONE call), `BillingEntitiesIT` (sequence by series), `RlsInventoryIT` (+8 tables), `HealthAndFlywayIT` (version 17, tables), `BillingPermissionMatrixIT` (+ E1 to E18), `MyBillsIT` (the resident bill equals the committee bill except the `settlement` block).
 **Beyond 9.4, each with its reason:**
@@ -140,7 +164,7 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 8. Owner "since" is stored in the existing `flat_link.moved_in_on` of the OWNER link (F-003 `ownerSince`), no new column. A future date means "not yet an owner" (F-003 rule: such a link is not current).
 9. "Dues and payments" link on the flat details (web and mobile) was missing for AC-6.4 and was added in T-20.
 10. The jar built for the browser tests is built once (`package -DskipTests`) from the same commit as the `verify` runs.
-11. **Overdue filter of the bills list (AC-7.2): a separate parameter, for the Manager to rule on.** Design 3.4 (E7) specifies it as the value `paymentStatus=OVERDUE`. I built `overdue=true` next to `paymentStatus`. Reason: "overdue" is not a payment status of its own any more (AC-7.1: the status stays Unpaid or Partly paid and Overdue is added), and the two combine ("partly paid and overdue"); one value of one parameter could not say that. The OpenAPI file and `schema.d.ts` are in sync (`pnpm api:sync` leaves no change). If the Manager wants the design's form, `paymentStatus=OVERDUE` can be accepted as an alias of `overdue=true` in `BillController` in a few lines.
+11. **Overdue filter of the bills list (AC-7.2): a separate parameter. Accepted (Manager ruling 1, 2026-12-21), no alias.** Design 3.4 (E7) specifies it as the value `paymentStatus=OVERDUE`. I built `overdue=true` next to `paymentStatus`. Reason: "overdue" is not a payment status of its own any more (AC-7.1: the status stays Unpaid or Partly paid and Overdue is added), and the two combine ("partly paid and overdue"); one value of one parameter could not say that. The OpenAPI file and `schema.d.ts` are in sync (`pnpm api:sync` leaves no change). If the Manager wants the design's form, `paymentStatus=OVERDUE` can be accepted as an alias of `overdue=true` in `BillController` in a few lines.
 
 ## 8. Known limitations
 - Reminders are only a text to copy or share; sending needs F-010 (not built). Backlog: sent reminders go into the F-010 scope.
@@ -230,7 +254,7 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 11.11 | ✅ | LateFeeRunIT.twoMonthsOnTheSameDayChargeTheLateFeeOnTheFirstOnly |
 | 11.12 | ✅ | LateFeeWaiverIT.cancelAndGenerateAgain |
 | 11.13 | ✅ | BillingTimingIT.twoThousandFlatsPreviewIn30SecondsAndGenerateIn60 (late fees on half, advances on a quarter; preview about 4.7 to 5.0 s, generate about 18.7 to 19.1 s) |
-| 12.1 | ✅ | LateFeeWaiverIT.waiveLeavesTheBillRowAsItWas (audit row checked); web BillLateFee.test (waive dialog) |
+| 12.1 | ✅ | LateFeeWaiverIT.waiveLeavesTheBillRowAsItWas (audit row checked); web BillLateFee.test (waive dialog, exact text "Late fee waived −₹53.62"); mobile BillScreen.test (same text); rework 2026-12-21 BUG-7 |
 | 12.2 | ✅ | LateFeeWaiverIT.paidPartIsUsedAgain |
 | 12.3 | ✅ | LateFeeWaiverIT.refused (3 cases) |
 | 12.4 | ✅ | LateFeeWaiverIT.daysNotChargedAgain |
@@ -246,9 +270,9 @@ Documents: F-004 `03-dev-notes.md`, `FEATURE_REGISTRY.md`, `web/README.md` (T-2)
 | 14.1 | ✅ | BillPdfIT.content (committee and "my" address); web BillScreen.test "Download PDF from his own address"; mobile BillScreen.test "bill PDF on the phone" (added in this stage); payments.spec (bill PDF saved) |
 | 14.2 | ✅ | BillPdfIT.cancelledAndAccess |
 | 15.1 | ✅ | MyDuesIT.owner, ownerSeesOpeningDues; web MyDuesScreen.test; mobile MyDuesAndPdf.test; my-dues.spec |
-| 15.2 | ✅ | MyDuesIT.tenant; web + mobile tests (tenant has no advance, no opening); my-dues.spec |
+| 15.2 | ✅ | MyDuesIT.tenant; web + mobile tests (tenant has no advance, no opening); my-dues.spec; payment view and receipt: PaymentsSecurityTesterIT.aTenantSeesNoOpeningDuesNoAdvanceAndNoOlderBillInAPaymentOfTheFlat, aTenantsReceiptPdfShowsNoOpeningDuesNoAdvanceAndNoOlderBill (enabled, SEC-1) |
 | 15.3 | ✅ | MyPaymentsIT.list; web MyDuesScreen.test (list, flat filter); mobile MyDuesAndPdf.test; my-dues.spec |
-| 15.4 | ✅ | MyPaymentsIT.details; web MyDuesScreen.test (own payment); mobile MyDuesAndPdf.test; my-dues.spec |
+| 15.4 | ✅ | MyPaymentsIT.details; web MyDuesScreen.test (own payment); mobile MyDuesAndPdf.test; my-dues.spec; tenant: PaymentsSecurityTesterIT.aTenantsRowsFoldIntoOneOtherRowThatAddsUpToThePayment; owner and committee unchanged: anOwnerAndTheCommitteeStillSeeEveryRow; owner since S: aNewOwnerSinceTheDayOfThePaymentSeesNoOtherRow; web PaymentScreen.test and mobile PaymentsScreens.test (OTHER row) |
 | 15.5 | ✅ | MyPaymentsIT.notFoundAndFamily; MyDuesIT.notForOthers; menu.test.ts (MY_DUES); my-dues.spec (family: no menu item, forbidden page) |
 | 15.6 | ✅ | web MyDuesScreen.test ("No dues"), mobile MyDuesAndPdf.test ("No dues"), my-dues.spec (new owner) |
 | 16.1 | ✅ | OwnerVisibilityIT.bills (reasons 1 and 3 alone: dated from his date; paid by a live payment from his date), anOldBillThatIsStillOpenIsSeenWhateverItsDate (reason 2 alone); my-dues.spec (the new owner sees the open bill) |
