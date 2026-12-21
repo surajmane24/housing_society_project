@@ -1,7 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: round 1 FAIL (BUG-1 Major), round 2 PASS (BUG-1 closed, see section 9)
-## Verdict: FAIL
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (see section 9). Slices B to D, round 3: FAIL (BUG-2, BUG-3 Major; see section 10)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -112,3 +111,103 @@ Servers I started (backend jar PID 14804, `next start` PID 8492) were stopped by
 **Front-end:** `pnpm test`: shared 456 passed, mobile 190 passed (27 suites), web 267 passed with 3 timeouts (`FlatFormScreen.test.tsx` x2, `LinkForms.test.tsx` x1, F-003 files, 34 to 42 s under parallel load); both files rerun alone: 15 of 15 green. `pnpm typecheck` green, `pnpm format:check` green. `pnpm lint`: 939 errors, all from three untracked agent worktrees in `.claude/worktrees/` (copies of `test-fixtures`), none in project code; `eslint . --ignore-pattern ".claude/**"` is clean (exit 0). Not an F-010 defect; for the Manager: add `.claude/worktrees` to `.gitignore` and the eslint ignore.
 **Automated tests added in round 2:** `backend/src/test/java/com/hsp/notification/NotificationTesterIT.java`: `storedMarkerOfANulIsNeverSeenInAnyOutput`. No test weakened. Servers: none started.
 **Remaining for the Manager (unchanged, from round 1):** observation 1 (see section 5), observation 2 (former owner, now tenant of the same flat, sees owner-time items, design R-6) before slice E. A future free-text column in F-010 needs the same NUL check (developer's note).
+
+
+---
+# 10. Round 3: slices B to D (e-mail, push, settings / test message / log), tester, 2026-12-21
+**Build:** `66eabb4` (merge of B `ca10364`, C `8ee3d97`, D `d64ba7b`; CI 50774328318 green on `91b85cf`) + tester tests · **Tasks:** T-B1 to T-B4, T-C1 to T-C5 (APNs built), T-D1 to T-D4 · Slice E is not built: its ACs are not reported.
+
+## Verdict: FAIL (2 Major, 2 Minor)
+BUG-2 (Major): a slow but working provider makes the worker mark Deliveries `Failed INTERRUPTED` that were never sent or were cut at once (the slice C developer's suspicion about slice A is **confirmed**). BUG-3 (Major): the 14 texts of the e-mail confirmation section in Hindi and Marathi are saved with a broken encoding ("à¤...") and show as garbage on web and phone. Everything else in slices B to D passes. No double send, no secret stored, no token leak, no access hole was found.
+
+## 10.1 AC results (55 ACs of the three slices)
+| Slice | ACs | ✅ | ⚠️ | ❌ |
+|---|---|---|---|---|
+| B (e-mail, confirmation, channel set-up) | 20 | 17 | 2 | 1 |
+| C (push, quiet hours) | 15 | 13 | 2 | 0 |
+| D (settings, test message, log) | 20 | 19 | 1 | 0 |
+| **Total** | **55** | **49** | **5** | **1** |
+
+| AC | Cases (own TC in bold) | Result | Evidence |
+|---|---|---|---|
+| 3.3, 3.4 secret Values never stored | dev `EmailCodeDispatchIT`, `EmailConfirmationIT`; **TC-B-1** `theTokenIsInDeviceRegistrationAndNowhereElse` style search (token) and **TC-B-4** code still sent with every switch Off | ✅ | run |
+| 5.1 to 5.6 e-mail text + HTML, From "<Society> via HSP", no Reply-To, footer, confirmed address only, no mobile number | dev `EmailDeliveryIT`, `EmailComposerTest` (read `via HSP` and no Reply-To in code), Mailpit IT; **TC-B-4** | ✅ | run |
+| 6.1 profile shows "Not confirmed" and "Send code" (web, phone) | **E2E TC-6.1** en: shown; hi/mr: the whole section is garbage (BUG-3) | ❌ | `S-F010bd-profile-hi-390.png`, `...-mr-*`; mobile uses the same texts |
+| 6.2, 6.3 code 15 min, 5 tries, right/wrong code, "Confirmed" | dev `EmailConfirmationIT` (11); **E2E TC-6.3** wrong code then the right one read from Mailpit, status "Confirmed" (en) | ⚠️ hi/mr texts (BUG-3) | `S-F010bd-profile-confirmed-testmessage-en-*` |
+| 6.4 to 6.7 3 per hour (429 + retryAt), address change clears, code only hashed, two persons one address | dev `EmailConfirmationIT`, `PersonEmailTest`; read: change-by-admin path tested via the profile API in the dev test | ✅ | run |
+| 18.5, 18.6 audit, daily cap, masked address in log, no address in app log | dev `EmailDeliveryIT`, `EmailSenderTest`; **E2E**: the log entry shows `a***@example.com`, the full address is nowhere on the page | ✅ | `S-F010bd-log-entry-en-*` |
+| 19.1 to 19.4 settings by environment, set-up line, strict profile refuses catcher / recording push / quiet hours off, Mailpit | dev `NotificationChannelGuardTest` (4), `PushChannelGuardTest` (2), `ChannelSetupTest`, `NotificationChannelsStartIT`, `NotificationMailpitIT`; read the guard tests: strict start with the catcher or recording sender is refused | ✅ | run |
+| Never a double e-mail (R-1), TEMPORARY only when nothing was delivered (dev 6.4) | dev `EmailNoDoubleSendIT` (3, fake SMTP), `EmailErrorsTest`; mid-send timeout is a permanent TIMEOUT | ✅ | run |
+| 7.1 registration, 7.7 max 10 | dev `DeviceRegistrationIT`; **TC-C-2** `twoPersonsTakeTheSamePhoneAtOnce` (5 rounds, parallel: always 204 and one owner) | ✅ | run |
+| 7.2, 7.5, 7.6, 7.8 payload, per-phone language, gone phone, no phone | dev `PushDeliveryIT` (10), `FcmPushSenderTest`, `ApnsPushSenderTest`, `PushChannelSenderTest` (the answer table of several phones: any accepted = Sent, busy phones retried, a phone that may have it is never retried) | ✅ | run |
+| 7.3 tap opens the item (phone) | dev `push.test.ts` (12) | ⚠️ component tests only, real phone = DC-10 | `pnpm test` |
+| 7.4 registration released on logout, log out everywhere, deactivation, other person, other society | dev `DeviceRegistrationIT`, `PushDeliveryIT`; **TC-C-2** concurrency | ✅ | run |
+| OBS-5 token never in answers, logs, attempts, audit, `toString` | dev tests per answer/log; **TC-C-1** every table of the schema except `device_registration` searched for the token after register, 2 pushes, test message, log list + both details, settings, `/me`, then unregister; the application log too | ✅ | `NotificationSlicesBDTesterIT` |
+| 8.3 push permanent / 8.6 push slow provider | dev + **TC-8.6-T** `aSlowButWorkingProviderLosesNoDeliveryToTheWaitLimit` | ⚠️ BUG-2 (the 10 s limit per call exists in the senders; the worker's wait is wrong) | `DeliveryWorkerWaitTesterIT` (`@Disabled`) |
+| 10.1 to 10.4 quiet hours (22:00 to 07:00 IST, Held to 07:00, already read, 10 per hour, Urgent bypass) | dev `QuietHoursIT` (5), `QuietHoursTest` (3); **TC-B-4** the code e-mail goes at 23:30 with all switches Off | ✅ | run |
+| 9.1 to 9.6 settings per role, Account locked, inbox always on, defaults On, own only, Committee alerts only for Admin/Treasurer | dev `PreferencesIT` (9), matrix; **E2E** profile: In-app "Always on", Account "Needed for your account", one switch off survives a reload | ✅ | `S-F010bd-profile-*` |
+| 11.1 to 11.4 society settings, only Admin/Treasurer, audit, channels line | dev `SocietyNotificationSettingsIT`, matrix; **E2E** billing settings at 1280/390 in en, hi, mr: defaults Off / 3 / 7, "E-mail: set up", no raw key, no sideways scroll | ✅ | `S-F010bd-billing-settings-*` |
+| 12.1 to 12.3 test message per Channel, 3 per hour (429 + retryAt) | dev `TestNotificationIT` (5, incl. 2 parallel taps); **E2E** real click: "Inbox: Sent, Push: Not sent (No phone registered), E-mail: Sent" | ✅ | `S-F010bd-profile-confirmed-testmessage-en-*` |
+| 13.1 log: newest first, filters, search by name | dev `NotificationLogIT`; **TC-D-3** `logSearchNeverFindsAPersonByAddress` (name finds, address part and domain find nothing, list never holds the full address); **E2E** | ⚠️ BUG-4 (390 px layout) | `S-F010bd-log-*-390.png` |
+| 13.2, 13.3 Treasurer only money + committee categories, committee/resident 403 | dev `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly` (list, filter, detail 404 for the other category, 403 for the others), matrix | ✅ | run |
+| 13.4 details masked, no token | dev `detailMaskedNoToken` (a full address is masked again, a code is dots); **E2E** | ✅ | run |
+| 13.5 90 days | slice A TC-13.5-T | ✅ | round 1 |
+| 13.6 "Last reminder: date, n people" on the flat account | dev `FlatAccountLastReminderIT`; **E2E** "Last reminder 21-Dec-2026, 1:56 PM, 3 people" (en, mr "3 जण") | ✅ | `S-F010bd-flat-account-*` |
+| 18.x texts hi/mr, 390 / 1280 px | **E2E** 3 languages x 4 pages x 2 widths: no raw key, no sideways scroll | ✅ except the section of BUG-3 | 30 screenshots |
+
+## 10.2 Defects
+| ID | Severity | Title | Steps | Expected | Actual | Location |
+|---|---|---|---|---|---|---|
+| BUG-2 | **Major** | A slow but working provider loses Deliveries: `Failed INTERRUPTED`, never retried | Slice A worker, 4 send threads, 12 pushes, each call 1.5 s, send wait 2 s (`hsp.notification.send-wait=2s`); in production: batch 50, wait 30 s, so an average call longer than about 2.4 s | Calls well inside their 10 s limit all end `Sent`; at most the call itself is cut | 8 of 12 are `Failed INTERRUPTED`: the wait limit `waitUntil` is computed once per batch after all submits, so every Delivery still waiting for a thread passes it; each is then cancelled and marked INTERRUPTED (queued ones were never sent; a started one is cut right away, and may have been sent). Messages are lost without a retry; never doubled. Affects AC-8.2 / 8.6 for e-mail and push in a degraded-provider hour, and bulk reminders (slice E) | `DeliveryWorker.send` (`waitUntil`, `DeliveryWorker.java:156`); test `DeliveryWorkerWaitTesterIT` (`@Disabled("BUG-2 ...")`, developer switches it on). Suggested fix: wait per Delivery from its own start (record the start time inside the pool task), and put Deliveries that never started back to `Queued` instead of INTERRUPTED |
+| BUG-3 | **Major** | Hindi and Marathi texts of "E-mail confirmation" are garbage (double-encoded) | Log in, language Hindi or Marathi, open "My profile" (web and phone use the same bundle) | AC-6.1: readable "Not confirmed" / "Send code" etc. | `emailConfirm.*` (14 keys each) in `hi.json` and `mr.json` read "à¤-à¤®à¥à¤²...": UTF-8 saved as Latin-1. The shared parity test checks keys and placeholders only, so it passed. The en text and all other hi/mr sections are fine | `packages/shared/i18n/locales/hi.json`, `mr.json`, block `emailConfirm` (slice B, commit `18b888b`). Test `packages/shared/i18n/textEncoding.tester.test.ts` (`it.skip` for BUG-3; en passes, hi and mr list the 14 keys; developer switches it on) |
+| BUG-4 | Minor | Notification log table at 390 px: type column breaks letter by letter ("Te st me ssa ge"), Recipient column cut off at the right | Web, `/notification-log` at 390 px, any language | A readable list on a phone (cards or a scroll hint, as other lists) | Page itself does not scroll sideways; the table is clipped | `NotificationLogScreen.tsx`; `S-F010bd-log-en-390.png`, `-hi-390.png` |
+| BUG-5 | Minor | Notification settings rows are laid out differently: "Account" row wraps at 1280 px and the "Needed for your account" note floats far right | Web profile at 1280 px | Same layout for every row | cosmetic only | `NotificationSettingsSection.tsx`; `S-F010bd-profile-confirmed-testmessage-en-1280.png` |
+
+## 10.3 The DeliveryWorker finding (slice C developer, slice A code): confirmed, Major
+Reproduced as BUG-2 above. With a 1.5 s provider and a 2 s wait, 8 of 12 Deliveries end `Failed INTERRUPTED`. The test double returns at once when interrupted, so the cut Deliveries show a recorded call; with a real blocking client a Delivery still queued is simply never handed over. No Delivery was ever sent twice (`callsPerDelivery` is 1 for all). It is a loss, not a duplicate, and shows only when calls average above about 2.4 s for a batch of 50 (or 7.5 s per call for 16 Deliveries). Real senders stop after 10 s, so a bad provider hour is enough.
+
+## 10.4 Tests added by the tester (round 3)
+- `backend/src/test/java/com/hsp/notification/NotificationSlicesBDTesterIT.java`: 4 tests, green (token in no table, no answer, no log; two persons one phone at once, 5 rounds; log search never finds by address; code mail with every switch Off at 23:30).
+- `backend/src/test/java/com/hsp/notification/DeliveryWorkerWaitTesterIT.java`: 1 test, `@Disabled` for BUG-2 (fails on today's code: 8 of 12).
+- `web/e2e/tester-f010-bd.spec.ts`: 4 Playwright specs, green on a new database `hsp_f010_qa3` with the jar as `hsp_app`: real e-mail confirmation with the code from Mailpit, wrong code, switch off, test message, log entry; then profile, billing settings, log, flat account in en/hi/mr at 1280 and 390 px. It cleans up what it makes (including the inbox item of the test message, so `tester-f010.spec.ts` counts stay 16).
+- `packages/shared/i18n/textEncoding.tester.test.ts`: 3 tests, all `it.skip` (the hi and mr ones fail today: BUG-3). Switch on with the fix.
+- Screenshots: `screenshots-qa/S-F010bd-*.png` (30 files). Read: profile hi 390, log mr 1280, log hi/en 390, billing settings hi 390 and en 1280, flat account en 1280 and mr 390, profile en 1280, log entry en 390.
+- No dev test changed. All slice A tests unchanged (diff from `458263d` shows only additions to test files; `GuardRails.java` got three new allowed-list entries for `EmailStore`, `DeviceStore`, `NotificationDispatcher`, plus `releaseTokenElsewhere`; no rule loosened for other classes). F-004 and F-005 tests untouched (`PaymentIT` and the flat account tests green).
+
+## 10.5 Regression
+| Suite | Result |
+|---|---|
+| Backend `mvn -q verify`, one full run on `66eabb4` + my tests | unit 612 run, 0 failed; IT 960 run, 0 failed, 2 skipped (the old F-005 skip and my BUG-2 `@Disabled`) |
+| `pnpm test` | shared 473, mobile 214 (31 suites), web 296: all passed (no mobile timeout this run) |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | clean (after Prettier and an import fix in my own spec) |
+| Playwright (my 4 specs only, new DB, jar as `hsp_app`) | 4 of 4; the full suite is left to the CI e2e job (lighter-testing policy) |
+| CI | see the commit and the HANDOFF note |
+Servers started by me (backend jar PID 3820, `next start` PID 15796) were stopped by PID; the database `hsp_f010_qa3` was dropped.
+
+## 10.6 Observations for the Manager
+1. BUG-2 sits in slice A code that was approved; it only shows with real senders (slices B, C), which is why it was invisible before. Slice E's bulk reminders make it more likely. The fix is small (about half a day with its test).
+2. A person with two phones where one is accepted and the other busy gets one Sent and the busy phone is never retried (dev deviation 11 refines this only for gone phones). Acceptable (never twice), but note it for the product owner.
+3. N8 answers 202 even when e-mail is not set up on the server (dev 7); the log then shows `Skipped / Not set up`. Fine.
+4. The device token is stored readable in `device_registration` on purpose (needed to send); the OBS-5 rule is about everywhere else, and the new schema-wide search shows it holds.
+5. The i18n parity test does not catch a wrong encoding: after the fix, switch on `textEncoding.tester.test.ts`. The hi/mr texts are drafts (dev note); a product owner reading of them is still due.
+6. Mobile screens of slices B to D were tested by component tests only (no device); DC-10 and the other device checks stay with B-007.
+7. The Treasurer categories and `DUES_*` type codes are string constants until slice E (known).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (rework of slices B to D: BUG-2 and BUG-3; BUG-4 and BUG-5 are Minor, fix if cheap) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: this report is committed and pushed; status Rework – dev (slices B to D) |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), rework of slices B to D.
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 10 (10.2 defects, 10.3) → the latest note in `HANDOFF.md` (tester → developer, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: `04-test-report.md` section 10 exists and the working tree is clean.
+> 4. Task: fix BUG-2 (`DeliveryWorker.send`: wait per Delivery from its own start; Deliveries never started go back to Queued, not INTERRUPTED; switch on `DeliveryWorkerWaitTesterIT`) and BUG-3 (rewrite the 14 `emailConfirm` texts of `hi.json` and `mr.json` in proper UTF-8; switch on `textEncoding.tester.test.ts`). BUG-4 (log table at 390 px) and BUG-5 (settings row layout) if cheap. Add rows to `03-dev-notes.md` section 9, push, report the CI run id.
+> 5. Do not weaken any test; one full `mvn verify` and `pnpm test`.
+> 6. Finish with `plan-check`, `handoff` (next: tester short re-check of BUG-2 to BUG-5, then security-tester slices B to D) and your own ▶ START NEXT AGENT block.

@@ -364,3 +364,44 @@ For the tester, beyond the prompt in the Manager note:
 
 ▶ START NEXT AGENT
 Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiting on you: nothing.
+
+
+---
+## 2026-12-21 — tester → developer (slices B to D, round 3)
+**Feature:** F-010 Notification service  **Stage result:** FAIL (2 Major, 2 Minor)  **Plan status set to:** Rework – dev (slices B to D)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: test — slices B to D round 3 ..." that carries this note  **Pushed:** yes
+
+### What I did
+- Tested the 55 ACs of slices B, C, D against the requirements: 49 ✅, 5 ⚠️, 1 ❌. Added 4 backend tests (token in no table, two persons one phone at once, log search by address, code mail with all switches Off), 1 disabled repro (BUG-2), 4 Playwright specs (real e-mail confirmation, test message, log, then all new screens in en/hi/mr at 1280 and 390 px, 30 screenshots) and one skipped i18n guard (BUG-3).
+- One full run: backend 612 unit + 960 IT green (2 skipped), `pnpm test` 473 / 214 / 296, lint, typecheck, format clean. Servers stopped by PID, test database dropped.
+
+### Defects (details in `04-test-report.md` section 10.2)
+- **BUG-2 (Major)** `DeliveryWorker.send`: one `waitUntil` per batch; slow but working provider => Deliveries marked Failed INTERRUPTED, some never sent. Test `DeliveryWorkerWaitTesterIT` (`@Disabled`): switch on with the fix.
+- **BUG-3 (Major)** `hi.json` and `mr.json` block `emailConfirm` (14 keys each) is mojibake. Test `packages/shared/i18n/textEncoding.tester.test.ts` (`it.skip`): switch on with the fix.
+- BUG-4 (Minor) notification log table at 390 px; BUG-5 (Minor) settings row layout at 1280 px.
+
+### Next steps
+1. Developer fixes BUG-2 and BUG-3 (BUG-4, BUG-5 if cheap), switches on the two tests, one full run, CI.
+2. Tester short re-check, then security-tester for slices B to D (not before: the Manager rule is that a Major blocks).
+
+### Open questions / blockers
+- None for the product owner. Observation for the Manager: a busy second phone is never retried (acceptable).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (rework of slices B to D: BUG-2 and BUG-3; BUG-4 and BUG-5 if cheap) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` section 10 committed and pushed |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), rework of slices B to D.
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 10 (10.2, 10.3) → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: `04-test-report.md` section 10 exists and the working tree is clean.
+> 4. Task: fix BUG-2 (`DeliveryWorker.send`: wait per Delivery from its own start; Deliveries never started go back to Queued; switch on `DeliveryWorkerWaitTesterIT`) and BUG-3 (rewrite the 14 `emailConfirm` texts of hi.json and mr.json in UTF-8; switch on `textEncoding.tester.test.ts`); BUG-4 and BUG-5 if cheap. Add rows to `03-dev-notes.md` section 9, push, report the CI run id.
+> 5. Do not weaken any test; one full `mvn verify` and `pnpm test`.
+> 6. Finish with `plan-check`, `handoff` (next: tester short re-check, then security-tester slices B to D) and your own ▶ START NEXT AGENT block.
