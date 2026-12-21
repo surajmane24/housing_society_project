@@ -59,8 +59,14 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         request(type, key, Source.of(SourceKinds.FLAT_DUES, UUID.fromString(flat)), Map.of("society", Value.text("Green Park")));
     }
 
+    /**
+     * The member's Inbox items of this test's own requests (keys {@code t:...}), newest first. Since T-E2 the bill runs and payments of the
+     * set-up make their own BILL_ISSUED and PAYMENT_* items (MoneyHooksIT); {@link #everything} still reads all of them.
+     */
     private List<Map<String, Object>> inbox(Member m) {
-        return nts.inboxOf(m.getId());
+        return owner.queryForList("select i.id, i.type, i.title, i.body from inbox_item i join notification n on n.id = i.notification_id "
+                + "join notification_request r on r.id = n.request_id where i.recipient_member_id = ? and r.request_key like 't:%' "
+                + "order by i.created_at desc, i.id desc", m.getId());
     }
 
     private Member family() throws Exception {
@@ -79,8 +85,8 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         return o == null ? null : InrFormat.format(new BigDecimal(o.toString()));
     }
 
-    private String relations(Member m) {
-        return owner.queryForObject("select audience_relations from inbox_item where recipient_member_id = ?", String.class, m.getId());
+    private String relations(Map<String, Object> item) {
+        return owner.queryForObject("select audience_relations from inbox_item where id = ?", String.class, item.get("id"));
     }
 
     /** Every text a member got (Inbox and every Delivery), for "nothing more than his own figures" checks. */
@@ -106,13 +112,13 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         assertThat(ownerTotal).isEqualTo("₹7,687.02");
         assertThat(tenantTotal).isEqualTo("₹3,849.52");
 
-        reminder("DUES_REMINDER", "flat:" + flat + ":1");
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":1");
         List<Map<String, Object>> mine = inbox(newOwner);
         assertThat(mine).hasSize(1);
         String ownerBody = (String) mine.get(0).get("body");
         assertThat(ownerBody).contains("Green Park").contains("NA-1").contains(ownerTotal).contains("Of this, " + money(ownerDues, "$.flats[0].overdueAmount") + " is overdue.")
                 .contains("The oldest unpaid due date is 16-Jan-2027.");
-        assertThat(relations(newOwner)).isEqualTo("OWNER");
+        assertThat(relations(mine.get(0))).isEqualTo("OWNER");
 
         List<Map<String, Object>> his = inbox(tenant);
         assertThat(his).hasSize(1);
@@ -120,17 +126,17 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         // his February is not overdue on 2-Feb: no overdue line; nothing of January or of the owner's figures (AC-14.5)
         assertThat(tenantBody).contains(tenantTotal).doesNotContain("Of this").contains("The oldest unpaid due date is 16-Feb-2027.");
         assertThat(everything(tenant)).doesNotContain(ownerTotal).doesNotContain("16-Jan-2027").doesNotContain("Other");
-        assertThat(relations(tenant)).isEqualTo("TENANT");
+        assertThat(relations(his.get(0))).isEqualTo("TENANT");
 
         // AC-17.7: a family member never gets a money Notification, even when the rule names FAMILY
         assertThat(inbox(fam)).isEmpty();
         assertThat(nts.deliveriesOf(fam.getId())).isEmpty();
 
         // DUES_OVERDUE: overdue as each Recipient sees it (AC-16.2): the owner has an overdue January, the tenant has nothing overdue
-        reminder("DUES_OVERDUE", "flat:" + flat + ":2");
+        reminder("DUES_OVERDUE", "t:flat:" + flat + ":2");
         assertThat(inbox(newOwner)).hasSize(2);
         assertThat(inbox(tenant)).hasSize(1);
-        assertThat(nts.request(society(), "DUES_OVERDUE", "flat:" + flat + ":2").get("recipient_count")).isEqualTo(1);
+        assertThat(nts.request(society(), "DUES_OVERDUE", "t:flat:" + flat + ":2").get("recipient_count")).isEqualTo(1);
 
         // the Inbox API shows the same text and "Open" leads to the flat's dues while the link is current (AC-4.6)
         String id = mine.get(0).get("id").toString();
@@ -155,14 +161,14 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         assertThat(ownerTotal).isEqualTo("₹4,637.50");
         assertThat(tenantTotal).isEqualTo("₹3,837.50");
 
-        reminder("DUES_REMINDER", "flat:" + flat + ":o1");
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":o1");
         assertThat((String) inbox(newOwner).get(0).get("body")).contains(ownerTotal).contains("Of this, ₹800.00 is overdue.");
         assertThat((String) inbox(tenant).get(0).get("body")).contains(tenantTotal).doesNotContain("Of this");
         assertThat(everything(tenant)).doesNotContain("800.00").doesNotContain("4,637.50");
 
         // 3,837.50 paid: the opening dues go first (oldest first), so the tenant still owes 800.00 of December and the owner 800.00 too
         pay(flat, "3837.50", "UPI00000NB1");
-        reminder("DUES_REMINDER", "flat:" + flat + ":o2");
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":o2");
         String tenantNow = money(myDues(tenant), "$.flats[0].totalDues");
         assertThat((String) inbox(tenant).get(0).get("body")).contains(tenantNow);
         assertThat((String) inbox(newOwner).get(0).get("body")).contains(money(myDues(newOwner), "$.flats[0].totalDues"));
@@ -170,8 +176,8 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         pay(flat, "800.00", "UPI00000NB2");
         assertThat(money(myDues(tenant), "$.flats[0].totalDues")).isEqualTo("₹0.00");
         assertThat(money(myDues(newOwner), "$.flats[0].totalDues")).isEqualTo("₹0.00");
-        reminder("DUES_REMINDER", "flat:" + flat + ":o3");
-        assertThat(nts.request(society(), "DUES_REMINDER", "flat:" + flat + ":o3").get("recipient_count")).isEqualTo(0);
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":o3");
+        assertThat(nts.request(society(), "DUES_REMINDER", "t:flat:" + flat + ":o3").get("recipient_count")).isEqualTo(0);
         assertThat(inbox(tenant)).hasSize(2);
         assertThat(inbox(newOwner)).hasSize(2);
     }
@@ -182,15 +188,15 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         // tenants left out: only the owner
         owner.update("insert into society_notification_settings (id, society_id, created_at, created_by, updated_at, updated_by, tenants_included, "
                 + "resident_bill_payment) values (?, ?, now(), 'test', now(), 'test', false, true)", UUID.randomUUID(), society());
-        reminder("DUES_REMINDER", "flat:" + flat + ":s1");
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":s1");
         assertThat(inbox(newOwner)).hasSize(1);
         assertThat(inbox(tenant)).isEmpty();
         // resident bill and payment messages off: nobody gets BILL_ISSUED, a reminder still goes (only TENANTS applies to it)
         owner.update("update society_notification_settings set tenants_included = true, resident_bill_payment = false where society_id = ?", society());
         String feb = billId(flat, YearMonth.of(2027, 2));
-        request("BILL_ISSUED", "bill:" + feb, Source.of(SourceKinds.BILL, UUID.fromString(feb)), billValues());
-        assertThat(nts.request(society(), "BILL_ISSUED", "bill:" + feb).get("recipient_count")).isEqualTo(0);
-        reminder("DUES_REMINDER", "flat:" + flat + ":s2");
+        request("BILL_ISSUED", "t:bill:" + feb, Source.of(SourceKinds.BILL, UUID.fromString(feb)), billValues());
+        assertThat(nts.request(society(), "BILL_ISSUED", "t:bill:" + feb).get("recipient_count")).isEqualTo(0);
+        reminder("DUES_REMINDER", "t:flat:" + flat + ":s2");
         assertThat(inbox(tenant)).hasSize(1);
     }
 
@@ -204,19 +210,19 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
         Member fam = family();
         // February bill (1-Feb): owner and tenant
         String feb = billId(flat, YearMonth.of(2027, 2));
-        request("BILL_ISSUED", "bill:" + feb, Source.of(SourceKinds.BILL, UUID.fromString(feb)), billValues());
+        request("BILL_ISSUED", "t:bill:" + feb, Source.of(SourceKinds.BILL, UUID.fromString(feb)), billValues());
         assertThat(inbox(newOwner)).hasSize(1);
         assertThat(inbox(tenant)).hasSize(1);
         assertThat(inbox(fam)).isEmpty();
         // December bill (before the tenant moved in): never the tenant (BR-6)
         String dec = billId(flat, YearMonth.of(2026, 12));
-        request("BILL_ISSUED", "bill:" + dec, Source.of(SourceKinds.BILL, UUID.fromString(dec)), billValues());
+        request("BILL_ISSUED", "t:bill:" + dec, Source.of(SourceKinds.BILL, UUID.fromString(dec)), billValues());
         assertThat(inbox(tenant)).hasSize(1);
         // payment D (2-Feb): both; payment A (10-Dec, before the tenant): never the tenant
         Map<String, Value> pay = Map.of("amount", Value.money(new BigDecimal("2337.50")), "receiptNumber", Value.text("R-1"));
-        request("PAYMENT_RECORDED", "payment:" + payD, Source.of(SourceKinds.PAYMENT, UUID.fromString(payD)), pay);
+        request("PAYMENT_RECORDED", "t:payment:" + payD, Source.of(SourceKinds.PAYMENT, UUID.fromString(payD)), pay);
         assertThat(inbox(tenant)).hasSize(2);
-        request("PAYMENT_RECORDED", "payment:" + payA, Source.of(SourceKinds.PAYMENT, UUID.fromString(payA)), pay);
+        request("PAYMENT_RECORDED", "t:payment:" + payA, Source.of(SourceKinds.PAYMENT, UUID.fromString(payA)), pay);
         assertThat(inbox(tenant)).hasSize(2);
         assertThat(inbox(fam)).isEmpty();
         // "Open" of the tenant's bill item is available; for a bill that does not exist any more it is not (AC-4.6)
@@ -230,10 +236,10 @@ class BillingNotificationAudienceIT extends ResidentWorldSupport {
     @Test
     void aMoneyTypeWithoutAFlatReachesNobody() throws Exception {
         residentWorld("NE");
-        SocietyContext.runAs(society(), () -> tx.execute(s -> notifications.request(NotificationRequest.of("DUES_REMINDER").key("noflat:1")
+        SocietyContext.runAs(society(), () -> tx.execute(s -> notifications.request(NotificationRequest.of("DUES_REMINDER").key("t:noflat:1")
                 .recipients(RecipientRule.persons(newOwner.getId(), tenant.getId())).value("society", Value.text("Green Park")).build())));
         nts.process(society());
-        assertThat(nts.request(society(), "DUES_REMINDER", "noflat:1").get("recipient_count")).isEqualTo(0);
+        assertThat(nts.request(society(), "DUES_REMINDER", "t:noflat:1").get("recipient_count")).isEqualTo(0);
         assertThat(inbox(newOwner)).isEmpty();
     }
 }

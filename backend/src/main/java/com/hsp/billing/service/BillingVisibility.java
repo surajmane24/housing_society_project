@@ -44,6 +44,11 @@ public class BillingVisibility {
 
     /** The Owner and Tenant links of the member. */
     @Transactional(readOnly = true)
+    /** {@link #links(UUID)} of many members at once (F-010 money Notifications); a member without such a link is not in the map. */
+    public java.util.Map<UUID, List<BillViewerLink>> links(java.util.Collection<UUID> memberIds) {
+        return facts.billViewerLinks(memberIds);
+    }
+
     public List<BillViewerLink> links(UUID memberId) {
         return facts.billViewerLinks(memberId);
     }

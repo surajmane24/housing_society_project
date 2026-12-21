@@ -61,4 +61,16 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
 
     @EntityGraph(attributePaths = "lines")
     Optional<Bill> findWithLinesById(UUID id);
+
+    /** F-010 8.1: id, flat and total of every bill of a run, in one query (one BILL_ISSUED request per bill). */
+    @Query("select b.id as id, b.flatId as flatId, b.total as total from Bill b where b.billRunId = :run")
+    List<RunBill> idsAndFlatsOfRun(@Param("run") UUID run);
+
+    interface RunBill {
+        UUID getId();
+
+        UUID getFlatId();
+
+        java.math.BigDecimal getTotal();
+    }
 }

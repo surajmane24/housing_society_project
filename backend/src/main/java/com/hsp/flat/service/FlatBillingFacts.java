@@ -123,6 +123,20 @@ public class FlatBillingFacts {
         return out;
     }
 
+    /** {@link #billViewerLinks(UUID)} of many members in one query of plain rows (F-010: the Recipients of a money Notification, AC-1.6). */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, List<BillViewerLink>> billViewerLinks(java.util.Collection<UUID> memberIds) {
+        java.util.Map<UUID, List<BillViewerLink>> out = new java.util.HashMap<>();
+        if (memberIds.isEmpty()) {
+            return out;
+        }
+        for (var l : links.findCurrentViewerLinks(memberIds, java.util.EnumSet.of(LinkRelation.OWNER, LinkRelation.TENANT))) {
+            out.computeIfAbsent(l.getMemberId(), k -> new ArrayList<>()).add(new BillViewerLink(l.getFlatId(), l.getWingCode() + "-" + l.getNumber(), l.getRelation(),
+                    visibleFrom(l.getRelation(), l.getMovedInOn(), l.getTenancyMovedInOn())));
+        }
+        return out;
+    }
+
     /**
      * The current Owner and Tenant links of a member (D-5). An Owner sees from "owner since" (null: no limit, "before" the records start); a Tenant sees bills dated on or after {@code visibleFrom}: his own
      * move-in date, else the date of the tenancy. Family links give nothing.
@@ -144,9 +158,14 @@ public class FlatBillingFacts {
      * {@link FlatRecipients} (F-010), so both use one rule.
      */
     public static LocalDate visibleFrom(FlatLink l) {
-        if (l.getRelation() == LinkRelation.TENANT) {
-            return l.getMovedInOn() != null ? l.getMovedInOn() : l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null;
+        return visibleFrom(l.getRelation(), l.getMovedInOn(), l.getRelation() == LinkRelation.TENANT && l.getMovedInOn() == null && l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null);
+    }
+
+    /** The same rule from plain values (the batched rows of {@link #billViewerLinks(java.util.Collection)}). */
+    static LocalDate visibleFrom(LinkRelation relation, LocalDate movedInOn, LocalDate tenancyMovedInOn) {
+        if (relation == LinkRelation.TENANT) {
+            return movedInOn != null ? movedInOn : tenancyMovedInOn;
         }
-        return l.getRelation() == LinkRelation.OWNER ? l.getMovedInOn() : null;
+        return relation == LinkRelation.OWNER ? movedInOn : null;
     }
 }

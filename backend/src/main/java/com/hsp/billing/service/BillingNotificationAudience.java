@@ -63,8 +63,9 @@ public class BillingNotificationAudience implements NotificationAudience {
         Bill bill = request.source() != null && com.hsp.notification.api.SourceKinds.BILL.equals(request.source().kind()) ? bills.findById(request.source().id()).orElse(null) : null;
         Payment payment = request.source() != null && com.hsp.notification.api.SourceKinds.PAYMENT.equals(request.source().kind()) ? payments.findById(request.source().id()).orElse(null) : null;
         List<Recipient> out = new ArrayList<>();
+        Map<UUID, List<BillViewerLink>> links = visibility.links(candidates.stream().map(Recipient::memberId).toList()); // one query (AC-1.6)
         for (Recipient r : candidates) {
-            BillViewerLink link = BillingVisibility.perFlat(visibility.links(r.memberId())).stream().filter(l -> l.flatId().equals(request.flatId()))
+            BillViewerLink link = BillingVisibility.perFlat(links.getOrDefault(r.memberId(), List.of())).stream().filter(l -> l.flatId().equals(request.flatId()))
                     .findFirst().orElse(null);
             if (link == null) {
                 continue; // no Owner or Tenant link to this flat now (family, ended link)
@@ -90,9 +91,9 @@ public class BillingNotificationAudience implements NotificationAudience {
                 if (BillingNotificationTypes.DUES_OVERDUE.equals(type) && d.overdueAmount().signum() <= 0) {
                     return null; // AC-16.2: overdue as seen by this Recipient
                 }
+                LocalDate oldest = d.dues().stream().map(OpenDue::dueDate).filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null);
                 v.put("total", Value.money(d.totalDues()));
                 v.put("overdue", d.overdueAmount().signum() > 0 ? Value.money(d.overdueAmount()) : Value.omit());
-                LocalDate oldest = d.dues().stream().map(OpenDue::dueDate).filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null);
                 v.put("date", oldest == null ? Value.omit() : Value.date(oldest));
             }
             case BillingNotificationTypes.DUES_DUE_SOON -> {

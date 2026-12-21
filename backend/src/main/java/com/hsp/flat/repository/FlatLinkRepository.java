@@ -38,6 +38,27 @@ public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
     @Query("select l from FlatLink l where l.member.id = :memberId and l.movedOutOn is null")
     List<FlatLink> findCurrentOfMember(UUID memberId);
 
+    /** Current Owner and Tenant links of many members as plain rows, in one query (F-010 money Notifications: no query and no entity per Recipient). */
+    @Query("select l.memberId as memberId, f.id as flatId, w.code as wingCode, f.number as number, l.relation as relation, l.movedInOn as movedInOn, t.movedInOn as tenancyMovedInOn "
+            + "from FlatLink l join l.flat f join f.wing w left join l.tenancy t where l.memberId in :memberIds and l.movedOutOn is null and l.relation in :relations")
+    List<ViewerLinkRow> findCurrentViewerLinks(java.util.Collection<UUID> memberIds, java.util.Collection<com.hsp.flat.entity.LinkRelation> relations);
+
+    interface ViewerLinkRow {
+        UUID getMemberId();
+
+        UUID getFlatId();
+
+        String getWingCode();
+
+        String getNumber();
+
+        com.hsp.flat.entity.LinkRelation getRelation();
+
+        java.time.LocalDate getMovedInOn();
+
+        java.time.LocalDate getTenancyMovedInOn();
+    }
+
     /** Ended links of a flat, newest move-out first (AC-8.1). */
     @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is not null")
     Page<FlatLink> findEndedOfFlat(UUID flatId, Pageable pageable);
