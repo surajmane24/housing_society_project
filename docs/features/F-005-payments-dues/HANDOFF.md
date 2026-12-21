@@ -470,3 +470,46 @@ None.
 > 2. Branch `feature/F-005-payments-dues`, tree clean. Never commit to `housing_society_1`.
 > 3. Check every stage against its input; confirm SEC-1, BUG-7, BUG-8 closed; rule on SEC-4 (Low, accepted by ruling 2, recommend accept); confirm B-041, B-042, B-043 in the backlog; sign off, mark F-005 Done, prepare the pull request, write `06-manager-review.md` round 2.
 > 4. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — manager → product owner, then business-analyst (F-010) (round 2, final sign-off)
+**Feature:** F-005 Payments & dues  **Stage result:** **APPROVED, F-005 DONE** (`06-manager-review.md` round 2)
+**Plan status set to:** Done
+**Branch:** `feature/F-005-payments-dues`, head `d6a34d4` plus this note · **Pull request:** https://github.com/surajmane24/housing_society_project/pull/20 (open, not merged)
+
+### What I did
+- Checked the rework round stage by stage against its input (developer fix list items 1 to 5, tester round 3, security round 2): all followed. One process slip: commit `1e2f073` was pushed with unformatted files (CI 50713007549 red), fixed by the next commits.
+- SEC-1, BUG-7 and BUG-8 confirmed **closed**. My run of 6 feature IT classes: 50 tests, 0 failed, 0 skipped. CI 50719506367 (`8f6390c`) green on all three jobs; CI 50718484888 (`ca99972`) had frontend and backend green, e2e cancelled by the newer push.
+- SEC-4 (Low) accepted by the product owner on 2026-12-21, with no backlog item. B-041, B-042 and B-043 confirmed in the backlog.
+- DC-9 added to B-007. Sending reminders added to the F-010 scope. B-038, B-039, B-040 closed. Reminders risk resolved; late-fee risk still open.
+- Pull request #20 opened. The product owner merges it.
+
+### For the product owner
+1. Review and merge PR #20 (read "Important for the product owner" in the PR first).
+2. **Late fee:** have the society's auditor confirm the late-fee limit (F-005 Q9) **before** you switch the late fee on. It is Off until then.
+3. Confirm the order of the Phase 1 second batch: the Manager recommends **F-010 Notification service first**, then F-006 Extra charges and F-007 Expenses. "Defaults OK" is enough.
+
+### Instructions for business-analyst (F-010)
+1. Read the F-010 row in `docs/PROJECT_PLAN.md` §3 (including the 2026-12-21 addition: sending the F-005 reminders), the table "Carried into F-003 and F-010" (O-S2: control and format characters in SMS, e-mail and WhatsApp texts), B-001 (WhatsApp is Phase 2), F-025 (SMS provider and DLT) and the F-005 reminder text (`01-requirements.md` US-17, `reminderText`).
+2. Branch `feature/F-010-notification-service` from the latest `origin/housing_society_1`. F-010 depends only on F-002, so it does not need to stack on F-005.
+
+### Open questions / blockers
+None for F-005.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (merge PR #20), then `business-analyst` for F-010 Notification service |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` (the BA creates it) |
+| **Branch** | `feature/F-010-notification-service`, from the latest `origin/housing_society_1` |
+| **Ready to start?** | ✅ Yes: F-010 is in the Phase 1 plan with its scope and its dependency (F-002) Done. It does not depend on F-005, so it can start before or after PR #20 is merged |
+| **Command** | `/feature F-010` |
+| **Waiting on you** | (1) Review and merge PR #20. (2) Ask the society's auditor about the late-fee limit (Q9) before switching the late fee on. (3) Confirm the batch order F-010 → F-006 → F-007, or name another |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-010 Notification service** (Phase 1, second batch).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (§3 F-010 row, including the 2026-12-21 addition "sending the F-005 payment reminders"; the table "Carried into F-003 and F-010", item O-S2; backlog B-001 and B-014; the F-025 row) → `docs/FEATURE_REGISTRY.md` → `docs/features/F-005-payments-dues/01-requirements.md` US-17 and Q14 (reminder text) → `docs/features/F-005-payments-dues/HANDOFF.md`, the last note (manager, 2026-12-21).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-010-notification-service origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: F-010 is "Not started" in the plan, F-002 is Done, and the working tree is clean. If any of these is false, stop and report BLOCKED.
+> 4. Your task: write `docs/features/F-010-notification-service/01-requirements.md`. Cover one generic service for push (FCM), e-mail and an in-app inbox, with templates and user preferences. Include sending the F-005 dues reminders and the O-S2 rule (no control or format characters in message texts). WhatsApp and SMS stay in B-001 and F-025 (Phase 2), unless the product owner says otherwise. Give the open questions defaults.
+> 5. Finish with `plan-check`, `handoff` (next: architect) and your own ▶ START NEXT AGENT block.
