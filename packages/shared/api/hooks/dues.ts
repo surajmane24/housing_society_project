@@ -8,6 +8,11 @@ import {
   listDues,
   saveOpeningBalances,
   waiveLateFee,
+  getFlatReminderPreview,
+  previewBulkReminders,
+  sendBulkReminders,
+  sendFlatReminder,
+  type ReminderFilters,
   type DuesFilters,
   type OpeningBalancesInput,
 } from '../dues';
@@ -64,6 +69,51 @@ export function useWaiveLateFee(client: HspClient) {
   const after = useAfterLedgerChange();
   return useMutation({
     mutationFn: (v: { billId: string; reason: string }) => waiveLateFee(client, v.billId, v.reason),
+    onSuccess: after,
+  });
+}
+
+// ---- F-010: dues reminders (S-40, S-41) ----
+
+export const reminderKey = ['dues-reminder'] as const;
+
+export const useFlatReminderPreview = (client: HspClient, flatId: string, enabled = true) =>
+  useQuery({
+    queryKey: [...reminderKey, 'flat', flatId],
+    queryFn: () => getFlatReminderPreview(client, flatId),
+    enabled,
+  });
+
+export const useBulkReminderPreview = (client: HspClient, filters: ReminderFilters, enabled = true) =>
+  useQuery({
+    queryKey: [...reminderKey, 'bulk', filters],
+    queryFn: () => previewBulkReminders(client, filters),
+    enabled,
+    retry: false,
+  });
+
+/** After a reminder: the previews and the flat accounts ("Last reminder") change. */
+function useAfterReminder() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: reminderKey });
+    void queryClient.invalidateQueries({ queryKey: ['flat-accounts'] });
+  };
+}
+
+export function useSendFlatReminder(client: HspClient) {
+  const after = useAfterReminder();
+  return useMutation({
+    mutationFn: (v: { flatId: string; requestKey: string }) => sendFlatReminder(client, v.flatId, v.requestKey),
+    onSuccess: after,
+  });
+}
+
+export function useSendBulkReminders(client: HspClient) {
+  const after = useAfterReminder();
+  return useMutation({
+    mutationFn: (v: { filters: ReminderFilters; requestKey: string }) =>
+      sendBulkReminders(client, v.filters, v.requestKey),
     onSuccess: after,
   });
 }

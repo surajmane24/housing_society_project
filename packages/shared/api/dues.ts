@@ -11,6 +11,11 @@ export type OpeningBalances = S['OpeningBalances'];
 export type OpeningBalanceRow = S['OpeningBalanceRow'];
 export type OpeningBalancesInput = S['OpeningBalancesUpdate'];
 export type OpeningBalanceInputRow = S['OpeningBalanceInput'];
+export type FlatReminderPreview = S['FlatReminderPreview'];
+export type ReminderRecipient = S['ReminderRecipient'];
+export type ReminderSent = S['ReminderSent'];
+export type BulkReminderPreview = S['BulkReminderPreview'];
+export type BulkReminderResult = S['BulkReminderResult'];
 
 /** Pending dues, opening balances and the late-fee waiver (F-005 slice B). Every call goes through the shared client. */
 
@@ -74,5 +79,55 @@ export async function listMyPayments(
 
 export async function getMyPayment(client: HspClient, id: string) {
   const { data } = await client.GET('/api/v1/my-payments/{id}', { params: { path: { id } } });
+  return need(data);
+}
+
+// ---- F-010 E1 to E4: dues reminders sent through HSP (US-14, US-15) ----
+
+/** The filters of the dues list a bulk reminder works on (the view is always dues). */
+export interface ReminderFilters {
+  wingId?: string;
+  overdueOnly?: boolean;
+  band?: string;
+  search?: string;
+}
+
+function reminderBody(f: ReminderFilters) {
+  return {
+    wingId: f.wingId || undefined,
+    overdueOnly: f.overdueOnly || undefined,
+    band: (f.band || undefined) as S['BulkReminderFilter']['band'],
+    search: f.search?.trim() || undefined,
+  };
+}
+
+/** E1: who will get the reminder of one flat, on which channels, the English text and whether it can be sent now. */
+export async function getFlatReminderPreview(client: HspClient, flatId: string): Promise<FlatReminderPreview> {
+  const { data } = await client.GET('/api/v1/flat-accounts/{flatId}/reminder', { params: { path: { flatId } } });
+  return need(data);
+}
+
+/** E2: sends it; the same request key again gives the same answer and no second reminder. */
+export async function sendFlatReminder(client: HspClient, flatId: string, requestKey: string): Promise<ReminderSent> {
+  const { data } = await client.POST('/api/v1/flat-accounts/{flatId}/reminder', {
+    params: { path: { flatId } },
+    body: { requestKey },
+  });
+  return need(data);
+}
+
+/** E3: counts for "Send reminders" on the dues list. */
+export async function previewBulkReminders(client: HspClient, f: ReminderFilters): Promise<BulkReminderPreview> {
+  const { data } = await client.POST('/api/v1/dues/reminders/preview', { body: reminderBody(f) });
+  return need(data);
+}
+
+/** E4: reminds every flat of the list that may get one; the same request key again reminds nobody twice. */
+export async function sendBulkReminders(
+  client: HspClient,
+  f: ReminderFilters,
+  requestKey: string,
+): Promise<BulkReminderResult> {
+  const { data } = await client.POST('/api/v1/dues/reminders', { body: { ...reminderBody(f), requestKey } });
   return need(data);
 }

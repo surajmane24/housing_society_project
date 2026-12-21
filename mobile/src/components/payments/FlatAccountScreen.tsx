@@ -11,6 +11,7 @@ import { DetailsList } from '@/components/list/DetailsList';
 import { OpenDueRows } from '@/components/payments/AllocationRows';
 import { FlatPayments } from '@/components/payments/FlatPayments';
 import { ReminderPanel } from '@/components/payments/ReminderPanel';
+import { SendReminderSheet } from '@/components/payments/SendReminderSheet';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
@@ -22,6 +23,7 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
   const me = useMe(client).data;
   const account = useFlatAccount(client, flatId);
   const canPay = Boolean(me && hasPermission(me.permissions, 'PAYMENTS_MANAGE'));
+  const canRemind = Boolean(me && hasPermission(me.permissions, 'DUES_REMIND'));
 
   if (account.isPending) {
     return (
@@ -88,6 +90,9 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
           label={t('payments.account.recordPayment')}
           onPress={() => router.push(`/dues/${flatId}/pay`)}
         />
+      ) : null}
+      {canRemind && Number(a.totalDues ?? 0) > 0 ? (
+        <SendReminderSheet flatId={flatId} flatLabel={a.flatLabel ?? ''} />
       ) : null}
       <ReminderPanel account={a} />
       <Button

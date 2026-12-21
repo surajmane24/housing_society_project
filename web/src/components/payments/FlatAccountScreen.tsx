@@ -12,6 +12,7 @@ import { DetailsList } from '@/components/list/DetailsList';
 import { FlatPayments } from '@/components/payments/FlatPayments';
 import { OpenDuesList } from '@/components/payments/OpenDuesList';
 import { ReminderDialog } from '@/components/payments/ReminderDialog';
+import { SendReminderDialog } from '@/components/payments/SendReminderDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -22,6 +23,7 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
   const me = useMe(client).data;
   const account = useFlatAccount(client, flatId);
   const canPay = Boolean(me && hasPermission(me.permissions, 'PAYMENTS_MANAGE'));
+  const canRemind = Boolean(me && hasPermission(me.permissions, 'DUES_REMIND'));
 
   if (account.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   const a = account.data;
@@ -92,6 +94,13 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
           <Link href={`/dues/${flatId}/pay`} className={buttonVariants()}>
             {t('payments.account.recordPayment')}
           </Link>
+        )}
+        {canRemind && Number(a.totalDues ?? 0) > 0 && (
+          <SendReminderDialog
+            flatId={flatId}
+            flatLabel={a.flatLabel ?? ''}
+            trigger={<Button variant="outline">{t('sendReminder.action')}</Button>}
+          />
         )}
         {Number(a.totalDues ?? 0) > 0 && (
           <ReminderDialog account={a} trigger={<Button variant="outline">{t('reminder.action')}</Button>} />

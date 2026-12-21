@@ -1378,6 +1378,60 @@
     "notSent": "HSP does not send this message. Copy it and send it yourself.",
     "close": "Close"
   },
+  "sendReminder": {
+    "action": "Send reminder",
+    "title": "Send reminder · {{flat}}",
+    "figures": "Dues {{total}} · overdue {{overdue}}",
+    "willBeSentTo": "Will be sent to:",
+    "relation": {
+      "OWNER": "Owner",
+      "TENANT": "Tenant"
+    },
+    "channel": {
+      "inbox": "inbox",
+      "push": "push",
+      "email": "e-mail"
+    },
+    "channelOff": {
+      "OFF_BY_YOU": "switched off by the person",
+      "NO_CONFIRMED_EMAIL": "no confirmed e-mail",
+      "NO_DEVICE": "no phone registered",
+      "NOT_SET_UP": "not set up on this server"
+    },
+    "textTitle": "Text (English):",
+    "note": "Each person gets it in their own language, with the amounts they can see",
+    "lastNone": "Last reminder: none",
+    "last_one": "Last reminder: {{at}}, {{count}} person",
+    "last_other": "Last reminder: {{at}}, {{count}} people",
+    "cancel": "Cancel",
+    "confirm": "Send reminder",
+    "sending": "Sending…",
+    "sent_one": "Reminder sent to {{count}} person",
+    "sent_other": "Reminder sent to {{count}} people",
+    "blocked": {
+      "REMINDED_RECENTLY": "Last reminder sent {{at}}; you can send again after {{next}}",
+      "NOBODY": "Nobody in this flat can receive HSP messages. Use Reminder text.",
+      "NO_DUES": "This flat has no dues."
+    },
+    "loadFailed": "The reminder could not be prepared.",
+    "bulk": {
+      "action": "Send reminders",
+      "title": "Send reminders to the flats in this list",
+      "flatsInList": "Flats in the list: {{count}}",
+      "toRemind": "Flats to remind: {{count}}",
+      "skippedRecently": "Skipped, reminded in the last 24 hours: {{count}}",
+      "skippedNobody": "Skipped, nobody to notify: {{count}}",
+      "people": "People: {{count}}",
+      "confirm": "Send reminders",
+      "reminded": "Flats reminded: {{count}}",
+      "skipped": "Flats skipped: {{count}}",
+      "nothing": "No flat in this list can get a reminder now.",
+      "reason": {
+        "REMINDED_RECENTLY": "reminded in the last 24 hours",
+        "NOBODY": "nobody to notify"
+      }
+    }
+  },
   "myDues": {
     "title": "My dues and payments",
     "loadFailed": "Your dues could not be loaded.",
