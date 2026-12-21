@@ -348,3 +348,51 @@ Prompt: Use the manager agent for F-005 Payments & dues (docs/features/F-005-pay
 > 4. Your task: fix SEC-1, BUG-7 and BUG-8 exactly as in the fix list (items 1 to 5), one commit each, pushed → deliver code, tests and `03-dev-notes.md` section 5b.
 > 5. Focus on: SEC-1 first. In `PaymentViews.resident` and `DocumentService` fold the rows the viewer may not see into one `OTHER` row "Other dues of the flat" (ruling 2), keep the committee's receipt complete, add `OTHER` to the contract, then remove the two `@Disabled` lines in `PaymentsSecurityTesterIT` and add tests (a) to (e). BUG-7: `billing.bill.waived` = "Late fee waived −{{amount}}" in en, hi, mr. BUG-8: stack the dues card at 390 px with `stackOnSmall`. Reuse `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, `stackOnSmall`. Watch out: an owner's view must not change; no "opening" or "advance" text anywhere in a tenant's receipt; do not weaken any test; report the CI run id of your last push.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — developer → tester (rework after Manager round 1: SEC-1, BUG-7, BUG-8)
+**Feature:** F-005 Payments & dues  **Stage result:** Dev done (fix round)
+**Plan status set to:** Rework – tester (short re-check)
+**Branch:** `feature/F-005-payments-dues`  **Last commit:** `F-005: dev — section 5b of the dev notes, design notes of the Manager rulings, registry, rows 12.1, 15.2, 15.4`  **Pushed:** yes  **CI:** run 50715004949 green (backend, frontend, e2e). Run 50713007549 (commit of BUG-7) was red only on prettier of an intermediate commit, fixed in the next commit.
+
+### What I did
+- SEC-1 (`97cf3fc`, `770837e`): `PaymentViews.resident(payment, viewerLinks)` folds what the viewer may not see (OPENING and ADVANCE without a current Owner link on the flat; a BILL row that `BillingVisibility.canSeeBill` refuses) into one last row `OTHER` "Other dues of the flat". `DocumentService`: committee receipt keeps all rows, resident receipt folded. `OTHER` in OpenAPI, `schema.d.ts`, `dueLabel`, web and phone, en/hi/mr. The two `@Disabled` lines are gone; tests (a) to (e) added.
+- BUG-7 (`1e2f073`): "Late fee waived −₹x" in en, hi, mr; web and phone tests assert the text.
+- BUG-8 (`da67a47`): `OpenDuesList` on `DataTable` with `stackOnSmall` (only the Record payment form); Playwright check; S-29 and S-28 390 px screenshots retaken.
+- Docs: `03-dev-notes.md` section 5b, rows 12.1, 15.2, 15.4, deviation 11 accepted; design notes under 3.4, 7.2, 13.1; registry.
+
+### Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| Fix 1 SEC-1 | ✅ | `PaymentsSecurityTesterIT` (2 enabled + 3 new); web/phone OTHER tests |
+| Fix 2 BUG-7 | ✅ | web `BillLateFee.test`, phone `BillScreen.test` |
+| Fix 3 BUG-8 | ✅ | Playwright "BUG-8" in `tester-f005.spec.ts`, S-29 390 png |
+| Fix 4 documents | ✅ | `03-dev-notes.md` 5b, `02-design.md` notes, registry |
+| Fix 5 runs | ✅ | full `verify` 424 + 795 green, `pnpm test` 438/183/260, Playwright 18/18, CI green |
+Results: see `03-dev-notes.md` 5b. Checked with `plan-check`: only the fix list items were done; no scope added.
+
+### Instructions for tester (short re-check)
+1. Read `03-dev-notes.md` 5b, then AC-12.1, AC-15.2 to AC-15.4, AC-16.1, AC-3.1.
+2. Re-test: BUG-7 (waiver text on web, phone code, hi, mr); BUG-8 at 390 px (Record payment form, S-29; account page S-28 unchanged); AC-15.2/15.4 for owner (unchanged rows), owner since S (no OTHER row for a live payment on or after S), tenant (one OTHER row, receipt PDF with no "opening", "advance" or older bill number), committee (every row, also in its PDF).
+3. Test data: `PaymentsSecurityTesterIT.worldWithOpeningAndAdvance`; Playwright DB: new database, backend as `hsp_app` (`web/README.md`).
+4. Least sure about: an owner of the flat who also has a tenant link on another flat; a payment whose bill was cancelled later (hidden as OTHER if the bill is not visible); the Hindi and Marathi wording of "Other dues of the flat" (B-024).
+
+### Open questions / blockers
+- None. After the tester: security re-check of SEC-1 only, then Manager round 2.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check) |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: code, tests and `03-dev-notes.md` 5b exist; CI run 50715004949 green |
+| **Command** | `/next-step F-005` (tester) |
+| **Waiting on you** | Nothing |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`), short re-check after the fix round.
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 5b → `06-manager-review.md` (ruling 2, fix list) → `01-requirements.md` AC-12.1, AC-15.2 to AC-15.4 (with the 2026-12-21 clarification), AC-16.1, AC-3.1 → `04-test-report.md` BUG-7, BUG-8 → latest `HANDOFF.md` note (developer → tester).
+> 2. Branch `feature/F-005-payments-dues`, working tree clean. One full run per round (project memory), plus the CI result.
+> 3. Re-test BUG-7 (en, hi, mr), BUG-8 (Record payment form at 390 px; S-28 unchanged), AC-15.2 and AC-15.4 for an owner, an owner since S, a tenant (JSON and receipt PDF: one "Other dues of the flat" row, no opening, advance or older bill number) and the committee (every row, JSON and PDF). Add your own cases (owner of one flat and tenant of another, cancelled bill). Append a round 3 to `04-test-report.md` and close or reopen BUG-7 and BUG-8.
+> 4. Finish with `plan-check`, `handoff` (next: security-tester, SEC-1 re-check only) and your own ▶ START NEXT AGENT block.
