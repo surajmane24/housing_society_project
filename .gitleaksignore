@@ -8,3 +8,6 @@ c9bdd03035d89359c662c228e9b986357576f228:backend/src/test/java/com/hsp/notificat
 84771427ee4ca47d45900a712aa3e23b4ef7b565:mobile/src/lib/push.test.ts:generic-api-key:84
 dfd601405e5b565809fac034b3b6be015219a4ae:backend/src/test/java/com/hsp/notification/delivery/ApnsPushSenderTest.java:private-key:70
 dfd601405e5b565809fac034b3b6be015219a4ae:backend/src/test/java/com/hsp/notification/delivery/ApnsPushSenderTest.java:generic-api-key:43
+# F-010 slices B to D security report: the sentence that quoted the made-up test token of mobile/src/lib/push.test.ts (not a secret) was in a pushed commit;
+# the text is reworded in the next commit, and the pushed one is listed here.
+402fd10cb4a9f28ecbc835867868454370ffd4ca:docs/features/F-010-notification-service/05-security-report.md:generic-api-key:179
