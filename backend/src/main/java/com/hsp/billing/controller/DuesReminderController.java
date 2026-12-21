@@ -1,5 +1,8 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.dto.BulkReminderFilter;
+import com.hsp.billing.dto.BulkReminderPreview;
+import com.hsp.billing.dto.BulkReminderResult;
 import com.hsp.billing.dto.FlatReminderPreview;
 import com.hsp.billing.dto.ReminderSent;
 import com.hsp.billing.dto.SendReminderRequest;
@@ -34,5 +37,17 @@ public class DuesReminderController {
     @PreAuthorize("hasAuthority('DUES_REMIND')")
     public ReminderSent send(@PathVariable UUID flatId, @Valid @RequestBody SendReminderRequest request) {
         return service.sendOne(CurrentUser.require(), flatId, request.requestKey());
+    }
+
+    @PostMapping("/api/v1/dues/reminders/preview")
+    @PreAuthorize("hasAuthority('DUES_REMIND')")
+    public BulkReminderPreview previewMany(@Valid @RequestBody BulkReminderFilter request) {
+        return service.previewMany(request);
+    }
+
+    @PostMapping("/api/v1/dues/reminders")
+    @PreAuthorize("hasAuthority('DUES_REMIND')")
+    public BulkReminderResult sendMany(@Valid @RequestBody BulkReminderFilter request) {
+        return service.sendMany(CurrentUser.require(), request);
     }
 }

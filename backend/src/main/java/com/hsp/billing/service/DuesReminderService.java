@@ -1,5 +1,8 @@
 package com.hsp.billing.service;
 
+import com.hsp.billing.dto.BulkReminderFilter;
+import com.hsp.billing.dto.BulkReminderPreview;
+import com.hsp.billing.dto.BulkReminderResult;
 import com.hsp.billing.dto.FlatAccount;
 import com.hsp.billing.dto.FlatReminderPreview;
 import com.hsp.billing.dto.FlatReminderPreview.ChannelWill;
@@ -54,9 +57,11 @@ public class DuesReminderService {
     private final CallerCheck callers;
     private final AuditLog audit;
     private final Clock clock;
+    private final DuesListService duesList;
+    private final com.hsp.society.service.SocietyService societies;
 
     public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, CallerCheck callers,
-            AuditLog audit, Clock clock) {
+            AuditLog audit, Clock clock, DuesListService duesList, com.hsp.society.service.SocietyService societies) {
         this.accounts = accounts;
         this.notifications = notifications;
         this.text = text;
@@ -64,6 +69,8 @@ public class DuesReminderService {
         this.callers = callers;
         this.audit = audit;
         this.clock = clock;
+        this.duesList = duesList;
+        this.societies = societies;
     }
 
     /** The lock of every Dues reminder of the society (E2, E4 and the job; trap 12: after the billing lock, never before it). */
@@ -139,6 +146,99 @@ public class DuesReminderService {
         audit.record(AuditAction.DUES_REMINDER_SENT, SocietyContext.require(), new AuditLog.Target("flat", flatId), detail);
         // the stored time (the database keeps microseconds), so the same form again gives exactly the same answer
         return new ReminderSent(reached.size(), notifications.find(BillingNotificationTypes.DUES_REMINDER, key).map(NotificationService.LastRequest::at).orElse(now));
+    }
+
+
+    // ---------------------------------------------------------------------------------------------------------- E3, E4
+
+    /** AC-15.3: at most 500 flats per bulk action. */
+    public static final int MAX_FLATS = 500;
+
+    private Map<UUID, String> listed(BulkReminderFilter f) {
+        Map<UUID, String> flats = duesList.flatIds(f.wingId(), f.overdue(), f.band(), f.search());
+        if (flats.size() > MAX_FLATS) {
+            throw new HspException(ErrorCode.TOO_MANY_FLATS, "More than " + MAX_FLATS + " flats in the list").with("max", MAX_FLATS);
+        }
+        return flats;
+    }
+
+    private String societyName() {
+        return societies.letterhead(SocietyContext.require()).name();
+    }
+
+    @Transactional(readOnly = true)
+    public BulkReminderPreview previewMany(BulkReminderFilter f) {
+        Map<UUID, String> flats = listed(f);
+        Map<UUID, Instant> next = nextAllowed(List.copyOf(flats.keySet()), clock.instant());
+        String society = societyName();
+        int recently = 0;
+        int nobody = 0;
+        int toRemind = 0;
+        int people = 0;
+        for (UUID flat : flats.keySet()) {
+            if (next.containsKey(flat)) {
+                recently++;
+                continue;
+            }
+            int n = notifications.preview(reminder(flat, society, "preview").build()).size();
+            if (n == 0) {
+                nobody++;
+            } else {
+                toRemind++;
+                people += n;
+            }
+        }
+        return new BulkReminderPreview(flats.size(), toRemind, new BulkReminderPreview.ReminderSkips(recently, nobody), people);
+    }
+
+    /**
+     * E4 (AC-15.2 to AC-15.5): every flat of the list that may get one is reminded, each once (key {@code flat:<id>:<formKey>} under the
+     * lock); the same form again reminds nobody twice and writes no second audit row.
+     */
+    @Transactional
+    public BulkReminderResult sendMany(CurrentUser caller, BulkReminderFilter f) {
+        if (f.requestKey() == null) {
+            throw new com.hsp.common.error.ValidationFailedException("requestKey missing", List.of(new com.hsp.common.error.FieldViolation("requestKey", "validation.required")));
+        }
+        lockReminders();
+        callers.requireStillAllowed(caller, Permission.DUES_REMIND);
+        Map<UUID, String> flats = listed(f);
+        Instant now = clock.instant();
+        Map<UUID, Instant> next = nextAllowed(List.copyOf(flats.keySet()), now);
+        String society = societyName();
+        int reminded = 0;
+        int people = 0;
+        int made = 0;
+        List<BulkReminderResult.SkippedReminder> skipped = new java.util.ArrayList<>();
+        for (var e : flats.entrySet()) {
+            UUID flat = e.getKey();
+            String key = "flat:" + flat + ":" + f.requestKey();
+            var same = notifications.find(BillingNotificationTypes.DUES_REMINDER, key);
+            int n;
+            if (same.isPresent()) {
+                n = same.get().recipients(); // the same form again (AC-15.4)
+            } else if (next.containsKey(flat)) {
+                skipped.add(new BulkReminderResult.SkippedReminder(flat, e.getValue(), "REMINDED_RECENTLY"));
+                continue;
+            } else {
+                n = notifications.requestNow(reminder(flat, society, key).requestedBy(caller.memberId()).build()).size();
+                made++;
+            }
+            if (n == 0) {
+                skipped.add(new BulkReminderResult.SkippedReminder(flat, e.getValue(), "NOBODY"));
+                continue;
+            }
+            reminded++;
+            people += n;
+        }
+        if (made > 0) {
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("kind", "BULK");
+            detail.put("flats", reminded);
+            detail.put("recipients", people);
+            audit.record(AuditAction.DUES_REMINDER_SENT, SocietyContext.require(), new AuditLog.Target("dues_list", null), detail);
+        }
+        return new BulkReminderResult(reminded, people, skipped);
     }
 
     static HspException notAllowed(String reason) {
