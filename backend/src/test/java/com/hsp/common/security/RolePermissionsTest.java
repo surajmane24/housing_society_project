@@ -2,7 +2,12 @@ package com.hsp.common.security;
 
 import static com.hsp.common.security.Permission.BILLING_MANAGE;
 import static com.hsp.common.security.Permission.BILLS_VIEW;
+import static com.hsp.common.security.Permission.DUES_REMIND;
 import static com.hsp.common.security.Permission.DUES_VIEW;
+import static com.hsp.common.security.Permission.NOTIFICATIONS_OWN;
+import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW;
+import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW_ALL;
+import static com.hsp.common.security.Permission.NOTIFICATION_SETTINGS_MANAGE;
 import static com.hsp.common.security.Permission.MY_DUES;
 import static com.hsp.common.security.Permission.PAYMENTS_MANAGE;
 import static com.hsp.common.security.Permission.FLATS_EDIT;
@@ -35,37 +40,40 @@ class RolePermissionsTest {
     void societyAdmin() {
         assertThat(RolePermissions.of(Role.SOCIETY_ADMIN)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
-                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW);
+                SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND);
     }
 
     @Test
     void treasurerSeesFullNumbersTaxNumbersAndExportsButChangesNothing() {
         assertThat(RolePermissions.of(Role.TREASURER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND);
     }
 
     @Test
     void committeeMemberSeesPeopleAndFlatsWithMaskedNumbersAndNoTaxNumbers() {
         assertThat(RolePermissions.of(Role.COMMITTEE_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, PEOPLE_VIEW,
-                SOCIETY_VIEW, FLATS_VIEW);
+                SOCIETY_VIEW, FLATS_VIEW, NOTIFICATIONS_OWN);
     }
 
     @Test
     void ownerAndTenantSeeTheirFlatAndManageTheirHousehold() {
         for (Role r : new Role[] {Role.OWNER, Role.TENANT}) {
-            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES);
+            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES, NOTIFICATIONS_OWN);
         }
     }
 
     @Test
     void aFamilyMemberSeesTheFlatButManagesNobody() {
-        assertThat(RolePermissions.of(Role.FAMILY_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT);
+        assertThat(RolePermissions.of(Role.FAMILY_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, NOTIFICATIONS_OWN);
     }
 
     @Test
     void severalRolesGiveTheUnion() {
         assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER))).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
-                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW, MY_BILLS, MY_DUES, MY_FLAT, HOUSEHOLD_FAMILY);
+                PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW, MY_BILLS, MY_DUES, MY_FLAT, HOUSEHOLD_FAMILY,
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND);
     }
 
     @Test
@@ -89,6 +97,21 @@ class RolePermissionsTest {
             assertThat(RolePermissions.of(r).contains(RESIDENTS_MANAGE)).as("RESIDENTS_MANAGE of %s", r).isEqualTo(admin);
             assertThat(RolePermissions.of(r).contains(SOCIETY_VIEW)).as("every role sees the society profile: %s", r).isTrue();
         }
+    }
+
+    /** F-010 design 7.1 (AC-18.1): every role has its own inbox; settings, log and reminders only for the listed roles. */
+    @Test
+    void notificationPermissionsFollowTheF010Table() {
+        for (Role r : Role.values()) {
+            boolean adminOrTreasurer = r == Role.SOCIETY_ADMIN || r == Role.TREASURER;
+            assertThat(RolePermissions.of(r)).as("NOTIFICATIONS_OWN of %s", r).contains(NOTIFICATIONS_OWN);
+            assertThat(RolePermissions.of(r).contains(NOTIFICATION_SETTINGS_MANAGE)).as("settings of %s", r).isEqualTo(adminOrTreasurer);
+            assertThat(RolePermissions.of(r).contains(NOTIFICATION_LOG_VIEW)).as("log of %s", r).isEqualTo(adminOrTreasurer);
+            assertThat(RolePermissions.of(r).contains(DUES_REMIND)).as("reminders of %s", r).isEqualTo(adminOrTreasurer);
+            assertThat(RolePermissions.of(r).contains(NOTIFICATION_LOG_VIEW_ALL)).as("whole log of %s", r).isEqualTo(r == Role.SOCIETY_ADMIN);
+        }
+        assertThat(RolePermissions.beforeWelcome()).doesNotContain(NOTIFICATIONS_OWN);
+        assertThat(Role.COMMITTEE).containsExactlyInAnyOrder(Role.SOCIETY_ADMIN, Role.TREASURER, Role.COMMITTEE_MEMBER);
     }
 
     @Test

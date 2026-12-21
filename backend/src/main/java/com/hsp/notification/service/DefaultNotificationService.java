@@ -1,0 +1,109 @@
+package com.hsp.notification.service;
+
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.notification.api.NotificationRequest;
+import com.hsp.notification.api.NotificationService;
+import com.hsp.notification.api.NotificationTypeDefinition;
+import com.hsp.notification.api.Priority;
+import com.hsp.notification.api.Recipient;
+import com.hsp.notification.api.Value;
+import com.hsp.notification.store.NotificationStore;
+import com.hsp.notification.store.NotificationStore.RequestRow;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The entry point of every feature (D-1, design 5.2). {@code request} is one insert of an outbox row in the caller's transaction
+ * ({@code Propagation.MANDATORY}: a call outside a transaction is a programming error, trap 2); nothing is expanded or sent there
+ * (trap 1). After the commit the event {@link NotificationsRequested} wakes the worker; after a rollback nothing exists (AC-1.2).
+ */
+@Service
+public class DefaultNotificationService implements NotificationService {
+
+    private final NotificationCatalogue catalogue;
+    private final NotificationStore store;
+    private final RequestCodec codec;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
+            ApplicationEventPublisher events, Clock clock) {
+        this.catalogue = catalogue;
+        this.store = store;
+        this.codec = codec;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean request(NotificationRequest request) {
+        NotificationTypeDefinition type = check(request);
+        if (type.transientValues()) {
+            throw new IllegalArgumentException("Type " + type.code() + " carries secret Values and is expanded at once: use requestNow");
+        }
+        boolean created = store.insert(row(request, type));
+        if (created) {
+            events.publishEvent(new NotificationsRequested(1));
+        }
+        return created;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int requestAll(List<NotificationRequest> requests) {
+        List<RequestRow> rows = new ArrayList<>(requests.size());
+        for (NotificationRequest r : requests) {
+            NotificationTypeDefinition type = check(r);
+            if (type.transientValues()) {
+                throw new IllegalArgumentException("Type " + type.code() + " is expanded at once: use requestNow");
+            }
+            rows.add(row(r, type));
+        }
+        int created = store.insertAll(rows);
+        if (created > 0) {
+            events.publishEvent(new NotificationsRequested(created));
+        }
+        return created;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Recipient> requestNow(NotificationRequest request) {
+        throw new UnsupportedOperationException("requestNow comes with the processor (T-A5)");
+    }
+
+    /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */
+    NotificationTypeDefinition check(NotificationRequest r) {
+        NotificationTypeDefinition type = catalogue.type(r.type());
+        for (var e : r.values().entrySet()) {
+            if (!type.placeholders().contains(e.getKey())) {
+                throw new IllegalArgumentException("Type " + type.code() + " has no Placeholder " + e.getKey());
+            }
+            if (e.getValue() instanceof Value.Secret && !type.transientValues()) {
+                throw new IllegalArgumentException("Type " + type.code() + " does not accept secret Values");
+            }
+        }
+        if (r.priority() != null && r.priority() != type.priority() && !type.priorityFromRequest()) {
+            throw new IllegalArgumentException("Type " + type.code() + " is always " + type.priority());
+        }
+        return type;
+    }
+
+    RequestRow row(NotificationRequest r, NotificationTypeDefinition type) {
+        Instant now = clock.instant();
+        Priority priority = r.priority() != null ? r.priority() : type.priority();
+        return new RequestRow(UUID.randomUUID(), SocietyContext.require(), now, AuditLog.currentActor(), type.code(), r.key(), priority,
+                r.source() == null ? null : r.source().kind(), r.source() == null ? null : r.source().id(), r.flatId(),
+                codec.ruleJson(r.recipients()), codec.valuesJson(r.values()), type.transientValues(),
+                r.notBefore() != null ? r.notBefore() : now, r.requestedBy());
+    }
+}

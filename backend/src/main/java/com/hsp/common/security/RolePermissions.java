@@ -7,7 +7,12 @@ import static com.hsp.common.security.Permission.FLATS_EXPORT;
 import static com.hsp.common.security.Permission.FLATS_IMPORT;
 import static com.hsp.common.security.Permission.FLATS_VIEW;
 import static com.hsp.common.security.Permission.HOUSEHOLD_FAMILY;
+import static com.hsp.common.security.Permission.DUES_REMIND;
 import static com.hsp.common.security.Permission.DUES_VIEW;
+import static com.hsp.common.security.Permission.NOTIFICATIONS_OWN;
+import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW;
+import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW_ALL;
+import static com.hsp.common.security.Permission.NOTIFICATION_SETTINGS_MANAGE;
 import static com.hsp.common.security.Permission.MY_BILLS;
 import static com.hsp.common.security.Permission.MY_DUES;
 import static com.hsp.common.security.Permission.PAYMENTS_MANAGE;
@@ -39,16 +44,19 @@ public final class RolePermissions {
     private static final Map<Role, Set<Permission>> TABLE = new EnumMap<>(Role.class);
 
     static {
+        // F-010 (design 7.1): every role has its own inbox (NOTIFICATIONS_OWN), but not before the welcome step (no EVERYONE entry)
         // F-003 (design 7.1): every role sees the society profile. "My flat" comes with a resident role; a committee member with a
         // current link to a flat has a resident role too (ADR-009), so MY_FLAT reaches him through the union.
         TABLE.put(Role.SOCIETY_ADMIN, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
                 SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT,
-                BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW));
-        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW));
-        TABLE.put(Role.COMMITTEE_MEMBER, EnumSet.of(PEOPLE_VIEW, SOCIETY_VIEW, FLATS_VIEW));
-        TABLE.put(Role.OWNER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES));
-        TABLE.put(Role.TENANT, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES));
-        TABLE.put(Role.FAMILY_MEMBER, EnumSet.of(SOCIETY_VIEW, MY_FLAT));
+                BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND));
+        TABLE.put(Role.TREASURER, EnumSet.of(PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND));
+        TABLE.put(Role.COMMITTEE_MEMBER, EnumSet.of(PEOPLE_VIEW, SOCIETY_VIEW, FLATS_VIEW, NOTIFICATIONS_OWN));
+        TABLE.put(Role.OWNER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES, NOTIFICATIONS_OWN));
+        TABLE.put(Role.TENANT, EnumSet.of(SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES, NOTIFICATIONS_OWN));
+        TABLE.put(Role.FAMILY_MEMBER, EnumSet.of(SOCIETY_VIEW, MY_FLAT, NOTIFICATIONS_OWN));
     }
 
     private RolePermissions() {}

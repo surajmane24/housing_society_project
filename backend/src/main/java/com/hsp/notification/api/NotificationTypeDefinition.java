@@ -1,0 +1,154 @@
+package com.hsp.notification.api;
+
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Glossary "Notification type", contributed as a bean by the owning module (D-9, recipe 2.3 step 1). It fixes the Category, the
+ * Priority, the Channels ({@link Channel#IN_APP} = the type has an Inbox item), the Placeholders a request may fill, the society
+ * switches it obeys, and whether it accepts secret Values (never stored; such requests are always expanded at once).
+ */
+public final class NotificationTypeDefinition {
+
+    private static final Pattern CODE = Pattern.compile("^[A-Z][A-Z0-9_]{1,39}$");
+    private static final Pattern PLACEHOLDER = Pattern.compile("^[a-z][A-Za-z0-9]{0,39}$");
+
+    private final String code;
+    private final String category;
+    private final Priority priority;
+    private final boolean priorityFromRequest;
+    private final Set<Channel> channels;
+    private final Set<String> placeholders;
+    private final Set<SocietySwitch> switches;
+    private final boolean transientValues;
+
+    private NotificationTypeDefinition(Builder b) {
+        this.code = b.code;
+        this.category = b.category;
+        this.priority = b.priority;
+        this.priorityFromRequest = b.priorityFromRequest;
+        this.channels = Collections.unmodifiableSet(EnumSet.copyOf(b.channels));
+        this.placeholders = Collections.unmodifiableSet(new LinkedHashSet<>(b.placeholders));
+        this.switches = b.switches.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(b.switches));
+        this.transientValues = b.transientValues;
+    }
+
+    public static Builder of(String code, String category) {
+        return new Builder(code, category);
+    }
+
+    public String code() {
+        return code;
+    }
+
+    public String category() {
+        return category;
+    }
+
+    public Priority priority() {
+        return priority;
+    }
+
+    /** True when a request may set its own Priority (otherwise the type's Priority is used and another one is refused). */
+    public boolean priorityFromRequest() {
+        return priorityFromRequest;
+    }
+
+    public Set<Channel> channels() {
+        return channels;
+    }
+
+    public boolean hasInbox() {
+        return channels.contains(Channel.IN_APP);
+    }
+
+    /** The external Channels (each gets a Delivery). */
+    public List<Channel> externalChannels() {
+        return channels.stream().filter(Channel::isExternal).toList();
+    }
+
+    public Set<String> placeholders() {
+        return placeholders;
+    }
+
+    public Set<SocietySwitch> switches() {
+        return switches;
+    }
+
+    public boolean transientValues() {
+        return transientValues;
+    }
+
+    @Override
+    public String toString() {
+        return "NotificationType[" + code + "]";
+    }
+
+    public static final class Builder {
+        private final String code;
+        private final String category;
+        private Priority priority = Priority.NORMAL;
+        private boolean priorityFromRequest;
+        private final Set<Channel> channels = EnumSet.noneOf(Channel.class);
+        private final Set<String> placeholders = new LinkedHashSet<>();
+        private final Set<SocietySwitch> switches = EnumSet.noneOf(SocietySwitch.class);
+        private boolean transientValues;
+
+        private Builder(String code, String category) {
+            if (code == null || !CODE.matcher(code).matches()) {
+                throw new IllegalArgumentException("Type code must match " + CODE.pattern() + ": " + code);
+            }
+            this.code = code;
+            this.category = Objects.requireNonNull(category, "category");
+        }
+
+        public Builder channels(Channel... values) {
+            channels.addAll(List.of(values));
+            return this;
+        }
+
+        public Builder placeholders(String... names) {
+            for (String n : names) {
+                if (!PLACEHOLDER.matcher(n).matches()) {
+                    throw new IllegalArgumentException("Placeholder name must match " + PLACEHOLDER.pattern() + ": " + n);
+                }
+                placeholders.add(n);
+            }
+            return this;
+        }
+
+        public Builder priority(Priority value) {
+            this.priority = Objects.requireNonNull(value);
+            return this;
+        }
+
+        /** Requests of this type may choose Normal or Urgent themselves (F-014 visitor at the gate, F-019 emergency). */
+        public Builder priorityFromRequest() {
+            this.priorityFromRequest = true;
+            return this;
+        }
+
+        public Builder switches(SocietySwitch... values) {
+            switches.addAll(List.of(values));
+            return this;
+        }
+
+        /** The type accepts {@link Value#secret}; its requests are always expanded at once and never stored with the secret. */
+        public Builder transientValues() {
+            this.transientValues = true;
+            return this;
+        }
+
+        public NotificationTypeDefinition build() {
+            if (channels.isEmpty()) {
+                throw new IllegalArgumentException("Type " + code + " has no Channel");
+            }
+            return new NotificationTypeDefinition(this);
+        }
+    }
+}

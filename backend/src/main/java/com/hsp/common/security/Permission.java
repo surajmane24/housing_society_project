@@ -42,5 +42,15 @@ public enum Permission {
     /** F-005: payments, dues, flat accounts and receipts of the whole society. */
     DUES_VIEW,
     /** F-005: the dues, payments and receipts of the flats the person owns or rents. */
-    MY_DUES
+    MY_DUES,
+    /** F-010: one's own inbox, notification settings, e-mail confirmation, test message and phones (every role). */
+    NOTIFICATIONS_OWN,
+    /** F-010: the society notification settings (automatic reminders, tenants, bill and payment notifications). */
+    NOTIFICATION_SETTINGS_MANAGE,
+    /** F-010: the notification log of the society, Categories "Bills & payments" and "Committee alerts". */
+    NOTIFICATION_LOG_VIEW,
+    /** F-010: the notification log of every Category. */
+    NOTIFICATION_LOG_VIEW_ALL,
+    /** F-010: send dues reminders to one flat or many flats. */
+    DUES_REMIND
 }

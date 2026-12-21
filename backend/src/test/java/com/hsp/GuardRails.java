@@ -381,6 +381,20 @@ final class GuardRails {
             .should(notQueryAPlatformEntityOutsideItsRepository())
             .allowEmptyShould(true);
 
+    /** F-010 (ADR-007 amendment 2026-12-21, ADR-016): other modules use only {@code com.hsp.notification.api}. */
+    static final ArchRule ONLY_THE_NOTIFICATION_API_IS_USED = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.notification..")
+            .should().dependOnClassesThat(DescribedPredicate.describe("are inside com.hsp.notification but not in its api",
+                    (JavaClass t) -> t.getPackageName().startsWith("com.hsp.notification")
+                            && !t.getPackageName().equals("com.hsp.notification.api") && !t.getPackageName().startsWith("com.hsp.notification.api.")))
+            .allowEmptyShould(true);
+
+    /** F-010 (design 5.1): the notification module never uses billing (no cycle; billing contributes its types and SPIs as beans). */
+    static final ArchRule NOTIFICATION_DOES_NOT_USE_BILLING = noClasses()
+            .that().resideInAPackage("com.hsp.notification..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.billing..")
+            .allowEmptyShould(true);
+
     // ---- Conditions ----
 
     private static boolean allowedClass(JavaClass c, List<String> allowed) {

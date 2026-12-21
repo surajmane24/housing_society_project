@@ -58,5 +58,11 @@ public enum AuditAction {
     PAYMENT_REVERSED,
     OPENING_BALANCE_CHANGED,
     OPENING_DATE_CHANGED,
-    LATE_FEE_WAIVED
+    LATE_FEE_WAIVED,
+    /** F-010: a dues reminder sent by hand (target flat or dues list; detail flats, recipients, kind ONE or BULK; never a text). */
+    DUES_REMINDER_SENT,
+    /** F-010: society notification settings changed; detail field, from and to. */
+    NOTIFICATION_SETTINGS_CHANGED,
+    /** F-010: a person confirmed his e-mail address (target member; never the address or the code). */
+    EMAIL_CONFIRMED
 }

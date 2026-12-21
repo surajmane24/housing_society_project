@@ -246,7 +246,14 @@
     "LATE_FEE_ALREADY_WAIVED": "The late fee of this bill is already waived.",
     "FLAT_HAS_BILLING_HISTORY": "Flat {{flatLabel}} has bills, payments or an opening balance and cannot be deleted.",
     "DOCUMENT_FAILED": "The PDF could not be made. Try again.",
-    "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason."
+    "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason.",
+    "EMAIL_MISSING": "Add an e-mail address to your profile first.",
+    "EMAIL_ALREADY_CONFIRMED": "This e-mail address is already confirmed.",
+    "EMAIL_CODE_WRONG": "The code is wrong. {{triesLeft}} tries left.",
+    "EMAIL_CODE_NOT_VALID": "This code is no longer valid. Ask for a new code.",
+    "PREFERENCE_LOCKED": "Messages of this kind cannot be switched off.",
+    "REMINDER_NOT_ALLOWED": "A reminder cannot be sent for this flat now.",
+    "TOO_MANY_FLATS": "Narrow the list to 500 flats or fewer."
   },
   "people": {
     "title": "People",

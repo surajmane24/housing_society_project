@@ -89,4 +89,10 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule queryTextsArePlainEntityQueries = GuardRails.QUERY_TEXTS_ARE_PLAIN_ENTITY_QUERIES;
+
+    @ArchTest
+    static final ArchRule onlyTheNotificationApiIsUsed = GuardRails.ONLY_THE_NOTIFICATION_API_IS_USED;
+
+    @ArchTest
+    static final ArchRule notificationDoesNotUseBilling = GuardRails.NOTIFICATION_DOES_NOT_USE_BILLING;
 }

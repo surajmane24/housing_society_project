@@ -9,6 +9,10 @@ public enum Role {
     TENANT(true),
     FAMILY_MEMBER(true);
 
+    /** F-010 (design 0.2, glossary "Committee"): Society Admin, Treasurer, Committee member. */
+    public static final java.util.Set<Role> COMMITTEE = java.util.Collections.unmodifiableSet(
+            java.util.EnumSet.of(SOCIETY_ADMIN, TREASURER, COMMITTEE_MEMBER));
+
     private final boolean resident;
 
     Role(boolean resident) {
