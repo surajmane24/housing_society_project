@@ -405,3 +405,52 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: fix BUG-2 (`DeliveryWorker.send`: wait per Delivery from its own start; Deliveries never started go back to Queued; switch on `DeliveryWorkerWaitTesterIT`) and BUG-3 (rewrite the 14 `emailConfirm` texts of hi.json and mr.json in UTF-8; switch on `textEncoding.tester.test.ts`); BUG-4 and BUG-5 if cheap. Add rows to `03-dev-notes.md` section 9, push, report the CI run id.
 > 5. Do not weaken any test; one full `mvn verify` and `pnpm test`.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check, then security-tester slices B to D) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — developer → tester (rework round 3, slices B to D: BUG-2 to BUG-5)
+**Feature:** F-010 Notification service  **Stage result:** Rework done  **Plan status set to:** Rework done – slices B to D, tester re-check
+**Branch:** `feature/F-010-notification-service`  **Commits:** `2323e3b` BUG-2, `23c3237` test precision fix, `5335dfb` BUG-3, `9595983` BUG-4, `8bb8c17` BUG-5, then the notes commit that carries this note  **Pushed:** yes
+
+### What I did (details in `03-dev-notes.md` section 9 and 9.1)
+- **BUG-2 (Major)** `DeliveryWorker.send`: every provider call is a `SendTask` (waiting / started / withdrawn, one atomic state). The wait (`send-wait`, 30 s) counts from the call's own start. Started without an answer → Failed INTERRUPTED, never retried (R-1). Never started before the batch's start limit (`lease - 2 x send-wait` = 60 s by default) → `NotificationStore.requeueNotStarted`: lease freed only while still held, `attempt_count - 1`, the open attempt soft-deleted; another round or server sends it once. A round that re-queued ends `sendDue`. Tests: `DeliveryWorkerWaitTesterIT` (switched on), `DeliveryWorkerWaitIT` (12 slow pushes all Sent once; a hanging call is the only INTERRUPTED one, call count 1, never retried), `DeliveryWorkerRequeueIT` (1 thread, lease 6 s: not-started ones Queued with attempt count 0 and no live attempt, then Sent once; two servers each Delivery once).
+- **BUG-3 (Major)** the 14 `emailConfirm` texts of `hi.json`/`mr.json` rewritten in UTF-8 (drafts for the product owner; the old bytes were partly lost, so not decoded). All other locale keys and the backend `messages*`/`notifications*` bundles were clean. `textEncoding.tester.test.ts` switched on and widened to every locale file (found on disk) and every backend `.properties` file.
+- **BUG-4 (Minor)** log at 390 px: time is the only column; type link, flat, Recipient and Channels stacked below (`stackOnSmall`); `DataTable` stacked lines now always wrap (registry row updated).
+- **BUG-5 (Minor)** settings rows: one line per row; the Account reason on a line below.
+- Flaky `TestNotificationIT.fourthInAnHourRefused` (100 ns clock vs microsecond `retryAt` on Windows): lower bound in microseconds.
+
+### Evidence
+- One full run on `8bb8c17`: backend unit 612 / 0 failed; IT 964 / 0 failed / 1 old skip. `pnpm test` shared 486, mobile 214, web 298 passed; typecheck, lint, format:check clean.
+- Browser: your `tester-f010-bd.spec.ts` 4 of 4 on a new DB with the jar as `hsp_app`; screenshots in `screenshots-dev/S-F010bd-rework-*` (your `screenshots-qa` restored unchanged). Servers stopped by PID, DB dropped.
+- CI run `50787778569` on `8bb8c17`: **success** (backend, frontend, e2e). The notes commit triggers one more run (docs only).
+
+### What I am least sure about
+1. The start limit `lease - 2 x send-wait` is my choice (design: lease 2 min, a call at most 10 s); with batch 50 and 4 threads a call may average up to 4.8 s before the rest of the batch is re-queued (re-queued ones are sent in the next round, not lost).
+2. The soft-deleted attempt row of a re-queued Delivery: invisible in the log (entity filter), visible to an owner-level SQL query (`deleted_at` set).
+3. hi/mr texts are drafts (Q11).
+
+### Next steps
+1. Tester: short re-check of BUG-2 to BUG-5 (prompt below).
+2. Then security-tester for slices B to D.
+
+### Open questions / blockers
+- None. Product owner: the hi/mr e-mail confirmation texts are drafts to read.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check of BUG-2 to BUG-5, slices B to D) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: fixes, notes and this note committed and pushed; CI `50787778569` green on the fix head |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing (optional: read the hi/mr e-mail confirmation drafts) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), short re-check of rework round 3 (slices B to D: BUG-2 to BUG-5).
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 10.2 → `03-dev-notes.md` sections 9 (rows BUG-2 to BUG-5) and 9.1 → the latest note in `HANDOFF.md` (developer → tester, rework round 3).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: the F-010 status is "Rework done – slices B to D, tester re-check", the working tree is clean, and the CI run of the head is green. If not, stop and report BLOCKED.
+> 4. Task: re-test BUG-2 to BUG-5 and append round 4 (re-check) to `04-test-report.md`, committed and pushed.
+> 5. Focus on: BUG-2: no double send ever (R-1) and no loss with a slow provider: `DeliveryWorkerWaitTesterIT` (now on), `DeliveryWorkerWaitIT`, `DeliveryWorkerRequeueIT`; try your own case of a re-queued Delivery with two workers and a lease expiry, and a hanging call next to slow ones. BUG-3: hi/mr profile e-mail confirmation section readable on web (and the shared bundle for the phone); `textEncoding.tester.test.ts` on. BUG-4: notification log at 390 px in en/hi/mr (type link, Recipient, Channels readable, nothing cut). BUG-5: settings rows at 1280 px. Every slice A test unchanged. One full run plus CI (lighter-testing rule). Stop any servers you start.
+> 6. Finish with `plan-check`, `handoff` (next: security-tester slices B to D if PASS, else developer) and your own ▶ START NEXT AGENT block.

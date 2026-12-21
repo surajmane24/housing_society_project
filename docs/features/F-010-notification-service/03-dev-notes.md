@@ -140,7 +140,7 @@ New slice A tests: backend 11 integration classes (43 tests) and 5 unit classes 
 | AC-8.3 permanent failure, no retry | ✅ | `DeliveryWorkerIT.permanentFailureNoRetry` (provider-specific mapping: T-C2, T-B1) |
 | AC-8.4 restart: Queued go out, interrupted never | ✅ | `DeliveryWorkerIT.afterRestartQueuedGoOutInterruptedNever` |
 | AC-8.5 two servers, each Delivery once | ✅ | `DeliveryWorkerTwoServersIT.twoWorkersSendEveryDeliveryExactlyOnce` (1,000 requests, 500 push Deliveries, two concurrent workers) |
-| AC-8.6 slow provider does not slow the feature; 4 at once | ⚠️ | `SlowProviderIT.featureNotSlowerWithStuckProviderAndSendsInParallel`; the 10 s connect/read limits are the real senders' (T-B1, T-C2) |
+| AC-8.6 slow provider does not slow the feature; 4 at once | ⚠️ | `SlowProviderIT.featureNotSlowerWithStuckProviderAndSendsInParallel`; the 10 s connect/read limits are the real senders' (T-B1, T-C2). Rework round 3 (BUG-2): the worker's wait counts per Delivery from its own start; `DeliveryWorkerWaitTesterIT` (on), `DeliveryWorkerWaitIT` (2), `DeliveryWorkerRequeueIT` (2) |
 | AC-8.7 attempt rows without text, address, token | ✅ | `DeliveryWorkerIT.attemptHasNoTextAddressOrToken` |
 | AC-8.8 inbox independent of push and e-mail | ✅ | `DeliveryWorkerIT.inboxStaysWhenBothFail` |
 | AC-13.5 log 90 days | ✅ | `NotificationRetentionIT.logAfterNinetyDays` |
@@ -167,6 +167,34 @@ T-A1 to T-A8: ✅ (table in 1). T-B1 to T-END: not started.
 | Defect ID | Fix | Test proving the fix |
 |---|---|---|
 | BUG-1 (Major, AC-3.1) | `RequestCodec.storable`: a NUL in a text or multi-line Value is stored as U+0001 (JSON-safe) so PostgreSQL accepts the jsonb `placeholder_values` and the caller's transaction goes on; the Safe message text rule (`TextRules.neutralise` in `SafeMessageText`) removes it when the text is rendered, with the AC-3.5 warning (cleaning at render time stays, D-5). Other columns checked: request key, type, source kind are pattern-checked (`NotificationRequest.KEY`, `Source.KIND`, catalogue codes), Recipient rule is UUIDs and enums, `notification`, `inbox_item`, `delivery` title and body are rendered (cleaned) text, delivery attempt and Delivery `reason` are enums (no provider error text is stored), `address_masked` is derived from a confirmed e-mail address | `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` (switched on), `nulInABatchIsStoredAndEveryWrittenTextIsSafe` (new: `requestAll`, multi-line, every written text column safe), `hostileValuesAreSafeInEveryChannelText` (NUL cases of safe-text.json now included, 45 inputs) |
+| BUG-2 (Major, AC-8.2, 8.6; round 3) | `DeliveryWorker.send`: each provider call is a `SendTask` with one state (waiting, started, withdrawn) so a call starts at most once and only before the batch's start limit (`lease - 2 x send-wait`: 60 s with the defaults); the wait (`send-wait`, 30 s) counts from the call's **own** start. Started without an answer in time: Failed `INTERRUPTED`, never retried (R-1 unchanged). Never started: `NotificationStore.requeueNotStarted` puts it back (lease freed only while this server still holds it, `attempt_count - 1`, the open attempt soft-deleted: it never happened; status and `next_attempt_at` unchanged), so a later round or another server claims it with `SKIP LOCKED` and sends it once. A round that re-queued stops (`sendDue`), so a busy pool is not spun. On a server stop (interrupt) the calls not started are withdrawn and re-queued; started ones keep the lease rule. `interruptExpired` ignores soft-deleted attempts | `DeliveryWorkerWaitTesterIT` (switched on: 12 x 1.5 s, wait 2 s, 4 threads, 0 INTERRUPTED); `DeliveryWorkerWaitIT.aSlowProviderGetsTwelvePushesSentOnceEach` (all 12 Sent, 1 call and 1 ACCEPTED attempt each), `aHangingCallCostsOnlyItsOwnDeliveryAndIsNeverRetried` (8 pushes, one hangs: it is Failed INTERRUPTED, the 7 others Sent, every call count 1, also after two more rounds); `DeliveryWorkerRequeueIT` (1 thread, lease 6 s, wait 2 s) `callsThatNeverStartedGoBackToTheQueueAndAreSentOnceLater` (round 1: the not-started ones are Queued, lease free, attempt count 0, no live attempt, never called; then all 4 Sent once), `twoServersWithRequeuedDeliveriesSendEachOnce` (two workers, 6 pushes: each Sent once, 6 ACCEPTED attempts). Unchanged and green: `DeliveryWorkerIT` (6), `DeliveryWorkerTwoServersIT`, `SlowProviderIT`, `NotificationTesterIT` (12), `EmailCodeDispatchIT` |
+| BUG-3 (Major, AC-6.1 to 6.3; round 3) | The 14 `emailConfirm` texts of `hi.json` and `mr.json` were double-encoded and partly lost (bytes 0x81, 0x8D ... drop out in Windows-1252), so they were rewritten, not decoded: drafts for the product owner in the wording of the existing hi/mr texts ("पुष्टि" / "खात्री", "कोड भेजें" / "कोड पाठवा", Western digits as elsewhere). Every other F-010 text checked: all locale files and `messages*.properties`, `notifications*.properties` are clean (search for `Ã.`, `à¤`, `à¥`, `â€`, `Â`) | `textEncoding.tester.test.ts` switched on and widened (developer note in its header): every `locales/*.json` found on disk (every key), every backend `*.properties` (every line), the pattern proven on the BUG-3 text, the 14 hi/mr texts must be Devanagari |
+| BUG-4 (Minor, AC-13.1 at 390 px; round 3) | `NotificationLogScreen`: on small screens the time is the only column; type (the link), flat, Recipient (with its label) and Channels are `stackOnSmall` lines under it, the pattern of the other lists. `DataTable` (generic): a stacked line always wraps (`whitespace-normal [overflow-wrap:anywhere]`), also inside a first cell that keeps its own value in one piece | `NotificationLogScreen.test` "BUG-4: on a phone ..." (header classes, the 4 stacked lines with the link and "Recipient: Asha Rao"). Adapted (not loosened): the first test looks the name up with `findAllByText` because it is now in the DOM twice (column and stacked line, one hidden by CSS), as the same test already does for the flat |
+| BUG-5 (Minor, layout at 1280 px; round 3) | `NotificationSettingsSection`: every row is the same line (name left, switches right); the locked reason ("Needed for your account") is a line below the Account row instead of a third flex item | `NotificationSettingsSection.test` "BUG-5: every row has the same layout ..." |
+| Flaky test (found in the BUG-2 run) | `TestNotificationIT.fourthInAnHourRefused` compared `retryAt` (microseconds, from the database) with a clock value with 100 ns digits (Windows): lower bound now in microseconds; the upper bound and every other check unchanged | the same test |
+
+### 9.1 Rework round 3 (slices B to D, 2026-12-21): results and self-check
+Commits: `2323e3b` BUG-2, `23c3237` flaky-test precision fix, `5335dfb` BUG-3, `9595983` BUG-4, `8bb8c17` BUG-5, then this notes commit.
+
+| Check | Result |
+|---|---|
+| Affected tests per bug | BUG-2: `GuardRail*Test` (98) + `DeliveryWorker*IT`, `SlowProviderIT`, `NotificationTesterIT`, `EmailCodeDispatchIT`, `TestNotificationIT`, `NotificationRetentionIT` (37 IT; the one failure was the clock-precision flake, fixed in `23c3237`). BUG-3: shared `i18n` 29 passed. BUG-4/5: web `components/notifications` + `components/list` 33 passed |
+| Backend `mvn -q verify` (one full run on `8bb8c17`) | unit 612 run, 0 failed; IT 964 run, 0 failed, 1 skipped (the old `PeopleTesterIT` skip of F-003); `DeliveryWorkerWaitTesterIT` now runs and passes |
+| `pnpm test` | shared 486, mobile 214 (31 suites), web 298: all passed (the first web run ended with an EPERM on `web/coverage/.tmp` after all tests had passed, a Windows file lock; rerun of web clean) |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | clean |
+| Browser (BUG-4, BUG-5) | `tester-f010-bd.spec.ts` 4 of 4 on a new database `hsp_f010_dev4` (jar as `hsp_app`, `next start`): every page fits 390 px in en/hi/mr. Screenshots kept in `screenshots-dev/S-F010bd-rework-*` (log en/hi 390, log en/mr 1280, profile en/hi 390, profile mr 1280, profile with test message en 1280); the tester's `screenshots-qa` were restored unchanged. Servers stopped by PID (backend 25972, web 13716), the database dropped |
+| CI | run `50787778569` on `8bb8c17` (see HANDOFF for the result and the run of the notes commit) |
+
+Self-check list (developer agent):
+1. **Every viewer.** No visibility rule changed. BUG-2 is worker-internal (no API); BUG-3 changes texts only; BUG-4 shows the same row fields in another layout (the log stays Admin/Treasurer only, `NotificationLogIT` unchanged); BUG-5 layout only.
+2. **Trap list.** R-1 (never send twice): a call that started is never re-queued (one state per call, `compareAndSet`), re-queue only while the lease is still held (`claimed_until = :lease`), `DeliveryWorkerRequeueIT.twoServersWithRequeuedDeliveriesSendEachOnce`; AC-8.5 two servers: `DeliveryWorkerTwoServersIT` unchanged and green; AC-8.4 lease expiry: `DeliveryWorkerIT`, `NotificationTesterIT` lease tests green.
+3. **Deviations** (checked against the security section; none widens access): (a) the start limit of a batch is `lease - 2 x send-wait` (60 s with the defaults) so a started call always has its full wait and the result is written before the lease runs out; (b) the open attempt of a re-queued Delivery is soft-deleted (the app role has no DELETE on `delivery_attempt`; the log reads attempts through the entity, which hides deleted rows); `attempt_count` goes back by one so the retry ladder (1/5/30 min, at most 4) is not used up by waiting for a thread; (c) a round that re-queued ends `sendDue` (the worker's next round takes them); (d) `DataTable` stacked lines now always wrap (generic, registry updated).
+4. **Inputs.** Not touched by these fixes (no new input).
+5. **Screens.** Log and profile at 390 and 1280 px in en, hi, mr (e2e above). The hi/mr `emailConfirm` texts read correctly in the screenshot ("ई-मेल की पुष्टि", "पुष्टि हो गई"); they are drafts for the product owner (Q11).
+6. **Nothing weakened.** Tester tests switched on (`DeliveryWorkerWaitTesterIT`, `textEncoding.tester.test.ts`; the latter widened). Two adaptations with a reason: `NotificationLogScreen.test` first test uses `findAllByText` for the name (it is in the DOM twice now, one copy hidden by CSS); `TestNotificationIT.fourthInAnHourRefused` lower bound in microseconds (the database keeps microseconds; the check is as strict as before). `RecordingSender` got a `hangOnce` switch (test only).
+7. **Clean push.** format:check and lint clean; CI in HANDOFF.
+
+Unsure: the start limit (`lease - 2 x send-wait`) is my choice; the design only says "lease 2 minutes, a call at most 10 s". The hi/mr texts are drafts.
 
 ## 10. Slices B, C and D (built in parallel, merged 2026-12-21)
 
@@ -205,7 +233,7 @@ Local: `pnpm infra:up` (Mailpit at http://localhost:8025), `HSP_MAIL_ENABLED=tru
 | 5.4 hostile text escaped, headers one line | ✅ | `EmailComposerTest`, `EmailDeliveryIT` |
 | 5.5 real mail lands in Mailpit | ✅ | `NotificationMailpitIT`, `EmailDeliveryIT` |
 | 5.6 no mobile number in the mail | ✅ | `EmailDeliveryIT` |
-| 6.1 to 6.7 confirmation code (15 min, 5 tries, 3 per hour, HMAC only, change clears) | ✅ | `EmailConfirmationIT` (11), `PersonEmailTest` (4), web/mobile `EmailConfirmSection.test` (7 + 6) |
+| 6.1 to 6.7 confirmation code (15 min, 5 tries, 3 per hour, HMAC only, change clears) | ✅ | `EmailConfirmationIT` (11), `PersonEmailTest` (4), web/mobile `EmailConfirmSection.test` (7 + 6). Rework round 3 (BUG-3, AC-6.1 to 6.3 in hi/mr): the 14 `emailConfirm` texts of `hi.json`/`mr.json` rewritten in UTF-8; guard `packages/shared/i18n/textEncoding.tester.test.ts` (on; every locale key and every backend `.properties` line; the 14 texts must be Devanagari) |
 | 18.5 audit of the confirmation | ✅ | `EmailConfirmationIT` (audit EMAIL_CONFIRMED, no detail) |
 | 18.6 daily cap, masked address in the log, no address in app log | ✅ | `EmailDeliveryIT`, `EmailSenderTest`, `EmailStore` atomic upsert |
 | 19.1 settings by environment, README, `.env.example` | ✅ | README "E-mail settings (F-010)", `.env.example` |
@@ -381,7 +409,7 @@ See the end of section 9.
 | AC-7.7 | ✅ | `DeviceRegistrationIT.eleventhRemovesOldest` |
 | AC-7.8 | ✅ | `FcmPushSenderTest.payloadOnlyTitleBodyAndItemId`, `hostileTextsStayInsideTheirJsonStrings`; `ApnsPushSenderTest` same two |
 | AC-8.3 (push) | ✅ | `PushDeliveryIT.unknownOnOnePhoneIsNeverTriedAgain`, `senderExceptionIsPermanent…`; `PushChannelSenderTest` |
-| AC-8.6 (push) | ✅ | `FcmPushSenderTest.noAnswerInTimeIsPermanentBecauseItMayHaveBeenSent`, `ApnsPushSenderTest` same; backstop in `PushChannelSender` (connect + read + 5 s). The causing action is not slowed: pushes go out from the worker only (slice A `SlowProviderIT`) |
+| AC-8.6 (push) | ✅ | `FcmPushSenderTest.noAnswerInTimeIsPermanentBecauseItMayHaveBeenSent`, `ApnsPushSenderTest` same; backstop in `PushChannelSender` (connect + read + 5 s). The causing action is not slowed: pushes go out from the worker only (slice A `SlowProviderIT`). Rework round 3 (BUG-2): a slow but working provider loses nothing (`DeliveryWorkerWaitTesterIT`, `DeliveryWorkerWaitIT.aSlowProviderGetsTwelvePushesSentOnceEach`); a hanging call costs only its own Delivery (`aHangingCallCostsOnlyItsOwnDeliveryAndIsNeverRetried`); calls that never started are re-queued and sent once, also with two servers (`DeliveryWorkerRequeueIT`) |
 | AC-10.1 | ✅ | `QuietHoursIT.heldUntilSeven`, `boundariesAndAccountCategory`; `QuietHoursTest.boundaries`, `heldUntilTheNextSevenInIndia` |
 | AC-10.2 | ✅ | `QuietHoursIT.urgentGoesAtOnceEvenIfOff` (`TEST_URGENT`, at 23:30 IST, Preference Off) |
 | AC-10.3 | ✅ | `QuietHoursIT.readBeforeSevenIsSkipped` |
@@ -486,7 +514,7 @@ Reuse: `ListPage`, `FilterBar`, `DetailsList`, `RequirePermission`, `AdvisoryLoc
 
 | ID | Status | Evidence |
 |---|---|---|
-| AC-9.1 | ✅ | `PreferencesIT` (categories by role), web/mobile `NotificationSettingsSection.test` (In-app always on) |
+| AC-9.1 | ✅ | `PreferencesIT` (categories by role), web/mobile `NotificationSettingsSection.test` (In-app always on). Rework round 3 (BUG-5): `NotificationSettingsSection.test` "BUG-5: every row has the same layout ..." |
 | AC-9.2 | ✅ | `PreferencesIT` (push off gives Skipped OFF_BY_YOU, inbox item still made) |
 | AC-9.3 | ✅ | `PreferencesIT` (PREFERENCE_LOCKED on Account), section tests (locked "Needed for your account") |
 | AC-9.4 | ✅ | `PreferencesIT` (new person, all on) |
@@ -499,7 +527,7 @@ Reuse: `ListPage`, `FilterBar`, `DetailsList`, `RequirePermission`, `AdvisoryLoc
 | AC-12.1 | ✅ | `TestNotificationIT` (inbox, push, e-mail via recording senders) |
 | AC-12.2 | ✅ | `TestNotificationIT` (reasons), `TestMessageSection.test` |
 | AC-12.3 | ✅ | `TestNotificationIT` (4th gives 429 RATE_LIMITED with `retryAt`, window slides) |
-| AC-13.1 | ✅ | `NotificationLogIT.filtersSearchPaging`, `pagingNewestFirst`, `NotificationLogScreen.test` |
+| AC-13.1 | ✅ | `NotificationLogIT.filtersSearchPaging`, `pagingNewestFirst`, `NotificationLogScreen.test`. Rework round 3 (BUG-4, 390 px): `NotificationLogScreen.test` "BUG-4: on a phone the time is the only column ..."; e2e `tester-f010-bd.spec.ts` (fits 390 px) |
 | AC-13.2 | ✅ | `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly`, screen test (Treasurer category choices) |
 | AC-13.3 | ✅ | `NotificationSettingsPermissionMatrixIT` log rows (committee, resident 403), `menu.test` |
 | AC-13.4 | ✅ | `NotificationLogIT.detailMaskedNoToken`, `NotificationLogItemScreen` test |
