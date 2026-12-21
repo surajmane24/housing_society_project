@@ -1,5 +1,6 @@
-import { useMe } from '@hsp/shared/api';
-import { visibleMenu } from '@hsp/shared/auth';
+import { useMe, useUnreadCount } from '@hsp/shared/api';
+import { hasPermission, visibleMenu } from '@hsp/shared/auth';
+import { formatUnreadCount } from '@hsp/shared/format';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +12,11 @@ import { colors } from '@/theme';
 export function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const me = useMe(useHspClient()).data;
+  const client = useHspClient();
+  const me = useMe(client).data;
+  // AC-4.2: the number of unread notifications next to the menu entry; asked again every minute
+  const allowed = Boolean(me && hasPermission(me.permissions, 'NOTIFICATIONS_OWN'));
+  const unread = formatUnreadCount(useUnreadCount(client, allowed).data);
   if (!me) return null;
   const items = visibleMenu(me.permissions, { platform: 'mobile', hasFlat: me.flatLabels.length > 0 }).filter(
     (i) => i.path !== '/',
@@ -41,7 +46,12 @@ export function HomeScreen() {
           onPress={() => router.push(item.path as Href)}
           style={styles.item}
         >
-          <Text style={styles.itemText}>{t(item.labelKey)}</Text>
+          <Text style={styles.itemText}>
+            {t(item.labelKey)}
+            {item.path === '/notifications' && unread ? (
+              <Text testID="unread-count" style={styles.count}>{`  ${unread}`}</Text>
+            ) : null}
+          </Text>
         </Pressable>
       ))}
     </AppScreen>
@@ -56,4 +66,5 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '600', color: colors.text, marginTop: 8 },
   item: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 16, minHeight: 48 },
   itemText: { fontSize: 16, fontWeight: '500', color: colors.text },
+  count: { fontSize: 16, fontWeight: '700', color: colors.text },
 });

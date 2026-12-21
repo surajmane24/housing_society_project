@@ -86,7 +86,8 @@
     "importFlats": "फ्लॅट इंपोर्ट करा",
     "billing": "बिलिंग",
     "myBills": "माझी बिले",
-    "myDues": "माझी थकबाकी"
+    "myDues": "माझी थकबाकी",
+    "notifications": "सूचना"
   },
   "profile": {
     "title": "माझी प्रोफाइल",
@@ -1384,5 +1385,38 @@
     "bill": "PDF डाउनलोड करा",
     "preparing": "तयार होत आहे…",
     "failed": "PDF तयार झाले नाही. पुन्हा प्रयत्न करा."
+  },
+  "notifications": {
+    "bell": "सूचना, {{count}} न वाचलेल्या",
+    "bellNone": "सूचना, एकही न वाचलेली नाही",
+    "inbox": {
+      "title": "सूचना",
+      "empty": "अजून कोणतीही सूचना नाही.",
+      "noMatch": "फिल्टरशी जुळणारी कोणतीही सूचना नाही.",
+      "loadFailed": "सूचना लोड होऊ शकल्या नाहीत.",
+      "unreadOnly": "फक्त न वाचलेल्या",
+      "category": "प्रकार",
+      "markAllRead": "सर्व वाचल्या म्हणून खूण करा",
+      "markedAllRead": "{{count}} वाचल्या म्हणून खूण केल्या.",
+      "unread": "न वाचलेली",
+      "open": "सूचना उघडा: {{title}}",
+      "columns": {
+        "title": "सूचना",
+        "flat": "फ्लॅट",
+        "time": "केव्हा"
+      }
+    },
+    "item": {
+      "back": "सूचनांकडे परत",
+      "open": "उघडा",
+      "notAvailable": "हे आता उपलब्ध नाही.",
+      "loadFailed": "ही सूचना सापडली नाही.",
+      "readAt": "वाचली"
+    }
+  },
+  "notificationCategory": {
+    "ACCOUNT": "खाते",
+    "COMMITTEE_ALERTS": "समिती सूचना",
+    "BILLS_PAYMENTS": "बिले आणि देयके"
   }
 }

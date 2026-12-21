@@ -86,7 +86,8 @@
     "importFlats": "Import flats",
     "billing": "Billing",
     "myBills": "My bills",
-    "myDues": "My dues"
+    "myDues": "My dues",
+    "notifications": "Notifications"
   },
   "profile": {
     "title": "My profile",
@@ -1384,5 +1385,38 @@
     "bill": "Download PDF",
     "preparing": "Preparing…",
     "failed": "The PDF could not be made. Try again."
+  },
+  "notifications": {
+    "bell": "Notifications, {{count}} unread",
+    "bellNone": "Notifications, none unread",
+    "inbox": {
+      "title": "Notifications",
+      "empty": "No notifications yet.",
+      "noMatch": "No notifications match the filters.",
+      "loadFailed": "Notifications could not be loaded.",
+      "unreadOnly": "Unread only",
+      "category": "Category",
+      "markAllRead": "Mark all as read",
+      "markedAllRead": "{{count}} marked as read.",
+      "unread": "Unread",
+      "open": "Open notification: {{title}}",
+      "columns": {
+        "title": "Notification",
+        "flat": "Flat",
+        "time": "When"
+      }
+    },
+    "item": {
+      "back": "Back to notifications",
+      "open": "Open",
+      "notAvailable": "This is no longer available.",
+      "loadFailed": "This notification was not found.",
+      "readAt": "Read"
+    }
+  },
+  "notificationCategory": {
+    "ACCOUNT": "Account",
+    "COMMITTEE_ALERTS": "Committee alerts",
+    "BILLS_PAYMENTS": "Bills and payments"
   }
 }

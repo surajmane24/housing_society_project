@@ -7,3 +7,4 @@ export * from './month';
 export * from './billing';
 export * from './dues';
 export * from './reminderText';
+export * from './notifications';

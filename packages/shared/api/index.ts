@@ -20,3 +20,5 @@ export * from './hooks/payments';
 export * from './requestKey';
 export * from './dues';
 export * from './hooks/dues';
+export * from './notifications';
+export * from './hooks/notifications';

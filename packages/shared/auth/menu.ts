@@ -32,6 +32,7 @@ export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.myFlat', path: '/my-flat', permission: 'MY_FLAT', requiresFlat: true },
   { labelKey: 'menu.myBills', path: '/my-bills', permission: 'MY_BILLS', requiresFlat: true },
   { labelKey: 'menu.myDues', path: '/my-dues', permission: 'MY_DUES', requiresFlat: true },
+  { labelKey: 'menu.notifications', path: '/notifications', permission: 'NOTIFICATIONS_OWN' },
   { labelKey: 'menu.society', path: '/society', permission: 'SOCIETY_VIEW' },
   { labelKey: 'menu.profile', path: '/profile' },
 ];

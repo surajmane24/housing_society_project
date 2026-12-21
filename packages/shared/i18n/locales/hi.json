@@ -86,7 +86,8 @@
     "importFlats": "फ़्लैट इम्पोर्ट करें",
     "billing": "बिलिंग",
     "myBills": "मेरे बिल",
-    "myDues": "मेरा बकाया"
+    "myDues": "मेरा बकाया",
+    "notifications": "सूचनाएँ"
   },
   "profile": {
     "title": "मेरी प्रोफ़ाइल",
@@ -1384,5 +1385,38 @@
     "bill": "PDF डाउनलोड करें",
     "preparing": "तैयार हो रहा है…",
     "failed": "PDF नहीं बन सका। फिर कोशिश करें।"
+  },
+  "notifications": {
+    "bell": "सूचनाएँ, {{count}} अपठित",
+    "bellNone": "सूचनाएँ, कोई अपठित नहीं",
+    "inbox": {
+      "title": "सूचनाएँ",
+      "empty": "अभी कोई सूचना नहीं।",
+      "noMatch": "फ़िल्टर से मेल खाती कोई सूचना नहीं।",
+      "loadFailed": "सूचनाएँ लोड नहीं हो सकीं।",
+      "unreadOnly": "केवल अपठित",
+      "category": "श्रेणी",
+      "markAllRead": "सभी को पढ़ा हुआ करें",
+      "markedAllRead": "{{count}} पढ़ी हुई की गईं।",
+      "unread": "अपठित",
+      "open": "सूचना खोलें: {{title}}",
+      "columns": {
+        "title": "सूचना",
+        "flat": "फ्लैट",
+        "time": "कब"
+      }
+    },
+    "item": {
+      "back": "सूचनाओं पर वापस",
+      "open": "खोलें",
+      "notAvailable": "यह अब उपलब्ध नहीं है।",
+      "loadFailed": "यह सूचना नहीं मिली।",
+      "readAt": "पढ़ा गया"
+    }
+  },
+  "notificationCategory": {
+    "ACCOUNT": "खाता",
+    "COMMITTEE_ALERTS": "समिति अलर्ट",
+    "BILLS_PAYMENTS": "बिल और भुगतान"
   }
 }
