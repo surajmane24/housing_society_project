@@ -1418,5 +1418,28 @@
     "ACCOUNT": "Account",
     "COMMITTEE_ALERTS": "Committee alerts",
     "BILLS_PAYMENTS": "Bills and payments"
+  },
+  "reminderSettings": {
+    "title": "Reminders and notifications",
+    "autoDuesReminders": "Send dues reminders automatically",
+    "autoDuesRemindersHint": "Off until you switch it on. Residents then get a reminder before the due date and again while dues are overdue.",
+    "dueSoonDays": "Days before the due date",
+    "dueSoonDaysHint": "From 1 to 15 days.",
+    "overdueRepeatDays": "Repeat overdue reminders every (days)",
+    "overdueRepeatDaysHint": "From 3 to 30 days.",
+    "tenantsIncluded": "Tenants get bill, payment and dues messages",
+    "residentBillPayment": "Residents get bill and payment messages",
+    "channelsTitle": "What this server can send",
+    "email": "E-mail: {{state}}",
+    "push": "Push: {{state}}",
+    "state": {
+      "SET_UP": "set up",
+      "NOT_SET_UP": "not set up"
+    },
+    "save": "Save notification settings",
+    "saving": "Saving...",
+    "saved": "The notification settings are saved.",
+    "conflict": "Somebody else changed these settings. The current values are shown; check them and save again.",
+    "loadFailed": "The notification settings could not be loaded."
   }
 }

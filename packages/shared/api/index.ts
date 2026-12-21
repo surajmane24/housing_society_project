@@ -22,3 +22,5 @@ export * from './dues';
 export * from './hooks/dues';
 export * from './notifications';
 export * from './hooks/notifications';
+export * from './notificationSettings';
+export * from './hooks/notificationSettings';

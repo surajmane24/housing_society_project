@@ -26,6 +26,7 @@ import { TextAreaField } from '@/components/form/TextAreaField';
 import { TextField } from '@/components/form/TextField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { ReminderSettingsSection } from '@/components/notifications/ReminderSettingsSection';
 
 const FIELDS = ['firstBillingMonth', 'billDay', 'dueDays', 'billNote', 'autoBilling'] as const;
 const LATE_SERVER_FIELDS = {
@@ -62,6 +63,7 @@ export function BillingSettingsScreen() {
       ) : (
         <FormAlert>{t('billing.settings.loadFailed')}</FormAlert>
       )}
+      <ReminderSettingsSection />
     </section>
   );
 }
