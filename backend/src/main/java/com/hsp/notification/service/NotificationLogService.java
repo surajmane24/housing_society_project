@@ -57,7 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NotificationLogService {
 
-    /** Kept in step with {@code hsp_rls.purge_old_notifications()} (90 days, Q12). */
+    /** Kept in step with the 90-day purge of the notification tables (Q12). */
     static final Duration WINDOW = Duration.ofDays(90);
     static final int MAX_RANGE_DAYS = 92;
     /** Without {@code NOTIFICATION_LOG_VIEW_ALL}: money and committee Categories only (D-15). */
