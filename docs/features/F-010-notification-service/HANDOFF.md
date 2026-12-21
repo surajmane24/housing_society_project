@@ -309,3 +309,43 @@ Run `NotificationTesterIT` (11 tests, 0 skipped), `NotificationProcessingIT`, `N
 > 4. Your task: review slice A against its ACs and decide (a) rule R-6a for money items before slice E (SEC-1), (b) the rule for an unknown type in a rolling deployment (SEC-2), (c) whether SEC-3 joins B-042. Write the ruling in `06-manager-review.md` (slice A part).
 > 5. Focus on: SEC-1 to SEC-3 (all Low, none blocks), observations OBS-1 to OBS-5 (OBS-2 and OBS-5 are hints for slices E and C). Reuse: the tests `r6_formerOwnerNowTenantStillSeesTheItemsOfHisOwnerTime` and `aRequestOfANewerVersionFailsForGoodAndDoesNotPoisonTheRound` are turned round on purpose when a rule is built.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — manager → main session (merge B, C, D) → tester (slices B to D)
+**Feature:** F-010 Notification service  **Stage result:** slice A APPROVED (mode B, round 1); F-010 not Done
+**Plan status set to:** Manager slice A approved
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: manager — slice A review ..." that carries this note  **Pushed:** yes
+
+### What I did
+- Reviewed slice A against its 38 ACs and every stage input (developer, tester rounds 1 and 2, developer rework, security). Re-ran the slice A classes on `93dab13`: 93 unit + 81 integration tests green; CI 50755148753 green. Wrote `06-manager-review.md`.
+- Rulings: (a) R-6a accepted, V19 `audience_relations` reserved for slice E; (b) UNKNOWN_TYPE stays PENDING with backoff, FAILED after 24 h; interim deployment rule in the Phase 1 phase-end checks; (c) SEC-3 joins B-042; (d) 16 deviations and R-1 to R-12 accepted (R-6 changed by R-6a); (e) OBS-2 to T-E0, OBS-5 to slice C + B-044. New task **T-E0** (1.5 days) first in slice E.
+- Recorded the parallel sub-branches for slices B, C, D as a one-time exception with conditions (review 4f), and the product owner's tooling changes (`1184fbf`, `7e35ada`, Opus for developer slices A, C, E).
+
+### Instructions for the main session (merge) and then the tester
+1. When the three slice developers report done: merge `-slice-b`, `-slice-c`, `-slice-d` into `feature/F-010-notification-service` one at a time with merge commits (review 4f.3). Hot spots: `RolePermissions`, `ErrorCode`, `messages*.properties`, locale JSON, `openapi.json` + `schema.d.ts` (`pnpm api:sync`), `FEATURE_REGISTRY.md`, `GuardRails`, `RlsInventoryIT`. No migration may come in (V19 is slice E's).
+2. Fold `03-dev-notes-slice-B/C/D.md` into `03-dev-notes.md`; check T-B2 brings the `NotificationDispatcher` and secret Values (dev 6.6); check whether T-C3 (APNs) is built or cut (R-4: if cut, tell the Manager for a backlog item).
+3. One full run (`mvn -q verify`, `pnpm test`, lint, typecheck, format:check) and green CI on the merged head; every slice A test unchanged. Then set the status "Dev slices B–D done" and start the tester.
+4. Tester focus: see the prompt below.
+
+### Open questions / blockers
+- None for the product owner now. Slices B, C, D still being built.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | main session (merge of slices B, C, D), then `tester` (slices B to D) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (sub-branches `-slice-b`, `-slice-c`, `-slice-d` merge into it) |
+| **Ready to start?** | ❌ Not yet for the tester: slices B, C and D are still being built (slice B has T-B1 only, slice C has no T-C3/T-C5 yet, slice D has no T-D3/T-D4 yet). The merge starts when all three developers report done |
+| **Command** | merge as in review 4f.3, then `/next-step F-010` |
+| **Waiting on you** | Nothing now. Optional: decide whether T-C3 (APNs) is built or cut (R-4) if the slice C developer asks |
+
+**Copy-paste prompt (for the tester, once the merge, full run and CI are green):**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slices B, C and D (e-mail, push, settings / test message / log; T-B1 to T-B4, T-C1 to T-C5, T-D1 to T-D4).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 4d, 4e, 4f) → `03-dev-notes.md` (merged slices B to D) → `02-design.md` 9.1, 10 and the section 14 rows with T-B, T-C, T-D tasks → `01-requirements.md` US-5 to US-7, US-9 to US-13 → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: the three slices are merged, the merged dev notes exist, the full run and the CI run of the merged head are green, the working tree is clean. If not, stop and report BLOCKED.
+> 4. Task: test slices B to D against their ACs; deliver `04-test-report.md` (round 3: slices B to D) with new tester tests where coverage is thin, committed and pushed.
+> 5. Focus on: a real sender returns TEMPORARY only when nothing was delivered (dev 6.4); secret Values (confirmation code) never stored; push token never in answers, logs, attempts, `toString` (OBS-5); quiet hours with the clock; preferences per role (AC-9.6); test message per-Channel result; log filtered by category for the Treasurer, addresses masked; every slice A test still green and unchanged. Screens at 390 / 1280 px in en, hi, mr. Slice E is not built: do not report its ACs.
+> 6. Finish with plan-check, handoff and your own ▶ START NEXT AGENT block.
