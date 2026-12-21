@@ -20,3 +20,6 @@ spring:
     properties:
       "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:true}
       "[mail.smtp.starttls.enable]": ${MAIL_SMTP_STARTTLS:true}
+      # SEC-4 (slice E T-E0b): never fall back to plain text, and check the server name of the certificate
+      "[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS_REQUIRED:true}
+      "[mail.smtp.ssl.checkserveridentity]": true

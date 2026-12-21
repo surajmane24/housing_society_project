@@ -28,7 +28,8 @@ public interface ChannelSender {
 
     /**
      * A reason to skip the message just before the provider call, for example the e-mail daily limit (AC-18.6); empty = send it.
-     * Called once per attempt, with the society set (outside a transaction). A sender that counts here counts the message it lets through.
+     * Called once per attempt, with the society set (outside a transaction), on the send thread right before {@link #send} once the call
+     * has started (SEC-5): a call put back in the queue unsent never reached this. A sender that counts here counts the message it lets through.
      */
     default Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
         return Optional.empty();

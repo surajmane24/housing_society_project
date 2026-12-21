@@ -27,5 +27,14 @@ public record NotificationProperties(Boolean workerEnabled, Integer requestBatch
         sendThreads = sendThreads == null ? 4 : sendThreads;
         sendWait = sendWait == null ? Duration.ofSeconds(30) : sendWait;
         pollInterval = pollInterval == null ? Duration.ofSeconds(5) : pollInterval;
+        // M-1 (Manager ruling B4 a, slice E T-E0b): a call may start only until lease - 2 x send-wait (DeliveryWorker.startBy); with a
+        // smaller lease nothing would ever be sent and every round would put everything back. Refused in every profile.
+        if (sendWait.isNegative() || sendWait.isZero()) {
+            throw new IllegalStateException("hsp.notification.send-wait must be above 0 (is " + sendWait + "); hsp.notification.lease is " + lease);
+        }
+        if (lease.compareTo(sendWait.multipliedBy(2)) <= 0) {
+            throw new IllegalStateException("hsp.notification.lease (" + lease + ") must be more than twice hsp.notification.send-wait (" + sendWait
+                    + "), else no Delivery can ever start");
+        }
     }
 }

@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -128,11 +127,10 @@ class DeliveryRequeueSecurityTesterIT extends AbstractIntegrationTest {
     }
 
     /**
-     * SEC-2 (Low), disabled until fixed: the e-mail daily slot is taken in {@code skipBeforeSend}, before the call is handed to a send
-     * thread; a call that never starts is put back in the queue and takes a second slot in the next round, so a slow mail server burns
-     * the day's limit without sending. Enable it when the slot is taken where the call starts, or given back on requeue.
+     * SEC-5 (Low; the label said "SEC-2" by mistake), fixed in slice E T-E0b: the e-mail daily slot was taken in {@code skipBeforeSend},
+     * before the call was handed to a send thread; a call that never started was put back in the queue and took a second slot in the next
+     * round. Now {@code skipBeforeSend} runs inside the started call: one slot per call that was really made. Switched on (was disabled).
      */
-    @Disabled("SEC-2: daily e-mail slot is counted again for a Delivery that was put back unsent")
     @Test
     void aDeliveryPutBackUnsentDoesNotCountTwiceAgainstTheDailyLimit() {
         var admin = login.active(java.util.Set.of(Role.SOCIETY_ADMIN));

@@ -134,13 +134,16 @@ API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
 
 The notification service sends e-mail through SMTP. Locally every mail goes to Mailpit (<http://localhost:8025>) and nothing leaves your machine. Settings come from environment variables only:
 
-| Variable                         | Meaning                                                                   | Default                               |
-| -------------------------------- | ------------------------------------------------------------------------- | ------------------------------------- |
-| `HSP_MAIL_ENABLED`               | switches e-mail on; off means every e-mail is skipped with "switched off" | `false` (`true` in `local` and `dev`) |
-| `HSP_MAIL_FROM`                  | the From address (must be valid)                                          | empty                                 |
-| `HSP_MAIL_DAILY_LIMIT`           | most e-mails per day; the rest are skipped with "daily limit"             | `2000`                                |
-| `MAIL_HOST`, `MAIL_SMTP_PORT`    | the SMTP server (staging, production)                                     | `MAIL_SMTP_PORT` 587                  |
-| `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login (secrets, never commit)                                        | empty                                 |
+| Variable                         | Meaning                                                                   | Default                                         |
+| -------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
+| `HSP_MAIL_ENABLED`               | switches e-mail on; off means every e-mail is skipped with "switched off" | `false` (`true` in `local` and `dev`)           |
+| `HSP_MAIL_FROM`                  | the From address (must be valid)                                          | empty                                           |
+| `HSP_MAIL_DAILY_LIMIT`           | most e-mails per day; the rest are skipped with "daily limit"             | `2000`                                          |
+| `MAIL_HOST`, `MAIL_SMTP_PORT`    | the SMTP server (staging, production)                                     | `MAIL_SMTP_PORT` 587                            |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login (secrets, never commit)                                        | empty                                           |
+| `MAIL_SMTP_STARTTLS_REQUIRED`    | staging, production: refuse to send when the server offers no STARTTLS    | `true` (never set `false` for a real mail host) |
+
+In staging and production the mail connection must be encrypted with STARTTLS (`mail.smtp.starttls.required`) and the certificate must name the mail host (`mail.smtp.ssl.checkserveridentity`, always on). The worker settings `hsp.notification.lease` (default 2 minutes) and `hsp.notification.send-wait` (default 30 s) must keep `lease > 2 × send-wait`, else the server refuses to start.
 
 Staging and production refuse to start when the mail host is the local catcher (`localhost`, `127.0.0.1`, `mailpit`). The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
 

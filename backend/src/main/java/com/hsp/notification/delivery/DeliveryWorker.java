@@ -150,13 +150,13 @@ public class DeliveryWorker {
             }
             OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(),
                     c.priority(), c.type(), c.title(), c.body(), c.attemptCount());
-            Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
-            if (skip.isPresent()) {
-                // for example the e-mail daily limit (AC-18.6): the sender has not counted this message
-                finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);
-                continue;
-            }
-            SendTask task = new SendTask(() -> SocietyContext.runAs(society, () -> sender.get().send(message)), startBy);
+            // SEC-5 (T-E0b): the check before the send (the e-mail daily slot, AC-18.6) runs inside the call, on the send thread, after the
+            // call has started: a call that never starts (BUG-2, put back in the queue) has taken nothing and takes it once, in the round
+            // that really sends it. A skip found there finishes the Delivery as Skipped like before.
+            SendTask task = new SendTask(() -> SocietyContext.runAs(society, () -> {
+                Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
+                return skip.isPresent() ? CallResult.skipped(skip.get()) : CallResult.sent(sender.get().send(message));
+            }), startBy);
             task.future = pool.submit(task);
             calls.put(c, task);
         }
@@ -166,7 +166,13 @@ public class DeliveryWorker {
             SendTask task = call.getValue();
             SendResult result;
             try {
-                result = task.await(properties.sendWait().toNanos());
+                CallResult answer = task.await(properties.sendWait().toNanos());
+                if (answer.skipped() != null) {
+                    // for example the e-mail daily limit (AC-18.6): the sender has not counted this message
+                    finish(c, leaseUntil, AttemptResult.NOT_SENT, answer.skipped(), Finish.SKIPPED, null, actor);
+                    continue;
+                }
+                result = answer.sent();
             } catch (SendTask.NotStarted e) {
                 // BUG-2: its call never started (no free send thread in time): nothing reached a provider, so it goes back to the queue
                 requeued += requeue(c, leaseUntil, actor) ? 1 : 0;
@@ -221,11 +227,23 @@ public class DeliveryWorker {
         return true;
     }
 
+    /** What a started call ended with: the provider's answer, or the reason the sender skipped it just before the call (SEC-5). */
+    record CallResult(SendResult sent, DeliveryReason skipped) {
+
+        static CallResult sent(SendResult result) {
+            return new CallResult(result, null);
+        }
+
+        static CallResult skipped(DeliveryReason reason) {
+            return new CallResult(null, reason);
+        }
+    }
+
     /**
      * One provider call on the pool (BUG-2). It starts only once ({@link #withdraw} and the start race on one state) and only before
      * {@code startBy}; the caller waits for each call from its own start, never from the start of the batch.
      */
-    static final class SendTask implements Callable<SendResult> {
+    static final class SendTask implements Callable<CallResult> {
 
         private static final int WAITING = 0;
         private static final int STARTED = 1;
@@ -238,20 +256,20 @@ public class DeliveryWorker {
             }
         }
 
-        private final Callable<SendResult> call;
+        private final Callable<CallResult> call;
         private final long startBy;
         private final AtomicInteger state = new AtomicInteger(WAITING);
         private final CountDownLatch decided = new CountDownLatch(1);
         private volatile long startedAt;
-        volatile Future<SendResult> future;
+        volatile Future<CallResult> future;
 
-        SendTask(Callable<SendResult> call, long startBy) {
+        SendTask(Callable<CallResult> call, long startBy) {
             this.call = call;
             this.startBy = startBy;
         }
 
         @Override
-        public SendResult call() throws Exception {
+        public CallResult call() throws Exception {
             if (System.nanoTime() - startBy >= 0) {
                 withdraw();
                 return null;
@@ -269,7 +287,7 @@ public class DeliveryWorker {
             boolean withdrawn = state.compareAndSet(WAITING, WITHDRAWN) || state.get() == WITHDRAWN;
             if (withdrawn) {
                 decided.countDown();
-                Future<SendResult> f = future;
+                Future<CallResult> f = future;
                 if (f != null) {
                     f.cancel(false);
                 }
@@ -278,7 +296,7 @@ public class DeliveryWorker {
         }
 
         /** The answer, waiting at most {@code waitNanos} from the call's own start; {@link NotStarted} when it never started. */
-        SendResult await(long waitNanos) throws NotStarted, TimeoutException, InterruptedException, ExecutionException {
+        CallResult await(long waitNanos) throws NotStarted, TimeoutException, InterruptedException, ExecutionException {
             while (state.get() == WAITING) {
                 long left = startBy - System.nanoTime();
                 if (left <= 0 || !decided.await(left, TimeUnit.NANOSECONDS)) {

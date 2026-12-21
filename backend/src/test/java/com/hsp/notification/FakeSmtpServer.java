@@ -29,6 +29,7 @@ final class FakeSmtpServer {
     }
 
     private volatile AfterData mode = AfterData.ACCEPT;
+    private volatile long acceptDelayMillis;
     private final AtomicInteger dataReceived = new AtomicInteger();
     private final AtomicInteger accepted = new AtomicInteger();
     private final List<Socket> open = new CopyOnWriteArrayList<>();
@@ -50,6 +51,11 @@ final class FakeSmtpServer {
 
     void mode(AfterData mode) {
         this.mode = mode;
+    }
+
+    /** Slice E (SEC-5): a slow but working server: waits this long before the 250 of an accepted message (0 = at once). */
+    void acceptDelay(long millis) {
+        this.acceptDelayMillis = millis;
     }
 
     /** Messages whose data was received completely (whatever the answer was). */
@@ -112,6 +118,9 @@ final class FakeSmtpServer {
                         }
                         case BUSY -> reply(out, "451 try again later");
                         case ACCEPT -> {
+                            if (acceptDelayMillis > 0) {
+                                Thread.sleep(acceptDelayMillis);
+                            }
                             accepted.incrementAndGet();
                             reply(out, "250 queued");
                         }
