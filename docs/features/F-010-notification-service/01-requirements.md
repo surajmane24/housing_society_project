@@ -1,6 +1,6 @@
 # F-010 Notification service: Requirements
 **Author:** business-analyst · **Date:** 2026-12-21 · **Version:** 1
-**Branch:** `feature/F-010-notification-service`, stacked on `feature/F-005-payments-dues` (ADR-011): F-010 sends the F-005 dues reminders, and F-005 pull request #20 is not merged yet. **The F-010 pull request merges after PR #20.**
+**Branch:** `feature/F-010-notification-service`, stacked on `feature/F-005-payments-dues` (ADR-011): F-010 sends the F-005 dues reminders, and F-005 pull request #20 is not merged yet. **The F-010 pull request merges after PR #20.** **Update (architect, 2026-12-21):** PR #20 is merged and `origin/housing_society_1` is merged into this branch (`f2999bf`); the branch is no longer stacked and C-12 no longer applies. **Product owner, 2026-12-21: "defaults OK" for Q1 to Q20 (section 10).**
 **Inputs:** `docs/PROJECT_PLAN.md` (§3 F-010 row with the 2026-12-21 addition, "Carried into F-003 and F-010" item O-S2, B-001, B-004, B-007, B-014, B-017, the F-025 row, the rows of every feature that depends on F-010), `docs/FEATURE_REGISTRY.md`, ADR-005, ADR-007, ADR-008, ADR-009, ADR-011, ADR-012, F-002 `01-requirements.md` (section 5 Person: e-mail not verified, language; section 7; Q6), F-003 `01-requirements.md` section 7 (ideas for F-010) and BR-17, F-004 `01-requirements.md` section 7 and Q17, F-005 `01-requirements.md` US-15, US-16, US-17, section 7, Q14, F-005 `06-manager-review.md` ruling 2 (tenant view), F-005 `HANDOFF.md` last note (manager, 2026-12-21).
 
 ---
@@ -416,26 +416,26 @@ Every question has a default. "Defaults OK" accepts all. **Needed before design*
 
 | # | Question | Default | Needed before design | Answer |
 |---|---|---|---|---|
-| Q1 | Channels in F-010? | In-app inbox (web and phone), push on the phone app, e-mail. **No push in the web browser** (the web gets the bell and e-mail) | Yes | |
-| Q2 | SMS and WhatsApp? | Not in F-010: SMS with F-025, WhatsApp with B-001 (Phase 2). The contract leaves room | Yes | |
-| Q3 | E-mail addresses in HSP were never checked (F-002). Send only to confirmed addresses? | Yes: the person confirms with a 6-digit code (US-6); until then no e-mails | Yes | |
-| Q4 | Which bill and payment events notify residents? | Manual dues reminder, due-soon, overdue, new bill, payment recorded, payment reversed; automatic bill run failed to the committee. Not: bill cancelled, late fee waived, opening balance changes | Yes | |
-| Q5 | Automatic reminders: default and timing? | Off until the society switches them on; 3 days before the due date; overdue on the first overdue day, then every 7 days, no end while overdue; at 10:00 | Yes | |
-| Q6 | Do tenants get bill, payment and dues messages? | Yes, only for what they may see (from move-in, no opening dues or advance), with a society switch, default On. In Indian societies the owner is liable, so a society may switch tenants off | Yes | |
-| Q7 | Family members and money messages? | Never (F-005: family sees no money data) | No | |
-| Q8 | Quiet hours? | 22:00 to 07:00 for push, the same for everyone, not changeable by a person; e-mail and inbox not held | No | |
-| Q9 | Can residents switch messages off? | Push and e-mail per Category; inbox always on; "Account" cannot be switched off | Yes | |
-| Q10 | May a push show amounts on the lock screen? | Yes, like bank SMS ("₹2,000.00 received for A-302") | No | |
-| Q11 | Who writes the Hindi and Marathi texts? | The developer drafts them, you approve (as B-002); until then English is used for those types | No | |
-| Q12 | How long are messages kept? | Inbox 12 months; delivery log 90 days | No | |
-| Q13 | Real push needs a Firebase project, and iPhone push needs a paid Apple Developer membership and its push key. Expo Go cannot receive remote push on Android since SDK 53, so a development build is needed. Who sets this up, and when? | You create a free Firebase project when the phone checks start (B-007); until then push is built and tested with a stand-in sender. iPhone push waits for the Apple membership. Real push on phones is device check DC-10, not passed until run | No | |
-| Q14 | Which mail server for a real server? | None needed for the demo: local e-mails go to Mailpit. A provider is chosen before the first deployment (with B-004 / F-025) | No | |
-| Q15 | F-003 ideas (family member added, tenant agreement ends in 30 days, access ended): add now? | No. Later, as a backlog item for the Manager; the contract supports them | No | |
-| Q16 | Send invitation e-mails to invited persons? | No. The copy-and-share invitation text stays (F-002 Q6); the address is unconfirmed | No | |
-| Q17 | Move login codes into F-010? | No. Login codes stay on `LoginCodeSender` (never held, never switched off); F-025 adds SMS there | No | |
-| Q18 | Which screens on the phone? | Phone: inbox, bell/count, notification settings, confirm e-mail, test message, "Send reminder" for one flat, push. Web only: society settings, notification log, reminders to many flats | No | |
-| Q19 | When a person leaves a flat, hide his old messages about it? | Yes (as F-005 E-2: the old owner sees nothing more) | No | |
-| Q20 | Are the limits right? (one reminder per flat per 24 h; 10 pushes per person per hour; 3 codes and 3 tests per hour; 500 flats per bulk action; 2,000 e-mails per server per day) | Yes | No | |
+| Q1 | Channels in F-010? | In-app inbox (web and phone), push on the phone app, e-mail. **No push in the web browser** (the web gets the bell and e-mail) | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q2 | SMS and WhatsApp? | Not in F-010: SMS with F-025, WhatsApp with B-001 (Phase 2). The contract leaves room | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q3 | E-mail addresses in HSP were never checked (F-002). Send only to confirmed addresses? | Yes: the person confirms with a 6-digit code (US-6); until then no e-mails | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q4 | Which bill and payment events notify residents? | Manual dues reminder, due-soon, overdue, new bill, payment recorded, payment reversed; automatic bill run failed to the committee. Not: bill cancelled, late fee waived, opening balance changes | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q5 | Automatic reminders: default and timing? | Off until the society switches them on; 3 days before the due date; overdue on the first overdue day, then every 7 days, no end while overdue; at 10:00 | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q6 | Do tenants get bill, payment and dues messages? | Yes, only for what they may see (from move-in, no opening dues or advance), with a society switch, default On. In Indian societies the owner is liable, so a society may switch tenants off | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q7 | Family members and money messages? | Never (F-005: family sees no money data) | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q8 | Quiet hours? | 22:00 to 07:00 for push, the same for everyone, not changeable by a person; e-mail and inbox not held | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q9 | Can residents switch messages off? | Push and e-mail per Category; inbox always on; "Account" cannot be switched off | Yes | Default (product owner, 2026-12-21: "defaults OK") |
+| Q10 | May a push show amounts on the lock screen? | Yes, like bank SMS ("₹2,000.00 received for A-302") | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q11 | Who writes the Hindi and Marathi texts? | The developer drafts them, you approve (as B-002); until then English is used for those types | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q12 | How long are messages kept? | Inbox 12 months; delivery log 90 days | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q13 | Real push needs a Firebase project, and iPhone push needs a paid Apple Developer membership and its push key. Expo Go cannot receive remote push on Android since SDK 53, so a development build is needed. Who sets this up, and when? | You create a free Firebase project when the phone checks start (B-007); until then push is built and tested with a stand-in sender. iPhone push waits for the Apple membership. Real push on phones is device check DC-10, not passed until run | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q14 | Which mail server for a real server? | None needed for the demo: local e-mails go to Mailpit. A provider is chosen before the first deployment (with B-004 / F-025) | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q15 | F-003 ideas (family member added, tenant agreement ends in 30 days, access ended): add now? | No. Later, as a backlog item for the Manager; the contract supports them | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q16 | Send invitation e-mails to invited persons? | No. The copy-and-share invitation text stays (F-002 Q6); the address is unconfirmed | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q17 | Move login codes into F-010? | No. Login codes stay on `LoginCodeSender` (never held, never switched off); F-025 adds SMS there | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q18 | Which screens on the phone? | Phone: inbox, bell/count, notification settings, confirm e-mail, test message, "Send reminder" for one flat, push. Web only: society settings, notification log, reminders to many flats | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q19 | When a person leaves a flat, hide his old messages about it? | Yes (as F-005 E-2: the old owner sees nothing more) | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q20 | Are the limits right? (one reminder per flat per 24 h; 10 pushes per person per hour; 3 codes and 3 tests per hour; 500 flats per bulk action; 2,000 e-mails per server per day) | Yes | No | Default (product owner, 2026-12-21: "defaults OK") |
 
 **Note on Q13** (web search, 2026-12-21; I read search summaries, not every page): Expo's documentation says remote push from `expo-notifications` is unavailable in Expo Go on Android from SDK 53 and recommends a development build ([Expo push FAQ](https://docs.expo.dev/push-notifications/faq/), [Expo SDK 53 changelog](https://expo.dev/changelog/sdk-53)). The product owner's computer cannot run Android Studio (2026-12-11), so a development build would come from EAS cloud builds.
 
