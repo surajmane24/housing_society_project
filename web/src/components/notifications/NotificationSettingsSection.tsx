@@ -43,42 +43,46 @@ function Settings({ settings, children }: { settings: MyNotificationSettings; ch
           {settings.categories.map((c) => {
             const label = t(`notificationCategory.${c.category}`, { defaultValue: c.category });
             return (
+              // BUG-5: every row has the same line (name left, switches right); a locked row adds its reason on a line below
               <li
                 key={c.category}
-                className="flex flex-col gap-2 border-b pb-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-1 border-b pb-3 last:border-b-0"
+                data-testid="notification-row"
               >
-                <span className="font-medium">{label}</span>
-                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                  <span className="text-muted-foreground">
-                    {t('notificationSettings.inApp')}: {t('notificationSettings.alwaysOn')}
-                  </span>
-                  <Switch
-                    id={`${c.category}-PUSH`}
-                    label={t('notificationSettings.push')}
-                    aria={t('notificationSettings.switchLabel', {
-                      category: label,
-                      channel: t('notificationSettings.push'),
-                    })}
-                    checked={c.push.enabled}
-                    locked={c.push.locked}
-                    busy={update.isPending}
-                    onChange={(v) => change(c.category, 'PUSH', v)}
-                  />
-                  <Switch
-                    id={`${c.category}-EMAIL`}
-                    label={t('notificationSettings.email')}
-                    aria={t('notificationSettings.switchLabel', {
-                      category: label,
-                      channel: t('notificationSettings.email'),
-                    })}
-                    checked={c.email.enabled}
-                    locked={c.email.locked}
-                    busy={update.isPending}
-                    onChange={(v) => change(c.category, 'EMAIL', v)}
-                  />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="font-medium">{label}</span>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                    <span className="text-muted-foreground">
+                      {t('notificationSettings.inApp')}: {t('notificationSettings.alwaysOn')}
+                    </span>
+                    <Switch
+                      id={`${c.category}-PUSH`}
+                      label={t('notificationSettings.push')}
+                      aria={t('notificationSettings.switchLabel', {
+                        category: label,
+                        channel: t('notificationSettings.push'),
+                      })}
+                      checked={c.push.enabled}
+                      locked={c.push.locked}
+                      busy={update.isPending}
+                      onChange={(v) => change(c.category, 'PUSH', v)}
+                    />
+                    <Switch
+                      id={`${c.category}-EMAIL`}
+                      label={t('notificationSettings.email')}
+                      aria={t('notificationSettings.switchLabel', {
+                        category: label,
+                        channel: t('notificationSettings.email'),
+                      })}
+                      checked={c.email.enabled}
+                      locked={c.email.locked}
+                      busy={update.isPending}
+                      onChange={(v) => change(c.category, 'EMAIL', v)}
+                    />
+                  </div>
                 </div>
                 {(c.push.locked || c.email.locked) && (
-                  <span className="text-muted-foreground text-xs sm:basis-full">
+                  <span className="text-muted-foreground text-xs" data-testid="locked-reason">
                     {t('notificationSettings.lockedReason')}
                   </span>
                 )}

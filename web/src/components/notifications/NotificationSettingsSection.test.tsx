@@ -35,6 +35,25 @@ describe('my notification settings (S-36, AC-9.1 to AC-9.6)', () => {
     expect(screen.getByText('No phone is registered for push messages.')).toBeInTheDocument();
   });
 
+  it('BUG-5: every row has the same layout; the locked reason is a line below the Account row, not a third column', async () => {
+    const s = fakeServer({ ...me, 'GET /api/v1/me/notification-settings': () => json(settings()) });
+    renderApp(<NotificationSettingsSection />, { fetch: s.fetch });
+    await screen.findByText('Bills and payments');
+    const rows = screen.getAllByTestId('notification-row');
+    expect(rows).toHaveLength(2);
+    const line = (row: HTMLElement) => row.firstElementChild as HTMLElement;
+    for (const row of rows) {
+      expect(row.className).toBe(rows[0]!.className);
+      expect(line(row).className).toBe(line(rows[0]!).className);
+      expect(line(row)).toContainElement(row.querySelector('[role="switch"]') as HTMLElement);
+    }
+    const reason = screen.getByTestId('locked-reason');
+    expect(reason).toHaveTextContent('Needed for your account');
+    expect(reason.parentElement).toBe(rows[1]);
+    expect(line(rows[1]!)).not.toContainElement(reason);
+    expect(rows[0]!.querySelector('[data-testid="locked-reason"]')).toBeNull();
+  });
+
   it('counts phones, one or many', async () => {
     const s = fakeServer({
       ...me,
