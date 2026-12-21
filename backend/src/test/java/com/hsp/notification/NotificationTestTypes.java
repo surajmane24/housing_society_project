@@ -15,12 +15,14 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 /**
  * TEST ONLY: types for the slice A tests of the service itself (the money types come with slice E). They are contributed exactly as a
  * later feature does it (recipe 2.3); their English Templates are in {@code notifications-test.properties} (test profile).
  */
 @Configuration
+@Profile("test") // their Templates are only loaded in the test profile; the prod-profile tests start without them
 public class NotificationTestTypes {
 
     public static final String CATEGORY = "TEST_NOTICES";
