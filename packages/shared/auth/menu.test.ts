@@ -89,3 +89,17 @@ describe('menu options: webOnly and requiresFlat (F-003 AC-11.12, AC-9.5)', () =
     expect(visibleMenu([], { hasFlat: true }, menu).map((i) => i.path)).toEqual(['/']);
   });
 });
+
+describe('notification log entry (F-010 AC-13.3)', () => {
+  it('needs NOTIFICATION_LOG_VIEW and is only on the web', () => {
+    expect(visibleMenu(['NOTIFICATION_LOG_VIEW'], { platform: 'web' }).map((i) => i.path)).toContain(
+      '/notification-log',
+    );
+    expect(visibleMenu(['NOTIFICATION_LOG_VIEW'], { platform: 'mobile' }).map((i) => i.path)).not.toContain(
+      '/notification-log',
+    );
+    expect(visibleMenu(['NOTIFICATIONS_OWN', 'PEOPLE_VIEW', 'FLATS_VIEW']).map((i) => i.path)).not.toContain(
+      '/notification-log',
+    );
+  });
+});

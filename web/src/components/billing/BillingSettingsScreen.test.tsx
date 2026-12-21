@@ -182,3 +182,34 @@ describe('billing settings (S-19, AC-4.1 to 4.6)', () => {
     });
   });
 });
+
+describe('billing settings with "Reminders and notifications" (F-010 S-38, AC-11.3)', () => {
+  const notifications = {
+    autoDuesReminders: false,
+    dueSoonDays: 3,
+    overdueRepeatDays: 7,
+    tenantsIncluded: true,
+    residentBillPayment: true,
+    channels: { email: 'SET_UP', push: 'SET_UP' },
+  };
+
+  it('shows the section under the billing form to a person who may manage notification settings', async () => {
+    const withIt = { ...admin, permissions: [...admin.permissions, 'NOTIFICATION_SETTINGS_MANAGE'] };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(withIt),
+      'GET /api/v1/billing-settings': () => json(defaults),
+      'GET /api/v1/notification-settings': () => json(notifications),
+    });
+    renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+    expect(await screen.findByRole('heading', { name: 'Reminders and notifications' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Bill day of the month/)).toBeInTheDocument();
+  });
+
+  it('leaves the section out for a person with billing rights only', async () => {
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/billing-settings': () => json(defaults) });
+    renderApp(<BillingSettingsScreen />, { fetch: s.fetch });
+    await screen.findByLabelText(/Bill day of the month/);
+    expect(screen.queryByRole('heading', { name: 'Reminders and notifications' })).not.toBeInTheDocument();
+    expect(s.count('GET /api/v1/notification-settings')).toBe(0);
+  });
+});

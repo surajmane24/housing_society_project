@@ -8,4 +8,16 @@ import org.springframework.transaction.annotation.Transactional;
 /** Notification requests (outbox rows); written only by NotificationStore. */
 @Transactional(readOnly = true)
 public interface NotificationRequestRepository extends HspRepository<NotificationRequestRecord, UUID> {
+
+    /** The requests of one type that a member made (limits, design 5.9). */
+    java.util.List<NotificationRequestRecord> findByTypeAndRequestedByMemberIdAndCreatedAtAfter(String type, UUID requestedByMemberId, java.time.Instant after);
+
+    /** The newest processed requests of these types for a flat that reached somebody ("Last reminder", AC-13.6). */
+    @org.springframework.data.jpa.repository.Query("""
+            select r from NotificationRequestRecord r
+             where r.flatId = :flat and r.type in :types and r.status = com.hsp.notification.entity.RequestStatus.DONE and r.recipientCount > 0
+             order by r.createdAt desc, r.id desc
+            """)
+    java.util.List<NotificationRequestRecord> findLastReached(@org.springframework.data.repository.query.Param("flat") UUID flat,
+            @org.springframework.data.repository.query.Param("types") java.util.Collection<String> types, org.springframework.data.domain.Pageable limit);
 }

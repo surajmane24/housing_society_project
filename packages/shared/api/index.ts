@@ -24,3 +24,5 @@ export * from './notifications';
 export * from './hooks/notifications';
 export * from './emailConfirmation';
 export * from './hooks/emailConfirmation';
+export * from './notificationSettings';
+export * from './hooks/notificationSettings';

@@ -146,3 +146,15 @@ describe('reminder text on the phone (S-28; AC-17.1 to 17.3)', () => {
     expect(screen.queryByTestId('reminder-open')).toBeNull();
   });
 });
+
+describe('last reminder on the phone flat account (F-010)', () => {
+  it('shows the last reminder line only when one went', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/flat-accounts/f1': () =>
+        json(account({ lastReminder: { at: '2026-12-10T07:00:00Z', recipients: 1 } })),
+    });
+    await renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    expect(await screen.findByText('10-Dec-2026, 12:30 PM, 1 person')).toBeTruthy();
+  });
+});

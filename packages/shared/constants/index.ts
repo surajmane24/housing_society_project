@@ -10,3 +10,21 @@ export const REQUEST_ID_HEADER = 'X-Request-Id';
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
 export const NOTIFICATION_CATEGORIES = ['ACCOUNT', 'COMMITTEE_ALERTS', 'BILLS_PAYMENTS'] as const;
 export type NotificationCategoryCode = (typeof NOTIFICATION_CATEGORIES)[number];
+
+/** F-010: the Notification types that exist in Phase 1 (labels `notificationType.<CODE>`); the log filter lists them. A feature with a new type adds it here. */
+export const NOTIFICATION_TYPES = [
+  'BILL_ISSUED',
+  'PAYMENT_RECORDED',
+  'PAYMENT_REVERSED',
+  'DUES_REMINDER',
+  'DUES_DUE_SOON',
+  'DUES_OVERDUE',
+  'BILL_RUN_FAILED',
+  'EMAIL_CONFIRMATION_CODE',
+  'TEST_NOTIFICATION',
+] as const;
+export type NotificationTypeCode = (typeof NOTIFICATION_TYPES)[number];
+
+/** F-010: the Delivery statuses of the log filter (labels `deliveryStatus.<CODE>`). */
+export const DELIVERY_STATUSES = ['QUEUED', 'HELD', 'SENT', 'FAILED', 'SKIPPED'] as const;
+export type DeliveryStatusCode = (typeof DELIVERY_STATUSES)[number];

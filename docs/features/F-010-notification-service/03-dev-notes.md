@@ -167,3 +167,363 @@ T-A1 to T-A8: ✅ (table in 1). T-B1 to T-END: not started.
 | Defect ID | Fix | Test proving the fix |
 |---|---|---|
 | BUG-1 (Major, AC-3.1) | `RequestCodec.storable`: a NUL in a text or multi-line Value is stored as U+0001 (JSON-safe) so PostgreSQL accepts the jsonb `placeholder_values` and the caller's transaction goes on; the Safe message text rule (`TextRules.neutralise` in `SafeMessageText`) removes it when the text is rendered, with the AC-3.5 warning (cleaning at render time stays, D-5). Other columns checked: request key, type, source kind are pattern-checked (`NotificationRequest.KEY`, `Source.KIND`, catalogue codes), Recipient rule is UUIDs and enums, `notification`, `inbox_item`, `delivery` title and body are rendered (cleaned) text, delivery attempt and Delivery `reason` are enums (no provider error text is stored), `address_masked` is derived from a confirmed e-mail address | `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` (switched on), `nulInABatchIsStoredAndEveryWrittenTextIsSafe` (new: `requestAll`, multi-line, every written text column safe), `hostileValuesAreSafeInEveryChannelText` (NUL cases of safe-text.json now included, 45 inputs) |
+
+## 10. Slices B, C and D (built in parallel, merged 2026-12-21)
+
+Built in parallel on the sub-branches `feature/F-010-notification-service-slice-b`, `-slice-c` and `-slice-d` (Manager review slice A, section 4f: one-time exception). Merged one at a time with merge commits by the main session (B: ca10364, C: 8ee3d97, D: this merge). Conflicts were additive (settings keys, guard lists, exports, test templates, two Java methods); `openapi.json` and `schema.d.ts` were regenerated with `pnpm api:sync` after each merge. Fixed at merge: slice B had added a second top-level `hsp:` key to `application-dev.yml` (folded into the existing block). Test setup fix 480ee18: the test PostgreSQL allows 300 connections (CI hit SQLSTATE 53300). The notes of each slice follow unchanged, with headings moved two levels down.
+
+### 10.B Slice B
+
+### F-010 slice B (e-mail) — developer notes
+
+Branch `feature/F-010-notification-service-slice-b` (from `feature/F-010-notification-service` at 458263d). Developer: Claude Opus 5.5, 2026-12-21. The main session merges this file into `03-dev-notes.md`.
+
+#### 1. Tasks
+| Task | Status | Commit |
+|---|---|---|
+| T-B1 e-mail sender, composer, error mapping, daily cap, set-up line, strict-profile guard | ✅ | 8d6c2b5 |
+| T-B2 e-mail confirmation code (N8, N9), `Person.emailConfirmedAt`, dispatcher for secret Values, `MeDto.emailConfirmed` | ✅ | c544ee0 |
+| T-B3 confirmation section in the profile (web + mobile), shared api, hooks, zod rule, en/hi/mr texts, OpenAPI sync | ✅ | 18b888b |
+| T-B4 Mailpit end-to-end IT, README e-mail settings, `.env.example`, registry | ✅ | 06ed051, 4e64c27 |
+
+#### 2. Files
+Backend: `notification/email/{EmailSender,EmailComposer,EmailErrors}`, `store/EmailStore`, `config/{NotificationEmailProperties,ChannelSetup,NotificationChannelGuard}`, `delivery/NotificationDispatcher`, `service/EmailConfirmationService`, `controller/MyEmailConfirmationController`, `repository/EmailConfirmationRepository`, 3 DTOs, `people/entity/Person`, `people/service/{NotificationContacts,ProfileService}`, `people/dto/MeDto`, pom (`angus-mail` compile scope), yml files, `notifications*.properties` (footer lines).
+Web: `components/profile/EmailConfirmSection.tsx` (+test), `ProfileScreen.tsx`. Mobile: same. Shared: `api/emailConfirmation.ts`, `api/hooks/emailConfirmation.ts`, `validation/emailConfirmation.ts` (+test), locales en/hi/mr, `openapi.json`, `schema.d.ts`.
+
+**Shared with other slices (merge planning, all small and append-only or one hook):** `ChannelSender.java` (two default methods), `ChannelSenders.java` (`statusOf`), `DeliveryWorker.java` (one `skipBeforeSend` call, `finish` package-private), `DefaultNotificationService.java` (transient branch + constructor takes `NotificationDispatcher`), `NotificationTypeDefinition.java` (flag), `RecipientFinder.java` (`emailUsable`), `F010NotificationTypes.java`, `application*.yml`, `notifications*.properties`, locales, `openapi.json`/`schema.d.ts` (regenerate after merge: `mvn -o -Dit.test=OpenApiSpecExportIT verify`, `pnpm --filter @hsp/shared gen:api`), `api/index.ts`, `validation/index.ts`, `GuardRails.java` (EmailStore allowed), `NotificationTestSupport.java` (recording sender gated on property), `MeDto`/`ME` test constants, `ProfileScreen` (web + mobile), `docs/FEATURE_REGISTRY.md`, README, `.env.example`.
+
+#### 3. Run it
+Local: `pnpm infra:up` (Mailpit at http://localhost:8025), `HSP_MAIL_ENABLED=true`, `HSP_MAIL_FROM=no-reply@hsp.local` (set in the `local` and `dev` profiles). Profile screen: "Confirm your e-mail" section. Tests: `mvn -o -Dtest=Email*Test,ChannelSetupTest,PersonEmailTest -Dit.test='Email*IT,NotificationMailpitIT,NotificationChannelsStartIT' -Dsurefire.failIfNoSpecifiedTests=false verify`.
+
+#### 4. AC table (slice B)
+| AC | Status | Evidence |
+|---|---|---|
+| 3.3, 3.4 (secret Values never stored, code only in memory) | ✅ | `EmailCodeDispatchIT` (5), `EmailConfirmationIT` (searches every table and the log for the code) |
+| 5.1 text + HTML, language of the person | ✅ | `EmailDeliveryIT.textAndHtmlInRecipientLanguage` (hi, en), `EmailComposerTest` |
+| 5.2 only confirmed addresses | ✅ | `EmailDeliveryIT`, `EmailSenderTest`, `RecipientFinder` change |
+| 5.3 reason, plain link, no tracking | ✅ | `EmailDeliveryIT` (no img/script), `EmailComposerTest` |
+| 5.4 hostile text escaped, headers one line | ✅ | `EmailComposerTest`, `EmailDeliveryIT` |
+| 5.5 real mail lands in Mailpit | ✅ | `NotificationMailpitIT`, `EmailDeliveryIT` |
+| 5.6 no mobile number in the mail | ✅ | `EmailDeliveryIT` |
+| 6.1 to 6.7 confirmation code (15 min, 5 tries, 3 per hour, HMAC only, change clears) | ✅ | `EmailConfirmationIT` (11), `PersonEmailTest` (4), web/mobile `EmailConfirmSection.test` (7 + 6) |
+| 18.5 audit of the confirmation | ✅ | `EmailConfirmationIT` (audit EMAIL_CONFIRMED, no detail) |
+| 18.6 daily cap, masked address in the log, no address in app log | ✅ | `EmailDeliveryIT`, `EmailSenderTest`, `EmailStore` atomic upsert |
+| 19.1 settings by environment, README, `.env.example` | ✅ | README "E-mail settings (F-010)", `.env.example` |
+| 19.2 channel set-up line at start | ✅ | `ChannelSetupTest`, `NotificationChannelsStartIT` |
+| 19.3 strict profile refuses the local catcher | ✅ | `NotificationChannelGuardTest` (4), `NotificationChannelsStartIT` |
+| 19.4 Mailpit locally | ✅ | `NotificationMailpitIT`, `MailpitSupport` |
+| Never double e-mail (R-1) | ✅ | `EmailNoDoubleSendIT` (3, with `FakeSmtpServer`), `EmailErrorsTest` |
+
+#### 5. Self-check
+1. Viewers: the e-mail goes only to the member's own confirmed address; Recipients are fixed by slice A rules; the N8/N9 endpoints work on the caller's own person only (`NOTIFICATIONS_OWN`). Other flat, committee, former resident: no access (own-person endpoints).
+2. Traps: no double send (`EmailNoDoubleSendIT`), secrets not stored (`EmailCodeDispatchIT`), tries committed before the error (`EmailConfirmationIT`), address change clears the confirmation (`PersonEmailTest`), strict guard (`NotificationChannelGuardTest`).
+3. Deviations: see section 7.
+4. Inputs: code must match `^[0-9]{6}$` (zod + Bean Validation); hostile address and text in `EmailComposerTest` / `EmailSenderTest`.
+5. Screens: component tests only (servers and Playwright were forbidden for this run). **Not checked at 390/1280 px in en/hi/mr in a browser: the tester must.**
+6. No test deleted or loosened. Changed: `errors.EMAIL_CODE_WRONG` text (three languages) to the AC wording.
+7. Clean push: `pnpm format:check`, `pnpm lint`, `pnpm typecheck` green; CI run id in the report.
+
+#### 6. Results
+Unit: EmailErrorsTest 7, EmailComposerTest 7, NotificationChannelGuardTest 4, EmailSenderTest 8, ChannelSetupTest 1, PersonEmailTest 4. IT: EmailDeliveryIT 4, EmailNoDoubleSendIT 3, EmailConfirmationIT 11, EmailCodeDispatchIT 5, NotificationChannelsStartIT 1, NotificationMailpitIT 1. Front-end: shared 467, web 277, mobile 196 passed; lint, typecheck, format:check clean. (An earlier mobile run under heavy parallel load showed 10 suites failing; a re-run alone was 28/28 green.) Full backend `mvn -q -o verify`: see section 8.
+
+#### 7. Deviations and limits
+- `ChannelSender` got two default methods (`skipBeforeSend`, `statusText`) and `DeliveryWorker` one hook: needed for the daily cap and the start-up line; no effect on other senders.
+- Mid-send timeout is a permanent TIMEOUT, not INTERRUPTED (R-1: never retry a send that may have arrived).
+- N8 answers 202 even when the e-mail Channel is not set up (the Delivery is SKIPPED NOT_SET_UP); the design has no error code for it.
+- `hsp.notification.limits.email-codes-per-hour` read with `@Value` (no shared limits class, to avoid clashing with slice D).
+- Needs `angus-mail` at compile scope (pom).
+
+#### 8. Full backend run
+Full `mvn -q -o verify` on the slice branch: 545 unit tests, 0 failed; 885 integration tests, 0 failed, 1 skipped (the skip was already there). A first run found one real failure: `GuardRailRulesTest.societyContextChangedOnlyInTheApprovedList` (the dispatcher's send thread calls `SocietyContext.runAs`); fixed by adding `NotificationDispatcher` to the approved list in `GuardRails.java` with the same `runAs` call as `DeliveryWorker` (commit "T-B2 allow the dispatcher ..."). No guard rail was loosened for any other class.
+
+### 10.C Slice C
+
+### F-010 Notification service: developer notes, slice C (push)
+
+| Item | Value |
+|---|---|
+| Slice | C: push (T-C1 to T-C5), built in parallel with slices B (e-mail) and D (settings, test, log) |
+| Branch | `feature/F-010-notification-service-slice-c` (from `feature/F-010-notification-service` at 458263d) |
+| Date | 2026-12-21 |
+| Author | Developer |
+| Status | Dev slice C done. Merging into `feature/F-010-notification-service` is the Manager's job, together with slices B and D |
+
+These notes are a separate file because three slices are built at the same time. Merge them into `03-dev-notes.md` when the slices are merged. Following the parallel-work rules, `PROJECT_PLAN.md`, `HANDOFF.md` and `03-dev-notes.md` are not touched here.
+
+#### 1. Task checklist
+
+| Task | Status | Commit |
+|---|---|---|
+| T-C1 Device registration (N11, N12), release elsewhere, max 10, `SessionsEnded` event + listener | ✅ | 3489f30 |
+| T-C2 `PushChannelSender`, `RecordingPushSender`, `FcmPushSender` (nimbus JWT), fake-server tests | ✅ | c9bdd03 |
+| T-C4 Quiet hours (Held until 07:00 IST), Already read, 10 per hour, Urgent bypass (`TEST_URGENT`) | ✅ | d4043f2 |
+| T-C5 Mobile `expo-notifications`: plugin, registration, token refresh, tap → item (login first), logout unregister, Expo Go fallback, jest mock | ✅ | 8477142 |
+| T-C3 `ApnsPushSender` (cut option): **built** | ✅ | dfd6014 |
+| Notes, full runs | ✅ | (this commit) |
+
+#### 2. Files
+
+**Backend, auth (existing, small changes)**
+- `auth/event/SessionsEnded.java` (new) + `package-info.java`: `record SessionsEnded(List<UUID> sessionIds)`.
+- `auth/store/SessionStore.java`: `endAllOfPerson` returns the ended ids (`returning id`).
+- `auth/service/SessionService.java`: publishes `SessionsEnded` from `endSession` / `endAllSessions`; new `isOpenMobileSession(UUID)`.
+
+**Backend, notification (new)**
+- `device/DeviceRegistration`, `DeviceStore`, `DeviceRegistrationService`, `SessionsEndedListener`.
+- `dto/DeviceRegistrationRequest`, `controller/MyDeviceController` (PUT/DELETE `/api/v1/me/devices/{installationId}`, `NOTIFICATIONS_OWN`, 204).
+- `delivery/PushProperties`, `PushSender`, `RecordingPushSender`, `PushChannelSender`, `FcmPushSender`, `ApnsPushSender`, `PushHttp`, `PushConfiguration`, `PushChannelGuard`, `QuietHours`, `PushChecks`.
+
+**Backend, notification (shared with other slices, changes appended or kept separate)**
+- `service/ChannelPlanner.java`: a separate step `quietHoursHold(...)` at the end of `plan`. `QuietHours` is injected through a setter, so the constructor (which slice D changes) is untouched.
+- `delivery/DeliveryWorker.java`: `pushChecks` setter, one `PushChecks.Round` per claimed batch, one skip block after the Active check.
+- `store/NotificationStore.java`: `heldPushesAlreadyRead`, `normalPushesSentSince` (appended at the end).
+
+**Resources**
+- `application.yml`: an `hsp.notification.push` block (mode, fcm, apns) is appended under `hsp.notification`.
+- `application-local.yml` and `application-dev.yml`: `push.mode: ${HSP_PUSH_MODE:recording}`.
+- `application-test.yml`: `push: mode: scripted, quiet-hours-enabled: false, max-per-hour: 1000000`.
+- **YAML merge risk with slice B:** all four files get keys under `hsp.notification`. When merging, keep one `notification:` key.
+
+**Backend tests**
+- New: `DeviceRegistrationIT` (11), `PushDeliveryIT` (10), `QuietHoursIT` (5), `PushTest` (meta-annotation + clock helper), `delivery/FakeHttpServer`, `FcmPushSenderTest` (10), `ApnsPushSenderTest` (10), `PushChannelSenderTest` (4), `PushChannelGuardTest` (2), `QuietHoursTest` (3).
+- Changed (shared):
+  - `GuardRails` (DeviceStore direct SQL; narrow-path caller).
+  - `NotificationPermissionMatrixIT` (+ DELETE /me/devices).
+  - `NotificationTestSupport` (the scripted PUSH sender only when mode=scripted).
+  - `NotificationTestTypes` + `notifications-test.properties` (+ `TEST_URGENT`).
+
+**Shared front-end**
+- `packages/shared/api/openapi.json`, `schema.d.ts` (regenerated).
+- `packages/shared/api/notifications.ts`: `registerDevice`, `unregisterDevice` (appended).
+- `packages/shared/api/hooks/auth.ts`: `useLogout` / `useLogoutAll` take `{ beforeEnd }` (best effort, before the logout call); + 1 test.
+
+**Mobile**
+- `package.json` (+ `expo-notifications ~58.1.11`), `pnpm-lock.yaml`.
+- `app.config.ts`: plugin; `googleServicesFile` only from `GOOGLE_SERVICES_JSON`.
+- `jest.setup.js`: mock.
+- `src/lib/secureTokenStore.ts`: + `installationIdStore`.
+- `src/lib/push.ts`, `src/lib/usePush.ts`, `src/lib/push.test.ts` (12).
+- `app/_layout.tsx` (tap handler), `app/(app)/_layout.tsx` (registration).
+- `src/components/profile/ProfileScreen.tsx` (logout unregisters first).
+
+**Docs and config**
+- `README.md`: "Push notifications (F-010)" with FCM and APNs settings.
+- `.env.example`: push block.
+- `.gitignore`: `*.p8`, `firebase-service-account*.json`, `google-services.json`, `GoogleService-Info.plist`.
+
+#### 3. Reuse
+
+| Reused | For |
+|---|---|
+| `ChannelSender` SPI, `DeliveryWorker`, `ChannelPlanner`, `NotificationStore` (slice A) | The PUSH Channel is one more `ChannelSender`; no second worker |
+| `TokenHasher`, advisory locks, `SocietyContext` / RLS, `hsp_rls.release_push_token` (V-migration of slice A) | Token hash, serialisation per token and person, release in other societies |
+| `SessionService` / `login_session` | Registration tied to the login session |
+| `RecordingSender` pattern (F-002 `RecordingLoginCodeSender`) | `RecordingPushSender` |
+| nimbus-jose-jwt (already a dependency through Spring Security) | FCM RS256 and APNs ES256 JWTs; no Google or Apple library |
+| `secureTokenStore` (mobile) | Installation id stored next to the session (one secure-store file) |
+| `wantedPage` (mobile) | Tap while logged out → login first, then the item |
+
+New reusable pieces: `FakeHttpServer` (test-only, any HTTP provider), `PushHttp` (the "may it have been sent?" failure rule for HTTP providers), and the `SessionsEnded` event (any feature that holds per-session state). Registry: **not updated** in this slice. `FEATURE_REGISTRY.md` is shared by the three parallel slices. Please add these rows when merging: `SessionsEnded` (auth event), `PushSender` SPI, `FakeHttpServer` (test).
+
+#### 4. How to run
+
+- Local: `HSP_PUSH_MODE=recording` is the default of the `local` and `dev` profiles. No Firebase or Apple account is needed. Pushes are kept in memory by `RecordingPushSender`.
+- Real providers: `HSP_PUSH_MODE=providers` plus the env settings in the README. Real phones need an EAS development build (DC-10).
+- Tests (targeted):
+  ```
+  mvn -q -Dtest='FcmPushSenderTest,ApnsPushSenderTest,PushChannelSenderTest,PushChannelGuardTest,QuietHoursTest' \
+      -Dit.test='DeviceRegistrationIT,PushDeliveryIT,QuietHoursIT,NotificationPermissionMatrixIT' \
+      -Dsurefire.failIfNoSpecifiedTests=false verify
+  pnpm --filter @hsp/mobile test -- src/lib/push.test.ts
+  ```
+- Push tests use `@PushTest` (own context: recording mode, quiet hours on, 10 per hour) and set the clock to noon IST with `PushTest.Clock.at(...)`. The normal test profile switches quiet hours off and raises the limit, so slice A tests do not fail at night. Strict profiles refuse both settings (`PushChannelGuard`).
+
+#### 5. Build and test results
+
+See the end of section 9.
+
+#### 6. Deviations from the design
+
+1. **One attempt row per Delivery**, not per phone. The phones' answers are combined into one result (`PushChannelSender.combine`):
+   1. Any phone accepted → Sent.
+   2. A permanent answer other than gone/not-set-up → that answer.
+   3. Otherwise any temporary answer → retry.
+   4. Otherwise gone/not set up.
+2. **JDK `HttpClient` instead of `RestClient`** for FCM and APNs. APNs needs HTTP/2, and one client type keeps the timeout and failure rules in one place (`PushHttp`).
+3. **A read timeout is permanent `TIMEOUT`**, not temporary. FCM and APNs have no idempotency key, so a push that may have arrived is never sent again (R-1, slice A test report observation 3). Only "could not connect" is temporary.
+4. **Connect timeout 5 s, read timeout 10 s** (both configurable). The design says "about 10 s" per call.
+5. `SessionsEnded` carries session ids only, not the person id.
+6. **Setter injection** for `QuietHours` in `ChannelPlanner` and `PushChecks` in `DeliveryWorker`. This leaves the constructors, which slice D changes, untouched.
+7. **Test profile:** quiet hours off and limit 1,000,000. Push tests turn both back on with `@PushTest`. `PushChannelGuard` refuses quiet hours off and recording mode in strict profiles.
+8. `PushChannelGuard` is separate from slice B's `NotificationChannelGuard`. Merge them if slice B prefers one guard.
+9. The start-up line `Notification channels: ...` (AC-19.2) belongs to slice B. Slice C logs `Push channel: <recording|FCM|FCM+APNs|off>` and offers `PushChannelSender.setUpLabel()` for slice B's line.
+10. **NO_DEVICE at send time is FAILED.** At creation it is Skipped "No device", as in AC-7.6. A phone can log out between creation and send, and then the Delivery is Failed with NO_DEVICE.
+11. **A gone phone plus a busy phone is retried** for the remaining phone. This is better than a flat "permanent beats temporary", and gone phones are deleted at once.
+12. The hourly push limit (`maxPerHour`, 10) lives in `PushProperties`, not `NotificationLimits`.
+13. **APNs:** the JWT is refreshed after 40 minutes (Apple allows 20 to 60). An `ExpiredProviderToken` or `InvalidProviderToken` answer drops it. 400 `Unregistered` is treated like 410.
+
+#### 7. Known limitations
+
+- **No real phone check yet.** Push is proven by tests against fake FCM and APNs servers only. Phone checks need a Firebase project, an Apple membership and an EAS development build (DC-10, Q13).
+- **Observation in slice A code, not fixed here:** `DeliveryWorker` computes `waitUntil` once per batch. With a slow provider, Deliveries still queued in the 4-thread pool can reach the backstop and be marked `INTERRUPTED` without being sent. They are lost, never duplicated. Suggestion for the tester or the Manager: compute the wait per Delivery from its own start.
+- iOS has no Android-style notification channel. The Urgent/Normal priority is `apns-priority` 10/5 only.
+
+#### 8. AC table (slice C)
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-7.1 | ✅ | `DeviceRegistrationIT.registers`, `aWebSessionCannotRegister`, `everyRoleMayRegisterItsPhoneAnInvitedPersonMayNot`; `push.test.ts` "asks for the permission; refused registers nothing", "allowed: sends the native Android token…" |
+| AC-7.2 | ✅ | `PushDeliveryIT.everyPhoneInLanguage` (two phones, each in its language); `FcmPushSenderTest.payloadOnlyTitleBodyAndItemId`; `ApnsPushSenderTest.requestHasTheDocumentedHeadersAndOnlyTitleBodyAndItemId` (iOS) |
+| AC-7.3 | ✅ | `push.test.ts` "tapOpensItemAfterLogin…", "the push that started the app is opened too", "only a valid Inbox item id opens something". Read on open: existing `InboxItemScreen` (`markRead` on load) |
+| AC-7.4 | ✅ | `DeviceRegistrationIT.logoutAndLogoutEverywhereRemoveRegistrations`, `deactivationRemovesRegistrations`, `anotherPersonOnTheSamePhoneTakesItOver`, `theSameTokenInAnotherSocietyIsReleasedThere`; `PushDeliveryIT.aPhoneThatLoggedOutBeforeTheSendGetsNothing`, `aRegistrationOfAnEndedSessionIsNotUsed`; `push.test.ts` "removes this installation before the logout", "never blocks or breaks the logout"; `auth.test.tsx` beforeEnd test |
+| AC-7.5 | ✅ | `PushDeliveryIT.unregisteredRemovesRegistration`; `FcmPushSenderTest.answersAreMapped…` (404/UNREGISTERED/400 token); `ApnsPushSenderTest.answersAreMapped…` (410, BadDeviceToken, DeviceTokenNotForTopic) |
+| AC-7.6 | ✅ | `PushDeliveryIT.noPhoneIsSkipped` (Skipped "No device" at creation); see deviation 10 |
+| AC-7.7 | ✅ | `DeviceRegistrationIT.eleventhRemovesOldest` |
+| AC-7.8 | ✅ | `FcmPushSenderTest.payloadOnlyTitleBodyAndItemId`, `hostileTextsStayInsideTheirJsonStrings`; `ApnsPushSenderTest` same two |
+| AC-8.3 (push) | ✅ | `PushDeliveryIT.unknownOnOnePhoneIsNeverTriedAgain`, `senderExceptionIsPermanent…`; `PushChannelSenderTest` |
+| AC-8.6 (push) | ✅ | `FcmPushSenderTest.noAnswerInTimeIsPermanentBecauseItMayHaveBeenSent`, `ApnsPushSenderTest` same; backstop in `PushChannelSender` (connect + read + 5 s). The causing action is not slowed: pushes go out from the worker only (slice A `SlowProviderIT`) |
+| AC-10.1 | ✅ | `QuietHoursIT.heldUntilSeven`, `boundariesAndAccountCategory`; `QuietHoursTest.boundaries`, `heldUntilTheNextSevenInIndia` |
+| AC-10.2 | ✅ | `QuietHoursIT.urgentGoesAtOnceEvenIfOff` (`TEST_URGENT`, at 23:30 IST, Preference Off) |
+| AC-10.3 | ✅ | `QuietHoursIT.readBeforeSevenIsSkipped` |
+| AC-10.4 | ✅ | `QuietHoursIT.eleventhNormalPushTooMany` (Inbox items still made; Urgent not counted) |
+| AC-19.4 (push) | ✅ | `PushDeliveryIT.theRecordingSenderIsThePushChannel`; CI uses recording, no new secret; `PushChannelGuardTest` |
+
+| Task | Status | Evidence |
+|---|---|---|
+| T-C1 | ✅ | `DeviceRegistrationIT` (11), `GuardRailRulesTest`, `SqlNameRulesTest`, `NotificationPermissionMatrixIT` |
+| T-C2 | ✅ | `FcmPushSenderTest` (10), `PushChannelSenderTest` (4), `PushDeliveryIT` (10) |
+| T-C3 | ✅ | `ApnsPushSenderTest` (10) |
+| T-C4 | ✅ | `QuietHoursIT` (5), `QuietHoursTest` (3), `PushChannelGuardTest` (2) |
+| T-C5 | ✅ | `push.test.ts` (12), `auth.test.tsx` (+1), mobile typecheck and lint |
+
+#### 9. Self-check
+
+1. **Every viewer.**
+   - Registration and removal are always "own": the person comes from the session, never from the request. `unregisterOwnOnly` covers this.
+   - A web session cannot register a phone.
+   - Every role (owner, tenant, family member, committee) may register a phone; an invited person may not (`everyRoleMayRegister…`).
+   - Another person or another society is covered by `rowsAreIsolatedBySociety` and `theSameTokenInAnotherSocietyIsReleasedThere`.
+   - A former resident: deactivation removes the registrations.
+   - Push content equals the Inbox item, which slice A scopes, and the payload carries only the title, the body and the item id.
+2. **Trap list.**
+   - No double push: `oneAcceptedOneBusyIsSentOnceAndNeverAgain`, `unknownOnOnePhoneIsNeverTriedAgain`, plus the read timeout counting as permanent.
+   - The token is never in answers or logs: `registers(CapturedOutput)`, `badInputIsRefusedWithoutEchoingTheToken`, `senderExceptionIsPermanentAndTheTokenIsNeverLogged`, `theLogNeverHasTokenTextOrAnswer` (FCM), `theLogNeverHasTokenTextJwtOrAnswer` (APNs). `toString` hides the token. The request DTO is WRITE_ONLY.
+   - Expo Go has no native token: covered by the "Expo Go…" test in push.test.ts (trap 14).
+   - Credentials come only from env; the new `.gitignore` rules block key files.
+3. **Deviations vs. permissions and security.** None widens access. Deviations 3, 10 and 11 make sending stricter: fewer sends, never more.
+4. **Inputs.**
+   - `pushToken` must match `[A-Za-z0-9:_\-.]{16,512}`; `appLanguage` must be en, hi or mr; `installationId` must be a UUID. All three are covered by `badInputIsRefusedWithoutEchoingTheToken`.
+   - Hostile titles and bodies, including quotes, backslashes, line breaks, `</script>`, `{flat}`, `$1` and RLO, stay inside their JSON strings (FCM and APNs tests).
+   - No amounts in this slice.
+5. **Screens.** Slice C has no new screen. Push registration runs without UI, and the tap opens the existing Inbox item screen. Per the parallel-work rules, Expo was not started, so phone checks wait for DC-10.
+6. **Nothing weakened.** No test was deleted or disabled. The test-profile push settings are explained in section 4 and guarded in strict profiles. `NotificationTestSupport`'s scripted PUSH sender is now conditional on mode=scripted, which is the test profile default, so slice A tests are unchanged.
+7. **Clean push.** See the results below.
+
+##### Build and test results (full runs, 2026-12-21)
+
+| Check | Result |
+|---|---|
+| `mvn -q verify` (one full run, exit 0) | unit (surefire) 543 run, 0 failed, 0 errors; integration (failsafe) 886 run, 0 failed, 0 errors, 1 skipped (existing `PeopleTesterIT` skip from F-005) |
+| JaCoCo, whole backend | unit 31 %, integration 92 % instruction coverage |
+| `pnpm test` | web 457/457 (43 files); mobile 202/202 (28 suites); shared 270/270 (47 files) |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | exit 0 |
+| `pnpm audit --prod` | no known vulnerabilities |
+| New dependency | `expo-notifications ~58.1.11` (resolved 58.1.12, Expo SDK 58) |
+
+Note: the first `pnpm test` ran while `mvn verify` was using the machine. Nine mobile suites hit the 120 s jest time limit while loading, not on an assertion. They passed alone (LoginScreen 21/21) and in the second full run above. No test was changed.
+
+CI: the T-C5 run (50757587844) failed for two reasons:
+
+- **gitleaks** flagged five test-only strings in this slice: the PEM header lines around a key pair made at test run time, and made-up phone tokens. They were confirmed as false positives with gitleaks v8.30.1 locally and added to `.gitleaksignore` with a reason, following the existing F-024 pattern. With that file, a local scan of all refs (360 commits) finds no leaks.
+- **`PersonScreen.test`** failed once on a version race (expected 5, got 4). This is an F-005 test that slice C does not touch. It passed in the T-C1 CI run and in both local full runs. Treat it as flaky.
+
+The CI run id of the final push is in the final report to the coordinator.
+
+### 10.D Slice D
+
+### F-010 Notification service — Developer notes, slice D (settings, test message, log)
+
+Branch: `feature/F-010-notification-service-slice-d` (from `feature/F-010-notification-service` at 458263d). Written 2026-12-21.
+This file is separate from `03-dev-notes.md` on purpose (parallel slices). The integrator merges it into the main notes.
+
+#### 1. Task checklist
+
+| Task | Status | Commit |
+|---|---|---|
+| T-D2 Society settings N13/N14, ReminderSettingsSection | done | bb2ffd9 |
+| T-D1 My settings N6/N7 (PreferenceService), NotificationSettingsSection web + phone | done | c392adc |
+| T-D3 Test message N10 (sync send, 3 an hour), TestMessageSection web + phone | done | 8413831, 47ca628 |
+| T-D4 Log N15/N16, NotificationLogScreen (web), FlatAccount.lastReminder | done | 620a20c |
+
+#### 2. Files
+
+Backend (`com.hsp.notification` unless said): `service/SocietyNotificationSettingsService` (extended), `service/PreferenceService`, `service/TestNotificationService`, `service/NotificationLogService`; controllers `SocietyNotificationSettingsController`, `MyNotificationPreferencesController`, `MyTestNotificationController`, `NotificationLogController`; DTOs `SocietyNotificationSettingsView/Update`, `MyNotificationSettings(+Update)`, `TestNotificationResult`, `NotificationLogItem/Page/Details`; repository methods (`PreferenceRepository.findByMemberId`, `DeliveryRepository.findByNotificationId(In)`, `DeliveryAttemptRepository.findByDeliveryIdInOrderByStartedAtAsc`, `NotificationRepository.findLog/findInLog`, `NotificationRequestRepository.findByTypeAndRequestedByMemberIdAndCreatedAtAfter/findLastReached`); `NotificationStore.deviceCount`; `NotificationService.lastRequest` (+ `DefaultNotificationService`); `people`: `NotificationContacts.memberIdsByName`, `MemberRepository.findIdsByNamePattern`; F-005: `FlatAccount.lastReminder`, `FlatAccountService` (reads `lastRequest`).
+Tests: `SocietyNotificationSettingsIT`, `NotificationSettingsPermissionMatrixIT`, `PreferencesIT`, `TestNotificationIT`, `NotificationLogIT`, `FlatAccountLastReminderIT`, `PreferenceTestCategories` (test config).
+Shared: `api/notificationSettings.ts`, `api/hooks/notificationSettings.ts`, `validation/notificationSettings.ts`, `auth/menu.ts` (+test), `constants` (`NOTIFICATION_TYPES`, `DELIVERY_STATUSES`), i18n en/hi/mr, `openapi.json`, `schema.d.ts`.
+Web: `ReminderSettingsSection`, `NotificationSettingsSection`, `TestMessageSection`, `NotificationLogScreen`, `NotificationLogItemScreen`, pages `notification-log/` and `notification-log/[id]`, `BillingSettingsScreen` (2 lines), `ProfileScreen` (insert), `payments/FlatAccountScreen` (last reminder row).
+Mobile: `NotificationSettingsSection`, `TestMessageSection`, `ProfileScreen` (insert), `payments/FlatAccountScreen` (last reminder row).
+
+Shared with other slices (merge care): i18n bundles, `api/index.ts`, `validation/index.ts`, `auth/menu.ts`, `constants/index.ts`, `openapi.json`/`schema.d.ts` (regenerate with `pnpm api:sync`), both `ProfileScreen`s, `BillingSettingsScreen`, `NotificationStore`, `NotificationService` interface, the repositories, `notifications-test.properties`, `MemberRepository`, `NotificationContacts`, F-005 `FlatAccount`/`FlatAccountService`.
+
+Reuse: `ListPage`, `FilterBar`, `DetailsList`, `RequirePermission`, `AdvisoryLock`, `CallerCheck`, `AuditLog`, `ChannelPlanner` (already honours Preferences), `DeliveryWorker.sendNow`, `RecordingSender` test beans. No new Flyway migration. FEATURE_REGISTRY.md not edited (integrator): new reusable pieces are `PreferenceService`, `TestNotificationService`, `NotificationLogService`, `NotificationService.lastRequest`, `DeliveryChips`.
+
+#### 3. Deviations
+
+- Controller names `MyNotificationPreferencesController` and `MyTestNotificationController` instead of one `MyNotificationSettingsController` (avoids merge conflicts).
+- Test message limit constants (3, 1 h, 12 s wait) live in `TestNotificationService`, not `NotificationProperties`.
+- `deviceCount` is in `NotificationStore` (slice C owns a device store; the integrator may switch).
+- N7 with a duplicate (category, channel): the last wins.
+- The log status filter matches any external Delivery with that status; IN_APP is virtual (SENT, or SKIPPED/NO_INBOX).
+- One audit row per changed field, target type `notification_settings`.
+- A test Delivery still queued or held after 12 s is shown "Not sent / Timeout".
+- Treasurer categories (`BILLS_PAYMENTS`, `COMMITTEE_ALERTS`) are string constants in `NotificationLogService`; slice E defines the real categories.
+- `DUES_*` type codes in `FlatAccountService` are string constants until slice E adds `BillingNotificationTypes`.
+- The log screen is web only (design); no phone log screen.
+- hi/mr texts are drafts.
+- Observation (not changed): Jackson accepts `"3\u0000"`, `1e1` and `3.5` for int fields globally (same as billing).
+
+#### 4. AC table (slice D)
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-9.1 | ✅ | `PreferencesIT` (categories by role), web/mobile `NotificationSettingsSection.test` (In-app always on) |
+| AC-9.2 | ✅ | `PreferencesIT` (push off gives Skipped OFF_BY_YOU, inbox item still made) |
+| AC-9.3 | ✅ | `PreferencesIT` (PREFERENCE_LOCKED on Account), section tests (locked "Needed for your account") |
+| AC-9.4 | ✅ | `PreferencesIT` (new person, all on) |
+| AC-9.5 | ✅ | `PreferencesIT` (member from `CurrentUser`; committee cannot read others), matrix row |
+| AC-9.6 | ✅ | `PreferencesIT` (Committee alerts only to Admin/Treasurer, Bills & payments by link or committee) |
+| AC-11.1 | ✅ | `SocietyNotificationSettingsIT`, `ReminderSettingsSection.test` (defaults Off, ranges 1-15 and 3-30, tenants default On) |
+| AC-11.2 | ✅ | `SocietyNotificationSettingsIT` (version conflict, audit row per field) |
+| AC-11.3 | ✅ | `NotificationSettingsPermissionMatrixIT`, `BillingSettingsScreen.test` (section hidden), `menu.test` |
+| AC-11.4 | ✅ | `SocietyNotificationSettingsIT` (setup state), section test |
+| AC-12.1 | ✅ | `TestNotificationIT` (inbox, push, e-mail via recording senders) |
+| AC-12.2 | ✅ | `TestNotificationIT` (reasons), `TestMessageSection.test` |
+| AC-12.3 | ✅ | `TestNotificationIT` (4th gives 429 RATE_LIMITED with `retryAt`, window slides) |
+| AC-13.1 | ✅ | `NotificationLogIT.filtersSearchPaging`, `pagingNewestFirst`, `NotificationLogScreen.test` |
+| AC-13.2 | ✅ | `NotificationLogIT.treasurerSeesMoneyAndCommitteeOnly`, screen test (Treasurer category choices) |
+| AC-13.3 | ✅ | `NotificationSettingsPermissionMatrixIT` log rows (committee, resident 403), `menu.test` |
+| AC-13.4 | ✅ | `NotificationLogIT.detailMaskedNoToken`, `NotificationLogItemScreen` test |
+| AC-13.5 | ⚠️ | Retention job is slice A; the log window is 90 days (`NotificationLogIT`). Not re-tested here |
+| AC-13.6 | ✅ | `FlatAccountLastReminderIT`, web `FlatAccountScreen.test`, mobile `DuesAndReminder.test`; `PaymentIT` unchanged and green |
+| AC-18.1/18.5/18.7 | ⚠️ | Texts in en/hi/mr, 390/1280 px only by component tests, no browser (rule: no servers) |
+
+#### 5. Self-check
+
+1. Every viewer: log N15/N16 tested as Admin, Treasurer, committee, resident (403) and a person of another society (empty); preferences and test message tested as the person only, other members unreachable (no id in the request). Details never show a full address, token or 6-digit code (`detailMaskedNoToken`).
+2. Traps: sentinel filters (all categories, any flat); LIKE escape for the name search (`%`, `_` return nothing); NUL and line breaks in `search` (400/escaped); `Retry-After` and `retryAt` on 429; lock per person against two parallel test messages.
+3. Deviations above do not touch the permission table.
+4. Inputs: ranges, negative, empty, hostile `search` text tested; floats on ints are a global Jackson behaviour (observation).
+5. Screens: component tests only (390/1280 px, hi/mr not viewed in a browser). Hi/mr bundles checked by the shared parity test.
+6. Nothing weakened: no test deleted or loosened; F-004/F-005 tests unchanged (`PaymentIT` 7/7).
+7. Clean push: see section 6.
+
+#### 6. Results
+
+- Per-task ITs: `SocietyNotificationSettingsIT` 4, `NotificationSettingsPermissionMatrixIT` 4+, `PreferencesIT` 9, `TestNotificationIT` 5, `NotificationLogIT` 4, `FlatAccountLastReminderIT` 1, `PaymentIT` 7: all green.
+- `pnpm test`: shared 461, web 289, mobile 196 (29 suites) all pass. The first run had 8 mobile suites time out under load; the rerun passed. `pnpm lint`, `pnpm typecheck`, `pnpm format:check` clean.
+- Full `mvn -q verify`: see the final line below.
+- CI run id of the last push: see the final line below.
+
+##### Final numbers (2026-12-21)
+- Full `mvn -q verify` in `backend/` after the last code commit (962e0e8): exit 0, 1406 tests, 0 failures, 0 errors. (First full run found `SqlNameRulesTest` failing because a comment named the purge function; fixed in 962e0e8.)
+- CI run 50769837919 on 962e0e8: frontend green, e2e green (95 passed), backend job stopped at the gitleaks step ("5 leaks found"). My own commits (458263d..HEAD) scan clean with the pinned gitleaks 8.30.1. The 5 findings are test fixtures of slice C (`ApnsPushSenderTest`, `FcmPushSenderTest`, `mobile/src/lib/push.test.ts`, commits dfd60140, 84771427, c9bdd030), seen because CI fetches all branches. The backend tests did not run in CI for this reason; slice C needs a `.gitleaksignore` entry. Not touched here.

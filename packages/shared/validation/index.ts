@@ -8,3 +8,4 @@ export * from './households';
 export * from './billing';
 export * from './payments';
 export * from './emailConfirmation';
+export * from './notificationSettings';

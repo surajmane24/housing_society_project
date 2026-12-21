@@ -231,3 +231,24 @@
 | `NotificationDispatcher` | Secret Values (`Value.secret`) of `requestNow`: the real text is rendered from memory after commit, sent at once (3 tries), never stored | `com.hsp.notification.delivery` | F-010 T-B2 |
 | `EmailConfirmationService`, N8/N9 `MyEmailConfirmationController`, `NotificationContacts.confirmEmail`, `Person.emailConfirmedAt` | E-mail code (HMAC only, 15 min, 5 tries, 3 per hour); a changed address clears the confirmation; `MeDto.emailConfirmed` | `com.hsp.notification`, `com.hsp.people` | F-010 T-B2 |
 | `emailConfirmation` api + hooks, `emailCodeSchema`, web and mobile `EmailConfirmSection` | The "confirm your e-mail" part of the profile on both apps | `packages/shared`, `web/src/components/profile`, `mobile/src/components/profile` | F-010 T-B3 |
+
+### F-010 slice C (push)
+
+| Component | What it is for | Where | Added in |
+|---|---|---|---|
+| `DeviceRegistrationService`, `DeviceStore`, N11/N12 | A phone registers for push (own phones only, tied to the login session, at most 10 per person); released on logout, log out everywhere, deactivation, or when the token shows up for another person or society | `com.hsp.notification.device` | F-010 T-C1 |
+| `SessionsEnded` event | Published by the auth module when sessions end (session ids only); listeners clean up what belongs to those sessions | `com.hsp.auth` | F-010 T-C1 |
+| `PushChannelSender`, `PushSender` (`FcmPushSender`, `ApnsPushSender`, `RecordingPushSender`), `PushHttp` | The PUSH `ChannelSender`: FCM HTTP v1 (Android) and APNs (iOS) signed with nimbus; one shared failure rule (no answer after sending = permanent, never retried); recording stand-in outside staging/production. Settings `hsp.notification.push.*`, `HSP_FCM_*`, `HSP_APNS_*` | `com.hsp.notification.delivery` | F-010 T-C2, T-C3 |
+| `QuietHours`, `PushChannelGuard` | Push held 22:00-07:00 IST, already-read items not pushed, 10 pushes per person per hour, Urgent bypass; strict profiles refuse the recording sender and the test switches | `com.hsp.notification.delivery`, `config` | F-010 T-C4 |
+| `FakeHttpServer` (test only) | Local HTTP server to test provider senders without the internet | `backend/src/test` | F-010 T-C2 |
+| mobile `push.ts` | expo-notifications registration, token refresh, tap opens the item (after login), unregister on logout, Expo Go fallback | `mobile/src/lib` | F-010 T-C5 |
+
+### F-010 slice D (settings, test message, log)
+
+| Component | What it is for | Where | Added in |
+|---|---|---|---|
+| `PreferenceService`, N6/N7, web and mobile `NotificationSettingsSection` | A person switches push and e-mail off per Category (inbox always on, Account cannot be switched off) | `com.hsp.notification`, `components/notifications` | F-010 T-D1 |
+| Society notification settings N13/N14, web `ReminderSettingsSection` | The committee sets the society switches (automatic reminders, tenants) in billing settings | `com.hsp.notification`, `web/src/components` | F-010 T-D2 |
+| `TestNotificationService`, N10, `TestMessageSection` | Send a test message to yourself, synchronous, per-Channel result, 3 per hour | `com.hsp.notification`, `components/notifications` | F-010 T-D3 |
+| `NotificationLogService`, N15/N16, web `NotificationLogScreen`, `DeliveryChips` | The notification log (Society Admin all; Treasurer money and committee Categories only; codes masked; 90 days) | `com.hsp.notification`, `web/src` | F-010 T-D4 |
+| `NotificationService.lastRequest`, `FlatAccount.lastReminder` | When a flat last got a reminder, shown on the flat account (web and phone) | `com.hsp.notification.api`, `com.hsp.billing` | F-010 T-D4 |

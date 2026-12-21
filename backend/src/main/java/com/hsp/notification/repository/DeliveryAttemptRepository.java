@@ -8,4 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Delivery attempts (read only; written by NotificationStore). */
 @Transactional(readOnly = true)
 public interface DeliveryAttemptRepository extends HspRepository<DeliveryAttempt, UUID> {
+
+    /** The attempts of these Deliveries, oldest first (log details). */
+    java.util.List<DeliveryAttempt> findByDeliveryIdInOrderByStartedAtAsc(java.util.Collection<UUID> deliveryIds);
 }

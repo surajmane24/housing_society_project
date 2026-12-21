@@ -87,7 +87,8 @@
     "billing": "Billing",
     "myBills": "My bills",
     "myDues": "My dues",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "notificationLog": "Notification log"
   },
   "profile": {
     "title": "My profile",
@@ -1222,7 +1223,11 @@
       "dueBefore": "Dues before {{date}}",
       "advanceLabel": "Advance",
       "otherLabel": "Other dues of the flat",
-      "overdueTag": "Overdue"
+      "overdueTag": "Overdue",
+      "lastReminderLabel": "Last reminder",
+      "lastReminder": "{{at}}, {{count}} people",
+      "lastReminder_one": "{{at}}, {{count}} person",
+      "lastReminder_other": "{{at}}, {{count}} people"
     },
     "form": {
       "title": "Record a payment for flat {{flat}}",
@@ -1434,5 +1439,138 @@
     "ACCOUNT": "Account",
     "COMMITTEE_ALERTS": "Committee alerts",
     "BILLS_PAYMENTS": "Bills and payments"
+  },
+  "reminderSettings": {
+    "title": "Reminders and notifications",
+    "autoDuesReminders": "Send dues reminders automatically",
+    "autoDuesRemindersHint": "Off until you switch it on. Residents then get a reminder before the due date and again while dues are overdue.",
+    "dueSoonDays": "Days before the due date",
+    "dueSoonDaysHint": "From 1 to 15 days.",
+    "overdueRepeatDays": "Repeat overdue reminders every (days)",
+    "overdueRepeatDaysHint": "From 3 to 30 days.",
+    "tenantsIncluded": "Tenants get bill, payment and dues messages",
+    "residentBillPayment": "Residents get bill and payment messages",
+    "channelsTitle": "What this server can send",
+    "email": "E-mail: {{state}}",
+    "push": "Push: {{state}}",
+    "state": {
+      "SET_UP": "set up",
+      "NOT_SET_UP": "not set up"
+    },
+    "save": "Save notification settings",
+    "saving": "Saving...",
+    "saved": "The notification settings are saved.",
+    "conflict": "Somebody else changed these settings. The current values are shown; check them and save again.",
+    "loadFailed": "The notification settings could not be loaded."
+  },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "intro": "Choose how you get messages. Your notification inbox in the app always shows every message.",
+    "category": "Category",
+    "inApp": "In the app",
+    "alwaysOn": "Always on",
+    "push": "Push",
+    "email": "E-mail",
+    "switchLabel": "{{category}}: {{channel}}",
+    "lockedReason": "Needed for your account",
+    "pushNotSetUp": "Push messages are not set up on this server yet.",
+    "emailNotSetUp": "E-mail messages are not set up on this server yet.",
+    "emailNotConfirmed": "E-mail messages are sent only to a confirmed e-mail address.",
+    "devices": "Phones registered for push messages: {{count}}.",
+    "devicesNone": "No phone is registered for push messages.",
+    "saveFailed": "Your change could not be saved. Please try again.",
+    "loadFailed": "Your notification settings could not be loaded."
+  },
+  "testMessage": {
+    "button": "Send me a test message",
+    "sending": "Sending...",
+    "intro": "We send one test message to your inbox, to your registered phones and to your confirmed e-mail address.",
+    "resultTitle": "Result of the test message",
+    "channel": {
+      "IN_APP": "Inbox",
+      "PUSH": "Push",
+      "EMAIL": "E-mail"
+    },
+    "status": {
+      "SENT": "Sent",
+      "NOT_SENT": "Not sent"
+    },
+    "limit": "You have already sent 3 test messages in the last hour. Please wait {{wait}} before you send another one.",
+    "failed": "The test message could not be sent. Please try again."
+  },
+  "deliveryStatus": {
+    "QUEUED": "Waiting",
+    "HELD": "Held until morning",
+    "SENT": "Sent",
+    "FAILED": "Failed",
+    "SKIPPED": "Skipped"
+  },
+  "deliveryReason": {
+    "OFF_BY_YOU": "Switched off by you",
+    "NO_CONFIRMED_EMAIL": "No confirmed e-mail",
+    "NO_DEVICE": "No phone registered",
+    "NOT_SET_UP": "Not set up on this server",
+    "ALREADY_READ": "Already read",
+    "TOO_MANY": "Too many",
+    "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
+    "PERSON_NOT_ACTIVE": "Person no longer active",
+    "DEVICE_NOT_REGISTERED": "Device not registered",
+    "ADDRESS_REFUSED": "Address refused",
+    "PROVIDER_ERROR": "The provider reported an error",
+    "TIMEOUT": "The provider took too long",
+    "NO_CONNECTION": "No connection to the provider",
+    "PROVIDER_BUSY": "The provider is busy",
+    "INTERRUPTED": "Not known whether sent (server stopped)",
+    "NO_INBOX": "No inbox for this message"
+  },
+  "notificationType": {
+    "BILL_ISSUED": "New bill",
+    "PAYMENT_RECORDED": "Payment received",
+    "PAYMENT_REVERSED": "Payment reversed",
+    "DUES_REMINDER": "Dues reminder",
+    "DUES_DUE_SOON": "Dues due soon",
+    "DUES_OVERDUE": "Overdue dues",
+    "BILL_RUN_FAILED": "Bill run failed",
+    "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
+    "TEST_NOTIFICATION": "Test message"
+  },
+  "notificationLog": {
+    "title": "Notification log",
+    "intro": "The messages of the last 90 days. Texts are shown as they were sent; e-mail addresses are partly hidden.",
+    "searchLabel": "Recipient name",
+    "searchPlaceholder": "Part of a name",
+    "type": "Type",
+    "category": "Category",
+    "status": "Status",
+    "flat": "Flat",
+    "flatPlaceholder": "Any flat",
+    "from": "From date",
+    "to": "To date",
+    "empty": "No notifications in the last 90 days.",
+    "noMatch": "No notifications match the filters.",
+    "loadFailed": "The notification log could not be loaded.",
+    "columns": {
+      "when": "When",
+      "type": "Type",
+      "flat": "Flat",
+      "recipient": "Recipient",
+      "channels": "Channels"
+    },
+    "open": "Open log entry: {{type}} for {{name}}",
+    "details": "Notification log entry",
+    "back": "Back to the notification log",
+    "notFound": "This log entry was not found. It may be older than 90 days.",
+    "attempts": "Attempts",
+    "attemptsNone": "No attempts",
+    "address": "Address",
+    "subject": "Subject",
+    "body": "Text",
+    "channel": {
+      "IN_APP": "Inbox",
+      "PUSH": "Push",
+      "EMAIL": "E-mail",
+      "SMS": "SMS",
+      "WHATSAPP": "WhatsApp"
+    }
   }
 }

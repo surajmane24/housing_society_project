@@ -71,6 +71,11 @@ public class NotificationStore {
                 .param("type", type).param("key", key).query(UUID.class).optional();
     }
 
+    /** How many phones the member has registered (a count for the settings screen; never a token, slice C owns the rows). */
+    public int deviceCount(UUID memberId) {
+        return jdbc.sql("select count(*) from device_registration where member_id = :member").param("member", memberId).query(Integer.class).single();
+    }
+
     private static MapSqlParameterSource params(RequestRow r) {
         return new MapSqlParameterSource()
                 .addValue("id", r.id())

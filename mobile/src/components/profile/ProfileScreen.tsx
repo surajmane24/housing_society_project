@@ -7,6 +7,8 @@ import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
+import { NotificationSettingsSection } from '@/components/notifications/NotificationSettingsSection';
+import { TestMessageSection } from '@/components/notifications/TestMessageSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { unregisterPush } from '@/lib/push';
 import { useAuth, useHspClient } from '@/providers';
@@ -75,6 +77,9 @@ export function ProfileScreen() {
             : describeError(failure, t)}
         </FormAlert>
       )}
+      <NotificationSettingsSection>
+        <TestMessageSection />
+      </NotificationSettingsSection>
       <Button
         testID="logout"
         variant="outline"
