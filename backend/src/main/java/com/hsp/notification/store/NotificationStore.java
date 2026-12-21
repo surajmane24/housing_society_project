@@ -70,34 +70,172 @@ public class NotificationStore {
      * {@link #insert}; the number of new rows (exact: a row whose type and key exist is not counted).
      */
     public int insertAll(List<RequestRow> rows) {
-        if (rows.isEmpty()) {
-            return 0;
-        }
-        int created = 0;
+        return inChunks(rows, INSERT_MANY, List.of(
+                column("uuid", RequestRow::id),
+                column("uuid", RequestRow::societyId),
+                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("text", RequestRow::actor),
+                column("text", RequestRow::type),
+                column("text", RequestRow::key),
+                column("text", r -> r.priority().name()),
+                column("text", RequestRow::sourceKind),
+                column("uuid", RequestRow::sourceId),
+                column("uuid", RequestRow::flatId),
+                column("text", RequestRow::ruleJson),
+                column("text", RequestRow::valuesJson),
+                column("boolean", RequestRow::transientValues),
+                column("timestamptz", r -> Timestamp.from(r.notBefore())),
+                column("uuid", RequestRow::requestedBy)));
+    }
+
+    /** One array parameter of an {@code unnest} insert: the SQL element type and how to read it from a row. */
+    private record Column<T>(String sqlType, java.util.function.Function<T, Object> value) {}
+
+    private static <T> Column<T> column(String sqlType, java.util.function.Function<T, Object> value) {
+        return new Column<>(sqlType, value);
+    }
+
+    /**
+     * Runs an {@code insert ... select from unnest(?, ?, ...)} once per {@value #CHUNK} rows, one array per column in the order of the
+     * statement's parameters; the number of rows inserted. One round trip per chunk instead of one per row (D-16, BUG-6).
+     */
+    private <T> int inChunks(List<T> rows, String sql, List<Column<T>> columns) {
+        int inserted = 0;
         for (int from = 0; from < rows.size(); from += CHUNK) {
-            List<RequestRow> part = rows.subList(from, Math.min(rows.size(), from + CHUNK));
-            created += named.getJdbcTemplate().execute((java.sql.Connection c) -> {
-                try (java.sql.PreparedStatement ps = c.prepareStatement(INSERT_MANY)) {
-                    ps.setArray(1, c.createArrayOf("uuid", part.stream().map(RequestRow::id).toArray()));
-                    ps.setArray(2, c.createArrayOf("uuid", part.stream().map(RequestRow::societyId).toArray()));
-                    ps.setArray(3, c.createArrayOf("timestamptz", part.stream().map(r -> Timestamp.from(r.at())).toArray()));
-                    ps.setArray(4, c.createArrayOf("text", part.stream().map(RequestRow::actor).toArray()));
-                    ps.setArray(5, c.createArrayOf("text", part.stream().map(RequestRow::type).toArray()));
-                    ps.setArray(6, c.createArrayOf("text", part.stream().map(RequestRow::key).toArray()));
-                    ps.setArray(7, c.createArrayOf("text", part.stream().map(r -> r.priority().name()).toArray()));
-                    ps.setArray(8, c.createArrayOf("text", part.stream().map(RequestRow::sourceKind).toArray()));
-                    ps.setArray(9, c.createArrayOf("uuid", part.stream().map(RequestRow::sourceId).toArray()));
-                    ps.setArray(10, c.createArrayOf("uuid", part.stream().map(RequestRow::flatId).toArray()));
-                    ps.setArray(11, c.createArrayOf("text", part.stream().map(RequestRow::ruleJson).toArray()));
-                    ps.setArray(12, c.createArrayOf("text", part.stream().map(RequestRow::valuesJson).toArray()));
-                    ps.setArray(13, c.createArrayOf("boolean", part.stream().map(RequestRow::transientValues).toArray()));
-                    ps.setArray(14, c.createArrayOf("timestamptz", part.stream().map(r -> Timestamp.from(r.notBefore())).toArray()));
-                    ps.setArray(15, c.createArrayOf("uuid", part.stream().map(RequestRow::requestedBy).toArray()));
+            List<T> part = rows.subList(from, Math.min(rows.size(), from + CHUNK));
+            inserted += named.getJdbcTemplate().execute((java.sql.Connection c) -> {
+                try (java.sql.PreparedStatement ps = c.prepareStatement(sql)) {
+                    for (int i = 0; i < columns.size(); i++) {
+                        Column<T> col = columns.get(i);
+                        ps.setArray(i + 1, c.createArrayOf(col.sqlType(), part.stream().map(col.value()).toArray()));
+                    }
                     return ps.executeUpdate();
                 }
             });
         }
-        return created;
+        return inserted;
+    }
+
+    // ---- expansion (design 5.2 step 4.5): the rows of Notifications, Inbox items and Deliveries, written together (BUG-6)
+
+    /** One Notification as the expansion makes it (the columns {@code Notification} maps; version 0, updated = created). */
+    public record NotificationRow(UUID id, UUID societyId, Instant at, String actor, UUID requestId, String type, String category,
+            Priority priority, UUID recipientMemberId, UUID flatId, String sourceKind, UUID sourceId, String language, String title,
+            String body, String audienceRelations) {}
+
+    /** One Inbox item: the copy of its Notification's texts, unread. */
+    public record InboxRow(UUID id, UUID societyId, Instant at, String actor, UUID notificationId, UUID recipientMemberId, String type,
+            String category, UUID flatId, String sourceKind, UUID sourceId, String title, String body, String audienceRelations) {}
+
+    /** One Delivery at creation: waiting ({@code nextAttemptAt}) or skipped ({@code reason}, {@code finishedAt}); no attempt yet. */
+    public record DeliveryRow(UUID id, UUID societyId, Instant at, String actor, UUID notificationId, UUID recipientMemberId,
+            Channel channel, Priority priority, com.hsp.notification.api.DeliveryStatus status, DeliveryReason reason, String title,
+            String body, Instant nextAttemptAt, Instant finishedAt) {}
+
+    /** The rows of one or more expanded requests, collected in memory and written by {@link #insertExpansion} in one go. */
+    public static final class ExpansionRows {
+        private final List<NotificationRow> notifications = new ArrayList<>();
+        private final List<InboxRow> inbox = new ArrayList<>();
+        private final List<DeliveryRow> deliveries = new ArrayList<>();
+
+        public void add(NotificationRow row) {
+            notifications.add(row);
+        }
+
+        public void add(InboxRow row) {
+            inbox.add(row);
+        }
+
+        public void add(DeliveryRow row) {
+            deliveries.add(row);
+        }
+    }
+
+    private static final String INSERT_NOTIFICATIONS = """
+            insert into notification (id, society_id, created_at, created_by, updated_at, updated_by, version, request_id, type, category,
+                priority, recipient_member_id, flat_id, source_kind, source_id, language, title, body, audience_relations)
+            select r.id, r.society, r.at, r.actor, r.at, r.actor, 0, r.request, r.type, r.category, r.priority, r.member, r.flat,
+                   r.source_kind, r.source_id, r.language, r.title, r.body, r.relations
+              from unnest(?::uuid[], ?::uuid[], ?::timestamptz[], ?::text[], ?::uuid[], ?::text[], ?::text[], ?::text[], ?::uuid[], ?::uuid[],
+                          ?::text[], ?::uuid[], ?::text[], ?::text[], ?::text[], ?::text[])
+                   as r(id, society, at, actor, request, type, category, priority, member, flat, source_kind, source_id, language, title, body,
+                        relations)
+            """;
+
+    private static final String INSERT_INBOX = """
+            insert into inbox_item (id, society_id, created_at, created_by, updated_at, updated_by, version, notification_id,
+                recipient_member_id, type, category, flat_id, source_kind, source_id, title, body, audience_relations)
+            select r.id, r.society, r.at, r.actor, r.at, r.actor, 0, r.notification, r.member, r.type, r.category, r.flat, r.source_kind,
+                   r.source_id, r.title, r.body, r.relations
+              from unnest(?::uuid[], ?::uuid[], ?::timestamptz[], ?::text[], ?::uuid[], ?::uuid[], ?::text[], ?::text[], ?::uuid[], ?::text[],
+                          ?::uuid[], ?::text[], ?::text[], ?::text[])
+                   as r(id, society, at, actor, notification, member, type, category, flat, source_kind, source_id, title, body, relations)
+            """;
+
+    private static final String INSERT_DELIVERIES = """
+            insert into delivery (id, society_id, created_at, created_by, updated_at, updated_by, version, notification_id,
+                recipient_member_id, channel, priority, status, reason, title, body, next_attempt_at, attempt_count, finished_at)
+            select r.id, r.society, r.at, r.actor, r.at, r.actor, 0, r.notification, r.member, r.channel, r.priority, r.status, r.reason,
+                   r.title, r.body, r.next_attempt_at, 0, r.finished_at
+              from unnest(?::uuid[], ?::uuid[], ?::timestamptz[], ?::text[], ?::uuid[], ?::uuid[], ?::text[], ?::text[], ?::text[], ?::text[],
+                          ?::text[], ?::text[], ?::timestamptz[], ?::timestamptz[])
+                   as r(id, society, at, actor, notification, member, channel, priority, status, reason, title, body, next_attempt_at,
+                        finished_at)
+            """;
+
+    /**
+     * BUG-6 (AC-1.6): writes the collected rows with one statement per table and {@value #CHUNK} rows, Notifications first (the Inbox
+     * items and Deliveries point at them), in the caller's transaction and society (row-level security as for every insert here). The
+     * columns are those the entities wrote before; nothing is read back.
+     */
+    public void insertExpansion(ExpansionRows rows) {
+        inChunks(rows.notifications, INSERT_NOTIFICATIONS, List.of(
+                column("uuid", NotificationRow::id),
+                column("uuid", NotificationRow::societyId),
+                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("text", NotificationRow::actor),
+                column("uuid", NotificationRow::requestId),
+                column("text", NotificationRow::type),
+                column("text", NotificationRow::category),
+                column("text", r -> r.priority().name()),
+                column("uuid", NotificationRow::recipientMemberId),
+                column("uuid", NotificationRow::flatId),
+                column("text", NotificationRow::sourceKind),
+                column("uuid", NotificationRow::sourceId),
+                column("text", NotificationRow::language),
+                column("text", NotificationRow::title),
+                column("text", NotificationRow::body),
+                column("text", NotificationRow::audienceRelations)));
+        inChunks(rows.inbox, INSERT_INBOX, List.of(
+                column("uuid", InboxRow::id),
+                column("uuid", InboxRow::societyId),
+                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("text", InboxRow::actor),
+                column("uuid", InboxRow::notificationId),
+                column("uuid", InboxRow::recipientMemberId),
+                column("text", InboxRow::type),
+                column("text", InboxRow::category),
+                column("uuid", InboxRow::flatId),
+                column("text", InboxRow::sourceKind),
+                column("uuid", InboxRow::sourceId),
+                column("text", InboxRow::title),
+                column("text", InboxRow::body),
+                column("text", InboxRow::audienceRelations)));
+        inChunks(rows.deliveries, INSERT_DELIVERIES, List.of(
+                column("uuid", DeliveryRow::id),
+                column("uuid", DeliveryRow::societyId),
+                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("text", DeliveryRow::actor),
+                column("uuid", DeliveryRow::notificationId),
+                column("uuid", DeliveryRow::recipientMemberId),
+                column("text", r -> r.channel().name()),
+                column("text", r -> r.priority().name()),
+                column("text", r -> r.status().name()),
+                column("text", r -> r.reason() == null ? null : r.reason().name()),
+                column("text", DeliveryRow::title),
+                column("text", DeliveryRow::body),
+                column("timestamptz", r -> r.nextAttemptAt() == null ? null : Timestamp.from(r.nextAttemptAt())),
+                column("timestamptz", r -> r.finishedAt() == null ? null : Timestamp.from(r.finishedAt()))));
     }
 
     /** The id of the request with this type and key (the new one or the one that was there). */

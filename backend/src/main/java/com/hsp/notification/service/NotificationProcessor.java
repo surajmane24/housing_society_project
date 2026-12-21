@@ -1,6 +1,7 @@
 package com.hsp.notification.service;
 
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.NotificationCategory;
 import com.hsp.notification.api.NotificationRequest;
@@ -10,20 +11,21 @@ import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Source;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.config.NotificationProperties;
-import com.hsp.notification.entity.Delivery;
-import com.hsp.notification.entity.InboxItem;
 import com.hsp.notification.entity.Notification;
 import com.hsp.notification.entity.NotificationRequestRecord;
 import com.hsp.notification.entity.RequestStatus;
-import com.hsp.notification.repository.DeliveryRepository;
-import com.hsp.notification.repository.InboxItemRepository;
 import com.hsp.notification.repository.NotificationRepository;
 import com.hsp.notification.repository.NotificationRequestRepository;
 import com.hsp.notification.store.NotificationStore;
+import com.hsp.notification.store.NotificationStore.DeliveryRow;
+import com.hsp.notification.store.NotificationStore.ExpansionRows;
+import com.hsp.notification.store.NotificationStore.InboxRow;
+import com.hsp.notification.store.NotificationStore.NotificationRow;
 import com.hsp.notification.template.TemplateException;
 import com.hsp.notification.template.TemplateRenderer;
 import com.hsp.notification.template.TemplateRenderer.Rendered;
 import com.hsp.people.service.NotificationContacts;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,6 +37,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import org.hibernate.FlushMode;
+import org.hibernate.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -60,8 +64,6 @@ public class NotificationProcessor {
     private final NotificationStore store;
     private final NotificationRequestRepository requests;
     private final NotificationRepository notifications;
-    private final InboxItemRepository inbox;
-    private final DeliveryRepository deliveries;
     private final NotificationCatalogue catalogue;
     private final RequestCodec codec;
     private final RecipientFinder finder;
@@ -71,16 +73,15 @@ public class NotificationProcessor {
     private final NotificationProperties properties;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final EntityManager em;
 
     public NotificationProcessor(NotificationStore store, NotificationRequestRepository requests, NotificationRepository notifications,
-            InboxItemRepository inbox, DeliveryRepository deliveries, NotificationCatalogue catalogue, RequestCodec codec, RecipientFinder finder,
+            NotificationCatalogue catalogue, RequestCodec codec, RecipientFinder finder,
             TemplateRenderer renderer, ChannelPlanner planner, NotificationContacts contacts, NotificationProperties properties,
-            PlatformTransactionManager transactions, Clock clock) {
+            PlatformTransactionManager transactions, Clock clock, EntityManager em) {
         this.store = store;
         this.requests = requests;
         this.notifications = notifications;
-        this.inbox = inbox;
-        this.deliveries = deliveries;
         this.catalogue = catalogue;
         this.codec = codec;
         this.finder = finder;
@@ -90,6 +91,7 @@ public class NotificationProcessor {
         this.properties = properties;
         this.tx = new TransactionTemplate(transactions);
         this.clock = clock;
+        this.em = em;
     }
 
     /** One round for the society of this thread: due requests in batches until none is left; the number processed. */
@@ -110,7 +112,7 @@ public class NotificationProcessor {
             Integer n = tx.execute(s -> {
                 List<UUID> ids = store.claimRequests(clock.instant(), properties.requestBatch());
                 claimed.set(ids);
-                ids.forEach(this::processClaimed);
+                expandClaimed(ids, s.isNewTransaction());
                 return ids.size();
             });
             return n == null ? 0 : n;
@@ -121,7 +123,7 @@ public class NotificationProcessor {
             try {
                 tx.executeWithoutResult(s -> {
                     if (store.claimRequest(id)) {
-                        processClaimed(id);
+                        expandClaimed(List.of(id), s.isNewTransaction());
                     }
                 });
             } catch (RuntimeException e) {
@@ -132,8 +134,29 @@ public class NotificationProcessor {
         return claimed.get().size();
     }
 
-    /** Expands one claimed (locked) request in the current transaction. */
-    void processClaimed(UUID id) {
+    /**
+     * BUG-6 (AC-1.6: about 6,000 Recipients in the inbox within a minute): expands claimed (locked) requests in the worker's transaction
+     * at a lower cost per Recipient, writing the same rows. The requests are loaded with one query; the Notifications, Inbox items and
+     * Deliveries of all of them are written at the end with one statement per table ({@link NotificationStore#insertExpansion}). In
+     * the worker's own transaction Hibernate flushes only at the commit: the expansion writes its rows by JDBC, and the only entity
+     * changes (the requests' status) are never read back by a query of the expansion, so flushing before every query only cost time.
+     * Never in a caller's transaction (trap 1: {@code requestNow} uses {@link #expand(NotificationRequestRecord, Map)}).
+     */
+    private void expandClaimed(List<UUID> ids, boolean ownTransaction) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        if (ownTransaction) {
+            em.unwrap(Session.class).setHibernateFlushMode(FlushMode.COMMIT);
+        }
+        requests.findAllById(ids); // into the session: processClaimed finds each without a query
+        ExpansionRows rows = new ExpansionRows();
+        ids.forEach(id -> processClaimed(id, rows));
+        store.insertExpansion(rows);
+    }
+
+    /** Expands one claimed (locked) request in the current transaction; its rows are added to {@code rows} (written by the caller). */
+    void processClaimed(UUID id, ExpansionRows rows) {
         NotificationRequestRecord r = requests.findById(id).orElseThrow();
         if (r.getStatus() != RequestStatus.PENDING) {
             return;
@@ -150,7 +173,7 @@ public class NotificationProcessor {
             deferUnknown(r);
             return;
         }
-        expand(r, values);
+        expand(r, values, rows);
     }
 
     /** Ruling 4b: after 5 min, 15 min, 1 h, then every 4 h, counted from {@code created_at}; FAILED {@code UNKNOWN_TYPE} after 24 h. */
@@ -198,6 +221,18 @@ public class NotificationProcessor {
      * rendered before anything is written, so a Template error leaves nothing but the FAILED request. Returns the Recipients.
      */
     public List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values) {
+        ExpansionRows rows = new ExpansionRows();
+        List<Recipient> recipients = expand(r, values, rows);
+        store.insertExpansion(rows);
+        return recipients;
+    }
+
+    /**
+     * As {@link #expand(NotificationRequestRecord, Map)}, but the Notifications, Inbox items and Deliveries are added to {@code rows}
+     * and written by the caller (BUG-6: one statement per table for a whole batch). The rows are the ones the entities wrote before:
+     * the same columns and values, the society of the transaction, the audit actor and the Clock's time.
+     */
+    List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values, ExpansionRows rows) {
         NotificationTypeDefinition type = catalogue.type(r.getType());
         NotificationCategory category = catalogue.category(type.category());
         Source source = r.getSourceKind() == null ? null : Source.of(r.getSourceKind(), r.getSourceId());
@@ -225,27 +260,38 @@ public class NotificationProcessor {
         Instant now = clock.instant();
         Instant at = r.getNotBefore().isAfter(now) ? r.getNotBefore() : now;
         ChannelPlanner.Switches switches = planner.switches(category.code(), recipients.stream().map(Recipient::memberId).toList());
-        List<InboxItem> items = new ArrayList<>();
-        List<Delivery> outgoing = new ArrayList<>();
+        UUID society = SocietyContext.require();
+        String actor = AuditLog.currentActor();
+        List<NotificationRow> made = new ArrayList<>(recipients.size());
         for (int i = 0; i < recipients.size(); i++) {
             Recipient recipient = recipients.get(i);
             Rendered t = texts.get(i);
-            Notification n = notifications.save(new Notification(r.getId(), type.code(), category.code(), r.getPriority(), recipient.memberId(),
-                    r.getFlatId(), r.getSourceKind(), r.getSourceId(), t.language(), first(t.inAppTitle(), t.emailSubject(), t.pushTitle()),
-                    first(t.inAppBody(), t.emailBody(), t.pushBody()), recipient.relations()));
+            NotificationRow n = new NotificationRow(UUID.randomUUID(), society, clock.instant(), actor, r.getId(), type.code(), category.code(),
+                    r.getPriority(), recipient.memberId(), r.getFlatId(), r.getSourceKind(), r.getSourceId(), t.language(),
+                    first(t.inAppTitle(), t.emailSubject(), t.pushTitle()), first(t.inAppBody(), t.emailBody(), t.pushBody()),
+                    Notification.relationsText(recipient.relations()));
+            rows.add(n);
+            made.add(n);
+        }
+        // Inbox items and Deliveries carry the time they are made, after the Notifications (as the entities did)
+        Instant saved = clock.instant();
+        for (int i = 0; i < recipients.size(); i++) {
+            Recipient recipient = recipients.get(i);
+            Rendered t = texts.get(i);
+            NotificationRow n = made.get(i);
             if (type.hasInbox()) {
-                items.add(new InboxItem(n));
+                rows.add(new InboxRow(UUID.randomUUID(), society, saved, actor, n.id(), n.recipientMemberId(), n.type(), n.category(), n.flatId(),
+                        n.sourceKind(), n.sourceId(), n.title(), n.body(), n.audienceRelations()));
             }
             for (Channel channel : type.externalChannels()) {
                 ChannelPlanner.Plan plan = planner.plan(channel, category, r.getPriority(), recipient, switches, at);
                 String title = channel == Channel.PUSH ? t.pushTitle() : channel == Channel.EMAIL ? t.emailSubject() : null;
                 String body = channel == Channel.PUSH ? t.pushBody() : channel == Channel.EMAIL ? t.emailBody() : null;
-                outgoing.add(plan.status().isWaiting() ? Delivery.waiting(n, channel, plan.status(), title, body, null, plan.nextAttemptAt())
-                        : Delivery.skipped(n, channel, plan.reason(), title, body, now));
+                boolean waiting = plan.status().isWaiting();
+                rows.add(new DeliveryRow(UUID.randomUUID(), society, saved, actor, n.id(), n.recipientMemberId(), channel, n.priority(),
+                        plan.status(), waiting ? null : plan.reason(), title, body, waiting ? plan.nextAttemptAt() : null, waiting ? null : now));
             }
         }
-        inbox.saveAll(items);
-        deliveries.saveAll(outgoing);
         r.markDone(recipients.size(), now);
         return recipients;
     }
