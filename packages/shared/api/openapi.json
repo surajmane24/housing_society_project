@@ -3952,6 +3952,36 @@
         "required" : [ "agreementExpired", "members", "movedInOn", "policeVerification", "tenancyId", "version" ],
         "type" : "object"
       },
+      "TestChannelResult" : {
+        "properties" : {
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "SENT", "NOT_SENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "channel", "status" ],
+        "type" : "object"
+      },
+      "TestNotificationResult" : {
+        "properties" : {
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TestChannelResult"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "results" ],
+        "type" : "object"
+      },
       "TokenResponse" : {
         "properties" : {
           "accessToken" : {
@@ -6592,6 +6622,24 @@
           }
         },
         "tags" : [ "my-notification-preferences-controller" ]
+      }
+    },
+    "/api/v1/me/test-notification" : {
+      "post" : {
+        "operationId" : "send",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestNotificationResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-test-notification-controller" ]
       }
     },
     "/api/v1/my-bills" : {

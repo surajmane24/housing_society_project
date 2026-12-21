@@ -902,6 +902,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/test-notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-bills": {
         parameters: {
             query?: never;
@@ -3123,6 +3139,17 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        TestChannelResult: {
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
+            /** @enum {string|null} */
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            /** @enum {string} */
+            status: "SENT" | "NOT_SENT";
+        };
+        TestNotificationResult: {
+            results: components["schemas"]["TestChannelResult"][];
+        };
         TokenResponse: {
             accessToken: string;
             /** Format: int64 */
@@ -4861,6 +4888,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyNotificationSettings"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestNotificationResult"];
                 };
             };
         };

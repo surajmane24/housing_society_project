@@ -1,6 +1,7 @@
 package com.hsp.notification;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.hsp.common.security.Permission;
@@ -24,6 +25,7 @@ class NotificationSettingsPermissionMatrixIT extends AbstractPermissionMatrixIT 
                 id -> json(put("/api/v1/notification-settings"), SETTINGS)));
         actions.add(new Action("GET /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> get("/api/v1/me/notification-settings")));
         actions.add(new Action("PUT /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> json(put("/api/v1/me/notification-settings"), MY_SWITCH)));
+        actions.add(new Action("POST /me/test-notification", Permission.NOTIFICATIONS_OWN, id -> post("/api/v1/me/test-notification")));
         return actions;
     }
 }

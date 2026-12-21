@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HspClient } from '../client';
+import { inboxKey } from './notifications';
 import {
   getMyNotificationSettings,
   getSocietyNotificationSettings,
   saveMyNotificationSettings,
+  sendTestNotification,
   type MyNotificationSettingsInput,
   saveSocietyNotificationSettings,
   type SocietyNotificationSettingsInput,
@@ -32,5 +34,14 @@ export function useUpdateMyNotificationSettings(client: HspClient) {
   return useMutation({
     mutationFn: (input: MyNotificationSettingsInput) => saveMyNotificationSettings(client, input),
     onSuccess: (saved) => queryClient.setQueryData(myNotificationSettingsKey, saved),
+  });
+}
+
+/** The test message arrives in my inbox, so the inbox and the unread count are read again. */
+export function useSendTestNotification(client: HspClient) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendTestNotification(client),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: inboxKey }),
   });
 }

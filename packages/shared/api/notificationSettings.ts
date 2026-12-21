@@ -6,6 +6,7 @@ export type SocietyNotificationSettings = S['SocietyNotificationSettingsView'];
 export type SocietyNotificationSettingsInput = S['SocietyNotificationSettingsUpdate'];
 export type MyNotificationSettings = S['MyNotificationSettings'];
 export type MyNotificationSettingsInput = S['MyNotificationSettingsUpdate'];
+export type TestNotificationResult = S['TestNotificationResult'];
 export type CategorySettings = S['MyCategorySettings'];
 
 /** F-010 slice D: society notification settings (N13, N14), my notification settings (N6, N7), test message (N10), log (N15, N16). */
@@ -39,5 +40,11 @@ export async function saveMyNotificationSettings(
   input: MyNotificationSettingsInput,
 ): Promise<MyNotificationSettings> {
   const { data } = await client.PUT('/api/v1/me/notification-settings', { body: input });
+  return need(data);
+}
+
+/** N10: sends a test message to the logged-in person; the answer says per Channel "Sent" or "Not sent" with the reason. */
+export async function sendTestNotification(client: HspClient): Promise<TestNotificationResult> {
+  const { data } = await client.POST('/api/v1/me/test-notification');
   return need(data);
 }
