@@ -120,3 +120,47 @@ Notification request · Notification type (type catalogue) · Category · Priori
 > 4. Your task: build the notification service and the F-004/F-005 notification types as designed (tasks T-A1 to T-END, about 27 developer days, one commit per task, pushed) → deliver code, tests and `03-dev-notes.md` with all 120 ACs marked with evidence, committed and pushed on the feature branch.
 > 5. Focus on: slice A first (V18 copied unchanged, RlsInventoryIT, GuardRails lists, `NotificationService.request` as one outbox insert in the caller's transaction, worker with `SKIP LOCKED`), then B, T-D2, C, D, E, End. Use exactly the glossary names of the name-mapping table (design 0.2). Reuse: `JavaMailSender` + Mailpit, the `LoginCodeSenderGuard` / `RecordingLoginCodeSender` / `LoginCodeDispatcher` patterns, `TextRules` (add `neutralise`), `safe-text.json`, `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, `MyDuesService` (extract `flatDues`), `DuesListService` (extract `flatIds`), `FlatAccountService`, `reminder.*` keys and `buildReminderText`, the `BillingAutoRunJob` pattern, `AuditLog`, `HmacHasher`, `AdvisoryLock`, `InrFormat`, the list kits, `AppShell`, `ProfileScreen`, `newRequestKey()`. Watch out: tenant amounts only through `MyDuesService.flatDues(link)` (no "Other dues", opening or advance text in any tenant message: BR-6, F-005 SEC-1); exactly one Notification per Recipient and request key, after commit, with two servers and restarts; bill-run budget at most +20 % (`NotificationTimingIT`); one source for the reminder wording (`reminder-text.json` fixture + parity test); the e-mail code never stored readable; push token never in answers or logs; real push cannot be checked on a phone now (recording sender, fake FCM/APNs servers; DC-10 stays open in B-007); do not weaken any F-004/F-005 test; report the CI run id of your last push.
 > 6. Finish with `plan-check`, `handoff` (next: tester) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — developer → tester
+**Feature:** F-010 Notification service  **Stage result:** PARTIAL (slice A of A to E, as asked: core and inbox)
+**Plan status set to:** Dev slice A done
+**Branch:** `feature/F-010-notification-service`  **Last commit:** `F-010: dev — slice A dev notes, plan status, handoff`  **Pushed:** yes
+
+### What I did
+- T-A1 to T-A8 built and committed one by one (`0ab1a09`, `b228b52`, `a6fff1d`, `70e90b9`, `c1764c2`, `2cfb4be`, `b135a97`, `51cb3ad`), then `08fca03` and the last commit (fixes after the full runs, see dev notes 6.12 and 6.16).
+- V18 copied unchanged; outbox insert in the caller's transaction (`ON CONFLICT DO NOTHING`, `MANDATORY`), after-commit wake, expansion to one Notification per Recipient, Templates in en/hi/mr with `SafeMessageText`, Deliveries with lease, retries 1/5/30 min and "interrupted is never retried", two-server claims with `SKIP LOCKED`, inbox API N1 to N5 with the BR-17 filter, web bell + inbox pages, mobile inbox + count on home, clean-up job (inbox 12 months, log 90 days).
+- `03-dev-notes.md` with the slice A AC table (36 ✅, 2 ⚠️, 0 ❌), 15 deviations + 1 test-set-up fix, limitations; registry updated (new F-010 section).
+
+### Self-verification
+- Slice A ACs: 36 ✅, 2 ⚠️ (AC-4.6: billing source access is T-E1; AC-8.6: the 10 s provider limits belong to the real senders, T-B1/T-C2), 0 ❌. ACs of slices B to E: not started.
+- Results: backend 514 unit + 849 integration (1 skipped, F-003 BUG-5), 0 failed; shared 456/456, web 270/270, mobile 190/190; lint, typecheck, format:check clean. CI: run 50737228043 (`08fca03`) success; the run of the last commit is in the developer's final report (check `gh run list --branch feature/F-010-notification-service`).
+- ⚠️ Screens checked by component tests only, not in a browser at 390 px / 1280 px and not in hi/mr.
+
+### Instructions for tester (slice A only)
+1. Read: `CLAUDE.md` → `03-dev-notes.md` (sections 4 to 8) → `02-design.md` sections 9.1 (slice A rows), 10.1 (tester plan) and 14 (AC rows with T-A tasks) → `01-requirements.md` US-1 to US-4, US-8, US-13 (AC-13.5), US-18.
+2. Do: test slice A against its ACs (list in dev notes 8.1). Focus: exactly one Notification per Recipient and request key after commit (same key twice, two concurrent workers, restart with an open attempt, lease expiry); a rolled-back change leaves no request; a resident sees only his own inbox (another person, the committee, another society: 404; ended link hidden); hostile Values (control, bidi, line breaks, `$1`, `{x}`) in every Channel text; retention. Open the inbox in the web app at 390 px and 1280 px and in hi/mr (not done by me).
+3. How to run: `cd backend && mvn -q verify` (Docker needed); slice A only: `mvn -q -Dtest=NoTest -Dit.test='Notification*IT,DeliveryWorker*IT,SlowProviderIT,InboxIT,RecipientFinderIT' -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false verify`; front-end `pnpm test`, `pnpm lint`, `pnpm typecheck`. Test data: tests build their own societies (`NotificationWorld`, `TestLogin`); the worker is off in tests, call `NotificationTestSupport.process(society)`; test types `TEST_NOTICE`, `TEST_INBOX_ONLY`, `TEST_BROKEN`, `TEST_TENANT_SWITCH`, `TEST_AUDIENCE` (`NotificationTestTypes`, profile `test`); PUSH/EMAIL go to `RecordingSender` beans. In a running app PUSH/EMAIL are `SKIPPED NOT_SET_UP` (no real sender before slices B, C) and no feature requests notifications yet (slice E).
+4. Least sure about: (a) the worker-to-database timing under real load (the two-server test uses 1,000 requests in one society; many societies at once are untested); (b) the `ChannelSender` SPI shape I chose (dev notes 6.4: an exception = permanent `PROVIDER_ERROR`, no answer in 30 s = `INTERRUPTED`); (c) the inbox visibility rule for an owner whose link ended and who is again a tenant of the same flat (covered by the shared `visibleFrom`, one test); (d) the screens at small widths.
+
+### Open questions / blockers
+- None for slice A. hi/mr texts are drafts for the product owner (Q11). Refinements R-1 to R-12 and developer deviations → Manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes, for slice A: code, tests and `03-dev-notes.md` committed and pushed; status Dev slice A done |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing for slice A testing. Decide whether the tester checks slice A now or the developer goes on with slice B first. Later: hi/mr Template texts (Q11), Firebase project and Apple membership before the phone checks (Q13, DC-10) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **slice A only (core and inbox, T-A1 to T-A8)**.
+> 1. Read first: `CLAUDE.md` → `docs/features/F-010-notification-service/03-dev-notes.md` (sections 4 to 8) → `02-design.md` sections 9.1 (slice A), 10.1 (tester plan) and 14 (rows with T-A tasks) → `01-requirements.md` US-1 to US-4, US-8, AC-13.5, US-18 → the latest note in `HANDOFF.md` (developer → tester, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service` (`git switch feature/F-010-notification-service`). Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: `03-dev-notes.md` exists, the F-010 status is Dev slice A done, and the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: test slice A against its ACs (dev notes 8.1) → deliver `04-test-report.md` (round 1, slice A) with new tester tests where coverage is thin, committed and pushed on the feature branch.
+> 5. Focus on: exactly one Notification per Recipient and request key after commit (same key twice, two concurrent workers, restart and lease expiry, an interrupted send never retried); a rolled-back change leaves no request; residents see only their own inbox (another person, the committee, another society, an ended link); hostile Values in every Channel text (`safe-text.json` cases, line breaks in one-line fields, `$1`, `{x}`); retention (12 months inbox, 90 days log); the inbox and bell on the web at 390 px and 1280 px and in hi/mr; mobile inbox and home count. One full run per testing round plus CI (lighter testing rule). Do not weaken any F-004 or F-005 test. Stop any servers you start. Slices B to E are not built: do not report their ACs as defects.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
