@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The push beans by {@code hsp.notification.push.mode} (design 5.7, 8.4): {@code recording} → {@link RecordingPushSender};
- * {@code providers} → {@link FcmPushSender} and, when built, the APNs sender; both → {@link PushChannelSender}, the PUSH Channel. Any
+ * {@code providers} → {@link FcmPushSender} and {@link ApnsPushSender}; both → {@link PushChannelSender}, the PUSH Channel. Any
  * other mode makes no PUSH Channel (its Deliveries are {@code NOT_SET_UP}); the test profile uses it for its scripted test sender.
  */
 @Configuration
@@ -33,6 +33,12 @@ public class PushConfiguration {
     @ConditionalOnProperty(name = MODE, havingValue = PushProperties.PROVIDERS, matchIfMissing = true)
     FcmPushSender fcmPushSender(PushProperties properties, JsonMapper json, Clock clock) {
         return new FcmPushSender(properties, json, clock);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = MODE, havingValue = PushProperties.PROVIDERS, matchIfMissing = true)
+    ApnsPushSender apnsPushSender(PushProperties properties, JsonMapper json, Clock clock) {
+        return new ApnsPushSender(properties, json, clock);
     }
 
     @Bean

@@ -13,7 +13,6 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import java.io.IOException;
-import java.net.ConnectException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -21,7 +20,6 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
-import java.nio.channels.UnresolvedAddressException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -174,20 +172,7 @@ public class FcmPushSender implements PushSender {
         HttpRequest request = HttpRequest.newBuilder(URI.create(sendUrl)).timeout(readTimeout)
                 .header("Authorization", "Bearer " + access).header("Content-Type", "application/json; charset=UTF-8")
                 .POST(HttpRequest.BodyPublishers.ofString(payload(phone.pushToken(), message), StandardCharsets.UTF_8)).build();
-        HttpResponse<String> response;
-        try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        } catch (HttpConnectTimeoutException | ConnectException | UnresolvedAddressException e) {
-            return SendResult.temporary(DeliveryReason.NO_CONNECTION);
-        } catch (HttpTimeoutException e) {
-            return SendResult.permanent(DeliveryReason.TIMEOUT);
-        } catch (IOException e) {
-            return connectFailure(e) ? SendResult.temporary(DeliveryReason.NO_CONNECTION) : SendResult.permanent(DeliveryReason.PROVIDER_ERROR);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return SendResult.permanent(DeliveryReason.TIMEOUT);
-        }
-        return answer(response.statusCode(), response.body());
+        return PushHttp.call(http, request, this::answer);
     }
 
     /** AC-7.8: only the token, the title, the body and the Inbox item id; Android priority HIGH for Urgent, NORMAL otherwise. */
@@ -332,15 +317,5 @@ public class FcmPushSender implements PushSender {
         SignedJWT jwt = new SignedJWT(header.build(), claims);
         jwt.sign(new RSASSASigner(credentials.privateKey()));
         return jwt.serialize();
-    }
-
-    /** A failure before anything was sent (the connection could not be opened). */
-    static boolean connectFailure(IOException e) {
-        for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof ConnectException || t instanceof HttpConnectTimeoutException || t instanceof UnresolvedAddressException) {
-                return true;
-            }
-        }
-        return false;
     }
 }

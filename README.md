@@ -60,6 +60,11 @@ refuse to start with `recording`. Settings, all from the environment, never in g
 | `HSP_PUSH_MODE`            | `recording` or `providers`                                                   |
 | `HSP_FCM_CREDENTIALS_FILE` | path of the Firebase service-account JSON file (Android pushes, FCM HTTP v1) |
 | `HSP_FCM_PROJECT_ID`       | optional; else `project_id` of that file                                     |
+| `HSP_APNS_KEY_FILE`        | path of the Apple `.p8` push key (iOS pushes, APNs token authentication)     |
+| `HSP_APNS_KEY_ID`          | the key id of that key                                                       |
+| `HSP_APNS_TEAM_ID`         | the Apple developer team id                                                  |
+| `HSP_APNS_TOPIC`           | the app's bundle id                                                          |
+| `HSP_APNS_PRODUCTION`      | `true` for the production APNs host; else the sandbox                        |
 
 A provider without its settings is off: the server starts, and pushes to its phones are "Not set up". Real pushes on a phone need
 an EAS development build (device check DC-10).

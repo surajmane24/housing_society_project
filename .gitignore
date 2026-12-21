@@ -48,3 +48,9 @@ web/playwright-report/
 # Browser tests: saved logins
 web/.e2e-state/
 web/e2e-screenshots/
+
+# Push provider keys (F-010): never in git
+*.p8
+firebase-service-account*.json
+google-services.json
+GoogleService-Info.plist
