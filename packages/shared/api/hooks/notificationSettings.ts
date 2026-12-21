@@ -1,8 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HspClient } from '../client';
 import { inboxKey } from './notifications';
 import {
   getMyNotificationSettings,
+  getNotificationLogItem,
+  listNotificationLog,
+  type NotificationLogFilters,
   getSocietyNotificationSettings,
   saveMyNotificationSettings,
   sendTestNotification,
@@ -45,3 +48,15 @@ export function useSendTestNotification(client: HspClient) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: inboxKey }),
   });
 }
+
+export const notificationLogKey = ['notification-log'] as const;
+
+export const useNotificationLog = (client: HspClient, filters: NotificationLogFilters) =>
+  useQuery({
+    queryKey: [...notificationLogKey, 'list', filters],
+    queryFn: () => listNotificationLog(client, filters),
+    placeholderData: keepPreviousData,
+  });
+
+export const useNotificationLogItem = (client: HspClient, id: string) =>
+  useQuery({ queryKey: [...notificationLogKey, 'item', id], queryFn: () => getNotificationLogItem(client, id) });

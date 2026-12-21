@@ -160,3 +160,20 @@ describe('reminder text (S-28; F-005 US-17)', () => {
     expect(screen.queryByRole('button', { name: 'Reminder text' })).not.toBeInTheDocument();
   });
 });
+
+describe('last reminder on the flat account (F-010 AC-9.6)', () => {
+  it('shows when the last reminder went and to how many people, and nothing when none went', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () =>
+        json(account({ lastReminder: { at: '2026-12-10T07:00:00Z', recipients: 2 } })),
+      'GET /api/v1/flat-accounts/f2': () => json(account()),
+    });
+    const first = renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    expect(await screen.findByTestId('last-reminder')).toHaveTextContent('10-Dec-2026, 12:30 PM, 2 people');
+    first.unmount();
+    renderApp(<FlatAccountScreen flatId="f2" />, { fetch: s.fetch });
+    await screen.findByTestId('total-dues');
+    expect(screen.queryByTestId('last-reminder')).not.toBeInTheDocument();
+  });
+});

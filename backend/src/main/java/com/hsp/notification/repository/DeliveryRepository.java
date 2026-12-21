@@ -11,4 +11,7 @@ public interface DeliveryRepository extends HspRepository<Delivery, UUID> {
 
     /** The Deliveries of one Notification (test message answer, log). */
     java.util.List<Delivery> findByNotificationId(UUID notificationId);
+
+    /** The Deliveries of many Notifications (one page of the log). */
+    java.util.List<Delivery> findByNotificationIdIn(java.util.Collection<UUID> notificationIds);
 }

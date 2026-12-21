@@ -99,6 +99,16 @@ public class DefaultNotificationService implements NotificationService {
         return recipients;
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public java.util.Optional<LastRequest> lastRequest(UUID flatId, java.util.Collection<String> types) {
+        if (types.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return requests.findLastReached(flatId, types, org.springframework.data.domain.PageRequest.of(0, 1)).stream().findFirst()
+                .map(r -> new LastRequest(r.getCreatedAt(), r.getRecipientCount()));
+    }
+
     /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */
     NotificationTypeDefinition check(NotificationRequest r) {
         NotificationTypeDefinition type = catalogue.type(r.type());

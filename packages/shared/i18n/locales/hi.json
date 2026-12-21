@@ -87,7 +87,8 @@
     "billing": "बिलिंग",
     "myBills": "मेरे बिल",
     "myDues": "मेरा बकाया",
-    "notifications": "सूचनाएँ"
+    "notifications": "सूचनाएँ",
+    "notificationLog": "सूचना लॉग"
   },
   "profile": {
     "title": "मेरी प्रोफ़ाइल",
@@ -1206,7 +1207,11 @@
       "dueBefore": "{{date}} से पहले का बकाया",
       "advanceLabel": "अग्रिम",
       "otherLabel": "फ्लैट की अन्य बकाया राशि",
-      "overdueTag": "देय तिथि निकली"
+      "overdueTag": "देय तिथि निकली",
+      "lastReminderLabel": "आखिरी अनुस्मारक",
+      "lastReminder": "{{at}}, {{count}} लोग",
+      "lastReminder_one": "{{at}}, {{count}} व्यक्ति",
+      "lastReminder_other": "{{at}}, {{count}} लोग"
     },
     "form": {
       "title": "फ्लैट {{flat}} का भुगतान दर्ज करें",
@@ -1501,5 +1506,55 @@
     "PROVIDER_BUSY": "प्रदाता व्यस्त है",
     "INTERRUPTED": "पता नहीं भेजा गया या नहीं (सर्वर रुका)",
     "NO_INBOX": "इस संदेश के लिए इनबॉक्स नहीं है"
+  },
+  "notificationType": {
+    "BILL_ISSUED": "नया बिल",
+    "PAYMENT_RECORDED": "भुगतान मिला",
+    "PAYMENT_REVERSED": "भुगतान उलटा गया",
+    "DUES_REMINDER": "बकाया अनुस्मारक",
+    "DUES_DUE_SOON": "बकाया जल्द देय",
+    "DUES_OVERDUE": "देय तिथि निकल चुका बकाया",
+    "BILL_RUN_FAILED": "बिल रन विफल",
+    "EMAIL_CONFIRMATION_CODE": "ई-मेल पुष्टि कोड",
+    "TEST_NOTIFICATION": "परीक्षण संदेश"
+  },
+  "notificationLog": {
+    "title": "सूचना लॉग",
+    "intro": "पिछले 90 दिनों के संदेश। पाठ वैसा ही दिखता है जैसा भेजा गया; ई-मेल पते आंशिक रूप से छिपे हैं।",
+    "searchLabel": "प्राप्तकर्ता का नाम",
+    "searchPlaceholder": "नाम का कोई हिस्सा",
+    "type": "प्रकार",
+    "category": "श्रेणी",
+    "status": "स्थिति",
+    "flat": "फ़्लैट",
+    "flatPlaceholder": "कोई भी फ़्लैट",
+    "from": "किस तारीख से",
+    "to": "किस तारीख तक",
+    "empty": "पिछले 90 दिनों में कोई सूचना नहीं।",
+    "noMatch": "फ़िल्टर से कोई सूचना मेल नहीं खाती।",
+    "loadFailed": "सूचना लॉग लोड नहीं हो सका।",
+    "columns": {
+      "when": "कब",
+      "type": "प्रकार",
+      "flat": "फ़्लैट",
+      "recipient": "प्राप्तकर्ता",
+      "channels": "माध्यम"
+    },
+    "open": "लॉग प्रविष्टि खोलें: {{name}} के लिए {{type}}",
+    "details": "सूचना लॉग प्रविष्टि",
+    "back": "सूचना लॉग पर वापस",
+    "notFound": "यह लॉग प्रविष्टि नहीं मिली। यह 90 दिन से पुरानी हो सकती है।",
+    "attempts": "कोशिशें",
+    "attemptsNone": "कोई कोशिश नहीं",
+    "address": "पता",
+    "subject": "विषय",
+    "body": "पाठ",
+    "channel": {
+      "IN_APP": "इनबॉक्स",
+      "PUSH": "पुश",
+      "EMAIL": "ई-मेल",
+      "SMS": "एसएमएस",
+      "WHATSAPP": "व्हाट्सऐप"
+    }
   }
 }

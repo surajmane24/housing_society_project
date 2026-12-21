@@ -20,4 +20,13 @@ public interface NotificationService {
      * returns (dues reminder, test message, e-mail code). Deliveries are still sent after the commit.
      */
     List<Recipient> requestNow(NotificationRequest request);
+
+    /**
+     * The newest request of one of these types for a flat that reached at least one person (a reminder that was sent), for the line
+     * "Last reminder" on the flat account (AC-13.6). Empty when there is none. No names, no texts.
+     */
+    java.util.Optional<LastRequest> lastRequest(java.util.UUID flatId, java.util.Collection<String> types);
+
+    /** When a request was made and how many people it reached. */
+    record LastRequest(java.time.Instant at, int recipients) {}
 }

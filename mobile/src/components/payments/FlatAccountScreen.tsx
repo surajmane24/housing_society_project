@@ -1,6 +1,6 @@
 import { ApiError, describeError, useFlatAccount, useMe } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDateOnly, formatInr } from '@hsp/shared/format';
+import { formatDateOnly, formatDateTime, formatInr } from '@hsp/shared/format';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
@@ -52,6 +52,19 @@ export function FlatAccountScreen({ flatId }: { flatId: string }) {
             key: 'oldest',
             label: t('payments.account.oldestDue'),
             value: `${formatDateOnly(a.oldestDueDate)} (${t('payments.account.overdueDays', { days: a.daysOverdue })})`,
+          },
+        ]
+      : []),
+    ...(a.lastReminder
+      ? [
+          {
+            key: 'lastReminder',
+            label: t('payments.account.lastReminderLabel'),
+            value: t('payments.account.lastReminder', {
+              at: formatDateTime(a.lastReminder.at),
+              count: a.lastReminder.recipients,
+            }),
+            testId: 'last-reminder',
           },
         ]
       : []),

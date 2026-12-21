@@ -87,7 +87,8 @@
     "billing": "बिलिंग",
     "myBills": "माझी बिले",
     "myDues": "माझी थकबाकी",
-    "notifications": "सूचना"
+    "notifications": "सूचना",
+    "notificationLog": "सूचना लॉग"
   },
   "profile": {
     "title": "माझी प्रोफाइल",
@@ -1206,7 +1207,11 @@
       "dueBefore": "{{date}} पूर्वीची थकबाकी",
       "advanceLabel": "आगाऊ",
       "otherLabel": "फ्लॅटची इतर थकबाकी",
-      "overdueTag": "मुदत उलटली"
+      "overdueTag": "मुदत उलटली",
+      "lastReminderLabel": "शेवटचे स्मरण",
+      "lastReminder": "{{at}}, {{count}} जण",
+      "lastReminder_one": "{{at}}, {{count}} व्यक्ती",
+      "lastReminder_other": "{{at}}, {{count}} जण"
     },
     "form": {
       "title": "फ्लॅट {{flat}} चा भरणा नोंदवा",
@@ -1501,5 +1506,55 @@
     "PROVIDER_BUSY": "प्रदाता व्यस्त आहे",
     "INTERRUPTED": "पाठवला की नाही माहीत नाही (सर्व्हर थांबला)",
     "NO_INBOX": "या संदेशासाठी इनबॉक्स नाही"
+  },
+  "notificationType": {
+    "BILL_ISSUED": "नवे बिल",
+    "PAYMENT_RECORDED": "भरणा मिळाला",
+    "PAYMENT_REVERSED": "भरणा उलटवला",
+    "DUES_REMINDER": "थकबाकी स्मरण",
+    "DUES_DUE_SOON": "थकबाकी लवकरच देय",
+    "DUES_OVERDUE": "देय तारीख उलटलेली थकबाकी",
+    "BILL_RUN_FAILED": "बिल रन अयशस्वी",
+    "EMAIL_CONFIRMATION_CODE": "ई-मेल खात्री कोड",
+    "TEST_NOTIFICATION": "चाचणी संदेश"
+  },
+  "notificationLog": {
+    "title": "सूचना लॉग",
+    "intro": "गेल्या 90 दिवसांचे संदेश. मजकूर पाठवला तसाच दिसतो; ई-मेल पत्ते अर्धवट लपवलेले आहेत.",
+    "searchLabel": "प्राप्तकर्त्याचे नाव",
+    "searchPlaceholder": "नावाचा काही भाग",
+    "type": "प्रकार",
+    "category": "प्रकार (श्रेणी)",
+    "status": "स्थिती",
+    "flat": "फ्लॅट",
+    "flatPlaceholder": "कोणताही फ्लॅट",
+    "from": "कोणत्या तारखेपासून",
+    "to": "कोणत्या तारखेपर्यंत",
+    "empty": "गेल्या 90 दिवसांत कोणतीही सूचना नाही.",
+    "noMatch": "फिल्टरशी जुळणारी कोणतीही सूचना नाही.",
+    "loadFailed": "सूचना लॉग लोड करता आला नाही.",
+    "columns": {
+      "when": "केव्हा",
+      "type": "प्रकार",
+      "flat": "फ्लॅट",
+      "recipient": "प्राप्तकर्ता",
+      "channels": "माध्यमे"
+    },
+    "open": "लॉग नोंद उघडा: {{name}} साठी {{type}}",
+    "details": "सूचना लॉग नोंद",
+    "back": "सूचना लॉगकडे परत",
+    "notFound": "ही लॉग नोंद सापडली नाही. ती 90 दिवसांपेक्षा जुनी असू शकते.",
+    "attempts": "प्रयत्न",
+    "attemptsNone": "कोणताही प्रयत्न नाही",
+    "address": "पत्ता",
+    "subject": "विषय",
+    "body": "मजकूर",
+    "channel": {
+      "IN_APP": "इनबॉक्स",
+      "PUSH": "पुश",
+      "EMAIL": "ई-मेल",
+      "SMS": "एसएमएस",
+      "WHATSAPP": "व्हॉट्सॲप"
+    }
   }
 }

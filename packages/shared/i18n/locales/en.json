@@ -87,7 +87,8 @@
     "billing": "Billing",
     "myBills": "My bills",
     "myDues": "My dues",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "notificationLog": "Notification log"
   },
   "profile": {
     "title": "My profile",
@@ -1206,7 +1207,11 @@
       "dueBefore": "Dues before {{date}}",
       "advanceLabel": "Advance",
       "otherLabel": "Other dues of the flat",
-      "overdueTag": "Overdue"
+      "overdueTag": "Overdue",
+      "lastReminderLabel": "Last reminder",
+      "lastReminder": "{{at}}, {{count}} people",
+      "lastReminder_one": "{{at}}, {{count}} person",
+      "lastReminder_other": "{{at}}, {{count}} people"
     },
     "form": {
       "title": "Record a payment for flat {{flat}}",
@@ -1501,5 +1506,55 @@
     "PROVIDER_BUSY": "The provider is busy",
     "INTERRUPTED": "Not known whether sent (server stopped)",
     "NO_INBOX": "No inbox for this message"
+  },
+  "notificationType": {
+    "BILL_ISSUED": "New bill",
+    "PAYMENT_RECORDED": "Payment received",
+    "PAYMENT_REVERSED": "Payment reversed",
+    "DUES_REMINDER": "Dues reminder",
+    "DUES_DUE_SOON": "Dues due soon",
+    "DUES_OVERDUE": "Overdue dues",
+    "BILL_RUN_FAILED": "Bill run failed",
+    "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
+    "TEST_NOTIFICATION": "Test message"
+  },
+  "notificationLog": {
+    "title": "Notification log",
+    "intro": "The messages of the last 90 days. Texts are shown as they were sent; e-mail addresses are partly hidden.",
+    "searchLabel": "Recipient name",
+    "searchPlaceholder": "Part of a name",
+    "type": "Type",
+    "category": "Category",
+    "status": "Status",
+    "flat": "Flat",
+    "flatPlaceholder": "Any flat",
+    "from": "From date",
+    "to": "To date",
+    "empty": "No notifications in the last 90 days.",
+    "noMatch": "No notifications match the filters.",
+    "loadFailed": "The notification log could not be loaded.",
+    "columns": {
+      "when": "When",
+      "type": "Type",
+      "flat": "Flat",
+      "recipient": "Recipient",
+      "channels": "Channels"
+    },
+    "open": "Open log entry: {{type}} for {{name}}",
+    "details": "Notification log entry",
+    "back": "Back to the notification log",
+    "notFound": "This log entry was not found. It may be older than 90 days.",
+    "attempts": "Attempts",
+    "attemptsNone": "No attempts",
+    "address": "Address",
+    "subject": "Subject",
+    "body": "Text",
+    "channel": {
+      "IN_APP": "Inbox",
+      "PUSH": "Push",
+      "EMAIL": "E-mail",
+      "SMS": "SMS",
+      "WHATSAPP": "WhatsApp"
+    }
   }
 }

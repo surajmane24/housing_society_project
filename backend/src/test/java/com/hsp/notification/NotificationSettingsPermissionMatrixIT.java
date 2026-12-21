@@ -26,6 +26,8 @@ class NotificationSettingsPermissionMatrixIT extends AbstractPermissionMatrixIT 
         actions.add(new Action("GET /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> get("/api/v1/me/notification-settings")));
         actions.add(new Action("PUT /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> json(put("/api/v1/me/notification-settings"), MY_SWITCH)));
         actions.add(new Action("POST /me/test-notification", Permission.NOTIFICATIONS_OWN, id -> post("/api/v1/me/test-notification")));
+        actions.add(new Action("GET /notifications", Permission.NOTIFICATION_LOG_VIEW, id -> get("/api/v1/notifications")));
+        actions.add(new Action("GET /notifications/{id}", Permission.NOTIFICATION_LOG_VIEW, id -> get("/api/v1/notifications/" + id)));
         return actions;
     }
 }

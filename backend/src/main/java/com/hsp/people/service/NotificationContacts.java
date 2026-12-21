@@ -66,6 +66,13 @@ public class NotificationContacts {
         return List.copyOf(out.values());
     }
 
+    /** The members (any status) whose name contains the text, case-insensitive, at most 500 (the notification log search). */
+    @Transactional(readOnly = true)
+    public Set<UUID> memberIdsByName(String text) {
+        String pattern = "%" + text.strip().toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return Set.copyOf(members.findIdsByNamePattern(pattern, org.springframework.data.domain.PageRequest.of(0, 500)));
+    }
+
     private static ContactFacts facts(Member m) {
         var p = m.getPerson();
         return new ContactFacts(m.getId(), p.getId(), p.getName(), p.getLanguage(), p.getEmail(), p.getEmailConfirmedAt() != null,
