@@ -92,9 +92,7 @@ public class BillingNotificationAudience implements NotificationAudience {
                     return null; // AC-16.2: overdue as seen by this Recipient
                 }
                 LocalDate oldest = d.dues().stream().map(OpenDue::dueDate).filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null);
-                v.put("total", Value.money(d.totalDues()));
-                v.put("overdue", d.overdueAmount().signum() > 0 ? Value.money(d.overdueAmount()) : Value.omit());
-                v.put("date", oldest == null ? Value.omit() : Value.date(oldest));
+                v.putAll(DuesReminderText.values(link.label(), d.totalDues(), d.overdueAmount(), oldest)); // the same Values as the preview (D-4)
             }
             case BillingNotificationTypes.DUES_DUE_SOON -> {
                 if (bill == null || !visibility.canSeeBill(List.of(link), bill)) {

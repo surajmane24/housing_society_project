@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../i18n';
-import { buildReminderText } from './reminderText';
+import { buildReminderText, type ReminderAccount } from './reminderText';
 
 const account = {
   societyName: 'Green Park CHS',
@@ -45,4 +46,23 @@ describe('buildReminderText (AC-17.1, 17.2)', () => {
       expect(text).not.toMatch(/\d{10}/);
     }
   });
+});
+
+// F-010 D-4: the same file as DuesReminderTextTest.java, so the text HSP sends and the copy-and-share text are one wording
+const fixture = JSON.parse(readFileSync(new URL('../test-fixtures/reminder-text.json', import.meta.url), 'utf8')) as {
+  cases: Array<{
+    name: string;
+    account: ReminderAccount;
+    expected: Record<'en' | 'hi' | 'mr', string>;
+  }>;
+};
+
+describe('buildReminderText reproduces the shared fixture reminder-text.json (F-010 D-4)', () => {
+  for (const c of fixture.cases) {
+    for (const lang of ['en', 'hi', 'mr'] as const) {
+      it(`${c.name} in ${lang}`, () => {
+        expect(buildReminderText(createI18n(lang).getFixedT(lang), c.account)).toBe(c.expected[lang]);
+      });
+    }
+  }
 });

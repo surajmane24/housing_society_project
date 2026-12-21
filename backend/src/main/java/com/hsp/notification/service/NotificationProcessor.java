@@ -3,6 +3,8 @@ package com.hsp.notification.service;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.NotificationCategory;
+import com.hsp.notification.api.NotificationRequest;
+import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Source;
@@ -246,6 +248,33 @@ public class NotificationProcessor {
         deliveries.saveAll(outgoing);
         r.markDone(recipients.size(), now);
         return recipients;
+    }
+
+    /**
+     * Design 5.2 without writing (S-40, AC-14.2): the Recipients of the rule after the society switches and the audience, and per external
+     * Channel the plan the expansion would make now. A Held push (quiet hours) will be sent.
+     */
+    public List<NotificationService.PreviewRecipient> preview(NotificationTypeDefinition type, NotificationRequest request) {
+        NotificationCategory category = catalogue.category(type.category());
+        List<Recipient> recipients = finder.find(type, request.recipients(), request.flatId(), request.source(), request.values());
+        ChannelPlanner.Switches switches = planner.switches(category.code(), recipients.stream().map(Recipient::memberId).toList());
+        Instant now = clock.instant();
+        List<NotificationService.PreviewRecipient> out = new ArrayList<>();
+        for (Recipient recipient : recipients) {
+            Map<Channel, NotificationService.ChannelPreview> channels = new java.util.EnumMap<>(Channel.class);
+            for (Channel channel : type.externalChannels()) {
+                ChannelPlanner.Plan plan = planner.plan(channel, category, type.priority(), recipient, switches, now);
+                channels.put(channel, new NotificationService.ChannelPreview(plan.status().isWaiting(), plan.reason() == null ? null : plan.reason().name()));
+            }
+            out.add(new NotificationService.PreviewRecipient(recipient.memberId(), recipient.name(), recipient.relations(), channels));
+        }
+        return out;
+    }
+
+    /** The body a Recipient of this language would get (in-app, else e-mail), rendered by the same Templates; nothing is written. */
+    public String previewText(NotificationTypeDefinition type, String language, Map<String, Value> values) {
+        Rendered t = renderer.render(type, language, values);
+        return t.inAppBody() != null ? t.inAppBody() : t.emailBody();
     }
 
     /** The Recipients of an already processed request (the same answer for the same key, design 5.2 step 3). */

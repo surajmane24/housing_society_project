@@ -20,4 +20,23 @@ public interface NotificationRequestRepository extends HspRepository<Notificatio
             """)
     java.util.List<NotificationRequestRecord> findLastReached(@org.springframework.data.repository.query.Param("flat") UUID flat,
             @org.springframework.data.repository.query.Param("types") java.util.Collection<String> types, org.springframework.data.domain.Pageable limit);
+
+    /** Per flat, the newest request of these types since a time that is waiting or reached somebody (design 5.9, 24 h rule). */
+    @org.springframework.data.jpa.repository.Query("""
+            select r.flatId as flatId, max(r.createdAt) as at from NotificationRequestRecord r
+             where r.flatId in :flats and r.type in :types and r.createdAt > :since
+               and (r.status = com.hsp.notification.entity.RequestStatus.PENDING or r.recipientCount > 0)
+             group by r.flatId
+            """)
+    java.util.List<FlatTime> findRecentPerFlat(@org.springframework.data.repository.query.Param("flats") java.util.Collection<UUID> flats,
+            @org.springframework.data.repository.query.Param("types") java.util.Collection<String> types,
+            @org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
+    interface FlatTime {
+        UUID getFlatId();
+
+        java.time.Instant getAt();
+    }
+
+    java.util.Optional<NotificationRequestRecord> findByTypeAndRequestKey(String type, String requestKey);
 }

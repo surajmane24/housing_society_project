@@ -29,4 +29,32 @@ public interface NotificationService {
 
     /** When a request was made and how many people it reached. */
     record LastRequest(java.time.Instant at, int recipients) {}
+
+    /**
+     * Who would get this request now, and on which Channels (design 5.2, S-40 "who will get it", AC-14.2): the same Recipient rule,
+     * society switches, audience and Channel plan as the expansion, but nothing is written. Read-only; inside a transaction.
+     */
+    java.util.List<PreviewRecipient> preview(NotificationRequest request);
+
+    /** One person of a preview: the relations he was selected by and, per external Channel, whether it would be sent and why not. */
+    record PreviewRecipient(java.util.UUID memberId, String name, java.util.Set<com.hsp.flat.entity.LinkRelation> relations,
+            java.util.Map<Channel, ChannelPreview> channels) {}
+
+    /** {@code willSend} false comes with the reason code (for example {@code NO_DEVICE}, {@code OFF_BY_YOU}, {@code NO_CONFIRMED_EMAIL}). */
+    record ChannelPreview(boolean willSend, String reason) {}
+
+    /**
+     * Per flat, the newest request of these types created after {@code since} that is still waiting or reached somebody (the limit of
+     * one Dues reminder per flat per 24 h, design 5.9). Flats without one are not in the map.
+     */
+    java.util.Map<java.util.UUID, java.time.Instant> recentRequests(java.util.Collection<java.util.UUID> flatIds, java.util.Collection<String> types, java.time.Instant since);
+
+    /** The request of this type and key, if it exists: when it was made and how many people it reached (0 while waiting). */
+    java.util.Optional<LastRequest> find(String type, String key);
+
+    /**
+     * The in-app body of a type in a language for these Values, exactly as a Recipient would get it (S-40: the English text with the
+     * committee's figures, AC-14.2; one source for the wording, D-4). Nothing is written.
+     */
+    String previewText(String type, String language, java.util.Map<String, Value> values);
 }

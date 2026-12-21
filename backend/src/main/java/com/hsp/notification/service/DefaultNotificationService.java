@@ -130,7 +130,38 @@ public class DefaultNotificationService implements NotificationService {
                 .map(r -> new LastRequest(r.getCreatedAt(), r.getRecipientCount()));
     }
 
-    /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public java.util.List<PreviewRecipient> preview(NotificationRequest request) {
+        return processor.preview(check(request), request);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public java.util.Map<UUID, Instant> recentRequests(java.util.Collection<UUID> flatIds, java.util.Collection<String> types, Instant since) {
+        java.util.Map<UUID, Instant> out = new java.util.HashMap<>();
+        if (flatIds.isEmpty() || types.isEmpty()) {
+            return out;
+        }
+        for (var row : requests.findRecentPerFlat(flatIds, types, since)) {
+            out.put(row.getFlatId(), row.getAt());
+        }
+        return out;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public java.util.Optional<LastRequest> find(String type, String key) {
+        return requests.findByTypeAndRequestKey(type, key).map(r -> new LastRequest(r.getCreatedAt(), r.getRecipientCount() == null ? 0 : r.getRecipientCount()));
+    }
+
+    @Override
+    public String previewText(String type, String language, Map<String, Value> values) {
+        NotificationRequest.Builder b = NotificationRequest.of(type).key("preview").recipients(com.hsp.notification.api.RecipientRule.persons(UUID.randomUUID()));
+        values.forEach(b::value);
+        return processor.previewText(check(b.build()), language, values);
+    }
     NotificationTypeDefinition check(NotificationRequest r) {
         NotificationTypeDefinition type = catalogue.type(r.type());
         for (var e : r.values().entrySet()) {
