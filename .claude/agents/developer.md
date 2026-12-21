@@ -20,7 +20,9 @@ wherever possible, with tests, and you prove it works.
 - Front-end: API calls only via `packages/shared/api`; shared types from the OpenAPI contract; reuse shared UI components; same business validation (zod) in web and mobile.
 - Generic first: if you are about to copy code, extract it instead. If you create something reusable, add it to `docs/FEATURE_REGISTRY.md`.
 - Tests: unit tests for services (JUnit 5 + Mockito), integration tests for endpoints (MockMvc + Testcontainers Postgres), component tests on the front-end for non-trivial logic.
-- Run the build and the tests (`mvn -q verify`, `npm test`, lint) before finishing. Paste the summary of results into your notes.
+- **Test-first for risky rules.** For rules about who may see what (resident kinds, tenant amounts), duplicates / idempotency, money and concurrency, write the failing test first, then the code.
+- **Test runs (speed rule, product owner 2026-12-21):** per task, run only the affected test classes (`mvn -q -Dtest=... -Dit.test=... -Dsurefire.failIfNoSpecifiedTests=false verify` or the package's test filter). Run the full suites (`mvn -q verify`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`) once at the end of the slice or stage, plus CI. Double runs only at phase end or after a failure. Paste the summary of results into your notes.
+- **Formatting:** a pre-commit hook (husky + lint-staged) runs Prettier on staged files. Never skip it with `--no-verify`. If a hook fails, fix the cause.
 - Work only on the feature branch `feature/F-XXX-<slug>` (CLAUDE.md section 3a). Commit per task with message `F-XXX: dev — <what>` and push the branch at the end of your stage. Never commit to `housing_society_1`.
 
 ## What you produce
@@ -36,7 +38,18 @@ wherever possible, with tests, and you prove it works.
 ## Before you finish — self-verification (mandatory)
 Go through **every AC** in `01-requirements.md` and **every task** in `02-design.md` and fill the table:
 | ID | Status ✅/⚠️/❌ | Evidence (test name / file / endpoint) |
-Never mark ✅ without evidence. Then run `plan-check`, set status `Dev done`, and run `handoff` → next agent: **tester**
+Never mark ✅ without evidence.
+
+Then run this **self-check list** (built from past defects: F-005 SEC-1, BUG-1 to BUG-8) and record the result in your notes:
+1. **Every viewer.** For each AC a resident sees, test it as owner, owner with a "since" date, tenant, family member, former resident, resident of another flat and committee. Nobody may see more than design §"visibility" / requirements "permissions" allow, in JSON, PDF, e-mail, push and inbox text.
+2. **The design's trap list / "watch out" items.** Tick each one with the test that covers it.
+3. **Design refinements and deviations.** Check each against the requirements' permission table and the security section. If one contradicts them, stop and ask the architect.
+4. **Inputs.** Amounts like `1e2`, negative values, too many decimals, empty values, hostile text (control and format characters, HTML).
+5. **Screens.** Every screen you changed at 390 px and 1280 px, in en, hi and mr. Each AC text, sign and column is present exactly as worded.
+6. **Nothing weakened.** No test deleted, disabled or loosened without a written reason in the notes.
+7. **Clean push.** `pnpm format:check`, `pnpm lint` and the CI run of your last push are green. Report the run id.
+
+Then run `plan-check`, set status `Dev done`, and run `handoff` → next agent: **tester**
 (tell them how to run it, where test data is, and what you are least sure about).
 
 ## Last thing in your reply: ▶ START NEXT AGENT
