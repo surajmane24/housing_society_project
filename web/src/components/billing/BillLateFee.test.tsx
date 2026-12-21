@@ -88,7 +88,7 @@ describe('late fee on the bill (F-005 US-11, US-12)', () => {
     expect(s.count('POST /api/v1/bills/b1/waive-late-fee')).toBe(0);
     await userEvent.type(within(dialog).getByLabelText(/Reason/), 'de');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Waive late fee' }));
-    expect(await screen.findByTestId('late-fee-waiver')).toHaveTextContent('Late fee waived: ₹53.62');
+    expect(await screen.findByTestId('late-fee-waiver')).toHaveTextContent('Late fee waived −₹53.62');
     expect(s.calls.find((c) => c.key === 'POST /api/v1/bills/b1/waive-late-fee')!.body).toEqual({ reason: 'abcde' });
   });
 

@@ -131,6 +131,7 @@ describe('late fee on the bill on the phone (F-005 US-11, US-12)', () => {
     );
     expect(screen.getByTestId('late-fee-item-2026-27/000001')).toBeTruthy();
     expect(screen.getByTestId('late-fee-waiver')).toBeTruthy();
+    expect(screen.getByText('Late fee waived −₹53.62')).toBeTruthy();
     expect(screen.queryByText('Waive late fee')).toBeNull();
   });
 });

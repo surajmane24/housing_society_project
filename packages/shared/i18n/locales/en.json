@@ -1111,7 +1111,7 @@
       "waiveTitle": "Waive the late fee of bill {{number}}?",
       "waiveText": "The whole late fee of this bill is waived. The bill itself stays as it is. Money already paid to the late fee is used for other dues or kept as advance.",
       "waiveConfirm": "Waive late fee",
-      "waived": "Late fee waived: {{amount}}",
+      "waived": "Late fee waived −{{amount}}",
       "waivedBy": "{{name}}, {{date}}: {{reason}}",
       "elsewhere": "The late fee of this bill is charged on later bills: {{list}}. Cancelling this bill does not remove it from them.",
       "waiveFailed": "The late fee could not be waived."
