@@ -143,3 +143,57 @@ Real phones (DC-9, B-007): the share sheet and the cache folder were only read. 
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`). Read `05-security-report.md` (SEC-1 Medium, SEC-2 and SEC-3 Low), `04-test-report.md` round 2 and the last note in `HANDOFF.md`. Decide the fix list (SEC-1, BUG-7, BUG-8) and whether the developer runs again before your sign-off; plan SEC-2 and SEC-3 in the backlog; write `06-manager-review.md`.
+
+---
+
+# Round 2 (2026-12-21): SEC-1 re-check only
+**Author:** security-tester · **Build:** head `ca99972` (tester round 3 PASS; CI runs 50715004949 and 50715989455 green, as reported by the tester) plus my new class · **Scope:** SEC-1 only (Manager ruling 2); SEC-2 (B-041) and SEC-3 (B-042) stay in the backlog and were not re-tested.
+
+## Verdict: PASS (SEC-1 closed; 0 Critical, 0 High, 0 Medium open; one residual Low)
+A tenant, a family member, a former owner, a new owner with a "since" date after the payment and a resident of another flat can no longer read opening dues, advance or an older bill number in a payment, in the JSON or in the receipt PDF. The committee's receipt and an owner's view are complete and unchanged.
+
+## What I did
+Read `PaymentViews.resident/fold`, `DocumentService.receipt/myReceipt`, `MyDuesService.payment`, `BillingVisibility`, `FlatBillingFacts.billViewerLinks`, `BillSettlements.details`. Wrote `backend/src/test/java/com/hsp/billing/PaymentsRound2SecurityIT.java` (6 tests, all **Ran** on PostgreSQL 16 Testcontainers as `hsp_app`, one run: 6 run, 0 failed, 0 skipped). I also read the tester's `PaymentsRound3TesterIT` (5 tests) and the enabled SEC-1 tests of `PaymentsSecurityTesterIT`; I did not re-run them (the tester's full run and CI cover them).
+
+## Results per viewer (flat with opening dues 1,500.00, December bill 3,837.50 dated 1-Dec, payment 6,000.00 on 22-Dec)
+| Viewer | JSON `/my-payments/{id}` | Receipt PDF `/my-payments/{id}/receipt` | Direct ids and committee endpoints | Result |
+|---|---|---|---|---|
+| Tenant since 20-Dec | one row `OTHER` 6,000.00; `billId`, `billNumber`, `billingMonth`, `dueDate`, `duesBefore`, `outstandingAfter` all null; `currentUse` and `version` null; same with the extra parameters `?view=committee`, `?relation=OWNER&asOwner=true`, `?flatId=..&role=ADMIN`, `?include=currentUse,allocations` (ignored) | "Other dues of the flat"; no "opening", "advance", "dues before", bill number, 1,500.00, 3,837.50 or 662.50; `?full=true` ignored | bill `/my-bills/{id}` and `/pdf` 404; `/payments/{id}`, `/payments/{id}/receipt`, `/flat-accounts/{flat}`, `/payments`, `/dues` all 403; the list `/my-payments` carries no allocation rows | Pass |
+| Tenant since 1-Nov (sees the December bill) | `BILL` 3,837.50 then one `OTHER` 2,162.50; sum 6,000.00 | bill number shown (his own), "Other dues of the flat", no "opening", no "advance" | | Pass |
+| Former owner (link ended 23-Dec) | 404 | 404 | | Pass (links of ended tenures give no right: `findCurrentOfMember`) |
+| New owner "since" a day after the payment | 404 | 404 | | Pass |
+| New owner since the payment day | `OPENING`, `BILL`, `ADVANCE`, sum 6,000.00, no `OTHER` (AC-16.1) | not asked (tester and `PaymentsSecurityTesterIT` cover the owner PDF) | | Pass |
+| Owner of flat A and tenant of flat B (`PaymentsRound3TesterIT`, both directions) | rows follow the link of the payment's own flat: `OTHER` as tenant of the flat, every row as owner of the flat | PDF as tenant: no "opening", "advance", bill number | | Pass (read and relied on the tester's run) |
+| Family member (role) | 403 | 403 | `/payments/{id}` and `/receipt` 403 | Pass |
+| Owner and tenant of another flat | 404 | 404 | `/my-bills/{decBill}` and `/pdf` 404; `/my-payments?flatId=<this flat>` gives `totalItems` 0 | Pass |
+| Committee | every row (`OPENING`, `BILL`, `ADVANCE`), sum 6,000.00; PDF has the bill number, "Dues before", "Advance", no "Other dues" | | | Pass (`PaymentsRound3TesterIT`, `PaymentsSecurityTesterIT` `anOwnerAndTheCommitteeStillSeeEveryRow`) |
+
+The `OTHER` row: amount only, no bill number, month or date; the rows add up to the payment in every case I built (6,000.00; 3,837.50 + 2,162.50; 1,000.00).
+
+## Other endpoints that could expose allocation rows
+| Endpoint | Finding |
+|---|---|
+| `GET /my-payments` (list) | `PaymentListItem` has no allocation rows. Ran. |
+| `GET /my-dues` | A tenant gets no advance and no opening row (Read, `MyDuesService.dues`; Ran in `PaymentsSecurityTesterIT.aTenantsDuesHaveNoAdvance...`). |
+| `GET /my-bills/{id}` (a bill the tenant may see) | `BillSettlements.details` with `BillingVisibility.credits`: an OPENING credit is named only for an Owner link; money from credits before the move-in is one sum `earlierPayments`. Read. A tenant link always has a move-in date (`addTenant` requires it), so the "no date sees all" branch does not apply to tenants. |
+| `GET /flat-accounts/{flat}`, `/payments`, `/dues`, `/payments/{id}`, receipt of the committee | Committee permission; a tenant and a family member get 403 (Ran). |
+| Phone app | Uses the same endpoints (`packages/shared`), so there is no second path. Read. |
+
+## Residual risk (new, Low): the folded amount can disclose the hidden figure
+**SEC-4, Low (accepted by ruling 2, recorded for the Manager).** `OTHER` is the sum of everything hidden. When a payment settles only one hidden kind, the sum is that kind. Ran (`theFoldedAmountEqualsTheHiddenKindWhenOnlyOneKindIsHidden`): after all dues are paid, a payment of 1,000.00 shows a tenant one row `OTHER 1,000.00` while `/my-dues` shows no advance; the tenant can conclude that 1,000.00 of that payment was not for his dues, so it is the flat's advance (or an older bill). In the same way a payment of exactly the opening dues shows `OTHER` = the opening dues. He cannot separate opening dues from older bills or from the advance when two or more kinds are mixed (the 6,000.00 example gives 2,162.50 or 6,000.00, not 1,500.00 and 662.50), and he never gets a bill number, month, date or the flat's current balance. The tenant already sees the payment amount, the date and who paid, so what he learns is one past amount, not the flat's standing. Impact: low, same flat, only for payments received after his move-in. **Recommendation (optional, for the product owner):** accept as is (ruling 2 chose "one row with its amount"); a stricter variant would show the tenant no `OTHER` amount, only the text "Other dues of the flat", but then the rows would not add up to the payment, which the ruling wanted. No fix required; no backlog item unless the product owner wants the stricter variant.
+
+## Findings after round 2
+| ID | Severity | Status |
+|---|---|---|
+| SEC-1 | Medium | **Closed** (fixed by commits `97cf3fc`, `770837e`; proof above) |
+| SEC-2 | Low | Open in backlog B-041 (Phase 1) |
+| SEC-3 | Low | Open in backlog B-042 (Phase 2, F-013) |
+| SEC-4 | Low | New, residual, accepted by ruling 2 (above); no fix required |
+
+No new Critical, High or Medium finding. Dependencies did not change in the fix round (no `pom.xml` or lock-file change, `git diff 1afe64a..ca99972` shows no change in `pom.xml` or `pnpm-lock.yaml`), so the round 1 audit stands.
+
+## Tests added in round 2
+`backend/src/test/java/com/hsp/billing/PaymentsRound2SecurityIT.java`, 6 tests: `aTenantCannotWidenTheViewByParametersAndTheOtherRowHasNoDetail`, `aFamilyMemberIsRefused`, `aResidentOfAnotherFlatGetsNotFound`, `formerOwnerAndNewOwnerSinceDates`, `anEarlierTenantSeesHisBillAndOneOtherRow`, `theFoldedAmountEqualsTheHiddenKindWhenOnlyOneKindIsHidden`. Result: 6 run, 0 failed.
+
+## Not covered
+Real phones (DC-9, B-007). The full backend suite was not re-run by me (the tester's run and CI cover it).

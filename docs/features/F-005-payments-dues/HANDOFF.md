@@ -433,3 +433,40 @@ None. DC-9 (real phones) still not run.
 > 2. Branch `feature/F-005-payments-dues`, tree clean. Never commit to `housing_society_1`.
 > 3. Re-test SEC-1 with your own attacks: a tenant, a former owner, a new owner "since S", a person who is owner of one flat and tenant of another (`PaymentsRound3TesterIT`), a family member, a resident of another flat, direct ids, JSON and receipt PDF; the `OTHER` row (amount, no bill number, month or date, sums to the payment); whether the folded amount lets a tenant work out the opening dues or advance (residual risk if so). Check the committee's receipt is still complete. SEC-2 and SEC-3 stay in the backlog.
 > 4. Update `05-security-report.md` (round 2 section), commit, push, plan-check, handoff (next: manager round 2) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-21 — security-tester → manager (round 2, SEC-1 re-check only)
+**Feature:** F-005 Payments & dues  **Stage result:** Security done, verdict **PASS** (SEC-1 closed; 0 Critical, 0 High, 0 Medium open)
+**Plan status set to:** Security done
+**Branch:** `feature/F-005-payments-dues`
+
+### What I did
+- Attacked the payment JSON, the receipt PDF and direct ids as a tenant (with parameters that try to widen the view), a former owner, a new owner (since after the payment, and since the payment day), a family member and residents of another flat: no opening dues, advance or hidden bill number leaks; the `OTHER` row has the amount only and the rows add up. The committee's JSON and PDF stay complete; an owner's view is unchanged.
+- New class `PaymentsRound2SecurityIT`, 6 tests, 6 passed (PostgreSQL 16, `hsp_app`). One run, as the memory rule says; the tester's full run and CI cover the rest.
+- New residual **SEC-4 (Low)**: the `OTHER` amount equals the hidden figure when a payment settles only one hidden kind (a 1,000.00 payment after all dues are paid shows the tenant `OTHER 1,000.00`). Accepted by ruling 2; optional stricter variant described in the report.
+- SEC-2 (B-041) and SEC-3 (B-042) unchanged in the backlog.
+
+### Instructions for manager (round 2)
+1. Read `05-security-report.md` "Round 2" section, `04-test-report.md` section 7, `03-dev-notes.md` 5b.
+2. Decide whether SEC-4 is accepted as is (my recommendation) or the stricter variant is wanted; then sign off, prepare the pull request `feature/F-005-payments-dues` → `housing_society_1`, and choose the next feature.
+3. Open items for you: DC-9 (real phones) via B-007; B-041, B-042, B-043 in the backlog.
+
+### Open questions / blockers
+None.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (round 2, final review and sign-off) |
+| **Feature** | F-005 Payments & dues, folder `docs/features/F-005-payments-dues/` |
+| **Branch** | `feature/F-005-payments-dues` |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` round 2 exists, SEC-1 closed, status Security done |
+| **Command** | `/next-step F-005` (manager) |
+| **Waiting on you** | Optional: tell the manager whether the tenant's "Other dues" amount may stay visible (SEC-4, recommended) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-005 Payments & dues** (`docs/features/F-005-payments-dues/`), round 2.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` round 1 → `03-dev-notes.md` 5b → `04-test-report.md` section 7 → `05-security-report.md` "Round 2" → latest `HANDOFF.md` note (security-tester → manager).
+> 2. Branch `feature/F-005-payments-dues`, tree clean. Never commit to `housing_society_1`.
+> 3. Check every stage against its input; confirm SEC-1, BUG-7, BUG-8 closed; rule on SEC-4 (Low, accepted by ruling 2, recommend accept); confirm B-041, B-042, B-043 in the backlog; sign off, mark F-005 Done, prepare the pull request, write `06-manager-review.md` round 2.
+> 4. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
