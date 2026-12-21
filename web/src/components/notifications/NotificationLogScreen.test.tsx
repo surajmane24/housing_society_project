@@ -37,12 +37,35 @@ describe('Notification log (S-39; AC-13.1, 13.2)', () => {
       'GET /api/v1/notifications': () => json(page([row()])),
     });
     renderApp(<NotificationLogScreen />, { fetch: s.fetch });
-    expect(await screen.findByText('Asha Rao')).toBeInTheDocument();
+    // the name is in its column (wide screens) and in the line under the time (phones, BUG-4): one is hidden by CSS
+    expect((await screen.findAllByText('Asha Rao')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('A-101').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/E-mail: Skipped/).length).toBeGreaterThan(0);
     await userEvent.type(screen.getByLabelText('Recipient name'), 'Asha');
-    await screen.findByText('Asha Rao');
+    await screen.findAllByText('Asha Rao');
     await waitFor(() => expect(queries(s).some((q) => q.search === 'Asha')).toBe(true));
+  });
+
+  it('BUG-4: on a phone the time is the only column; type link, flat, Recipient and Channels are lines under it', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/notifications': () => json(page([row()])),
+    });
+    renderApp(<NotificationLogScreen />, { fetch: s.fetch });
+    await screen.findAllByText('Asha Rao');
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers[0]!.className).not.toContain('hidden');
+    for (const h of headers.slice(1)) expect(h.className).toContain('hidden sm:table-cell');
+    const first = screen.getAllByRole('cell')[0]!;
+    const stacked = ['type', 'flat', 'recipient', 'channels'].map((k) => first.querySelector(`[data-stacked="${k}"]`));
+    for (const line of stacked) {
+      expect(line).not.toBeNull();
+      expect(line!.className).toContain('sm:hidden');
+      expect(line!.className).toContain('whitespace-normal');
+    }
+    expect(stacked[0]!.querySelector('a')).toHaveAttribute('href', '/notification-log/n1');
+    expect(stacked[2]).toHaveTextContent('Recipient: Asha Rao');
+    expect(stacked[3]).toHaveTextContent(/E-mail: Skipped/);
   });
 
   it('offers the Treasurer only money and committee Categories, the Admin every one', async () => {

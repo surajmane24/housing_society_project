@@ -72,6 +72,8 @@ export function NotificationLogScreen() {
   // the Treasurer sees only money and committee alerts (AC-13.2); the Society Admin sees every Category
   const all = hasPermission(me?.permissions ?? [], 'NOTIFICATION_LOG_VIEW_ALL');
   const categories = NOTIFICATION_CATEGORIES.filter((c) => all || c === 'BILLS_PAYMENTS' || c === 'COMMITTEE_ALERTS');
+  // BUG-4: on a phone the time is the only column; type (the link), flat, Recipient and Channels are lines under it, so
+  // nothing breaks letter by letter or is cut off (the DataTable stackOnSmall pattern of the other lists)
   const columns: Column<NotificationLogItem>[] = [
     {
       key: 'when',
@@ -82,6 +84,7 @@ export function NotificationLogScreen() {
     {
       key: 'type',
       header: t('notificationLog.columns.type'),
+      stackOnSmall: true,
       cell: (n) => (
         <Link
           href={`/notification-log/${n.id}`}
@@ -99,10 +102,16 @@ export function NotificationLogScreen() {
       key: 'flat',
       header: t('notificationLog.columns.flat'),
       wrap: 'nowrap',
-      hideOnSmall: true,
+      stackOnSmall: true,
       cell: (n) => n.flatLabel ?? '',
     },
-    { key: 'recipient', header: t('notificationLog.columns.recipient'), cell: (n) => n.recipientName },
+    {
+      key: 'recipient',
+      header: t('notificationLog.columns.recipient'),
+      stackOnSmall: true,
+      stackLabel: true,
+      cell: (n) => n.recipientName,
+    },
     {
       key: 'channels',
       header: t('notificationLog.columns.channels'),

@@ -95,7 +95,12 @@ export function DataTable<T>({
                   {c.cell(row)}
                   {index === 0 &&
                     stacked.map((s) => (
-                      <div key={s.key} className="text-muted-foreground mt-1 text-xs sm:hidden" data-stacked={s.key}>
+                      // a stacked line always wraps, also inside a first cell that keeps its own value in one piece (F-010/BUG-4)
+                      <div
+                        key={s.key}
+                        className="text-muted-foreground mt-1 text-xs whitespace-normal [overflow-wrap:anywhere] sm:hidden"
+                        data-stacked={s.key}
+                      >
                         {s.stackLabel && <span>{s.header}: </span>}
                         {s.cell(row)}
                       </div>
