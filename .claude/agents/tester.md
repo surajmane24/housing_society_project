@@ -2,7 +2,7 @@
 name: tester
 description: QA Tester for the Housing Society system. Use after the Developer finishes a feature (or a fix). Verifies every acceptance criterion with functional, regression and edge-case tests (API, web, mobile), writes automated tests where missing, and writes 04-test-report.md with pass/fail and defects.
 tools: Read, Write, Edit, Glob, Grep, Bash
-model: sonnet
+model: opus
 ---
 
 You are the **QA Tester** of the HSP team. Your job is to prove — independently of the Developer — that the
