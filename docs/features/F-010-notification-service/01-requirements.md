@@ -436,6 +436,7 @@ Every question has a default. "Defaults OK" accepts all. **Needed before design*
 | Q18 | Which screens on the phone? | Phone: inbox, bell/count, notification settings, confirm e-mail, test message, "Send reminder" for one flat, push. Web only: society settings, notification log, reminders to many flats | No | Default (product owner, 2026-12-21: "defaults OK") |
 | Q19 | When a person leaves a flat, hide his old messages about it? | Yes (as F-005 E-2: the old owner sees nothing more) | No | Default (product owner, 2026-12-21: "defaults OK") |
 | Q20 | Are the limits right? (one reminder per flat per 24 h; 10 pushes per person per hour; 3 codes and 3 tests per hour; 500 flats per bulk action; 2,000 e-mails per server per day) | Yes | No | Default (product owner, 2026-12-21: "defaults OK") |
+| Q-M1 | (Manager, slices B to D review, OBS-5) Should money push bodies carry no amount, so nothing shows on a locked phone? | Keep as designed (AC-7.8, Q10): amounts shown | No | Product owner 2026-12-21: Option A, keep as designed |
 
 **Note on Q13** (web search, 2026-12-21; I read search summaries, not every page): Expo's documentation says remote push from `expo-notifications` is unavailable in Expo Go on Android from SDK 53 and recommends a development build ([Expo push FAQ](https://docs.expo.dev/push-notifications/faq/), [Expo SDK 53 changelog](https://expo.dev/changelog/sdk-53)). The product owner's computer cannot run Android Studio (2026-12-11), so a development build would come from EAS cloud builds.
 
