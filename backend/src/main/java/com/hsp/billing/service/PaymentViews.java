@@ -16,6 +16,8 @@ import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.FlatCreditRepository;
 import com.hsp.billing.repository.FlatDueRepository;
 import com.hsp.billing.repository.MoneyAllocationRepository;
+import com.hsp.flat.entity.LinkRelation;
+import com.hsp.flat.service.FlatBillingFacts.BillViewerLink;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import java.math.BigDecimal;
@@ -40,13 +42,15 @@ public class PaymentViews {
     private final FlatCreditRepository credits;
     private final BillRepository bills;
     private final ResidentAccessService access;
+    private final BillingVisibility visibility;
 
-    public PaymentViews(MoneyAllocationRepository allocations, FlatDueRepository dues, FlatCreditRepository credits, BillRepository bills, ResidentAccessService access) {
+    public PaymentViews(MoneyAllocationRepository allocations, FlatDueRepository dues, FlatCreditRepository credits, BillRepository bills, ResidentAccessService access, BillingVisibility visibility) {
         this.allocations = allocations;
         this.dues = dues;
         this.credits = credits;
         this.bills = bills;
         this.access = access;
+        this.visibility = visibility;
     }
 
     /** The committee's view with the current use and the version. */
@@ -66,12 +70,45 @@ public class PaymentViews {
         }
         return details(p, receipt, current, p.getVersion());
     }
-
-    /** The resident's view: the receipt rows only, no current use, no version (design 7.2). */
+    /**
+     * The resident's view: the receipt rows only, no current use, no version (design 7.2). What the viewer may not see (opening dues and the
+     * advance without a current Owner link on the flat, a bill {@link BillingVisibility#canSeeBill} refuses) is folded into one
+     * {@code OTHER} row, last, so the rows still add up to the payment (manager ruling 2, 2026-12-21).
+     */
     @Transactional(readOnly = true)
-    public PaymentDetails resident(Payment p) {
+    public PaymentDetails resident(Payment p, List<BillViewerLink> viewerLinks) {
         List<MoneyAllocation> atRecording = allocations.findByPaymentIdOrderByCreatedAtAscIdAsc(p.getId()).stream().filter(a -> a.getOrigin() == AllocationOrigin.PAYMENT).toList();
-        return details(p, rows(atRecording, p.getAmount().subtract(sum(atRecording))), null, null);
+        List<DueAllocation> all = rows(atRecording, p.getAmount().subtract(sum(atRecording)));
+        return details(p, fold(all, p.getFlatId(), viewerLinks), null, null);
+    }
+
+    private List<DueAllocation> fold(List<DueAllocation> all, UUID flatId, List<BillViewerLink> viewerLinks) {
+        boolean owner = viewerLinks.stream().anyMatch(l -> l.flatId().equals(flatId) && l.relation() == LinkRelation.OWNER);
+        Map<UUID, Bill> billOf = bills.findAllById(all.stream().map(DueAllocation::billId).filter(java.util.Objects::nonNull).toList()).stream()
+                .collect(Collectors.toMap(Bill::getId, Function.identity()));
+        List<DueAllocation> shown = new ArrayList<>();
+        BigDecimal hidden = BigDecimal.ZERO;
+        boolean any = false;
+        for (DueAllocation a : all) {
+            boolean hide = switch (a.kind()) {
+                case OPENING, ADVANCE -> !owner;
+                case BILL -> {
+                    Bill b = billOf.get(a.billId());
+                    yield b == null || !visibility.canSeeBill(viewerLinks, b);
+                }
+                case OTHER -> false;
+            };
+            if (hide) {
+                hidden = hidden.add(a.amount());
+                any = true;
+            } else {
+                shown.add(a);
+            }
+        }
+        if (any) {
+            shown.add(new DueAllocation(AllocationKind.OTHER, null, null, null, null, null, hidden, null));
+        }
+        return shown;
     }
 
     private PaymentDetails details(Payment p, List<DueAllocation> receipt, List<DueAllocation> current, Long version) {

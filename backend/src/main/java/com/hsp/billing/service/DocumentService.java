@@ -5,7 +5,6 @@ import com.hsp.billing.dto.BillLineView;
 import com.hsp.billing.dto.DueAllocation;
 import com.hsp.billing.dto.LateFeeItemView;
 import com.hsp.billing.dto.LateFeeSettings;
-import com.hsp.billing.dto.PaymentDetails;
 import com.hsp.billing.entity.BillLineSource;
 import com.hsp.billing.entity.LateFeeMethod;
 import com.hsp.billing.entity.Payment;
@@ -72,12 +71,14 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public Document receipt(UUID paymentId) {
-        return receipt(payments.findById(paymentId).orElseThrow(() -> new NotFoundException("Payment not found")));
+        Payment p = payments.findById(paymentId).orElseThrow(() -> new NotFoundException("Payment not found"));
+        return receipt(p, views.committee(p).receiptAllocations());
     }
 
     @Transactional(readOnly = true)
     public Document myReceipt(CurrentUser caller, UUID paymentId) {
-        return receipt(myDues.ownPayment(caller, paymentId));
+        Payment p = myDues.ownPayment(caller, paymentId);
+        return receipt(p, views.resident(p, myDues.viewerLinks(caller)).receiptAllocations());
     }
 
     @Transactional(readOnly = true)
@@ -92,8 +93,7 @@ public class DocumentService {
 
     // ---- receipt ----
 
-    Document receipt(Payment p) {
-        PaymentDetails d = views.resident(p);
+    Document receipt(Payment p, List<DueAllocation> allocations) {
         try {
             PdfDocument pdf = PdfDocument.create(p.getReceiptNumber(), p.getReceiptNumber());
             letterhead(pdf, p.getSocietyName(), p.getSocietyRegistrationNo(), p.getSocietyAddress());
@@ -115,7 +115,7 @@ public class DocumentService {
             }
             pdf.gap(6).subheading("How this payment was used");
             List<List<String>> rows = new ArrayList<>();
-            for (DueAllocation a : d.receiptAllocations()) {
+            for (DueAllocation a : allocations) {
                 rows.add(List.of(allocationText(a, p.getOpeningAsOn()), InrFormat.format(a.amount())));
             }
             rows.add(List.of("Total", InrFormat.format(p.getAmount())));
@@ -142,6 +142,7 @@ public class DocumentService {
     private static String allocationText(DueAllocation a, LocalDate openingAsOn) {
         return switch (a.kind()) {
             case ADVANCE -> "Advance";
+            case OTHER -> "Other dues of the flat";
             case OPENING -> "Dues before " + DATE.format(openingAsOn != null ? openingAsOn.plusDays(1) : a.duesBefore());
             case BILL -> a.billNumber() + (a.billingMonth() == null ? "" : " · " + MONTH.format(a.billingMonth()));
         };

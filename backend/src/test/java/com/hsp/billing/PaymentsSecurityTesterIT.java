@@ -67,6 +67,11 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
         return jform(flat, amount, "UPI", "2026-11-30", reference, null, null, null, "Asha Patil", null);
     }
 
+    /** The bill number as its own text: the receipt number "R/2026-27/000001" ends in the same characters as the bill number "2026-27/000001". */
+    static String billNumberOnly(String billNumber) {
+        return "(?<![A-Za-z0-9/])" + java.util.regex.Pattern.quote(billNumber);
+    }
+
     String body(MvcResult r) throws Exception {
         return r.getResponse().getContentAsString();
     }
@@ -104,7 +109,6 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
     // ---------------------------------------------------------------- SEC-1: a tenant and the payment of the flat
 
     /** Design 7.2: a tenant sees no opening dues and no advance, and not the bills dated before the move-in (AC-15.2, Q13). SEC-1 (JSON). */
-    @org.junit.jupiter.api.Disabled("SEC-1 (Medium): a tenant sees opening dues, advance and an older bill in the use of a payment; enable with the fix")
     @Test
     void aTenantSeesNoOpeningDuesNoAdvanceAndNoOlderBillInAPaymentOfTheFlat() throws Exception {
         worldWithOpeningAndAdvance("SA");
@@ -117,11 +121,10 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
         String mine = body(call(t, "/api/v1/my-payments/" + payment6000));
         List<String> kinds = JsonPath.read(mine, "$.receiptAllocations[*].kind");
         assertThat(kinds).as("a tenant must not see opening dues or advance in the use of a payment: %s", mine).doesNotContain("OPENING", "ADVANCE");
-        assertThat(mine).as("a bill dated before the move-in is not his").doesNotContain(decNumber);
+        assertThat(mine).as("a bill dated before the move-in is not his").doesNotContainPattern(billNumberOnly(decNumber));
     }
 
     /** SEC-1 (PDF): the receipt of the same payment says the same. */
-    @org.junit.jupiter.api.Disabled("SEC-1 (Medium): a tenant sees opening dues, advance and an older bill in the use of a payment; enable with the fix")
     @Test
     void aTenantsReceiptPdfShowsNoOpeningDuesNoAdvanceAndNoOlderBill() throws Exception {
         worldWithOpeningAndAdvance("SR");
@@ -129,7 +132,50 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
         LoggedIn t = as(tenantOnly);
         byte[] pdf = call(t, "/api/v1/my-payments/" + payment6000 + "/receipt").getResponse().getContentAsByteArray();
         String text = PdfText.of(pdf);
-        assertThat(text).doesNotContain(decNumber).doesNotContainIgnoringCase("opening").doesNotContainIgnoringCase("advance");
+        assertThat(text).doesNotContainPattern(billNumberOnly(decNumber)).doesNotContainIgnoringCase("opening").doesNotContainIgnoringCase("advance");
+    }
+
+    /** Manager ruling 2 (AC-15.4): everything the tenant may not see is ONE row "Other dues of the flat"; the rows add up to the payment. */
+    @Test
+    void aTenantsRowsFoldIntoOneOtherRowThatAddsUpToThePayment() throws Exception {
+        worldWithOpeningAndAdvance("SD");
+        String mine = body(call(as(tenantOnly), "/api/v1/my-payments/" + payment6000));
+        assertThat(JsonPath.<List<String>>read(mine, "$.receiptAllocations[*].kind")).containsExactly("OTHER");
+        assertThat(JsonPath.<List<String>>read(mine, "$.receiptAllocations[*].amount").stream().map(Object::toString).toList()).containsExactly("6000.00");
+        assertThat(JsonPath.<Object>read(mine, "$.receiptAllocations[0].billNumber")).isNull();
+        assertThat(JsonPath.<Object>read(mine, "$.receiptAllocations[0].billingMonth")).isNull();
+        assertThat(JsonPath.<Object>read(mine, "$.receiptAllocations[0].dueDate")).isNull();
+        assertThat(JsonPath.<Object>read(mine, "$.receiptAllocations[0].duesBefore")).isNull();
+        String pdf = PdfText.of(call(as(tenantOnly), "/api/v1/my-payments/" + payment6000 + "/receipt").getResponse().getContentAsByteArray());
+        assertThat(pdf).contains("Other dues of the flat").contains("6,000.00");
+    }
+
+    /** An owner of the same flat sees the rows unchanged, and the committee sees every row in the JSON and the PDF. */
+    @Test
+    void anOwnerAndTheCommitteeStillSeeEveryRow() throws Exception {
+        worldWithOpeningAndAdvance("SE");
+        String decNumber = JsonPath.read(bill(flat, YearMonth.of(2026, 12)), "$.billNumber");
+        Member ownerOfFlat = BillsApiSupport.person(login, admin, "Omar Owner", Role.OWNER);
+        BillsApiSupport.addOwner(api, admin, flat, ownerOfFlat);
+        String committee = body(call(admin, "/api/v1/payments/" + payment6000));
+        String owned = body(call(as(ownerOfFlat), "/api/v1/my-payments/" + payment6000));
+        assertThat(JsonPath.<List<String>>read(owned, "$.receiptAllocations[*].kind")).containsExactly("OPENING", "BILL", "ADVANCE");
+        assertThat(JsonPath.<Object>read(owned, "$.receiptAllocations")).isEqualTo(JsonPath.<Object>read(committee, "$.receiptAllocations"));
+        String ownerPdf = PdfText.of(call(as(ownerOfFlat), "/api/v1/my-payments/" + payment6000 + "/receipt").getResponse().getContentAsByteArray());
+        String committeePdf = PdfText.of(call(admin, "/api/v1/payments/" + payment6000 + "/receipt").getResponse().getContentAsByteArray());
+        for (String text : List.of(ownerPdf, committeePdf)) {
+            assertThat(text).containsPattern(billNumberOnly(decNumber)).contains("Dues before").contains("Advance").doesNotContain("Other dues of the flat");
+        }
+    }
+
+    /** AC-16.1 regression: a new owner "since S" sees no OTHER row for a live payment received on or after S. */
+    @Test
+    void aNewOwnerSinceTheDayOfThePaymentSeesNoOtherRow() throws Exception {
+        worldWithOpeningAndAdvance("SF");
+        Member newer = BillsApiSupport.person(login, admin, "Nina Newowner", Role.OWNER);
+        addOwnerSince(newer, "2026-12-22");
+        String mine = body(call(as(newer), "/api/v1/my-payments/" + payment6000));
+        assertThat(JsonPath.<List<String>>read(mine, "$.receiptAllocations[*].kind")).containsExactly("OPENING", "BILL", "ADVANCE");
     }
 
     @Test

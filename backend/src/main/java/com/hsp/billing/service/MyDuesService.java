@@ -117,7 +117,12 @@ public class MyDuesService {
     @Transactional(readOnly = true)
     public PaymentDetails payment(CurrentUser caller, UUID id) {
         Payment p = ownPayment(caller, id);
-        return views.resident(p);
+        return views.resident(p, visibility.links(caller.memberId()));
+    }
+
+    /** The Owner and Tenant links of the caller (for folding the rows of a payment). */
+    public List<BillViewerLink> viewerLinks(CurrentUser caller) {
+        return visibility.links(caller.memberId());
     }
 
     /** The payment when the caller may see it, else "not found" (also for the receipt PDF). */
