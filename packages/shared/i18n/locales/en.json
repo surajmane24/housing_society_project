@@ -1455,8 +1455,7 @@
     "pushNotSetUp": "Push messages are not set up on this server yet.",
     "emailNotSetUp": "E-mail messages are not set up on this server yet.",
     "emailNotConfirmed": "E-mail messages are sent only to a confirmed e-mail address.",
-    "devices_one": "{{count}} phone is registered for push messages.",
-    "devices_other": "{{count}} phones are registered for push messages.",
+    "devices": "Phones registered for push messages: {{count}}.",
     "devicesNone": "No phone is registered for push messages.",
     "saveFailed": "Your change could not be saved. Please try again.",
     "loadFailed": "Your notification settings could not be loaded."

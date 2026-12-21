@@ -41,7 +41,7 @@ describe('my notification settings (S-36, AC-9.1 to AC-9.6)', () => {
       'GET /api/v1/me/notification-settings': () => json(settings({ devices: 2, email: { confirmed: true } })),
     });
     renderApp(<NotificationSettingsSection />, { fetch: s.fetch });
-    expect(await screen.findByText('2 phones are registered for push messages.')).toBeInTheDocument();
+    expect(await screen.findByText('Phones registered for push messages: 2.')).toBeInTheDocument();
     expect(screen.queryByText('E-mail messages are sent only to a confirmed e-mail address.')).not.toBeInTheDocument();
   });
 

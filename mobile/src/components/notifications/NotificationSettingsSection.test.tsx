@@ -27,7 +27,7 @@ describe('my notification settings on the phone (S-36, AC-9.1 to AC-9.6)', () =>
     expect(screen.getByTestId('switch-ACCOUNT-EMAIL').props.value).toBe(true);
     expect(screen.getByText('Needed for your account')).toBeTruthy();
     expect(screen.getByText('E-mail messages are not set up on this server yet.')).toBeTruthy();
-    expect(screen.getByText('1 phone is registered for push messages.')).toBeTruthy();
+    expect(screen.getByText('Phones registered for push messages: 1.')).toBeTruthy();
   });
 
   it('saves a switch at once and shows what the server answers', async () => {
