@@ -36,6 +36,11 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
   billing:
     auto-run-enabled: false
+  notification:
+    # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
+    template-bundles: notifications,notifications-test
+    # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
+    approved-languages: en,hi,mr
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

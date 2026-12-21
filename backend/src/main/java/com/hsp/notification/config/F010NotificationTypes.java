@@ -20,23 +20,23 @@ public class F010NotificationTypes {
     public static final String TEST_NOTIFICATION = "TEST_NOTIFICATION";
 
     @Bean
-    NotificationCategory accountCategory() {
+    public NotificationCategory accountCategory() {
         return NotificationCategory.of(Categories.ACCOUNT, true, true, EnumSet.allOf(Role.class));
     }
 
     @Bean
-    NotificationCategory committeeAlertsCategory() {
+    public NotificationCategory committeeAlertsCategory() {
         return NotificationCategory.of(Categories.COMMITTEE_ALERTS, false, true, EnumSet.of(Role.SOCIETY_ADMIN, Role.TREASURER));
     }
 
     @Bean
-    NotificationTypeDefinition emailConfirmationCode() {
+    public NotificationTypeDefinition emailConfirmationCode() {
         return NotificationTypeDefinition.of(EMAIL_CONFIRMATION_CODE, Categories.ACCOUNT)
                 .channels(Channel.EMAIL).placeholders("code").transientValues().build();
     }
 
     @Bean
-    NotificationTypeDefinition testNotification() {
+    public NotificationTypeDefinition testNotification() {
         return NotificationTypeDefinition.of(TEST_NOTIFICATION, Categories.ACCOUNT)
                 .channels(Channel.IN_APP, Channel.PUSH, Channel.EMAIL).build();
     }
