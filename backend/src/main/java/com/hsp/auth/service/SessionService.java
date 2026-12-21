@@ -2,6 +2,7 @@ package com.hsp.auth.service;
 
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.dto.ClientType;
+import com.hsp.auth.event.SessionsEnded;
 import com.hsp.auth.store.SessionStore;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 /** Sessions and renewal tokens (ADR-006). The methods take part in the caller's transaction. */
@@ -45,9 +47,10 @@ public class SessionService {
     private final AccessDirectory directory;
     private final AuditLog audit;
     private final TransactionTemplate tx;
+    private final ApplicationEventPublisher events;
 
     public SessionService(HmacHasher hasher, SessionStore sessions, AccessTokenService tokens, HspAuthProperties props, Clock clock,
-            AccessDirectory directory, AuditLog audit, TransactionTemplate tx) {
+            AccessDirectory directory, AuditLog audit, TransactionTemplate tx, ApplicationEventPublisher events) {
         this.hasher = hasher;
         this.sessions = sessions;
         this.tokens = tokens;
@@ -56,6 +59,7 @@ public class SessionService {
         this.directory = directory;
         this.audit = audit;
         this.tx = tx;
+        this.events = events;
     }
 
     /** New session for a person who has just proved the code, with the first renewal token. */
@@ -171,14 +175,24 @@ public class SessionService {
         });
     }
 
-    /** Ends one session (logout). */
+    /** Ends one session (logout). F-010: {@link SessionsEnded} removes the phone registration of the session (AC-7.4). */
     public void endSession(java.util.UUID sessionId, String reason) {
         sessions.end(sessionId, reason, clock.instant());
+        events.publishEvent(new SessionsEnded(java.util.List.of(sessionId)));
     }
 
     /** Ends every session of a person (log out everywhere, deactivation, number change). Returns how many ended. */
     public int endAllSessions(java.util.UUID personId, String reason) {
-        return sessions.endAllOfPerson(personId, reason, clock.instant());
+        java.util.List<UUID> ended = sessions.endAllOfPerson(personId, reason, clock.instant());
+        if (!ended.isEmpty()) {
+            events.publishEvent(new SessionsEnded(ended));
+        }
+        return ended.size();
+    }
+
+    /** F-010 (N11): true when the session is open and was made by the phone app; phone registrations belong to such a session only. */
+    public boolean isOpenMobileSession(UUID sessionId) {
+        return sessions.findActive(sessionId, clock.instant()).map(s -> ClientType.MOBILE.name().equals(s.client())).orElse(false);
     }
 
     /** A new random renewal token (256 bits); only its keyed MAC is stored. */

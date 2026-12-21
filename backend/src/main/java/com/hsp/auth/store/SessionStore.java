@@ -108,9 +108,11 @@ public class SessionStore {
                 .param("id", id).param("now", Timestamp.from(now)).param("reason", reason).update();
     }
 
-    public int endAllOfPerson(UUID personId, String reason, Instant now) {
-        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason, seal = null where person_id = :person and ended_at is null")
-                .param("person", personId).param("now", Timestamp.from(now)).param("reason", reason).update();
+    /** Ends every open session of the person; the ids of the sessions it ended (F-010: their phone registrations go with them). */
+    public java.util.List<UUID> endAllOfPerson(UUID personId, String reason, Instant now) {
+        return jdbc.sql("update login_session set ended_at = :now, end_reason = :reason, seal = null where person_id = :person and ended_at is null"
+                        + " returning id")
+                .param("person", personId).param("now", Timestamp.from(now)).param("reason", reason).query(UUID.class).list();
     }
 
     /** Really deletes sessions that ended, or ran out, before the cutoff. The renewal tokens go with them (cascade). */
