@@ -32,7 +32,7 @@ public class F010NotificationTypes {
     @Bean
     public NotificationTypeDefinition emailConfirmationCode() {
         return NotificationTypeDefinition.of(EMAIL_CONFIRMATION_CODE, Categories.ACCOUNT)
-                .channels(Channel.EMAIL).placeholders("code").transientValues().build();
+                .channels(Channel.EMAIL).placeholders("code").transientValues().unconfirmedEmailAllowed().build();
     }
 
     @Bean

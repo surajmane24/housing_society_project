@@ -22,3 +22,10 @@ hsp:
       - /swagger-ui.html
   auth:
     code-delivery: mail-catcher
+
+hsp:
+  notification:
+    email:
+      # F-010: the shared development server also uses the mail catcher
+      enabled: ${HSP_MAIL_ENABLED:true}
+      from-address: ${HSP_MAIL_FROM:no-reply@hsp.local}

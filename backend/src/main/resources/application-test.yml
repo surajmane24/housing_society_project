@@ -44,6 +44,11 @@ hsp:
     template-bundles: notifications,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
+    email:
+      # F-010: tests use the recording sender (src/test); NotificationMailpitIT switches to smtp with a real Mailpit container
+      sender: recording
+      enabled: true
+      from-address: no-reply@hsp.local
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

@@ -26,6 +26,19 @@ public interface ChannelSender {
         return Optional.empty();
     }
 
+    /**
+     * A reason to skip the message just before the provider call, for example the e-mail daily limit (AC-18.6); empty = send it.
+     * Called once per attempt, with the society set (outside a transaction). A sender that counts here counts the message it lets through.
+     */
+    default Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
+        return Optional.empty();
+    }
+
+    /** A short word for the start-up line (AC-19.2), for example {@code on} or {@code off: no mail host}; never a secret. */
+    default String statusText() {
+        return isSetUp() ? "on" : "off";
+    }
+
     /** Sends one message; runs with the society of the message set (outside a transaction). */
     SendResult send(OutgoingMessage message);
 

@@ -26,6 +26,7 @@ public final class NotificationTypeDefinition {
     private final Set<String> placeholders;
     private final Set<SocietySwitch> switches;
     private final boolean transientValues;
+    private final boolean unconfirmedEmailAllowed;
 
     private NotificationTypeDefinition(Builder b) {
         this.code = b.code;
@@ -36,6 +37,7 @@ public final class NotificationTypeDefinition {
         this.placeholders = Collections.unmodifiableSet(new LinkedHashSet<>(b.placeholders));
         this.switches = b.switches.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(b.switches));
         this.transientValues = b.transientValues;
+        this.unconfirmedEmailAllowed = b.unconfirmedEmailAllowed;
     }
 
     public static Builder of(String code, String category) {
@@ -84,6 +86,11 @@ public final class NotificationTypeDefinition {
         return transientValues;
     }
 
+    /** True for the e-mail confirmation code only: it goes to an address that is not confirmed yet (Q3, US-6). */
+    public boolean unconfirmedEmailAllowed() {
+        return unconfirmedEmailAllowed;
+    }
+
     @Override
     public String toString() {
         return "NotificationType[" + code + "]";
@@ -98,6 +105,7 @@ public final class NotificationTypeDefinition {
         private final Set<String> placeholders = new LinkedHashSet<>();
         private final Set<SocietySwitch> switches = EnumSet.noneOf(SocietySwitch.class);
         private boolean transientValues;
+        private boolean unconfirmedEmailAllowed;
 
         private Builder(String code, String category) {
             if (code == null || !CODE.matcher(code).matches()) {
@@ -141,6 +149,12 @@ public final class NotificationTypeDefinition {
         /** The type accepts {@link Value#secret}; its requests are always expanded at once and never stored with the secret. */
         public Builder transientValues() {
             this.transientValues = true;
+            return this;
+        }
+
+        /** The e-mail Channel of this type may use an address that is not confirmed (only the confirmation code itself, BR-9). */
+        public Builder unconfirmedEmailAllowed() {
+            this.unconfirmedEmailAllowed = true;
             return this;
         }
 

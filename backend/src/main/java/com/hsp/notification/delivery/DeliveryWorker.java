@@ -136,6 +136,12 @@ public class DeliveryWorker {
             }
             OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(),
                     c.priority(), c.type(), c.title(), c.body(), c.attemptCount());
+            Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
+            if (skip.isPresent()) {
+                // for example the e-mail daily limit (AC-18.6): the sender has not counted this message
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);
+                continue;
+            }
             calls.put(c, pool.submit(() -> SocietyContext.runAs(society, () -> sender.get().send(message))));
             notSent.add(c);
         }
@@ -174,7 +180,7 @@ public class DeliveryWorker {
         }
     }
 
-    private void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
+    void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
             String actor) {
         Boolean done = tx.execute(s -> store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(),
                 actor));

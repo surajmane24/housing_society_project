@@ -57,6 +57,8 @@ final class GuardRails {
             "com.hsp.billing.store.BillingSocietyStore",
             // F-010 (ADR-007 amendment 2026-12-21): request insert ON CONFLICT, SKIP LOCKED claims, two narrow functions
             "com.hsp.notification.store.NotificationStore",
+            // F-010 slice B: the e-mail daily counter and the masked address
+            "com.hsp.notification.store.EmailStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",

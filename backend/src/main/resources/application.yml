@@ -40,6 +40,12 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
+  mail:
+    # F-010 (AC-8.6): no mail server call waits longer than 10 s
+    properties:
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
   messages:
     basename: messages
     encoding: UTF-8
@@ -130,3 +136,10 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+  notification:
+    email:
+      # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
+      sender: smtp
+      enabled: ${HSP_MAIL_ENABLED:false}
+      from-address: ${HSP_MAIL_FROM:}
+      daily-limit: ${HSP_MAIL_DAILY_LIMIT:2000}
