@@ -8,13 +8,16 @@ import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
+import com.hsp.notification.delivery.NotificationDispatcher;
 import com.hsp.notification.repository.NotificationRequestRepository;
 import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.RequestRow;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -36,9 +39,12 @@ public class DefaultNotificationService implements NotificationService {
     private final NotificationProcessor processor;
     private final NotificationRequestRepository requests;
     private final Clock clock;
+    private final NotificationDispatcher dispatcher;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
-            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock) {
+            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock,
+            NotificationDispatcher dispatcher) {
+        this.dispatcher = dispatcher;
         this.processor = processor;
         this.requests = requests;
         this.catalogue = catalogue;
@@ -84,19 +90,34 @@ public class DefaultNotificationService implements NotificationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<Recipient> requestNow(NotificationRequest request) {
         NotificationTypeDefinition type = check(request);
-        if (type.transientValues()) {
-            // the secret is kept only in memory and sent by the dispatcher (design 5.11): comes with the e-mail code, T-B2
-            throw new UnsupportedOperationException("Types with secret Values are sent with the e-mail confirmation (T-B2)");
-        }
         RequestRow row = row(request, type);
         boolean created = store.insert(row);
         UUID id = created ? row.id() : store.requestId(type.code(), request.key()).orElseThrow();
         // the same key again gives the same answer; a request still waiting for the worker is expanded here
-        List<Recipient> recipients = store.claimRequest(id)
-                ? processor.expand(requests.findById(id).orElseThrow(), request.values())
-                : processor.recipientsOf(id);
+        List<Recipient> recipients;
+        if (!store.claimRequest(id)) {
+            recipients = processor.recipientsOf(id);
+        } else if (type.transientValues()) {
+            // design 5.11: the stored texts show the secret as bullets; the dispatcher sends the real text after the commit, from memory only
+            recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()));
+            if (created) {
+                requests.flush();
+                dispatcher.sendAfterCommit(id, type, request.values());
+            }
+        } else {
+            recipients = processor.expand(requests.findById(id).orElseThrow(), request.values());
+        }
         events.publishEvent(new NotificationsRequested(1));
         return recipients;
+    }
+
+    /** What is stored and shown in the Delivery body instead of a secret (design 5.11). */
+    static final String MASK = "\u2022\u2022\u2022\u2022\u2022\u2022";
+
+    private static Map<String, Value> masked(Map<String, Value> values) {
+        Map<String, Value> out = new LinkedHashMap<>();
+        values.forEach((name, value) -> out.put(name, value instanceof Value.Secret ? Value.text(MASK) : value));
+        return out;
     }
 
     /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */

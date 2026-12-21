@@ -29,8 +29,11 @@ public class Person extends AuditedEntity {
     @Column(name = "language", nullable = false, length = 5)
     private String language = "en";
 
-    /** F-010 (V18, D-17): when the e-mail address was confirmed; null = not confirmed. Read-only until slice B writes it (T-B2). */
-    @Column(name = "email_confirmed_at", insertable = false, updatable = false)
+    /**
+     * F-010 (V18, D-17): when the e-mail address was confirmed by the code; null = not confirmed. Cleared by {@link #setEmail} when the address
+     * changes (AC-6.5) and set only by {@link #confirmEmail}. The database refuses a confirmed time without an address.
+     */
+    @Column(name = "email_confirmed_at", insertable = false)
     private java.time.Instant emailConfirmedAt;
 
     protected Person() {}
@@ -60,8 +63,27 @@ public class Person extends AuditedEntity {
         return email;
     }
 
+    /** A different address (ignoring case and surrounding spaces) is not confirmed any more (AC-6.5); the same address keeps its state. */
     public void setEmail(String email) {
+        if (!sameAddress(this.email, email)) {
+            this.emailConfirmedAt = null;
+        }
         this.email = email;
+    }
+
+    private static boolean sameAddress(String a, String b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return a.strip().equalsIgnoreCase(b.strip());
+    }
+
+    /** The person typed the right code for the current address (US-6). Refused when there is no address. */
+    public void confirmEmail(java.time.Instant at) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalStateException("There is no e-mail address to confirm");
+        }
+        this.emailConfirmedAt = at;
     }
 
     public String getLanguage() {

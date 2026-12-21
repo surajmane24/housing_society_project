@@ -66,6 +66,16 @@ public class NotificationContacts {
         return List.copyOf(out.values());
     }
 
+    /**
+     * US-6: the person of the member typed the right code; the address is now confirmed. The caller (e-mail confirmation) has checked the code
+     * and that the address is still the one the code was sent to. In the caller's transaction.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void confirmEmail(UUID memberId, java.time.Instant at) {
+        Member m = members.findWithPersonByIdIn(Set.of(memberId)).stream().findFirst().orElseThrow();
+        m.getPerson().confirmEmail(at);
+    }
+
     private static ContactFacts facts(Member m) {
         var p = m.getPerson();
         return new ContactFacts(m.getId(), p.getId(), p.getName(), p.getLanguage(), p.getEmail(), p.getEmailConfirmedAt() != null,
