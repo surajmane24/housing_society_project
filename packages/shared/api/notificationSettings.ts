@@ -4,6 +4,9 @@ import type { components } from './schema';
 type S = components['schemas'];
 export type SocietyNotificationSettings = S['SocietyNotificationSettingsView'];
 export type SocietyNotificationSettingsInput = S['SocietyNotificationSettingsUpdate'];
+export type MyNotificationSettings = S['MyNotificationSettings'];
+export type MyNotificationSettingsInput = S['MyNotificationSettingsUpdate'];
+export type CategorySettings = S['MyCategorySettings'];
 
 /** F-010 slice D: society notification settings (N13, N14), my notification settings (N6, N7), test message (N10), log (N15, N16). */
 
@@ -22,5 +25,19 @@ export async function saveSocietyNotificationSettings(
   input: SocietyNotificationSettingsInput,
 ): Promise<SocietyNotificationSettings> {
   const { data } = await client.PUT('/api/v1/notification-settings', { body: input });
+  return need(data);
+}
+
+export async function getMyNotificationSettings(client: HspClient): Promise<MyNotificationSettings> {
+  const { data } = await client.GET('/api/v1/me/notification-settings');
+  return need(data);
+}
+
+/** N7: changes the switches of the logged-in person (the server takes the person from the login). */
+export async function saveMyNotificationSettings(
+  client: HspClient,
+  input: MyNotificationSettingsInput,
+): Promise<MyNotificationSettings> {
+  const { data } = await client.PUT('/api/v1/me/notification-settings', { body: input });
   return need(data);
 }

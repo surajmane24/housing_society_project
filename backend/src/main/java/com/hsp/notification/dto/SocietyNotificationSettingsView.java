@@ -13,13 +13,13 @@ public record SocietyNotificationSettingsView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean tenantsIncluded,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean residentBillPayment,
         @Schema(nullable = true) Long version,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ChannelStatus channels) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NotificationChannelStatus channels) {
 
     /** {@code SET_UP} when this server can send on the Channel. */
-    public enum Setup {
+    public enum SetupState {
         SET_UP, NOT_SET_UP
     }
 
-    public record ChannelStatus(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Setup email,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Setup push) {}
+    public record NotificationChannelStatus(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) SetupState email,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SetupState push) {}
 }

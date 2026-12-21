@@ -6,6 +6,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { NotificationSettingsSection } from '@/components/notifications/NotificationSettingsSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { useAuth, useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -70,6 +71,7 @@ export function ProfileScreen() {
             : describeError(failure, t)}
         </FormAlert>
       )}
+      <NotificationSettingsSection />
       <Button
         testID="logout"
         variant="outline"

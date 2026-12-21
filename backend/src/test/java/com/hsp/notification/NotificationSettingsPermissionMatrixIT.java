@@ -14,12 +14,16 @@ class NotificationSettingsPermissionMatrixIT extends AbstractPermissionMatrixIT 
     private static final String SETTINGS = "{\"autoDuesReminders\":false,\"dueSoonDays\":3,\"overdueRepeatDays\":7,\"tenantsIncluded\":true,"
             + "\"residentBillPayment\":true,\"version\":0}";
 
+    private static final String MY_SWITCH = "{\"preferences\":[{\"category\":\"TEST_NOTICES\",\"channel\":\"PUSH\",\"enabled\":true}]}";
+
     @Override
     protected List<Action> actions() {
         List<Action> actions = new ArrayList<>();
         actions.add(new Action("GET /notification-settings", Permission.NOTIFICATION_SETTINGS_MANAGE, id -> get("/api/v1/notification-settings")));
         actions.add(new Action("PUT /notification-settings", Permission.NOTIFICATION_SETTINGS_MANAGE,
                 id -> json(put("/api/v1/notification-settings"), SETTINGS)));
+        actions.add(new Action("GET /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> get("/api/v1/me/notification-settings")));
+        actions.add(new Action("PUT /me/notification-settings", Permission.NOTIFICATIONS_OWN, id -> json(put("/api/v1/me/notification-settings"), MY_SWITCH)));
         return actions;
     }
 }

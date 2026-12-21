@@ -12,8 +12,8 @@ import com.hsp.notification.api.Channel;
 import com.hsp.notification.delivery.ChannelSenders;
 import com.hsp.notification.dto.SocietyNotificationSettingsUpdate;
 import com.hsp.notification.dto.SocietyNotificationSettingsView;
-import com.hsp.notification.dto.SocietyNotificationSettingsView.ChannelStatus;
-import com.hsp.notification.dto.SocietyNotificationSettingsView.Setup;
+import com.hsp.notification.dto.SocietyNotificationSettingsView.NotificationChannelStatus;
+import com.hsp.notification.dto.SocietyNotificationSettingsView.SetupState;
 import com.hsp.notification.entity.SocietyNotificationSettings;
 import com.hsp.notification.repository.SocietyNotificationSettingsRepository;
 import com.hsp.people.service.CallerCheck;
@@ -111,7 +111,7 @@ public class SocietyNotificationSettingsService {
     }
 
     private SocietyNotificationSettingsView view(Optional<SocietyNotificationSettings> row) {
-        ChannelStatus channels = new ChannelStatus(setup(Channel.EMAIL), setup(Channel.PUSH));
+        NotificationChannelStatus channels = new NotificationChannelStatus(setup(Channel.EMAIL), setup(Channel.PUSH));
         if (row.isEmpty()) {
             return new SocietyNotificationSettingsView(false, SocietyNotificationSettings.DEFAULT_DUE_SOON_DAYS,
                     SocietyNotificationSettings.DEFAULT_OVERDUE_REPEAT_DAYS, true, true, null, channels);
@@ -121,7 +121,7 @@ public class SocietyNotificationSettingsService {
                 s.isResidentBillPayment(), s.getVersion(), channels);
     }
 
-    private Setup setup(Channel channel) {
-        return senders.of(channel).isPresent() ? Setup.SET_UP : Setup.NOT_SET_UP;
+    private SetupState setup(Channel channel) {
+        return senders.of(channel).isPresent() ? SetupState.SET_UP : SetupState.NOT_SET_UP;
     }
 }

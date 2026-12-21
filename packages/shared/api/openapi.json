@@ -682,20 +682,6 @@
         "required" : [ "mobile", "version" ],
         "type" : "object"
       },
-      "ChannelStatus" : {
-        "properties" : {
-          "email" : {
-            "enum" : [ "SET_UP", "NOT_SET_UP" ],
-            "type" : "string"
-          },
-          "push" : {
-            "enum" : [ "SET_UP", "NOT_SET_UP" ],
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "push" ],
-        "type" : "object"
-      },
       "ChargeHeadCreate" : {
         "properties" : {
           "appliesTo" : {
@@ -2152,6 +2138,24 @@
         },
         "type" : "object"
       },
+      "MyCategorySettings" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/PreferenceSwitch"
+          },
+          "inApp" : {
+            "type" : "string"
+          },
+          "push" : {
+            "$ref" : "#/components/schemas/PreferenceSwitch"
+          }
+        },
+        "required" : [ "category", "email", "inApp", "push" ],
+        "type" : "object"
+      },
       "MyDues" : {
         "properties" : {
           "flats" : {
@@ -2161,6 +2165,18 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "MyEmailState" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "confirmed" ],
         "type" : "object"
       },
       "MyFamilyRequest" : {
@@ -2314,6 +2330,42 @@
         },
         "type" : "object"
       },
+      "MyNotificationSettings" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyCategorySettings"
+            },
+            "type" : "array"
+          },
+          "channels" : {
+            "$ref" : "#/components/schemas/NotificationChannelStatus"
+          },
+          "devices" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/MyEmailState"
+          }
+        },
+        "required" : [ "categories", "channels", "devices", "email" ],
+        "type" : "object"
+      },
+      "MyNotificationSettingsUpdate" : {
+        "properties" : {
+          "preferences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreferenceChange"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "preferences" ],
+        "type" : "object"
+      },
       "MyPaymentPage" : {
         "properties" : {
           "flats" : {
@@ -2374,6 +2426,20 @@
           }
         },
         "required" : [ "effectiveFrom", "version" ],
+        "type" : "object"
+      },
+      "NotificationChannelStatus" : {
+        "properties" : {
+          "email" : {
+            "enum" : [ "SET_UP", "NOT_SET_UP" ],
+            "type" : "string"
+          },
+          "push" : {
+            "enum" : [ "SET_UP", "NOT_SET_UP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "push" ],
         "type" : "object"
       },
       "OpenDue" : {
@@ -3179,6 +3245,35 @@
         "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
+      "PreferenceChange" : {
+        "properties" : {
+          "category" : {
+            "pattern" : "^[A-Z][A-Z0-9_]{1,39}$",
+            "type" : "string"
+          },
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "channel", "enabled" ],
+        "type" : "object"
+      },
+      "PreferenceSwitch" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "locked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "locked" ],
+        "type" : "object"
+      },
       "PreviewFlat" : {
         "properties" : {
           "billedTo" : {
@@ -3574,7 +3669,7 @@
             "type" : "boolean"
           },
           "channels" : {
-            "$ref" : "#/components/schemas/ChannelStatus"
+            "$ref" : "#/components/schemas/NotificationChannelStatus"
           },
           "dueSoonDays" : {
             "format" : "int32",
@@ -4372,7 +4467,7 @@
     },
     "/api/v1/bill-runs/{id}" : {
       "get" : {
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4399,7 +4494,7 @@
     },
     "/api/v1/billing-settings" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -4415,7 +4510,7 @@
         "tags" : [ "billing-settings-controller" ]
       },
       "put" : {
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4576,7 +4671,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4814,7 +4909,7 @@
         "tags" : [ "charge-head-controller" ]
       },
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5183,7 +5278,7 @@
     },
     "/api/v1/flat-accounts/{flatId}" : {
       "get" : {
-        "operationId" : "get_12",
+        "operationId" : "get_13",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -6110,7 +6205,7 @@
         "tags" : [ "flat-controller" ]
       },
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6403,7 +6498,7 @@
     },
     "/api/v1/me/inbox-items/{id}" : {
       "get" : {
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6453,6 +6548,50 @@
           }
         },
         "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/notification-settings" : {
+      "get" : {
+        "operationId" : "get_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyNotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-notification-preferences-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyNotificationSettingsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyNotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-notification-preferences-controller" ]
       }
     },
     "/api/v1/my-bills" : {
@@ -6515,7 +6654,7 @@
     },
     "/api/v1/my-bills/{id}" : {
       "get" : {
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6609,7 +6748,7 @@
     },
     "/api/v1/my-flats/{flatId}" : {
       "get" : {
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -7088,7 +7227,7 @@
     },
     "/api/v1/payments/{id}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

@@ -1441,5 +1441,24 @@
     "saved": "The notification settings are saved.",
     "conflict": "Somebody else changed these settings. The current values are shown; check them and save again.",
     "loadFailed": "The notification settings could not be loaded."
+  },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "intro": "Choose how you get messages. Your notification inbox in the app always shows every message.",
+    "category": "Category",
+    "inApp": "In the app",
+    "alwaysOn": "Always on",
+    "push": "Push",
+    "email": "E-mail",
+    "switchLabel": "{{category}}: {{channel}}",
+    "lockedReason": "Needed for your account",
+    "pushNotSetUp": "Push messages are not set up on this server yet.",
+    "emailNotSetUp": "E-mail messages are not set up on this server yet.",
+    "emailNotConfirmed": "E-mail messages are sent only to a confirmed e-mail address.",
+    "devices_one": "{{count}} phone is registered for push messages.",
+    "devices_other": "{{count}} phones are registered for push messages.",
+    "devicesNone": "No phone is registered for push messages.",
+    "saveFailed": "Your change could not be saved. Please try again.",
+    "loadFailed": "Your notification settings could not be loaded."
   }
 }

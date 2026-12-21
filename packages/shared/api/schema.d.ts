@@ -157,7 +157,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -173,8 +173,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["save_2"];
+        get: operations["get_8"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -221,7 +221,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -301,7 +301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put: operations["update_5"];
         post?: never;
         delete: operations["delete_2"];
@@ -413,7 +413,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -749,7 +749,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put: operations["update_4"];
         post?: never;
         delete: operations["delete_1"];
@@ -861,7 +861,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -880,6 +880,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_5"];
+        put: operations["save_2"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -909,7 +925,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -973,7 +989,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1133,7 +1149,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1659,12 +1675,6 @@ export interface components {
             mobile: string;
             /** Format: int64 */
             version: number;
-        };
-        ChannelStatus: {
-            /** @enum {string} */
-            email: "SET_UP" | "NOT_SET_UP";
-            /** @enum {string} */
-            push: "SET_UP" | "NOT_SET_UP";
         };
         ChargeHeadCreate: {
             /** @enum {string} */
@@ -2315,8 +2325,18 @@ export interface components {
             /** Format: int64 */
             totalItems?: number;
         };
+        MyCategorySettings: {
+            category: string;
+            email: components["schemas"]["PreferenceSwitch"];
+            inApp: string;
+            push: components["schemas"]["PreferenceSwitch"];
+        };
         MyDues: {
             flats?: components["schemas"]["MyFlatDues"][];
+        };
+        MyEmailState: {
+            address?: string | null;
+            confirmed: boolean;
         };
         MyFamilyRequest: {
             /** @enum {string} */
@@ -2393,6 +2413,16 @@ export interface components {
              */
             totalDues?: string;
         };
+        MyNotificationSettings: {
+            categories: components["schemas"]["MyCategorySettings"][];
+            channels: components["schemas"]["NotificationChannelStatus"];
+            /** Format: int32 */
+            devices: number;
+            email: components["schemas"]["MyEmailState"];
+        };
+        MyNotificationSettingsUpdate: {
+            preferences: components["schemas"]["PreferenceChange"][];
+        };
         MyPaymentPage: {
             flats?: components["schemas"]["MyBillFlat"][];
             items?: components["schemas"]["PaymentListItem"][];
@@ -2426,6 +2456,12 @@ export interface components {
             unitRate?: string;
             /** Format: int64 */
             version: number;
+        };
+        NotificationChannelStatus: {
+            /** @enum {string} */
+            email: "SET_UP" | "NOT_SET_UP";
+            /** @enum {string} */
+            push: "SET_UP" | "NOT_SET_UP";
         };
         OpenDue: {
             /** Format: uuid */
@@ -2771,6 +2807,16 @@ export interface components {
             /** @enum {string} */
             status: "INVITED" | "INVITE_EXPIRED" | "ACTIVE" | "DEACTIVATED";
         };
+        PreferenceChange: {
+            category: string;
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
+            enabled: boolean;
+        };
+        PreferenceSwitch: {
+            enabled: boolean;
+            locked: boolean;
+        };
         PreviewFlat: {
             billedTo?: string[];
             /** Format: uuid */
@@ -2971,7 +3017,7 @@ export interface components {
         };
         SocietyNotificationSettingsView: {
             autoDuesReminders: boolean;
-            channels: components["schemas"]["ChannelStatus"];
+            channels: components["schemas"]["NotificationChannelStatus"];
             /** Format: int32 */
             dueSoonDays: number;
             /** Format: int32 */
@@ -3395,7 +3441,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -3417,7 +3463,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3437,7 +3483,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3519,7 +3565,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -3667,7 +3713,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3920,7 +3966,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -4495,7 +4541,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4731,7 +4777,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -4775,6 +4821,50 @@ export interface operations {
             };
         };
     };
+    get_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyNotificationSettings"];
+                };
+            };
+        };
+    };
+    save_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyNotificationSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyNotificationSettings"];
+                };
+            };
+        };
+    };
     list_7: {
         parameters: {
             query?: {
@@ -4803,7 +4893,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -4887,7 +4977,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -5206,7 +5296,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
