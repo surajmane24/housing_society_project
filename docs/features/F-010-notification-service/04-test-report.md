@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11)
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -274,3 +274,112 @@ Servers started by me (backend PID 18972, web PID 22444) were stopped by PID; th
 > 4. Task: security review of slices B to D, append to `05-security-report.md`. Focus: secrets never stored or logged (push token, e-mail code, SMTP and FCM credentials), the e-mail confirmation (code hashing, 5 tries, 3 per hour, address change, two persons one address), header and text injection in e-mail and push, the strict-profile guards, device registration (other person, other society, logout), the notification log (masked addresses, Treasurer scope, 403 for the others, search never by address), test message limits, the new `requeueNotStarted` SQL and the soft-deleted attempt row (RLS, app role rights), dependency advisories (angus-mail, FCM and APNs clients). The tester tests `NotificationSlicesBDTesterIT` and `DeliveryWorkerRound4TesterIT` can be reused.
 > 5. Slice E is not built: do not report its ACs. One full run plus CI (lighter testing); stop any servers you start.
 > 6. Finish with `plan-check`, `handoff` (next: manager when PASS, else developer) and your own ▶ START NEXT AGENT block.
+
+# 12. Round 5: slice E (money types), tester, 2026-12-21
+**Build:** `74d0a27` (code of `8ffd11f`, CI 50842349793 green) + tester tests · **Scope:** T-E0, T-E0b, T-E1 to T-E6 (31 ACs of dev notes 11.5), rulings R-6a, 4b (UNKNOWN_TYPE), SEC-4, SEC-5, M-1, and the slice A change `NotificationStore.insertAll` (dev notes 11.3 no. 10). T-END is not built: OBS-2 catcher guard and the log link style are not reported.
+
+## Verdict: FAIL (1 Major, 0 Minor)
+**BUG-6 (Major):** AC-1.6 asks for "a bill run for 2,000 flats (about 6,000 Recipients)" with every Inbox item within 1 minute on the local set-up. The developer's `NotificationTimingIT` builds only 2,400 Recipients. With 6,000 Recipients, run alone on this machine, the inbox took **63.5 s and 66.4 s** (two runs). Everything else in slice E passes: amounts per person, never twice, 24 h rule, 500 cap, automatic reminders, R-6a with real money items, hostile names, screens, and the `insertAll` change.
+
+## 12.1 AC coverage (31 slice E ACs)
+Result counts: **30 ✅, 1 ❌ (AC-1.6)**.
+| AC | Test cases | Type | Result | Evidence |
+|---|---|---|---|---|
+| 1.6 bill-run budget | dev `NotificationTimingIT` (2,400 Recipients), run alone: hook 540 ms = 4.0 %, inbox 47.0 s, Deliveries left Queued in 10.3 s; in the full run: 3.6 %, 35.5 s, 10.4 s. **TC-1.6-T1** `NotificationTimingTesterIT` (exactly 6,000 Recipients: 2,000 owners, 400 tenants, 3,600 joint owners), run alone twice: hook 550 / 454 ms = 2.0 / 2.9 %, **inbox 63,542 / 66,441 ms**, Deliveries 25.0 / 24.9 s | API, timing | ❌ | BUG-6. Hook and Delivery limits are met; the inbox limit is not |
+| 4.6 Open only while available | dev `BillingNotificationAudienceIT`; TC-R6a-T1 (owner-time items 404 on GET and read) | API | ✅ | full run |
+| 10.5 10:00 IST | dev `DuesReminderJobTest.cronIsTenIst`; read `@Scheduled(zone = "Asia/Kolkata")` | unit | ✅ | full run |
+| 14.1 button for Admin/Treasurer | dev `DuesReminderIT.onlyAdmin…`, dialog and sheet tests; browser: button next to "Reminder text" (screenshot) | API+UI | ✅ | `QA-F010e-S40-two-people-en-1280.png` |
+| 14.2 preview | dev; browser: both people with Owner/Tenant, inbox, push "(no phone registered)", e-mail when confirmed, English text, note | E2E | ✅ | `QA-F010e-S40-*` |
+| 14.3 send, "Reminder sent to 2 people" | dev; browser: a **double click** on confirm gives one request, two inbox items, one e-mail each | E2E | ✅ | `tester-f010-e.spec.ts` |
+| 14.4 each person's own "My dues" | **TC-14.4-T1** `ownerWithOpeningDuesAndLaterTenantGetTheirOwnFiguresInEveryChannel`: opening dues 1,500.00 + two bills; owner ₹9,175.00, tenant (moved in later) ₹3,837.50; total, overdue and oldest due date equal `/my-dues` of each person in the inbox, push Delivery and e-mail Delivery; after a payment the next reminder follows the new figures; ₹0.00 → no reminder (dev). Browser with real Mailpit: owner e-mail ₹2,500.00 (bill + opening), tenant e-mail ₹1,000.00, push Deliveries the same, tenant inbox at 390 px ₹1,000.00 | API+E2E | ✅ | IT + Mailpit + `QA-F010e-tenant-inbox-en-390.png` |
+| 14.5 tenant never opening / advance / other | same tests: tenant texts have no 1,500.00, no owner total, no December date, no "opening", "advance", "other dues" (inbox, push, e-mail, Mailpit) | API+E2E | ✅ | as above |
+| 14.6 24 h rule and message | dev; **TC-14.6-T2** to the second: at 24 h - 1 s refused 429 with `retryAt` = sent + 24 h and `retryAfterSeconds` 1, preview `canSend` false; at 24 h + 1 s allowed. Browser: second tab confirms after the first sent: refused, message "Last reminder sent 21-Dec-2026, 10:48 PM; you can send again after 22-Dec-2026, 10:48 PM" (IST), also in hi/mr | API+E2E | ✅ | `QA-F010e-S40-second-tab-24h-en-*.png`, `QA-F010e-S40-24h-{hi,mr}-*.png` |
+| 14.7 nobody / no dues | dev `DuesReminderIT.nobodyToReceiveAndNoDues` | API | ✅ | full run |
+| 14.8 audit, no text | dev; TC-14.6-T1 (10 flats, 10 audit rows after 100 parallel presses) | API | ✅ | full run |
+| 15.1 bulk preview | dev; browser en/hi/mr (skipped "reminded in the last 24 hours: 1") | API+E2E | ✅ | `QA-F010e-S41-*` |
+| 15.2 bulk send, skips with reason | dev; browser result lists "BL-102" skipped | E2E | ✅ | `QA-F010e-S41-result-en-*.png` |
+| 15.3 500 cap | dev (501 refused); **TC-15.3-T1** exactly 500 flats with 500 owners: preview 500/500/500 people, send reminds all 500, 500 inbox items, one audit row | API | ✅ | full run (preview 4.1 s, send 28.8 s; see 12.5 no. 1) |
+| 15.4 no flat twice | dev (one parallel pair); **TC-15.4-T2** 20 rounds (10 with the same form key, 10 with different keys), two presses at once each: same key gives 4/4, different keys 4/0, never a flat twice; browser double click on confirm | API+E2E | ✅ | full run |
+| 15.5 one audit row | dev; browser: exactly one new BULK row after a double click | E2E | ✅ | |
+| 16.1 due soon once per bill | dev `dueSoonOncePerBillThreeDaysBefore` | API | ✅ | full run |
+| 16.2 overdue every N days, not within 24 h | dev; **TC-16.4-T1** 10 days, overdue every 3 days: untouched flats get 17, 20, 23, 26 Dec exactly | API | ✅ | full run |
+| 16.3 Off, no catch-up | dev `offSendsNothingAndSwitchingOnSendsNoPastDays` | API | ✅ | full run |
+| 16.4 twice a day / two servers | dev (twice); **TC-16.4-T1** each day the job on two "servers" at once plus a manual reminder pressed at the same moment: no society failed, no two Dues requests for a flat within 24 h | API | ✅ | full run |
+| 16.5 one society failing | dev `DuesReminderJobTest` | unit | ✅ | |
+| 16.6 paid before processing | dev `paidBeforeProcessingMeansNoReminder` | API | ✅ | |
+| 16.7 2,000 flats within 5 min | dev `NotificationTimingIT`: job 569 ms, 2,400 items after 44.0 s alone (548 ms / 43.2 s in the full run) | timing | ✅ | |
+| 17.1 BILL_ISSUED once per bill | dev; TC-14.4-T1 (owner gets Dec and Jan, tenant only Jan) | API | ✅ | |
+| 17.2 PAYMENT_RECORDED | dev; TC-14.4-T1 (tenant gets the ₹4,000.00 payment received after his move-in) | API | ✅ | |
+| 17.3 reversal kind, not reason | dev `aPaymentIsAnnouncedOnce…` | API | ✅ | |
+| 17.4 BILL_RUN_FAILED automatic only | dev `onlyAnAutomaticRun…`; code read: `recordFailure` alerts only for `BillRunTrigger.SYSTEM` (both manual failure paths pass MANUAL) | API+read | ✅ | |
+| 17.5, 17.6 society switches | dev `theSocietySwitchesApply`, preview lists the owner only when tenants are off | API | ✅ | |
+| 17.7 family never | dev `BillingNotificationAudienceIT` | API | ✅ | |
+
+**Rulings of T-E0 / T-E0b**
+| Ruling | Result | Evidence |
+|---|---|---|
+| R-6a (4a) with real money types | ✅ | **TC-R6a-T1** `formerOwnerNowTenantSeesOnlyTheMoneyItemsOfHisTenantTime`: Omar owner (opening 777.00, December bill, reminder ₹2,777.00), sells on 5-Dec, rents the flat from 10-Dec. As tenant he sees only January's bill and his tenant reminder (₹2,000.00 = his `/my-dues`); the two owner-time items are 404 on GET and read, not counted, not touched by read-all, not deleted; the buyer's reminder carries the buyer's own figures. Dev tests turned round on purpose (11.4) checked: they now assert the ruling, not less |
+| UNKNOWN_TYPE backoff (4b) | ✅ | dev `NotificationRequestRulesIT.anUnknownTypeWaitsLongerEachRoundAndFailsAfterADay` (5 min / 15 min / 1 h / 4 h, never past 24 h, FAILED with Values, log has id and type only), `theWorkerDoesNotSpinOnAnUnknownType`; unknown rule kind and Value kind go the same way (`UnknownKindException` in `RequestCodec`) |
+| OBS-2 part of 4e (DONE request keeps no Values) | ✅ | dev `aDoneRequestHoldsNoFigure`; TC-14.4-T1: DONE `DUES_REMINDER` request has no figure |
+| SEC-5, SEC-4, M-1 (B4) | ✅ | `DeliveryRequeueSecurityTesterIT` SEC-5 repro now on and green; `StrictMailProfilesTest`, `NotificationPropertiesTest` (lease ≤ 2 x send-wait and send-wait ≤ 0 refused, both settings named) green in the full run |
+
+## 12.2 `NotificationStore.insertAll` (deviation 10)
+Read: one `insert … select from unnest(15 arrays) on conflict (society_id, type, request_key) do nothing` per 1,000 rows; the conflict target is the same as the single insert (trap 3); the count is the sum of `executeUpdate`, so only new rows count. New `NotificationStoreBulkTesterIT` (5 tests, green):
+| Case | Result |
+|---|---|
+| 1, 999, 1,000, 1,001, 2,001 rows: count exact, each key once, ids distinct; the same batch again returns 0; empty batch 0 | ✅ |
+| duplicates in one chunk (a, a, b → 2); across the chunk border (row 0 = row 1,000, row 1,199 = row 5 → 1,198); overlap with earlier calls (502 new of 1,100); same key with another type and in another society is a new request; the first of a duplicate pair is the one stored | ✅ |
+| every column as the single insert writes it: rule, Values, priority, source, flat (null), requested-by (null and set), `not_before` to the microsecond (an IST midnight), `created_at` from the clock, PENDING, version 0; keys `NULL` and `null` and a Value with `"`, `\`, braces, comma, `NULL`, `$1`, `{flat}`, Devanagari arrive unchanged | ✅ |
+| two transactions at once with 1,500 rows each, 1,000 overlapping, ten rounds: no error, counts add up to 2,000, no key lost or doubled | ✅ |
+| 1,001 requests of one batch processed: 1,001 DONE with 1 Recipient, 1,001 Inbox items, none twice | ✅ |
+No defect. (Two callers writing overlapping keys in opposite order could wait on each other like any two inserts; every caller today holds the billing or dues-reminder lock, and the order is the bill or flat order, so I did not log it.)
+
+## 12.3 Defects
+| ID | Severity | Title | Steps | Expected | Actual | Where |
+|---|---|---|---|---|---|---|
+| BUG-6 | Major | AC-1.6: the inbox is not ready within 1 minute for about 6,000 Recipients | Run `NotificationTimingTesterIT` alone (remove its `@Disabled`): 2,000 flats, 2,000 owners, 400 tenants, 3,600 joint owners; a bill run makes 2,000 `BILL_ISSUED` requests; `expandOnly` | All 6,000 Inbox items within 60 s on the local set-up (AC-1.6 says "about 6,000 Recipients") | 63.5 s and 66.4 s (two runs alone, nothing else on the machine). The developer's `NotificationTimingIT` has 2,400 Recipients, so its 45 to 47 s does not show the AC load; about 10 ms per Recipient locally. Hook (2.0 to 2.9 %) and Deliveries (25 s) are within their limits | `NotificationProcessor` expansion (`NotificationWorker` / `processDue`); `NotificationTimingIT` set-up |
+Fix options for the developer: make the expansion cheaper per Recipient (batch the `notification` / `inbox_item` / `delivery` inserts per request or per round, as was done for the requests), and raise `NotificationTimingIT` to about 6,000 Recipients (or switch on `NotificationTimingTesterIT`). If the Manager decides that the AC's limit is meant for CI-class hardware, that is a ruling, not a test change.
+
+## 12.4 Tests added by the tester (round 5)
+- `backend/src/test/java/com/hsp/notification/NotificationStoreBulkTesterIT.java` (5, green).
+- `backend/src/test/java/com/hsp/billing/MoneyTypesTesterIT.java` (8, green): own figures in every Channel; R-6a with real money items; 100 parallel presses on 10 flats (same key / different keys); bulk twice in parallel, 20 rounds; job on two servers plus a manual press, 10 days; 24 h to the second; exactly 500 flats; hostile society name (`U+202E`, zero-width space, CR LF, `$1`, `{flat}`, `{total}`, HTML) in reminder, bill and payment texts of every Channel: titles one line, no format character, placeholders not filled in.
+- `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java` (1, `@Disabled` for BUG-6; switch on with the fix).
+- `web/e2e/tester-f010-e.spec.ts` (1, green): two tabs, double clicks, Mailpit e-mails, push Deliveries, tenant inbox, S-40/S-41 at 1280 and 390 px in en, hi, mr. Screenshots `screenshots-qa/QA-F010e-*.png` (18).
+Nothing in an F-004, F-005 or slice A to D test was changed.
+
+## 12.5 Observations for the Manager (not defects)
+1. Bulk reminder to 500 flats runs in one transaction that holds the `dues-reminder:<society>` lock for 28.8 to 31.9 s (preview 4.1 to 8.4 s). No AC sets a limit; the web dialog waits for it. During that time a manual reminder or the job of the same society waits.
+2. S-40 at 1280 px: the recipients column is narrow, so "e-mail" breaks after the hyphen and names wrap ("Bela / Joshi"). Readable; cosmetic.
+3. Dev notes 11.8 no. 1 says an owner with a since date never sees opening dues; the code and F-005 AC-15.4 give every Owner the opening dues (a buyer since 5-Dec got ₹4,777.00 incl. opening 777.00, equal to his "My dues"). The code is right; only the note's wording is off.
+4. The developer's question on the 24 h rule (a reminder that reached nobody counts only while PENDING): this matches AC-14.6 ("a Dues reminder went to the flat"); a request that reached nobody did not go to the flat.
+5. The 42 new `sendReminder` hi/mr texts are drafts for the product owner (dev notes 11.1). They fit 390 px in both languages.
+6. The phone sheet (`SendReminderSheet`) is covered by component tests only (mobile 219 green); device checks stay with DC-10 / B-007.
+
+## 12.6 Regression (one full run plus CI, lighter testing)
+| Suite | Result |
+|---|---|
+| `NotificationTimingIT` alone (nothing else running) | 2 of 2 green: bill run 13,902 ms, hook 540 ms = 4.0 %, inbox 46,995 ms for 2,400 items, 2,400 Deliveries left Queued in 10,317 ms; reminder job 569 ms, 2,400 items after 44,028 ms |
+| Backend `mvn verify` (head + my tests) | unit 662 run, 0 failed; IT 1,024 run, 0 failed, 2 skipped (old `PeopleTesterIT`, my BUG-6 repro). 17.5 min |
+| `pnpm test` | shared 503, mobile 219 (32 suites), web 308: all passed |
+| New spec: `tsc --noEmit`, eslint, prettier | clean |
+| Playwright, new database `hsp_f010_qa_e`, jar as `hsp_app` (`local`), `next start` on a fresh build, real Mailpit | `dev-f010-e.spec.ts` 1 of 1, `tester-f010-e.spec.ts` 1 of 1; full suite left to CI e2e |
+| CI | run of my commit: see the HANDOFF note |
+Servers I started (backend PID 23660, web PID 3028) were stopped by PID; the database was dropped.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (F-010 slice E rework: BUG-6) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` section 12 and the tester tests are committed and pushed; status "Rework – dev" |
+| **Command** | `/next-step F-010` (developer agent) |
+| **Waiting on you** | Optional: the Manager or you may rule instead that the AC-1.6 inbox limit is meant for CI-class hardware; then BUG-6 closes by ruling, not by code |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slice E rework: **BUG-6** (Major).
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 12 (12.1 row AC-1.6, 12.3 BUG-6, 12.5) → `01-requirements.md` AC-1.6 → `02-design.md` 5.2, 5.3, D-16, 9.3 traps 1 and 11 → `03-dev-notes.md` 11.3 no. 4 and 10, 11.7 → the latest note in `HANDOFF.md` (tester → developer).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Task: AC-1.6 says "about 6,000 Recipients"; with 6,000 the inbox took 63.5 s and 66.4 s alone on the local set-up (limit 60 s). Make the expansion cheaper per Recipient (for example batch the `notification` / `inbox_item` / `delivery` inserts per request or per round, as was done for the requests) without changing what is written; keep trap 1 (no expansion in the caller's transaction). Then remove the `@Disabled` of `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java` (do not change its numbers or limits) or raise `NotificationTimingIT` to about 6,000 Recipients. Report the timing alone and in CI.
+> 4. Do not weaken any F-004, F-005 or slice A to E test, including `MoneyTypesTesterIT` and `NotificationStoreBulkTesterIT`. One full run plus CI; run the timing tests with nothing else on the machine; stop any server you start by PID.
+> 5. Finish with `plan-check`, `handoff` (next: tester, short re-check of BUG-6) and your own ▶ START NEXT AGENT block.

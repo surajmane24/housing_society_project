@@ -610,3 +610,38 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 5. Focus: amounts per Recipient equal that person's "My dues & payments" at that moment (owner with opening dues, tenant moved in later: never opening dues, advance or "Other dues", in inbox, push recording and Mailpit e-mail); never twice (double click, two tabs with one form key, bulk pressed twice in parallel, reminder job twice a day, two servers); 24 h rule and its message; 500-flat cap; automatic reminders (due soon once per bill, overdue every N days, Off sends nothing and no catch-up); `BILL_RUN_FAILED` only for automatic runs; R-6a former owner now tenant; hostile Values in every money text; the S-40 / S-41 screens at 390 and 1280 px in en, hi and mr and the phone sheet; `NotificationTimingIT` with nothing else running.
 > 6. Rules: one full run plus CI; do not weaken any F-004, F-005 or slice A to D test; stop any server you start by PID. T-END is not built: do not report OBS-2 or the log link style as defects.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+## 2026-12-21 · tester (slice E, round 5) → developer (BUG-6)
+**Status:** Rework – dev. Verdict **FAIL (1 Major, 0 Minor)**, `04-test-report.md` section 12.
+
+### What was done
+- Slice E tested against its 31 ACs and the T-E0 / T-E0b rulings: **30 ✅, 1 ❌ (AC-1.6)**. R-6a, UNKNOWN_TYPE backoff, OBS-2 (DONE keeps no Values), SEC-4, SEC-5, M-1: all hold.
+- **BUG-6 (Major):** AC-1.6 says "about 6,000 Recipients"; `NotificationTimingIT` builds 2,400. My `NotificationTimingTesterIT` (6,000 Recipients) run alone: inbox **63.5 s and 66.4 s** (limit 60 s); hook 2.0 / 2.9 %, Deliveries 25 s (both fine). The test is `@Disabled` with the reason; switch it on with the fix.
+- `NotificationTimingIT` alone (nothing else running): hook 540 ms = 4.0 %, inbox 47.0 s for 2,400, Deliveries 10.3 s; reminder job 569 ms, 2,400 items after 44.0 s. Green.
+- `NotificationStore.insertAll` (deviation 10): no defect (`NotificationStoreBulkTesterIT`, 5 tests: 999/1,000/1,001/2,001, duplicates in and across chunks and calls, columns equal to the single insert, parallel callers ten rounds, 1,001 processed once each).
+- `MoneyTypesTesterIT` (8, green): each person's own "My dues" in inbox, push and e-mail (owner with opening dues, tenant moved in later); R-6a with real money items; 100 parallel presses; bulk twice in parallel 20 rounds; job on two servers plus a manual press for 10 days; 24 h to the second; exactly 500 flats; hostile society name.
+- Browser `tester-f010-e.spec.ts` (green, real Mailpit): two tabs and double clicks send once; Mailpit e-mails and push Deliveries carry each person's figures; tenant inbox at 390 px; S-40/S-41 at 1280 and 390 px in en, hi, mr; 18 screenshots `screenshots-qa/QA-F010e-*`.
+- Full run: backend 662 unit + 1,024 IT, 0 failed, 2 skipped (old `PeopleTesterIT`, BUG-6 repro); `pnpm test` 503 / 219 / 308. CI of this commit: see below.
+
+### Open
+- BUG-6 (developer, or a Manager ruling on the hardware the AC means).
+- Observations 12.5 (500-flat bulk holds the lock about 30 s; "e-mail" wraps at the hyphen on S-40 at 1280 px; dev-notes wording on since-date owners and opening dues; 24 h rule reading agreed; hi/mr `sendReminder` drafts; phone sheet by component tests only).
+- T-END not built (OBS-2 catcher guard, log link style): not reported.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (F-010 slice E rework: BUG-6) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` section 12 and the tester tests are committed and pushed; status "Rework – dev" |
+| **Command** | `/next-step F-010` (developer agent) |
+| **Waiting on you** | Optional: the Manager or you may rule instead that the AC-1.6 inbox limit is meant for CI-class hardware; then BUG-6 closes by ruling, not by code |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slice E rework: **BUG-6** (Major).
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 12 (12.1 row AC-1.6, 12.3 BUG-6, 12.5) → `01-requirements.md` AC-1.6 → `02-design.md` 5.2, 5.3, D-16, 9.3 traps 1 and 11 → `03-dev-notes.md` 11.3 no. 4 and 10, 11.7 → the latest note in `HANDOFF.md` (tester → developer).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Task: AC-1.6 says "about 6,000 Recipients"; with 6,000 the inbox took 63.5 s and 66.4 s alone on the local set-up (limit 60 s). Make the expansion cheaper per Recipient (for example batch the `notification` / `inbox_item` / `delivery` inserts per request or per round, as was done for the requests) without changing what is written; keep trap 1 (no expansion in the caller's transaction). Then remove the `@Disabled` of `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java` (do not change its numbers or limits) or raise `NotificationTimingIT` to about 6,000 Recipients. Report the timing alone and in CI.
+> 4. Do not weaken any F-004, F-005 or slice A to E test, including `MoneyTypesTesterIT` and `NotificationStoreBulkTesterIT`. One full run plus CI; run the timing tests with nothing else on the machine; stop any server you start by PID.
+> 5. Finish with `plan-check`, `handoff` (next: tester, short re-check of BUG-6) and your own ▶ START NEXT AGENT block.
