@@ -40,6 +40,8 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
   billing:
     auto-run-enabled: false
+    # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce
+    dues-reminder-enabled: false
   notification:
     # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
     worker-enabled: false

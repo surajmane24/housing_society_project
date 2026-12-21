@@ -57,4 +57,9 @@ public interface NotificationService {
      * committee's figures, AC-14.2; one source for the wording, D-4). Nothing is written.
      */
     String previewText(String type, String language, java.util.Map<String, Value> values);
+
+    /** The society's automatic Dues reminder settings (US-11, N13 values; the defaults while never saved), for the billing job (AC-16.1, AC-16.2). */
+    ReminderSettings reminderSettings();
+
+    record ReminderSettings(boolean autoDuesReminders, int dueSoonDays, int overdueRepeatDays) {}
 }

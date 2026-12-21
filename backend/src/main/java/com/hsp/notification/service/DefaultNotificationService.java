@@ -40,11 +40,13 @@ public class DefaultNotificationService implements NotificationService {
     private final NotificationRequestRepository requests;
     private final Clock clock;
     private final NotificationDispatcher dispatcher;
+    private final SocietyNotificationSettingsService societySettings;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
             ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock,
-            NotificationDispatcher dispatcher) {
+            NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
         this.dispatcher = dispatcher;
+        this.societySettings = societySettings;
         this.processor = processor;
         this.requests = requests;
         this.catalogue = catalogue;
@@ -162,6 +164,14 @@ public class DefaultNotificationService implements NotificationService {
         values.forEach(b::value);
         return processor.previewText(check(b.build()), language, values);
     }
+
+    @Override
+    public ReminderSettings reminderSettings() {
+        var s = societySettings.get();
+        return new ReminderSettings(s.autoDuesReminders(), s.dueSoonDays(), s.overdueRepeatDays());
+    }
+
+    /** The type exists, the Values fit its Placeholders, secrets only where allowed, the Priority is the type's (design 5.2 step 1). */
     NotificationTypeDefinition check(NotificationRequest r) {
         NotificationTypeDefinition type = catalogue.type(r.type());
         for (var e : r.values().entrySet()) {

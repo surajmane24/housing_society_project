@@ -141,7 +141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_2"];
+        get: operations["preview_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -406,6 +406,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dues/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dues/reminders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flat-accounts/{flatId}": {
         parameters: {
             query?: never;
@@ -416,6 +448,22 @@ export interface paths {
         get: operations["get_14"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flat-accounts/{flatId}/reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview_2"];
+        put?: never;
+        post: operations["send_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1749,6 +1797,32 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        BulkReminderFilter: {
+            /** @enum {string} */
+            band?: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+            overdueOnly?: boolean;
+            /** Format: uuid */
+            requestKey?: string;
+            search?: string;
+            /** Format: uuid */
+            wingId?: string;
+        };
+        BulkReminderPreview: {
+            /** Format: int32 */
+            flatsInList?: number;
+            /** Format: int32 */
+            flatsToRemind?: number;
+            /** Format: int32 */
+            people?: number;
+            skipped?: components["schemas"]["ReminderSkips"];
+        };
+        BulkReminderResult: {
+            /** Format: int32 */
+            flatsReminded?: number;
+            /** Format: int32 */
+            people?: number;
+            skipped?: components["schemas"]["SkippedReminder"][];
+        };
         CancelBillRequest: {
             reason: string;
             /** Format: int64 */
@@ -1771,6 +1845,10 @@ export interface components {
             mobile: string;
             /** Format: int64 */
             version: number;
+        };
+        ChannelWill: {
+            reason?: string | null;
+            willSend?: boolean;
         };
         ChargeHeadCreate: {
             /** @enum {string} */
@@ -2079,6 +2157,33 @@ export interface components {
             version: number;
             /** Format: uuid */
             wingId: string;
+        };
+        FlatReminderPreview: {
+            /** @enum {string|null} */
+            blockedReason?: "NO_DUES" | "NOBODY" | "REMINDED_RECENTLY" | null;
+            canSend?: boolean;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            lastReminder?: components["schemas"]["LastReminder"];
+            /** Format: date-time */
+            nextAllowedAt?: string | null;
+            /** Format: date */
+            oldestDueDate?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            overdueAmount?: string;
+            recipients?: components["schemas"]["ReminderRecipient"][];
+            textEn?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            totalDues?: string;
         };
         FlatRequest: {
             /**
@@ -3146,6 +3251,26 @@ export interface components {
         RefreshRequest: {
             refreshToken?: string;
         };
+        ReminderRecipient: {
+            email?: components["schemas"]["ChannelWill"];
+            inApp?: boolean;
+            name?: string;
+            push?: components["schemas"]["ChannelWill"];
+            /** @enum {string} */
+            relation?: "OWNER" | "TENANT";
+        };
+        ReminderSent: {
+            /** Format: int32 */
+            recipients?: number;
+            /** Format: date-time */
+            sentAt?: string;
+        };
+        ReminderSkips: {
+            /** Format: int32 */
+            nobodyToNotify?: number;
+            /** Format: int32 */
+            remindedRecently?: number;
+        };
         Residence: {
             current: boolean;
             /** Format: uuid */
@@ -3184,11 +3309,22 @@ export interface components {
              */
             total?: string;
         };
+        SendReminderRequest: {
+            /** Format: uuid */
+            requestKey: string;
+        };
         SkippedFlat: {
             /** Format: uuid */
             flatId?: string;
             label?: string;
             reason?: string;
+        };
+        SkippedReminder: {
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** @enum {string} */
+            reason?: "REMINDED_RECENTLY" | "NOBODY";
         };
         SocietyNotificationSettingsUpdate: {
             autoDuesReminders: boolean;
@@ -3616,7 +3752,7 @@ export interface operations {
             };
         };
     };
-    preview_2: {
+    preview_3: {
         parameters: {
             query: {
                 month: string;
@@ -4163,6 +4299,54 @@ export interface operations {
             };
         };
     };
+    sendMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkReminderFilter"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkReminderResult"];
+                };
+            };
+        };
+    };
+    previewMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkReminderFilter"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkReminderPreview"];
+                };
+            };
+        };
+    };
     get_14: {
         parameters: {
             query?: never;
@@ -4181,6 +4365,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FlatAccount"];
+                };
+            };
+        };
+    };
+    preview_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlatReminderPreview"];
+                };
+            };
+        };
+    };
+    send_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderSent"];
                 };
             };
         };

@@ -31,6 +31,7 @@ import com.hsp.people.service.CallerCheck;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,10 +59,12 @@ public class DuesReminderService {
     private final AuditLog audit;
     private final Clock clock;
     private final DuesListService duesList;
+    private final com.hsp.billing.repository.FlatDueRepository flatDues;
     private final com.hsp.society.service.SocietyService societies;
 
     public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, CallerCheck callers,
-            AuditLog audit, Clock clock, DuesListService duesList, com.hsp.society.service.SocietyService societies) {
+            AuditLog audit, Clock clock, DuesListService duesList, com.hsp.society.service.SocietyService societies,
+            com.hsp.billing.repository.FlatDueRepository flatDues) {
         this.accounts = accounts;
         this.notifications = notifications;
         this.text = text;
@@ -70,6 +73,7 @@ public class DuesReminderService {
         this.audit = audit;
         this.clock = clock;
         this.duesList = duesList;
+        this.flatDues = flatDues;
         this.societies = societies;
     }
 
@@ -239,6 +243,57 @@ public class DuesReminderService {
             audit.record(AuditAction.DUES_REMINDER_SENT, SocietyContext.require(), new AuditLog.Target("dues_list", null), detail);
         }
         return new BulkReminderResult(reminded, people, skipped);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- automatic (job)
+
+    /**
+     * Design 8.2, US-16: the automatic Dues reminders of one society for today, inside {@code runAs}; writes requests only (Recipients and
+     * amounts at processing, AC-16.6). Overdue: every flat with live overdue dues, on its first overdue day and then every
+     * {@code overdueRepeatDays} days (counted in days, so the time of the run does not shift the rhythm), never within 24 h of another
+     * Dues reminder (R-3). Due soon: every unpaid bill due in {@code dueSoonDays} days, once per bill, unless the flat had a Dues
+     * reminder in the last 24 h or got one in this run. Keys {@code flat:<id>:<date>} and {@code bill:<id>}: a second run the same day
+     * writes nothing (AC-16.4). Returns the number of new requests.
+     */
+    @Transactional
+    public int remindAutomatically(LocalDate today) {
+        NotificationService.ReminderSettings settings = notifications.reminderSettings();
+        if (!settings.autoDuesReminders()) {
+            return 0; // AC-16.3: switched Off in the meantime
+        }
+        lockReminders();
+        Instant now = clock.instant();
+        String society = societyName();
+        List<NotificationRequest> requests = new java.util.ArrayList<>();
+        java.util.Set<UUID> remindedNow = new java.util.HashSet<>();
+
+        List<UUID> overdue = List.copyOf(duesList.flatIds(null, true, null, null).keySet());
+        Map<UUID, Instant> recent = nextAllowed(overdue, now);
+        Instant repeatSince = today.minusDays(settings.overdueRepeatDays() - 1L).atStartOfDay(com.hsp.common.time.BusinessTime.ASIA_KOLKATA).toInstant();
+        Map<UUID, Instant> lastOverdue = notifications.recentRequests(overdue, java.util.Set.of(BillingNotificationTypes.DUES_OVERDUE), repeatSince);
+        for (UUID flat : overdue) {
+            if (recent.containsKey(flat) || lastOverdue.containsKey(flat)) {
+                continue;
+            }
+            requests.add(NotificationRequest.of(BillingNotificationTypes.DUES_OVERDUE).key("flat:" + flat + ":" + today).flat(flat)
+                    .source(Source.of(SourceKinds.FLAT_DUES, flat)).recipients(RecipientRule.flatResidents(flat, LinkRelation.OWNER, LinkRelation.TENANT))
+                    .value("society", Value.text(society)).build());
+            remindedNow.add(flat);
+        }
+
+        LocalDate due = today.plusDays(settings.dueSoonDays());
+        List<com.hsp.billing.entity.FlatDue> soon = flatDues.openBillDuesOn(com.hsp.billing.entity.DueKind.BILL, due);
+        Map<UUID, Instant> recentSoon = nextAllowed(soon.stream().map(com.hsp.billing.entity.FlatDue::getFlatId).distinct().toList(), now);
+        for (com.hsp.billing.entity.FlatDue d : soon) {
+            if (recentSoon.containsKey(d.getFlatId()) || remindedNow.contains(d.getFlatId())) {
+                continue;
+            }
+            requests.add(NotificationRequest.of(BillingNotificationTypes.DUES_DUE_SOON).key("bill:" + d.getBillId()).flat(d.getFlatId())
+                    .source(Source.of(SourceKinds.BILL, d.getBillId())).recipients(RecipientRule.flatResidents(d.getFlatId(), LinkRelation.OWNER, LinkRelation.TENANT))
+                    .value("dueDate", Value.date(d.getDueDate())).build());
+            remindedNow.add(d.getFlatId());
+        }
+        return requests.isEmpty() ? 0 : notifications.requestAll(requests);
     }
 
     static HspException notAllowed(String reason) {

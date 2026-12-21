@@ -618,6 +618,70 @@
         },
         "type" : "object"
       },
+      "BulkReminderFilter" : {
+        "properties" : {
+          "band" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          },
+          "overdueOnly" : {
+            "type" : "boolean"
+          },
+          "requestKey" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "search" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BulkReminderPreview" : {
+        "properties" : {
+          "flatsInList" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsToRemind" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "$ref" : "#/components/schemas/ReminderSkips"
+          }
+        },
+        "type" : "object"
+      },
+      "BulkReminderResult" : {
+        "properties" : {
+          "flatsReminded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkippedReminder"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "CancelBillRequest" : {
         "properties" : {
           "reason" : {
@@ -680,6 +744,17 @@
           }
         },
         "required" : [ "mobile", "version" ],
+        "type" : "object"
+      },
+      "ChannelWill" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "willSend" : {
+            "type" : "boolean"
+          }
+        },
         "type" : "object"
       },
       "ChargeHeadCreate" : {
@@ -1341,6 +1416,58 @@
           }
         },
         "required" : [ "agreementExpired", "area", "floor", "id", "label", "occupancy", "type", "use", "version", "wingId" ],
+        "type" : "object"
+      },
+      "FlatReminderPreview" : {
+        "properties" : {
+          "blockedReason" : {
+            "enum" : [ "NO_DUES", "NOBODY", "REMINDED_RECENTLY" ],
+            "type" : [ "string", "null" ]
+          },
+          "canSend" : {
+            "type" : "boolean"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "lastReminder" : {
+            "$ref" : "#/components/schemas/LastReminder",
+            "type" : "null"
+          },
+          "nextAllowedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "oldestDueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "overdueAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "recipients" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReminderRecipient"
+            },
+            "type" : "array"
+          },
+          "textEn" : {
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FlatRequest" : {
@@ -3779,6 +3906,53 @@
         },
         "type" : "object"
       },
+      "ReminderRecipient" : {
+        "properties" : {
+          "email" : {
+            "$ref" : "#/components/schemas/ChannelWill"
+          },
+          "inApp" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "push" : {
+            "$ref" : "#/components/schemas/ChannelWill"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReminderSent" : {
+        "properties" : {
+          "recipients" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReminderSkips" : {
+        "properties" : {
+          "nobodyToNotify" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "remindedRecently" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Residence" : {
         "properties" : {
           "current" : {
@@ -3861,6 +4035,16 @@
         },
         "type" : "object"
       },
+      "SendReminderRequest" : {
+        "properties" : {
+          "requestKey" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "requestKey" ],
+        "type" : "object"
+      },
       "SkippedFlat" : {
         "properties" : {
           "flatId" : {
@@ -3871,6 +4055,22 @@
             "type" : "string"
           },
           "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SkippedReminder" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "REMINDED_RECENTLY", "NOBODY" ],
             "type" : "string"
           }
         },
@@ -4715,7 +4915,7 @@
     },
     "/api/v1/bill-runs/preview" : {
       "get" : {
-        "operationId" : "preview_2",
+        "operationId" : "preview_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "month",
@@ -5550,6 +5750,62 @@
         "tags" : [ "dues-controller" ]
       }
     },
+    "/api/v1/dues/reminders" : {
+      "post" : {
+        "operationId" : "sendMany",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkReminderFilter"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkReminderResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      }
+    },
+    "/api/v1/dues/reminders/preview" : {
+      "post" : {
+        "operationId" : "previewMany",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkReminderFilter"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkReminderPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      }
+    },
     "/api/v1/flat-accounts/{flatId}" : {
       "get" : {
         "operationId" : "get_14",
@@ -5575,6 +5831,68 @@
           }
         },
         "tags" : [ "flat-account-controller" ]
+      }
+    },
+    "/api/v1/flat-accounts/{flatId}/reminder" : {
+      "get" : {
+        "operationId" : "preview_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatReminderPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      },
+      "post" : {
+        "operationId" : "send_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendReminderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReminderSent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
       }
     },
     "/api/v1/flat-imports" : {

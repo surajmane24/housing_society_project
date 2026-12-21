@@ -21,4 +21,9 @@ public class BillingSocietyStore {
     public List<UUID> societiesWithAutoBilling() {
         return jdbc.sql("select s from hsp_rls.societies_with_auto_billing() s").query(UUID.class).list();
     }
+
+    /** F-010 (design 4.2, 8.2): the societies with automatic Dues reminders On, for {@code DuesReminderJob}. */
+    public List<UUID> societiesWithAutoDuesReminders() {
+        return jdbc.sql("select s from hsp_rls.societies_with_auto_dues_reminders() s").query(UUID.class).list();
+    }
 }

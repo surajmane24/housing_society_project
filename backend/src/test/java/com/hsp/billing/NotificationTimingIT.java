@@ -98,4 +98,40 @@ class NotificationTimingIT extends AbstractIntegrationTest {
         assertThat(inboxMs).as("inbox within 1 minute (AC-1.6)").isLessThan(60_000);
         assertThat(queued).as("every Delivery left Queued within 15 minutes (AC-1.6)").isZero();
     }
+
+    /**
+     * T-E5 (design 9.1): the automatic Dues reminders of a society of 2,000 flats (2,000 owners, 400 tenants), every flat with an overdue
+     * bill: the job writes its requests and every Recipient's inbox item exists within 5 minutes.
+     */
+    @Test
+    void twoThousandFlatsOverdueRemindersWithinFiveMinutes(@Autowired com.hsp.billing.service.DuesReminderJob job) {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        UUID society = admin.society().getId();
+        BillingTimingIT.insertSociety(jdbc, society, 6_300_000_000L);
+        LocalDate month = com.hsp.common.time.BusinessTime.today(java.time.Clock.systemUTC()).withDayOfMonth(1).minusMonths(1);
+        String audit = "created_at, created_by, updated_at, updated_by";
+        String now = "now(), 'test', now(), 'test'";
+        UUID run = UUID.randomUUID();
+        jdbc.update("insert into bill_run (id, society_id, " + audit + ", billing_month, trigger_kind, started_at, finished_at, status, bills_made, total) values (?, ?, " + now
+                + ", ?, 'SYSTEM', now(), now(), 'DONE', 2000, 1000)", run, society, month);
+        jdbc.update("insert into bill (id, society_id, " + audit + ", bill_run_id, flat_id, wing_id, flat_label, flat_use, area, area_basis, billing_month, financial_year, number_in_year,"
+                + " bill_number, bill_date, due_date, billed_to, total) select gen_random_uuid(), ?, " + now + ", ?, f.id, f.wing_id, 'TM-' || f.number, f.use, 850.00, 'CARPET', ?,"
+                + " '2020-21', f.number::int, '2020-21/' || lpad(f.number, 6, '0'), ?, ?, ARRAY[]::varchar[], 500.00 from flat f where f.society_id = ?", society, run, month, month,
+                month.plusDays(15), society);
+        jdbc.update("insert into flat_due (id, society_id, " + audit + ", flat_id, kind, bill_id, bill_number, due_date, charges, outstanding) select gen_random_uuid(), ?, " + now
+                + ", b.flat_id, 'BILL', b.id, b.bill_number, b.due_date, 500.00, 500.00 from bill b where b.society_id = ?", society, society);
+        jdbc.update("insert into society_notification_settings (id, society_id, " + audit + ", auto_dues_reminders) values (?, ?, " + now + ", true)", UUID.randomUUID(), society);
+
+        long t0 = System.nanoTime();
+        assertThat(job.runOnce().get(society)).isEqualTo(2000);
+        long jobMs = (System.nanoTime() - t0) / 1_000_000;
+        nts.expandOnly(society);
+        long totalMs = (System.nanoTime() - t0) / 1_000_000;
+        int items = count("select count(*) from inbox_item where society_id = ? and type = 'DUES_OVERDUE'", society);
+        String line = String.format("NotificationTimingIT: 2000 flats, dues reminder job %d ms, %d inbox items after %d ms", jobMs, items, totalMs);
+        log.info(line);
+        System.out.println(line);
+        assertThat(items).isEqualTo(2400);
+        assertThat(totalMs).as("automatic reminders of 2,000 flats within 5 minutes (T-E5)").isLessThan(5 * 60_000);
+    }
 }

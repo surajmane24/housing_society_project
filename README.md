@@ -162,6 +162,8 @@ UPDATE notification_request
 
 The worker takes them within a few seconds. Requests that are `DONE` keep no Values (they cannot be sent again, and must never be).
 
+**Automatic dues reminders** (`DuesReminderJob`) run every day at 10:00 India time for each society that switched them on (Billing settings, "Reminders"). Change the time with `hsp.billing.dues-reminder-cron` (Spring cron, zone Asia/Kolkata, default `0 0 10 * * *`); `hsp.billing.dues-reminder-enabled=false` switches the job off on a server. A second run on the same day sends nothing again (request keys per flat and day, per bill).
+
 ## Database migrations
 
 Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).
