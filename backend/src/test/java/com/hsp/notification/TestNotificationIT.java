@@ -124,7 +124,8 @@ class TestNotificationIT extends AbstractIntegrationTest {
         NotificationWorld w = new NotificationWorld(login, mvc);
         Member m = w.person("Rita Repeat", Role.OWNER);
         LoggedIn me = w.as(m);
-        Instant first = clock.instant();
+        // the database keeps microseconds; the test clock may carry 100 ns digits (Windows), which retryAt cannot show
+        Instant first = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         for (int i = 0; i < 3; i++) {
             w.api.post(me, URL, "").andExpect(status().isOk());
             clock.advance(Duration.ofMinutes(2));
