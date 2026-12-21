@@ -49,6 +49,21 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
+### Push notifications (F-010)
+
+Local, test, dev and CI need no Firebase or Apple account: `HSP_PUSH_MODE=recording` (the default of the `local` and `dev`
+profiles) keeps every push in memory. Staging and production use `HSP_PUSH_MODE=providers` (the default without a profile) and
+refuse to start with `recording`. Settings, all from the environment, never in git:
+
+| Setting                    | What                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `HSP_PUSH_MODE`            | `recording` or `providers`                                                   |
+| `HSP_FCM_CREDENTIALS_FILE` | path of the Firebase service-account JSON file (Android pushes, FCM HTTP v1) |
+| `HSP_FCM_PROJECT_ID`       | optional; else `project_id` of that file                                     |
+
+A provider without its settings is off: the server starts, and pushes to its phones are "Not set up". Real pushes on a phone need
+an EAS development build (device check DC-10).
+
 ## Install dependencies
 
 ```

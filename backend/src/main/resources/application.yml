@@ -130,3 +130,18 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+  notification:
+    # F-010 slice C (design 5.7, 8.4): push. recording = the stand-in that keeps the messages in memory (local, dev, CI; refused
+    # in staging and production); providers = FCM (Android) and APNs (iOS) from the environment. A provider without its settings
+    # is off (its phones get NOT_SET_UP); nothing here stops the start. No secret has a default.
+    push:
+      mode: ${HSP_PUSH_MODE:providers}
+      fcm:
+        project-id: ${HSP_FCM_PROJECT_ID:}
+        credentials-file: ${HSP_FCM_CREDENTIALS_FILE:}
+      apns:
+        key-file: ${HSP_APNS_KEY_FILE:}
+        key-id: ${HSP_APNS_KEY_ID:}
+        team-id: ${HSP_APNS_TEAM_ID:}
+        topic: ${HSP_APNS_TOPIC:}
+        production: ${HSP_APNS_PRODUCTION:false}

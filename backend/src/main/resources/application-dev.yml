@@ -22,3 +22,7 @@ hsp:
       - /swagger-ui.html
   auth:
     code-delivery: mail-catcher
+  notification:
+    # F-010 slice C: pushes are kept in memory by the recording sender until the phone checks (DC-10)
+    push:
+      mode: ${HSP_PUSH_MODE:recording}

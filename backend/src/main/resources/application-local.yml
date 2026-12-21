@@ -39,3 +39,7 @@ hsp:
     hash-key: local-only-hash-key-0123456789abcdef-hsp
     cookie-secure: false
     code-delivery: mail-catcher
+  notification:
+    # F-010 slice C: pushes are kept in memory by the recording sender (no Firebase account needed, AC-19.4)
+    push:
+      mode: ${HSP_PUSH_MODE:recording}

@@ -44,6 +44,10 @@ hsp:
     template-bundles: notifications,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
+    # F-010 slice C: the PUSH Channel of the tests is the scripted test sender of NotificationTestSupport (slice A tests); the push
+    # tests switch to the real PushChannelSender with the recording phone sender (hsp.notification.push.mode=recording)
+    push:
+      mode: scripted
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef
