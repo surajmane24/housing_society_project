@@ -192,4 +192,9 @@ See the end of section 9.
 
 Note: the first `pnpm test` ran while `mvn verify` was using the machine. Nine mobile suites hit the 120 s jest time limit while loading, not on an assertion. They passed alone (LoginScreen 21/21) and in the second full run above. No test was changed.
 
-The CI run id is in the final report to the coordinator. This file is committed before the push, so it cannot contain the id.
+CI: the T-C5 run (50757587844) failed for two reasons:
+
+- **gitleaks** flagged five test-only strings in this slice: the PEM header lines around a key pair made at test run time, and made-up phone tokens. They were confirmed as false positives with gitleaks v8.30.1 locally and added to `.gitleaksignore` with a reason, following the existing F-024 pattern. With that file, a local scan of all refs (360 commits) finds no leaks.
+- **`PersonScreen.test`** failed once on a version race (expected 5, got 4). This is an F-005 test that slice C does not touch. It passed in the T-C1 CI run and in both local full runs. Treat it as flaky.
+
+The CI run id of the final push is in the final report to the coordinator.
