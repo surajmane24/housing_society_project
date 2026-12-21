@@ -349,3 +349,18 @@ Run `NotificationTesterIT` (11 tests, 0 skipped), `NotificationProcessingIT`, `N
 > 4. Task: test slices B to D against their ACs; deliver `04-test-report.md` (round 3: slices B to D) with new tester tests where coverage is thin, committed and pushed.
 > 5. Focus on: a real sender returns TEMPORARY only when nothing was delivered (dev 6.4); secret Values (confirmation code) never stored; push token never in answers, logs, attempts, `toString` (OBS-5); quiet hours with the clock; preferences per role (AC-9.6); test message per-Channel result; log filtered by category for the Treasurer, addresses masked; every slice A test still green and unchanged. Screens at 390 / 1280 px in en, hi, mr. Slice E is not built: do not report its ACs.
 > 6. Finish with plan-check, handoff and your own ▶ START NEXT AGENT block.
+
+
+---
+## main session -> tester (slices B to D merged, 2026-12-21)
+Status: slices B (e-mail), C (push, incl. T-C3 APNs) and D (settings, test message, log) merged into `feature/F-010-notification-service` one at a time with merge commits (B ca10364, C 8ee3d97, D d64ba7b), as section 4f of the Manager review requires. `openapi.json` / `schema.d.ts` regenerated with `pnpm api:sync` after each merge. The three slice notes are folded into `03-dev-notes.md` section 10 (10.B, 10.C, 10.D); registry rows for C and D added.
+Fixed at merge: slice B had a second top-level `hsp:` key in `application-dev.yml` (folded into the existing block); CI backend failed on SQLSTATE 53300 (too many connections): the test PostgreSQL now allows 300 connections and idle test pools shrink (480ee18, test-only); two `EmailConfirmSection` tests also found the alert of slice D's settings section: scoped to their own section (91b85cf, expected texts unchanged).
+Evidence: full local `mvn verify` on d64ba7b: 579 unit + 955 IT, 0 failed, 1 old skip; CI 50774328318 green on 91b85cf (backend, frontend, e2e); `pnpm typecheck`, `lint`, `format:check` clean.
+For the tester, beyond the prompt in the Manager note:
+1. The screens of B, C and D were never seen in a browser (servers were forbidden during the parallel build). Check the profile (e-mail confirmation, notification settings, test message), the reminder section in billing settings, the notification log and "last reminder" on the flat account at 390 / 1280 px in en, hi and mr.
+2. The slice C developer suspects a slice A issue: `DeliveryWorker` sets the wait limit once per batch, so with a slow provider, Deliveries still queued in the 4-thread pool may be marked INTERRUPTED without being sent (lost, never duplicated). Confirm or refute it with a test.
+3. Mobile jest suites time out under heavy parallel load and pass on a rerun. Note it if it repeats.
+4. The Treasurer categories and `DUES_*` codes of slice D are string constants until slice E.
+
+▶ START NEXT AGENT
+Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiting on you: nothing.
