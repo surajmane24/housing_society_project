@@ -454,3 +454,37 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: re-test BUG-2 to BUG-5 and append round 4 (re-check) to `04-test-report.md`, committed and pushed.
 > 5. Focus on: BUG-2: no double send ever (R-1) and no loss with a slow provider: `DeliveryWorkerWaitTesterIT` (now on), `DeliveryWorkerWaitIT`, `DeliveryWorkerRequeueIT`; try your own case of a re-queued Delivery with two workers and a lease expiry, and a hanging call next to slow ones. BUG-3: hi/mr profile e-mail confirmation section readable on web (and the shared bundle for the phone); `textEncoding.tester.test.ts` on. BUG-4: notification log at 390 px in en/hi/mr (type link, Recipient, Channels readable, nothing cut). BUG-5: settings rows at 1280 px. Every slice A test unchanged. One full run plus CI (lighter-testing rule). Stop any servers you start.
 > 6. Finish with `plan-check`, `handoff` (next: security-tester slices B to D if PASS, else developer) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — tester → security-tester (round 4, re-check of BUG-2 to BUG-5, slices B to D)
+**Feature:** F-010 Notification service  **Stage result:** PASS  **Plan status set to:** Testing done (slices B to D, round 4 re-check)
+**Branch:** `feature/F-010-notification-service`  **Pushed:** yes
+
+### What I did (details in `04-test-report.md` section 11)
+- BUG-2 to BUG-5 re-tested: all closed, no new defect. Own cases for BUG-2 (`DeliveryWorkerRound4TesterIT`, 2 tests): a hanging call next to slow ones with two workers; a server stop mid-batch, then lease expiry and two workers. Every provider call count is at most 1; never-started Deliveries are Queued unsent, started ones INTERRUPTED.
+- The two adjusted dev tests (`findAllByText`, microsecond lower bound) are not weakenings; no slice A, F-004 or F-005 test changed beyond additions.
+- Full run: backend unit 612, IT 966 (1 old skip), `pnpm test` 486 / 214 / 298, typecheck, lint, format clean; Playwright 4 of 4 on a new database as `hsp_app` (servers stopped by PID, database dropped).
+
+### Open (details in 11.6)
+- Soft-deleted attempt row of a re-queued Delivery (hidden by `@SQLRestriction`, purged with the request): please look at the RLS and rights of `requeueNotStarted`.
+- Log type text is not visibly a link (styling, Minor observation). hi/mr e-mail confirmation texts are drafts for the product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (slices B to D) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: round 4 committed and pushed; status Testing done (slices B to D) |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing (optional: read the hi/mr e-mail confirmation drafts) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slices B to D (e-mail, push, settings / test message / log).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (security sections, 5.4, 9.2 to 9.4) → `03-dev-notes.md` sections 9, 9.1 and 10 → `04-test-report.md` sections 10 and 11 → `05-security-report.md` (slice A) → the latest note in `HANDOFF.md` (tester → security-tester).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status is "Testing done (slices B to D, round 4 re-check)", the working tree is clean, CI of the head is green. Otherwise stop and report BLOCKED.
+> 4. Task: security review of slices B to D, append to `05-security-report.md`. Focus: secrets never stored or logged (push token, e-mail code, SMTP and FCM credentials), the e-mail confirmation (code hashing, 5 tries, 3 per hour, address change, two persons one address), header and text injection in e-mail and push, the strict-profile guards, device registration (other person, other society, logout), the notification log (masked addresses, Treasurer scope, 403 for the others, search never by address), test message limits, the new `requeueNotStarted` SQL and the soft-deleted attempt row (RLS, app role rights), dependency advisories (angus-mail, FCM and APNs clients). Tester tests `NotificationSlicesBDTesterIT` and `DeliveryWorkerRound4TesterIT` can be reused.
+> 5. Slice E is not built: do not report its ACs. One full run plus CI (lighter testing); stop any servers you start.
+> 6. Finish with `plan-check`, `handoff` (next: manager when PASS, else developer) and your own ▶ START NEXT AGENT block.

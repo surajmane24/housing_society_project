@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (see section 9). Slices B to D, round 3: FAIL (BUG-2, BUG-3 Major; see section 10)
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -211,3 +211,66 @@ Servers started by me (backend jar PID 3820, `next start` PID 15796) were stoppe
 > 4. Task: fix BUG-2 (`DeliveryWorker.send`: wait per Delivery from its own start; Deliveries never started go back to Queued, not INTERRUPTED; switch on `DeliveryWorkerWaitTesterIT`) and BUG-3 (rewrite the 14 `emailConfirm` texts of `hi.json` and `mr.json` in proper UTF-8; switch on `textEncoding.tester.test.ts`). BUG-4 (log table at 390 px) and BUG-5 (settings row layout) if cheap. Add rows to `03-dev-notes.md` section 9, push, report the CI run id.
 > 5. Do not weaken any test; one full `mvn verify` and `pnpm test`.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check of BUG-2 to BUG-5, then security-tester slices B to D) and your own ▶ START NEXT AGENT block.
+
+
+# 11. Round 4: re-check of BUG-2 to BUG-5 (slices B to D), tester, 2026-12-21
+**Build:** `94d3319` (CI 50789433636 green) + tester test `DeliveryWorkerRound4TesterIT` · Slice E is not built: its ACs are not reported.
+
+## Verdict: PASS (BUG-2, BUG-3, BUG-4, BUG-5 closed; 0 new defects; 0 Critical, 0 Major open)
+
+## 11.1 Per bug
+| Bug | Result | Evidence |
+|---|---|---|
+| BUG-2 (Major) slow provider loses Deliveries | **Closed** | Read `DeliveryWorker.SendTask`: one atomic state (waiting / started / withdrawn), so a call starts at most once; the wait is counted from the call's own start; a call that never started goes back via `requeueNotStarted` (lease freed only while still held, `attempt_count - 1`, the open attempt soft-deleted); started and silent = Failed INTERRUPTED, never retried. Run: `DeliveryWorkerWaitTesterIT` (now on, 12 x 1.5 s, 0 INTERRUPTED), `DeliveryWorkerWaitIT` (2), `DeliveryWorkerRequeueIT` (2), all green in the full run. **Own cases, `DeliveryWorkerRound4TesterIT` (2, green, 44 s):** (1) one send thread, one call hangs 9 s next to five 400 ms calls, two workers at once: the hung one is Failed INTERRUPTED, the other 5 are Sent, each provider call count exactly 1, 6 live attempt rows; (2) server stop: the worker thread is interrupted while the first of 6 calls (1.5 s each) is running: afterwards exactly 1 Delivery holds its lease (the started one) and 5 are Queued with lease free, attempt count 0, no live attempt; after the 6 s lease expires, two workers: the started one becomes Failed INTERRUPTED (never sent again), the other 5 are Sent once, every call count 1 |
+| BUG-3 (Major) hi/mr e-mail confirmation texts garbage | **Closed** | `textEncoding.tester.test.ts` is on (no `it.skip`), covers every `locales/*.json` found on disk (en, hi, mr) and all 6 backend `.properties` bundles plus a Devanagari check of the 14 `emailConfirm` keys; shared 486 passed. Playwright, profile hi 390 px: "ई-मेल की पुष्टि", "पुष्टि हो गई", "आपके ई-मेल पते की पुष्टि हो गई है" readable. The mobile app reads the same bundle (`@hsp/shared`); no separate phone text |
+| BUG-4 (Minor) log table at 390 px | **Closed** | Screenshots `S-F010bd-log-{en,hi,mr}-390.png`: the time is the only column; type, Recipient (with its label) and Channels are lines below it, wrapped, nothing cut; the spec asserts no sideways scroll in all three languages. `S-F010bd-log-*-1280.png`: the five columns as before, the name wraps in the narrow Recipient column (as in round 3) |
+| BUG-5 (Minor) settings rows | **Closed** | `S-F010bd-profile-confirmed-testmessage-en-1280.png`: both rows are name left and switches right in one line, "Needed for your account" in small text below the Account row; 390 px (en, hi) still fine, the switches wrap under the label in English only where the line is too short |
+
+## 11.2 The developer's two choices
+1. **Start limit = lease - 2 x wait (60 s).** Sound: a call that starts has its full 30 s and the result is written before the lease ends, so another server can never claim a Delivery that this server is still sending. The cost is that a very slow provider (average call above 4.8 s with batch 50 and 4 threads) sends fewer per round; the rest are re-queued and sent in the next round (shown by own case 1 and `DeliveryWorkerRequeueIT`), nothing is lost. Accepted.
+2. **Soft-deleted unused attempt row.** Never visible: `DeliveryAttempt` carries `@SQLRestriction("deleted_at IS NULL")`, the only native statements on the table (`interruptExpired`, `finish`, `requeueNotStarted`) work by id and by `result is null and deleted_at is null`, and no API or the log reads it another way. Tests check that no live attempt exists for a re-queued Delivery. It is visible to an owner-level SQL query only (`deleted_at` set) and is removed with its request by the 90-day retention (parent delete; `NotificationRetentionIT` green). Observation for the Manager, not a defect.
+
+## 11.3 The two adjusted tests: neither is a weakening
+- `NotificationLogScreen.test` `findByText('Asha Rao')` to `findAllByText(...)`, `length > 0`: the name is now in the DOM twice (a column and a line under the time, one hidden by CSS), so `findByText` would throw. The check that the name is shown stays; a new test (BUG-4) checks the stacked lines, the link `/notification-log/n1` and "Recipient: Asha Rao". Not a weakening.
+- `TestNotificationIT.fourthInAnHourRefused`: only the lower bound is truncated to microseconds (the database keeps microseconds, Windows gives 100 ns); the upper bound, status codes and every other check are unchanged. The loosening is under 1 microsecond. Not a weakening.
+- Diff against `458263d` (slice A base): no deleted or relaxed assertion in a slice A, F-004 or F-005 test; modified test files add lines or move an import/formatting only (the `GuardRails` and permission-matrix edits are the additions I recorded in round 3). Slice A tests are unchanged.
+
+## 11.4 Tests added by the tester (round 4)
+- `backend/src/test/java/com/hsp/notification/DeliveryWorkerRound4TesterIT.java`: 2 tests, green (hanging call next to slow ones with two workers; server stop mid-batch, lease expiry, two workers).
+- Screenshots `screenshots-qa/S-F010bd-*.png` re-taken on the fixed build (they replace the round 3 files, which show BUG-3, BUG-4, BUG-5 and stay in git history).
+
+## 11.5 Regression (one full run plus CI, lighter testing)
+| Suite | Result |
+|---|---|
+| Backend `mvn -q verify` on `94d3319` + my IT | unit 612 run, 0 failed; IT 966 run, 0 failed, 1 skipped (old F-003 `PeopleTesterIT`); the BUG-2 `@Disabled` is gone |
+| `pnpm test` | shared 486, mobile 214 (31 suites), web 298: all passed |
+| `pnpm typecheck`, `lint`, `format:check` | clean |
+| Playwright `tester-f010-bd.spec.ts`, new database `hsp_f010_qa4`, jar as `hsp_app`, `next start` on a fresh production build | 4 of 4; full suite left to CI e2e |
+| CI | run 50789433636 on `94d3319`: success (all three jobs); the CI run of my commit is in the HANDOFF note |
+Servers started by me (backend PID 18972, web PID 22444) were stopped by PID; the database was dropped.
+
+## 11.6 Observations for the Manager
+1. The log's type text at 390 and 1280 px is not visibly a link (same colour as the text); it is an anchor with the right href (component test). A product-owner look at the styling is enough (Minor, not logged as a bug).
+2. A re-queued Delivery leaves one soft-deleted `delivery_attempt` row (app role has no DELETE); hidden everywhere, purged with the request. Tiny growth only in a degraded-provider hour.
+3. With a provider that averages above 4.8 s per call, some Deliveries wait a round; production tuning knobs are `send-wait`, `send-threads`, `lease`. Nothing is lost.
+4. hi/mr e-mail confirmation texts are still drafts for the product owner (dev Q11); the encoding guard now protects every bundle.
+5. Observations 1 to 7 of section 10.6 stand (busy second phone not retried, device token readable in `device_registration` on purpose, DC-10 and mobile device checks with B-007, slice E constants).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (slices B to D) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: this round is committed and pushed; status Testing done (slices B to D) |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing (optional: read the hi/mr e-mail confirmation drafts) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slices B to D (e-mail, push, settings / test message / log).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (security sections, 5.4, 9.2 to 9.4) → `03-dev-notes.md` sections 9, 9.1 and 10 → `04-test-report.md` sections 10 and 11 → `05-security-report.md` (slice A) → the latest note in `HANDOFF.md` (tester → security-tester).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status is "Testing done (slices B to D)", the working tree is clean, CI of the head is green. Otherwise stop and report BLOCKED.
+> 4. Task: security review of slices B to D, append to `05-security-report.md`. Focus: secrets never stored or logged (push token, e-mail code, SMTP and FCM credentials), the e-mail confirmation (code hashing, 5 tries, 3 per hour, address change, two persons one address), header and text injection in e-mail and push, the strict-profile guards, device registration (other person, other society, logout), the notification log (masked addresses, Treasurer scope, 403 for the others, search never by address), test message limits, the new `requeueNotStarted` SQL and the soft-deleted attempt row (RLS, app role rights), dependency advisories (angus-mail, FCM and APNs clients). The tester tests `NotificationSlicesBDTesterIT` and `DeliveryWorkerRound4TesterIT` can be reused.
+> 5. Slice E is not built: do not report its ACs. One full run plus CI (lighter testing); stop any servers you start.
+> 6. Finish with `plan-check`, `handoff` (next: manager when PASS, else developer) and your own ▶ START NEXT AGENT block.
