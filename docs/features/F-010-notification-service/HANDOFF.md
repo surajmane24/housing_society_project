@@ -488,3 +488,37 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: security review of slices B to D, append to `05-security-report.md`. Focus: secrets never stored or logged (push token, e-mail code, SMTP and FCM credentials), the e-mail confirmation (code hashing, 5 tries, 3 per hour, address change, two persons one address), header and text injection in e-mail and push, the strict-profile guards, device registration (other person, other society, logout), the notification log (masked addresses, Treasurer scope, 403 for the others, search never by address), test message limits, the new `requeueNotStarted` SQL and the soft-deleted attempt row (RLS, app role rights), dependency advisories (angus-mail, FCM and APNs clients). Tester tests `NotificationSlicesBDTesterIT` and `DeliveryWorkerRound4TesterIT` can be reused.
 > 5. Slice E is not built: do not report its ACs. One full run plus CI (lighter testing); stop any servers you start.
 > 6. Finish with `plan-check`, `handoff` (next: manager when PASS, else developer) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — security-tester → manager (slices B to D)
+**Feature:** F-010 Notification service  **Stage result:** PASS WITH RISKS (0 Critical, 0 High, 0 Medium, 3 Low)  **Plan status set to:** Security done (slices B to D)
+**Branch:** `feature/F-010-notification-service`  **Pushed:** yes
+
+### What I did (details in `05-security-report.md`, section "Slices B to D")
+- Reviewed push token, e-mail code, SMTP / FCM / APNs secrets, confirmation, injection, guards, devices, log, settings, test message, `requeueNotStarted`, dependencies.
+- Findings: SEC-4 (SMTP STARTTLS only optional), SEC-5 (Delivery put back unsent takes a second daily e-mail slot; repro disabled), SEC-6 (confirmation mail aim and shared daily cap). OBS-1 to OBS-5.
+- OBS-5 (push token) and R-12 / OBS-1 (hash on the server) proven by test. `.gitleaksignore` additions are test fixtures only.
+- Own tests: 15 (14 active, 1 disabled repro) in `NotificationSlicesBDSecurityTesterIT`, `DeliveryRequeueSecurityTesterIT`, `email/EmailHeaderSecurityTest`. pnpm audit and OSV clean.
+
+### Open
+- Manager rulings on SEC-4 to SEC-6 and the two observations to the backlog (see prompt).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (slices B to D review) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` (slices B to D) committed and pushed; status Security done (slices B to D); no Critical or High finding |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | nothing (optional: read the hi/mr e-mail confirmation drafts) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), review of slices B to D (e-mail, push, settings / test message / log).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (section "Slices B to D": verdict, findings SEC-4 to SEC-6, observations) → `04-test-report.md` (sections 10 and 11) → `03-dev-notes.md` (sections 9, 9.1, 10) → `06-manager-review.md` (slice A rulings) → the latest note in `HANDOFF.md` (security-tester → manager).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status is "Security done (slices B to D)", the working tree is clean, CI of the head is green. Otherwise stop and report BLOCKED.
+> 4. Task: review slices B to D against their ACs and decide: (a) SEC-4 (two SMTP settings) before the first real mail host, (b) SEC-5 (daily e-mail slot counted for a Delivery put back unsent; disabled repro test `DeliveryRequeueSecurityTesterIT`) fix before e-mail goes live, (c) SEC-6 (confirmation mail aim and shared daily cap) with B-004 or sooner, (d) whether OBS-2 (catcher host list) and OBS-4 (bounded dispatcher queue) go to the backlog. Write the ruling in `06-manager-review.md` (slices B to D part).
+> 5. Focus on: none of SEC-4 to SEC-6 blocks (all Low); OBS-5 of slice A (push token) is proven closed by test; B-044 (token at rest) stays in the backlog. Slice E is not built: do not review its ACs.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
