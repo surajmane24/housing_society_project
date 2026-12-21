@@ -58,7 +58,7 @@ export function EmailConfirmSection({ me }: { me: Me }) {
   });
 
   return (
-    <Card>
+    <Card data-testid="email-confirm">
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold">{t('emailConfirm.label')}</h2>

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
@@ -60,7 +60,10 @@ describe('e-mail confirmation in the profile (AC-6.1, 6.3, 6.4)', () => {
     await user.click(await screen.findByRole('button', { name: 'Send code' }));
     await user.type(await screen.findByLabelText('6-digit code'), '000000');
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('This code is not right. 4 tries left.');
+    // the profile also holds other sections with their own alerts (slice D); only this section counts
+    expect(await within(await screen.findByTestId('email-confirm')).findByRole('alert')).toHaveTextContent(
+      'This code is not right. 4 tries left.',
+    );
     expect(screen.getByLabelText('6-digit code')).toHaveValue('');
     expect(screen.getByTestId('email-confirm-status')).toHaveTextContent('Not confirmed');
   });
@@ -96,6 +99,9 @@ describe('e-mail confirmation in the profile (AC-6.1, 6.3, 6.4)', () => {
     const user = userEvent.setup();
     renderApp(<ProfileScreen />, { fetch: server.fetch });
     await user.click(await screen.findByRole('button', { name: 'Send code' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Add an e-mail address to your profile first.');
+    // the profile also holds other sections with their own alerts (slice D); only this section counts
+    expect(await within(await screen.findByTestId('email-confirm')).findByRole('alert')).toHaveTextContent(
+      'Add an e-mail address to your profile first.',
+    );
   });
 });
