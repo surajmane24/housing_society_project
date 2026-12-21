@@ -231,3 +231,36 @@ Run `NotificationTesterIT` (11 tests, 0 skipped), `NotificationProcessingIT`, `N
 > 3. Check before starting: status is "Rework done – slice A, tester re-check" and the working tree is clean.
 > 4. Task: re-test BUG-1 (NUL in a Value, `request` and `requestAll`, every written text column, the warning without the text), close it in `04-test-report.md` (round 2), run the affected tests plus CI.
 > 5. Finish with plan-check, handoff (next: security-tester for slice A) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — tester → security-tester (slice A, round 2: BUG-1 closed)
+**Branch:** `feature/F-010-notification-service`
+
+### What I did
+- Re-tested BUG-1 on `458263d` (CI run 50749508834 green). The NUL stored as U+0001 never shows: not in the inbox API JSON (list, item), not in the push and e-mail texts, not in any written column; the AC-3.5 warning names request, type and placeholder, not the text; the caller's transaction commits (`request` and `requestAll`). **BUG-1 closed, verdict PASS** (`04-test-report.md` section 9).
+- New test `NotificationTesterIT.storedMarkerOfANulIsNeverSeenInAnyOutput`; `NotificationTesterIT` 12 of 12 green, other notification ITs green. `pnpm test`: shared 456, mobile 190, web 267 plus 3 timeouts of F-003 files under load (15 of 15 green alone). Typecheck and format green. `pnpm lint` fails only because of three untracked agent worktrees in `.claude/worktrees/`; project code is clean.
+
+### For the security tester (slice A)
+- Look at: the U+0001 marker idea (a reader of `placeholder_values` that does not render), own-inbox rules (BR-17), RLS of the V18 tables as `hsp_app`, log content (ids only), hostile text in every Channel text.
+### For the Manager (from tester round 1, not defects)
+- Observation 1: the developer's "least sure" items (several societies, `ChannelSender` SPI) checked, no objection. Observation 2 (design R-6): a former owner who is now a tenant of the same flat sees owner-time items; decide before slice E (money types). Also: `.claude/worktrees` should be git-ignored and eslint-ignored.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (slice A) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` (round 1 and round 2) committed and pushed; status Testing slice A done |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Slice B waits for the product owner's go |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slice A only (core and inbox, T-A1 to T-A8).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (security parts, section 14 rows with T-A tasks) → `03-dev-notes.md` sections 4 to 9 → `04-test-report.md` (sections 5 and 9) → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status is "Testing slice A done" and the working tree is clean.
+> 4. Task: security review of slice A: own-inbox access (other person, committee, other society, ended link), RLS of the V18 tables as `hsp_app`, the U+0001 marker of BUG-1 (nothing that reads `placeholder_values` may show it), hostile text in every Channel text, log content (ids only, no texts or addresses), double sends, retention. Slices B to E are not built; do not report their ACs. Deliver `05-security-report.md` (slice A) with own tests, committed and pushed.
+> 5. Stop any server you start, by process id. Do not weaken any test. One full run plus CI.
+> 6. Finish with plan-check, handoff (next: manager, or developer if a Critical/High finding) and your own ▶ START NEXT AGENT block.

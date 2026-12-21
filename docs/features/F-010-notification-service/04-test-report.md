@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-
+## Verdict: round 1 FAIL (BUG-1 Major), round 2 PASS (BUG-1 closed, see section 9)
 ## Verdict: FAIL
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
@@ -42,7 +42,7 @@ Screens: web inbox, bell and item page at 1280 and 390 px in en, hi, mr: no side
 ## 2. Defects
 | ID | Severity | Title | Steps | Expected | Actual | Location |
 |---|---|---|---|---|---|---|
-| BUG-1 | **Major** | A NUL character in a Value breaks the request and aborts the caller's transaction | In a transaction call `NotificationService.request` (or `requestAll`) with `Value.text("Asha\u0000Patil")` (also `multiLineText`) | AC-3.1: NUL "is removed before the Value goes into any Template"; a notification problem never breaks the feature (AC-1.4 spirit) | `DataIntegrityViolationException`: PostgreSQL refuses `\u0000` in the jsonb column `placeholder_values`; the SQL error aborts the caller's whole transaction (a payment or bill would fail). Cleaning happens only later in the processor. Only NUL fails: the other 42 hostile inputs pass. Not reachable today (names are rejected by `@SafeText` upstream and no feature requests yet), but the service is generic and free text (F-008, F-009) will come. Suggested fix: strip NUL (or run `SafeMessageText`) in `NotificationStore.insert`/`RequestCodec` before writing. Manager may downgrade to Minor as nothing can reach it yet | `NotificationStore.insert` (`NotificationStore.java:51`), `RequestCodec`; test `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` (`@Disabled("BUG-1")`; developer switches it on with the fix) |
+| BUG-1 (CLOSED round 2) | **Major** | A NUL character in a Value breaks the request and aborts the caller's transaction | In a transaction call `NotificationService.request` (or `requestAll`) with `Value.text("Asha\u0000Patil")` (also `multiLineText`) | AC-3.1: NUL "is removed before the Value goes into any Template"; a notification problem never breaks the feature (AC-1.4 spirit) | `DataIntegrityViolationException`: PostgreSQL refuses `\u0000` in the jsonb column `placeholder_values`; the SQL error aborts the caller's whole transaction (a payment or bill would fail). Cleaning happens only later in the processor. Only NUL fails: the other 42 hostile inputs pass. Not reachable today (names are rejected by `@SafeText` upstream and no feature requests yet), but the service is generic and free text (F-008, F-009) will come. Suggested fix: strip NUL (or run `SafeMessageText`) in `NotificationStore.insert`/`RequestCodec` before writing. Manager may downgrade to Minor as nothing can reach it yet | `NotificationStore.insert` (`NotificationStore.java:51`), `RequestCodec`; test `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` (`@Disabled("BUG-1")`; developer switches it on with the fix) |
 
 ## 3. Automated tests added
 - `backend/src/test/java/com/hsp/notification/NotificationTesterIT.java`: 10 tests (9 run, 1 `@Disabled` for BUG-1), all 9 green.
@@ -88,3 +88,27 @@ Servers I started (backend jar PID 14804, `next start` PID 8492) were stopped by
 > 4. Task: fix BUG-1 (NUL in a Value breaks `request`/`requestAll`), switch on `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction`, add a row to `03-dev-notes.md` section 9, push, report the CI run id. Then (if the product owner agrees) go on with slice B.
 > 5. Do not weaken any test; run `mvn verify` once and `pnpm test`.
 > 6. Finish with `plan-check`, `handoff` (next: tester for a short re-check, then security-tester slice A) and your own ▶ START NEXT AGENT block.
+
+## 9. Round 2, slice A: short re-check of BUG-1 (tester, 2026-12-21)
+**Build:** `458263d` (CI run 50749508834 green, all jobs) + one new tester test. **Verdict: PASS. BUG-1 is closed.** No new defect.
+
+**Approach checked:** `RequestCodec.storable` stores a NUL as U+0001 in `placeholder_values` (jsonb accepts it); `TextRules.neutralise` removes it at render time. The risk of that design is that U+0001 leaks to a reader, so I tested every place a text goes out.
+
+| Check | Test | Result |
+|---|---|---|
+| NUL in a Value, `request`: caller's transaction commits, request stored | `nulInAValueMustNotBreakTheCallersTransaction` (developer's, now on), `storedMarkerOfANulIsNeverSeenInAnyOutput` (mine: `request` and `requestAll` in one transaction, returns normally, 2 requests stored, both DONE) | ✅ |
+| NUL in `requestAll` and in a multi-line Value | `nulInABatchIsStoredAndEveryWrittenTextIsSafe` (developer's) + mine | ✅ |
+| Stored Values hold no NUL (jsonb) | developer's test counts `\u0000` in `placeholder_values` = 0 | ✅ |
+| U+0001 from the caller itself (`X\u0001Y`) is also removed | mine: title becomes `NulSecretNameXY` | ✅ |
+| Inbox API list and one item, raw JSON: no control character (< 0x20, 0x7f), no `\u0001` / `\u0000` escape | mine, via `GET /api/v1/me/inbox-items` and `/{id}` | ✅ |
+| Push and e-mail texts the recording senders receive: safe, no U+0000/U+0001 | mine (2 calls each) | ✅ |
+| Every written column (inbox item, Delivery title and body) | developer's + mine | ✅ |
+| AC-3.5 warning: logged once per Value, names request id, type and placeholder, never the text | mine, Logback list appender: warning present, `NulSecretName` not in any log message | ✅ |
+| Hostile set (safe-text.json incl. NUL cases, 45 inputs, one-line and multi-line, `$1`, `{x}`) | `hostileValuesAreSafeInEveryChannelText` | ✅ |
+| Web inbox screen | Renders API text only; API JSON is clean, so no new screenshot run (no servers started) | ✅ by API |
+| Log API | Not in slice A (slice D), not reported | n/a |
+
+**Test counts:** `NotificationTesterIT` 12 tests (11 + 1 new), 0 failed, 0 skipped; `NotificationProcessingIT` 8, `NotificationRequestIT` 6, `InboxIT` 7, plus the other notification ITs (isolation 2, log content 1, permission matrix 4, retention 2): all green. No full backend run (lighter testing policy); the CI run on `458263d` ran it: green.
+**Front-end:** `pnpm test`: shared 456 passed, mobile 190 passed (27 suites), web 267 passed with 3 timeouts (`FlatFormScreen.test.tsx` x2, `LinkForms.test.tsx` x1, F-003 files, 34 to 42 s under parallel load); both files rerun alone: 15 of 15 green. `pnpm typecheck` green, `pnpm format:check` green. `pnpm lint`: 939 errors, all from three untracked agent worktrees in `.claude/worktrees/` (copies of `test-fixtures`), none in project code; `eslint . --ignore-pattern ".claude/**"` is clean (exit 0). Not an F-010 defect; for the Manager: add `.claude/worktrees` to `.gitignore` and the eslint ignore.
+**Automated tests added in round 2:** `backend/src/test/java/com/hsp/notification/NotificationTesterIT.java`: `storedMarkerOfANulIsNeverSeenInAnyOutput`. No test weakened. Servers: none started.
+**Remaining for the Manager (unchanged, from round 1):** observation 1 (see section 5), observation 2 (former owner, now tenant of the same flat, sees owner-time items, design R-6) before slice E. A future free-text column in F-010 needs the same NUL check (developer's note).

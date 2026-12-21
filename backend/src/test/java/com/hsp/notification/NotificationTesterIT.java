@@ -12,6 +12,7 @@ import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.text.TextRules;
+import com.hsp.flat.FlatApi;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
@@ -378,6 +379,63 @@ class NotificationTesterIT extends AbstractIntegrationTest {
             assertThat(TextRules.isSafe(String.valueOf(t.get("body")), true)).isTrue();
         }
         assertThat(nts.inboxOf(me)).extracting(i -> i.get("title")).contains("Notice for AshaPatil");
+    }
+
+    /**
+     * Tester round 2 (BUG-1 re-check): the NUL is stored as U+0001, so U+0001 must never be seen by anybody: not in the inbox API (list and
+     * one item), not in the push and e-mail texts the senders receive, not in any column the worker writes, and not in the log (AC-3.5: the
+     * warning names the placeholder, never the text). The caller's transaction commits (request and requestAll in one transaction).
+     * A U+0001 sent by the caller is treated the same way.
+     */
+    @Test
+    void storedMarkerOfANulIsNeverSeenInAnyOutput() throws Exception {
+        var admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        UUID society = admin.society().getId();
+        UUID me = admin.member().getId();
+        owner.update("update person set email = 'nul2@example.com', email_confirmed_at = now() where id = ?", admin.person().getId());
+        NotificationWorld w = new NotificationWorld(login, mvc);
+        ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("com.hsp");
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> logs = new ch.qos.logback.core.read.ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            String secretText = "NulSecretName";
+            Boolean committed = SocietyContext.runAs(society, () -> tx.execute(s -> {
+                notifications.request(notice("nul2:single", secretText + "\u0000X\u0001Y", RecipientRule.persons(me))
+                        .value("note", Value.multiLineText("a\u0000\nb\u0001")).build());
+                notifications.requestAll(List.of(notice("nul2:batch", secretText + "\u0000Z", RecipientRule.persons(me)).build()));
+                return true;
+            }));
+            assertThat(committed).isTrue();
+            assertThat(count("select count(*) from notification_request where society_id = ? and request_key like 'nul2:%'", society)).isEqualTo(2);
+            nts.process(society);
+            assertThat(count("select count(*) from notification_request where society_id = ? and request_key like 'nul2:%' and status = 'DONE'", society))
+                    .isEqualTo(2);
+            String list = w.api.get(admin, "/api/v1/me/inbox-items").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(list).contains("NulSecretNameXY", "NulSecretNameZ");
+            assertThat(list.chars().filter(c -> c < 0x20 || c == 0x7f)).as("control characters in the inbox JSON").isEmpty();
+            assertThat(list).doesNotContain("\\u0001", "\\u0000");
+            String itemId = FlatApi.read(w.api.get(admin, "/api/v1/me/inbox-items"), "$.items[0].id");
+            String detail = w.api.get(admin, "/api/v1/me/inbox-items/" + itemId).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(detail.chars().filter(c -> c < 0x20 || c == 0x7f)).as("control characters in the item JSON").isEmpty();
+            assertThat(detail).doesNotContain("\\u0001", "\\u0000");
+            for (RecordingSender sender : List.of(push, email)) {
+                assertThat(sender.callsFor(me)).hasSize(2);
+                sender.callsFor(me).forEach(m -> {
+                    assertThat(TextRules.isSafe(m.title())).as("%s title", m.channel()).isTrue();
+                    assertThat(TextRules.isSafe(m.body(), true)).as("%s body", m.channel()).isTrue();
+                    assertThat(m.title() + m.body()).doesNotContain("\u0000", "\u0001");
+                });
+            }
+            for (Map<String, Object> t : owner.queryForList("select title, body from inbox_item where recipient_member_id = ? union all "
+                    + "select title, body from delivery where recipient_member_id = ?", me, me)) {
+                assertThat(String.valueOf(t.get("title")) + t.get("body")).doesNotContain("\u0000", "\u0001");
+            }
+            assertThat(logs.list).anyMatch(e -> e.getFormattedMessage().contains("had characters that were removed"));
+            assertThat(logs.list).noneMatch(e -> e.getFormattedMessage().contains(secretText));
+        } finally {
+            logger.detachAppender(logs);
+        }
     }
 
     /** AC-4.10, AC-13.5: boundaries. A log row of 89 days stays, one of 91 days goes; an item of 11 months stays and one of 13 months goes, in every society. */
