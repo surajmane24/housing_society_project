@@ -44,6 +44,14 @@ hsp:
     template-bundles: notifications,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
+    # F-010 (design 8.4): the e-mail code is sent by the dispatcher; in tests the commit waits for it, and the pauses between attempts are short
+    async: false
+    dispatch-retry-millis: 0,20,40
+    email:
+      # F-010: tests use the recording sender (src/test); NotificationMailpitIT switches to smtp with a real Mailpit container
+      sender: recording
+      enabled: true
+      from-address: no-reply@hsp.local
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

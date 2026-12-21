@@ -1043,6 +1043,36 @@
         },
         "type" : "object"
       },
+      "EmailCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "example" : "123456",
+            "pattern" : "^[0-9]{6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "EmailCodeRequested" : {
+        "properties" : {
+          "validUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "validUntil" ],
+        "type" : "object"
+      },
+      "EmailConfirmed" : {
+        "properties" : {
+          "emailConfirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "emailConfirmed" ],
+        "type" : "object"
+      },
       "EndPreview" : {
         "properties" : {
           "endingLinks" : {
@@ -1990,6 +2020,9 @@
           "email" : {
             "type" : "string"
           },
+          "emailConfirmed" : {
+            "type" : "boolean"
+          },
           "flatLabels" : {
             "items" : {
               "type" : "string"
@@ -2039,7 +2072,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "required" : [ "emailConfirmed", "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
         "type" : "object"
       },
       "MyBillFlat" : {
@@ -6223,6 +6256,52 @@
           }
         },
         "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/email-confirmation" : {
+      "post" : {
+        "operationId" : "request",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailCodeRequested"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "my-email-confirmation-controller" ]
+      }
+    },
+    "/api/v1/me/email-confirmation/verify" : {
+      "post" : {
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailConfirmed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-email-confirmation-controller" ]
       }
     },
     "/api/v1/me/inbox-items" : {

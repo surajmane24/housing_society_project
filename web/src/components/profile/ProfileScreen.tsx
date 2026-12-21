@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { broadcastLogout, useAuth, useHspClient } from '@/app/providers';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
+import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { FormAlert } from '@/components/form/FormAlert';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +76,7 @@ export function ProfileScreen() {
         </CardContent>
       </Card>
 
+      <EmailConfirmSection key={me.email} me={me} />
       {failure && (
         <FormAlert>
           {failure instanceof ApiError && failure.isNetworkError

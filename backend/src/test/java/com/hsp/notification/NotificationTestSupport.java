@@ -9,6 +9,7 @@ import com.hsp.notification.service.NotificationWorker;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,7 +38,9 @@ public class NotificationTestSupport {
         return new RecordingSender(Channel.PUSH);
     }
 
+    /** The e-mail stand-in of every test except NotificationMailpitIT, which uses the real EmailSender (hsp.notification.email.sender=smtp). */
     @Bean
+    @ConditionalOnProperty(name = "hsp.notification.email.sender", havingValue = "recording")
     static RecordingSender recordingEmailSender() {
         return new RecordingSender(Channel.EMAIL);
     }

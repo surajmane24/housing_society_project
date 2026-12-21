@@ -25,6 +25,12 @@ public class ChannelSenders {
         }
     }
 
+    /** The status word of the Channel for the start-up line: {@code off} when it has no sender (AC-19.2). */
+    public String statusOf(Channel channel) {
+        ChannelSender s = byChannel.get(channel);
+        return s == null ? "off" : s.statusText();
+    }
+
     /** The sender of the Channel when it is set up on this server. */
     public Optional<ChannelSender> of(Channel channel) {
         ChannelSender s = byChannel.get(channel);

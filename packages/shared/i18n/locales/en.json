@@ -117,6 +117,22 @@
     "emailHint": "Optional.",
     "numberHint": "To change your mobile number, ask a Society Admin."
   },
+  "emailConfirm": {
+    "label": "E-mail confirmation",
+    "notConfirmed": "Not confirmed",
+    "confirmed": "Confirmed",
+    "hint": "Until it is confirmed, nothing is sent to this address except the code.",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "sent": "We sent a 6-digit code to your e-mail address. It is valid for 15 minutes.",
+    "codeLabel": "6-digit code",
+    "codeInvalid": "Enter the 6 digits of the code",
+    "confirm": "Confirm",
+    "confirming": "Checking…",
+    "sendAgain": "Send a new code",
+    "wait": "Please wait {{time}}",
+    "done": "Your e-mail address is confirmed."
+  },
   "member": {
     "status": {
       "INVITED": "Invited",
@@ -250,7 +266,7 @@
     "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason.",
     "EMAIL_MISSING": "Add an e-mail address to your profile first.",
     "EMAIL_ALREADY_CONFIRMED": "This e-mail address is already confirmed.",
-    "EMAIL_CODE_WRONG": "The code is wrong. {{triesLeft}} tries left.",
+    "EMAIL_CODE_WRONG": "This code is not right. {{triesLeft}} tries left.",
     "EMAIL_CODE_NOT_VALID": "This code is no longer valid. Ask for a new code.",
     "PREFERENCE_LOCKED": "Messages of this kind cannot be switched off.",
     "REMINDER_NOT_ALLOWED": "A reminder cannot be sent for this flat now.",

@@ -120,7 +120,7 @@ public class ProfileService {
 
     private MeDto toDto(Member m, CurrentUser user) {
         Person p = m.getPerson();
-        return new MeDto(m.getId(), p.getId(), p.getName(), p.getMobile().e164(), p.getEmail(), p.getLanguage(),
+        return new MeDto(m.getId(), p.getId(), p.getName(), p.getMobile().e164(), p.getEmail(), p.getEmail() != null && p.getEmailConfirmedAt() != null, p.getLanguage(),
                 new MeDto.SocietyRef(m.getSocietyId(), societies.nameOf(m.getSocietyId())), flatLabelsOf(m),
                 m.getRoles().stream().map(Enum::name).sorted().toList(),
                 user.permissions().stream().map(Enum::name).sorted().toList(), m.getStatus().name(), webAppUrl, m.getVersion());

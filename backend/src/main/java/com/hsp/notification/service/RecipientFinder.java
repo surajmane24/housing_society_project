@@ -67,7 +67,9 @@ public class RecipientFinder {
         for (Candidate c : candidates) {
             ContactFacts f = facts.get(c.memberId());
             if (f != null && f.isActive()) {
-                recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), f.emailConfirmed(), Map.of()));
+                // the e-mail code goes to the address that is being confirmed (US-6); every other type only to a confirmed address (BR-9)
+                boolean emailUsable = type.unconfirmedEmailAllowed() ? f.email() != null && !f.email().isBlank() : f.emailConfirmed();
+                recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), emailUsable, Map.of()));
             }
         }
         NotificationAudience audience = audiences.get(type.code());

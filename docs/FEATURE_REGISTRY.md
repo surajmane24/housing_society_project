@@ -221,3 +221,13 @@
 | web `NotificationBell` (in `AppShell`), `InboxScreen`, `InboxItemScreen`; mobile `InboxScreen`, `InboxItemScreen`, unread count on `HomeScreen` | S-34, S-35 on both apps (`/notifications`, `/notifications/[id]`); opening an item marks it read once | `web/src/components/notifications`, `mobile/src/components/notifications` | F-010 T-A7 |
 | Tables `notification_request`, `notification`, `inbox_item`, `delivery`, `delivery_attempt`, `notification_preference`, `society_notification_settings`, `email_confirmation`, `device_registration`, `email_daily_count` | Outbox, messages, inbox copies (12 months), Deliveries and attempts (90 days), Preferences, society switches; e-mail codes and phones (slices B, C). RLS on all (`email_daily_count` platform) | V18 | F-010 T-A1 |
 
+
+### F-010 slice B (e-mail)
+
+| Component | What it is for | Where | Added in |
+|---|---|---|---|
+| `EmailSender` (+ `EmailComposer`, `EmailErrors`, `EmailStore`) | The EMAIL `ChannelSender`: only to confirmed addresses (the code type excepted), "Society via HSP" From, text + escaped HTML, one-line headers, masked address in the Delivery, daily cap (`email_daily_count`), SMTP errors mapped to temporary/permanent (a send that may have arrived is never retried). Settings: `hsp.notification.email.*`, `HSP_MAIL_*` | `com.hsp.notification.email`, `store.EmailStore` | F-010 T-B1 |
+| `ChannelSender.skipBeforeSend`, `statusText`; `ChannelSetup`, `NotificationChannelGuard` | SPI hooks for a Channel that can refuse before sending (cap, off) and the start-up line "Notification channels: ..."; strict profiles refuse the local mail catcher | `com.hsp.notification.api`, `config` | F-010 T-B1 |
+| `NotificationDispatcher` | Secret Values (`Value.secret`) of `requestNow`: the real text is rendered from memory after commit, sent at once (3 tries), never stored | `com.hsp.notification.delivery` | F-010 T-B2 |
+| `EmailConfirmationService`, N8/N9 `MyEmailConfirmationController`, `NotificationContacts.confirmEmail`, `Person.emailConfirmedAt` | E-mail code (HMAC only, 15 min, 5 tries, 3 per hour); a changed address clears the confirmation; `MeDto.emailConfirmed` | `com.hsp.notification`, `com.hsp.people` | F-010 T-B2 |
+| `emailConfirmation` api + hooks, `emailCodeSchema`, web and mobile `EmailConfirmSection` | The "confirm your e-mail" part of the profile on both apps | `packages/shared`, `web/src/components/profile`, `mobile/src/components/profile` | F-010 T-B3 |

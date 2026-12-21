@@ -806,6 +806,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/email-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email-confirmation/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/inbox-items": {
         parameters: {
             query?: never;
@@ -1822,6 +1854,17 @@ export interface components {
              */
             totalOverdue?: string;
         };
+        EmailCodeRequest: {
+            /** @example 123456 */
+            code: string;
+        };
+        EmailCodeRequested: {
+            /** Format: date-time */
+            validUntil: string;
+        };
+        EmailConfirmed: {
+            emailConfirmed: boolean;
+        };
         EndPreview: {
             endingLinks: components["schemas"]["LinkView"][];
             losingAccess: components["schemas"]["Person"][];
@@ -2231,6 +2274,7 @@ export interface components {
         };
         MeDto: {
             email?: string;
+            emailConfirmed: boolean;
             flatLabels: string[];
             language: string;
             /** Format: uuid */
@@ -4613,6 +4657,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailCodeRequested"];
+                };
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailConfirmed"];
                 };
             };
         };

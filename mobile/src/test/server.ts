@@ -17,6 +17,7 @@ export const ME = {
   roles: ['SOCIETY_ADMIN'],
   permissions: ['PROFILE_OWN', 'SESSION_OWN', 'PEOPLE_VIEW'],
   status: 'ACTIVE',
+  emailConfirmed: false,
   webAppUrl: 'http://localhost:3000',
   version: 3,
 };

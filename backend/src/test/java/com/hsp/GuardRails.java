@@ -57,6 +57,8 @@ final class GuardRails {
             "com.hsp.billing.store.BillingSocietyStore",
             // F-010 (ADR-007 amendment 2026-12-21): request insert ON CONFLICT, SKIP LOCKED claims, two narrow functions
             "com.hsp.notification.store.NotificationStore",
+            // F-010 slice B: the e-mail daily counter and the masked address
+            "com.hsp.notification.store.EmailStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -84,7 +86,8 @@ final class GuardRails {
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
             "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
-            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"));
+            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"),
+            "com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs"));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
