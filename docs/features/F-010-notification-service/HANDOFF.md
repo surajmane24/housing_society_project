@@ -199,3 +199,35 @@ Notification request · Notification type (type catalogue) · Category · Priori
 > 4. Task: fix BUG-1 (NUL in a Value breaks `request`/`requestAll`), switch on `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction`, add a row to `03-dev-notes.md` section 9, push, report the CI run id. Then (if the product owner agrees) go on with slice B.
 > 5. Do not weaken any test; run `mvn verify` once and `pnpm test`.
 > 6. Finish with `plan-check`, `handoff` (next: tester for a short re-check, then security-tester slice A) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-21 — developer → tester (slice A rework, BUG-1)
+**Branch:** `feature/F-010-notification-service`
+
+### What I did
+- BUG-1 fixed in `RequestCodec.storable`: a NUL in a text or multi-line Value is stored as U+0001 (JSON-safe), so the jsonb `placeholder_values` accepts it and the caller's transaction goes on (`request` and `requestAll`). The Safe message text rule (`TextRules.neutralise`) removes it at render time, with the AC-3.5 warning.
+- Other columns checked: request key, type, source kind are pattern-checked; Recipient rule is UUIDs and enums; titles and bodies of notification, inbox item and delivery are rendered (cleaned) text; delivery and attempt `reason` are enums, so no provider error text is stored. Covered by the new test below.
+- Tests: `nulInAValueMustNotBreakTheCallersTransaction` switched on; new `nulInABatchIsStoredAndEveryWrittenTextIsSafe`; the NUL cases of safe-text.json are back in `hostileValuesAreSafeInEveryChannelText`. No test weakened.
+- Results: `mvn -q verify` green (539 unit, 860 IT, 1 skipped = F-003 `PeopleTesterIT` BUG-5, not mine); `pnpm test` green; slice B not started.
+
+### For the tester (short re-check)
+Run `NotificationTesterIT` (11 tests, 0 skipped), `NotificationProcessingIT`, `NotificationRequestIT`. Least sure: only Value text can carry a NUL today; if a later feature adds a free-text column to F-010, it needs the same check.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check of BUG-1), then `security-tester` for slice A |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: fix committed and pushed; status Rework done – slice A, tester re-check |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Slice B waits for the product owner's go |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), short re-check of BUG-1 (slice A).
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 9 → `04-test-report.md` BUG-1 → latest note in `HANDOFF.md` (developer → tester, 2026-12-21).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status is "Rework done – slice A, tester re-check" and the working tree is clean.
+> 4. Task: re-test BUG-1 (NUL in a Value, `request` and `requestAll`, every written text column, the warning without the text), close it in `04-test-report.md` (round 2), run the affected tests plus CI.
+> 5. Finish with plan-check, handoff (next: security-tester for slice A) and your own ▶ START NEXT AGENT block.

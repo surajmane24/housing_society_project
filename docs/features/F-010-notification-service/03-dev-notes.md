@@ -121,7 +121,7 @@ New slice A tests: backend 11 integration classes (43 tests) and 5 unit classes 
 | AC-2.4 Placeholder without Value / unknown Placeholder | ✅ | `TemplateRendererTest.placeholderWithoutValueIsATemplateError`, `TemplateCatalogueTest.aPlaceholderTheTypeDoesNotListStopsTheStart`, `NotificationRequestIT.programmingErrorsAreRefusedBeforeAnythingIsWritten` |
 | AC-2.5 push 65 / 240, cut at a word | ✅ | `PushTextTest` (3), `TemplateRendererTest.longPushTextsAreCut` |
 | AC-2.6 hi/mr keys and Placeholders equal | ✅ | `I18nTranslationsTest` (now 8 cases incl. `notifications`), `translations.test.ts` |
-| AC-3.1 control/format characters removed, Devanagari joiner kept | ✅ | `SafeMessageTextTest` (52 cases) |
+| AC-3.1 control/format characters removed, Devanagari joiner kept | ✅ | `SafeMessageTextTest` (52 cases); NUL in `request` and `requestAll` (BUG-1 rework): `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction`, `nulInABatchIsStoredAndEveryWrittenTextIsSafe` |
 | AC-3.2 line breaks only in multi-line bodies | ✅ | `SafeMessageTextTest.lineBreaksOnlyInMultiLineBodies`, `TemplateRendererTest.unsafeValuesAreCleanedAndNamedOnce` |
 | AC-3.5 one warning, no text | ✅ | `NotificationProcessingIT.unsafeValueIsCleanedWithOneWarningWithoutTheText` |
 | AC-3.6 every case of `safe-text.json` | ✅ | `SafeMessageTextTest.theResultIsAlwaysSafeText` |
@@ -166,4 +166,4 @@ T-A1 to T-A8: ✅ (table in 1). T-B1 to T-END: not started.
 ## 9. Rework log (if sent back)
 | Defect ID | Fix | Test proving the fix |
 |---|---|---|
-| — | — | — |
+| BUG-1 (Major, AC-3.1) | `RequestCodec.storable`: a NUL in a text or multi-line Value is stored as U+0001 (JSON-safe) so PostgreSQL accepts the jsonb `placeholder_values` and the caller's transaction goes on; the Safe message text rule (`TextRules.neutralise` in `SafeMessageText`) removes it when the text is rendered, with the AC-3.5 warning (cleaning at render time stays, D-5). Other columns checked: request key, type, source kind are pattern-checked (`NotificationRequest.KEY`, `Source.KIND`, catalogue codes), Recipient rule is UUIDs and enums, `notification`, `inbox_item`, `delivery` title and body are rendered (cleaned) text, delivery attempt and Delivery `reason` are enums (no provider error text is stored), `address_masked` is derived from a confirmed e-mail address | `NotificationTesterIT.nulInAValueMustNotBreakTheCallersTransaction` (switched on), `nulInABatchIsStoredAndEveryWrittenTextIsSafe` (new: `requestAll`, multi-line, every written text column safe), `hostileValuesAreSafeInEveryChannelText` (NUL cases of safe-text.json now included, 45 inputs) |

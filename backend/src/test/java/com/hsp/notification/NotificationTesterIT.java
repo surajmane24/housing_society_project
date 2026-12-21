@@ -284,7 +284,6 @@ class NotificationTesterIT extends AbstractIntegrationTest {
         data.get("unsafe").valueStream().forEach(n -> out.add(n.get("input").asString()));
         data.get("allowLineBreaks").get("safe").valueStream().forEach(n -> out.add(n.asString()));
         data.get("allowLineBreaks").get("unsafe").valueStream().forEach(n -> out.add(n.asString()));
-        out.removeIf(x -> x.indexOf(0) >= 0); // a NUL is BUG-1, see nulInAValueMustNotBreakTheCallersTransaction
         out.addAll(List.of("line one\nline two", "a\r\nBcc: attacker@example.com", "$1 ${x} \\1 {flat} {note} {missing} %s %1$s", "\u202Egnirts\u202C", "x\u2028y\u2029z\u0085w"));
         return out;
     }
@@ -342,7 +341,6 @@ class NotificationTesterIT extends AbstractIntegrationTest {
      * (`placeholder_values`), PostgreSQL refuses it and the exception aborts the caller's transaction. Switch on when BUG-1 is fixed.
      */
     @Test
-    @org.junit.jupiter.api.Disabled("BUG-1: a NUL in a Value breaks the request insert (F-010 tester round 1)")
     void nulInAValueMustNotBreakTheCallersTransaction() {
         var admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
@@ -352,6 +350,33 @@ class NotificationTesterIT extends AbstractIntegrationTest {
             SocietyContext.runAs(society, () -> tx.execute(s -> notifications.request(notice(key, input, RecipientRule.persons(me)).build())));
         }
         nts.process(society);
+        assertThat(nts.inboxOf(me)).extracting(i -> i.get("title")).contains("Notice for AshaPatil");
+    }
+
+    /**
+     * BUG-1 rework: a NUL also in {@code requestAll} (batch insert) and in a multi-line Value; the request is stored, the transaction commits,
+     * the stored Values hold no NUL, and every text column the worker writes (inbox item, Notification, Deliveries) is safe text.
+     */
+    @Test
+    void nulInABatchIsStoredAndEveryWrittenTextIsSafe() {
+        var admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        UUID society = admin.society().getId();
+        UUID me = admin.member().getId();
+        owner.update("update person set email = 'nul@example.com', email_confirmed_at = now() where id = ?", admin.person().getId());
+        List<NotificationRequest> batch = List.of(
+                notice("nulb:1", "Asha\u0000Patil", RecipientRule.persons(me)).value("note", Value.multiLineText("l1\u0000\nl2\u0000")).build(),
+                notice("nulb:2", "\u0000", RecipientRule.persons(me)).build());
+        Integer created = SocietyContext.runAs(society, () -> tx.execute(s -> notifications.requestAll(batch)));
+        assertThat(created).isEqualTo(2);
+        assertThat(count("select count(*) from notification_request where society_id = ? and request_key like 'nulb:%'", society)).isEqualTo(2);
+        assertThat(count("select count(*) from notification_request where society_id = ? and placeholder_values::text like '%\\u0000%'", society)).isZero();
+        nts.process(society);
+        assertThat(count("select count(*) from notification_request where society_id = ? and request_key like 'nulb:%' and status = 'DONE'", society)).isEqualTo(2);
+        for (Map<String, Object> t : owner.queryForList("select title, body from inbox_item where recipient_member_id = ? union all "
+                + "select title, body from delivery where recipient_member_id = ?", me, me)) {
+            assertThat(TextRules.isSafe(String.valueOf(t.get("title")))).isTrue();
+            assertThat(TextRules.isSafe(String.valueOf(t.get("body")), true)).isTrue();
+        }
         assertThat(nts.inboxOf(me)).extracting(i -> i.get("title")).contains("Notice for AshaPatil");
     }
 

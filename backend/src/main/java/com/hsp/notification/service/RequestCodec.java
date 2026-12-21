@@ -86,8 +86,8 @@ public class RequestCodec {
     private static Map<String, Object> encode(Value value) {
         Map<String, Object> v = new LinkedHashMap<>();
         switch (value) {
-            case Value.Text t -> put(v, "text", t.text());
-            case Value.MultiLineText t -> put(v, "multiLineText", t.text());
+            case Value.Text t -> put(v, "text", storable(t.text()));
+            case Value.MultiLineText t -> put(v, "multiLineText", storable(t.text()));
             case Value.Money m -> put(v, "money", m.amount().toPlainString());
             case Value.Date d -> put(v, "date", d.date().toString());
             case Value.Month m -> put(v, "month", m.month().toString());
@@ -98,6 +98,15 @@ public class RequestCodec {
             }
         }
         return v;
+    }
+
+    /**
+     * BUG-1 (AC-3.1): PostgreSQL refuses U+0000 in a jsonb text, and the error would abort the caller's transaction. A NUL becomes U+0001
+     * (JSON-safe, a control character), which the Safe message text rule ({@code TextRules.neutralise}, in {@code SafeMessageText}) removes
+     * when the text is rendered, with the AC-3.5 warning. Every other character is stored as given and cleaned at render time (D-5).
+     */
+    static String storable(String text) {
+        return text.indexOf('\u0000') < 0 ? text : text.replace('\u0000', '\u0001');
     }
 
     private static void put(Map<String, Object> v, String type, String text) {
