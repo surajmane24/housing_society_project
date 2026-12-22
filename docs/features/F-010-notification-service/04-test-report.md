@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12), round 6 re-check PASS (BUG-6 closed; section 13). T-END: round 7 re-check FAIL (every T-END item passes, but BUG-7 Major: `NotificationTimingTesterIT` failed on CI without a code change, 64.0 s > 60 s, so the B-047 trigger fired; section 14)
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12), round 6 re-check PASS (BUG-6 closed; section 13). T-END: round 7 re-check FAIL (every T-END item passes, but BUG-7 Major: `NotificationTimingTesterIT` failed on CI without a code change, 64.0 s > 60 s, so the B-047 trigger fired; section 14); round 8 re-check PASS (BUG-7 closed: CI inbox 4.3 to 4.7 s for 6,000; section 15)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -500,3 +500,51 @@ The run after that, `51005655909` on `2b1df49` (documents only), had the backend
 | BUG-8 | Minor (test only) · **fixed by the tester** | The T-END Playwright flow is flaky: the tenant step can read the page before the details are shown | CI `51005655909` e2e: Tenant opens "Dues reminder for BL-102" from the inbox; the spec checked `main` for "… BL-102 are " (words that the inbox list preview also has), then read `main` once | The tenant's own figure is read from the details page | `tenantAmount` empty → "the tenant figure" failed; the check passed on the list and the read happened while the details were loading. Product behaviour is right (my local runs and earlier CI runs show the tenant's own amount) | `web/e2e/dev-f010-end.spec.ts` line 175 (now waits for the URL and `inbox-item-body` with the amount) |
 
 **Why Major and not a watch item any more:** AC-1.6 is not reliably met on CI: of the last six CI runs on the same expansion code, three were over 54 s and one failed (on a documents-only commit). A gate that turns red without a code change can block the pull request and every later stage at random, and the Manager's ruling E4 (d) / B-047 names exactly this case and its remedy: render each Template once per distinct Value set (dev notes 12.5), before the work continues. The developer must not change the test's numbers or limits.
+
+# 15. Round 8: short re-check of BUG-7 (B-047 remedy, AC-1.6 inbox timing) (tester, 2026-12-22)
+**Build:** `7ff4db3` (BUG-7 code `ce9ffc5`, `ca9a958`, `778ab03`) · **CI of the build:** `51035777619` green · **Rule:** re-check round: affected classes and their packages locally, CI is the full run (no local full run) · **Sources:** `03-dev-notes.md` 14, sections 14.6 / 14.7 above, `docs/PROJECT_PLAN.md` B-047.
+
+## Verdict: PASS (BUG-7 closed; 0 new defects; 0 Critical, 0 Major open)
+
+## 15.1 BUG-7 / AC-1.6 timing (limit 60 s; B-047 line 54 s on CI)
+| Run | `NotificationTimingTesterIT` (6,000 Recipients) | `NotificationTimingIT` (2,400) |
+|---|---|---|
+| Local, alone, nothing else running (tester) | run 19.7 s, **hook 606 ms = 3.2 %** (limit 20 %), **inbox 12,514 ms**, 6,000 Deliveries out of Queued in 27.5 s | not run (dev 11.5 s; CI below) |
+| CI `51028522416` on `778ab03` (read from the log) | hook 4.3 %, **inbox 4,252 ms**, Deliveries 11.7 s | hook 8.9 %, **inbox 2,466 ms**; reminder items after 8.4 s |
+| CI `51031217518` on `0179995` (attempt 2 after a Maven Central 429 at osv-scanner) | hook 4.3 %, **inbox 4,261 ms**, Deliveries 11.6 s | hook 7.6 %, **inbox 2,490 ms**; reminder items after 8.5 s |
+| CI `51035777619` on `7ff4db3` | hook 4.9 %, **inbox 4,652 ms**, Deliveries 11.6 s | hook 9.7 %, **inbox 2,735 ms**; reminder items after 8.0 s |
+| CI of this round (my commit) | see 15.5 | see 15.5 |
+
+Before the fix on CI: 15.7, 49.1, 59.1, 64.0 (red), 55.9, 48.2 s. Every CI run since the fix is under 5 s, more than 10 times below the 54 s line; the spread has gone (4.25 to 4.65 s), which fits the developer's cause (plans on fresh statistics, 14.2 no. 3). Both timing test files are unchanged (numbers and limits).
+
+## 15.2 Checks
+| Item (focus) | Test cases | Result | Evidence |
+|---|---|---|---|
+| Same rows | `ExpansionRowsIT.theExpansionWritesTheseRows` (every column of every Notification, Inbox item, Delivery) and trap 1 (`aRoundInsideACallersTransaction…`), file and `expansion-rows.txt` unchanged | ✅ | `ExpansionRowsIT` 2/2 |
+| Render once per (language, Values) of a request; per-person Values and languages keep their own text; hostile Value cleaned for all, warned once per request; a Template error fails only its own request | dev `RenderOnceIT` (five requests, two flats, one batch) · code read: `RenderKey(language, merged Values)` is a map local to `expandOne` (one request), `Value` types are records (content equality), `cleanedPlaceholders` still collected per Recipient | ✅ | `RenderOnceIT` 1/1, `NotificationProcessing*IT` in the package run |
+| No mixing of requests, flats, relations, societies in one batch | dev/sec `MoneySecurityTesterIT.oneBatchNever…` (owner of one flat, tenant of another, same batch, own figures) · **TC-B7-1 (tester, new `MoneyBatchTesterIT`)**: one batch of 12 requests: 6 `BILL_ISSUED` (December and January, three flats), 1 `PAYMENT_RECORDED`, 3 `DUES_REMINDER`, 1 `DUES_OVERDUE`, 1 `TEST_NOTICE` (no audience) · each of 6 people × 6 bills + the payment: an inbox item exists **exactly when** his own `GET /api/v1/my-bills/{id}` / `my-payments/{id}` opens it (Pia owner of flat 1 and tenant of flat 2 from 10-Dec: not flat 2's December bill, her flat 2 items marked `TENANT`; Sia owner since 15-Dec: the still-open December bill, as US-15 shows her; Tej tenant whose link has no own date: the tenancy's 10-Dec counts; Eli's ended link: nothing; Fay family: only the notice) · Recipients and relations per reminder = the single-request preview · every reminder carries the person's own "My dues" total for that flat (Pia's in Hindi, Raj's in English, Pia's tenant figure never in Raj's text and the reverse) · the notice reaches Pia and Fay with its own Value and no ₹ figure · a second society's notice pending at the same time stays PENDING during this batch, then reaches only its own owner; no row of one society carries the other's text | ✅ | `MoneyBatchTesterIT` 1/1. Mutation check: with the flat filter of `refineOne` removed (temporary, reverted, not committed) the test fails at the per-request Recipients assertion |
+| One-table link reads give the same answers (planner cause) | dev `FlatLinkRowsIT` (owner with since date, tenant with no own date → tenancy date, family left out, ended link left out, deleted flat, deleted wing, other society; batch = one-member read), green on old and new code per the developer · code read: `FlatLink.flatId` / `tenancyId` are `insertable=false, updatable=false` copies; `FlatLink`, `Flat`, `Tenancy` keep their `@SQLRestriction` in the new one-table queries; a deleted tenancy gives no date as the left join did · my TC-B7-1 covers the same cases through the money audience end to end | ✅ | `FlatLinkRowsIT` 1/1, `FlatBillingFactsIT` 2/2, `BillingNotificationAudienceIT` 5/5 |
+| `NotificationAudience.refineAll`: each Recipient gets exactly the figures of his own "My dues" | Code read: bills / payments read by the ids the batch's Sources name, viewer links keyed by member and filtered to the request's own flat; the default `refineAll` calls `refine` one by one; `RecipientFinder` checks the audience answered every request (else the batch fails and is retried one by one) · TC-B7-1 figures vs `/api/v1/my-dues` | ✅ | `MoneyBatchTesterIT`, `MoneySecurityTesterIT` 5/5, `MoneyTypesTesterIT` 8/8 |
+| Bulk store and SEC-7 untouched | `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT` | ✅ | 5/5, 4/4, 2/2 |
+
+## 15.3 Was any existing test changed? No
+`git diff 695425b..HEAD --stat -- backend/src/test web/e2e`: only the two new files `FlatLinkRowsIT.java` (134 lines) and `RenderOnceIT.java` (137 lines); nothing changed, deleted or disabled. My commit adds one new file only.
+
+## 15.4 Tests run (local, `mvn -o verify`)
+| Set | Result |
+|---|---|
+| `NotificationTimingTesterIT` alone | 1/1 (15.1) |
+| Packages: unit `com.hsp.notification.**`, `com.hsp.flat.**`, `com.hsp.billing.**` | **268 run, 0 failed** |
+| Packages: IT `com.hsp.notification.**`, `com.hsp.flat.**`, `com.hsp.billing.**` (both timing tests excluded; incl. every named class and my new one) | **652 run, 0 failed, 0 skipped** |
+Logs (not committed): `backend/target/qa-bug7-timing.log`, `qa-bug7-packages.log`, `qa-bug7-own.log`, `qa-bug7-mut.log`.
+
+## 15.5 CI of this round
+Regression is CI (re-check round). Recorded in `HANDOFF.md` and below once the run of my commit is finished.
+
+## 15.6 Tests added by the tester (round 8)
+- `backend/src/test/java/com/hsp/billing/MoneyBatchTesterIT.java` (1): TC-B7-1 (15.2).
+
+## 15.7 Observations (not defects)
+1. B-047 named rendering as the remedy; the measured cause was elsewhere (dev deviation 14.9). Rendering once per (language, Values) is done as asked; the timing gain comes from the batched audience and the one-table link reads. Same rows, so nothing for the product owner.
+2. A big society right after a flat import (F-003) could have hit the old planner state in production; the one-table reads remove that exposure too (dev 14.2 no. 3). For the security tester: `NotificationAudience.refineAll` is a new SPI default and `FlatLink` has two new read-only column copies; neither widens who sees what in my checks.
+3. `FlatRecipients.currentLinks` still reads a tenant's tenancy date through the lazy `tenancy` of the entity when the link has no own date (one query per such link, as before). Not part of BUG-7; it did not show in the timing.

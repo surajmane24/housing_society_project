@@ -939,3 +939,44 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: re-check BUG-7: `NotificationTimingTesterIT` once alone (inbox, hook, Deliveries), the CI figures of the developer's runs, `RenderOnceIT`, `FlatLinkRowsIT`, `ExpansionRowsIT` (unchanged), `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, and the notification / flat / billing packages; confirm no existing test changed. Add the BUG-7 part to `04-test-report.md`.
 > 5. Focus: inbox under 54 s on CI on every run (B-047); same rows; no mixing of requests, flats, relations or societies in one batch; per-person Values and languages keep their own text; a Template error fails only its own request. Fix-round rule: affected classes locally, CI is the full run.
 > 6. Finish with `plan-check`, `handoff` (next: security-tester short SEC-7 check, also a look at `NotificationAudience.refineAll` and the one-table link reads) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — tester (BUG-7 short re-check) → security-tester
+**Feature:** F-010 Notification service  **Stage result:** PASS (BUG-7 closed; 0 new defects; 0 Critical, 0 Major open)
+**Plan status set to:** Testing done (BUG-7 closed) (owner / stage: security-tester short SEC-7 check)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: test — BUG-7 re-check: CI recorded, handoff final"  **Pushed:** yes
+
+### What I did
+- Re-checked BUG-7 against `03-dev-notes.md` 14 and B-047: `04-test-report.md` section 15.
+- `NotificationTimingTesterIT` alone locally: **inbox 12.5 s for 6,000**, hook 3.2 %, Deliveries out of Queued in 27.5 s. CI figures read from the logs myself: `51028522416` 4,252 ms, `51031217518` 4,261 ms, `51035777619` 4,652 ms (6,000); `NotificationTimingIT` 2.5 to 2.7 s (2,400). All far under the 54 s line (was up to 64.0 s).
+- Same rows (`ExpansionRowsIT` unchanged, 2/2); `RenderOnceIT`, `FlatLinkRowsIT`, `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, `BillingNotificationAudienceIT`, `FlatBillingFactsIT` green. Packages notification / flat / billing: unit 268, IT 652 (timing tests excluded), 0 failed.
+- No existing test changed (`git diff 695425b..HEAD -- backend/src/test web/e2e`: only the developer's two new files).
+- Added `backend/src/test/java/com/hsp/billing/MoneyBatchTesterIT.java`: one batch of 12 requests (bills of two months for three flats, a payment, reminders, an overdue reminder, a notice) checked against each person's own My bills / My payments / My dues (owner of one flat and tenant of another, owner since a later date, tenant with the tenancy's date, ended link, family, Hindi reader) plus a second society pending at the same time. Mutation-checked (flat filter of the audience removed temporarily: the test fails).
+
+### Instructions for security-tester (short SEC-7 check)
+1. Read `05-security-report.md` slice E (SEC-7 row), `03-dev-notes.md` 13.4 (SEC-7 behaviour) and 14 (BUG-7), `04-test-report.md` sections 14 and 15.
+2. SEC-7: confirm the fix closes the finding (`LinkChecks`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, turned-round `MoneySecurityTesterIT.sec7_…`).
+3. Also look at the BUG-7 code paths: `NotificationAudience.refineAll` (SPI default; `BillingNotificationAudience.refineAll` reads bills, payments and viewer links once per batch) and the one-table link reads (`FlatRecipients.currentLinks`, `FlatBillingFacts.billViewerLinks(Collection)`, new `FlatLinkRepository` / `FlatRepository` / `TenancyRepository` queries, read-only `FlatLink.flatId` / `tenancyId`): no widening, no cross-society read (row-level security), soft-deleted flats, wings, tenancies and links still excluded.
+
+### Open questions / blockers
+- For the Manager: B-047 remedied and re-checked (PASS); the backlog row can be closed.
+- Product owner **Q-E1** (does not block): hi / mr drafts incl. `NO_LONGER_LINKED`; default approved as written.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (F-010 short SEC-7 check, also `NotificationAudience.refineAll` and the one-table link reads) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: report section 15, new test, plan and this note committed and pushed; status "Testing done (BUG-7 closed)"; CI of the head green |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`). Merge nothing: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **short SEC-7 check** (plus the BUG-7 code paths).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` slice E (SEC-7 row) → `06-manager-review.md` part "Slice E review" E4 (a) → `03-dev-notes.md` sections 13.4 and 14 → `04-test-report.md` sections 14 and 15 → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Testing done (BUG-7 closed)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 3`). Otherwise stop and report BLOCKED.
+> 4. Task: confirm SEC-7 is fixed (a money Delivery whose person no longer holds a current link of a stored relation to the flat is Skipped `NO_LONGER_LINKED`; still-linked people, notices and items without a flat still sent) and look at the BUG-7 code paths: `NotificationAudience.refineAll` / `BillingNotificationAudience.refineAll` and the one-table link reads (`FlatRecipients.currentLinks`, `FlatBillingFacts.billViewerLinks(Collection)`, new repository queries, read-only `FlatLink.flatId` / `tenancyId`). Add the short part to `05-security-report.md`.
+> 5. Focus: no widening of who sees which money item or figure; no mixing of requests, flats, relations or societies in one batch; row-level security and soft deletes (flat, wing, tenancy, link) still apply to the new one-table queries. Fix-round rule: affected classes locally, CI is the full run.
+> 6. Finish with `plan-check`, `handoff` (next: Manager review of T-END and BUG-7) and your own ▶ START NEXT AGENT block.
