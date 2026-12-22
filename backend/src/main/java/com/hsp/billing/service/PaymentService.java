@@ -69,10 +69,13 @@ public class PaymentService {
     private final AuditLog audit;
     private final Clock clock;
     private final LateFeeHints hints;
+    private final BillingNotifications notifications;
 
     public PaymentService(BillingLock lock, CallerCheck callers, PaymentRepository payments, OpeningBalanceSetupRepository setups, FlatBillingFacts facts, SocietyService societies,
-            ResidentAccessService access, NumberSeries numbers, DuesLedger ledger, PaymentViews views, AuditLog audit, Clock clock, LateFeeHints hints) {
+            ResidentAccessService access, NumberSeries numbers, DuesLedger ledger, PaymentViews views, AuditLog audit, Clock clock, LateFeeHints hints,
+            BillingNotifications notifications) {
         this.hints = hints;
+        this.notifications = notifications;
         this.lock = lock;
         this.callers = callers;
         this.payments = payments;
@@ -159,6 +162,7 @@ public class PaymentService {
         d.put("mode", p.getMode().name());
         d.put("receivedOn", p.getReceivedOn().toString());
         audit.record(AuditAction.PAYMENT_RECORDED, p.getSocietyId(), new AuditLog.Target("payment", p.getId()), d);
+        notifications.paymentRecorded(p); // F-010 8.1: only a newly saved payment (a replay returns above)
         return new Recorded(new PaymentResult(views.committee(p), hints.after(p)), true);
     }
 
@@ -181,6 +185,7 @@ public class PaymentService {
         d.put("kind", kind.name());
         d.put("reason", reason.strip());
         audit.record(AuditAction.PAYMENT_REVERSED, p.getSocietyId(), new AuditLog.Target("payment", p.getId()), d);
+        notifications.paymentReversed(p, kind); // F-010 8.1: the kind only, never the typed reason
         return views.committee(p);
     }
 

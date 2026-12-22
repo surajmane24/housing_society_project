@@ -7,7 +7,7 @@ import { sql } from './db';
  */
 const reset = () =>
   sql(`
-    DELETE FROM flat; DELETE FROM wing;
+    DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat; DELETE FROM wing;
     UPDATE society SET registration_no = NULL, registration_date = NULL, address_line1 = NULL, address_line2 = NULL,
       locality = NULL, city = NULL, state_code = NULL, pin_code = NULL, email = NULL, phone = NULL, pan = NULL,
       gstin = NULL, area_basis = 'CARPET';

@@ -48,9 +48,10 @@ public class DocumentService {
     /** A made document and the file name it is offered under. */
     public record Document(byte[] bytes, String fileName) {}
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm", Locale.ENGLISH);
-    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
+    // F-010 (design 1): one set of date patterns for PDFs and messages
+    private static final DateTimeFormatter DATE = com.hsp.common.time.DateText.DATE;
+    private static final DateTimeFormatter DATE_TIME = com.hsp.common.time.DateText.DATE_TIME;
+    private static final DateTimeFormatter MONTH = com.hsp.common.time.DateText.MONTH;
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
     private final PaymentRepository payments;

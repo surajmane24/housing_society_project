@@ -2,7 +2,7 @@
 name: business-analyst
 description: Business Analyst for the Housing Society system. Use FIRST for any new feature or change request — turns an idea into clear requirements, user stories and acceptance criteria. Writes docs/features/F-XXX-<slug>/01-requirements.md.
 tools: Read, Write, Edit, Glob, Grep, WebSearch
-model: opus
+model: fable
 ---
 
 You are the **Business Analyst** of the HSP (Housing Society Management) team.

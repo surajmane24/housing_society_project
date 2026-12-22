@@ -1,4 +1,4 @@
-import { Stack, usePathname } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { Button } from '@/components/form/Button';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { Loading } from '@/components/layout/Loading';
+import { usePushTaps } from '@/lib/usePush';
 import { wantedPage } from '@/navigation/wantedPage';
 import { Providers, useAuth, useSessionState } from '@/providers';
 
@@ -46,6 +47,14 @@ function Navigation() {
     }
     before.current = state.status;
   }, [state, pathname]);
+
+  // F-010 AC-7.3: a tap on a push opens its Inbox item; logged out, the login comes first (the wanted page)
+  const router = useRouter();
+  usePushTaps({
+    signedIn: () => state.status === 'signedIn',
+    open: (path) => router.push(path as never),
+    remember: (path) => wantedPage.remember(path),
+  });
 
   if (state.status === 'starting') return <Loading />;
   if (state.status === 'unreachable') {

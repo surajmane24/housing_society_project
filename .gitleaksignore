@@ -1,3 +1,13 @@
 # F-024: the unit test of the binding proof uses a made-up key (0123456789abcdef...) to check a known SHA-256 value.
 # It is test data, not a secret; the finding is in a commit that is already pushed, so it is listed here (gitleaks reads this file).
 7771e418e8a68b26f889059ccc569d24f66874e7:backend/src/test/java/com/hsp/common/tenancy/DatabaseSocietyBinderTest.java:generic-api-key:14
+# F-010 slice C: test data, not secrets. The PEM lines wrap a key pair made by KeyPairGenerator at test run time (FCM RS256,
+# APNs ES256 tests against a local fake server); the phone tokens are made-up strings. The commits are already pushed, so they are listed here.
+c9bdd03035d89359c662c228e9b986357576f228:backend/src/test/java/com/hsp/notification/delivery/FcmPushSenderTest.java:private-key:75
+84771427ee4ca47d45900a712aa3e23b4ef7b565:mobile/src/lib/push.test.ts:generic-api-key:76
+84771427ee4ca47d45900a712aa3e23b4ef7b565:mobile/src/lib/push.test.ts:generic-api-key:84
+dfd601405e5b565809fac034b3b6be015219a4ae:backend/src/test/java/com/hsp/notification/delivery/ApnsPushSenderTest.java:private-key:70
+dfd601405e5b565809fac034b3b6be015219a4ae:backend/src/test/java/com/hsp/notification/delivery/ApnsPushSenderTest.java:generic-api-key:43
+# F-010 slices B to D security report: the sentence that quoted the made-up test token of mobile/src/lib/push.test.ts (not a secret) was in a pushed commit;
+# the text is reworded in the next commit, and the pushed one is listed here.
+402fd10cb4a9f28ecbc835867868454370ffd4ca:docs/features/F-010-notification-service/05-security-report.md:generic-api-key:179

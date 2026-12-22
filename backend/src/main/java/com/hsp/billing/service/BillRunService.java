@@ -75,10 +75,11 @@ public class BillRunService {
     private final AuditLog audit;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final BillingNotifications notifications;
 
     public BillRunService(BillingPlanner planner, ChargeService charges, BillingLock lock, BillingCalendar calendar, CallerCheck callers,
             BillRunRepository runs, BillRunSkipRepository skips, SocietyService societies, ResidentAccessService access, AuditLog audit,
-            TransactionTemplate tx, Clock clock) {
+            TransactionTemplate tx, Clock clock, BillingNotifications notifications) {
         this.planner = planner;
         this.charges = charges;
         this.lock = lock;
@@ -91,6 +92,7 @@ public class BillRunService {
         this.audit = audit;
         this.tx = tx;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     // ------------------------------------------------------------------------------------------------------ preview
@@ -227,6 +229,7 @@ public class BillRunService {
         }
         charges.issue(run, new ChargeService.IssueRequest(BillKind.MONTHLY, month, today, plan.dueDate(), ready.settings().getBillNote(),
                 societies.areaBasisOf(SocietyContext.require()), plan.drafts(), BillingPlanner.ruleOf(ready.settings())));
+        notifications.billsIssued(run.getId(), BillingCalendar.toMonth(month), plan.dueDate()); // F-010 8.1, same transaction
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("month", BillingCalendar.toMonth(month).toString());
         detail.put("trigger", trigger.name());
@@ -263,6 +266,10 @@ public class BillRunService {
                 detail.put("flatLabel", flatLabel);
             }
             audit.record(AuditAction.BILL_RUN, run.getSocietyId(), new AuditLog.Target("bill_run", run.getId()), detail);
+            if (trigger == BillRunTrigger.SYSTEM) {
+                // F-010 8.1, R-8: only an automatic run alerts the committee; a manual failure is shown on the screen (R-10)
+                notifications.billRunFailed(run.getId(), BillingCalendar.toMonth(month), BusinessTime.today(clock));
+            }
             return run.getId();
         });
     }

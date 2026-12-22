@@ -7,6 +7,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://unused:5432/unused}
     username: ${DB_USERNAME:unused}
     password: ${DB_PASSWORD:unused}
+    hikari:
+      # F-010: cached test contexts give their idle connections back (CI reached max_connections, SQLSTATE 53300)
+      minimum-idle: 1
+      idle-timeout: 10000
   flyway:
     # The real users come from TestDatabase (app role for the pool, container user = owner for Flyway)
     user: ${DB_OWNER_USERNAME:unused_owner}
@@ -36,6 +40,32 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
   billing:
     auto-run-enabled: false
+    # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce
+    dues-reminder-enabled: false
+  notification:
+    # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
+    worker-enabled: false
+    cleanup-enabled: false
+    # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
+    template-bundles: notifications,notifications-test
+    # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
+    approved-languages: en,hi,mr
+    # F-010 (design 8.4): the e-mail code is sent by the dispatcher; in tests the commit waits for it, and the pauses between attempts are short
+    async: false
+    dispatch-retry-millis: 0,20,40
+    email:
+      # F-010: tests use the recording sender (src/test); NotificationMailpitIT switches to smtp with a real Mailpit container
+      sender: recording
+      enabled: true
+      from-address: no-reply@hsp.local
+    # F-010 slice C: the PUSH Channel of the tests is the scripted test sender of NotificationTestSupport (slice A tests); the push
+    # tests switch to the real PushChannelSender with the recording phone sender (hsp.notification.push.mode=recording)
+    push:
+      mode: scripted
+      # results must not depend on the hour the build runs, nor on how many pushes one test person gets: quiet hours and the
+      # limit of 10 per hour are tested where they are switched on (PushTest: QuietHoursIT, PushDeliveryIT)
+      quiet-hours-enabled: false
+      max-per-hour: 1000000
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

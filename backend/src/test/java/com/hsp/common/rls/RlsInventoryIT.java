@@ -50,6 +50,18 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             // F-005 V17: the late-fee breakdown and the waiver
             Map.entry("bill_late_fee", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("late_fee_waiver", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-010 V18: the notification service (8 society tables, device_registration with DELETE, one technical table);
+            // F-010 V19 adds only the column audience_relations to notification and inbox_item (no new table: lines unchanged)
+            Map.entry("society_notification_settings", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("notification_request", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("notification", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("inbox_item", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("delivery", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("delivery_attempt", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("notification_preference", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),
+            Map.entry("email_daily_count", new Line("T", false, Set.of(), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

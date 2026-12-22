@@ -6,8 +6,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { broadcastLogout, useAuth, useHspClient } from '@/app/providers';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
+import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { FormAlert } from '@/components/form/FormAlert';
+import { NotificationSettingsSection } from '@/components/notifications/NotificationSettingsSection';
+import { TestMessageSection } from '@/components/notifications/TestMessageSection';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -75,6 +78,7 @@ export function ProfileScreen() {
         </CardContent>
       </Card>
 
+      <EmailConfirmSection key={me.email} me={me} />
       {failure && (
         <FormAlert>
           {failure instanceof ApiError && failure.isNetworkError
@@ -89,6 +93,9 @@ export function ProfileScreen() {
           {t('profile.edit')}
         </Button>
       )}
+      <NotificationSettingsSection>
+        <TestMessageSection />
+      </NotificationSettingsSection>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button variant="outline" disabled={busy} onClick={() => end(logout)}>
           {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}

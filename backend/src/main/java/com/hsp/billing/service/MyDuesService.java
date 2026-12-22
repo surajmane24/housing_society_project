@@ -67,34 +67,43 @@ public class MyDuesService {
         LocalDate today = BusinessTime.today(clock);
         List<MyFlatDues> out = new ArrayList<>();
         for (BillViewerLink l : links) {
-            List<FlatDue> open = dues.openDues(List.of(l.flatId())).stream().sorted(Comparator.comparing((FlatDue d) -> d.getKind() == com.hsp.billing.entity.DueKind.OPENING ? 0 : 1)
-                    .thenComparing(FlatDue::getDueDate).thenComparing(d -> d.getBillNumber() == null ? "" : d.getBillNumber()).thenComparing(FlatDue::getId)).toList();
-            Map<UUID, Bill> billOf = bills.findAllById(open.stream().map(FlatDue::getBillId).filter(java.util.Objects::nonNull).toList()).stream()
-                    .collect(Collectors.toMap(Bill::getId, Function.identity()));
-            boolean owner = l.relation() == LinkRelation.OWNER;
-            List<OpenDue> rows = new ArrayList<>();
-            for (FlatDue d : open) {
-                Bill b = billOf.get(d.getBillId());
-                boolean seen = d.getKind() == com.hsp.billing.entity.DueKind.OPENING ? owner : visibility.canSeeBill(List.of(l), b);
-                if (seen) {
-                    rows.add(FlatAccountService.openDue(d, b, today));
-                }
-            }
-            BigDecimal total = rows.stream().map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-            BigDecimal overdue = rows.stream().filter(OpenDue::overdue).map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-            BigDecimal advance = null;
-            BigDecimal opening = null;
-            if (owner) {
-                advance = visibleAdvance(l.flatId());
-                opening = rows.stream().filter(r -> r.kind() == AllocationKind.OPENING).map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-                if (opening.signum() == 0) {
-                    opening = null;
-                }
-            }
-            out.add(new MyFlatDues(l.flatId(), l.label(), l.relation(), total, overdue, advance, opening, rows));
+            out.add(flatDues(l, today));
         }
         out.sort(Comparator.comparing(MyFlatDues::flatLabel, String.CASE_INSENSITIVE_ORDER));
         return new MyDues(out);
+    }
+
+    /**
+     * What one link sees of its flat's dues today (the body of {@link #dues}, extracted for F-010 T-E1, design 5.8: dues reminders use the
+     * same figures as "My dues and payments", AC-14.4). A tenant gets only the bills he may see, never opening dues or advance (BR-6).
+     */
+    @Transactional(readOnly = true)
+    public MyFlatDues flatDues(BillViewerLink l, LocalDate today) {
+        List<FlatDue> open = dues.openDues(List.of(l.flatId())).stream().sorted(Comparator.comparing((FlatDue d) -> d.getKind() == com.hsp.billing.entity.DueKind.OPENING ? 0 : 1)
+                .thenComparing(FlatDue::getDueDate).thenComparing(d -> d.getBillNumber() == null ? "" : d.getBillNumber()).thenComparing(FlatDue::getId)).toList();
+        Map<UUID, Bill> billOf = bills.findAllById(open.stream().map(FlatDue::getBillId).filter(java.util.Objects::nonNull).toList()).stream()
+                .collect(Collectors.toMap(Bill::getId, Function.identity()));
+        boolean owner = l.relation() == LinkRelation.OWNER;
+        List<OpenDue> rows = new ArrayList<>();
+        for (FlatDue d : open) {
+            Bill b = billOf.get(d.getBillId());
+            boolean seen = d.getKind() == com.hsp.billing.entity.DueKind.OPENING ? owner : visibility.canSeeBill(List.of(l), b);
+            if (seen) {
+                rows.add(FlatAccountService.openDue(d, b, today));
+            }
+        }
+        BigDecimal total = rows.stream().map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        BigDecimal overdue = rows.stream().filter(OpenDue::overdue).map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        BigDecimal advance = null;
+        BigDecimal opening = null;
+        if (owner) {
+            advance = visibleAdvance(l.flatId());
+            opening = rows.stream().filter(r -> r.kind() == AllocationKind.OPENING).map(OpenDue::outstanding).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+            if (opening.signum() == 0) {
+                opening = null;
+            }
+        }
+        return new MyFlatDues(l.flatId(), l.label(), l.relation(), total, overdue, advance, opening, rows);
     }
 
     private BigDecimal visibleAdvance(UUID flatId) {

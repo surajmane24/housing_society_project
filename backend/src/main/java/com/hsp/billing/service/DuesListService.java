@@ -56,12 +56,40 @@ public class DuesListService {
 
     @Transactional(readOnly = true)
     public DuesPage list(DuesView view, UUID wingId, boolean overdueOnly, OverdueBand band, String search, PageQuery page) {
+        DuesView v = view == null ? DuesView.DUES : view;
+        List<Row> rows = rows(v, wingId, overdueOnly, band, search);
+        rows.sort(comparator(page.sort(), v));
+        BigDecimal totalDues = rows.stream().map(Row::totalDues).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        BigDecimal totalOverdue = rows.stream().map(Row::overdueAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        BigDecimal totalAdvance = rows.stream().map(Row::advance).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+        int from = (int) Math.min((long) page.page() * page.size(), rows.size());
+        List<Row> shown = rows.subList(from, Math.min(rows.size(), from + page.size()));
+        Map<UUID, String> owners = facts.primaryOwners(shown.stream().map(Row::flatId).toList());
+        List<DuesListItem> items = shown.stream().map(r -> new DuesListItem(r.flatId(), r.label(), owners.get(r.flatId()), r.openingDues().setScale(2), r.billsOutstanding().setScale(2),
+                r.totalDues().setScale(2), r.overdueAmount().setScale(2), r.oldestDueDate(), r.daysOverdue(), r.advance().setScale(2))).toList();
+        return new DuesPage(items, page.page(), page.size(), rows.size(), totalDues, totalOverdue, totalAdvance);
+    }
+
+    /**
+     * F-010 E3, E4 (US-15): the flats of the dues list (view DUES) with these filters, in label order: flat id → flat label. The same
+     * rows as {@link #list}, so "Send reminders" works on exactly the flats the committee sees.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> flatIds(UUID wingId, boolean overdueOnly, OverdueBand band, String search) {
+        List<Row> rows = rows(DuesView.DUES, wingId, overdueOnly, band, search);
+        rows.sort(Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER).thenComparing(Row::flatId));
+        Map<UUID, String> out = new java.util.LinkedHashMap<>();
+        rows.forEach(r -> out.put(r.flatId(), r.label()));
+        return out;
+    }
+
+    /** One row per flat that passes the filters (before sorting and paging). */
+    private List<Row> rows(DuesView v, UUID wingId, boolean overdueOnly, OverdueBand band, String search) {
         LocalDate today = BusinessTime.today(clock);
         Map<UUID, FlatDues> sums = dues.sumPerFlat(DueKind.OPENING, DueKind.BILL, today).stream().collect(Collectors.toMap(FlatDues::getFlatId, Function.identity()));
         Map<UUID, BigDecimal> advance = new HashMap<>();
         credits.advancePerFlat().forEach(r -> advance.put((UUID) r[0], (BigDecimal) r[1]));
         String text = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
-        DuesView v = view == null ? DuesView.DUES : view;
         List<Row> rows = new ArrayList<>();
         for (FlatRef f : facts.allRefs()) {
             FlatDues d = sums.get(f.flatId());
@@ -84,16 +112,7 @@ public class DuesListService {
             rows.add(new Row(f.flatId(), f.label(), f.wingId(), d == null ? ZERO : d.getOpeningDues(), d == null ? ZERO : d.getBillsOutstanding(), d == null ? ZERO : d.getTotalDues(), overdue,
                     oldest, days, adv));
         }
-        rows.sort(comparator(page.sort(), v));
-        BigDecimal totalDues = rows.stream().map(Row::totalDues).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-        BigDecimal totalOverdue = rows.stream().map(Row::overdueAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-        BigDecimal totalAdvance = rows.stream().map(Row::advance).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
-        int from = (int) Math.min((long) page.page() * page.size(), rows.size());
-        List<Row> shown = rows.subList(from, Math.min(rows.size(), from + page.size()));
-        Map<UUID, String> owners = facts.primaryOwners(shown.stream().map(Row::flatId).toList());
-        List<DuesListItem> items = shown.stream().map(r -> new DuesListItem(r.flatId(), r.label(), owners.get(r.flatId()), r.openingDues().setScale(2), r.billsOutstanding().setScale(2),
-                r.totalDues().setScale(2), r.overdueAmount().setScale(2), r.oldestDueDate(), r.daysOverdue(), r.advance().setScale(2))).toList();
-        return new DuesPage(items, page.page(), page.size(), rows.size(), totalDues, totalOverdue, totalAdvance);
+        return rows;
     }
 
     /** The client's sort (first order only), else highest total (or highest advance) first; ties by flat label. */

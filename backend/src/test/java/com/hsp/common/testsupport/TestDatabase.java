@@ -25,6 +25,8 @@ public final class TestDatabase {
     /** The image of {@link TestImages#POSTGRES} with the init script copied in (mode 0755) and the app role variables set. */
     public static PostgreSQLContainer newContainer() {
         return new PostgreSQLContainer(TestImages.POSTGRES)
+                // F-010: many cached test contexts each hold a connection pool; 100 (the default) was reached in CI (SQLSTATE 53300)
+                .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=300")
                 .withEnv("HSP_APP_DB_USER", APP_USER)
                 .withEnv("HSP_APP_DB_PASSWORD", APP_PASSWORD)
                 .withCopyFileToContainer(MountableFile.forHostPath(INIT_SCRIPT, 0755), "/docker-entrypoint-initdb.d/10-hsp-app-role.sh");

@@ -44,7 +44,7 @@ class BillingTimingIT extends AbstractIntegrationTest {
     void twoThousandFlatsPreviewIn30SecondsAndGenerateIn60() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
-        List<UUID> flatIds = insertSociety(society);
+        List<UUID> flatIds = insertSociety(jdbc, society, 6_100_000_000L);
 
         BillingApi api = new BillingApi(mvc);
         api.head(admin, "Maintenance", "PER_SQFT", "ALL_FLATS", 1, "2.75", "5.00", null);
@@ -88,8 +88,8 @@ class BillingTimingIT extends AbstractIntegrationTest {
         assertThat(generateMs).as("generate within 60 s (AC-9.8)").isLessThan(60_000);
     }
 
-    /** One wing, 2,000 flats (the first 100 commercial), an owner each and a tenant in 400 of them; returns the flat ids in order. */
-    private List<UUID> insertSociety(UUID society) {
+    /** One wing, 2,000 flats (the first 100 commercial), an owner each and a tenant in 400 of them; returns the flat ids in order. (also used by NotificationTimingIT, F-010 T-E2) */
+    static List<UUID> insertSociety(JdbcTemplate jdbc, UUID society, long firstMobile) {
         UUID wing = UUID.randomUUID();
         jdbc.update("insert into wing (id, society_id, " + AUDIT + ", code) values (?, ?, " + NOW + ", 'TM')", wing, society);
         List<UUID> flats = new ArrayList<>();
@@ -98,7 +98,7 @@ class BillingTimingIT extends AbstractIntegrationTest {
         List<Object[]> memberRows = new ArrayList<>();
         List<Object[]> tenancyRows = new ArrayList<>();
         List<Object[]> linkRows = new ArrayList<>();
-        long mobile = 6_100_000_000L; // outside the 9xxxxxxxxx range of TestLogin.randomMobile(), so no collision with random numbers
+        long mobile = firstMobile; // 6_1xx or 6_2xx: outside the 9xxxxxxxxx range of TestLogin.randomMobile(), so no collision with random numbers
         LocalDate movedIn = LocalDate.of(2020, 1, 1);
         for (int i = 0; i < FLATS; i++) {
             UUID flat = UUID.randomUUID();

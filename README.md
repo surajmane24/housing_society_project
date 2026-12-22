@@ -49,6 +49,26 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
+### Push notifications (F-010)
+
+Local, test, dev and CI need no Firebase or Apple account: `HSP_PUSH_MODE=recording` (the default of the `local` and `dev`
+profiles) keeps every push in memory. Staging and production use `HSP_PUSH_MODE=providers` (the default without a profile) and
+refuse to start with `recording`. Settings, all from the environment, never in git:
+
+| Setting                    | What                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `HSP_PUSH_MODE`            | `recording` or `providers`                                                   |
+| `HSP_FCM_CREDENTIALS_FILE` | path of the Firebase service-account JSON file (Android pushes, FCM HTTP v1) |
+| `HSP_FCM_PROJECT_ID`       | optional; else `project_id` of that file                                     |
+| `HSP_APNS_KEY_FILE`        | path of the Apple `.p8` push key (iOS pushes, APNs token authentication)     |
+| `HSP_APNS_KEY_ID`          | the key id of that key                                                       |
+| `HSP_APNS_TEAM_ID`         | the Apple developer team id                                                  |
+| `HSP_APNS_TOPIC`           | the app's bundle id                                                          |
+| `HSP_APNS_PRODUCTION`      | `true` for the production APNs host; else the sandbox                        |
+
+A provider without its settings is off: the server starts, and pushes to its phones are "Not set up". Real pushes on a phone need
+an EAS development build (device check DC-10).
+
 ## Install dependencies
 
 ```
@@ -109,6 +129,43 @@ cd backend
 `spring-boot:run` starts the `local` profile (set in `backend/pom.xml`); it reads `../.env`. The built jar has **no default profile**: without `SPRING_PROFILES_ACTIVE` it counts as strict and refuses to start with missing or weak settings (the reasons are printed). Check it: <http://localhost:8080/actuator/health> should answer `{"status":"UP",...}`.
 Profiles: `SPRING_PROFILES_ACTIVE` = `local` | `test` | `dev` | `staging` | `prod`. Every value except the `local` defaults comes from environment variables (see `.env.example`). In `staging` and `prod` the API docs are switched off.
 API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
+
+## E-mail settings (F-010)
+
+The notification service sends e-mail through SMTP. Locally every mail goes to Mailpit (<http://localhost:8025>) and nothing leaves your machine. Settings come from environment variables only:
+
+| Variable                         | Meaning                                                                                                                   | Default                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `HSP_MAIL_ENABLED`               | switches e-mail on; off means every e-mail is skipped with "switched off"                                                 | `false` (`true` in `local` and `dev`)           |
+| `HSP_MAIL_FROM`                  | the From address (must be valid)                                                                                          | empty                                           |
+| `HSP_MAIL_DAILY_LIMIT`           | most e-mails per day; the rest are skipped with "daily limit"                                                             | `2000`                                          |
+| `HSP_NOTIFICATION_LANGUAGES`     | languages whose notification texts are sent; others get English (hi and mr approved by the product owner 2026-12-21, Q11) | `en,hi,mr`                                      |
+| `MAIL_HOST`, `MAIL_SMTP_PORT`    | the SMTP server (staging, production)                                                                                     | `MAIL_SMTP_PORT` 587                            |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP login (secrets, never commit)                                                                                        | empty                                           |
+| `MAIL_SMTP_STARTTLS_REQUIRED`    | staging, production: refuse to send when the server offers no STARTTLS                                                    | `true` (never set `false` for a real mail host) |
+
+In staging and production the mail connection must be encrypted with STARTTLS (`mail.smtp.starttls.required`) and the certificate must name the mail host (`mail.smtp.ssl.checkserveridentity`, always on). The worker settings `hsp.notification.lease` (default 2 minutes) and `hsp.notification.send-wait` (default 30 s) must keep `lease > 2 × send-wait`, else the server refuses to start.
+
+Staging and production refuse to start when the mail host is a local catcher: by name (`localhost` and any `*.localhost`, `mailpit`, `mailhog`, `host.docker.internal`; case, a trailing dot and IPv6 brackets do not matter) or because it resolves to a loopback (`127.0.0.0/8`, `::1`), any-local (`0.0.0.0`, `::`) or link-local (`169.254.0.0/16`, `fe80::/10`) address. A relay on a private network (for example `10.x`) is allowed; a name that does not resolve at start does not stop the start (the mails then fail and show in the log). The message never repeats the host. The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
+
+## Notification runbook (F-010)
+
+**A request of a type this server does not know** (for example during a rolling deployment, when a newer server wrote it) stays `PENDING` and is looked at again after 5 minutes, 15 minutes, 1 hour and then every 4 hours; the log says "is not understood by this server". After 24 hours it becomes `FAILED` with `failure_code = 'UNKNOWN_TYPE'` and keeps its Values. Deploy a new notification type only when every server runs the new version (Phase 1 rule).
+
+**Set a FAILED request back to PENDING** (after a mistaken deployment, once every server knows the type), as the database owner, for one society and only for requests that never produced a Notification:
+
+```sql
+UPDATE notification_request
+   SET status = 'PENDING', failure_code = NULL, recipient_count = NULL, processed_at = NULL, not_before = now(),
+       updated_at = now(), updated_by = 'runbook', version = version + 1
+ WHERE society_id = '<society id>' AND status = 'FAILED' AND failure_code = 'UNKNOWN_TYPE' AND created_at > now() - interval '90 days';
+```
+
+The worker takes them within a few seconds. Requests that are `DONE` keep no Values (they cannot be sent again, and must never be).
+
+**A money message whose person left the flat** (Bills & payments: bill issued, payment recorded or reversed, dues reminders): a push or e-mail that is still waiting (queued, held in quiet hours until 07:00, or waiting for a retry) is not sent when its person no longer holds a link to that flat with the relation it was made for (for example the owner sold the flat, or is now a tenant of it). The log shows it as "Skipped (No longer linked to the flat)", reason `NO_LONGER_LINKED`. Nothing to do: the inbox already hides such an item. Other messages (notices, account, committee alerts) are not affected.
+
+**Automatic dues reminders** (`DuesReminderJob`) run every day at 10:00 India time for each society that switched them on (Billing settings, "Reminders"). Change the time with `hsp.billing.dues-reminder-cron` (Spring cron, zone Asia/Kolkata, default `0 0 10 * * *`); `hsp.billing.dues-reminder-enabled=false` switches the job off on a server. A second run on the same day sends nothing again (request keys per flat and day, per bill).
 
 ## Database migrations
 

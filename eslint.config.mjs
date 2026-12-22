@@ -32,6 +32,7 @@ const noDirectNetwork = {
 export default tseslint.config(
   {
     ignores: [
+      '.claude/**',
       '**/node_modules/**',
       '**/.next/**',
       '**/.expo/**',

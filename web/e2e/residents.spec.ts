@@ -8,7 +8,7 @@ import { sql } from './db';
  */
 const reset = () =>
   sql(`
-    DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
+    DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN ('+919000000501', '+919000000502', '+919000000503'));
     DELETE FROM person WHERE mobile IN ('+919000000501', '+919000000502', '+919000000503');
     UPDATE society_member SET roles_follow_links = false, status = 'ACTIVE', roles = ARRAY['OWNER']::varchar[] WHERE id = '22222222-2222-4222-8222-222222222102';

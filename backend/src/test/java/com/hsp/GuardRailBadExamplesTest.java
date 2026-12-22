@@ -95,6 +95,12 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.PDFBOX_ONLY_IN_THE_PDF_COMPONENT, "BadPdfOutsideComponent");
     }
 
+    /** F-010 (ADR-016): a feature that reaches past the notification api. */
+    @Test
+    void f010_notificationInternalsOutsideTheModuleAreRefused() {
+        fails(GuardRails.ONLY_THE_NOTIFICATION_API_IS_USED, "BadNotificationInternals");
+    }
+
     @Test
     void aPdfLinkIsRefused() {
         fails(GuardRails.NO_PDF_LINKS_ACTIONS_OR_FORMS, "BadPdfLink");

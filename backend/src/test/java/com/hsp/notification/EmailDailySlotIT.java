@@ -1,0 +1,143 @@
+package com.hsp.notification;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.hsp.common.security.Role;
+import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.MutableClock;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.flat.FlatApi;
+import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.NotificationRequest;
+import com.hsp.notification.api.NotificationService;
+import com.hsp.notification.api.RecipientRule;
+import com.hsp.notification.config.F010NotificationTypes;
+import com.hsp.people.entity.Member;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Slice E, T-E0b, SEC-5 (Manager ruling B4 c) with the real e-mail sender and a slow but working mail server: the daily e-mail slot
+ * ({@code email_daily_count}) is taken only for a call that really started. One send thread and a short lease make some calls of a
+ * round wait too long for a thread, so they go back to the queue unsent (BUG-2); each is sent once later and takes exactly one slot.
+ * Also the second caller of {@code skipBeforeSend}, the dispatcher of the e-mail code: one slot for its one call.
+ */
+class EmailDailySlotIT extends AbstractIntegrationTest {
+
+    static final FakeSmtpServer SMTP = new FakeSmtpServer();
+
+    static {
+        try {
+            SMTP.start();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void mail(DynamicPropertyRegistry registry) {
+        registry.add("spring.mail.host", () -> "localhost");
+        registry.add("spring.mail.port", SMTP::port);
+        registry.add("spring.mail.properties.mail.smtp.timeout", () -> "5000");
+        registry.add("spring.mail.properties.mail.smtp.connectiontimeout", () -> "5000");
+        registry.add("hsp.notification.email.sender", () -> "smtp");
+        registry.add("hsp.notification.send-threads", () -> "1");
+        registry.add("hsp.notification.send-wait", () -> "2s");
+        registry.add("hsp.notification.lease", () -> "6s");
+    }
+
+    @Autowired TestLogin login;
+    @Autowired MockMvc mvc;
+    @Autowired NotificationService notifications;
+    @Autowired NotificationTestSupport nts;
+    @Autowired TransactionTemplate tx;
+    @Autowired MutableClock clock;
+    final JdbcTemplate owner = OwnerJdbc.template();
+
+    @BeforeEach
+    @AfterEach
+    void reset() {
+        clock.reset();
+        SMTP.mode(FakeSmtpServer.AfterData.ACCEPT);
+        SMTP.acceptDelay(0);
+    }
+
+    @AfterAll
+    static void stopServer() throws IOException {
+        SMTP.stop();
+    }
+
+    private int slotsToday() {
+        LocalDate today = BusinessTime.today(clock);
+        Integer n = owner.query("select sent from email_daily_count where day = ?", rs -> rs.next() ? rs.getInt(1) : 0, today);
+        return n == null ? 0 : n;
+    }
+
+    @Test
+    void aSlowMailServerTakesOneSlotPerEMailReallySent() throws Exception {
+        NotificationWorld w = new NotificationWorld(login, mvc);
+        List<Member> people = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Member m = w.person("Slow Mail " + i, Role.OWNER);
+            w.confirmedEmail(m, "slow.mail." + i + "." + UUID.randomUUID().toString().substring(0, 6) + "@example.com");
+            people.add(m);
+        }
+        SMTP.acceptDelay(1500);
+        int slots = slotsToday();
+        int accepted = SMTP.accepted();
+        SocietyContext.runAs(w.society, () -> tx.execute(s -> {
+            for (Member m : people) {
+                notifications.request(NotificationRequest.of(F010NotificationTypes.TEST_NOTIFICATION).key("slot:" + UUID.randomUUID())
+                        .recipients(RecipientRule.persons(m.getId())).build());
+            }
+            return null;
+        }));
+        int laterRounds = 0;
+        for (int round = 0; round < 20; round++) {
+            nts.process(w.society);
+            Integer waiting = owner.queryForObject("select count(*) from delivery where society_id = ? and channel = 'EMAIL' and status in ('QUEUED','HELD')",
+                    Integer.class, w.society);
+            if (waiting == null || waiting == 0) {
+                break;
+            }
+            laterRounds++;
+        }
+        assertThat(laterRounds).as("the slow server made some calls wait for a later round").isPositive();
+        for (Member m : people) {
+            assertThat(nts.delivery(m.getId(), Channel.EMAIL)).containsEntry("status", "SENT").containsEntry("attempt_count", 1);
+        }
+        assertThat(SMTP.accepted() - accepted).as("each e-mail once").isEqualTo(6);
+        assertThat(slotsToday() - slots).as("one daily slot per e-mail really sent, none for a call put back unsent").isEqualTo(6);
+    }
+
+    /** The other caller, the dispatcher of the e-mail code (requestNow): the slot is taken right before its one call. */
+    @Test
+    void theCodeEMailTakesOneSlot() throws Exception {
+        var in = login.active(Set.of(Role.OWNER));
+        owner.update("update person set email = ?, email_confirmed_at = null where id = ?", "code.slot." + UUID.randomUUID().toString().substring(0, 6)
+                + "@example.com", in.person().getId());
+        int slots = slotsToday();
+        int accepted = SMTP.accepted();
+        new FlatApi(mvc).post(in, "/api/v1/me/email-confirmation", "").andExpect(status().isAccepted());
+        assertThat(SMTP.accepted() - accepted).isEqualTo(1);
+        assertThat(slotsToday() - slots).isEqualTo(1);
+    }
+}

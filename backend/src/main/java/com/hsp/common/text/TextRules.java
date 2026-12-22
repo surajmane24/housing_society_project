@@ -62,6 +62,40 @@ public final class TextRules {
         return out.toString();
     }
 
+    /** The text without its refused characters, and whether anything was removed (F-010 {@link #neutralise}). */
+    public record Neutralised(String text, boolean changed) {}
+
+    /**
+     * F-010 (D-5, O-S2): the text with every refused character <b>removed</b> (not replaced): Cc, Cf, Zl, Zp and lone surrogates, except
+     * ZWNJ and ZWJ between two Devanagari characters (the same rule as {@link #isSafe}). With {@code allowLineBreaks} U+000A and
+     * U+000D stay. The result is always safe by {@link #isSafe(CharSequence, boolean)}. Null stays null.
+     */
+    public static Neutralised neutralise(String text, boolean allowLineBreaks) {
+        if (text == null) {
+            return new Neutralised(null, false);
+        }
+        int[] cps = text.codePoints().toArray();
+        StringBuilder out = new StringBuilder(text.length());
+        boolean changed = false;
+        for (int i = 0; i < cps.length; i++) {
+            int cp = cps[i];
+            boolean keep;
+            if ((cp == ZWNJ || cp == ZWJ) && i > 0 && i + 1 < cps.length && isDevanagari(cps[i - 1]) && isDevanagari(cps[i + 1])) {
+                keep = true;
+            } else if (allowLineBreaks && (cp == '\n' || cp == '\r')) {
+                keep = true;
+            } else {
+                keep = !isRefused(cp);
+            }
+            if (keep) {
+                out.appendCodePoint(cp);
+            } else {
+                changed = true;
+            }
+        }
+        return new Neutralised(changed ? out.toString() : text, changed);
+    }
+
     private static boolean isRefused(int cp) {
         int type = Character.getType(cp);
         return type == Character.CONTROL || type == Character.FORMAT || type == Character.LINE_SEPARATOR

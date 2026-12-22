@@ -40,6 +40,17 @@ public class FlatLink extends BaseEntity {
     @JoinColumn(name = "tenancy_id", updatable = false)
     private Tenancy tenancy;
 
+    /**
+     * Read-only copies of the flat and tenancy columns for queries of plain rows that must not join those tables (F-010 BUG-7: a
+     * join planned on stale statistics after a bulk load scanned the whole society once per flat). Written through {@code flat} and
+     * {@code tenancy}; only read in queries.
+     */
+    @Column(name = "flat_id", insertable = false, updatable = false)
+    private UUID flatId;
+
+    @Column(name = "tenancy_id", insertable = false, updatable = false)
+    private UUID tenancyId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "relation", nullable = false, length = 10, updatable = false)
     private LinkRelation relation;

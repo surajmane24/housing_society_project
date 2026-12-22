@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { cn } from '@/lib/utils';
 
 /** The frame of every page after login: the name of the app and the society, and the menu this person may use (AC-3.2). */
@@ -28,22 +29,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
           <nav aria-label={t('shell.menu')} className="flex flex-wrap gap-1">
-            {items.map((item) => {
-              const current = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  aria-current={current ? 'page' : undefined}
-                  className={cn(
-                    'rounded-md px-3 py-2 text-sm font-medium hover:bg-secondary',
-                    current && 'bg-secondary',
-                  )}
-                >
-                  {t(item.labelKey)}
-                </Link>
-              );
-            })}
+            <NotificationBell />
+            {items
+              .filter((item) => item.path !== '/notifications')
+              .map((item) => {
+                const current = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    href={item.path}
+                    aria-current={current ? 'page' : undefined}
+                    className={cn(
+                      'rounded-md px-3 py-2 text-sm font-medium hover:bg-secondary',
+                      current && 'bg-secondary',
+                    )}
+                  >
+                    {t(item.labelKey)}
+                  </Link>
+                );
+              })}
           </nav>
         </div>
       </header>

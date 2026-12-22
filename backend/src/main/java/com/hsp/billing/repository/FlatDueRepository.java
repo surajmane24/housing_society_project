@@ -20,6 +20,10 @@ public interface FlatDueRepository extends HspRepository<FlatDue, UUID> {
 
     List<FlatDue> findByBillIdIn(Collection<UUID> billIds);
 
+    /** F-010 AC-16.1: the live bill dues that fall due on this day and are not paid (one DUES_DUE_SOON per bill). */
+    @Query("select d from FlatDue d where d.kind = :bill and d.dueDate = :due and d.voidedAt is null and d.outstanding > 0")
+    List<FlatDue> openBillDuesOn(@Param("bill") DueKind bill, @Param("due") java.time.LocalDate due);
+
     /** Live bills of a flat that still have something to pay: a new owner sees them whatever their date (AC-16.1). */
     @Query("select d.billId from FlatDue d where d.flatId = :flatId and d.kind = :bill and d.voidedAt is null and d.outstanding > 0")
     List<UUID> openBillIdsOfFlat(@Param("flatId") UUID flatId, @Param("bill") DueKind bill);

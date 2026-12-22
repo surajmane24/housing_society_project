@@ -86,7 +86,9 @@
     "importFlats": "Import flats",
     "billing": "Billing",
     "myBills": "My bills",
-    "myDues": "My dues"
+    "myDues": "My dues",
+    "notifications": "Notifications",
+    "notificationLog": "Notification log"
   },
   "profile": {
     "title": "My profile",
@@ -115,6 +117,22 @@
     "cancel": "Cancel",
     "emailHint": "Optional.",
     "numberHint": "To change your mobile number, ask a Society Admin."
+  },
+  "emailConfirm": {
+    "label": "E-mail confirmation",
+    "notConfirmed": "Not confirmed",
+    "confirmed": "Confirmed",
+    "hint": "Until it is confirmed, nothing is sent to this address except the code.",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "sent": "We sent a 6-digit code to your e-mail address. It is valid for 15 minutes.",
+    "codeLabel": "6-digit code",
+    "codeInvalid": "Enter the 6 digits of the code",
+    "confirm": "Confirm",
+    "confirming": "Checking…",
+    "sendAgain": "Send a new code",
+    "wait": "Please wait {{time}}",
+    "done": "Your e-mail address is confirmed."
   },
   "member": {
     "status": {
@@ -246,7 +264,14 @@
     "LATE_FEE_ALREADY_WAIVED": "The late fee of this bill is already waived.",
     "FLAT_HAS_BILLING_HISTORY": "Flat {{flatLabel}} has bills, payments or an opening balance and cannot be deleted.",
     "DOCUMENT_FAILED": "The PDF could not be made. Try again.",
-    "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason."
+    "BILL_RUN_FAILED": "The bill run stopped and nothing was saved. The run list shows the reason.",
+    "EMAIL_MISSING": "Add an e-mail address to your profile first.",
+    "EMAIL_ALREADY_CONFIRMED": "This e-mail address is already confirmed.",
+    "EMAIL_CODE_WRONG": "This code is not right. {{triesLeft}} tries left.",
+    "EMAIL_CODE_NOT_VALID": "This code is no longer valid. Ask for a new code.",
+    "PREFERENCE_LOCKED": "Messages of this kind cannot be switched off.",
+    "REMINDER_NOT_ALLOWED": "A reminder cannot be sent for this flat now.",
+    "TOO_MANY_FLATS": "Narrow the list to 500 flats or fewer."
   },
   "people": {
     "title": "People",
@@ -1198,7 +1223,11 @@
       "dueBefore": "Dues before {{date}}",
       "advanceLabel": "Advance",
       "otherLabel": "Other dues of the flat",
-      "overdueTag": "Overdue"
+      "overdueTag": "Overdue",
+      "lastReminderLabel": "Last reminder",
+      "lastReminder": "{{at}}, {{count}} people",
+      "lastReminder_one": "{{at}}, {{count}} person",
+      "lastReminder_other": "{{at}}, {{count}} people"
     },
     "form": {
       "title": "Record a payment for flat {{flat}}",
@@ -1349,6 +1378,62 @@
     "notSent": "HSP does not send this message. Copy it and send it yourself.",
     "close": "Close"
   },
+  "sendReminder": {
+    "action": "Send reminder",
+    "title": "Send reminder · {{flat}}",
+    "figures": "Dues {{total}} · overdue {{overdue}}",
+    "willBeSentTo": "Will be sent to:",
+    "relation": {
+      "OWNER": "Owner",
+      "TENANT": "Tenant"
+    },
+    "channel": {
+      "inbox": "inbox",
+      "push": "push",
+      "email": "e-mail"
+    },
+    "channelOff": {
+      "OFF_BY_YOU": "switched off by the person",
+      "NO_CONFIRMED_EMAIL": "no confirmed e-mail",
+      "NO_DEVICE": "no phone registered",
+      "NOT_SET_UP": "not set up on this server"
+    },
+    "textTitle": "Text (English):",
+    "note": "Each person gets it in their own language, with the amounts they can see",
+    "lastNone": "Last reminder: none",
+    "last": "Last reminder: {{at}}, {{count}} people",
+    "last_one": "Last reminder: {{at}}, {{count}} person",
+    "last_other": "Last reminder: {{at}}, {{count}} people",
+    "cancel": "Cancel",
+    "confirm": "Send reminder",
+    "sending": "Sending…",
+    "sent": "Reminder sent to {{count}} people",
+    "sent_one": "Reminder sent to {{count}} person",
+    "sent_other": "Reminder sent to {{count}} people",
+    "blocked": {
+      "REMINDED_RECENTLY": "Last reminder sent {{at}}; you can send again after {{next}}",
+      "NOBODY": "Nobody in this flat can receive HSP messages. Use Reminder text.",
+      "NO_DUES": "This flat has no dues."
+    },
+    "loadFailed": "The reminder could not be prepared.",
+    "bulk": {
+      "action": "Send reminders",
+      "title": "Send reminders to the flats in this list",
+      "flatsInList": "Flats in the list: {{count}}",
+      "toRemind": "Flats to remind: {{count}}",
+      "skippedRecently": "Skipped, reminded in the last 24 hours: {{count}}",
+      "skippedNobody": "Skipped, nobody to notify: {{count}}",
+      "people": "People: {{count}}",
+      "confirm": "Send reminders",
+      "reminded": "Flats reminded: {{count}}",
+      "skipped": "Flats skipped: {{count}}",
+      "nothing": "No flat in this list can get a reminder now.",
+      "reason": {
+        "REMINDED_RECENTLY": "reminded in the last 24 hours",
+        "NOBODY": "nobody to notify"
+      }
+    }
+  },
   "myDues": {
     "title": "My dues and payments",
     "loadFailed": "Your dues could not be loaded.",
@@ -1377,5 +1462,172 @@
     "bill": "Download PDF",
     "preparing": "Preparing…",
     "failed": "The PDF could not be made. Try again."
+  },
+  "notifications": {
+    "bell": "Notifications, {{count}} unread",
+    "bellNone": "Notifications, none unread",
+    "inbox": {
+      "title": "Notifications",
+      "empty": "No notifications yet.",
+      "noMatch": "No notifications match the filters.",
+      "loadFailed": "Notifications could not be loaded.",
+      "unreadOnly": "Unread only",
+      "category": "Category",
+      "markAllRead": "Mark all as read",
+      "markedAllRead": "{{count}} marked as read.",
+      "unread": "Unread",
+      "open": "Open notification: {{title}}",
+      "columns": {
+        "title": "Notification",
+        "flat": "Flat",
+        "time": "When"
+      }
+    },
+    "item": {
+      "back": "Back to notifications",
+      "open": "Open",
+      "notAvailable": "This is no longer available.",
+      "loadFailed": "This notification was not found.",
+      "readAt": "Read"
+    }
+  },
+  "notificationCategory": {
+    "ACCOUNT": "Account",
+    "COMMITTEE_ALERTS": "Committee alerts",
+    "BILLS_PAYMENTS": "Bills and payments"
+  },
+  "reminderSettings": {
+    "title": "Reminders and notifications",
+    "autoDuesReminders": "Send dues reminders automatically",
+    "autoDuesRemindersHint": "Off until you switch it on. Residents then get a reminder before the due date and again while dues are overdue.",
+    "dueSoonDays": "Days before the due date",
+    "dueSoonDaysHint": "From 1 to 15 days.",
+    "overdueRepeatDays": "Repeat overdue reminders every (days)",
+    "overdueRepeatDaysHint": "From 3 to 30 days.",
+    "tenantsIncluded": "Tenants get bill, payment and dues messages",
+    "residentBillPayment": "Residents get bill and payment messages",
+    "channelsTitle": "What this server can send",
+    "email": "E-mail: {{state}}",
+    "push": "Push: {{state}}",
+    "state": {
+      "SET_UP": "set up",
+      "NOT_SET_UP": "not set up"
+    },
+    "save": "Save notification settings",
+    "saving": "Saving...",
+    "saved": "The notification settings are saved.",
+    "conflict": "Somebody else changed these settings. The current values are shown; check them and save again.",
+    "loadFailed": "The notification settings could not be loaded."
+  },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "intro": "Choose how you get messages. Your notification inbox in the app always shows every message.",
+    "category": "Category",
+    "inApp": "In the app",
+    "alwaysOn": "Always on",
+    "push": "Push",
+    "email": "E-mail",
+    "switchLabel": "{{category}}: {{channel}}",
+    "lockedReason": "Needed for your account",
+    "pushNotSetUp": "Push messages are not set up on this server yet.",
+    "emailNotSetUp": "E-mail messages are not set up on this server yet.",
+    "emailNotConfirmed": "E-mail messages are sent only to a confirmed e-mail address.",
+    "devices": "Phones registered for push messages: {{count}}.",
+    "devicesNone": "No phone is registered for push messages.",
+    "saveFailed": "Your change could not be saved. Please try again.",
+    "loadFailed": "Your notification settings could not be loaded."
+  },
+  "testMessage": {
+    "button": "Send me a test message",
+    "sending": "Sending...",
+    "intro": "We send one test message to your inbox, to your registered phones and to your confirmed e-mail address.",
+    "resultTitle": "Result of the test message",
+    "channel": {
+      "IN_APP": "Inbox",
+      "PUSH": "Push",
+      "EMAIL": "E-mail"
+    },
+    "status": {
+      "SENT": "Sent",
+      "NOT_SENT": "Not sent"
+    },
+    "limit": "You have already sent 3 test messages in the last hour. Please wait {{wait}} before you send another one.",
+    "failed": "The test message could not be sent. Please try again."
+  },
+  "deliveryStatus": {
+    "QUEUED": "Waiting",
+    "HELD": "Held until morning",
+    "SENT": "Sent",
+    "FAILED": "Failed",
+    "SKIPPED": "Skipped"
+  },
+  "deliveryReason": {
+    "OFF_BY_YOU": "Switched off by you",
+    "NO_CONFIRMED_EMAIL": "No confirmed e-mail",
+    "NO_DEVICE": "No phone registered",
+    "NOT_SET_UP": "Not set up on this server",
+    "ALREADY_READ": "Already read",
+    "TOO_MANY": "Too many",
+    "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
+    "PERSON_NOT_ACTIVE": "Person no longer active",
+    "NO_LONGER_LINKED": "No longer linked to the flat",
+    "DEVICE_NOT_REGISTERED": "Device not registered",
+    "ADDRESS_REFUSED": "Address refused",
+    "PROVIDER_ERROR": "The provider reported an error",
+    "TIMEOUT": "The provider took too long",
+    "NO_CONNECTION": "No connection to the provider",
+    "PROVIDER_BUSY": "The provider is busy",
+    "INTERRUPTED": "Not known whether sent (server stopped)",
+    "NO_INBOX": "No inbox for this message"
+  },
+  "notificationType": {
+    "BILL_ISSUED": "New bill",
+    "PAYMENT_RECORDED": "Payment received",
+    "PAYMENT_REVERSED": "Payment reversed",
+    "DUES_REMINDER": "Dues reminder",
+    "DUES_DUE_SOON": "Dues due soon",
+    "DUES_OVERDUE": "Overdue dues",
+    "BILL_RUN_FAILED": "Bill run failed",
+    "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
+    "TEST_NOTIFICATION": "Test message"
+  },
+  "notificationLog": {
+    "title": "Notification log",
+    "intro": "The messages of the last 90 days. Texts are shown as they were sent; e-mail addresses are partly hidden.",
+    "searchLabel": "Recipient name",
+    "searchPlaceholder": "Part of a name",
+    "type": "Type",
+    "category": "Category",
+    "status": "Status",
+    "flat": "Flat",
+    "flatPlaceholder": "Any flat",
+    "from": "From date",
+    "to": "To date",
+    "empty": "No notifications in the last 90 days.",
+    "noMatch": "No notifications match the filters.",
+    "loadFailed": "The notification log could not be loaded.",
+    "columns": {
+      "when": "When",
+      "type": "Type",
+      "flat": "Flat",
+      "recipient": "Recipient",
+      "channels": "Channels"
+    },
+    "open": "Open log entry: {{type}} for {{name}}",
+    "details": "Notification log entry",
+    "back": "Back to the notification log",
+    "notFound": "This log entry was not found. It may be older than 90 days.",
+    "attempts": "Attempts",
+    "attemptsNone": "No attempts",
+    "address": "Address",
+    "subject": "Subject",
+    "body": "Text",
+    "channel": {
+      "IN_APP": "Inbox",
+      "PUSH": "Push",
+      "EMAIL": "E-mail",
+      "SMS": "SMS",
+      "WHATSAPP": "WhatsApp"
+    }
   }
 }

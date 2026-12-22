@@ -39,8 +39,14 @@ public class FlatAccountService {
     private final FlatBillingFacts facts;
     private final SocietyService societies;
     private final Clock clock;
+    private final com.hsp.notification.api.NotificationService notifications;
 
-    public FlatAccountService(FlatDueRepository dues, FlatCreditRepository credits, BillRepository bills, FlatBillingFacts facts, SocietyService societies, Clock clock) {
+    /** The three Dues reminder types of F-010 (design 5.8); "Last reminder" is the newest of any of them. */
+    static final java.util.Set<String> DUES_REMINDER_TYPES = BillingNotificationTypes.DUES_TYPES;
+
+    public FlatAccountService(FlatDueRepository dues, FlatCreditRepository credits, BillRepository bills, FlatBillingFacts facts, SocietyService societies, Clock clock,
+            com.hsp.notification.api.NotificationService notifications) {
+        this.notifications = notifications;
         this.dues = dues;
         this.credits = credits;
         this.bills = bills;
@@ -67,7 +73,8 @@ public class FlatAccountService {
         LocalDate oldest = open.stream().map(FlatDue::getDueDate).min(Comparator.naturalOrder()).orElse(null);
         int days = oldest == null || !today.isAfter(oldest) ? 0 : (int) ChronoUnit.DAYS.between(oldest, today);
         String owner = facts.primaryOwners(List.of(flatId)).get(flatId);
-        return new FlatAccount(flatId, ref.label(), societies.letterhead(SocietyContext.require()).name(), owner, total, overdue, advance, oldest, days, rows);
+        FlatAccount.LastReminder last = notifications.lastRequest(flatId, DUES_REMINDER_TYPES).map(r -> new FlatAccount.LastReminder(r.at(), r.recipients())).orElse(null);
+        return new FlatAccount(flatId, ref.label(), societies.letterhead(SocietyContext.require()).name(), owner, total, overdue, advance, oldest, days, rows, last);
     }
 
     /** Overdue from the day after the due date (AC-9.5). */

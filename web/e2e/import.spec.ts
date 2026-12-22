@@ -10,7 +10,7 @@ import { sql } from './db';
 const MOBILES = "'+919000000301', '+919000000302', '+919000000303', '+919000000304'";
 const reset = () =>
   sql(`
-    DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
+    DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN (${MOBILES}));
     DELETE FROM person WHERE mobile IN (${MOBILES});
     UPDATE society_member SET roles_follow_links = false WHERE flat_label IS NOT NULL;

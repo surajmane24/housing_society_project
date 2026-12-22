@@ -136,3 +136,16 @@ No new entry in any allowed list: F-005 uses no direct SQL, no entity manager an
 | `ONE_WRITER_OF_THE_LEDGER` (new) | `save*` of `FlatDueRepository`, `FlatCreditRepository` and `MoneyAllocationRepository` only from `com.hsp.billing.service.DuesLedger` (ADR-015) |
 
 New society tables (V16, V17) `payment`, `opening_balance_setup`, `opening_balance`, `flat_due`, `flat_credit`, `money_allocation`, `bill_late_fee`, `late_fee_waiver` have composite foreign keys `(parent_id, society_id)`, the standard RLS policy and no DELETE grant.
+
+## Amended 2026-12-21 (F-010 design, architect)
+List changes (F-010 `02-design.md` sections 4.2 and 9.1 T-A1); no other rule changes.
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.notification.store.NotificationStore` (request insert `ON CONFLICT DO NOTHING`, batch insert, `SKIP LOCKED` claims, `email_daily_count` upsert, two narrow functions), + `com.hsp.notification.device.DeviceStore` (`device_registration`: not a JPA entity, really deleted on logout) |
+| Narrow paths (G-F24-2) | + `NotificationStore.societiesWithWork` only from `com.hsp.notification.service.NotificationWorker`; + `NotificationStore.purgeOld` only from `com.hsp.notification.service.NotificationCleanupJob`; + `DeviceStore.releaseTokenElsewhere` only from `com.hsp.notification.device.DeviceRegistrationService`; + `BillingSocietyStore.societiesWithAutoDuesReminders` only from `com.hsp.billing.service.DuesReminderJob` |
+| `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.notification.service.NotificationWorker`: `runAs`; + `com.hsp.billing.service.DuesReminderJob`: `runAs`; + `com.hsp.notification.delivery.DeliveryWorker`: `runAs` (developer, T-A5: the sender pool threads run with the society of the claimed Deliveries, outside a transaction, so a sender can read its society data such as phones) |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_notification_work`, `purge_old_notifications` only in `NotificationStore.java`; `release_push_token` only in `DeviceStore.java`; `societies_with_auto_dues_reminders` only in `BillingSocietyStore.java` |
+| New ArchUnit rule `ONLY_THE_NOTIFICATION_API_IS_USED` | classes outside `com.hsp.notification..` use only `com.hsp.notification.api..` |
+| K17 (platform entities) | unchanged: `com.hsp.notification` reads persons only through `com.hsp.people.service.NotificationContacts` |
+
+New society tables (V18) `society_notification_settings`, `notification_request`, `notification`, `inbox_item`, `delivery`, `delivery_attempt`, `notification_preference`, `device_registration`, `email_confirmation` have composite foreign keys `(parent_id, society_id)` and the standard RLS policy; only `device_registration` has a DELETE grant. Technical table `email_daily_count` (class T, no society). ADR-016.

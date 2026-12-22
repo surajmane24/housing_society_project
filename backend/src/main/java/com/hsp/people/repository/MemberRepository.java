@@ -50,4 +50,16 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
 
     /** The members of this society for these people (a person of another society is not found). */
     java.util.List<Member> findByPerson_IdIn(java.util.Collection<UUID> personIds);
+
+    /** F-010 (NotificationContacts): these members with their person, in one query. */
+    @Query("select m from Member m join fetch m.person where m.id in :ids")
+    java.util.List<Member> findWithPersonByIdIn(java.util.Collection<UUID> ids);
+
+    /** F-010 (NotificationContacts): the Active members with this role, with their person. */
+    @Query("select m from Member m join fetch m.person where m.status = com.hsp.people.entity.MemberStatus.ACTIVE and array_contains(m.roles, :role)")
+    java.util.List<Member> findActiveWithRole(String role);
+
+    /** F-010 (NotificationContacts): members whose name matches a LIKE pattern built by the caller (lower case, escaped with a backslash). */
+    @Query("select m.id from Member m join m.person p where lower(p.name) like :pattern escape '\\'")
+    java.util.List<UUID> findIdsByNamePattern(String pattern, org.springframework.data.domain.Pageable limit);
 }

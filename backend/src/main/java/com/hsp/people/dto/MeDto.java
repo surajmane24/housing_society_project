@@ -15,6 +15,8 @@ public record MeDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String mobile,
         String email,
+        /** F-010 (US-6): the address was confirmed by a code; false when there is no address. */
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean emailConfirmed,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String language,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SocietyRef society,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> flatLabels,

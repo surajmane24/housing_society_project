@@ -618,6 +618,70 @@
         },
         "type" : "object"
       },
+      "BulkReminderFilter" : {
+        "properties" : {
+          "band" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          },
+          "overdueOnly" : {
+            "type" : "boolean"
+          },
+          "requestKey" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "search" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "wingId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BulkReminderPreview" : {
+        "properties" : {
+          "flatsInList" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsToRemind" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "$ref" : "#/components/schemas/ReminderSkips"
+          }
+        },
+        "type" : "object"
+      },
+      "BulkReminderResult" : {
+        "properties" : {
+          "flatsReminded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "people" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkippedReminder"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "CancelBillRequest" : {
         "properties" : {
           "reason" : {
@@ -680,6 +744,17 @@
           }
         },
         "required" : [ "mobile", "version" ],
+        "type" : "object"
+      },
+      "ChannelWill" : {
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "willSend" : {
+            "type" : "boolean"
+          }
+        },
         "type" : "object"
       },
       "ChargeHeadCreate" : {
@@ -910,6 +985,29 @@
         "required" : [ "date", "version" ],
         "type" : "object"
       },
+      "DeviceRegistrationRequest" : {
+        "properties" : {
+          "appLanguage" : {
+            "enum" : [ "en", "hi", "mr" ],
+            "minLength" : 1,
+            "pattern" : "en|hi|mr",
+            "type" : "string"
+          },
+          "platform" : {
+            "enum" : [ "ANDROID", "IOS" ],
+            "type" : "string"
+          },
+          "pushToken" : {
+            "maxLength" : 512,
+            "minLength" : 16,
+            "pattern" : "[A-Za-z0-9:_\\-.]{16,512}",
+            "type" : "string",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "appLanguage", "platform", "pushToken" ],
+        "type" : "object"
+      },
       "DueAllocation" : {
         "properties" : {
           "amount" : {
@@ -1043,6 +1141,36 @@
         },
         "type" : "object"
       },
+      "EmailCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "example" : "123456",
+            "pattern" : "^[0-9]{6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "EmailCodeRequested" : {
+        "properties" : {
+          "validUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "validUntil" ],
+        "type" : "object"
+      },
+      "EmailConfirmed" : {
+        "properties" : {
+          "emailConfirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "emailConfirmed" ],
+        "type" : "object"
+      },
       "EndPreview" : {
         "properties" : {
           "endingLinks" : {
@@ -1144,6 +1272,10 @@
           },
           "flatLabel" : {
             "type" : "string"
+          },
+          "lastReminder" : {
+            "$ref" : "#/components/schemas/LastReminder",
+            "type" : "null"
           },
           "oldestDueDate" : {
             "format" : "date",
@@ -1284,6 +1416,58 @@
           }
         },
         "required" : [ "agreementExpired", "area", "floor", "id", "label", "occupancy", "type", "use", "version", "wingId" ],
+        "type" : "object"
+      },
+      "FlatReminderPreview" : {
+        "properties" : {
+          "blockedReason" : {
+            "enum" : [ "NO_DUES", "NOBODY", "REMINDED_RECENTLY" ],
+            "type" : [ "string", "null" ]
+          },
+          "canSend" : {
+            "type" : "boolean"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "lastReminder" : {
+            "$ref" : "#/components/schemas/LastReminder",
+            "type" : "null"
+          },
+          "nextAllowedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "oldestDueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "overdueAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "recipients" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReminderRecipient"
+            },
+            "type" : "array"
+          },
+          "textEn" : {
+            "type" : "string"
+          },
+          "totalDues" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FlatRequest" : {
@@ -1535,6 +1719,130 @@
         "required" : [ "counts", "durationMs" ],
         "type" : "object"
       },
+      "InboxCount" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "count" ],
+        "type" : "object"
+      },
+      "InboxItem" : {
+        "properties" : {
+          "bodyStart" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "bodyStart", "category", "createdAt", "id", "read", "title", "type" ],
+        "type" : "object"
+      },
+      "InboxItemDetails" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "bodyStart" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "readAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/InboxItemSource"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "bodyStart", "category", "createdAt", "id", "read", "title", "type" ],
+        "type" : "object"
+      },
+      "InboxItemPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InboxItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "InboxItemSource" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "id", "kind" ],
+        "type" : "object"
+      },
       "InviteRequest" : {
         "properties" : {
           "mobile" : {
@@ -1587,6 +1895,20 @@
           }
         },
         "required" : [ "flatId", "household", "memberId", "memberVersion", "relation" ],
+        "type" : "object"
+      },
+      "LastReminder" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recipients" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "at", "recipients" ],
         "type" : "object"
       },
       "LateFeeElsewhere" : {
@@ -1866,6 +2188,9 @@
           "email" : {
             "type" : "string"
           },
+          "emailConfirmed" : {
+            "type" : "boolean"
+          },
           "flatLabels" : {
             "items" : {
               "type" : "string"
@@ -1915,7 +2240,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
+        "required" : [ "emailConfirmed", "flatLabels", "language", "memberId", "mobile", "name", "permissions", "personId", "roles", "society", "status", "version", "webAppUrl" ],
         "type" : "object"
       },
       "MyBillFlat" : {
@@ -2014,6 +2339,24 @@
         },
         "type" : "object"
       },
+      "MyCategorySettings" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/PreferenceSwitch"
+          },
+          "inApp" : {
+            "type" : "string"
+          },
+          "push" : {
+            "$ref" : "#/components/schemas/PreferenceSwitch"
+          }
+        },
+        "required" : [ "category", "email", "inApp", "push" ],
+        "type" : "object"
+      },
       "MyDues" : {
         "properties" : {
           "flats" : {
@@ -2023,6 +2366,18 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "MyEmailState" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "confirmed" ],
         "type" : "object"
       },
       "MyFamilyRequest" : {
@@ -2176,6 +2531,42 @@
         },
         "type" : "object"
       },
+      "MyNotificationSettings" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyCategorySettings"
+            },
+            "type" : "array"
+          },
+          "channels" : {
+            "$ref" : "#/components/schemas/NotificationChannelStatus"
+          },
+          "devices" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/MyEmailState"
+          }
+        },
+        "required" : [ "categories", "channels", "devices", "email" ],
+        "type" : "object"
+      },
+      "MyNotificationSettingsUpdate" : {
+        "properties" : {
+          "preferences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreferenceChange"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "preferences" ],
+        "type" : "object"
+      },
       "MyPaymentPage" : {
         "properties" : {
           "flats" : {
@@ -2236,6 +2627,190 @@
           }
         },
         "required" : [ "effectiveFrom", "version" ],
+        "type" : "object"
+      },
+      "NotificationChannelStatus" : {
+        "properties" : {
+          "email" : {
+            "enum" : [ "SET_UP", "NOT_SET_UP" ],
+            "type" : "string"
+          },
+          "push" : {
+            "enum" : [ "SET_UP", "NOT_SET_UP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "push" ],
+        "type" : "object"
+      },
+      "NotificationLogAttempt" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "type" : [ "string", "null" ]
+          },
+          "result" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "at" ],
+        "type" : "object"
+      },
+      "NotificationLogDelivery" : {
+        "properties" : {
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "QUEUED", "HELD", "SENT", "FAILED", "SKIPPED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "channel", "status" ],
+        "type" : "object"
+      },
+      "NotificationLogDeliveryDetails" : {
+        "properties" : {
+          "addressMasked" : {
+            "type" : [ "string", "null" ]
+          },
+          "attempts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationLogAttempt"
+            },
+            "type" : "array"
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "QUEUED", "HELD", "SENT", "FAILED", "SKIPPED" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "attempts", "channel", "status" ],
+        "type" : "object"
+      },
+      "NotificationLogDetails" : {
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deliveries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationLogDeliveryDetails"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "flatLabel" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recipientName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "category", "createdAt", "deliveries", "id", "recipientName", "title", "type" ],
+        "type" : "object"
+      },
+      "NotificationLogItem" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deliveries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationLogDelivery"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "flatLabel" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recipientName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "createdAt", "deliveries", "id", "recipientName", "type" ],
+        "type" : "object"
+      },
+      "NotificationLogPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationLogItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
         "type" : "object"
       },
       "OpenDue" : {
@@ -3041,6 +3616,35 @@
         "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
+      "PreferenceChange" : {
+        "properties" : {
+          "category" : {
+            "pattern" : "^[A-Z][A-Z0-9_]{1,39}$",
+            "type" : "string"
+          },
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "channel", "enabled" ],
+        "type" : "object"
+      },
+      "PreferenceSwitch" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "locked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "locked" ],
+        "type" : "object"
+      },
       "PreviewFlat" : {
         "properties" : {
           "billedTo" : {
@@ -3302,6 +3906,53 @@
         },
         "type" : "object"
       },
+      "ReminderRecipient" : {
+        "properties" : {
+          "email" : {
+            "$ref" : "#/components/schemas/ChannelWill"
+          },
+          "inApp" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "push" : {
+            "$ref" : "#/components/schemas/ChannelWill"
+          },
+          "relation" : {
+            "enum" : [ "OWNER", "TENANT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReminderSent" : {
+        "properties" : {
+          "recipients" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReminderSkips" : {
+        "properties" : {
+          "nobodyToNotify" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "remindedRecently" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Residence" : {
         "properties" : {
           "current" : {
@@ -3384,6 +4035,16 @@
         },
         "type" : "object"
       },
+      "SendReminderRequest" : {
+        "properties" : {
+          "requestKey" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "requestKey" ],
+        "type" : "object"
+      },
       "SkippedFlat" : {
         "properties" : {
           "flatId" : {
@@ -3397,6 +4058,83 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "SkippedReminder" : {
+        "properties" : {
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "flatLabel" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "REMINDED_RECENTLY", "NOBODY" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SocietyNotificationSettingsUpdate" : {
+        "properties" : {
+          "autoDuesReminders" : {
+            "type" : "boolean"
+          },
+          "dueSoonDays" : {
+            "format" : "int32",
+            "maximum" : 15,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "overdueRepeatDays" : {
+            "format" : "int32",
+            "maximum" : 30,
+            "minimum" : 3,
+            "type" : "integer"
+          },
+          "residentBillPayment" : {
+            "type" : "boolean"
+          },
+          "tenantsIncluded" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "autoDuesReminders", "dueSoonDays", "overdueRepeatDays", "residentBillPayment", "tenantsIncluded" ],
+        "type" : "object"
+      },
+      "SocietyNotificationSettingsView" : {
+        "properties" : {
+          "autoDuesReminders" : {
+            "type" : "boolean"
+          },
+          "channels" : {
+            "$ref" : "#/components/schemas/NotificationChannelStatus"
+          },
+          "dueSoonDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "overdueRepeatDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "residentBillPayment" : {
+            "type" : "boolean"
+          },
+          "tenantsIncluded" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "autoDuesReminders", "channels", "dueSoonDays", "overdueRepeatDays", "residentBillPayment", "tenantsIncluded" ],
         "type" : "object"
       },
       "SocietyProfile" : {
@@ -3656,6 +4394,36 @@
           }
         },
         "required" : [ "agreementExpired", "members", "movedInOn", "policeVerification", "tenancyId", "version" ],
+        "type" : "object"
+      },
+      "TestChannelResult" : {
+        "properties" : {
+          "channel" : {
+            "enum" : [ "IN_APP", "PUSH", "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "SENT", "NOT_SENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "channel", "status" ],
+        "type" : "object"
+      },
+      "TestNotificationResult" : {
+        "properties" : {
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TestChannelResult"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "results" ],
         "type" : "object"
       },
       "TokenResponse" : {
@@ -4147,7 +4915,7 @@
     },
     "/api/v1/bill-runs/preview" : {
       "get" : {
-        "operationId" : "preview_2",
+        "operationId" : "preview_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "month",
@@ -4173,7 +4941,7 @@
     },
     "/api/v1/bill-runs/{id}" : {
       "get" : {
-        "operationId" : "get_12",
+        "operationId" : "get_16",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4200,7 +4968,7 @@
     },
     "/api/v1/billing-settings" : {
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -4216,7 +4984,7 @@
         "tags" : [ "billing-settings-controller" ]
       },
       "put" : {
-        "operationId" : "save_1",
+        "operationId" : "save_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4244,7 +5012,7 @@
     },
     "/api/v1/bills" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -4377,7 +5145,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_11",
+        "operationId" : "get_15",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4615,7 +5383,7 @@
         "tags" : [ "charge-head-controller" ]
       },
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4893,7 +5661,7 @@
     },
     "/api/v1/dues" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -4982,9 +5750,65 @@
         "tags" : [ "dues-controller" ]
       }
     },
+    "/api/v1/dues/reminders" : {
+      "post" : {
+        "operationId" : "sendMany",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkReminderFilter"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkReminderResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      }
+    },
+    "/api/v1/dues/reminders/preview" : {
+      "post" : {
+        "operationId" : "previewMany",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkReminderFilter"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkReminderPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      }
+    },
     "/api/v1/flat-accounts/{flatId}" : {
       "get" : {
-        "operationId" : "get_10",
+        "operationId" : "get_14",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -5007,6 +5831,68 @@
           }
         },
         "tags" : [ "flat-account-controller" ]
+      }
+    },
+    "/api/v1/flat-accounts/{flatId}/reminder" : {
+      "get" : {
+        "operationId" : "preview_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlatReminderPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
+      },
+      "post" : {
+        "operationId" : "send_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flatId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendReminderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReminderSent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-reminder-controller" ]
       }
     },
     "/api/v1/flat-imports" : {
@@ -5141,7 +6027,7 @@
     },
     "/api/v1/flat-link-proposals" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -5911,7 +6797,7 @@
         "tags" : [ "flat-controller" ]
       },
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6101,9 +6987,320 @@
         "tags" : [ "me-controller" ]
       }
     },
+    "/api/v1/me/devices/{installationId}" : {
+      "delete" : {
+        "operationId" : "unregister",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "installationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-device-controller" ]
+      },
+      "put" : {
+        "operationId" : "register",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "installationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeviceRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-device-controller" ]
+      }
+    },
+    "/api/v1/me/email-confirmation" : {
+      "post" : {
+        "operationId" : "request",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailCodeRequested"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "my-email-confirmation-controller" ]
+      }
+    },
+    "/api/v1/me/email-confirmation/verify" : {
+      "post" : {
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailConfirmed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-email-confirmation-controller" ]
+      }
+    },
+    "/api/v1/me/inbox-items" : {
+      "get" : {
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "unreadOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxItemPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/inbox-items/read-all" : {
+      "post" : {
+        "operationId" : "readAll",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/inbox-items/unread-count" : {
+      "get" : {
+        "operationId" : "unreadCount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/inbox-items/{id}" : {
+      "get" : {
+        "operationId" : "get_13",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxItemDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/inbox-items/{id}/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxItemDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-inbox-controller" ]
+      }
+    },
+    "/api/v1/me/notification-settings" : {
+      "get" : {
+        "operationId" : "get_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyNotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-notification-preferences-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyNotificationSettingsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyNotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-notification-preferences-controller" ]
+      }
+    },
+    "/api/v1/me/test-notification" : {
+      "post" : {
+        "operationId" : "send",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestNotificationResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-test-notification-controller" ]
+      }
+    },
     "/api/v1/my-bills" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "description" : "Page number, starting at 0",
           "in" : "query",
@@ -6161,7 +7358,7 @@
     },
     "/api/v1/my-bills/{id}" : {
       "get" : {
-        "operationId" : "get_9",
+        "operationId" : "get_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6234,7 +7431,7 @@
     },
     "/api/v1/my-flats" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "content" : {
@@ -6255,7 +7452,7 @@
     },
     "/api/v1/my-flats/{flatId}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -6475,6 +7672,181 @@
         "tags" : [ "my-dues-controller" ]
       }
     },
+    "/api/v1/notification-settings" : {
+      "get" : {
+        "operationId" : "get_4",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocietyNotificationSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "society-notification-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SocietyNotificationSettingsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocietyNotificationSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "society-notification-settings-controller" ]
+      }
+    },
+    "/api/v1/notifications" : {
+      "get" : {
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationLogPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-log-controller" ]
+      }
+    },
+    "/api/v1/notifications/{id}" : {
+      "get" : {
+        "operationId" : "get_10",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationLogDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-log-controller" ]
+      }
+    },
     "/api/v1/opening-balances" : {
       "get" : {
         "operationId" : "get_3",
@@ -6690,7 +8062,7 @@
     },
     "/api/v1/payments/{id}" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

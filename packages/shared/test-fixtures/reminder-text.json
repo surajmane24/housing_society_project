@@ -1,0 +1,79 @@
+{
+  "_about": "F-010 D-4: one wording for the dues reminder. The copy-and-share text of F-005 (buildReminderText, format/reminderText.test.ts) and the text HSP sends (DuesReminderText, DuesReminderTextTest.java) must both give exactly these texts. Lines are joined by a line break; the overdue line only above 0.00, the date line only with a date.",
+  "cases": [
+    {
+      "name": "with overdue and date",
+      "account": {
+        "societyName": "Green Park CHS",
+        "flatLabel": "A-302",
+        "totalDues": "7066.12",
+        "overdueAmount": "3175.00",
+        "oldestDueDate": "2027-01-16"
+      },
+      "expected": {
+        "en": "Reminder from Green Park CHS: the maintenance dues of flat A-302 are ₹7,066.12.\nOf this, ₹3,175.00 is overdue.\nThe oldest unpaid due date is 16-Jan-2027.\nPlease pay at the earliest. Thank you.",
+        "hi": "Green Park CHS की ओर से याद दिलाना: फ्लैट A-302 का मेंटेनेंस बकाया ₹7,066.12 है।\nइसमें से ₹3,175.00 की देय तिथि निकल चुकी है।\nसबसे पुराने बकाया की देय तिथि 16-Jan-2027 है।\nकृपया जल्द भुगतान करें। धन्यवाद।",
+        "mr": "Green Park CHS कडून आठवण: फ्लॅट A-302 ची देखभाल थकबाकी ₹7,066.12 आहे.\nयापैकी ₹3,175.00 ची देय तारीख उलटून गेली आहे.\nसर्वात जुन्या थकबाकीची देय तारीख 16-Jan-2027 आहे.\nकृपया लवकर भरा. धन्यवाद."
+      }
+    },
+    {
+      "name": "nothing overdue",
+      "account": {
+        "societyName": "Green Park CHS",
+        "flatLabel": "B-104",
+        "totalDues": "3837.50",
+        "overdueAmount": "0.00",
+        "oldestDueDate": "2027-02-16"
+      },
+      "expected": {
+        "en": "Reminder from Green Park CHS: the maintenance dues of flat B-104 are ₹3,837.50.\nThe oldest unpaid due date is 16-Feb-2027.\nPlease pay at the earliest. Thank you.",
+        "hi": "Green Park CHS की ओर से याद दिलाना: फ्लैट B-104 का मेंटेनेंस बकाया ₹3,837.50 है।\nसबसे पुराने बकाया की देय तिथि 16-Feb-2027 है।\nकृपया जल्द भुगतान करें। धन्यवाद।",
+        "mr": "Green Park CHS कडून आठवण: फ्लॅट B-104 ची देखभाल थकबाकी ₹3,837.50 आहे.\nसर्वात जुन्या थकबाकीची देय तारीख 16-Feb-2027 आहे.\nकृपया लवकर भरा. धन्यवाद."
+      }
+    },
+    {
+      "name": "no date",
+      "account": {
+        "societyName": "Green Park CHS",
+        "flatLabel": "C-1",
+        "totalDues": "1500.00",
+        "overdueAmount": "0.00"
+      },
+      "expected": {
+        "en": "Reminder from Green Park CHS: the maintenance dues of flat C-1 are ₹1,500.00.\nPlease pay at the earliest. Thank you.",
+        "hi": "Green Park CHS की ओर से याद दिलाना: फ्लैट C-1 का मेंटेनेंस बकाया ₹1,500.00 है।\nकृपया जल्द भुगतान करें। धन्यवाद।",
+        "mr": "Green Park CHS कडून आठवण: फ्लॅट C-1 ची देखभाल थकबाकी ₹1,500.00 आहे.\nकृपया लवकर भरा. धन्यवाद."
+      }
+    },
+    {
+      "name": "lakh amounts",
+      "account": {
+        "societyName": "Green Park CHS",
+        "flatLabel": "D-1201",
+        "totalDues": "1234567.50",
+        "overdueAmount": "100000.00",
+        "oldestDueDate": "2026-12-16"
+      },
+      "expected": {
+        "en": "Reminder from Green Park CHS: the maintenance dues of flat D-1201 are ₹12,34,567.50.\nOf this, ₹1,00,000.00 is overdue.\nThe oldest unpaid due date is 16-Dec-2026.\nPlease pay at the earliest. Thank you.",
+        "hi": "Green Park CHS की ओर से याद दिलाना: फ्लैट D-1201 का मेंटेनेंस बकाया ₹12,34,567.50 है।\nइसमें से ₹1,00,000.00 की देय तिथि निकल चुकी है।\nसबसे पुराने बकाया की देय तिथि 16-Dec-2026 है।\nकृपया जल्द भुगतान करें। धन्यवाद।",
+        "mr": "Green Park CHS कडून आठवण: फ्लॅट D-1201 ची देखभाल थकबाकी ₹12,34,567.50 आहे.\nयापैकी ₹1,00,000.00 ची देय तारीख उलटून गेली आहे.\nसर्वात जुन्या थकबाकीची देय तारीख 16-Dec-2026 आहे.\nकृपया लवकर भरा. धन्यवाद."
+      }
+    },
+    {
+      "name": "Devanagari society name",
+      "account": {
+        "societyName": "हरित पार्क सहकारी गृहनिर्माण संस्था",
+        "flatLabel": "B-1",
+        "totalDues": "2000.00",
+        "overdueAmount": "2000.00",
+        "oldestDueDate": "2027-03-16"
+      },
+      "expected": {
+        "en": "Reminder from हरित पार्क सहकारी गृहनिर्माण संस्था: the maintenance dues of flat B-1 are ₹2,000.00.\nOf this, ₹2,000.00 is overdue.\nThe oldest unpaid due date is 16-Mar-2027.\nPlease pay at the earliest. Thank you.",
+        "hi": "हरित पार्क सहकारी गृहनिर्माण संस्था की ओर से याद दिलाना: फ्लैट B-1 का मेंटेनेंस बकाया ₹2,000.00 है।\nइसमें से ₹2,000.00 की देय तिथि निकल चुकी है।\nसबसे पुराने बकाया की देय तिथि 16-Mar-2027 है।\nकृपया जल्द भुगतान करें। धन्यवाद।",
+        "mr": "हरित पार्क सहकारी गृहनिर्माण संस्था कडून आठवण: फ्लॅट B-1 ची देखभाल थकबाकी ₹2,000.00 आहे.\nयापैकी ₹2,000.00 ची देय तारीख उलटून गेली आहे.\nसर्वात जुन्या थकबाकीची देय तारीख 16-Mar-2027 आहे.\nकृपया लवकर भरा. धन्यवाद."
+      }
+    }
+  ]
+}

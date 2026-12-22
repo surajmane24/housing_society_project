@@ -29,5 +29,8 @@ import org.springframework.test.context.TestPropertySource;
     // Logging is global to the JVM: keep the plain test log format so log-reading tests in other classes do not depend on the run order
     "logging.structured.format.console=", "logging.pattern.level=%5p [%X{requestId:-}]",
     // the shared test database already holds the test-only migration
-    "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration"})
+    "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration",
+    // F-010: this cached context shares the database with the test-profile classes; its notification worker would take their
+    // requests (it does not know the test-only types) and fail them. The test-profile classes run the worker by hand.
+    "hsp.notification.worker-enabled=false", "hsp.notification.cleanup-enabled=false"})
 public @interface ProductionLikeConfig {}

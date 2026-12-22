@@ -76,6 +76,19 @@ public enum ErrorCode {
     DOCUMENT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR),
     /** F-004: a manual bill run stopped, nothing was saved; properties {@code runId}, {@code failureCode}, {@code flatLabel}. */
     BILL_RUN_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-010: the person has no e-mail address to confirm (N8). */
+    EMAIL_MISSING(HttpStatus.CONFLICT),
+    EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),
+    /** F-010: wrong e-mail code; property {@code triesLeft}. */
+    EMAIL_CODE_WRONG(HttpStatus.BAD_REQUEST),
+    /** F-010: the e-mail code expired, was replaced, used up, or never asked for; all look the same from outside. */
+    EMAIL_CODE_NOT_VALID(HttpStatus.BAD_REQUEST),
+    /** F-010: a mandatory Category cannot be switched off (AC-9.3). */
+    PREFERENCE_LOCKED(HttpStatus.BAD_REQUEST),
+    /** F-010: no dues reminder for this flat; property {@code reason} ({@code NO_DUES}, {@code NOBODY}). */
+    REMINDER_NOT_ALLOWED(HttpStatus.CONFLICT),
+    /** F-010: a bulk reminder over more flats than allowed; property {@code max}. */
+    TOO_MANY_FLATS(HttpStatus.BAD_REQUEST),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

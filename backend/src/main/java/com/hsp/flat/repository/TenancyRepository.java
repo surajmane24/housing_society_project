@@ -24,4 +24,14 @@ public interface TenancyRepository extends HspRepository<Tenancy, UUID> {
     List<Tenancy> findCurrentOf(Collection<UUID> flatIds);
 
     boolean existsByFlat_Id(UUID flatId);
+
+    /** F-010 BUG-7: the move-in dates of these live tenancies, as plain rows (one table, by id). */
+    @Query("select t.id as id, t.movedInOn as movedInOn from Tenancy t where t.id in :ids")
+    List<TenancyDateRow> findMoveInDates(Collection<UUID> ids);
+
+    interface TenancyDateRow {
+        UUID getId();
+
+        java.time.LocalDate getMovedInOn();
+    }
 }

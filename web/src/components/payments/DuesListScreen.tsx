@@ -1,6 +1,7 @@
 'use client';
 
 import { useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
@@ -10,6 +11,8 @@ import { BillingTabs } from '@/components/billing/BillingTabs';
 import type { Column } from '@/components/list/DataTable';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
+import { BulkReminderDialog } from '@/components/payments/BulkReminderDialog';
+import { Button } from '@/components/ui/button';
 
 const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
 
@@ -17,7 +20,7 @@ const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
 export function DuesListScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
-  useMe(client);
+  const me = useMe(client).data;
   const list = useListState(
     { search: '', view: '', wingId: '', overdueOnly: '', band: '' },
     { defaultSort: 'totalDues,desc' },
@@ -25,6 +28,8 @@ export function DuesListScreen() {
   const dues = useDues(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const advanceView = list.filters.view === 'ADVANCE';
+  // F-010 S-41: reminders go to the flats of the list as filtered; the advance view has no dues to remind about.
+  const canRemind = Boolean(me && hasPermission(me.permissions, 'DUES_REMIND')) && !advanceView;
 
   const columns: Column<DuesListItem>[] = [
     {
@@ -109,6 +114,19 @@ export function DuesListScreen() {
       <BillingTabs />
       <ListPage
         title={t('dues.title')}
+        action={
+          canRemind ? (
+            <BulkReminderDialog
+              filters={{
+                wingId: list.filters.wingId,
+                overdueOnly: list.filters.overdueOnly === 'true',
+                band: list.filters.band,
+                search: list.filters.search,
+              }}
+              trigger={<Button>{t('sendReminder.bulk.action')}</Button>}
+            />
+          ) : undefined
+        }
         filters={
           <>
             <FilterBar>

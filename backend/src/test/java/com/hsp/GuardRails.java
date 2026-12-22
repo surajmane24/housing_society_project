@@ -55,6 +55,12 @@ final class GuardRails {
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
             "com.hsp.billing.store.BillingSocietyStore",
+            // F-010 (ADR-007 amendment 2026-12-21): request insert ON CONFLICT, SKIP LOCKED claims, two narrow functions
+            "com.hsp.notification.store.NotificationStore",
+            // F-010 slice B: the e-mail daily counter and the masked address
+            "com.hsp.notification.store.EmailStore",
+            // F-010 slice C: device_registration is not a JPA entity (rows really deleted on logout), one narrow function
+            "com.hsp.notification.device.DeviceStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -78,7 +84,14 @@ final class GuardRails {
             // F-024: change-mobile finds the society of the person first, then works inside it
             "com.hsp.setup.SetupCommand", Set.of("runAs"),
             // F-004: the automatic bill run works inside each society in turn (design 5.6)
-            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"));
+            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"),
+            // F-010 (D-12, design 8.2): the automatic Dues reminders work inside each society with them On in turn
+            "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
+            // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
+            // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
+            "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
+            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"),
+            "com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs"));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
@@ -106,7 +119,14 @@ final class GuardRails {
             Map.entry(SOCIETY_STORE + ".anyExists", Set.of("com.hsp.setup.FirstSetupService")),
             Map.entry(SOCIETY_STORE + ".insert", Set.of("com.hsp.setup.FirstSetupService")),
             Map.entry("com.hsp.billing.store.BillingSocietyStore.societiesWithAutoBilling", Set.of("com.hsp.billing.service.BillingAutoRunJob")),
-            Map.entry(PEOPLE_COMMANDS + ".societyOfMobile", Set.of("com.hsp.setup.SetupCommand")));
+            // F-010 (design 4.2, 8.2): the societies with automatic Dues reminders On
+            Map.entry("com.hsp.billing.store.BillingSocietyStore.societiesWithAutoDuesReminders", Set.of("com.hsp.billing.service.DuesReminderJob")),
+            Map.entry(PEOPLE_COMMANDS + ".societyOfMobile", Set.of("com.hsp.setup.SetupCommand")),
+            // F-010 (design 4.2): the societies with notification work, and the retention
+            Map.entry("com.hsp.notification.store.NotificationStore.societiesWithWork", Set.of("com.hsp.notification.service.NotificationWorker")),
+            Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
+            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */
     static final List<String> PLATFORM_ENTITIES = List.of("com.hsp.society.entity.Society", "com.hsp.people.entity.Person");
@@ -374,6 +394,20 @@ final class GuardRails {
     /** SEC-15, case 19: a {@code @Query} that starts from Person or Society reads people or societies of all societies. */
     static final ArchRule NO_QUERY_FROM_A_PLATFORM_ENTITY_OUTSIDE_ITS_REPOSITORY = classes()
             .should(notQueryAPlatformEntityOutsideItsRepository())
+            .allowEmptyShould(true);
+
+    /** F-010 (ADR-007 amendment 2026-12-21, ADR-016): other modules use only {@code com.hsp.notification.api}. */
+    static final ArchRule ONLY_THE_NOTIFICATION_API_IS_USED = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.notification..")
+            .should().dependOnClassesThat(DescribedPredicate.describe("are inside com.hsp.notification but not in its api",
+                    (JavaClass t) -> t.getPackageName().startsWith("com.hsp.notification")
+                            && !t.getPackageName().equals("com.hsp.notification.api") && !t.getPackageName().startsWith("com.hsp.notification.api.")))
+            .allowEmptyShould(true);
+
+    /** F-010 (design 5.1): the notification module never uses billing (no cycle; billing contributes its types and SPIs as beans). */
+    static final ArchRule NOTIFICATION_DOES_NOT_USE_BILLING = noClasses()
+            .that().resideInAPackage("com.hsp.notification..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.billing..")
             .allowEmptyShould(true);
 
     // ---- Conditions ----
