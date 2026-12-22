@@ -995,6 +995,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
   - a link removed by mistake and its tenancy (through the API) and a deleted flat never count;
   - `FlatLink.flatId` / `tenancyId` cannot be written through the entity (update or insert).
 - Local: unit `LinkChecksTest` 5; IT 208 (whole `com.hsp.flat` package and the named money and notification classes): 0 failed. No main code changed, no server started, no database created.
+- CI `51060047562` on `41532b1`: backend, frontend, e2e green (unit 661, IT 1,046 with 1 old skip; my 5 tests green; `NotificationTimingTesterIT` inbox 3.7 s).
 
 ### Findings for the Manager
 - **SEC-10 (Low, F-010):** `FlatBillingFacts.billViewerLinks(Collection)` gives a tenant link with no own date whose tenancy is soft-deleted `visibleFrom = null`, which means "sees every bill". The screens' one-member read refuses the same data. The pre-BUG-7 join gave the same answer, and the API cannot reach this state (a tenancy is soft-deleted only when none of its links is left). Recorded by `LinkReadsSecurityTesterIT.sec10_…_recorded`; turn that test round when fixed. Proposed fix: fail closed for such a row. Proposed planning: Phase 1 phase end, backlog row to be added by the Manager.
