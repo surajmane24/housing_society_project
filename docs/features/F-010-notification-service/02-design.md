@@ -573,8 +573,8 @@ Work in this order; commit per task (`F-010: dev — T-A1 V18 notification table
 | T-E5 | `DuesReminderJob` + `societies_with_auto_dues_reminders` + `BillingSocietyStore` method; timing test 2,000 flats ≤ 5 min | AC-10.5, 16.1–16.7 | 1.0 |
 | T-E6 | Web `SendReminderDialog`, `BulkReminderDialog`; mobile `SendReminderSheet` | AC-14.1, 14.2, 14.6, 14.7, 15.1, 15.2 (screens) | 1.0 |
 | **End** (Manager 2026-12-21: + OBS-2 guard, log link style) | | | **1.2** (design 1.0) |
-| T-END | `FEATURE_REGISTRY.md` (blocks of 2.1, fix the "DuesService" row), `03-dev-notes.md` with the AC table, README settings; Manager additions: OBS-2 `NotificationChannelGuard` by address class (loopback, any-local, link-local), log type cell styled as a link; full `./mvnw verify`, `pnpm test`; **one Playwright flow** in the feature (Treasurer sends a reminder → owner sees it in the inbox → Open → My dues; tenant of the same flat sees his own amount) | all | 1.0 |
-| **Total** | | | **29.4** after the Manager additions (design 27.25; T-C3 built) |
+| T-END | `FEATURE_REGISTRY.md` (blocks of 2.1, fix the "DuesService" row), `03-dev-notes.md` with the AC table, README settings; Manager additions: OBS-2 `NotificationChannelGuard` by address class (loopback, any-local, link-local), log type cell styled as a link; **Manager slice E review (2026-12-22, section E5):** SEC-7 fix (`NO_LONGER_LINKED`, turn round `sec7_…`, 0.25), AC-5.6 over every money type (0.05), S-40 recipients column (0.05), notes / Javadoc fixes; full `./mvnw verify`, `pnpm test`; **one Playwright flow** in the feature (Treasurer sends a reminder → owner sees it in the inbox → Open → My dues; tenant of the same flat sees his own amount) | all | 1.55 (design 1.0; + 0.2 slices B to D review; + 0.35 slice E review) |
+| **Total** | | | **29.75** after the Manager additions (design 27.25; T-C3 built; slice E review + 0.35) |
 
 ### 9.2 Size and cut options
 | Slice | Days | Cut option (requirements section 3) |

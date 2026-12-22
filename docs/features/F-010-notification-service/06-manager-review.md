@@ -3,6 +3,8 @@
 
 **Round 2 (slices B to D), 2026-12-21: APPROVED, see the part "Slices B to D review" at the end of this file. F-010 is still NOT Done.**
 
+**Round 3 (slice E, money types), 2026-12-22: APPROVED, see the part "Slice E review" at the end of this file. F-010 is still NOT Done (T-END and the final review remain).**
+
 ## Verdict: slice A APPROVED. F-010 is NOT Done
 Slice A is accepted against its 38 ACs and its stage inputs. 0 Critical / Major defects open (BUG-1 Major fixed and closed in tester round 2), 0 Critical / High / Medium security findings (SEC-1 to SEC-3 Low). Nothing blocks (ADR-008). F-010 stays open: slices B, C, D (being built in parallel), slice E, T-END and the final manager review (mode C) remain. The rulings in section 4 change the slice E task list (section 5).
 
@@ -264,3 +266,125 @@ A per-target-address limit (3 an hour per `address_hash`, installation-wide) and
 | **Waiting on you** | Optional: F-010 Q-M1 (amounts in money push texts on a locked phone; default keep as designed). Merge nothing yet: F-010 is not Done |
 
 The copy-paste prompt is in `HANDOFF.md` (manager → developer, slices B to D review).
+
+
+---
+# Slice E review (money types: dues reminders single and bulk, automatic reminders, bill and payment notifications)
+**Author:** manager · **Date:** 2026-12-22 · **Mode:** B (stage verification), slice E (T-E0, T-E0b, T-E1 to T-E6 and the BUG-6 fix round), round 3 · **Build:** `ff486fe` (CI run 50970919696 green: backend, frontend, e2e)
+
+## E1. Verdict: slice E APPROVED. F-010 is NOT Done
+Slice E is accepted against its ACs, the rulings 4a, 4b, 4e and B4, and its stage inputs. Tester: round 5 FAIL (BUG-6 Major, AC-1.6 at 6,000 Recipients), round 6 re-check PASS (BUG-6 closed; 0 Critical / Major open). Security: PASS WITH RISKS, 0 Critical, 0 High, 0 Medium, 3 Low (SEC-7 to SEC-9). **The SEC-1 gate (R-6a, ruling 4a.6) is met.** Nothing blocks (ADR-008). F-010 stays open: T-END (with the additions of section E5) and the final review (mode C, traceability of all 120 ACs, pull request) remain.
+
+## E2. Instruction compliance
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules (reuse, generic, self-verify, registry, handoff) | Notes |
+|---|---|---|---|---|
+| Developer slice E (Opus, `ac03f09` .. `a40e01f` + notes) | Yes: T-E0 and T-E0b first (rulings 4a, 4b, 4e OBS-2, B4 a to c), then T-E1 to T-E6 in order, one commit per task (dev notes 11.1) | Yes: all tasks of design 9.1 and B5; 30 AC rows in 11.5 (29 ✅, AC-1.6 ⚠️ honestly marked); the three tests of 4a.5 / 4b.3 turned round and named (11.4); SEC-5 repro switched on | Reuse: `MyDuesService.flatDues` extracted (no copy), `DuesListService.flatIds`, one `BillingNotificationAudience` for every money type, `NotificationStore.insertAll` reuses the D-16 insert; generic relation-bound flag on the Category (not a billing special case); registry slice E rows; self-check 1 to 7 filled; handoff written | AC-1.6 test built only 2,400 Recipients (the AC says about 6,000): the gap the tester found (BUG-6). 10 deviations recorded (E4 g) |
+| Tester round 5 (`74d0a27` + tests) | Yes: every focus item (own figures in every Channel, R-6a with real money items, parallel presses, 24 h to the second, 500 cap, hostile names, screens en/hi/mr 390/1280, `insertAll`) | Yes: every slice E AC with a row (12.1), rulings table, `insertAll` checked with its own class | 4 new tester classes (`MoneyTypesTesterIT` 8, `NotificationStoreBulkTesterIT` 5, `NotificationTimingTesterIT` 1, `tester-f010-e.spec.ts`), 18 screenshots; no dev test changed | Built the AC-1.6 load as written (6,000) and found BUG-6: good catch. Fixed its own CI-only test bug (fork-join pool) in the next commit |
+| Developer BUG-6 round (`2d74bc2`, `aafbacc`, `598a2bc`, `7298710`; `d26b9ff`, `c25eef5`, `7a5eb4e`) | Yes: test first (`ExpansionRowsIT` pins every written column before the change), batched inserts and Recipient lookup, `NotificationTimingTesterIT` switched on with its numbers unchanged, trap 1 kept | Yes | Self-check 12.6; registry `NotificationStore` row updated; the two overnight CI gates (osv, `pnpm audit`) fixed and recorded (12.7) | The removed `ExpansionRowsIT` flush-mode test guarded code the round took out again; replaced by a stronger transaction check (tester 13.2, I agree) |
+| Tester round 6 (`892db81`) | Yes: re-check rule (timing alone once, named classes, CI as regression) | Yes: BUG-6, `ExpansionRowsIT` weakening question, 12.7 changes handed on to security | Report section 13 | Honest about the CI margin (13.4 no. 1) |
+| Security tester (`ff486fe`) | Yes: every focus item of the handoff, plus the BUG-6 batching question | Yes: checklist 1 to 11, rulings table (SEC-1/R-6a, SEC-2, SEC-4, SEC-5, M-1, OBS-2), dependencies | `MoneySecurityTesterIT` (5) incl. a recorded-behaviour test for SEC-7; no existing test changed | OBS-2 found already closed in T-E0 (Values cleared at DONE), correctly reported as closed rather than as T-END |
+
+**AC count.** The handoffs say "31 ACs"; dev notes 11.5 and test report 12.1 list **30** distinct ACs (1.6, 4.6, 10.5, 14.1 to 14.8, 15.1 to 15.5, 16.1 to 16.7, 17.1 to 17.7). Design section 14 also gives a T-E task to three shared ACs that neither table names: **AC-5.6** (no mobile number, no other resident's name in any e-mail), **AC-18.5** (`DUES_REMINDER_SENT` audit) and **AC-18.7** (429 with the next time). Evidence for 18.5 and 18.7 exists under AC-14.8 and AC-14.6 (TC-14.6-T2: 429 with `retryAt` and `retryAfterSeconds`). For AC-5.6 the existing `EmailComposerTest.noMobileNoOtherResidentName` does not run the money types; the tester's Mailpit check and `MoneyTypesTesterIT` cover it in substance (each person gets only his own figures, previews carry no contact data). Not a send-back: T-END adds the money types to that test (E5) and the final traceability names all three rows.
+
+## E3. Evidence I checked myself
+- **CI:** run 50970919696 on `ff486fe` (head): success, 8 min 46 s. Before: 50965543082 (`892db81`), 50963296825 (`7a5eb4e`), 50961376465 (`c25eef5`, with the 52.5 s timing), all green.
+- **Tests run by me (slice E classes only, ADR-011), on `ff486fe`, Testcontainers PostgreSQL 16, `mvn -o verify`, log `backend/target/mgr-slice-e.log`: 47 unit tests (6 classes: `MoneyTextsHostileTest` 21, `DuesReminderTextTest` 15, `ReminderWordingParityTest` 3, `DuesReminderJobTest` 2, `NotificationPropertiesTest` 4, `StrictMailProfilesTest` 2) and 50 integration tests (11 classes: `MoneySecurityTesterIT` 5, `MoneyTypesTesterIT` 8, `BillingNotificationAudienceIT` 5, `DuesReminderIT` 6, `BulkDuesReminderIT` 4, `DuesReminderJobIT` 4, `MoneyHooksIT` 3, `ExpansionRowsIT` 2, `NotificationStoreBulkTesterIT` 5, `DeliveryRequeueSecurityTesterIT` 2, `NotificationRequestRulesIT` 6): 0 failures, 0 errors, 0 skipped.** The timing tests were not re-run by me (the tester's alone-run and CI are the evidence; E4 d).
+- **Code opened:** `InboxItemRepository` lines 20 to 33 (R-6a: relation-bound items need a current link of a stored relation; `audience_relations = ''` keeps "any link" for old rows and person rules); `NotificationRequestRecord.markDone` line 147 (`placeholderValues = "{}"`: OBS-2 closed); `DeliveryWorker` line 135 (only `isActive()` is checked before a send: confirms SEC-7); `MoneySecurityTesterIT` line 382 to 413 (SEC-7 recorded as current behaviour, assertion "still goes out").
+- **Dependency diffs:** `d26b9ff` changes only the Spring Boot parent 4.2.0 → 4.2.1 in `backend/pom.xml` (patch inside ADR-003, no ADR needed); `c25eef5` adds two lines to root `pnpm.overrides` (`plist@<5.0.1` → `^5.0.1`, `parse5@>=7.0.0 <8.1.1` → `^8.1.1`), same pattern as the `glob` / `minimatch` overrides. `git diff c25eef5 HEAD` touches only docs and `MoneySecurityTesterIT`: no product code changed after the tested build.
+
+## E4. Rulings
+### (a) SEC-7 (Low): a money Delivery queued before the link ended is still sent: **T-END** (not the phase end)
+It is the same principle gap R-6a closed for the inbox, now on push and e-mail; the inbox hides the item while the mail still goes out. The window is short in normal operation but reaches 9 h for a push Held in quiet hours (a night `BILL_ISSUED`). The fix is small and belongs to the same code the final review signs, so it ships inside the F-010 pull request instead of becoming phase-end debt. Task **T-END-S7** (0.25 day):
+1. In `DeliveryWorker.send` (and any other path that sends a Delivery of a stored Notification), for a Notification of a **relation-bound Category with a flat**, skip the Delivery when the member no longer holds a current link to that flat with one of its stored `audience_relations` (empty = any current link, the BR-17 rule). Same rule as `InboxItemRepository.VISIBLE`; one `FlatRecipients.currentLinks` (or equivalent) query per claimed batch, not one per Delivery.
+2. New reason **`NO_LONGER_LINKED`** (do not reuse `PERSON_NOT_ACTIVE`: the person is Active, and the log must say why). Log label in en, hi, mr; the hi/mr label is a draft for the product owner (with Q-E1 below).
+3. Turn round `MoneySecurityTesterIT.sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsStillSentAfterIt` on purpose (Delivery `SKIPPED NO_LONGER_LINKED`, nothing at the recording sender), with a line in the dev notes; add a push case Held in quiet hours (clock-driven, quiet hours on in that test only).
+4. Non-relation-bound Categories (notices, `ACCOUNT`, `COMMITTEE_ALERTS`) keep today's behaviour.
+The security tester re-checks it in a short round after T-END (or in the final review evidence if the Manager re-runs the turned-round test).
+
+### (b) SEC-8 (Low): one society can use up the installation-wide daily e-mail cap: **joins B-045**
+Same root as SEC-6 (one counter for the installation). B-045 is widened: a per-society share of the daily cap (for example cap ÷ active societies with a floor, or a per-society cap setting), plus the separate smaller cap for `ACCOUNT` mails already planned. Phase 1, with B-004; **before e-mail is switched on with a real mail host for more than one society** (the existing Phase 1 phase-end check "B-045 before a real mail host" covers it). Today there is one demo society and no real mail host.
+
+### (c) SEC-9 (Low): 30 s bulk transaction under a blocking lock, no lock or statement timeout, no per-person limit on E3 / E4: **split between B-004 and B-046**
+- **B-004** (rate limits, Phase 1, before the first deployment): per-person limit on E3 and E4 (about 6 a minute), and the bulk send takes the lock with `pg_try_advisory_xact_lock` (or a short `lock_timeout`) and answers 409 "Reminders are being sent, try again in a minute" (the dialog already refreshes on 409). The single send (E2) and the job may keep waiting.
+- **B-046** (production resource settings, Phase 1, with B-004): Hikari `maximum-pool-size` and a statement timeout for production, chosen so a 500-flat bulk send (about 30 s, tester 12.5 no. 1) still fits.
+Reason for not doing it in T-END: the role is trusted, the 24 h rule makes repeats cheap, no data is exposed, and pool and timeout sizes belong with the other production limits of B-004 / B-046, measured together.
+
+### (d) Observations OBS-E1 to OBS-E5
+| ID | Ruling |
+|---|---|
+| OBS-E1 (AC-1.6 CI margin: inbox 52.5 s of 60 s for 6,000 Recipients) | **AC-1.6 is met** (tester alone 38.0 s, developer alone 53.1 s, CI 52.5 s; hook 2.7 to 4.2 %, Deliveries 11.9 to 50.8 s). The AC names the "local set-up"; the limit is not changed and is not re-defined as "CI-class hardware". The margin is a known risk: new backlog item **B-047** (Low, Phase 1, trigger-based): if `NotificationTimingTesterIT` goes over 54 s (within 10 % of the limit) on CI twice, or fails once without a code change, the developer does the known remedy (render each Template once per distinct Value set, dev notes 12.5) before the next feature of the batch continues. The Phase 1 phase-end run records the inbox time. New risk row in the plan |
+| OBS-E2 (previews E1 / E3 trust the token's permission) | Accepted: same pattern as every F-004 / F-005 read endpoint; sends (E2, E4) re-check after the lock; the preview shows committee figures and names only, never to residents (R-11). No item |
+| OBS-E3 (404 `instance` echoes the caller's own path) | Accepted: the caller typed the id; the body is otherwise identical to a made-up id, so no oracle. No item |
+| OBS-E4 (amounts on the lock screen) | Closed: product owner decision Q-M1, option A (2026-12-21) |
+| OBS-E5 (`plist` override 3.1.1 → 5.2.2, a major jump) | Accepted: build-time only (`simple-plist` in `expo prebuild` for iOS), loads and parses (security Ran), `pnpm audit` clean. The iOS prebuild is first exercised with DC-10; a note is added to B-007: if the prebuild breaks on `plist` 5.x, the fix is an Expo update, not a revert to 3.x (the 3.x line has the High advisory) |
+
+### (e) Rulings and earlier findings: all closed
+| Item | Status | Evidence |
+|---|---|---|
+| SEC-1 / R-6a (4a, the Medium gate of 4a.6) | ✅ met | V19 `audience_relations`, relation-bound `BILLS_PAYMENTS`, `InboxItemRepository.VISIBLE` (read by me); TC-R6a-T1 and the turned-round `r6_…` test (security section 2); money types requested only after T-E0 (commit order `ac03f09` before `c8b434e`) |
+| SEC-2 / UNKNOWN_TYPE (4b) | ✅ closed | `NotificationRequestRulesIT` (6, re-run by me); README runbook line (T-E0); the interim deployment rule (4b.4) can be ticked at phase end once F-010 is merged |
+| SEC-4 (B4 b) | ✅ closed | `StrictMailProfilesTest` (re-run by me) |
+| SEC-5 (B4 c) | ✅ closed | `DeliveryRequeueSecurityTesterIT` repro on and green (re-run by me); slot taken inside the started call (dev 11.3 no. 1) |
+| M-1 (B4 a.4) | ✅ closed | `NotificationPropertiesTest` (re-run by me) |
+| OBS-2 (4e, Values of DONE requests) | ✅ closed early in T-E0 | `markDone` clears the Values; FAILED / PENDING keep them for the runbook |
+| B4 (f) slice D string constants | ✅ replaced in T-E1 | dev notes 11.1 T-E1 row |
+| Dependencies of dev notes 12.7 | ✅ sound | Spring Boot 4.2.1 = patch inside ADR-003, Tomcat 11.0.30 (no known advisory), `ProductionAttackSurfaceIT` and `ProductionCookieIT` green after it; overrides limited to build / test tooling, `pnpm audit` clean, lock file pins hashes; range overrides may move inside 5.x / 8.x on the next lock update (normal) |
+
+### (f) BUG-6 fix and the `ExpansionRowsIT` change
+Accepted. The expansion writes the same rows (`theExpansionWritesTheseRows` pins every column, written before the change and unchanged); trap 1 is kept; the batching never mixes Recipients, relations, figures, contact facts or Preferences between requests or flats, and a batch never leaves its society (`MoneySecurityTesterIT.oneBatchNever…`, re-run by me; RLS `WITH CHECK` on `insertExpansion`). The `ExpansionRowsIT` change is not a weakening (tester 13.2): the removed assertion guarded a flush-mode change that `7298710` took out again; the new test checks the transaction behaviour that exists. The small gap the tester noted (Javadoc says "read there before the commit", the test does not read inside the caller's transaction) is fixed at T-END by changing either the Javadoc or the test (no estimate).
+
+### (g) Developer deviations of slice E (dev notes 11.3)
+| No. | Item | Ruling |
+|---|---|---|
+| 1 | SEC-5: slot taken inside the started call | Accepted (one slot per real call, no give-back path) |
+| 2 | Test class names (`MoneyHooksIT`, `BillingNotificationAudienceIT`) | Accepted; mapping in 11.5 |
+| 3 | New `NotificationService` api methods (`preview`, `previewText`, `recentRequests`, `find`, `reminderSettings`), all `MANDATORY` | Accepted: billing uses only `com.hsp.notification.api` (ArchUnit); the registry row is completed at T-END |
+| 4 | AC-1.6 "≤ +20 %" measured by re-timing the hook on the same data | Accepted (a second run would bill another month) |
+| 5 | Overdue cadence counted in IST calendar days | Accepted (a late job does not skip a day) |
+| 6 | S-40 English text from the server Template, parity fixture | Accepted |
+| 7 | `reminderChannelText` / `reminderBlockedText` in `packages/shared/format` | Accepted (one source for web and phone); registry at T-END if not yet there |
+| 8 | E2E resets delete `inbox_item` / `notification_request` before flats (9 specs) | Accepted: test data clean-up only, no assertion changed |
+| 9 | 429 / 409 on send refresh the preview | Accepted (shows only what the committee already sees; AC-14.6 text) |
+| 10 | `NotificationStore.insertAll` with `unnest` (slice A code, D-16) | Accepted (tester 12.2, `NotificationStoreBulkTesterIT` 5) |
+| — | Spring Boot 4.2.1, pnpm overrides (12.7) | Accepted (E4 e) |
+
+### (h) Tester observations of round 5 (12.5)
+| No. | Ruling |
+|---|---|
+| 1 Bulk 500 flats holds the lock about 30 s | = SEC-9, ruled in (c) |
+| 2 S-40 at 1280 px: narrow recipients column ("e-mail" breaks, names wrap) | **T-END** (0.05 day): widen the column or keep "e-mail" and names on one line; screenshot at 1280 / 390 |
+| 3 Dev notes 11.8 no. 1 wording (an owner with a since date does get opening dues) | **T-END**: correct the sentence in the dev notes (the code is right, F-005 AC-15.4) |
+| 4 24 h rule counts only reminders that reached somebody (or are PENDING) | Accepted: matches AC-14.6 ("a Dues reminder went to the flat") |
+| 5 42 new `sendReminder` hi / mr texts are drafts | Product owner question **Q-E1** (below) |
+| 6 Phone sheet by component tests only | Stays with DC-10 / B-007 |
+
+## E5. T-END additions (binding for the developer; design 9.1 T-END row updated)
+| Task | Description | Source | Est. (days) |
+|---|---|---|---|
+| T-END-S7 | SEC-7 fix as in E4 (a), new reason `NO_LONGER_LINKED` (en/hi/mr label), turn round `sec7_…` on purpose, push-held case | E4 (a) | 0.25 |
+| T-END-AC56 | Run `EmailComposerTest.noMobileNoOtherResidentName` (or an IT) over every money type (`BILL_ISSUED`, `PAYMENT_RECORDED`, `PAYMENT_REVERSED`, `BILL_RUN_FAILED`, `DUES_REMINDER`, `DUES_DUE_SOON`, `DUES_OVERDUE`); name AC-5.6, AC-18.5, AC-18.7 in the T-END AC table | E2 (AC count) | 0.05 |
+| T-END-S40 | S-40 recipients column at 1280 px | E4 (h) 2 | 0.05 |
+| T-END-docs | Dev notes 11.8 no. 1 wording; `ExpansionRowsIT` Javadoc or test (E4 f); registry rows for the new api methods and shared format helpers if missing | E4 (f), (g), (h) | inside T-END |
+Earlier T-END items stay (OBS-2 catcher guard by address class, log type cell as a link, registry, README, one Playwright flow, full `./mvnw verify` and `pnpm test`). **T-END becomes 1.55 days** (was 1.2); **F-010 total 29.75 days** (was 29.4).
+
+## E6. Questions for the product owner (none blocks T-END)
+- **Q-E1:** the 42 new hi / mr texts of the `sendReminder` block (dev notes 11.1; screens `screenshots-dev/S-F010e-*-hi-*`, `*-mr-*`) and the hi / mr label of `NO_LONGER_LINKED` are drafts. **Default if not answered by the F-010 final review: approved as written** (the same way as the Q11 approval of 2026-12-21; `approved-languages` already includes hi and mr).
+
+## E7. Plan update
+- F-010 status: **Manager slice E approved** (owner / stage: developer T-END). F-010 not Done.
+- Backlog: **B-045** widened (SEC-8, per-society share of the daily cap); **B-004** extended (SEC-9: E3 / E4 per-person limit, bulk try-lock 409); **B-046** extended (SEC-9: Hikari pool size and statement timeout for production); new **B-047** (OBS-E1, AC-1.6 timing margin, trigger-based); **B-007** note (OBS-E5, iOS prebuild with `plist` 5.x).
+- Risks: new row for the AC-1.6 timing margin (B-047).
+- Design 9.1: T-END row and total updated (Manager note).
+- Path to Done: (1) developer T-END (with E5) → (2) tester short re-check of T-END (SEC-7 turned round, AC-5.6 money types, S-40, the Playwright flow) and security tester short check of SEC-7 → (3) Manager final review (mode C), traceability of all 120 ACs, pull request.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (F-010 T-END, with the slice E additions of section E5) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes: slice E approved, this review, plan and handoff committed and pushed |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts of the `sendReminder` block; default approved as written). Merge nothing: F-010 is not Done |
+
+The copy-paste prompt is in `HANDOFF.md` (manager → developer, slice E review).

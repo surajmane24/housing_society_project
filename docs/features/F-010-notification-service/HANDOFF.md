@@ -768,3 +768,43 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Your task: review slice E against its 31 ACs and the rulings, and decide: (a) **SEC-7** (Low: a money Delivery queued before a link ended is still sent; recorded test `MoneySecurityTesterIT.sec7_…`, turned round when fixed): T-END or the phase end; (b) **SEC-8** (Low: one society can use up the installation-wide daily e-mail cap): join B-045; (c) **SEC-9** (Low: 30 s bulk transaction under a blocking lock, no lock or statement timeout, no per-person limit on E3 / E4): B-004 / B-046; (d) observations OBS-E1 to OBS-E5 (OBS-E1 = the 52.5 s CI margin of AC-1.6). Write the slice E part of `06-manager-review.md`.
 > 5. Focus on: none of SEC-7 to SEC-9 blocks (all Low); the SEC-1 gate (R-6a) is met; SEC-2, SEC-4, SEC-5, M-1 and OBS-2 are closed; the dependency changes of dev notes 12.7 are sound.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — manager (slice E review) → developer
+**Feature:** F-010 Notification service  **Stage result:** APPROVED (slice E); F-010 NOT Done
+**Plan status set to:** Manager slice E approved (owner / stage: developer T-END)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: manager — slice E review ..." that adds this note  **Pushed:** yes
+
+### What I did
+- Reviewed slice E (`06-manager-review.md` part "Slice E review", sections E1 to E7) against the ACs, rulings 4a, 4b, 4e, B4, B5 and every stage input (developer, tester rounds 5 and 6, BUG-6 round, security).
+- Re-ran the slice E classes on `ff486fe`: 47 unit + 50 IT, 0 failed (log `backend/target/mgr-slice-e.log`, not committed). CI 50970919696 green on `ff486fe`.
+- Rulings: **SEC-7 → T-END** (new reason `NO_LONGER_LINKED`, turn round `MoneySecurityTesterIT.sec7_…` on purpose); **SEC-8 → B-045** (per-society share of the daily e-mail cap); **SEC-9 → B-004** (E3 / E4 per-person limit, bulk try-lock 409) **and B-046** (Hikari pool, statement timeout); **OBS-E1 → new B-047** (trigger-based AC-1.6 timing remedy) + risk row; OBS-E2, E3 accepted; OBS-E4 closed by Q-M1; OBS-E5 note on B-007. Developer deviations 1 to 10, the BUG-6 fix, the `ExpansionRowsIT` change and the dependency changes of 12.7 accepted.
+- Plan: F-010 row, B-004, B-007, B-045, B-046 extended, B-047 new, risk row, status log. Design 9.1 T-END row 1.55 d, total 29.75 d.
+
+### Instructions for developer (T-END)
+1. Read: `CLAUDE.md` → `06-manager-review.md` sections E4 (a), (f), (g), (h) and E5, plus B4 (e) and B5 (earlier T-END items) → `02-design.md` 9.1 T-END row → `05-security-report.md` slice E SEC-7 row → `03-dev-notes.md` 11 and 12.
+2. Do: all T-END items of design 9.1 (registry, README, OBS-2 catcher guard by address class, log type cell as a link, one Playwright flow) **plus E5**: T-END-S7 (SEC-7: skip money Deliveries whose person no longer holds a current link of a stored relation to the flat, reason `NO_LONGER_LINKED`, one links query per claimed batch, push-held case; turn round `sec7_…` on purpose with a dev-notes line), T-END-AC56 (`noMobileNoOtherResidentName` over every money type; AC table names AC-5.6, AC-18.5, AC-18.7), T-END-S40 (recipients column at 1280 px), docs fixes (dev notes 11.8 no. 1 wording, `ExpansionRowsIT` Javadoc or test).
+3. Tests: full `./mvnw verify` and `pnpm test` once (T-END is the last dev stage) plus CI. Do not weaken any test; the only test turned round is `sec7_…`.
+4. Watch out: SEC-7 must not hide or skip Deliveries of non-relation-bound Categories (notices, `ACCOUNT`, `COMMITTEE_ALERTS`); keep `NotificationTimingTesterIT` green (B-047 trigger).
+
+### Open questions / blockers
+- Product owner **Q-E1** (does not block): the 42 hi / mr `sendReminder` texts and the `NO_LONGER_LINKED` label are drafts; default if not answered by the final review: approved as written.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (F-010 T-END, with the slice E additions of `06-manager-review.md` E5) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice E review, plan and this note committed and pushed; status "Manager slice E approved" |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts of the `sendReminder` block; default approved as written). Merge nothing: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), task **T-END** with the slice E review additions.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` part "Slice E review" (E4 a, f, g, h and E5) and B4 (e) / B5 → `02-design.md` 9.1 T-END row → `05-security-report.md` slice E, SEC-7 row → `03-dev-notes.md` sections 11 and 12 → the latest note in `HANDOFF.md` (manager → developer, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Manager slice E approved", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 2`). Otherwise stop and report BLOCKED.
+> 4. Task: build T-END: registry, README, OBS-2 catcher guard by address class, log type cell as a link, one Playwright flow (Treasurer sends a reminder → owner sees it → Open → My dues; tenant sees his own amount), plus E5: SEC-7 fix (`NO_LONGER_LINKED`, one links query per claimed batch, turn round `MoneySecurityTesterIT.sec7_…` on purpose, push-held case), AC-5.6 over every money type, S-40 recipients column at 1280 px, dev notes 11.8 wording, `ExpansionRowsIT` Javadoc or test. Write the T-END AC table naming AC-5.6, AC-18.5 and AC-18.7.
+> 5. Focus on: SEC-7 applies only to relation-bound Categories with a flat (same rule as `InboxItemRepository.VISIBLE`); no other test weakened; `NotificationTimingTesterIT` stays green. One full run (`./mvnw verify`, `pnpm test`) plus CI.
+> 6. Finish with `plan-check`, `handoff` (next: tester short re-check of T-END, then security-tester short check of SEC-7) and your own ▶ START NEXT AGENT block.
