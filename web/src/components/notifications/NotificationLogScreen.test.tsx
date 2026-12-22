@@ -87,6 +87,34 @@ describe('Notification log (S-39; AC-13.1, 13.2)', () => {
     expect(count).toBe(3);
     expect(all).toBeGreaterThan(count);
   });
+
+  it('T-END: the type is visibly a link, reached with the keyboard, to the row details', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/notifications': () => json(page([row()])),
+    });
+    renderApp(<NotificationLogScreen />, { fetch: s.fetch });
+    await screen.findAllByText('Asha Rao');
+    const links = screen.getAllByRole('link', { name: /Dues reminder.*Asha Rao/ });
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) {
+      expect(l).toHaveAttribute('href', '/notification-log/n1');
+      expect(l.className).toMatch(/(^| )underline( |$)/);
+      expect(l.className).toContain('focus-visible:ring-2');
+    }
+    for (let i = 0; i < 30 && !links.includes(document.activeElement as HTMLElement); i++) await userEvent.tab();
+    expect(links).toContain(document.activeElement);
+  });
+
+  it('SEC-7: a Delivery skipped because the person is no longer linked shows its reason', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/notifications': () =>
+        json(page([row({ deliveries: [{ channel: 'EMAIL', status: 'SKIPPED', reason: 'NO_LONGER_LINKED' }] })])),
+    });
+    renderApp(<NotificationLogScreen />, { fetch: s.fetch });
+    expect((await screen.findAllByText('E-mail: Skipped (No longer linked to the flat)')).length).toBeGreaterThan(0);
+  });
 });
 
 describe('Notification log details (AC-13.4)', () => {

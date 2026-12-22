@@ -158,6 +158,21 @@ describe('send reminder to one flat (S-40; F-010 US-14)', () => {
     expect(within(box).queryByText(/new code/)).not.toBeInTheDocument();
     expect(within(box).getByRole('button', { name: 'Send reminder' })).toBeDisabled();
   });
+
+  it('T-END (tester 12.5 no. 2): a wider dialog; name and relation on one line, each channel in one piece on wide screens', async () => {
+    const s = fakeServer({ 'GET /api/v1/flat-accounts/f1/reminder': () => json(preview()) });
+    dialog(s.fetch);
+    const box = await open();
+    await within(box).findByTestId('reminder-recipients');
+    expect(box.className).toContain('sm:max-w-xl');
+    const rows = within(box).getAllByTestId('reminder-recipient');
+    expect(rows).toHaveLength(2);
+    const [nameLine, channelLine] = Array.from(rows[0]!.children);
+    expect(nameLine).toHaveTextContent('Asha RaoOwner');
+    expect(channelLine).toHaveTextContent('inbox · push · e-mail (no confirmed e-mail)');
+    const pieces = Array.from(channelLine!.querySelectorAll('.sm\\:whitespace-nowrap')).map((p) => p.textContent);
+    expect(pieces).toEqual(['inbox', 'push', 'e-mail (no confirmed e-mail)']);
+  });
 });
 
 describe('the flat account shows "Send reminder" only to DUES_REMIND (AC-14.1)', () => {

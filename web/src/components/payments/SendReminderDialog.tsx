@@ -31,12 +31,23 @@ function Recipient({ r }: { r: ReminderRecipient }) {
     reminderChannelText(t, 'inbox', { willSend: r.inApp }),
     reminderChannelText(t, 'push', r.push),
     reminderChannelText(t, 'email', r.email),
-  ].join(' · ');
+  ];
+  // T-END (tester 12.5 no. 2): the name and the relation on the first line, the channels on the next one; on wider screens each
+  // channel stays in one piece ("e-mail" never breaks at its hyphen), on a phone a long channel text may still wrap
   return (
-    <li className="flex flex-col border-b py-1 last:border-b-0 sm:flex-row sm:gap-2">
-      <span className="font-medium [overflow-wrap:anywhere]">{r.name}</span>
-      <span className="text-muted-foreground">{t(`sendReminder.relation.${r.relation}`)}</span>
-      <span className="text-sm">{channels}</span>
+    <li className="flex flex-col gap-0.5 border-b py-1 last:border-b-0" data-testid="reminder-recipient">
+      <span className="flex flex-wrap gap-x-2">
+        <span className="font-medium [overflow-wrap:anywhere]">{r.name}</span>
+        <span className="text-muted-foreground">{t(`sendReminder.relation.${r.relation}`)}</span>
+      </span>
+      <span className="text-sm">
+        {channels.map((c, i) => (
+          <span key={i}>
+            {i > 0 && ' · '}
+            <span className="sm:whitespace-nowrap">{c}</span>
+          </span>
+        ))}
+      </span>
     </li>
   );
 }
@@ -96,7 +107,7 @@ export function SendReminderDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
+      <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <AlertDialogTitle>{t('sendReminder.title', { flat: flatLabel })}</AlertDialogTitle>
         {preview.isPending && open && <AlertDialogDescription>{t('common.loading')}</AlertDialogDescription>}
         {preview.isError && <FormAlert>{t('sendReminder.loadFailed')}</FormAlert>}

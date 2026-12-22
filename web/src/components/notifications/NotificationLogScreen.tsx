@@ -88,7 +88,8 @@ export function NotificationLogScreen() {
       cell: (n) => (
         <Link
           href={`/notification-log/${n.id}`}
-          className="underline-offset-4 hover:underline"
+          // T-END (tester 11.6.1): visibly a link (underlined, as the other list links' font weight) and a visible keyboard focus
+          className="focus-visible:ring-ring rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
           aria-label={t('notificationLog.open', {
             type: t(`notificationType.${n.type}`, { defaultValue: n.type }),
             name: n.recipientName,
