@@ -669,3 +669,37 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 5. **Screens.** S-40 and S-41 at 390 and 1280 px in en, hi, mr (`dev-f010-e.spec.ts`, 18 screenshots); mobile sheet by component tests (phone device check with DC-10 later).
 6. **Nothing weakened.** Only the three T-E0 tests (11.4), as ordered. F-004/F-005 tests: `BillingTimingIT.insertSociety` refactor (shared helper), e2e resets (11.3 no. 8); no assertion loosened.
 7. **Clean push.** format:check and lint clean; CI `50824976730` green on `5416205`; CI `50832409802` green on `6fdde94` (attempt 2; attempt 1 stopped on a Maven Central HTTP 429 in the SBOM step); the run of this last notes commit is in the final report.
+
+## 12. BUG-6 fix round (AC-1.6 with about 6,000 Recipients), developer (Opus), 2026-12-22
+
+### 12.1 Commits
+| Commit | What |
+|---|---|
+| `2d74bc2` | Test first: `ExpansionRowsIT` pins every column of the Notification, Inbox item and Delivery rows the expansion writes (written and green on the code before the change) |
+| `aafbacc` | Rows of a batch written by one `insert ... select from unnest(arrays)` per table and 1,000 rows (`NotificationStore.insertExpansion(ExpansionRows)`, reusing the `inChunks` / `column` helper of deviation 10); the requests of a batch loaded with one query |
+| `598a2bc` | `NotificationTimingTesterIT` (6,000 Recipients) switched on; numbers and limits unchanged |
+| `7298710` | Recipients of a whole batch found together: `RecipientFinder.findAll` (candidates of rules of one kind from one resolver call, `FlatResidentsResolver.candidatesOfAll` = one `currentLinks` query for all flats; society switches read once; contact facts of all candidates with one query), Preferences (`ChannelPlanner.switches`) once per Category for the batch. The flush-mode change of `aafbacc` is taken out again (not needed after batching; one rule less to reason about): `ExpansionRowsIT` test renamed `aRoundInsideACallersTransactionWritesItsRowsThere` and now checks that the rows are written inside the caller's transaction and kept after its commit |
+
+### 12.2 What did not change
+- The rows written: same columns and values per Recipient (`ExpansionRowsIT`, unchanged expectations).
+- Trap 1: the worker expands in its own transaction; `requestNow` still expands one request through `expand(request, values)` in the caller's transaction (by design).
+- Failure handling: a Template error fails only its request (rendered per request before any row is added). Any other error fails the batch transaction, which is then tried one request at a time, as before.
+- Each request gets the same Recipients as alone: rules are grouped by kind only to ask the resolver once; each rule keeps the links of its own flat and relations; Preferences are looked up per member, so sharing the lookup per Category gives each request the same answer.
+
+### 12.3 Results (fix-round rule, product owner 2026-12-22: no local full run, CI is the full run)
+| Check | Result |
+|---|---|
+| Notification package locally (`com/hsp/notification/**`, unit + IT, timing tests excluded) | 187 IT, 0 failed, 0 skipped; unit tests 0 failed |
+| `NotificationTimingTesterIT` alone (6,000 Recipients, 2,000 flats) | hook 423 ms = 2.7 % (≤ 20 %), **inbox 53.1 s for 6,000 items (≤ 60 s; was 63.5 s and 66.4 s)**, 6,000 Deliveries left Queued in 25.2 s. 11.5 % under the limit, so run once (rule: repeat only within 10 %) |
+| Full run | CI run `50956576148` (see the handoff for its result) |
+
+### 12.4 AC-1.6 row (replaces the 11.5 row)
+| AC | Status | Evidence |
+|---|---|---|
+| AC-1.6 | ✅ | `NotificationTimingTesterIT` 6,000 Recipients alone: inbox 53.1 s, hook 2.7 %, Deliveries 25.2 s; `NotificationTimingIT` (2,400) unchanged; CI as in 12.3 |
+
+### 12.5 Known limitation
+- 53.1 s of 60 s on the local machine with nothing else running: the margin is about 7 s. On a busy machine it will still go over (11.7); CI is much faster. Next cheaper step if ever needed: render Templates once per distinct Value set (most Recipients of a notice share theirs).
+
+### 12.6 Self-check
+1. BUG-6 (Major) addressed: ✅ (12.3). 2. Nothing weakened: `ExpansionRowsIT` pins the rows; the one renamed test checks the behaviour that still exists (rows inside the caller's transaction), the removed assertion was about the flush mode the fix no longer changes. No F-004, F-005 or slice A to E test changed. 3. Registry: `NotificationStore` row updated. 4. No migration, `com.hsp.common`, security config or `packages/shared` change: no local full run needed.

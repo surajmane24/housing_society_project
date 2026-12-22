@@ -645,3 +645,37 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 3. Task: AC-1.6 says "about 6,000 Recipients"; with 6,000 the inbox took 63.5 s and 66.4 s alone on the local set-up (limit 60 s). Make the expansion cheaper per Recipient (for example batch the `notification` / `inbox_item` / `delivery` inserts per request or per round, as was done for the requests) without changing what is written; keep trap 1 (no expansion in the caller's transaction). Then remove the `@Disabled` of `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java` (do not change its numbers or limits) or raise `NotificationTimingIT` to about 6,000 Recipients. Report the timing alone and in CI.
 > 4. Do not weaken any F-004, F-005 or slice A to E test, including `MoneyTypesTesterIT` and `NotificationStoreBulkTesterIT`. One full run plus CI; run the timing tests with nothing else on the machine; stop any server you start by PID.
 > 5. Finish with `plan-check`, `handoff` (next: tester, short re-check of BUG-6) and your own ▶ START NEXT AGENT block.
+
+## 2026-12-22 · developer (BUG-6 fix round) → tester (short re-check)
+**Status:** Dev slice E done (BUG-6 fixed). `03-dev-notes.md` section 12.
+
+### What was done
+- `2d74bc2` test first (`ExpansionRowsIT` pins every column of the written rows), `aafbacc` one unnest insert per table for a batch, `598a2bc` `NotificationTimingTesterIT` switched on (numbers and limits unchanged), `7298710` Recipients, contact facts and Preferences of a whole batch found together; the flush-mode change of `aafbacc` taken out again.
+- `NotificationTimingTesterIT` alone: **inbox 53.1 s for 6,000** (limit 60 s; your runs were 63.5 / 66.4 s), hook 2.7 %, Deliveries Queued in 25.2 s.
+- Notification package locally: 187 IT green. Full run = CI `50956576148` (fix-round rule, product owner 2026-12-22).
+
+### Least sure about
+- Margin on the local machine is about 7 s (12.5). Run it with nothing else running.
+- `ExpansionRowsIT.aRoundInsideACallersTransactionWritesItsRowsThere` replaces the flush-mode assertion (12.6 no. 2): please confirm it is not a weakening.
+
+### Open
+- Observations 12.5 of the test report (unchanged), T-END (OBS-2, log link style) not built: not defects.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (F-010 slice E, BUG-6 short re-check) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` |
+| **Ready to start?** | ✅ Yes once CI `50956576148` (or the run of this notes commit) is green; check with `gh run list --branch feature/F-010-notification-service --limit 2` |
+| **Command** | `/next-step F-010` (tester agent) |
+| **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), slice E **re-check round: BUG-6 only**.
+> 1. Read first: `CLAUDE.md` → `04-test-report.md` section 12 (BUG-6) → `03-dev-notes.md` section 12 → `01-requirements.md` AC-1.6 → the latest note in `HANDOFF.md` (developer → tester, BUG-6).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never `--no-verify`.
+> 3. Check before starting: status "Dev slice E done (BUG-6 fixed)", clean working tree, CI of the head green. Otherwise stop and report BLOCKED.
+> 4. Task: re-test BUG-6: run `NotificationTimingTesterIT` (6,000 Recipients) once with nothing else on the machine (repeat only if within 10 % of a limit); run `ExpansionRowsIT`, `NotificationStoreBulkTesterIT`, `MoneyTypesTesterIT` and the notification package; confirm the `ExpansionRowsIT` test change is not a weakening. Re-check round rule: no local full run, CI is the regression run.
+> 5. Write a short `04-test-report.md` section 13 while CI runs; finish when CI is green.
+> 6. Finish with `plan-check`, `handoff` (next: security-tester, slice E) and your own ▶ START NEXT AGENT block.
