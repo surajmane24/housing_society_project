@@ -2,8 +2,26 @@ package com.hsp.notification.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hsp.notification.api.NotificationTypeDefinition;
+import com.hsp.notification.api.Value;
+import com.hsp.notification.config.F010NotificationTypes;
 import com.hsp.notification.email.EmailComposer.Composed;
+import com.hsp.notification.service.NotificationCatalogue;
+import com.hsp.notification.template.TemplateCatalogue;
+import com.hsp.notification.template.TemplateRenderer;
+import com.hsp.notification.template.TemplateRenderer.Rendered;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** AC-3.3, AC-3.4, AC-5.2, AC-5.3, AC-5.6: what the e-mail text and HTML look like. */
 class EmailComposerTest {
@@ -71,5 +89,55 @@ class EmailComposerTest {
     void composerAddsNoMobileNumberOrName() {
         Composed c = of("Green Park", "Dues for A-101", "Total dues are Rs 1,200.");
         assertThat(c.text() + c.html()).doesNotContainPattern("\\+?\\d{10}").doesNotContain("Reply-To");
+    }
+
+    // ------------------------------------------------------------------------------------------------ AC-5.6 over every money type (T-END)
+
+    private static final com.hsp.billing.service.BillingNotificationTypes MONEY = new com.hsp.billing.service.BillingNotificationTypes();
+    private static final List<NotificationTypeDefinition> MONEY_TYPES = List.of(MONEY.duesReminderType(), MONEY.duesOverdueType(), MONEY.duesDueSoonType(),
+            MONEY.billIssuedType(), MONEY.paymentRecordedType(), MONEY.paymentReversedType(), MONEY.billRunFailedType());
+    private static final F010NotificationTypes F010 = new F010NotificationTypes();
+    private static final TemplateRenderer RENDERER = new TemplateRenderer(new TemplateCatalogue(
+            new NotificationCatalogue(MONEY_TYPES, List.of(MONEY.billsPaymentsCategory(), F010.accountCategory(), F010.committeeAlertsCategory())),
+            List.of("notifications"), List.of("en", "hi", "mr")));
+    /** The only Values a money type may carry: none names a person or holds a contact detail. */
+    private static final Set<String> MONEY_PLACEHOLDERS = Set.of("society", "flat", "total", "overdue", "date", "amount", "dueDate", "receiptNumber",
+            "reversalKind", "month");
+    private static final String MOBILE = "(\\+?91[ -]?)?[6-9]\\d{9}";
+
+    static Stream<Arguments> moneyTypes() {
+        return MONEY_TYPES.stream().flatMap(t -> Stream.of("en", "hi", "mr").map(l -> Arguments.of(t.code(), l)));
+    }
+
+    /**
+     * AC-5.6 (T-END, Manager slice E review E5): every money type in every language, e-mail subject, text and HTML part (and the inbox
+     * and push texts made from the same Values): no mobile number and no resident's name. A money type has no Placeholder for a person
+     * or a contact detail, so even a hostile society name, flat label or receipt number cannot bring one in from a Template.
+     */
+    @ParameterizedTest(name = "{0} in {1}")
+    @MethodSource("moneyTypes")
+    void noMobileNoOtherResidentName(String code, String language) {
+        NotificationTypeDefinition type = MONEY_TYPES.stream().filter(t -> t.code().equals(code)).findFirst().orElseThrow();
+        assertThat(MONEY_PLACEHOLDERS).as("placeholders of " + code).containsAll(type.placeholders());
+        Map<String, Value> v = new HashMap<>();
+        String hostile = "Green\u202E <b>Park</b> $1 {name} {mobile}";
+        v.put("society", Value.text(hostile));
+        v.put("flat", Value.text("A-101 " + hostile));
+        v.put("receiptNumber", Value.text("RCPT/2026-27/000123"));
+        v.put("total", Value.money(new BigDecimal("1234567.50")));
+        v.put("overdue", Value.money(new BigDecimal("1200.00")));
+        v.put("amount", Value.money(new BigDecimal("3837.50")));
+        v.put("date", Value.date(LocalDate.of(2027, 1, 10)));
+        v.put("dueDate", Value.date(LocalDate.of(2027, 1, 10)));
+        v.put("month", Value.month(YearMonth.of(2026, 12)));
+        v.put("reversalKind", Value.label("notification.reversalKind.ENTERED_BY_MISTAKE"));
+        v.keySet().retainAll(type.placeholders());
+        Rendered r = RENDERER.render(type, language, v);
+        assertThat(r.emailSubject()).as("every money type has an e-mail").isNotNull();
+        Composed c = of(hostile, r.emailSubject(), r.emailBody());
+        for (String text : List.of(c.fromName(), c.subject(), c.text(), c.html(), String.valueOf(r.inAppTitle()), String.valueOf(r.inAppBody()),
+                String.valueOf(r.pushTitle()), String.valueOf(r.pushBody()))) {
+            assertThat(text).as(code + " " + language).doesNotContainPattern(MOBILE);
+        }
     }
 }
