@@ -857,7 +857,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 ## 2026-12-22 — tester (T-END re-check) → developer
 **Feature:** F-010 Notification service  **Stage result:** Testing FAIL (T-END re-check): **BUG-7 (Major)**, the B-047 trigger. BUG-8 (Minor, test-only race in `dev-f010-end.spec.ts`) fixed by me. Every T-END item itself passes
 **Plan status set to:** Rework – dev (BUG-7) (owner / stage: developer, then tester short re-check, then security-tester short SEC-7 check)
-**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: test — T-END re-check FAIL on BUG-7 (B-047 trigger), report, plan and handoff"  **Pushed:** yes
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: test — T-END re-check: CI 51009379895 recorded, handoff final"  **Pushed:** yes
 
 ### What I did
 - Re-checked T-END against `03-dev-notes.md` 13 and `06-manager-review.md` E4 / E5: `04-test-report.md` section 14 (table 14.1, all ✅).
@@ -865,7 +865,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 - AC-5.6 over all 7 money types, OBS-2 guard, log link, S-40, `NO_LONGER_LINKED` in en / hi / mr, Playwright `dev-f010-end.spec.ts` 1/1 on a new DB (dropped; servers stopped by PID). Packages: unit 177, IT 386, 0 failed. No test weakened (only `sec7_…` turned round).
 - `NotificationTimingTesterIT` alone locally: inbox 37.0 s for 6,000, hook 2.5 %.
 - **CI:** `51000778626` on `905d065` green but `NotificationTimingTesterIT` inbox **59.1 s**; `51003087369` on `02d1fbb` (documents only) **red: the same test, inbox 64.0 s > 60 s** (everything else green). Earlier CI on the same expansion code: 15.7 s, 49.1 s. Both B-047 conditions met (over 54 s twice; failed once without a code change) → **BUG-7 (Major)**. I did not re-run the job to hide it.
-- `51005655909` on `2b1df49` (documents only): backend green but `NotificationTimingTesterIT` inbox **55.9 s** (third run over 54 s); **e2e red** on `dev-f010-end.spec.ts` "the tenant figure": a race in the spec (checked `main` on the inbox list, read it while the details loaded) → **BUG-8**, fixed test-only (wait for the details URL and `inbox-item-body` with the amount; stricter, nothing loosened), 3 of 3 locally on a new DB. CI of the commit with the fix: see my final report to the coordinator (the run is started by that push).
+- `51005655909` on `2b1df49` (documents only): backend green but `NotificationTimingTesterIT` inbox **55.9 s** (third run over 54 s); **e2e red** on `dev-f010-end.spec.ts` "the tenant figure": a race in the spec (checked `main` on the inbox list, read it while the details loaded) → **BUG-8**, fixed test-only (wait for the details URL and `inbox-item-body` with the amount; stricter, nothing loosened), 3 of 3 locally on a new DB. CI `51009379895` on `4143907` (with the fix): backend, frontend, e2e **green** (e2e 102 passed; `NotificationTimingTesterIT` 48.2 s).
 
 ### Instructions for developer (BUG-7)
 1. Read `04-test-report.md` 14.6 and 14.7, `docs/PROJECT_PLAN.md` B-047, `06-manager-review.md` E4 (d), `03-dev-notes.md` 12.5 (the known remedy).
@@ -883,7 +883,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 | **Next agent** | `developer` (F-010 BUG-7, the B-047 remedy); then `tester` (short re-check of BUG-7), then `security-tester` (short SEC-7 check) |
 | **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
 | **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes for the developer: report section 14, plan and this note committed and pushed; status "Rework – dev (BUG-7)". The head CI is red on purpose (BUG-7 itself), so the developer starts on a red CI. ❌ for the security-tester until BUG-7 is fixed and CI is green |
+| **Ready to start?** | ✅ Yes for the developer: report section 14, plan and this note committed and pushed; status "Rework – dev (BUG-7)". CI of the head may be green or red only on `NotificationTimingTesterIT` (BUG-7 is intermittent: 59.1, 64.0 red, 55.9, 48.2 s on the last four runs). ❌ for the security-tester until BUG-7 is fixed and CI is green |
 | **Command** | `/next-step F-010` |
 | **Waiting on you** | Optional: Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`). Merge nothing: F-010 is not Done |
 
@@ -891,7 +891,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > Use the **developer** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), fix round **BUG-7** (Major): the B-047 remedy for the AC-1.6 inbox timing.
 > 1. Read first: `CLAUDE.md` → `04-test-report.md` sections 14.6 and 14.7 → `docs/PROJECT_PLAN.md` backlog row B-047 → `06-manager-review.md` part "Slice E review" E4 (d) → `03-dev-notes.md` 12.5 (render each Template once per distinct Value set) and 13 → the latest note in `HANDOFF.md` (tester → developer, 2026-12-22).
 > 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
-> 3. Check before starting: the F-010 status is "Rework – dev (BUG-7)" and the working tree is clean. CI of the head is red on `NotificationTimingTesterIT` only (that is BUG-7, run `51003087369`); any other red job means stop and report BLOCKED.
+> 3. Check before starting: the F-010 status is "Rework – dev (BUG-7)" and the working tree is clean. CI of the head is green, or red on `NotificationTimingTesterIT` only (BUG-7 is intermittent; red run `51003087369`); any other red job means stop and report BLOCKED.
 > 4. Task: make the 6,000-Recipient expansion cheaper by rendering each Template once per distinct Value set (dev notes 12.5), writing exactly the same rows (`ExpansionRowsIT.theExpansionWritesTheseRows` unchanged), keeping trap 1 and never mixing requests, flats, relations or societies of one batch. Do not change the numbers or limits of `NotificationTimingTesterIT` / `NotificationTimingIT`; do not weaken any test.
 > 5. Focus on: inbox time alone locally and on two CI runs, both under 54 s (B-047); `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT` and `MoneyDeliveryLinkTesterIT` stay green. Fix-round rule: affected classes and their packages locally, CI is the full run.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check of BUG-7, then security-tester short SEC-7 check) and your own ▶ START NEXT AGENT block.
