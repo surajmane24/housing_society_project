@@ -68,7 +68,8 @@ public class RecipientFinder {
     /**
      * {@link #find} for several requests, in the same order, with the same answer each (BUG-6, AC-1.6): the candidates of rules of one
      * kind come from one call of their resolver, the society switches are read once and the contact facts of all candidates come from
-     * one query; the audience still refines each request on its own.
+     * one query; the requests of one audience go to {@link NotificationAudience#refineAll} together (BUG-7), which decides each request
+     * on its own.
      */
     public List<List<Recipient>> findAll(List<Query> queries) {
         List<List<Candidate>> candidates = candidatesOfAll(queries.stream().map(Query::rule).toList());
@@ -81,15 +82,39 @@ public class RecipientFinder {
         }
         Map<UUID, ContactFacts> facts = members.isEmpty() ? Map.of() : contacts.contacts(members);
         List<List<Recipient>> out = new ArrayList<>(queries.size());
+        // BUG-7 (AC-1.6): the requests of one audience go to it together (it reads its facts for all of them at once and still decides
+        // each request on its own); a request without candidates or without an audience keeps its Recipients as found
+        Map<NotificationAudience, List<Integer>> byAudience = new LinkedHashMap<>();
         for (int i = 0; i < queries.size(); i++) {
             Query q = queries.get(i);
-            out.add(candidates.get(i).isEmpty() ? List.of() : recipients(q.type(), candidates.get(i), facts, q.flatId(), q.source(), q.values()));
+            List<Recipient> found = candidates.get(i).isEmpty() ? List.of() : recipients(q.type(), candidates.get(i), facts);
+            out.add(found);
+            NotificationAudience audience = audiences.get(q.type().code());
+            if (audience != null && !found.isEmpty()) {
+                byAudience.computeIfAbsent(audience, k -> new ArrayList<>()).add(i);
+            }
         }
+        byAudience.forEach((audience, positions) -> {
+            List<AudienceRequest> requests = new ArrayList<>(positions.size());
+            List<List<Recipient>> found = new ArrayList<>(positions.size());
+            for (int i : positions) {
+                Query q = queries.get(i);
+                requests.add(new AudienceRequest(q.type().code(), q.flatId(), q.source(), q.values()));
+                found.add(out.get(i));
+            }
+            List<List<Recipient>> refined = audience.refineAll(requests, found);
+            if (refined.size() != positions.size()) {
+                throw new IllegalStateException("The audience of " + requests.getFirst().type() + " answered " + refined.size() + " of " + positions.size() + " requests");
+            }
+            for (int j = 0; j < positions.size(); j++) {
+                out.set(positions.get(j), List.copyOf(refined.get(j)));
+            }
+        });
         return out;
     }
 
-    private List<Recipient> recipients(NotificationTypeDefinition type, List<Candidate> candidates, Map<UUID, ContactFacts> facts, UUID flatId,
-            Source source, Map<String, Value> values) {
+    /** The Active candidates as Recipients, before the type's audience (if any) refines them. */
+    private List<Recipient> recipients(NotificationTypeDefinition type, List<Candidate> candidates, Map<UUID, ContactFacts> facts) {
         List<Recipient> recipients = new ArrayList<>();
         for (Candidate c : candidates) {
             ContactFacts f = facts.get(c.memberId());
@@ -100,11 +125,7 @@ public class RecipientFinder {
                 recipients.add(new Recipient(f.memberId(), f.personId(), f.name(), f.language(), emailUsable, Map.of(), c.relations()));
             }
         }
-        NotificationAudience audience = audiences.get(type.code());
-        if (audience == null || recipients.isEmpty()) {
-            return recipients;
-        }
-        return List.copyOf(audience.refine(new AudienceRequest(type.code(), flatId, source, values), recipients));
+        return recipients;
     }
 
     /** The candidates of the rule, each member once with all relations he matched by. */

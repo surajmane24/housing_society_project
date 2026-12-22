@@ -1,5 +1,6 @@
 package com.hsp.notification.api;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,4 +21,17 @@ public interface NotificationAudience {
 
     /** The Recipients to keep, each with his own Values. Candidates are Active and unique. */
     List<Recipient> refine(AudienceRequest request, List<Recipient> candidates);
+
+    /**
+     * {@link #refine} of several requests of one batch, in the same order, with the same answer each (BUG-7, AC-1.6): an audience may
+     * read what it needs for all of them at once, but must decide each request only from its own flat, Source, Values and candidates
+     * (never another request's). The default refines one after the other.
+     */
+    default List<List<Recipient>> refineAll(List<AudienceRequest> requests, List<List<Recipient>> candidates) {
+        List<List<Recipient>> out = new ArrayList<>(requests.size());
+        for (int i = 0; i < requests.size(); i++) {
+            out.add(refine(requests.get(i), candidates.get(i)));
+        }
+        return out;
+    }
 }

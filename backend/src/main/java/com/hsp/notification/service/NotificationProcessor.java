@@ -162,6 +162,12 @@ public class NotificationProcessor {
     /** A claimed request and its Values, ready to expand. */
     private record Claimed(NotificationRequestRecord request, Map<String, Value> values) {}
 
+    /**
+     * What the texts of one Recipient of a request depend on besides the request's type: his language as stored and every Value he gets
+     * (the request's merged with his own, compared by content). Equal keys give equal texts; the map is never changed after it is put.
+     */
+    record RenderKey(String language, Map<String, Value> values) {}
+
     /** The Values of a claimed PENDING request this server understands; null when there is nothing to expand (ruling 4b: deferred). */
     private Map<String, Value> readable(NotificationRequestRecord r) {
         if (r.getStatus() != RequestStatus.PENDING) {
@@ -268,11 +274,20 @@ public class NotificationProcessor {
         NotificationCategory category = catalogue.category(type.category());
         List<Rendered> texts = new ArrayList<>(recipients.size());
         Set<String> cleaned = new LinkedHashSet<>();
+        // BUG-7 / B-047: each Template set is rendered once per distinct (language, Values) of this request; Recipients with the same
+        // language and the same Values (the request's merged with their own) get the same texts. Only inside this request: never
+        // shared with another request, flat or society of the batch.
+        Map<RenderKey, Rendered> renderedOnce = new HashMap<>();
         try {
             for (Recipient recipient : recipients) {
                 Map<String, Value> own = new HashMap<>(values);
                 own.putAll(recipient.values());
-                Rendered rendered = renderer.render(type, recipient.language(), own);
+                RenderKey key = new RenderKey(recipient.language(), own);
+                Rendered rendered = renderedOnce.get(key);
+                if (rendered == null) {
+                    rendered = renderer.render(type, recipient.language(), own);
+                    renderedOnce.put(key, rendered);
+                }
                 cleaned.addAll(rendered.cleanedPlaceholders());
                 texts.add(rendered);
             }

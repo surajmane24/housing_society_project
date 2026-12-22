@@ -10,6 +10,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.service.FlatBillingFacts.BillViewerLink;
 import com.hsp.notification.api.NotificationAudience;
 import com.hsp.notification.api.Recipient;
+import com.hsp.notification.api.SourceKinds;
 import com.hsp.notification.api.Value;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -56,14 +58,62 @@ public class BillingNotificationAudience implements NotificationAudience {
 
     @Override
     public List<Recipient> refine(AudienceRequest request, List<Recipient> candidates) {
+        return refineAll(List.of(request), List.of(candidates)).getFirst();
+    }
+
+    /**
+     * BUG-7 (AC-1.6: 2,000 bills of a run are 2,000 requests): the bills, payments and viewer links of every request of the batch are read
+     * with one query each instead of one per request. Each request is still decided only from its own flat, its own Source and its own
+     * candidates: the links are keyed by member and filtered to the request's flat, the bill or payment is the one its Source names.
+     */
+    @Override
+    public List<List<Recipient>> refineAll(List<AudienceRequest> requests, List<List<Recipient>> candidates) {
+        Map<UUID, Bill> billsById = new HashMap<>();
+        Map<UUID, Payment> paymentsById = new HashMap<>();
+        Set<UUID> billIds = new LinkedHashSet<>();
+        Set<UUID> paymentIds = new LinkedHashSet<>();
+        Set<UUID> members = new LinkedHashSet<>();
+        for (int i = 0; i < requests.size(); i++) {
+            AudienceRequest request = requests.get(i);
+            if (request.flatId() == null) {
+                continue;
+            }
+            if (isSource(request, SourceKinds.BILL)) {
+                billIds.add(request.source().id());
+            } else if (isSource(request, SourceKinds.PAYMENT)) {
+                paymentIds.add(request.source().id());
+            }
+            candidates.get(i).forEach(r -> members.add(r.memberId()));
+        }
+        if (!billIds.isEmpty()) {
+            bills.findAllById(billIds).forEach(b -> billsById.put(b.getId(), b));
+        }
+        if (!paymentIds.isEmpty()) {
+            payments.findAllById(paymentIds).forEach(p -> paymentsById.put(p.getId(), p));
+        }
+        Map<UUID, List<BillViewerLink>> links = members.isEmpty() ? Map.of() : visibility.links(members); // one query (AC-1.6)
+        List<List<Recipient>> out = new ArrayList<>(requests.size());
+        for (int i = 0; i < requests.size(); i++) {
+            AudienceRequest request = requests.get(i);
+            Bill bill = isSource(request, SourceKinds.BILL) ? billsById.get(request.source().id()) : null;
+            Payment payment = isSource(request, SourceKinds.PAYMENT) ? paymentsById.get(request.source().id()) : null;
+            out.add(refineOne(request, candidates.get(i), links, bill, payment));
+        }
+        return out;
+    }
+
+    private static boolean isSource(AudienceRequest request, String kind) {
+        return request.source() != null && kind.equals(request.source().kind());
+    }
+
+    /** One request: only its own flat, bill or payment and candidates; {@code links} holds the viewer links of (at least) its candidates. */
+    private List<Recipient> refineOne(AudienceRequest request, List<Recipient> candidates, Map<UUID, List<BillViewerLink>> links, Bill bill,
+            Payment payment) {
         if (request.flatId() == null) {
             return List.of(); // a money type is always about one flat; without it nobody may see anything
         }
         LocalDate today = BusinessTime.today(clock);
-        Bill bill = request.source() != null && com.hsp.notification.api.SourceKinds.BILL.equals(request.source().kind()) ? bills.findById(request.source().id()).orElse(null) : null;
-        Payment payment = request.source() != null && com.hsp.notification.api.SourceKinds.PAYMENT.equals(request.source().kind()) ? payments.findById(request.source().id()).orElse(null) : null;
         List<Recipient> out = new ArrayList<>();
-        Map<UUID, List<BillViewerLink>> links = visibility.links(candidates.stream().map(Recipient::memberId).toList()); // one query (AC-1.6)
         for (Recipient r : candidates) {
             BillViewerLink link = BillingVisibility.perFlat(links.getOrDefault(r.memberId(), List.of())).stream().filter(l -> l.flatId().equals(request.flatId()))
                     .findFirst().orElse(null);
