@@ -681,3 +681,47 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 6. Finish with `plan-check`, `handoff` (next: security-tester, slice E) and your own ▶ START NEXT AGENT block.
 
 **Addendum (developer, 2026-12-22):** CI `50961376465` green on `c25eef5`. On the way, two overnight advisories turned the gates red (dev notes 12.7): Spring Boot 4.2.0 → 4.2.1 (Tomcat, Critical) and pnpm overrides `plist` ^5.0.1 / `parse5` ^8.1.1 (High, test/build tooling). Please include in your re-check: `NotificationTimingTesterIT` inbox was 52.5 s on CI (12.8), so CI is not much faster than local. The security-tester should look at the two overrides.
+
+---
+## 2026-12-22 09:20 — tester (BUG-6 re-check, round 6) → security-tester (slice E)
+**Feature:** F-010 Notification service  **Stage result:** DONE
+**Plan status set to:** Testing done (slice E, BUG-6 closed)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: test — BUG-6 re-check PASS ..." that adds this note  **Pushed:** yes
+
+### What I did
+- Re-tested BUG-6 on `7a5eb4e` (code of `c25eef5`): `NotificationTimingTesterIT` (exactly 6,000 Recipients, limits unchanged) run once alone: **hook 821 ms = 2.7 %, inbox 38.0 s for 6,000 (limit 60 s; round 5 was 63.5 / 66.4 s), 6,000 Deliveries left Queued in 50.8 s**. Not repeated: 37 % under the limit. **BUG-6 closed, AC-1.6 ✅.**
+- Notification package + named classes (`mvn -o verify`): 133 unit and 195 IT run, 0 failed, 0 skipped; `ExpansionRowsIT` 2/2, `NotificationStoreBulkTesterIT` 5/5, `MoneyTypesTesterIT` 8/8.
+- `ExpansionRowsIT` change checked: **not a weakening** (the removed flush-mode test guarded a production change that `7298710` took out; the new test keeps the after-commit checks and adds that the rows stay invisible to another connection until the caller commits; the row-pinning test is unchanged). No other test changed in the fix round.
+- `04-test-report.md` section 13 (verdict line updated), plan status updated. Re-check round: no local full run; regression = CI `50963296825` on `7a5eb4e` green, and CI of this commit (named in the final reply).
+
+### Self-verification
+- BUG-6: 1 / 1 closed (section 13.1). ExpansionRowsIT question answered (13.2). No ⚠️ or ❌ items.
+
+### Instructions for security-tester
+1. Read: see the prompt below.
+2. Do: slice E security round, including the dependency changes of dev notes 12.7 (Spring Boot 4.2.0 → 4.2.1 / Tomcat 11.0.30; pnpm overrides `plist` ^5.0.1 and `parse5` ^8.1.1).
+3. Reuse: tester classes `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `NotificationTimingTesterIT`, `DeliveryRequeueSecurityTesterIT`; web `web/e2e/tester-f010-e.spec.ts`.
+4. Watch out for: the BUG-6 batching finds Recipients, contact facts and Preferences for a whole batch at once; check that nothing crosses requests, flats or societies.
+
+### Open questions / blockers
+- Observation 13.4 no. 1 → for the Manager: the 6,000-Recipient inbox was 52.5 s on CI (7.5 s margin); the timing test may turn red on a slower runner without a code change.
+- T-END (OBS-2, log link style) still to come after the security round; not defects.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (F-010 slice E security round) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` sections 12 and 13 committed and pushed, status "Testing done (slice E, BUG-6 closed)", CI green |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **slice E (money types) security round**.
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (slice A SEC-1 R-6 and SEC-2, OBS-2; slices B to D) → `06-manager-review.md` rulings 4a (R-6a), 4b (UNKNOWN_TYPE), 4e, B4 (SEC-4, SEC-5, M-1) → `03-dev-notes.md` sections 11 and 12 (incl. 12.7) → `04-test-report.md` sections 12 and 13 → `01-requirements.md` US-14 to US-17, AC-1.6, AC-4.6 → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service` (`git switch feature/F-010-notification-service`). Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Testing done (slice E, BUG-6 closed)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 2`). Otherwise stop and report BLOCKED.
+> 4. Your task: security-test slice E (money types: dues reminders single and bulk, automatic reminders, `BILL_ISSUED`, `PAYMENT_RECORDED`, `BILL_RUN_FAILED`) → add the slice E part to `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: SEC-1 gate (R-6a: money items follow the person's current role; a former owner now tenant never sees owner-time figures), a tenant never sees opening dues, advance or other dues in any Channel (inbox, push, e-mail), Admin/Treasurer only for manual and bulk reminders (other roles, other society, other flat), the 500-flat cap and 24 h rule as abuse limits, hostile names in every Channel text, logs with ids and codes only, Values kept in DONE requests (OBS-2 is T-END, not a finding now). Also check the dependency changes of this round (dev notes 12.7): Spring Boot 4.2.0 → 4.2.1 (Tomcat 11.0.30 for GHSA-hjgg-fgrg-v37h) and the root `pnpm.overrides` `plist` ^5.0.1 / `parse5` ^8.1.1 (ESM packages loaded by `require` in build/test tooling). Watch out: the BUG-6 batching (`RecipientFinder.findAll`, `FlatResidentsResolver.candidatesOfAll`, `NotificationStore.insertExpansion`) must not mix Recipients, contact facts or Preferences between requests, flats or societies of one batch.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

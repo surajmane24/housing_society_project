@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12)
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12), round 6 re-check PASS (BUG-6 closed; section 13)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -383,3 +383,58 @@ Servers I started (backend PID 23660, web PID 3028) were stopped by PID; the dat
 > 3. Task: AC-1.6 says "about 6,000 Recipients"; with 6,000 the inbox took 63.5 s and 66.4 s alone on the local set-up (limit 60 s). Make the expansion cheaper per Recipient (for example batch the `notification` / `inbox_item` / `delivery` inserts per request or per round, as was done for the requests) without changing what is written; keep trap 1 (no expansion in the caller's transaction). Then remove the `@Disabled` of `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java` (do not change its numbers or limits) or raise `NotificationTimingIT` to about 6,000 Recipients. Report the timing alone and in CI.
 > 4. Do not weaken any F-004, F-005 or slice A to E test, including `MoneyTypesTesterIT` and `NotificationStoreBulkTesterIT`. One full run plus CI; run the timing tests with nothing else on the machine; stop any server you start by PID.
 > 5. Finish with `plan-check`, `handoff` (next: tester, short re-check of BUG-6) and your own ▶ START NEXT AGENT block.
+
+# 13. Round 6: re-check of BUG-6 (tester, 2026-12-22)
+**Build:** `7a5eb4e` (code of `c25eef5`: BUG-6 fix `2d74bc2`, `aafbacc`, `598a2bc`, `7298710`; Spring Boot 4.2.1; pnpm overrides) · **CI of the build:** `50961376465` on `c25eef5` and `50963296825` on `7a5eb4e`, both green · **Rule:** re-check round (no local full run; CI is the regression run).
+
+## Verdict: PASS (BUG-6 closed; 0 new defects; 0 Critical, 0 Major open)
+
+## 13.1 BUG-6 / AC-1.6
+| Check | Result |
+|---|---|
+| `NotificationTimingTesterIT` (exactly 6,000 Recipients: 2,000 owners, 400 tenants, 3,600 joint owners; numbers and limits unchanged since my round 5, only `@Disabled` removed in `598a2bc`), run once alone (no other Java or Node process; only the idle local containers) | ✅ bill run 31,639 ms, **hook 821 ms = 2.7 %** (limit 20 %), **inbox 37,992 ms for 6,000 items** (limit 60 s; round 5: 63.5 / 66.4 s), **6,000 Deliveries left Queued in 50,782 ms** (limit 15 min). 37 % under the inbox limit, so not repeated (rule: repeat only within 10 %) |
+| Same test on CI (dev notes 12.8, run `50961376465`, with the other ITs) | inbox 52.5 s, hook 4.2 %, Deliveries 11.9 s: green but only 12.5 % under the inbox limit (see 13.4 no. 1) |
+| AC-1.6 | ✅ all three limits met with 6,000 Recipients locally and on CI |
+
+## 13.2 Is the `ExpansionRowsIT` change a weakening? No
+- The removed test `aRoundInsideACallersTransactionLeavesItsFlushModeAlone` was itself added in the fix round (`aafbacc`), to guard the flush-mode change that `aafbacc` made in the worker. `7298710` took that production change out again (no `FlushMode` left in `src/main`), so the assertion guarded a mechanism that no longer exists.
+- The new `aRoundInsideACallersTransactionWritesItsRowsThere` keeps both after-commit checks (one inbox item with the right title, request DONE with 1 Recipient) and adds one: before the caller commits, the `inbox_item` rows are invisible to another connection, which proves a round run in a caller's transaction joins it (`TransactionTemplate`, default `REQUIRED`) and does not commit on its own. That is a stronger check of the transaction behaviour than the old flush-mode check.
+- `theExpansionWritesTheseRows` (every column of `notification`, `inbox_item`, `delivery`, pinned on the code before the change in `2d74bc2`) is unchanged and green, so the rows written are the same.
+- No other test file changed in the fix round (`git diff 2d74bc2^ HEAD -- backend/src/test web mobile packages`: only `ExpansionRowsIT` + its `expansion-rows.txt`, and the one `@Disabled` line). No F-004, F-005, slice A to E or tester test was touched.
+- Small gap, not a defect: the Javadoc says the rows "can be read there before the commit", but the test does not read them inside the caller's transaction; the after-commit check covers the outcome.
+
+## 13.3 Tests run (local, `mvn -o verify`, notification package + named classes, timing tests excluded)
+| Set | Result |
+|---|---|
+| Unit tests `com/hsp/notification/**/*Test` | 133 run, 0 failed |
+| IT `com/hsp/notification/**/*IT` + `ExpansionRowsIT` (2), `NotificationStoreBulkTesterIT` (5), `MoneyTypesTesterIT` (8) | 195 run, 0 failed, 0 skipped |
+| `NotificationTimingTesterIT` alone | 1 of 1 green (13.1) |
+| Regression | CI `50963296825` on `7a5eb4e` (backend, frontend, e2e) green; CI of this report's commit: see 13.5 |
+Logs: `backend/target/qa-bug6-timing.log`, `backend/target/qa-bug6-pkg.log` (not committed).
+
+## 13.4 Observations (not defects)
+1. On CI the 6,000-Recipient inbox took 52.5 s (developer locally 53.1 s), 7.5 s under the limit. My local run was faster (38.0 s), so the figure varies with machine load. If the CI runners slow down, `NotificationTimingTesterIT` may turn red without a code change; the developer's next step (render Templates once per distinct Value set, dev notes 12.5) is the known remedy. For the Manager to keep in mind at phase end.
+2. Deliveries left Queued in 50.8 s locally (dev 25.2 s, CI 11.9 s); limit 15 min, far away.
+3. For the security-tester (slice E round): Spring Boot 4.2.0 → 4.2.1 (Tomcat 11.0.30, GHSA-hjgg-fgrg-v37h) and root `pnpm.overrides` `plist` ^5.0.1 / `parse5` ^8.1.1 (dev notes 12.7) were made in this round and need a look.
+
+## 13.5 CI of this commit
+This round adds only documents (no code or test change), so the regression run is CI `50963296825` on `7a5eb4e` (backend, frontend, e2e green; same code). CI of the commit that adds this section is checked before the hand-off and named in the `HANDOFF.md` note.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` (F-010 slice E security round) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` sections 12 and 13 committed and pushed, status "Testing done (slice E, BUG-6 closed)" |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **slice E (money types) security round**.
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (slice A SEC-1 R-6 and SEC-2, OBS-2; slices B to D) → `06-manager-review.md` rulings 4a (R-6a), 4b (UNKNOWN_TYPE), 4e, B4 (SEC-4, SEC-5, M-1) → `03-dev-notes.md` sections 11 and 12 (incl. 12.7) → `04-test-report.md` sections 12 and 13 → `01-requirements.md` US-14 to US-17, AC-1.6, AC-4.6 → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service` (`git switch feature/F-010-notification-service`). Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Testing done (slice E, BUG-6 closed)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 2`). Otherwise stop and report BLOCKED.
+> 4. Your task: security-test slice E (money types: dues reminders single and bulk, automatic reminders, `BILL_ISSUED`, `PAYMENT_RECORDED`, `BILL_RUN_FAILED`) → add the slice E part to `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: SEC-1 gate (R-6a: money items follow the person's current role; a former owner now tenant never sees owner-time figures), a tenant never sees opening dues, advance or other dues in any Channel (inbox, push, e-mail), Admin/Treasurer only for manual and bulk reminders (other roles, other society, other flat), the 500-flat cap and 24 h rule as abuse limits, hostile names in every Channel text, logs with ids and codes only, Values kept in DONE requests (OBS-2 is T-END, not a finding now). Also check the dependency changes of this round (dev notes 12.7): Spring Boot 4.2.0 → 4.2.1 (Tomcat 11.0.30 for GHSA-hjgg-fgrg-v37h) and the root `pnpm.overrides` `plist` ^5.0.1 / `parse5` ^8.1.1 (ESM packages loaded by `require` in build/test tooling). Watch out: the BUG-6 batching (`RecipientFinder.findAll`, `FlatResidentsResolver.candidatesOfAll`, `NotificationStore.insertExpansion`) must not mix Recipients, contact facts or Preferences between requests, flats or societies of one batch.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
