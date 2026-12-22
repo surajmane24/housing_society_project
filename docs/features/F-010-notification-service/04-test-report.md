@@ -513,7 +513,7 @@ The run after that, `51005655909` on `2b1df49` (documents only), had the backend
 | CI `51028522416` on `778ab03` (read from the log) | hook 4.3 %, **inbox 4,252 ms**, Deliveries 11.7 s | hook 8.9 %, **inbox 2,466 ms**; reminder items after 8.4 s |
 | CI `51031217518` on `0179995` (attempt 2 after a Maven Central 429 at osv-scanner) | hook 4.3 %, **inbox 4,261 ms**, Deliveries 11.6 s | hook 7.6 %, **inbox 2,490 ms**; reminder items after 8.5 s |
 | CI `51035777619` on `7ff4db3` | hook 4.9 %, **inbox 4,652 ms**, Deliveries 11.6 s | hook 9.7 %, **inbox 2,735 ms**; reminder items after 8.0 s |
-| CI of this round (my commit) | see 15.5 | see 15.5 |
+| CI `51047631721` on `93ff058` (this round) | hook 6.1 %, **inbox 3,588 ms**, Deliveries 8.5 s | hook 9.2 %, **inbox 1,921 ms**; reminder items after 5.8 s |
 
 Before the fix on CI: 15.7, 49.1, 59.1, 64.0 (red), 55.9, 48.2 s. Every CI run since the fix is under 5 s, more than 10 times below the 54 s line; the spread has gone (4.25 to 4.65 s), which fits the developer's cause (plans on fresh statistics, 14.2 no. 3). Both timing test files are unchanged (numbers and limits).
 
@@ -539,7 +539,7 @@ Before the fix on CI: 15.7, 49.1, 59.1, 64.0 (red), 55.9, 48.2 s. Every CI run s
 Logs (not committed): `backend/target/qa-bug7-timing.log`, `qa-bug7-packages.log`, `qa-bug7-own.log`, `qa-bug7-mut.log`.
 
 ## 15.5 CI of this round
-Regression is CI (re-check round). Recorded in `HANDOFF.md` and below once the run of my commit is finished.
+Regression is CI (re-check round, no local full run). CI `51047631721` on `93ff058` (my test, report, plan, handoff): **backend, frontend, e2e green** at the first attempt; unit 661, IT 1,041 run (0 failed, 1 skipped: the old `PeopleTesterIT` skip; 1,040 + my 1), `MoneyBatchTesterIT` 1/1; front end 311 + 219 passed; e2e 102 passed. `NotificationTimingTesterIT` inbox 3.6 s: four CI runs in a row under 5 s since the fix.
 
 ## 15.6 Tests added by the tester (round 8)
 - `backend/src/test/java/com/hsp/billing/MoneyBatchTesterIT.java` (1): TC-B7-1 (15.2).

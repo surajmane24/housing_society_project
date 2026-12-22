@@ -948,6 +948,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 
 ### What I did
 - Re-checked BUG-7 against `03-dev-notes.md` 14 and B-047: `04-test-report.md` section 15.
+- **CI** `51047631721` on `93ff058`: backend, frontend, e2e **green** (unit 661, IT 1,041 with 1 old skip, e2e 102); `NotificationTimingTesterIT` inbox **3,588 ms** for 6,000.
 - `NotificationTimingTesterIT` alone locally: **inbox 12.5 s for 6,000**, hook 3.2 %, Deliveries out of Queued in 27.5 s. CI figures read from the logs myself: `51028522416` 4,252 ms, `51031217518` 4,261 ms, `51035777619` 4,652 ms (6,000); `NotificationTimingIT` 2.5 to 2.7 s (2,400). All far under the 54 s line (was up to 64.0 s).
 - Same rows (`ExpansionRowsIT` unchanged, 2/2); `RenderOnceIT`, `FlatLinkRowsIT`, `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, `BillingNotificationAudienceIT`, `FlatBillingFactsIT` green. Packages notification / flat / billing: unit 268, IT 652 (timing tests excluded), 0 failed.
 - No existing test changed (`git diff 695425b..HEAD -- backend/src/test web/e2e`: only the developer's two new files).
