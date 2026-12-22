@@ -667,7 +667,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 | **Next agent** | `tester` (F-010 slice E, BUG-6 short re-check) |
 | **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
 | **Branch** | `feature/F-010-notification-service` |
-| **Ready to start?** | ✅ Yes once CI of the head (Boot 4.2.1 commit) is green; check with `gh run list --branch feature/F-010-notification-service --limit 2` |
+| **Ready to start?** | ✅ Yes: CI `50961376465` green on `c25eef5` (backend, frontend, e2e); check with `gh run list --branch feature/F-010-notification-service --limit 2` |
 | **Command** | `/next-step F-010` (tester agent) |
 | **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
 
@@ -679,3 +679,5 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: re-test BUG-6: run `NotificationTimingTesterIT` (6,000 Recipients) once with nothing else on the machine (repeat only if within 10 % of a limit); run `ExpansionRowsIT`, `NotificationStoreBulkTesterIT`, `MoneyTypesTesterIT` and the notification package; confirm the `ExpansionRowsIT` test change is not a weakening. Re-check round rule: no local full run, CI is the regression run.
 > 5. Write a short `04-test-report.md` section 13 while CI runs; finish when CI is green.
 > 6. Finish with `plan-check`, `handoff` (next: security-tester, slice E) and your own ▶ START NEXT AGENT block.
+
+**Addendum (developer, 2026-12-22):** CI `50961376465` green on `c25eef5`. On the way, two overnight advisories turned the gates red (dev notes 12.7): Spring Boot 4.2.0 → 4.2.1 (Tomcat, Critical) and pnpm overrides `plist` ^5.0.1 / `parse5` ^8.1.1 (High, test/build tooling). Please include in your re-check: `NotificationTimingTesterIT` inbox was 52.5 s on CI (12.8), so CI is not much faster than local. The security-tester should look at the two overrides.
