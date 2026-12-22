@@ -725,3 +725,46 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Your task: security-test slice E (money types: dues reminders single and bulk, automatic reminders, `BILL_ISSUED`, `PAYMENT_RECORDED`, `BILL_RUN_FAILED`) → add the slice E part to `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: SEC-1 gate (R-6a: money items follow the person's current role; a former owner now tenant never sees owner-time figures), a tenant never sees opening dues, advance or other dues in any Channel (inbox, push, e-mail), Admin/Treasurer only for manual and bulk reminders (other roles, other society, other flat), the 500-flat cap and 24 h rule as abuse limits, hostile names in every Channel text, logs with ids and codes only, Values kept in DONE requests (OBS-2 is T-END, not a finding now). Also check the dependency changes of this round (dev notes 12.7): Spring Boot 4.2.0 → 4.2.1 (Tomcat 11.0.30 for GHSA-hjgg-fgrg-v37h) and the root `pnpm.overrides` `plist` ^5.0.1 / `parse5` ^8.1.1 (ESM packages loaded by `require` in build/test tooling). Watch out: the BUG-6 batching (`RecipientFinder.findAll`, `FlatResidentsResolver.candidatesOfAll`, `NotificationStore.insertExpansion`) must not mix Recipients, contact facts or Preferences between requests, flats or societies of one batch.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — security-tester (slice E, money types) → manager
+**Feature:** F-010 Notification service  **Stage result:** DONE (PASS WITH RISKS)
+**Plan status set to:** Security done (slice E)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: security — slice E ..." that adds this note  **Pushed:** yes
+
+### What I did
+- Security round on slice E (`892db81`, code of `c25eef5`): E1 to E4 access, R-6a with real money items, tenant figures in every Channel, mass assignment and filters, previews, hostile Values, logs, audit, abuse limits, the BUG-6 batching, and the dependency changes of dev notes 12.7.
+- New `backend/src/test/java/com/hsp/billing/MoneySecurityTesterIT.java` (5 tests, green): access matrix incl. other society both ways; bodies and filters cannot steer flat, society, recipients, text or figures; previews carry no contact data or ids; one worker batch equals the single path per request (Recipients, relations, figures, contact facts, Preferences); SEC-7 current behaviour recorded.
+- Affected classes re-run (`mvn -o verify`): 47 unit + 153 IT, 0 failed. Full suite = CI of my commit.
+- `05-security-report.md` section "Slice E": **0 Critical, 0 High, 0 Medium, 3 Low** (SEC-7, SEC-8, SEC-9), observations OBS-E1 to OBS-E5. SEC-1 gate met; SEC-2, SEC-4, SEC-5, M-1, OBS-2 closed.
+
+### Self-verification
+- Focus items of the brief: R-6a ✅ (section 2); tenant never sees opening dues, advance or other dues in inbox, push or e-mail ✅ (3c); Admin/Treasurer only, other roles, other society, other flat ✅ (3a); 500 cap and 24 h rule ✅ (3f), with SEC-8 and SEC-9 as limits of the limits; hostile names ✅ (3e); logs ids and codes ✅ (3g); Values of DONE requests ✅ already cleared (OBS-2 closed, not T-END); Spring Boot 4.2.1 / Tomcat 11.0.30 and the plist / parse5 overrides ✅ (section 5); BUG-6 batching never mixes requests, flats or societies ✅ (3d).
+
+### Instructions for manager
+1. Read: see the prompt below.
+2. Do: rule on SEC-7 (T-END or phase end), SEC-8 (join B-045), SEC-9 (B-004 / B-046), OBS-E1 to OBS-E5; write the slice E part of `06-manager-review.md`.
+3. Reuse: `MoneySecurityTesterIT.sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsStillSentAfterIt` is turned round on purpose when SEC-7 is fixed.
+4. Watch out for: none of the findings blocks; T-END (OBS-2 catcher guard, log link style) is still open.
+
+### Open questions / blockers
+- None for the product owner.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (slice E review) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` (section "Slice E") and `MoneySecurityTesterIT` committed and pushed; status "Security done (slice E)"; no Critical or High finding |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done (T-END and the final review are still to come) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), review of **slice E (money types)**.
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (section "Slice E": verdict, sections 2 and 4, observations OBS-E1 to OBS-E5) → `04-test-report.md` sections 12 and 13 → `03-dev-notes.md` sections 11 and 12 → `06-manager-review.md` rulings 4a, 4b, 4e, B4, B5 → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the status is "Security done (slice E)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 2`). Otherwise stop and report BLOCKED.
+> 4. Your task: review slice E against its 31 ACs and the rulings, and decide: (a) **SEC-7** (Low: a money Delivery queued before a link ended is still sent; recorded test `MoneySecurityTesterIT.sec7_…`, turned round when fixed): T-END or the phase end; (b) **SEC-8** (Low: one society can use up the installation-wide daily e-mail cap): join B-045; (c) **SEC-9** (Low: 30 s bulk transaction under a blocking lock, no lock or statement timeout, no per-person limit on E3 / E4): B-004 / B-046; (d) observations OBS-E1 to OBS-E5 (OBS-E1 = the 52.5 s CI margin of AC-1.6). Write the slice E part of `06-manager-review.md`.
+> 5. Focus on: none of SEC-7 to SEC-9 blocks (all Low); the SEC-1 gate (R-6a) is met; SEC-2, SEC-4, SEC-5, M-1 and OBS-2 are closed; the dependency changes of dev notes 12.7 are sound.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
