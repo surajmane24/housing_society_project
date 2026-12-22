@@ -818,7 +818,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 ### What I did
 - Commits `7233902` (SEC-7 fix), `3ba3934` (AC-5.6 all money types), `c5d6c61` (OBS-2 guard by address class), `3570caa` (log type link, S-40 column), `5bc0056` (Playwright flow + 22 screenshots), `a0f6185` (registry, README, design 3.5, 11.8 wording, `ExpansionRowsIT`), plus notes / plan / handoff. Details: `03-dev-notes.md` section 13 (AC table 13.8, self-check 13.11).
 - SEC-7: money Deliveries (relation-bound Category with a flat) are skipped with `NO_LONGER_LINKED` when the person no longer holds a current link of a stored relation to the flat; one links query per claimed batch; worker and dispatcher paths; push held in quiet hours and retries are checked at send time. Only `MoneySecurityTesterIT.sec7_…` was turned round (renamed `…IsSkippedAfterIt`).
-- Full run: backend unit 661, IT 1,036 (0 failed, 1 old skip); pnpm test (shared 507, mobile 219, web 311), lint, typecheck, format:check green. Timing alone: `NotificationTimingTesterIT` inbox 57.6 s then 51.6 s (6,000), Deliveries 25.2 s; `NotificationTimingIT` inbox 49.1 s (2,400).
+- CI `50986653009` on `37413f9`: backend, frontend, e2e green (AC-1.6 on CI: inbox 15.7 s for 6,000). Full run: backend unit 661, IT 1,036 (0 failed, 1 old skip); pnpm test (shared 507, mobile 219, web 311), lint, typecheck, format:check green. Timing alone: `NotificationTimingTesterIT` inbox 57.6 s then 51.6 s (6,000), Deliveries 25.2 s; `NotificationTimingIT` inbox 49.1 s (2,400).
 
 ### Instructions for tester (short re-check of T-END)
 1. Read `03-dev-notes.md` section 13 and `06-manager-review.md` E5.

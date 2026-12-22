@@ -763,7 +763,7 @@ Only `MoneySecurityTesterIT.sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsSt
 | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | 0 errors each |
 | `pnpm audit --audit-level high` | no known vulnerabilities |
 | Playwright `dev-f010-end.spec.ts` | 1/1 passed, three runs, on new DB `hsp_f010_end` (dropped afterwards) |
-| CI | see 13.11 |
+| CI | `50986653009` on `37413f9`: **backend, frontend, e2e green** (unit 661, IT 1,036, 0 failed, 1 old skip). On CI: `NotificationTimingTesterIT` inbox 15.7 s for 6,000 (hook 4.8 %), `NotificationTimingIT` inbox 32.8 s for 2,400 (hook 9.6 %), reminder job 2,400 items after 10.8 s |
 
 Unit count note: 661 is the number of `*Test` classes' tests run by surefire. Earlier notes said 662 because 4 stale IT reports from 2026-12-21 were lying in `target/surefire-reports`; the 4 ITs (InboxIT, NotificationProcessingIT, NotificationRequestIT, NotificationTesterIT) run under failsafe and are in the 1,036.
 
@@ -803,4 +803,4 @@ Unit count note: 661 is the number of `*Test` classes' tests run by surefire. Ea
 4. **Inputs:** hostile Values (control, format, HTML, mobile-like digits) in `EmailComposerTest` and `MoneyContactFreeIT`. ✅
 5. **Screens:** S-39 and S-40 at 390 and 1280 px in en, hi, mr (`screenshots-dev/S-F010end-*`), no text cut off; link keyboard-usable. ✅
 6. **Nothing weakened:** only `sec7_…` turned round (13.5). ✅
-7. **Clean push:** format:check and lint 0; CI run of the last push in the handoff note. ✅
+7. **Clean push:** format:check and lint 0; CI `50986653009` green on all three jobs (this notes-only push follows it; its run is named in the handoff). ✅
