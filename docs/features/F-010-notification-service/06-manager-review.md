@@ -5,6 +5,8 @@
 
 **Round 3 (slice E, money types), 2026-12-22: APPROVED, see the part "Slice E review" at the end of this file. F-010 is still NOT Done (T-END and the final review remain).**
 
+**Round 4 (final review, mode C), 2026-12-22: SIGNED OFF, F-010 DONE. See the part "Final review (mode C)" at the end of this file.**
+
 ## Verdict: slice A APPROVED. F-010 is NOT Done
 Slice A is accepted against its 38 ACs and its stage inputs. 0 Critical / Major defects open (BUG-1 Major fixed and closed in tester round 2), 0 Critical / High / Medium security findings (SEC-1 to SEC-3 Low). Nothing blocks (ADR-008). F-010 stays open: slices B, C, D (being built in parallel), slice E, T-END and the final manager review (mode C) remain. The rulings in section 4 change the slice E task list (section 5).
 
@@ -388,3 +390,125 @@ Earlier T-END items stay (OBS-2 catcher guard by address class, log type cell as
 | **Waiting on you** | Optional: Q-E1 (hi / mr drafts of the `sendReminder` block; default approved as written). Merge nothing: F-010 is not Done |
 
 The copy-paste prompt is in `HANDOFF.md` (manager → developer, slice E review).
+
+
+---
+# Final review (mode C): T-END, BUG-7 and the whole feature
+**Author:** manager · **Date:** 2026-12-22 · **Mode:** C (final sign-off), round 4 · **Build:** `8e8832a` (CI run 51062238421 green: backend, frontend, e2e) · **Base:** `origin/housing_society_1` = `730a425` (merge of PR #20). It is the merge base of this branch and has no new commits, so no merge was needed
+
+## F1. Verdict: SIGNED OFF. F-010 is DONE
+All 120 ACs are met. 118 are fully passed. AC-7.3 and AC-4.6 have an accepted note, see F3. Open defects: 0 Critical, 0 Major. BUG-1 to BUG-8 are all closed. Security findings: 0 Critical, 0 High, 0 Medium are open. SEC-1, SEC-2, SEC-4, SEC-5 and SEC-7 are closed. The open Lows are SEC-3, SEC-6, SEC-8, SEC-9 and the new SEC-10, and each is in the backlog with a phase (F5). Nothing blocks (ADR-008).
+T-END, with all the additions of E5, is accepted. BUG-7 and B-047 are closed. The fix did not weaken any test: `ExpansionRowsIT` has not changed since T-END, and BUG-7 only added test files. The BUG-7 code gives nobody a wider view of money items (security, last section).
+
+## F2. Instruction compliance (T-END to now)
+| Stage | Followed previous handoff? | Input fully covered? | Golden rules | Notes |
+|---|---|---|---|---|
+| Developer T-END (`7233902` .. `a0f6185` + notes) | Yes. Did every E5 task (T-END-S7, -AC56, -S40, -docs) and the earlier T-END items, one commit per task | Yes. AC table 13.8 names AC-5.6, 18.5, 18.7 and SEC-7. `sec7_…` was turned round as ruled (13.5) | Reuse 13.3 (`FlatRecipients` extended, skip path of E-17 reused). Registry and README updated. Self-check 1 to 7 | 5 deviations (F4). The timing margin is honestly marked as B-047 (13.10) |
+| Tester round 7 (`905d065`, `4143907`) | Yes. Did all the T-END checks and one alone run of the timing test | Yes (14.1). Added two of its own SEC-7 cases (co-owners, buy-back) | Proved no test was weakened with a diff (14.2) | **Did not re-run the red CI job to make it pass, but raised BUG-7 under the B-047 trigger.** That is the right call. Fixed BUG-8 itself (spec race; the assertion is now stricter) |
+| Developer BUG-7 (`ce9ffc5`, `ca9a958`, `778ab03` + notes) | Yes. Wrote the tests first (`RenderOnceIT` and `FlatLinkRowsIT` pass on the old code). Measured before changing anything | Yes. Did the B-047 remedy, and also fixed the measured cause (14.2) | No test changed. Registry and plan updated. Self-check 14.10 | Deviation 14.9: see F4 (b) |
+| Tester round 8 (`93ff058`) | Yes, as a re-check round | Yes: same rows, no mixing, per-person Values and languages, a Template error stays in its own request | New `MoneyBatchTesterIT` (12 requests in one batch). Its mutation check (flat filter removed) fails as expected | — |
+| Security tester (`41532b1`, `8e8832a`) | Yes: SEC-7, `refineAll`, the one-table reads | Yes, checklist items 1, 3, 4, 5, 11 | 2 new classes (5 tests). No existing test changed | Found SEC-10 (Low, existed before BUG-7, cannot be reached through the API) and proved it was there before BUG-7 |
+
+## F3. Traceability (all 120 ACs)
+Sources: design section 14, dev notes 8.1, 10, 11.5, 13.8 and 14.8, and test report 1, 9, 10.1, 11, 12.1, 13, 14.1 and 15.
+| Request point | US | AC | Task | Code / endpoint | Test case (dev / tester / security) | Result |
+|---|---|---|---|---|---|---|
+| One generic service, outbox after commit | US-1 | 1.1 to 1.5 | T-A2, T-A3, T-A5 | `DefaultNotificationService`, `NotificationStore`, `NotificationProcessor`, `RecipientFinder` | `NotificationRequestIT`, `NotificationProcessingIT`, `RecipientFinderIT` / `rolledBackBatchLeavesNothingAndKeysStayFree`, `sameKeyFromParallelTransactionsIsOneNotification` | PASS |
+| Bill run budget (about 6,000 Recipients) | US-1 | 1.6 | T-E1, BUG-6, BUG-7 | `NotificationStore.insertExpansion`, `RecipientFinder.findAll`, `NotificationAudience.refineAll`, one-table link reads | `NotificationTimingTesterIT` (6,000; numbers unchanged), `NotificationTimingIT`, `ExpansionRowsIT`, `RenderOnceIT`, `FlatLinkRowsIT` / CI inbox 3.6 to 4.7 s on 6 runs; Manager alone run 18.9 s | PASS (BUG-6, BUG-7 closed) |
+| Templates in three languages | US-2 | 2.1 to 2.6 | T-A4 | `TemplateCatalogue`, `TemplateRenderer`, `PushText` | `TemplateCatalogueTest`, `TemplateRendererTest`, `PushTextTest`, `I18nTranslationsTest` | PASS (hi/mr drafts approved, Q11, Q-E1) |
+| Safe text (O-S2) and secret Values | US-3 | 3.1 to 3.6 | T-A4, T-B2 | `SafeMessageText`, `RequestCodec`, `NotificationDispatcher` (secret Values) | `SafeMessageTextTest`, `storedMarkerOfANulIsNeverSeenInAnyOutput`, slice B secret-Value tests, `MoneyTextsHostileTest` | PASS (BUG-1 closed) |
+| In-app inbox, own only | US-4 | 4.1 to 4.10 | T-A6 to T-A8, T-E0, T-E1 | N1 to N5, `InboxItemRepository.VISIBLE` (R-6a), web and phone inbox | `InboxIT`, `tester-f010.spec.ts`, `NotificationSecurityTesterIT`; AC-4.6 billing Source access through `MoneyTypesTesterIT`, `dev-f010-end.spec.ts` (Open → My dues) | PASS |
+| E-mail | US-5 | 5.1 to 5.6 | T-B1 to T-B3, T-END-AC56 | `EmailComposer`, `EmailSender`, `EmailErrors` | `EmailDeliveryIT`, `EmailComposerTest` (28; `noMobileNoOtherResidentName` over 7 money types × en/hi/mr), `MoneyContactFreeIT` | PASS |
+| Confirm my e-mail address | US-6 | 6.1 to 6.7 | T-B4 | N7, N8, `EmailConfirmation*` | `EmailConfirmationIT` (11), `textEncoding.tester.test.ts`, `tester-f010-bd.spec.ts` | PASS (BUG-3 closed) |
+| Push on the phone | US-7 | 7.1 to 7.8 | T-C1 to T-C5 (T-C3 APNs built) | `FcmPushSender`, `ApnsPushSender`, `DeviceStore`, mobile registration | `PushDeliveryIT`, `ApnsPushSenderTest`, mobile component tests | PASS; **AC-7.3 on a real phone stays with DC-10 (B-007)**, as ruled in B1. It is not counted as passed until DC-10 runs |
+| Delivery, retries, no double send | US-8 | 8.1 to 8.8 | T-A5, BUG-2 | `DeliveryWorker` (`SendTask`, `requeueNotStarted`), `RetryPolicy`, lease | `DeliveryWorkerIT`, `DeliveryWorkerTwoServersIT`, `SlowProviderIT`, `DeliveryWorkerRound4TesterIT` | PASS (BUG-2 closed) |
+| My notification settings | US-9 | 9.1 to 9.6 | T-D1, T-D2 | N6 preferences | `PreferencesIT`, `S-F010bd-profile-*` | PASS (BUG-5 closed) |
+| Quiet hours, priority, push limit | US-10 | 10.1 to 10.5 | T-C4, T-E5 | `QuietHours`, push limit, 10:00 IST job | `QuietHoursIT`, `DuesReminderJobIT` | PASS |
+| Society notification settings | US-11 | 11.1 to 11.4 | T-D2 | society settings endpoint | `SocietyNotificationSettingsIT` | PASS |
+| Test message | US-12 | 12.1 to 12.3 | T-D3 | N10 | `TestNotificationIT` | PASS |
+| Notification log | US-13 | 13.1 to 13.6 | T-A8, T-D4, T-END | log endpoints, `NotificationLogScreen` (type cell is a link), retention | `NotificationLogIT`, `NotificationRetentionIT`, `NotificationLogScreen.test.tsx`, Playwright Tab/Enter | PASS (BUG-4 closed) |
+| Dues reminder to one flat | US-14 | 14.1 to 14.8, 17.3 | T-E2, T-E3, T-END-S40 | E1, E2, `DuesReminderService`, `SendReminderDialog` | `DuesReminderIT`, `MoneyTypesTesterIT`, `tester-f010-e.spec.ts`, `dev-f010-end.spec.ts`, `SendReminderDialog.test.tsx` | PASS |
+| Dues reminders to many flats | US-15 | 15.1 to 15.5 | T-E4 | E3, E4 | `BulkDuesReminderIT`, tester 500-cap and parallel tests | PASS (SEC-9 → B-004 / B-046) |
+| Automatic dues reminders | US-16 | 16.1 to 16.7 | T-E5 | `DuesReminderJob` | `DuesReminderJobIT`, `DuesReminderJobTest`, two-server test, `NotificationTimingIT` (2,400 items) | PASS |
+| Bill and payment notifications | US-17 | 17.1, 17.2, 17.4 to 17.7 | T-E1, T-E6, T-END-S7 | `BillingNotifications`, `BillingNotificationTypes`, `BillingNotificationAudience`, `LinkChecks` (SEC-7) | `MoneyHooksIT`, `BillingNotificationAudienceIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, `MoneyDeliveryLinkSecurityTesterIT`, `MoneyBatchTesterIT` | PASS (SEC-7 closed) |
+| Security, privacy, audit, limits | US-18 | 18.1 to 18.7 | T-A1, T-A2, T-A8, T-B4, T-E2 | `RolePermissions`, V18 and V19 RLS, audit rows, 429 with `retryAt` | `NotificationPermissionMatrixIT`, `RlsInventoryIT`, `NotificationLogContentIT`, `DuesReminderIT`, `EmailConfirmationIT`, `TestNotificationIT`, `LinkReadsSecurityTesterIT` | PASS |
+| Channels set up per server | US-19 | 19.1 to 19.5 | T-B1, T-C2, T-END (OBS-2) | `NotificationChannelGuard` (address class), `PushChannelGuard`, start-up line | `NotificationChannelGuardTest`, `NotificationChannelGuardAddressTest`, `StrictMailProfilesTest`, `NotificationChannelsStartIT` | PASS |
+**Totals:** 120 of 120 ACs have a row with evidence. 119 pass outright, and AC-7.3 is passed for code and component tests, with the real phone part waiting for DC-10 (B-007, accepted in B1). AC-4.6 was partial in slice A by design and was closed in slice E.
+
+## F4. Rulings
+### (a) BUG-7 (Major) and B-047: **CLOSED**
+- The trigger fired as the rule says (test report 14.6 and 14.7). The remedy is done. The measured cause was fixed: the money audience made 4,000 round trips, and the joins were planned on fresh statistics (dev notes 14.2).
+- On CI the inbox time went from 15.7 to 64.0 s before the fix to 3.6 to 4.7 s on all six runs since. Every run is more than 10 times under the 54 s line. My alone run on this machine was 18.9 s. The tester's was 12.5 s, the developer's 12.0 s.
+- Nothing weakened: `git diff 695425b..HEAD -- backend/src/test web/e2e` shows only 5 added files. `ExpansionRowsIT` is unchanged since T-END (`git log 30ef1f0..HEAD` on the file is empty), and both timing test files are unchanged.
+- The risk row from 2026-12-22 is closed. The Phase 1 phase-end run still records the inbox time, as watch evidence only.
+### (b) Dev deviation 14.9 (the remedy differs from the B-047 wording): **ACCEPTED**
+Rendering once per (language, Values) was built as B-047 asked. The extra changes fix the measured cause and write the same rows (`ExpansionRowsIT`).
+- `NotificationAudience.refineAll` is an SPI default that stays backward compatible. Its registry row has been updated.
+- `FlatLink.flatId` and `tenancyId` are read-only copies of existing columns. They cannot be written through the entity (proved by the security tester). There is no schema change.
+- I read `BillingNotificationAudience.refineAll` and `refineOne` and `FlatBillingFacts.billViewerLinks(Collection)` in the diff. Each request uses only the bill or payment its own Source names. Only the viewer link of the request's own flat is kept. `canSeeBill` and `canSeePayment` are unchanged. A link of a deleted flat or wing has no label and is skipped. Nobody sees more than before.
+### (c) T-END (E5): **ACCEPTED**
+- T-END-S7 (SEC-7) is closed: worker and dispatcher, retry, quiet-hours hold, two servers, later rounds. `sec7_…IsSkippedAfterIt` is the only test turned round. I checked the diff: the set-up is unchanged, and the assertion is now stricter (SKIPPED + reason + no sender call).
+- T-END-AC56 is met.
+- The OBS-2 guard checks the address class.
+- The log type cell is a link.
+- S-40 at 1280 px is fixed.
+- The Playwright flow passes.
+- Registry, README (runbook lines for UNKNOWN_TYPE, a FAILED request set back to PENDING, `NO_LONGER_LINKED`) and dev notes 11.8 no. 1 are updated.
+- T-END deviations 1 to 5 (dev notes 13.9) are accepted. No. 1, the dispatcher check, is defensive (tester 14.5 no. 1). No. 5 is a display-only SQL mark in screenshots, while the behaviour is proved by ITs.
+### (d) SEC-10 (Low, existed before BUG-7, cannot be reached through the API): **new backlog item B-048, Phase 1, before the Phase 1 sign-off**
+Fix it with the next feature that changes the flat module, and at the latest in the Phase 1 phase-end fix round.
+- **Fix:** fail closed for a `TENANT` row that has no date of its own and whose tenancy is soft-deleted, then turn `LinkReadsSecurityTesterIT.sec10_…_recorded` round.
+- **Why it is not urgent:** `removeByMistake` soft-deletes a tenancy only when none of its links is left, and the candidate read throws first. A money request in that state fails and sends nothing.
+- **Why not later than Phase 1:** a future code path or person-named money rule could reach it, and the fix is small.
+### (e) OBS-S1 (milliseconds between the check and the send): **ACCEPTED, no item**
+The window is inherent to any send. It is far shorter than the old window of up to 9 h, and the inbox hides the item at once.
+### (f) OBS-S2 (soft-deleted wing under a live flat): **ACCEPTED, no item**
+The API cannot create that state (`WingService.delete` requires no live flats). The behaviour is the same as before BUG-7, and the viewer read still gives no Recipient. The note is kept with B-048, in case the flat module ever allows it.
+### (g) Q-E1 (hi/mr drafts of the `sendReminder` block and the `NO_LONGER_LINKED` label): **default applies: approved as written**
+The product owner had not answered by this final review. As ruled in E6, the drafts are approved as written, the same way as Q11. The native-speaker wording review stays with B-024 (Phase 1, web screenshot checks).
+### (h) BUG-8 (Minor, test only): **CLOSED** by the tester (14.4). The assertion is stricter, and 102 e2e tests pass on CI.
+
+## F5. Open items carried forward (none blocks)
+| ID | Type | Decision |
+|---|---|---|
+| SEC-3 | sec Low | B-042, Phase 2 with F-013 |
+| SEC-6, SEC-8 | sec Low | B-045, Phase 1 with B-004, before a real mail host |
+| SEC-9 | sec Low | B-004 (per-person limit, bulk try-lock 409) and B-046 (pool, statement timeout), Phase 1 before the first deployment |
+| SEC-10 | sec Low | **new B-048**, Phase 1 before the Phase 1 sign-off |
+| OBS-4 | obs | B-046, Phase 1 |
+| OBS-5 | obs | B-044, Phase 3 or before production |
+| AC-7.3 phone part, OBS-E5 (iOS prebuild with `plist` 5.x) | check | B-007 (DC-10), after the web app is complete |
+| hi/mr wording | text | B-024, Phase 1 web screenshot checks |
+**Phase 1 phase-end conditions from earlier rulings.** The phase-end review must confirm these:
+1. SEC-2: T-E0 is in this branch, and the README runbook line (set a FAILED request back to PENDING) exists. The interim deployment rule can be ticked once this PR is merged.
+2. SEC-4 and SEC-5: T-E0b is in this branch. No real mail host is used before this PR is merged, and B-045 comes before a real mail host for more than one society.
+3. The inbox time of `NotificationTimingTesterIT` is recorded in the phase-end run.
+
+## F6. Evidence I checked myself
+- **Pre-checks:**
+  - Branch `feature/F-010-notification-service`, tree clean.
+  - Status "Security done (SEC-7 closed, BUG-7 checked)".
+  - CI 51062238421 on `8e8832a` green on all three jobs; the two runs before it (51060047562, 51049648443) are green too.
+  - `git log HEAD..origin/housing_society_1` is empty, so no merge was needed.
+- **Tests I ran on `8e8832a`** (`mvn -o verify`, Testcontainers PostgreSQL 16, log `backend/target/mgr-final-classes.log`). Result: **43 unit tests (4 classes) and 40 integration tests (13 classes), 0 failed, 0 skipped**.
+  - Unit: `LinkChecksTest` 5, `EmailComposerTest` 28, `NotificationChannelGuardAddressTest` 6, `NotificationChannelGuardTest` 4.
+  - IT: `MoneyDeliveryLinkIT` 4, `MoneyDeliveryLinkTesterIT` 2, `MoneyDeliveryLinkSecurityTesterIT` 1, `MoneySecurityTesterIT` 5, `MoneyBatchTesterIT` 1, `MoneyContactFreeIT` 1, `MoneyTypesTesterIT` 8, `BillingNotificationAudienceIT` 5, `RenderOnceIT` 1, `FlatLinkRowsIT` 1, `ExpansionRowsIT` 2, `LinkReadsSecurityTesterIT` 4, `NotificationStoreBulkTesterIT` 5.
+- **`NotificationTimingTesterIT` alone** (log `backend/target/mgr-final-timing.log`): run 28.7 s, hook 689 ms = 2.5 % (limit 20 %), **inbox 18.9 s for 6,000** (limit 60 s), 6,000 Deliveries out of Queued in 49.5 s (limit 15 min).
+- **Diffs:**
+  - `git diff 0e04ad1..30ef1f0` over test files: lines were removed only in `MoneySecurityTesterIT` (the ruled `sec7_` turn-round, checked line by line).
+  - `git diff 695425b..HEAD` over tests: 5 new files, nothing modified.
+  - `git diff 695425b..HEAD -- backend/src/main`: 10 files, read for the money audience and the link reads (F4 b).
+- **Deployment facts** (`git diff origin/housing_society_1..HEAD`):
+  - Migrations V18 (`notifications`) and V19 (`notification_audience_relations`).
+  - Spring Boot 4.2.0 → 4.2.1, plus `angus-mail` at compile scope.
+  - Root `pnpm.overrides` `plist` and `parse5`; `husky` and `lint-staged` dev dependencies with a `prepare` script.
+  - ADR-016 is new. ADR-007 and ADR-012 are amended.
+
+## F7. Plan update
+- F-010 status: **Done**.
+- Backlog: B-047 closed. New B-048 (SEC-10).
+- Risk row of 2026-12-22 (AC-1.6 margin) closed.
+- Phase 1 phase-end conditions noted (F5).
+- Status log line added.
+- Pull request `feature/F-010-notification-service` → `housing_society_1` created for the product owner. Its number is in the HANDOFF note.
+- **Next feature in the plan:** Phase 1 has F-006 and F-007 ready (their dependencies are Done). F-008 and F-009 can start now that F-010 is Done. The order of the next batch is the product owner's choice (ADR-008). The plan's default is F-006, which reuses the billing engine.
