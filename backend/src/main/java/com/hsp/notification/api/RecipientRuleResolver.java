@@ -22,4 +22,12 @@ public interface RecipientRuleResolver<R extends RecipientRule> {
     Class<R> ruleType();
 
     List<Candidate> candidates(R rule);
+
+    /**
+     * The candidates of several rules of this kind, in the same order (BUG-6: the worker expands a batch of requests at once). The
+     * default asks one rule after the other; a resolver may answer all with one query, with the same candidates per rule.
+     */
+    default List<List<Candidate>> candidatesOfAll(List<R> rules) {
+        return rules.stream().map(this::candidates).toList();
+    }
 }

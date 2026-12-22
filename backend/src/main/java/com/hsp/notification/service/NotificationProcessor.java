@@ -25,7 +25,6 @@ import com.hsp.notification.template.TemplateException;
 import com.hsp.notification.template.TemplateRenderer;
 import com.hsp.notification.template.TemplateRenderer.Rendered;
 import com.hsp.people.service.NotificationContacts;
-import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,8 +36,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import org.hibernate.FlushMode;
-import org.hibernate.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -73,12 +70,11 @@ public class NotificationProcessor {
     private final NotificationProperties properties;
     private final TransactionTemplate tx;
     private final Clock clock;
-    private final EntityManager em;
 
     public NotificationProcessor(NotificationStore store, NotificationRequestRepository requests, NotificationRepository notifications,
             NotificationCatalogue catalogue, RequestCodec codec, RecipientFinder finder,
             TemplateRenderer renderer, ChannelPlanner planner, NotificationContacts contacts, NotificationProperties properties,
-            PlatformTransactionManager transactions, Clock clock, EntityManager em) {
+            PlatformTransactionManager transactions, Clock clock) {
         this.store = store;
         this.requests = requests;
         this.notifications = notifications;
@@ -91,7 +87,6 @@ public class NotificationProcessor {
         this.properties = properties;
         this.tx = new TransactionTemplate(transactions);
         this.clock = clock;
-        this.em = em;
     }
 
     /** One round for the society of this thread: due requests in batches until none is left; the number processed. */
@@ -112,7 +107,7 @@ public class NotificationProcessor {
             Integer n = tx.execute(s -> {
                 List<UUID> ids = store.claimRequests(clock.instant(), properties.requestBatch());
                 claimed.set(ids);
-                expandClaimed(ids, s.isNewTransaction());
+                expandClaimed(ids);
                 return ids.size();
             });
             return n == null ? 0 : n;
@@ -123,7 +118,7 @@ public class NotificationProcessor {
             try {
                 tx.executeWithoutResult(s -> {
                     if (store.claimRequest(id)) {
-                        expandClaimed(List.of(id), s.isNewTransaction());
+                        expandClaimed(List.of(id));
                     }
                 });
             } catch (RuntimeException e) {
@@ -135,45 +130,54 @@ public class NotificationProcessor {
     }
 
     /**
-     * BUG-6 (AC-1.6: about 6,000 Recipients in the inbox within a minute): expands claimed (locked) requests in the worker's transaction
-     * at a lower cost per Recipient, writing the same rows. The requests are loaded with one query; the Notifications, Inbox items and
-     * Deliveries of all of them are written at the end with one statement per table ({@link NotificationStore#insertExpansion}). In
-     * the worker's own transaction Hibernate flushes only at the commit: the expansion writes its rows by JDBC, and the only entity
-     * changes (the requests' status) are never read back by a query of the expansion, so flushing before every query only cost time.
-     * Never in a caller's transaction (trap 1: {@code requestNow} uses {@link #expand(NotificationRequestRecord, Map)}).
+     * BUG-6 (AC-1.6: about 6,000 Recipients in the inbox within a minute): expands claimed (locked) requests in the worker's own
+     * transaction at a lower cost per request and Recipient, writing the same rows as one request after the other did: the requests
+     * are loaded with one query, the Recipients of all of them are found together ({@link RecipientFinder#findAll}), the Preferences
+     * are read once per Category, and the Notifications, Inbox items and Deliveries are written at the end with one statement per
+     * table ({@link NotificationStore#insertExpansion}). A failure anywhere fails the whole batch, which is then tried one by one, as
+     * before. Never in a caller's transaction except one request through {@link #expand(NotificationRequestRecord, Map)} (trap 1).
      */
-    private void expandClaimed(List<UUID> ids, boolean ownTransaction) {
+    private void expandClaimed(List<UUID> ids) {
         if (ids.isEmpty()) {
             return;
         }
-        if (ownTransaction) {
-            em.unwrap(Session.class).setHibernateFlushMode(FlushMode.COMMIT);
+        Map<UUID, NotificationRequestRecord> loaded = new HashMap<>();
+        requests.findAllById(ids).forEach(r -> loaded.put(r.getId(), r));
+        List<Claimed> work = new ArrayList<>();
+        for (UUID id : ids) {
+            NotificationRequestRecord r = loaded.get(id);
+            if (r == null) {
+                throw new java.util.NoSuchElementException("Notification request " + id + " not found");
+            }
+            Map<String, Value> values = readable(r);
+            if (values != null) {
+                work.add(new Claimed(r, values));
+            }
         }
-        requests.findAllById(ids); // into the session: processClaimed finds each without a query
         ExpansionRows rows = new ExpansionRows();
-        ids.forEach(id -> processClaimed(id, rows));
+        expandAll(work, rows);
         store.insertExpansion(rows);
     }
 
-    /** Expands one claimed (locked) request in the current transaction; its rows are added to {@code rows} (written by the caller). */
-    void processClaimed(UUID id, ExpansionRows rows) {
-        NotificationRequestRecord r = requests.findById(id).orElseThrow();
+    /** A claimed request and its Values, ready to expand. */
+    private record Claimed(NotificationRequestRecord request, Map<String, Value> values) {}
+
+    /** The Values of a claimed PENDING request this server understands; null when there is nothing to expand (ruling 4b: deferred). */
+    private Map<String, Value> readable(NotificationRequestRecord r) {
         if (r.getStatus() != RequestStatus.PENDING) {
-            return;
+            return null;
         }
         if (!catalogue.isType(r.getType())) {
             deferUnknown(r);
-            return;
+            return null;
         }
-        Map<String, Value> values;
         try {
             codec.rule(r.getRecipientRule());
-            values = codec.values(r.getPlaceholderValues());
+            return codec.values(r.getPlaceholderValues());
         } catch (UnknownKindException e) {
             deferUnknown(r);
-            return;
+            return null;
         }
-        expand(r, values, rows);
     }
 
     /** Ruling 4b: after 5 min, 15 min, 1 h, then every 4 h, counted from {@code created_at}; FAILED {@code UNKNOWN_TYPE} after 24 h. */
@@ -222,21 +226,46 @@ public class NotificationProcessor {
      */
     public List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values) {
         ExpansionRows rows = new ExpansionRows();
-        List<Recipient> recipients = expand(r, values, rows);
+        List<Recipient> recipients = expandAll(List.of(new Claimed(r, values)), rows).getFirst();
         store.insertExpansion(rows);
         return recipients;
     }
 
     /**
-     * As {@link #expand(NotificationRequestRecord, Map)}, but the Notifications, Inbox items and Deliveries are added to {@code rows}
-     * and written by the caller (BUG-6: one statement per table for a whole batch). The rows are the ones the entities wrote before:
-     * the same columns and values, the society of the transaction, the audit actor and the Clock's time.
+     * Step 4 for several requests (BUG-6): the Recipients of all from {@link RecipientFinder#findAll}, the Preferences once per
+     * Category for all their Recipients ({@code Switches} are looked up per member, so each request gets the same answer as alone),
+     * then each request on its own as before. The Notifications, Inbox items and Deliveries are added to {@code rows} and written by
+     * the caller: the columns and values the entities wrote, the society of the transaction, the audit actor and the Clock's time.
      */
-    List<Recipient> expand(NotificationRequestRecord r, Map<String, Value> values, ExpansionRows rows) {
-        NotificationTypeDefinition type = catalogue.type(r.getType());
+    private List<List<Recipient>> expandAll(List<Claimed> work, ExpansionRows rows) {
+        List<RecipientFinder.Query> queries = new ArrayList<>(work.size());
+        for (Claimed c : work) {
+            NotificationRequestRecord r = c.request();
+            Source source = r.getSourceKind() == null ? null : Source.of(r.getSourceKind(), r.getSourceId());
+            queries.add(new RecipientFinder.Query(catalogue.type(r.getType()), codec.rule(r.getRecipientRule()), r.getFlatId(), source, c.values()));
+        }
+        List<List<Recipient>> found = finder.findAll(queries);
+        Map<String, Set<UUID>> membersByCategory = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < work.size(); i++) {
+            String category = catalogue.category(queries.get(i).type().category()).code();
+            Set<UUID> members = membersByCategory.computeIfAbsent(category, k -> new LinkedHashSet<>());
+            found.get(i).forEach(recipient -> members.add(recipient.memberId()));
+        }
+        Map<String, ChannelPlanner.Switches> switches = new HashMap<>();
+        membersByCategory.forEach((category, members) -> switches.put(category, planner.switches(category, members)));
+        List<List<Recipient>> out = new ArrayList<>(work.size());
+        for (int i = 0; i < work.size(); i++) {
+            out.add(expandOne(work.get(i), queries.get(i).type(), found.get(i), switches, rows));
+        }
+        return out;
+    }
+
+    /** One request: texts (all rendered before anything is added), then its rows; a Template error fails only this request. */
+    private List<Recipient> expandOne(Claimed c, NotificationTypeDefinition type, List<Recipient> recipients, Map<String, ChannelPlanner.Switches> planned,
+            ExpansionRows rows) {
+        NotificationRequestRecord r = c.request();
+        Map<String, Value> values = c.values();
         NotificationCategory category = catalogue.category(type.category());
-        Source source = r.getSourceKind() == null ? null : Source.of(r.getSourceKind(), r.getSourceId());
-        List<Recipient> recipients = finder.find(type, codec.rule(r.getRecipientRule()), r.getFlatId(), source, values);
         List<Rendered> texts = new ArrayList<>(recipients.size());
         Set<String> cleaned = new LinkedHashSet<>();
         try {
@@ -259,7 +288,7 @@ public class NotificationProcessor {
         }
         Instant now = clock.instant();
         Instant at = r.getNotBefore().isAfter(now) ? r.getNotBefore() : now;
-        ChannelPlanner.Switches switches = planner.switches(category.code(), recipients.stream().map(Recipient::memberId).toList());
+        ChannelPlanner.Switches switches = planned.get(category.code());
         UUID society = SocietyContext.require();
         String actor = AuditLog.currentActor();
         List<NotificationRow> made = new ArrayList<>(recipients.size());

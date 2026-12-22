@@ -59,7 +59,6 @@ class ExpansionRowsIT extends AbstractIntegrationTest {
     @Autowired TransactionTemplate tx;
     @Autowired MutableClock clock;
     @Autowired com.hsp.notification.service.NotificationProcessor processor;
-    @Autowired jakarta.persistence.EntityManager em;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
@@ -175,20 +174,19 @@ class ExpansionRowsIT extends AbstractIntegrationTest {
     }
 
     /**
-     * Trap 1 with the BUG-6 change: the worker flushes only at its own commit; a caller's transaction that runs a round (never done in
-     * the code, but possible) keeps its flush mode, and the rows are there before its commit.
+     * BUG-6: the rows of a batch are written at the end of the round, inside the round's transaction. A round run inside a caller's
+     * transaction (never done in the code, but possible) joins it: the rows can be read there before the commit and are kept.
      */
     @Test
-    void aRoundInsideACallersTransactionLeavesItsFlushModeAlone() {
+    void aRoundInsideACallersTransactionWritesItsRowsThere() {
         var admin = login.active(java.util.Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
         inTx(society, () -> notifications.request(NotificationRequest.of(NotificationTestTypes.INBOX_ONLY).key("own-tx")
                 .recipients(RecipientRule.persons(admin.member().getId())).value("flat", Value.text("C-303")).build()));
         inTx(society, () -> {
-            org.hibernate.Session session = em.unwrap(org.hibernate.Session.class);
-            assertThat(session.getHibernateFlushMode()).isEqualTo(org.hibernate.FlushMode.AUTO);
             assertThat(processor.processDue()).isEqualTo(1);
-            assertThat(session.getHibernateFlushMode()).as("the caller's flush mode").isEqualTo(org.hibernate.FlushMode.AUTO);
+            assertThat(owner.queryForObject("select count(*) from inbox_item where society_id = ?", Integer.class, society))
+                    .as("not committed yet: invisible to another connection").isZero();
             return null;
         });
         assertThat(nts.inboxOf(admin.member().getId())).singleElement().satisfies(i -> assertThat(i.get("title")).isEqualTo("Inbox only for C-303"));
