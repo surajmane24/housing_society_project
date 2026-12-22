@@ -484,4 +484,6 @@ Logs (not committed): `backend/target/qa-tend-classes.log`, `qa-tend-own.log`, `
 4. hi / mr `NO_LONGER_LINKED` labels are drafts (Q-E1, product owner).
 
 ## 14.6 CI of this commit
-Regression is CI (re-check round, no local full run). CI of the commit that adds this section is named in the `HANDOFF.md` note.
+Regression is CI (re-check round, no local full run). CI `51000778626` on `905d065` (this section's first commit, with my new test): **backend, frontend, e2e green**; IT 1,038 run, 0 failed, 1 skipped (the old `PeopleTesterIT` skip; 1,036 + my 2), `MoneyDeliveryLinkTesterIT` 2/2.
+
+**B-047 watch (for the Manager, not a defect):** in that run `NotificationTimingTesterIT` took **59.1 s** for the 6,000-item inbox (limit 60 s, hook 4.4 %, Deliveries 12.0 s): green, but over the 54 s line of ruling E4 (d) / B-047. The three last CI runs on the same expansion code gave 15.7 s (`50986653009`), 49.1 s (`50989172726`) and 59.1 s (`51000778626`); my alone run gave 37.0 s. T-END does not touch the expansion path (SEC-7 acts at send time), so this is runner noise, but it is the **first of the two CI runs over 54 s** that trigger the B-047 remedy (render each Template once per distinct Value set). The CI of the commit that records this is named in the `HANDOFF.md` note, with its figure.

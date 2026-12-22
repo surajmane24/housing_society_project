@@ -865,7 +865,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 - AC-5.6 over all 7 money types (`EmailComposerTest` 28/28, `MoneyContactFreeIT` 1/1); OBS-2 guard (`NotificationChannelGuardAddressTest` 6/6, `NotificationChannelGuardTest` 4/4); log link and S-40 (web 85/85 in the two folders, shared i18n 33/33); screenshots looked at; Playwright `dev-f010-end.spec.ts` 1/1 on a new DB (dropped; servers stopped by PID).
 - Packages: unit notification + flat 177, IT notification + flat + money / reminder classes 386 (71 classes), 0 failed. `NotificationTimingTesterIT` alone: hook 2.5 %, inbox 37.0 s for 6,000, Deliveries 49.6 s.
 - No test weakened: only `sec7_…` turned round (14.2).
-- CI of this commit: see the line below (added after the run).
+- CI `51000778626` on `905d065`: backend, frontend, e2e green (IT 1,038, 0 failed, 1 old skip). **B-047 watch:** `NotificationTimingTesterIT` inbox 59.1 s for 6,000 on that run (limit 60 s; earlier CI runs 15.7 s and 49.1 s, mine alone 37.0 s): the first CI run over the 54 s line of B-047 (`04-test-report.md` 14.6). The CI of the commit that records this: `<pending>`.
 
 ### Instructions for security-tester (short SEC-7 check)
 1. Read `05-security-report.md` slice E SEC-7 row, `06-manager-review.md` E4 a, `03-dev-notes.md` 13.4 / 13.5 / 13.9, `04-test-report.md` 14.
