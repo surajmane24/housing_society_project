@@ -866,14 +866,14 @@ Findings:
 | Run | Commit | Result | `NotificationTimingTesterIT` (6,000) | `NotificationTimingIT` (2,400) |
 |---|---|---|---|---|
 | `51028522416` | `778ab03` (code) | **backend, frontend, e2e green**; unit 661, IT 1,040 (0 failed, 1 old skip), e2e 102 passed | hook 4.3 %, **inbox 4,252 ms**, Deliveries 11.7 s | hook 8.9 %, **inbox 2,466 ms**; reminder items after 8.4 s |
-| second run | this notes commit | see the `HANDOFF.md` note | | |
+| `51031217518` | `0179995` (notes) | attempt 1: backend stopped at the osv-scanner step, Maven Central **HTTP 429** while fetching the CycloneDX plugin (outside cause, no test ran); failed job re-run: attempt 2 **backend, frontend, e2e green**; unit 661, IT 1,040 (0 failed, 1 old skip), e2e 102 passed | hook 4.3 %, **inbox 4,261 ms**, Deliveries 11.6 s | hook 7.6 %, **inbox 2,490 ms**; reminder items after 8.5 s |
 
 Before, on CI with the same tests: 15.7, 49.1, 59.1, **64.0 (red)**, 55.9, 48.2, 50.4 s for 6,000 and 5.4 to 40.6 s for 2,400.
 
 ### 14.8 AC-1.6 row (replaces 12.4) and BUG-7
 | ID | Status | Evidence |
 |---|---|---|
-| AC-1.6 | ✅ | `NotificationTimingTesterIT` (6,000 Recipients) alone: inbox 12.0 s, hook 2.9 %, Deliveries 28.7 s; CI `51028522416`: inbox 4.3 s, hook 4.3 %, Deliveries 11.7 s. `NotificationTimingIT` (2,400) alone 11.5 s, CI 2.5 s. Limits and numbers unchanged |
+| AC-1.6 | ✅ | `NotificationTimingTesterIT` (6,000 Recipients) alone: inbox 12.0 s, hook 2.9 %, Deliveries 28.7 s; CI `51028522416`: inbox 4.3 s, hook 4.3 %, Deliveries 11.7 s; CI `51031217518`: inbox 4.3 s, hook 4.3 %, Deliveries 11.6 s. `NotificationTimingIT` (2,400) alone 11.5 s, CI 2.5 s. Limits and numbers unchanged |
 | BUG-7 (Major) / B-047 | ✅ | 14.2 (cause), 14.1 (fix), 14.7 (CI under 54 s on both runs, with wide margin), `RenderOnceIT`, `FlatLinkRowsIT`; no test weakened |
 
 ### 14.9 Deviations and known limitations
@@ -890,4 +890,4 @@ Before, on CI with the same tests: 15.7, 49.1, 59.1, **64.0 (red)**, 55.9, 48.2,
 4. **Inputs:** hostile Value (bidi override, zero-width space, markup) in `RenderOnceIT`; the existing hostile-Value tests green. ✅
 5. **Screens:** none changed. n/a
 6. **Nothing weakened:** no test file changed; two added. ✅
-7. **Clean push:** pre-commit hook ran on each commit; CI `51028522416` green on all three jobs; the second run is named in the handoff. ✅
+7. **Clean push:** pre-commit hook ran on each commit; `pnpm format:check` clean; CI `51028522416` and `51031217518` (attempt 2 after a Maven Central 429) green on all three jobs. ✅

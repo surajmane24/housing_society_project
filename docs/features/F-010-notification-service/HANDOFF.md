@@ -900,13 +900,13 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 ## 2026-12-22 — developer (BUG-7 fix round, B-047 remedy) → tester
 **Feature:** F-010 Notification service  **Stage result:** Dev done (BUG-7)
 **Plan status set to:** Dev done (BUG-7) (owner / stage: tester short re-check of BUG-7, then security-tester short SEC-7 check)
-**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: dev — BUG-7 notes, registry, plan and handoff"  **Pushed:** yes
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: dev — BUG-7 second CI run recorded"  **Pushed:** yes
 
 ### What I did
 - **Measured before changing** (`03-dev-notes.md` 14.2, temporary counters, `EXPLAIN ANALYZE`, Hibernate SQL; all removed): of the 33 s inbox for 6,000 Recipients, rendering was 0.7 s. The money audience did two queries per request (18 s), and the candidate link query (`flat_link` joined to `flat` by Hibernate) was planned on the statistics of tables the test loads moments before: 1 s per batch, 8 s with the generic plan, until autovacuum analysed them mid-run. That chance timing is the CI spread (15.7 to 64.0 s).
 - **Fixed, same rows:** render once per distinct (language, Values) of a request (`NotificationProcessor.RenderKey`, local to the request); `NotificationAudience.refineAll` (money audience: bills, payments, viewer links once per batch, each request decided from its own flat, Source and candidates); `FlatRecipients.currentLinks` and `FlatBillingFacts.billViewerLinks(Collection)` read the link table alone and add flats, wings, tenancies by id.
 - **Commits:** `ce9ffc5` (tests first: `RenderOnceIT`, `FlatLinkRowsIT`, green on the old code), `ca9a958` (render once + `refineAll`), `778ab03` (one-table link reads), then the notes commit.
-- **Results:** `NotificationTimingTesterIT` alone **inbox 12.0 s** for 6,000 (hook 2.9 %); `NotificationTimingIT` alone 11.5 s for 2,400, reminder items after 23.2 s. Packages notification, flat, billing: 648 IT + 625 unit green; all unit 661 green. CI `51028522416` on `778ab03`: backend, frontend, e2e **green**, IT 1,040 (1 old skip), **inbox 4.3 s for 6,000, 2.5 s for 2,400**. Second CI run (notes commit): see the line below.
+- **Results:** `NotificationTimingTesterIT` alone **inbox 12.0 s** for 6,000 (hook 2.9 %); `NotificationTimingIT` alone 11.5 s for 2,400, reminder items after 23.2 s. Packages notification, flat, billing: 648 IT + 625 unit green; all unit 661 green. CI `51028522416` on `778ab03`: backend, frontend, e2e **green**, IT 1,040 (1 old skip), **inbox 4.3 s for 6,000, 2.5 s for 2,400**. Second CI run `51031217518` on `0179995` (notes): attempt 1 stopped at osv-scanner on a Maven Central HTTP 429 (no test ran), failed job re-run: **green**, IT 1,040, **inbox 4.3 s for 6,000, 2.5 s for 2,400**.
 - **CI isolation:** checked, no change: failsafe runs one IT class at a time in one JVM (no fork or parallel settings); the spread came from the planner, not from neighbours.
 - **No test changed, deleted or loosened** (`git diff 695425b -- backend/src/test`: only the two new files). Numbers and limits of both timing tests unchanged.
 
