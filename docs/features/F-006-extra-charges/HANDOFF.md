@@ -52,3 +52,61 @@ Newest note at the bottom.
 > 4. Your task: design F-006 on the applied defaults Q1 to Q13 → deliver `02-design.md` (and an ADR-013 amendment if the bill model changes), committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-8 (58 ACs) with an AC → task → test table; design questions D-1 to D-7, constraints C-1 to C-5 and the nine traps of section 13. Reuse: `ChargeService.issue`, `NumberSeries`, `DuesLedger`, `BillingLock`, `BillCancelService` and `BillCancellationPolicy`, `ChargeCalculator`, `FlatPicker`, `FlatBillingFacts`, `BillingVisibility`, `DocumentService`, `BillingNotificationTypes` (new type `CHARGE_ISSUED`). Watch out: one-time bills must not lock the first billing month, shift rate months or stop the automatic run (AC-8.7); line source `PENALTY` is the late fee, not a fine; exactly one of `BILL_ISSUED` / `CHARGE_ISSUED` per bill; B-048 only if you change the flat module (D-7).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 01:35 — architect → developer
+**Feature:** F-006 Extra / one-time charges  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `a5f1fee F-006: design — 02-design.md, V20 design SQL, ADR-013 amended` (this note follows in its own commit)  **Pushed:** yes
+
+### What I did
+- Wrote `02-design.md`: decisions D-1 to D-7, constraints C-1 to C-5, the nine traps verified against the code (section 0.3), 12 endpoint rows (6 new), 5 new error codes, data model, backend classes, screens, security, 10 tasks, and the AC → task → place → test table with **58 rows** (section 12).
+- Wrote `design-sql/V20__one_time_charges.sql` and applied it after V1 to V19 on PostgreSQL 16.16 in a throw-away database (removed): 16 probes of the new CHECKs, row-level security and grants behaved as designed. Speed and the late-fee amount of AC-3.5 were **not** checked; the developer's tests prove them.
+- Amended ADR-013 (one-time bills have no bill run and no billing month; `IssueOrigin`; lock mode of issue; save once for charges). No new ADR.
+- Updated `docs/architecture/ARCHITECTURE.md` (billing module row, "Save once" row) and the plan (F-006 row, one risk line).
+- Reuse check on the registry and the code: everything of requirements section 11 is reused; new are only `one_time_charge`, the `OneTimeCharge*` classes, `RequestKeys` (extracted from `PaymentService`) and screens S-42 to S-44.
+- Plan check: F-006 in scope ✅, deps ✅ (F-004, F-005, F-010 Done), branch `feature/F-006-extra-charges` ✅, status → Design done.
+
+### Self-verification
+- Input items covered: 58 / 58 ACs (`02-design.md` section 12), D-1 to D-7 (0.1), C-1 to C-5 (0.2), 9 / 9 traps (0.3).
+- Partial or not done: none. Not verified by running: AC-1.7, AC-2.8, AC-7.7 (speed) and AC-3.5 (₹78.90); no test in the repository was run in this stage (documents only).
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `02-design.md` (section 9 first, then 0 to 8 and 12) → `design-sql/V20__one_time_charges.sql` → `01-requirements.md` → ADR-013 (amendment of 2026-12-23) → `docs/FEATURE_REGISTRY.md`.
+2. Do, in this order, one commit per task: **T-1** schema and engine → **T-2** preview and issue API → **T-3** dues, late fee, speed → **T-4** reads (lists, details, PDFs, resident views) → **T-5** cancel → **T-6** `CHARGE_ISSUED` → **T-7** shared → **T-8** web → **T-9** mobile → **T-10** end (merge main, browser test, screenshots, registry, dev notes with the 58-row table). The test classes that prove each task are in 9.1 and section 12.
+3. Reuse: `ChargeService.issue` (new `IssueOrigin`, old signature kept), `NumberSeries`, `DuesLedger`, `BillingLock`, `BillCancelService` (`cancelAll` for month and charge), `BillCancellationPolicy`, `ChargeCalculator`, `BillingPlanner.ruleOf`, `FlatBillingFacts` (read only), `BillingVisibility` (unchanged), `DocumentService`, `BillingNotificationTypes`, `FlatPicker`, `ListPage`, `CancelBillsDialog`, `dueLabel`.
+4. Watch out for (all 16 traps are in 9.3):
+   - A one-time bill has **no bill run and no billing month**. Never write a `bill_run` row or a month for it (AC-8.7).
+   - Pass the late-fee rule in the `IssueRequest`, or the bill silently has no late fee (AC-3.5).
+   - `PENALTY` is the late fee. A fine is a `ONE_TIME_CHARGE` line of category `FINE`.
+   - Issue: lock first, then the repeat check, then the preview token. Keep the request key after `BILLING_BUSY`.
+   - `BillCancelService.doCancel` calls `toMonth(b.getBillingMonth())` for the audit row: fix it in T-1, before any one-time bill can be cancelled.
+   - Exactly one of `BILL_ISSUED` / `CHARGE_ISSUED` per bill. No change in `com.hsp.notification` and none in `com.hsp.flat`.
+   - `oneTimeChargeId` never in a resident answer; the title of a bill a tenant may not see never leaves the server.
+   - Old tests stay green without change, except the list in 9.4; each changed test goes into the dev notes.
+
+### Open questions / blockers
+- None blocks.
+- Q5 (an unpaid one-time bill gets the society's late fee on the next monthly bill) and Q6 (tenants see one-time bills from move-in): built on the defaults; to change, say so before slice A is finished → for user.
+- Refinements R-1 to R-7 (`02-design.md` 11.2): R-1 a repeated request during a long issue gets "Billing is busy" and the charge on the next try; R-2 bills lists are ordered by bill date; R-3 the month filter shows one-time bills by charge date; R-4 an amount of ₹0.00 is refused; R-5 no flats or repeated flats are field errors; R-6 an endpoint gives today and the proposed due date; R-7 selected flats are seen through "Show bills" → for manager.
+- B-048 is **not** in F-006: the design does not change the flat module (D-7). It stays in the Phase 1 phase-end fix round → for manager.
+- DC-11 to be added to B-007 → for manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-006 Extra / one-time charges, folder `docs/features/F-006-extra-charges/` |
+| **Branch** | `feature/F-006-extra-charges` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` and `design-sql/V20__one_time_charges.sql` done, status Design done, no blocking question |
+| **Command** | `/next-step F-006` |
+| **Waiting on you** | Nothing blocks. Q1 to Q13 are built on their defaults; look first at Q5 (late fee on unpaid one-time bills) and Q6 (tenants see one-time bills from move-in). Refinements R-1 to R-7 (section 11.2) are for the Manager |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-006 Extra / one-time charges** (`docs/features/F-006-extra-charges/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-006-extra-charges/02-design.md` (section 9 first, then 0 to 8 and 12) → `design-sql/V20__one_time_charges.sql` → `01-requirements.md` → `docs/decisions/ADR-013-billing-engine.md` (amendment of 2026-12-23) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-23 01:35).
+> 2. Work on branch `feature/F-006-extra-charges` (`git switch feature/F-006-extra-charges`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and the plan status of F-006 is Design done. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-1 to T-10 in order, one commit per task, web and mobile, with the tests of section 12 → deliver the code and `03-dev-notes.md` (58-row AC table, deviations, changed old tests), committed and pushed on the feature branch.
+> 5. Focus on: US-1 to US-8 (58 ACs). Reuse: `ChargeService.issue` (new `IssueOrigin`), `NumberSeries`, `DuesLedger`, `BillingLock`, `BillCancelService`, `ChargeCalculator`, `FlatBillingFacts` (read only), `BillingVisibility` (unchanged), `DocumentService`, `BillingNotificationTypes`, `FlatPicker`, `ListPage`, `CancelBillsDialog`. Watch out: a one-time bill has no bill run and no billing month (never write either); pass the late-fee rule in the `IssueRequest`; a fine is never a `PENALTY` line; lock first, then the repeat check, then the preview token; exactly one of `BILL_ISSUED` / `CHARGE_ISSUED` per bill; no change in `com.hsp.flat` or `com.hsp.notification`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
