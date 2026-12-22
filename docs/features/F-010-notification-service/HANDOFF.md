@@ -1022,3 +1022,59 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: review T-END (E5 tasks incl. SEC-7, AC-5.6, OBS-2 guard, S-39 / S-40) and BUG-7 (B-047 remedy, dev deviation 14.9), and decide: (a) close BUG-7 and B-047; (b) SEC-10 (Low, not reachable through the API): add a backlog row and pick its phase; (c) observations OBS-S1, OBS-S2. Then the final F-010 review and sign-off decision; if signed off, mark F-010 Done and prepare the pull request `feature/F-010-notification-service` → `housing_society_1`.
 > 5. Focus: only Critical or High findings and Critical or Major defects block (ADR-008); SEC-7 closed; BUG-7 closed with no test weakened (`ExpansionRowsIT` unchanged); no widening of who sees which money item.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — manager (final review, mode C) → product owner (merge PR #22) → business-analyst (next feature)
+**Feature:** F-010 Notification service  **Stage result:** SIGNED OFF, **DONE**
+**Plan status set to:** Done
+**Branch:** `feature/F-010-notification-service`  **Last commit:** the commit "F-010: manager — handoff, PR #22 ..." that carries this note  **Pushed:** yes  **Pull request:** #22 https://github.com/surajmane24/housing_society_project/pull/22 (not merged; the product owner merges)
+
+### What I did
+- Final review in `06-manager-review.md`, part "Final review (mode C)":
+  - traceability of all 120 ACs (F3)
+  - rulings (F4)
+  - carried-forward items (F5)
+  - my own evidence (F6)
+- Pre-checks passed:
+  - status "Security done (SEC-7 closed, BUG-7 checked)", tree clean
+  - CI 51062238421 green on `8e8832a`
+  - `housing_society_1` had not moved (`730a425` is the merge base), so no merge was needed
+- My re-run on `8e8832a`, 0 failed:
+  - 43 unit and 40 IT (T-END and BUG-7 classes)
+  - `NotificationTimingTesterIT` alone: inbox 18.9 s for 6,000, hook 2.5 %
+- Rulings:
+  - BUG-7 and B-047 **closed**; dev deviation 14.9 accepted
+  - T-END (E5) accepted
+  - **SEC-10 → new B-048** (Low, Phase 1, before the Phase 1 sign-off)
+  - OBS-S1 and OBS-S2 accepted, no item
+  - **Q-E1: default applied, hi/mr drafts approved as written** (native-speaker review stays with B-024)
+  - BUG-8 closed
+- Plan updates:
+  - F-010 **Done**
+  - B-047 closed, B-048 added
+  - AC-1.6 risk row closed
+  - new Phase 1 phase-end bullet: T-E0 and T-E0b are merged with PR #22; record the inbox time; B-048 done
+  - status log line
+- Pull request #22 created to `housing_society_1`. Its body lists the deployment items: V18, V19, config keys, Spring Boot 4.2.1, pnpm overrides, husky.
+
+### Open questions / blockers
+- None blocking. The product owner merges PR #22 and chooses the next Phase 1 batch.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner:** review and merge pull request #22 (`feature/F-010-notification-service` → `housing_society_1`). After that: `business-analyst` for the next Phase 1 feature (plan default **F-006 Extra / one-time charges**; F-007, F-008 and F-009 can also start now; you choose the batch, ADR-008) |
+| **Feature** | F-010 Done. Next: F-006 (folder `docs/features/F-006-<slug>/`, created by the BA) |
+| **Branch** | new `feature/F-006-<slug>` from the latest `origin/housing_society_1` **after** PR #22 is merged |
+| **Ready to start?** | ❌ Not yet for the BA: PR #22 must be merged first (F-008 and F-009 build on F-010, and F-006 should branch from a main branch that has F-010). ✅ Yes for you: PR #22 is open, CI green |
+| **Command** | merge https://github.com/surajmane24/housing_society_project/pull/22 on GitHub, then `/feature F-006` |
+| **Waiting on you** | (1) Merge PR #22, then run `pnpm install` once (husky `prepare`). Migrations V18 and V19 run on the next backend start. (2) Choose the next Phase 1 batch (default F-006; F-007, F-008, F-009 possible). (3) Optional: native-speaker review of the hi/mr notification texts (B-024). Before any real mail host: B-045. Before real push: DC-10 (B-007, Firebase project, Apple membership) |
+
+**Copy-paste prompt (after PR #22 is merged):**
+> Use the **business-analyst** agent for **F-006 Extra / one-time charges** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 1 table row F-006, backlog items naming F-006 or billing, the Phase 1 phase-end checks) → `docs/FEATURE_REGISTRY.md` (billing engine `ChargeService`, ADR-013) → `docs/features/F-004-maintenance-billing/` (01 and 02) and `docs/features/F-010-notification-service/02-design.md` (money notification types, if extra charges should notify residents).
+> 2. Run `git fetch origin` and create `feature/F-006-<slug>` from the latest `origin/housing_society_1` (it must contain the F-010 merge). Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: PR #22 (F-010) is merged and F-010 is Done in the plan. Otherwise stop and report BLOCKED.
+> 4. Task: write `01-requirements.md` for F-006 (charge selected flats or all flats: repairs, events, penalties; reuses the billing engine), with user stories, acceptance criteria and open questions for the product owner.
+> 5. Focus: reuse of `ChargeService` and the billing lock (ADR-013), resident visibility rules of F-005 (owner / tenant / family), whether an extra charge sends a notification through F-010, B-048 (SEC-10) touches the flat module and may join a flat-module feature.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

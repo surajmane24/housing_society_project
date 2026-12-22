@@ -512,3 +512,22 @@ The product owner had not answered by this final review. As ruled in E6, the dra
 - Status log line added.
 - Pull request `feature/F-010-notification-service` → `housing_society_1` created for the product owner. Its number is in the HANDOFF note.
 - **Next feature in the plan:** Phase 1 has F-006 and F-007 ready (their dependencies are Done). F-008 and F-009 can start now that F-010 is Done. The order of the next batch is the product owner's choice (ADR-008). The plan's default is F-006, which reuses the billing engine.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner:** review and merge pull request #22 (`feature/F-010-notification-service` → `housing_society_1`). After that: `business-analyst` for the next Phase 1 feature (plan default **F-006 Extra / one-time charges**; F-007, F-008 and F-009 can also start now; you choose the batch, ADR-008) |
+| **Feature** | F-010 Done. Next: F-006 (folder `docs/features/F-006-<slug>/`, created by the BA) |
+| **Branch** | new `feature/F-006-<slug>` from the latest `origin/housing_society_1` **after** PR #22 is merged |
+| **Ready to start?** | ❌ Not yet for the BA: PR #22 must be merged first (F-008 and F-009 build on F-010, and F-006 should branch from a main branch that has F-010). ✅ Yes for you: PR #22 is open, CI green |
+| **Command** | merge https://github.com/surajmane24/housing_society_project/pull/22 on GitHub, then `/feature F-006` |
+| **Waiting on you** | (1) Merge PR #22, then run `pnpm install` once (husky `prepare`). Migrations V18 and V19 run on the next backend start. (2) Choose the next Phase 1 batch (default F-006; F-007, F-008, F-009 possible). (3) Optional: native-speaker review of the hi/mr notification texts (B-024). Before any real mail host: B-045. Before real push: DC-10 (B-007, Firebase project, Apple membership) |
+
+**Copy-paste prompt (after PR #22 is merged):**
+> Use the **business-analyst** agent for **F-006 Extra / one-time charges** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 1 table row F-006, backlog items naming F-006 or billing, the Phase 1 phase-end checks) → `docs/FEATURE_REGISTRY.md` (billing engine `ChargeService`, ADR-013) → `docs/features/F-004-maintenance-billing/` (01 and 02) and `docs/features/F-010-notification-service/02-design.md` (money notification types, if extra charges should notify residents).
+> 2. Run `git fetch origin` and create `feature/F-006-<slug>` from the latest `origin/housing_society_1` (it must contain the F-010 merge). Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: PR #22 (F-010) is merged and F-010 is Done in the plan. Otherwise stop and report BLOCKED.
+> 4. Task: write `01-requirements.md` for F-006 (charge selected flats or all flats: repairs, events, penalties; reuses the billing engine), with user stories, acceptance criteria and open questions for the product owner.
+> 5. Focus: reuse of `ChargeService` and the billing lock (ADR-013), resident visibility rules of F-005 (owner / tenant / family), whether an extra charge sends a notification through F-010, B-048 (SEC-10) touches the flat module and may join a flat-module feature.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
