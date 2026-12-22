@@ -703,3 +703,9 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 
 ### 12.6 Self-check
 1. BUG-6 (Major) addressed: ✅ (12.3). 2. Nothing weakened: `ExpansionRowsIT` pins the rows; the one renamed test checks the behaviour that still exists (rows inside the caller's transaction), the removed assertion was about the flush mode the fix no longer changes. No F-004, F-005 or slice A to E test changed. 3. Registry: `NotificationStore` row updated. 4. No migration, `com.hsp.common`, security config or `packages/shared` change: no local full run needed.
+
+### 12.7 CI gates that turned red overnight (not from BUG-6)
+| Run | Cause | Fix |
+|---|---|---|
+| `50956739718` | osv-scanner: Critical GHSA-hjgg-fgrg-v37h in `tomcat-embed-core` 11.0.27 | Spring Boot 4.2.0 → 4.2.1 (Tomcat 11.0.30), `d26b9ff` |
+| `50959447429` | backend tests green (1,026 IT, 0 failed); `pnpm audit`: two new High advisories in build/test tooling: `plist` < 5.0.1 (GHSA-rwwr-mcmf-whxp, via Expo `xcode` / `simple-plist`) and `parse5` < 8.1.1 (GHSA-wp8c-jm64-5g84, via jsdom in jest); e2e: Maven Central HTTP 429 (temporary) | root `pnpm.overrides` `plist@<5.0.1` → `^5.0.1`, `parse5@>=7.0.0 <8.1.1` → `^8.1.1` (same way as the existing `glob` / `minimatch` overrides). Both are ESM with a `default` export, loaded by `require` on Node 24: `simple-plist` parses a plist, jsdom tests run. `pnpm audit` clean; `pnpm test` shared 503, web green, mobile 219 of 219 (one run had `RecordPaymentScreen.test` AC-3.1 fail on a payer name not yet filled under full load; alone 3 of 3 and the mobile suite again 219 of 219 green: timing, not the overrides) |
