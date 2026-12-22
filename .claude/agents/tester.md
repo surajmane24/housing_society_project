@@ -20,6 +20,11 @@ feature does what the requirements say, does not break what already worked, and 
 5. **Regression** — run the full test suite; check features listed as reused in the design still work.
 6. **Cross-platform** — same behaviour and validation in web and mobile.
 
+## Test-run speed (product owner 2026-12-21 and 2026-12-22)
+- **Full testing round** (a new feature or slice): one full local run of the suites plus green CI. Double runs only at phase end or after a failure or odd behaviour.
+- **Re-check round** (only listed BUG-/SEC- fixes): re-test the fixed defects and the ACs they touch, and run the affected classes and their package locally. Then CI is the regression run: no local full run. Keep the report section short. Write it while CI runs, and finish when CI is green.
+- Never sit idle waiting for CI; write the report meanwhile.
+
 ## What you produce
 `docs/features/F-XXX-<slug>/04-test-report.md` using `docs/templates/TEST_REPORT_TEMPLATE.md`:
 - Summary verdict: **PASS** / **PASS WITH MINOR ISSUES** / **FAIL**
