@@ -1,6 +1,6 @@
 # F-010 Notification service: Test report (slice A, core and inbox)
 **Author:** tester · **Date:** 2026-12-21 · **Build/commit:** `7b83f2d` (CI run 50740281209 green) + tester tests · **Round:** 1, slice A only (T-A1 to T-A8)
-## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12), round 6 re-check PASS (BUG-6 closed; section 13). T-END: round 7 re-check PASS (SEC-7 fix, AC-5.6, OBS-2 guard, log link, S-40, Playwright flow; 0 defects; section 14)
+## Verdict: slice A round 1 FAIL (BUG-1 Major), round 2 PASS (section 9). Slices B to D: round 3 FAIL (BUG-2, BUG-3 Major; section 10), round 4 re-check PASS (BUG-2 to BUG-5 closed; section 11). Slice E: round 5 FAIL (BUG-6 Major, AC-1.6 at about 6,000 Recipients; section 12), round 6 re-check PASS (BUG-6 closed; section 13). T-END: round 7 re-check FAIL (every T-END item passes, but BUG-7 Major: `NotificationTimingTesterIT` failed on CI without a code change, 64.0 s > 60 s, so the B-047 trigger fired; section 14)
 One Major defect (BUG-1, AC-3.1: a NUL character in a Value breaks the request and aborts the caller's transaction). Everything else in slice A passes. Slices B to E are not built; their ACs are not reported.
 
 ## 1. AC coverage (slice A, 38 ACs of dev notes 8.1)
@@ -442,7 +442,7 @@ This round adds only documents (no code or test change), so the regression run i
 # 14. Round 7: short re-check of T-END with the slice E review additions E5 (tester, 2026-12-22)
 **Build:** `30ef1f0` (T-END code `7233902`, `3ba3934`, `c5d6c61`, `3570caa`, `5bc0056`, `a0f6185`) · **CI of the build:** `50989172726` green (attempt 2; attempt 1 failed on a Maven Central 429) · **Rule:** re-check round: affected classes and their packages locally, CI is the full run · **Sources:** `03-dev-notes.md` 13, `06-manager-review.md` "Slice E review" E4 and E5, `05-security-report.md` slice E SEC-7 row.
 
-## Verdict: PASS (0 defects; 0 Critical, 0 Major, 0 Minor open)
+## Verdict: FAIL (1 Major: BUG-7, the B-047 trigger; every T-END item itself passes, 0 T-END defects)
 
 ## 14.1 T-END checks
 | Item (source) | Test cases | Result | Evidence |
@@ -486,4 +486,13 @@ Logs (not committed): `backend/target/qa-tend-classes.log`, `qa-tend-own.log`, `
 ## 14.6 CI of this commit
 Regression is CI (re-check round, no local full run). CI `51000778626` on `905d065` (this section's first commit, with my new test): **backend, frontend, e2e green**; IT 1,038 run, 0 failed, 1 skipped (the old `PeopleTesterIT` skip; 1,036 + my 2), `MoneyDeliveryLinkTesterIT` 2/2.
 
-**B-047 watch (for the Manager, not a defect):** in that run `NotificationTimingTesterIT` took **59.1 s** for the 6,000-item inbox (limit 60 s, hook 4.4 %, Deliveries 12.0 s): green, but over the 54 s line of ruling E4 (d) / B-047. The three last CI runs on the same expansion code gave 15.7 s (`50986653009`), 49.1 s (`50989172726`) and 59.1 s (`51000778626`); my alone run gave 37.0 s. T-END does not touch the expansion path (SEC-7 acts at send time), so this is runner noise, but it is the **first of the two CI runs over 54 s** that trigger the B-047 remedy (render each Template once per distinct Value set). The CI of the commit that records this is named in the `HANDOFF.md` note, with its figure.
+In that run `NotificationTimingTesterIT` took **59.1 s** for the 6,000-item inbox (limit 60 s, hook 4.4 %, Deliveries 12.0 s): green, but over the 54 s line of ruling E4 (d) / B-047. The next CI run, `51003087369` on `02d1fbb` (a documents-only commit that records the figure above), **failed** in the backend job on exactly this test: inbox **64.0 s** for 6,000 (hook 4.7 %, Deliveries 14.9 s); all other tests green (IT 1,038 run, 1 failed, 1 old skip); frontend and e2e green. See BUG-7.
+
+I did not re-run the failed job to get it green: B-047 names "fails once without a code change" as its trigger, so a re-run would only hide it.
+
+## 14.7 Defects
+| ID | Severity | Title | Steps | Expected | Actual | Where |
+|---|---|---|---|---|---|---|
+| BUG-7 | **Major** | AC-1.6 inbox timing fails on CI without a code change: the B-047 trigger fired | Push any commit; CI backend job runs `NotificationTimingTesterIT` (6,000 Recipients) inside the full IT suite | Inbox of 6,000 Recipients within 60 s (AC-1.6), with the margin B-047 asks for (at most 54 s on CI) | CI inbox figures on the same expansion code: 15.7 s (`50986653009`), 49.1 s (`50989172726`), **59.1 s** (`51000778626`), **64.0 s, red** (`51003087369`, documents-only commit). Both B-047 conditions are met: over 54 s on CI twice in a row, and a failure without a code change. Locally alone: 37.0 s (mine), 51.6 to 57.6 s (developer). T-END did not cause it (SEC-7 acts at send time, not in the expansion) | `NotificationProcessor` / `NotificationStore.insertExpansion` / `TemplateRenderer` (expansion path); `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java:111` |
+
+**Why Major and not a watch item any more:** the CI gate of the feature branch is red, so the security tester's precondition (green CI) cannot be met and the pull request cannot be made, and the Manager's ruling E4 (d) / B-047 already names the remedy for this exact case: render each Template once per distinct Value set (dev notes 12.5), before the work continues. The developer must not change the test's numbers or limits.
