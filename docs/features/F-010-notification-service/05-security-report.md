@@ -370,3 +370,77 @@ Residual risk: the providers (SMTP, FCM, APNs) are still local stand-ins. The qu
 > 4. Your task: review slice E against its 31 ACs and the rulings, and decide: (a) **SEC-7** (Low: a money Delivery queued before a link ended is still sent; recorded test `MoneySecurityTesterIT.sec7_…`, turned round when fixed): T-END or the phase end; (b) **SEC-8** (Low: one society can use up the installation-wide daily e-mail cap): join B-045; (c) **SEC-9** (Low: 30 s bulk transaction under a blocking lock, no lock or statement timeout, no per-person limit on E3 / E4): B-004 / B-046; (d) observations OBS-E1 to OBS-E5 (OBS-E1 = the 52.5 s CI margin of AC-1.6). Write the slice E part of `06-manager-review.md`.
 > 5. Focus on: none of SEC-7 to SEC-9 blocks (all Low); the SEC-1 gate (R-6a) is met; SEC-2, SEC-4, SEC-5, M-1 and OBS-2 are closed; the dependency changes of dev notes 12.7 are sound.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+# Short SEC-7 check and BUG-7 code paths (security-tester, 2026-12-22)
+**Author:** security-tester · **Date:** 2026-12-22 · **Build/commit:** `429c912` (SEC-7 code of T-END, BUG-7 code `ca9a958`, `778ab03`; CI `51049648443` green, all three jobs) plus my two new test files · **Round:** short re-check (fix-round rule: affected classes and their packages locally, CI is the full run)
+
+## Verdict: PASS WITH RISKS
+**SEC-7 is closed.** 0 Critical, 0 High, 0 Medium, **1 new Low** (SEC-10, pre-existing, not reachable through the API), 2 observations. Nothing blocks the sign-off (ADR-008). The BUG-7 code paths widen nothing: `refineAll` decides every request only from its own flat, Source and candidates; the one-table link reads stay inside the bound society under row-level security (Ran as `hsp_app`, also with foreign ids handed in, and fail closed with no society bound); a link removed by mistake and its tenancy never count; a deleted flat never counts; the read-only `FlatLink.flatId` / `tenancyId` cannot be written through the entity; the new queries take no society id. SEC-7's skip holds with two servers at once and on later rounds (Ran), after a retry and for a push held in quiet hours (dev tests re-run).
+
+## 0. What I did, and what I only read
+Branch `feature/F-010-notification-service`, head `429c912`, status "Testing done (BUG-7 closed)", tree clean, CI `51049648443` green. Read (docs): `CLAUDE.md`, this report slice E (SEC-7 row), manager review E4 (a), dev notes 13.4 and 14, test report 14 and 15, the last HANDOFF note. Read (code): `LinkChecks`, `DeliveryWorker.send` / `sendDue` / `sendNow`, `NotificationDispatcher.sendAll`, `FlatRecipients` (`currentLinks`, `currentRelationsBetween`), `FlatBillingFacts` (`billViewerLinks` both forms, `visibleFrom`), `FlatLinkRepository` (`findCurrentOfFlatIds`, `findCurrentLinkRowsOfMembers`, `findCurrentLinksBetween`), `FlatRepository` (`findLiveIds`, `findLabelRows`), `TenancyRepository.findMoveInDates`, `FlatLink`, `NotificationAudience.refineAll`, `BillingNotificationAudience` (`refineAll`, `refineOne`, `valuesFor`), `RecipientFinder.findAll`, `NotificationProcessor.RenderKey` / `expandOne`, V12 policies of `wing`, `flat`, `tenancy`, `flat_link`, `LinkCommandService.removeByMistake`, `FlatCommandService.delete`, `WingService.delete`; `git diff 695425b..HEAD -- backend/src/main` (whole BUG-7 diff).
+**Ran** = executed by a test (mine or an existing one I re-ran); **Read** = code reading only.
+
+## 1. Checklist (feature scope, ADR-011: items 1, 3, 4, 5, 11; 10 unchanged)
+| # | Area | Result | Notes |
+|---|---|---|---|
+| 1 | Access control / IDOR | **Pass with finding** | SEC-7 closed (2a); one-table reads under RLS, foreign ids give nothing (2b, Ran); `refineAll` no mixing (2c); SEC-10 (Low): a soft-deleted tenancy under a still-current tenant link gives the batched viewer read no start date (unreachable through the API, same as before BUG-7) |
+| 2 | Authentication | N/A | No change |
+| 3 | Injection | **Pass** | The new JPQL queries bind collections of ids and an enum set only; no string building (Read) |
+| 4 | Input validation / mass assignment | **Pass** | `FlatLink.flatId` / `tenancyId` are `insertable = false, updatable = false`, have no setter, and changing them by reflection on update or insert does not reach the row (Ran); no entity is bound from a request body (Read); no API change in BUG-7 |
+| 5 | Sensitive data / PII | **Pass** | Rendered texts are shared only inside one request and only for equal (language, all Values); no log line added (Read; `RenderOnceIT` re-run) |
+| 6 | Payments | **Pass** | Figures still computed per Recipient from his own link (`MyDuesService.flatDues`); bill / payment of a request is the one its own Source names, and `canSeeBill` / `canSeePayment` still check the link's flat (Read; `MoneyBatchTesterIT` re-run) |
+| 7 | File uploads | N/A | None |
+| 8 | Rate limiting | N/A | No change |
+| 9 | Headers, CORS, tokens | N/A | No change |
+| 10 | Dependencies | **Pass (no change)** | `git diff 695425b..HEAD` touches no `pom.xml`, `package.json`, lock file or workflow; CI osv-scanner green on the head |
+| 11 | Audit trail | **Pass** | A Skipped `NO_LONGER_LINKED` Delivery keeps one `NOT_SENT` attempt row with the reason (Ran); no admin or money action changed |
+
+## 2. Detailed checks
+### 2a. SEC-7: a money Delivery of a person no longer linked by a stored relation is Skipped (Ran: my `MoneyDeliveryLinkSecurityTesterIT`; re-run `MoneyDeliveryLinkIT` 4, `MoneyDeliveryLinkTesterIT` 2, `MoneySecurityTesterIT.sec7_…IsSkippedAfterIt`, `LinkChecksTest` 5)
+- Rule (Read, `LinkChecks.Round.noLongerLinked`): only a Delivery of a relation-bound Category **with a flat**; it needs a current link of that exact (flat, member) pair; when `audience_relations` is stored, one held relation must be among them; empty = any current link. Same rule as `InboxItemRepository.VISIBLE`. Notices, `ACCOUNT`, `COMMITTEE_ALERTS` and items without a flat are never touched (`MoneyDeliveryLinkIT.A`, `LinkChecksTest`).
+- Where: every claimed batch of `DeliveryWorker.send` (used by `sendDue` and `sendNow`) and `NotificationDispatcher.sendAll`, after `PERSON_NOT_ACTIVE` and before the push checks and the sender. There is no other path to a `ChannelSender` (Read: `grep` of `.send(` / `skipBeforeSend(`).
+- Bypass attempts: **retry** (checked on every claim; `MoneyDeliveryLinkIT` retry after `PROVIDER_BUSY`), **quiet-hours hold** (checked when released; `MoneyDeliveryLinkIT` push held over the night of a sale), **second server** (my test: two workers loop at the same time after the sale; the flat 1 mail is Skipped with exactly one attempt and never reaches the sender, the flat 2 mail is sent exactly once), **later round** (my test: two more rounds change nothing; Skipped is final). Still-linked people, notices and items without a flat are still sent (`MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, my test's flat 2 mail).
+- The pair query runs in the society of the batch (`SocietyContext.require()` / `runAs`) under RLS; my RLS test shows a foreign pair never matches and a deleted flat holds no link for it.
+- Residual (OBS-S1 below): a link that ends between the check and the provider call (milliseconds to the send-wait) is not caught; the inbox hides the item at once. Accepted as inherent.
+
+### 2b. One-table link reads: RLS and soft deletes (Ran: my `LinkReadsSecurityTesterIT`, 4 tests, as `hsp_app`; re-run `FlatLinkRowsIT`, `FlatBillingFactsIT` and the whole `com.hsp.flat` IT package)
+- **Other society:** with society A bound, `findCurrentOfFlatIds`, `findCurrentLinkRowsOfMembers`, `findCurrentLinksBetween`, `findLiveIds`, `findLabelRows`, `findMoveInDates` and the three service methods (`currentLinks`, `billViewerLinks(Collection)`, `currentRelationsBetween`) return only A's rows when handed the ids of A and B, and nothing when handed B's ids alone; the other way round for B. With no society bound every query returns nothing (the policy compares with `hsp_rls.current_society()`, NULL when unbound). All four tables have the `society_isolation` policy (V12); `hsp_app` is not the owner, so it applies.
+- **No caller-controlled society id:** none of the six new or changed queries has a society parameter; the society comes only from the bound context (Read).
+- **Soft-deleted link and tenancy:** the screens' own "removed by mistake" (`DELETE /api/v1/flats/{flat}/links/{link}`) of the only tenant soft-deletes his link and its tenancy; the row stays `moved_out_on is null`, and still no read counts it (expansion candidates, viewer links, SEC-7 pairs), and the tenancy date read gives nothing (`FlatLink` and `Tenancy` keep `@SQLRestriction("deleted_at IS NULL")` in the one-table queries).
+- **Soft-deleted flat:** no read counts its links, including the SEC-7 pair read.
+- **Soft-deleted wing / tenancy under a still-current link** (only by SQL, see SEC-10 and OBS-S2): recorded in `sec10_…_recorded`.
+
+### 2c. `NotificationAudience.refineAll` / `BillingNotificationAudience.refineAll` (Read; re-run `MoneyBatchTesterIT`, `MoneySecurityTesterIT.oneBatchNever…`, `BillingNotificationAudienceIT`, `MoneyTypesTesterIT`, `RenderOnceIT`, `ExpansionRowsIT`, `NotificationStoreBulkTesterIT`)
+- The SPI default calls `refine` per request, so other audiences are unchanged. `RecipientFinder.findAll` groups the requests of one batch by audience, and fails the batch when an audience answers a different number of requests (then the batch is retried one request at a time).
+- The money audience reads bills and payments by the ids that the batch's Sources name, and viewer links by member, once per batch. `refineOne` then uses only its own request's bill or payment, keeps only the viewer link of the request's own flat, and still checks `canSeeBill` / `canSeePayment` with that link. A Source that named another flat's bill would give nobody. Figures come from the Recipient's own link. A batch is one society (worker per society, RLS).
+- Render once (`RenderKey`): the map is local to one request, and the key is the stored language plus every Value the Recipient gets (compared by content), so two people share a text only when the text would be identical anyway.
+
+## 3. Findings
+| ID | Severity | Title | Proof | Recommended fix |
+|---|---|---|---|---|
+| SEC-10 | **Low** (pre-existing, not reachable through the API) | The batched viewer-links read of the money audience treats a tenant link whose tenancy is soft-deleted, and which has no date of its own, as "sees every bill". The screens refuse the same data | `LinkReadsSecurityTesterIT.sec10_aSoftDeletedFlatWingOrTenancyUnderACurrentLink_recorded` (current behaviour recorded, green). The tenant link keeps `moved_out_on is null` with `moved_in_on` empty, and its tenancy has `deleted_at` set (by SQL). `FlatBillingFacts.billViewerLinks(Collection)` gives `TENANT, visibleFrom = null` (`visibleFrom(TENANT, null, null)`). `BillingVisibility` reads null as "no limit". The one-member read of the screens and `FlatRecipients.currentLinks` throw `EntityNotFoundException` (fail closed). The pre-BUG-7 joined query (`left join l.tenancy t`) gave the same null (proved in the test), so BUG-7 did not cause it. **Not reachable today:** `LinkCommandService.removeByMistake` soft-deletes a tenancy only when none of its links is left. The expansion's candidate read of the flat-residents rule also throws first, so a money request of that flat fails instead of sending. It would matter only through a later code path that deletes a tenancy under live links, or through a money rule that names persons | Fail closed in the plain-values rule: in `billViewerLinks(Collection)`, skip a `TENANT` row whose own date is empty and whose `tenancyId` has no live tenancy (or make `visibleFrom(TENANT, null, null)` mean "nothing visible" and let `BillingVisibility` treat it so), and turn the recorded test round. Phase 1 phase end (with B-038 or any flat-module change). Not a blocker |
+
+### Observations (no action needed for the sign-off)
+- **OBS-S1 (check-to-send window).** SEC-7 is checked when a batch is claimed, before the call. A link that ends during the milliseconds until the provider call (at most the send-wait) is not caught. Inherent, much shorter than the old window (up to 9 h). Accepted.
+- **OBS-S2 (soft-deleted wing under a live flat).** The candidate read (`currentLinks`) and the SEC-7 pair read count the links of a live flat in a soft-deleted wing. The viewer-links read does not, so a money item still gets no Recipient. This needs a state the API refuses (`WingService.delete` requires no live flats), and the candidate read behaved the same before BUG-7 (it joined the flat only). No item.
+- **SEC-7 in the dispatcher.** As the tester noted (test report 14.5 no. 1), the dispatcher path only sends types without a flat today. The check there is defensive.
+
+## 4. Earlier findings
+| Item | Result |
+|---|---|
+| SEC-7 (Low, slice E) | ✅ **closed** (2a): `NO_LONGER_LINKED` in worker and dispatcher, retry, quiet hours, two servers, later rounds; turned-round `sec7_…IsSkippedAfterIt` green |
+| SEC-8, SEC-9 (Low) | unchanged, in B-045 / B-004 / B-046 as ruled (E4 b, c) |
+
+## 5. Security tests added (2 files, 5 tests, all green; no existing test changed)
+| Test | Proves |
+|---|---|
+| `backend/src/test/java/com/hsp/flat/LinkReadsSecurityTesterIT.theOneTableReadsNeverLeaveTheBoundSocietyEvenWithForeignIds` | the six queries and three service methods as `hsp_app`: own society only with mixed ids, nothing with foreign ids, nothing with no society bound |
+| `…LinkReadsSecurityTesterIT.aLinkRemovedByMistakeAndItsTenancyNeverCount` | through the API: soft-deleted link and tenancy counted by no read (expansion, viewer links, SEC-7) |
+| `…LinkReadsSecurityTesterIT.theReadOnlyLinkCopiesCannotBeWrittenThroughTheEntity` | `insertable/updatable = false`, no setter; reflection writes on update and insert do not reach `flat_id` / `tenancy_id` |
+| `…LinkReadsSecurityTesterIT.sec10_aSoftDeletedFlatWingOrTenancyUnderACurrentLink_recorded` | deleted flat: nothing counts; deleted wing: OBS-S2; deleted tenancy: SEC-10 current behaviour (turn round when fixed) and the same answer from the pre-BUG-7 join |
+| `backend/src/test/java/com/hsp/billing/MoneyDeliveryLinkSecurityTesterIT.twoServersAtOnceAndALaterRoundNeverSendTheMailOfTheSoldFlat` | SEC-7 with two workers at once and two later rounds: Skipped once, one attempt, never at the sender; the still-linked flat's mail sent once |
+
+Local run (`mvn -o verify`, Testcontainers PostgreSQL 16; log `backend/target/sec7-affected.log`): unit `LinkChecksTest` **5 run, 0 failed**. IT: the whole `com.hsp.flat` package plus `MoneyDeliveryLink*IT` (incl. mine), `MoneySecurityTesterIT`, `MoneyBatchTesterIT`, `MoneyTypesTesterIT`, `BillingNotificationAudienceIT`, `RenderOnceIT`, `ExpansionRowsIT`, `NotificationStoreBulkTesterIT`, `DeliveryWorkerTwoServersIT`, `InboxIT`, plus `LinkReadsSecurityTesterIT`: **208 run, 0 failed, 0 skipped** (36 classes). The full suite is left to CI. I started no server, created no database and changed no main code.

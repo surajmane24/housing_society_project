@@ -981,3 +981,43 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: confirm SEC-7 is fixed (a money Delivery whose person no longer holds a current link of a stored relation to the flat is Skipped `NO_LONGER_LINKED`; still-linked people, notices and items without a flat still sent) and look at the BUG-7 code paths: `NotificationAudience.refineAll` / `BillingNotificationAudience.refineAll` and the one-table link reads (`FlatRecipients.currentLinks`, `FlatBillingFacts.billViewerLinks(Collection)`, new repository queries, read-only `FlatLink.flatId` / `tenancyId`). Add the short part to `05-security-report.md`.
 > 5. Focus: no widening of who sees which money item or figure; no mixing of requests, flats, relations or societies in one batch; row-level security and soft deletes (flat, wing, tenancy, link) still apply to the new one-table queries. Fix-round rule: affected classes locally, CI is the full run.
 > 6. Finish with `plan-check`, `handoff` (next: Manager review of T-END and BUG-7) and your own ▶ START NEXT AGENT block.
+
+## 2026-12-22 — security-tester (short SEC-7 check, BUG-7 code paths) → manager
+**Feature:** F-010 Notification service  **Stage result:** PASS WITH RISKS (SEC-7 closed; 0 Critical, 0 High, 0 Medium; 1 new Low SEC-10; 2 observations)
+**Plan status set to:** Security done (SEC-7 closed, BUG-7 checked) (owner / stage: Manager review of T-END and BUG-7)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: security — short SEC-7 check: report, two security tests, plan and handoff"  **Pushed:** yes
+
+### What I did
+- `05-security-report.md`, last section "Short SEC-7 check and BUG-7 code paths".
+- **SEC-7 closed:** `LinkChecks` in `DeliveryWorker.send` (worker and `sendNow`) and `NotificationDispatcher.sendAll`; same rule as `InboxItemRepository.VISIBLE`. Bypass attempts fail: a retry, a push held in quiet hours (dev tests re-run), two servers at once and later rounds (my new `MoneyDeliveryLinkSecurityTesterIT`). Still-linked people, notices and items without a flat are still sent.
+- **BUG-7 code paths:** `refineAll` decides each request only from its own flat, Source and candidates (Read; `MoneyBatchTesterIT` and the others re-run). One-table link reads as `hsp_app` (my new `LinkReadsSecurityTesterIT`, 4 tests):
+  - only the bound society's rows, also when foreign ids are handed in; nothing when no society is bound; no society parameter in any new query;
+  - a link removed by mistake and its tenancy (through the API) and a deleted flat never count;
+  - `FlatLink.flatId` / `tenancyId` cannot be written through the entity (update or insert).
+- Local: unit `LinkChecksTest` 5; IT 208 (whole `com.hsp.flat` package and the named money and notification classes): 0 failed. No main code changed, no server started, no database created.
+
+### Findings for the Manager
+- **SEC-10 (Low, F-010):** `FlatBillingFacts.billViewerLinks(Collection)` gives a tenant link with no own date whose tenancy is soft-deleted `visibleFrom = null`, which means "sees every bill". The screens' one-member read refuses the same data. The pre-BUG-7 join gave the same answer, and the API cannot reach this state (a tenancy is soft-deleted only when none of its links is left). Recorded by `LinkReadsSecurityTesterIT.sec10_…_recorded`; turn that test round when fixed. Proposed fix: fail closed for such a row. Proposed planning: Phase 1 phase end, backlog row to be added by the Manager.
+- OBS-S1 (a link ending in the milliseconds between the check and the provider call), OBS-S2 (a soft-deleted wing under a live flat: unreachable, the same as before). No action needed.
+
+### Open questions / blockers
+- None blocking. Product owner Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`) still open, does not block.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (review of T-END and BUG-7 of F-010) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: report section, two security tests, plan and this note committed and pushed; status "Security done (SEC-7 closed, BUG-7 checked)"; no Critical or High finding |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`). Merge nothing until the Manager's final sign-off |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **review of T-END and BUG-7** (final review of the feature).
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` last section ("Short SEC-7 check and BUG-7 code paths": verdict, findings SEC-10, OBS-S1, OBS-S2) → `04-test-report.md` sections 14 and 15 → `03-dev-notes.md` sections 13 and 14 → `06-manager-review.md` part "Slice E review" (E4, E5) → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Security done (SEC-7 closed, BUG-7 checked)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 3`). Otherwise stop and report BLOCKED.
+> 4. Task: review T-END (E5 tasks incl. SEC-7, AC-5.6, OBS-2 guard, S-39 / S-40) and BUG-7 (B-047 remedy, dev deviation 14.9), and decide: (a) close BUG-7 and B-047; (b) SEC-10 (Low, not reachable through the API): add a backlog row and pick its phase; (c) observations OBS-S1, OBS-S2. Then the final F-010 review and sign-off decision; if signed off, mark F-010 Done and prepare the pull request `feature/F-010-notification-service` → `housing_society_1`.
+> 5. Focus: only Critical or High findings and Critical or Major defects block (ADR-008); SEC-7 closed; BUG-7 closed with no test weakened (`ExpansionRowsIT` unchanged); no widening of who sees which money item.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
