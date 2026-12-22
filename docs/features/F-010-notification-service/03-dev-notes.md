@@ -172,6 +172,7 @@ T-A1 to T-A8: ✅ (table in 1). T-B1 to T-END: not started.
 | BUG-4 (Minor, AC-13.1 at 390 px; round 3) | `NotificationLogScreen`: on small screens the time is the only column; type (the link), flat, Recipient (with its label) and Channels are `stackOnSmall` lines under it, the pattern of the other lists. `DataTable` (generic): a stacked line always wraps (`whitespace-normal [overflow-wrap:anywhere]`), also inside a first cell that keeps its own value in one piece | `NotificationLogScreen.test` "BUG-4: on a phone ..." (header classes, the 4 stacked lines with the link and "Recipient: Asha Rao"). Adapted (not loosened): the first test looks the name up with `findAllByText` because it is now in the DOM twice (column and stacked line, one hidden by CSS), as the same test already does for the flat |
 | BUG-5 (Minor, layout at 1280 px; round 3) | `NotificationSettingsSection`: every row is the same line (name left, switches right); the locked reason ("Needed for your account") is a line below the Account row instead of a third flex item | `NotificationSettingsSection.test` "BUG-5: every row has the same layout ..." |
 | Flaky test (found in the BUG-2 run) | `TestNotificationIT.fourthInAnHourRefused` compared `retryAt` (microseconds, from the database) with a clock value with 100 ns digits (Windows): lower bound now in microseconds; the upper bound and every other check unchanged | the same test |
+| BUG-7 (Major, AC-1.6 on CI; B-047 trigger; 2026-12-22) | Measured first (section 14.2): rendering was 0.7 of 33 s; the money audience did two queries per request (18 s) and the candidate link query was a join planned on fresh statistics (1 to 8 s per batch until autovacuum ran: the CI spread). Now: render once per distinct (language, Values) of a request; `NotificationAudience.refineAll` (one bills, payments and links read per batch); link reads from the link table alone. Same rows | `RenderOnceIT`, `FlatLinkRowsIT` (both green on old and new code), `ExpansionRowsIT` unchanged, `NotificationTimingTesterIT` alone 12.0 s, CI 4.3 s (section 14) |
 
 ### 9.1 Rework round 3 (slices B to D, 2026-12-21): results and self-check
 Commits: `2323e3b` BUG-2, `23c3237` flaky-test precision fix, `5335dfb` BUG-3, `9595983` BUG-4, `8bb8c17` BUG-5, then this notes commit.
@@ -804,3 +805,89 @@ Unit count note: 661 is the number of `*Test` classes' tests run by surefire. Ea
 5. **Screens:** S-39 and S-40 at 390 and 1280 px in en, hi, mr (`screenshots-dev/S-F010end-*`), no text cut off; link keyboard-usable. ✅
 6. **Nothing weakened:** only `sec7_…` turned round (13.5). ✅
 7. **Clean push:** format:check and lint 0; CI `50986653009` green on all three jobs (this notes-only push follows it; its run is named in the handoff). ✅
+
+## 14. BUG-7 fix round (B-047 remedy, AC-1.6 inbox timing on CI), developer (Opus), 2026-12-22
+
+### 14.1 Commits
+| Commit | What |
+|---|---|
+| `ce9ffc5` | Test first: `RenderOnceIT` (one batch of five requests of two flats: own language and own Values per Recipient, the same text for the same language and Values, a hostile Value cleaned for all and warned about once per request, no Value of another request, a Template error fails only its own request) and `FlatLinkRowsIT` (the batched link reads give the same answer as the joined queries and as the one-member read). Both green on the code **before** the change (run with `src/main` stashed) |
+| `ca9a958` | Render each Template set once per distinct (language, Values) of a request (`NotificationProcessor.RenderKey`, a map local to one request); the money audience reads bills, payments and viewer links once per batch (`NotificationAudience.refineAll`, default = `refine` one by one; `RecipientFinder.findAll` hands the requests of one audience over together) |
+| `778ab03` | The two link reads of the expansion read the link table alone and add flats, wings and tenancies by id (`FlatRecipients.currentLinks`, `FlatBillingFacts.billViewerLinks(Collection)`; new `FlatLinkRepository.findCurrentOfFlatIds` / `findCurrentLinkRowsOfMembers`, `FlatRepository.findLiveIds` / `findLabelRows`, `TenancyRepository.findMoveInDates`; read-only `FlatLink.flatId` / `tenancyId`; the unused `findCurrentViewerLinks` removed) |
+| this commit | Notes, registry, plan (F-010 status, B-047, risk row), handoff |
+
+### 14.2 Where the time went (measured before changing anything)
+Method: temporary nanosecond counters around every step of `NotificationProcessor.processBatch` / `expandClaimed` / `expandAll` / `expandOne`, `RecipientFinder.findAll`, `BillingNotificationAudience.refine`, the three inserts of `NotificationStore.insertExpansion` and the commit (a `TransactionSynchronization`), plus `EXPLAIN (ANALYZE, BUFFERS)` of the inserts and of the link query, the Hibernate SQL (`spring.jpa.show-sql`, one run) and `pg_stat_user_tables` at the start of the expansion. `NotificationTimingTesterIT` alone, nothing else running. All of it removed before the commits (`git grep tmpprof` empty; logs in `backend/target/bug7-prof-*.log`, not committed).
+
+| Step (6,000 Recipients, 2,000 requests, 40 batches) | Before (old code) | Audience already batched, old link query, unlucky plan (two runs) | After |
+|---|---|---|---|
+| claim + load requests + read Values | 0.6 s | 0.4 s | 0.3 s |
+| Recipients: candidates (`flat_link` ⋈ `flat`, one query per batch) | 0.4 s | **32.4 to 33.7 s** (about 1 s per batch, three batches 7.7 to 8.2 s, then 5 ms each once autovacuum had analysed `flat_link`) | **0.5 s** (stable) |
+| Recipients: contact facts | 0.7 s | 0.4 s | 0.35 s |
+| Money audience (`BillingNotificationAudience`): one `bills.findById` + one viewer-links join **per request** (4,000 queries) | **18.2 s** (bill 6.8 s, links 11.1 s) | (already batched in these runs) | **1.0 to 1.1 s** (one bills query + three one-table link queries per batch) |
+| Preferences | 0.25 s | 0.2 s | 0.2 s |
+| Rendering (6,000 renders before; 2,000 after: the Recipients of one flat share language and Values) | 0.7 s | 0.13 s | 0.17 s |
+| Rows written (`insertExpansion`, 3 statements per batch) | 9.5 s | 6.4 s | 6.3 to 6.5 s |
+| Flush (50 request updates) + commit | 2.1 s | 2.3 s | 2.3 s |
+| **Inbox (the test's figure)** | **33.0 s** | **43.4 s / 45.5 s** | **11.5 s / 11.9 s** (profiled), **12.0 s** (clean code, see 14.6) |
+
+Findings:
+1. **Rendering was never the main cost** (0.7 s of 33 s). It is now done once per distinct (language, Values) of a request, as B-047 asked, but that saves well under a second.
+2. **The money audience did two queries per request** (bill, viewer links), 4,000 round trips for 2,000 requests: 18 s alone. Now one query each per batch.
+3. **The CI variance (15.7 to 64.0 s on the same code) is the query planner, not CI load.** The candidates query of `FlatResidentsResolver` (`FlatRecipients.currentLinks` → `select l from FlatLink l where l.flat.id in :flatIds`) is turned by Hibernate into `flat_link join flat ... where flat.id in (...)` (it joins because `Flat` has a `@SQLRestriction`). The test loads 6,000 links, 6,000 people and 2,000 flats moments before the expansion; until autovacuum analyses those tables (`last_autoanalyze` was null at the start of the expansion), the planner believes `society_id = <this society>` matches about one row and drives the join through `ix_flat_link_member (society_id, member_id)`, so each batch reads all 6,000 links of the society for each of its flats: 1 s per batch, 8 s with the generic plan of the prepared statement. Whether autovacuum runs before, during or after the expansion is chance, which is exactly the spread seen on CI (and the "alone is slower than in the suite" puzzle of 13.7). The same query by hand on the same data took 2.5 ms (custom plan) and 6.7 ms (generic plan) because it had no join. The viewer-links join of the audience (`flat_link ⋈ flat ⋈ wing ⟕ tenancy`) had the same exposure (inner `flat` via `ix_flat_society_wing`). Both are now one-table reads by id; with any statistics the worst plan is one scan of the society's own rows per batch. A big society right after a flat import (F-003) can hit the same planner state in production, so this is a product fix, not a test fix.
+4. The remaining local cost is the three inserts (55 %) and the commit (20 %): per statement about 55 ms on the client against 12 to 24 ms on the server (`EXPLAIN ANALYZE` of a 150-row insert into `inbox_item`, four foreign-key checks per row included); the rest is Docker Desktop's network path on Windows (`select 1` about 1 ms). The rows themselves must stay exactly the same (`ExpansionRowsIT`), and the foreign keys are schema, so this is left as is. On CI (Linux) it is much cheaper (14.7).
+
+### 14.3 CI isolation (checked, no change)
+`.github/workflows/ci.yml` runs one `./mvnw -B verify` in the backend job; the frontend and e2e jobs run on their own runners. `backend/pom.xml` has no `forkCount`, `parallel` or `junit-platform.properties`: failsafe runs every IT class one after the other in one JVM. So nothing runs beside the timing tests; they only share the one PostgreSQL container with the rows of earlier tests, which is what made the planner state (14.2 no. 3) matter. An extra isolated failsafe execution or `@Isolated` would not change that (the planner problem was inside the test's own set-up), so I made no CI change. The numbers and limits of `NotificationTimingTesterIT` and `NotificationTimingIT` are unchanged; neither file was touched.
+
+### 14.4 What did not change
+- The rows written: `ExpansionRowsIT.theExpansionWritesTheseRows` unchanged and green (every column of every Notification, Inbox item and Delivery).
+- Trap 1: the worker still expands in its own transaction; `requestNow` still expands its one request in the caller's transaction (`ExpansionRowsIT.aRoundInsideACallersTransactionWritesItsRowsThere` green).
+- No mixing: the render map lives inside one request (`expandOne`), never across requests, flats or societies. Its key is the Recipient's stored language plus every Value he gets (the request's merged with his own per-person Values, compared by content); a stricter key can only cost an extra render, never give another person's text. `refineAll` decides each request only from its own flat, Source and candidates: viewer links are keyed by member and filtered to the request's flat (as before), the bill or payment is the one its own Source names. One batch is one society (worker per society, row-level security). `MoneySecurityTesterIT.oneBatchNeverMixesRecipientsRelationsFiguresContactsOrPreferences` (owner of one flat and tenant of another in the same batch, own figures per flat) green.
+- Failure handling: a Template error still fails only its request (`RenderOnceIT`, `NotificationProcessingIT.brokenTemplate…`); any other error still fails the batch, which is then tried one request at a time.
+- Same answers of the link reads: a link of a deleted flat (or wing, for viewer links) gives nothing, a Tenant link without its own date takes the tenancy's date, family and ended links are left out (`FlatLinkRowsIT`, green on the old and the new code).
+- No migration, no `com.hsp.common`, no security config, no `packages/shared` change; no API change.
+- No test changed, deleted, disabled or loosened (`git diff 695425b -- backend/src/test` shows only the two new files).
+
+### 14.5 Tests added
+- `backend/src/test/java/com/hsp/notification/RenderOnceIT.java` (1 test): see 14.1.
+- `backend/src/test/java/com/hsp/flat/FlatLinkRowsIT.java` (1 test): see 14.1.
+
+### 14.6 Results (fix-round rule: affected classes and packages locally, CI is the full run)
+| Run | Result |
+|---|---|
+| New tests on the old code (`src/main` stashed) | `RenderOnceIT` 1/1, `FlatLinkRowsIT` 1/1 |
+| Packages `com.hsp.notification`, `com.hsp.flat`, `com.hsp.billing` (IT, timing tests excluded) + unit `notification`, `flat`, `billing`, `common`, root | IT **648 run, 0 failed, 0 skipped** (incl. `MoneySecurityTesterIT` 5, `MoneyTypesTesterIT` 8, `NotificationStoreBulkTesterIT` 5, `MoneyDeliveryLinkIT` 4, `MoneyDeliveryLinkTesterIT` 2, `ExpansionRowsIT` 2, `RenderOnceIT` 1, `FlatLinkRowsIT` 1); unit 625, 0 failed |
+| All unit tests | **661 run, 0 failed** |
+| `NotificationTimingTesterIT` alone (nothing else running, JaCoCo on as in CI) | run 16.2 s, hook 455 ms = 2.9 %, **inbox 11,972 ms for 6,000** (was 37.0 to 57.6 s), 6,000 Deliveries out of Queued in 28.7 s. 80 % under the limit: not repeated |
+| `NotificationTimingIT` alone | hook 3.4 %, **inbox 11,474 ms for 2,400** (was 49.1 s), Deliveries 11.9 s; reminder job 600 ms, 2,400 items after 23.2 s (was 39.7 s; limit 5 min). Not repeated |
+
+### 14.7 CI
+| Run | Commit | Result | `NotificationTimingTesterIT` (6,000) | `NotificationTimingIT` (2,400) |
+|---|---|---|---|---|
+| `51028522416` | `778ab03` (code) | **backend, frontend, e2e green**; unit 661, IT 1,040 (0 failed, 1 old skip), e2e 102 passed | hook 4.3 %, **inbox 4,252 ms**, Deliveries 11.7 s | hook 8.9 %, **inbox 2,466 ms**; reminder items after 8.4 s |
+| second run | this notes commit | see the `HANDOFF.md` note | | |
+
+Before, on CI with the same tests: 15.7, 49.1, 59.1, **64.0 (red)**, 55.9, 48.2, 50.4 s for 6,000 and 5.4 to 40.6 s for 2,400.
+
+### 14.8 AC-1.6 row (replaces 12.4) and BUG-7
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.6 | ✅ | `NotificationTimingTesterIT` (6,000 Recipients) alone: inbox 12.0 s, hook 2.9 %, Deliveries 28.7 s; CI `51028522416`: inbox 4.3 s, hook 4.3 %, Deliveries 11.7 s. `NotificationTimingIT` (2,400) alone 11.5 s, CI 2.5 s. Limits and numbers unchanged |
+| BUG-7 (Major) / B-047 | ✅ | 14.2 (cause), 14.1 (fix), 14.7 (CI under 54 s on both runs, with wide margin), `RenderOnceIT`, `FlatLinkRowsIT`; no test weakened |
+
+### 14.9 Deviations and known limitations
+- Deviation (from the B-047 wording "render each Template once per distinct Value set"): done, but it was not the cause. The real causes (per-request audience queries, join plans on fresh statistics) are fixed too, writing the same rows. Recorded here for the Manager.
+- `NotificationAudience` gained a default method `refineAll` (SPI addition, backwards compatible: an audience that only has `refine` works as before).
+- `FlatLink` gained two read-only column copies (`flatId`, `tenancyId`), only used in queries; no schema change.
+- The one-member `FlatBillingFacts.billViewerLinks(UUID)` (screens) still navigates the entity; a link of a deleted flat there throws as before (a flat with people cannot be deleted through the API). Not part of BUG-7, not changed.
+- Remaining local cost is insert/commit transport on Docker Desktop (14.2 no. 4).
+
+### 14.10 Self-check
+1. **Every viewer:** unchanged rules; owner, owner with since date, tenant (own date and tenancy date), family, former (ended link), other flat, other society: `FlatLinkRowsIT`, `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `BillingNotificationAudienceIT`, `MoneyDeliveryLink*IT` green. ✅
+2. **Trap list:** trap 1 (worker in its own transaction, `requestNow` in the caller's) ✅; no mixing of requests, flats, relations or societies ✅ (14.4); Template error alone ✅; same rows ✅.
+3. **Deviations vs permissions:** none widens anything; the link reads give the same answers (proven on old and new code). ✅
+4. **Inputs:** hostile Value (bidi override, zero-width space, markup) in `RenderOnceIT`; the existing hostile-Value tests green. ✅
+5. **Screens:** none changed. n/a
+6. **Nothing weakened:** no test file changed; two added. ✅
+7. **Clean push:** pre-commit hook ran on each commit; CI `51028522416` green on all three jobs; the second run is named in the handoff. ✅

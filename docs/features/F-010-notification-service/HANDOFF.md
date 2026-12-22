@@ -895,3 +895,47 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: make the 6,000-Recipient expansion cheaper by rendering each Template once per distinct Value set (dev notes 12.5), writing exactly the same rows (`ExpansionRowsIT.theExpansionWritesTheseRows` unchanged), keeping trap 1 and never mixing requests, flats, relations or societies of one batch. Do not change the numbers or limits of `NotificationTimingTesterIT` / `NotificationTimingIT`; do not weaken any test.
 > 5. Focus on: inbox time alone locally and on two CI runs, both under 54 s (B-047); `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT` and `MoneyDeliveryLinkTesterIT` stay green. Fix-round rule: affected classes and their packages locally, CI is the full run.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check of BUG-7, then security-tester short SEC-7 check) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — developer (BUG-7 fix round, B-047 remedy) → tester
+**Feature:** F-010 Notification service  **Stage result:** Dev done (BUG-7)
+**Plan status set to:** Dev done (BUG-7) (owner / stage: tester short re-check of BUG-7, then security-tester short SEC-7 check)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: dev — BUG-7 notes, registry, plan and handoff"  **Pushed:** yes
+
+### What I did
+- **Measured before changing** (`03-dev-notes.md` 14.2, temporary counters, `EXPLAIN ANALYZE`, Hibernate SQL; all removed): of the 33 s inbox for 6,000 Recipients, rendering was 0.7 s. The money audience did two queries per request (18 s), and the candidate link query (`flat_link` joined to `flat` by Hibernate) was planned on the statistics of tables the test loads moments before: 1 s per batch, 8 s with the generic plan, until autovacuum analysed them mid-run. That chance timing is the CI spread (15.7 to 64.0 s).
+- **Fixed, same rows:** render once per distinct (language, Values) of a request (`NotificationProcessor.RenderKey`, local to the request); `NotificationAudience.refineAll` (money audience: bills, payments, viewer links once per batch, each request decided from its own flat, Source and candidates); `FlatRecipients.currentLinks` and `FlatBillingFacts.billViewerLinks(Collection)` read the link table alone and add flats, wings, tenancies by id.
+- **Commits:** `ce9ffc5` (tests first: `RenderOnceIT`, `FlatLinkRowsIT`, green on the old code), `ca9a958` (render once + `refineAll`), `778ab03` (one-table link reads), then the notes commit.
+- **Results:** `NotificationTimingTesterIT` alone **inbox 12.0 s** for 6,000 (hook 2.9 %); `NotificationTimingIT` alone 11.5 s for 2,400, reminder items after 23.2 s. Packages notification, flat, billing: 648 IT + 625 unit green; all unit 661 green. CI `51028522416` on `778ab03`: backend, frontend, e2e **green**, IT 1,040 (1 old skip), **inbox 4.3 s for 6,000, 2.5 s for 2,400**. Second CI run (notes commit): see the line below.
+- **CI isolation:** checked, no change: failsafe runs one IT class at a time in one JVM (no fork or parallel settings); the spread came from the planner, not from neighbours.
+- **No test changed, deleted or loosened** (`git diff 695425b -- backend/src/test`: only the two new files). Numbers and limits of both timing tests unchanged.
+
+### Instructions for tester (short re-check of BUG-7)
+1. Read `03-dev-notes.md` 14 (14.2 cause, 14.4 what did not change, 14.6 / 14.7 figures).
+2. Run `NotificationTimingTesterIT` once alone and report the inbox time (dev 12.0 s); check CI figures of the two runs (`51028522416` and the notes-commit run).
+3. Run `RenderOnceIT`, `FlatLinkRowsIT`, `ExpansionRowsIT`, `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, `BillingNotificationAudienceIT`, `FlatBillingFactsIT` and the notification / flat / billing packages (timing tests excluded); check that no existing test changed.
+4. Command for the alone run: `cd backend && mvn -o -q -Dtest=none -Dit.test=NotificationTimingTesterIT -Dsurefire.failIfNoSpecifiedTests=false verify`.
+5. What I am least sure about: the remaining local cost is the three inserts and the commit per batch (Docker Desktop transport, 14.2 no. 4); on a slow Windows machine the local figure may still vary (it was 11.5 to 12.0 s in four runs). The SPI addition `refineAll` and the two read-only `FlatLink` columns are new code paths the security-tester may want to look at (no mixing: 14.4).
+
+### Open questions / blockers
+- For the Manager: B-047 triggered and remedied; close it after the tester re-check. The B-047 wording named rendering, which was not the cause (deviation recorded in 14.9).
+- Product owner **Q-E1** (does not block): hi / mr drafts incl. `NO_LONGER_LINKED`; default approved as written.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check of F-010 BUG-7); afterwards `security-tester` (short SEC-7 check) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: BUG-7 code, tests, notes section 14, registry, plan and this note committed and pushed; status "Dev done (BUG-7)" |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`; default approved as written). Merge nothing: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **short re-check of BUG-7** (B-047 remedy, AC-1.6 inbox timing).
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 14 → `04-test-report.md` 14.6 and 14.7 → `docs/PROJECT_PLAN.md` B-047 → the latest note in `HANDOFF.md` (developer → tester, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Dev done (BUG-7)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 3`). Otherwise stop and report BLOCKED.
+> 4. Task: re-check BUG-7: `NotificationTimingTesterIT` once alone (inbox, hook, Deliveries), the CI figures of the developer's runs, `RenderOnceIT`, `FlatLinkRowsIT`, `ExpansionRowsIT` (unchanged), `MoneySecurityTesterIT`, `MoneyTypesTesterIT`, `NotificationStoreBulkTesterIT`, `MoneyDeliveryLinkIT`, `MoneyDeliveryLinkTesterIT`, and the notification / flat / billing packages; confirm no existing test changed. Add the BUG-7 part to `04-test-report.md`.
+> 5. Focus: inbox under 54 s on CI on every run (B-047); same rows; no mixing of requests, flats, relations or societies in one batch; per-person Values and languages keep their own text; a Template error fails only its own request. Fix-round rule: affected classes locally, CI is the full run.
+> 6. Finish with `plan-check`, `handoff` (next: security-tester short SEC-7 check, also a look at `NotificationAudience.refineAll` and the one-table link reads) and your own ▶ START NEXT AGENT block.
