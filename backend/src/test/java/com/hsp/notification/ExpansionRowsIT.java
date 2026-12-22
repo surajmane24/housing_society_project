@@ -59,6 +59,8 @@ class ExpansionRowsIT extends AbstractIntegrationTest {
     @Autowired TransactionTemplate tx;
     @Autowired MutableClock clock;
     @Autowired com.hsp.notification.service.NotificationProcessor processor;
+    /** The application's own connection pool (role {@code hsp_app}): joins the transaction of {@code tx}, like the code does. */
+    @Autowired JdbcTemplate appJdbc;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
@@ -176,6 +178,7 @@ class ExpansionRowsIT extends AbstractIntegrationTest {
     /**
      * BUG-6: the rows of a batch are written at the end of the round, inside the round's transaction. A round run inside a caller's
      * transaction (never done in the code, but possible) joins it: the rows can be read there before the commit and are kept.
+     * (T-END, Manager slice E review E4 f: the test now also reads them inside the caller's transaction, as this sentence says.)
      */
     @Test
     void aRoundInsideACallersTransactionWritesItsRowsThere() {
@@ -185,6 +188,8 @@ class ExpansionRowsIT extends AbstractIntegrationTest {
                 .recipients(RecipientRule.persons(admin.member().getId())).value("flat", Value.text("C-303")).build()));
         inTx(society, () -> {
             assertThat(processor.processDue()).isEqualTo(1);
+            assertThat(appJdbc.queryForObject("select count(*) from inbox_item where society_id = ?", Integer.class, society))
+                    .as("written inside the caller's transaction: readable there before the commit").isEqualTo(1);
             assertThat(owner.queryForObject("select count(*) from inbox_item where society_id = ?", Integer.class, society))
                     .as("not committed yet: invisible to another connection").isZero();
             return null;

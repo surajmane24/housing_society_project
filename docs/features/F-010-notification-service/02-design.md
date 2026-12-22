@@ -224,7 +224,7 @@ All paths under `/api/v1`, JSON camelCase, money as decimal strings, instants IS
 Inbox and log: fixed newest first (`createdAt desc, id desc`); no client sort (no `@SortableFields`).
 
 ### 3.5 Delivery reasons (`DeliveryReason`, fixed list; labels `deliveryReason.<CODE>` in three languages)
-`OFF_BY_YOU` "Switched off by you" · `NO_CONFIRMED_EMAIL` "No confirmed e-mail" · `NO_DEVICE` "No phone registered" · `NOT_SET_UP` "Not set up on this server" · `ALREADY_READ` "Already read" · `TOO_MANY` "Too many" · `DAILY_EMAIL_LIMIT` "Daily e-mail limit reached" · `PERSON_NOT_ACTIVE` "Person no longer active" · `DEVICE_NOT_REGISTERED` "Device not registered" · `ADDRESS_REFUSED` "Address refused" · `PROVIDER_ERROR` · `TIMEOUT` · `NO_CONNECTION` · `PROVIDER_BUSY` · `INTERRUPTED` "Not known whether sent (server stopped)" · `NO_INBOX` (log only).
+`OFF_BY_YOU` "Switched off by you" · `NO_CONFIRMED_EMAIL` "No confirmed e-mail" · `NO_DEVICE` "No phone registered" · `NOT_SET_UP` "Not set up on this server" · `ALREADY_READ` "Already read" · `TOO_MANY` "Too many" · `DAILY_EMAIL_LIMIT` "Daily e-mail limit reached" · `PERSON_NOT_ACTIVE` "Person no longer active" · `NO_LONGER_LINKED` "No longer linked to the flat" (added at T-END for SEC-7, Manager slice E review E4 a) · `DEVICE_NOT_REGISTERED` "Device not registered" · `ADDRESS_REFUSED` "Address refused" · `PROVIDER_ERROR` · `TIMEOUT` · `NO_CONNECTION` · `PROVIDER_BUSY` · `INTERRUPTED` "Not known whether sent (server stopped)" · `NO_INBOX` (log only).
 
 ### 3.6 Request keys (D-10)
 | Type | Source | Key | Effect |

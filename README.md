@@ -146,7 +146,7 @@ The notification service sends e-mail through SMTP. Locally every mail goes to M
 
 In staging and production the mail connection must be encrypted with STARTTLS (`mail.smtp.starttls.required`) and the certificate must name the mail host (`mail.smtp.ssl.checkserveridentity`, always on). The worker settings `hsp.notification.lease` (default 2 minutes) and `hsp.notification.send-wait` (default 30 s) must keep `lease > 2 × send-wait`, else the server refuses to start.
 
-Staging and production refuse to start when the mail host is the local catcher (`localhost`, `127.0.0.1`, `mailpit`). The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
+Staging and production refuse to start when the mail host is a local catcher: by name (`localhost` and any `*.localhost`, `mailpit`, `mailhog`, `host.docker.internal`; case, a trailing dot and IPv6 brackets do not matter) or because it resolves to a loopback (`127.0.0.0/8`, `::1`), any-local (`0.0.0.0`, `::`) or link-local (`169.254.0.0/16`, `fe80::/10`) address. A relay on a private network (for example `10.x`) is allowed; a name that does not resolve at start does not stop the start (the mails then fail and show in the log). The message never repeats the host. The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed in their profile.
 
 ## Notification runbook (F-010)
 
@@ -162,6 +162,8 @@ UPDATE notification_request
 ```
 
 The worker takes them within a few seconds. Requests that are `DONE` keep no Values (they cannot be sent again, and must never be).
+
+**A money message whose person left the flat** (Bills & payments: bill issued, payment recorded or reversed, dues reminders): a push or e-mail that is still waiting (queued, held in quiet hours until 07:00, or waiting for a retry) is not sent when its person no longer holds a link to that flat with the relation it was made for (for example the owner sold the flat, or is now a tenant of it). The log shows it as "Skipped (No longer linked to the flat)", reason `NO_LONGER_LINKED`. Nothing to do: the inbox already hides such an item. Other messages (notices, account, committee alerts) are not affected.
 
 **Automatic dues reminders** (`DuesReminderJob`) run every day at 10:00 India time for each society that switched them on (Billing settings, "Reminders"). Change the time with `hsp.billing.dues-reminder-cron` (Spring cron, zone Asia/Kolkata, default `0 0 10 * * *`); `hsp.billing.dues-reminder-enabled=false` switches the job off on a server. A second run on the same day sends nothing again (request keys per flat and day, per bill).
 
