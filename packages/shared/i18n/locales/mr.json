@@ -1570,6 +1570,7 @@
     "TOO_MANY": "खूप जास्त",
     "DAILY_EMAIL_LIMIT": "दैनिक ई-मेल मर्यादा संपली",
     "PERSON_NOT_ACTIVE": "व्यक्ती आता सक्रिय नाही",
+    "NO_LONGER_LINKED": "आता फ्लॅटशी जोडलेले नाही",
     "DEVICE_NOT_REGISTERED": "डिव्हाइस नोंदवलेले नाही",
     "ADDRESS_REFUSED": "पत्ता नाकारला गेला",
     "PROVIDER_ERROR": "प्रदात्याने त्रुटी कळवली",

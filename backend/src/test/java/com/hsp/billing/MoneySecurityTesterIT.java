@@ -47,8 +47,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * SECURITY TESTER (F-010 slice E, money types): who may send dues reminders (E1 to E4), what a request body or a filter can steer, what
  * the previews show, whether one worker batch (BUG-6: {@code RecipientFinder.findAll}, {@code FlatResidentsResolver.candidatesOfAll},
  * Preferences once per Category, {@code NotificationStore.insertExpansion}) gives every request exactly the Recipients, relations,
- * figures, contact facts and Channel plans it gets alone, and (SEC-7, current behaviour recorded) a money Delivery queued before an
- * owner link ended.
+ * figures, contact facts and Channel plans it gets alone, and (SEC-7, turned round on purpose by the developer at T-END after the
+ * Manager's ruling E4 a) a money Delivery queued before an owner link ended.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class MoneySecurityTesterIT extends ResidentWorldSupport {
@@ -369,17 +369,18 @@ class MoneySecurityTesterIT extends ResidentWorldSupport {
                 + "where i.recipient_member_id = ? and q.request_key = ? and q.society_id = ?", String.class, m.getId(), requestKey, society());
     }
 
-    // ------------------------------------------------------------------------------------------------ SEC-7 (recorded)
+    // ------------------------------------------------------------------------------------------------ SEC-7 (fixed at T-END)
 
     /**
-     * SEC-7 (Low), current behaviour recorded: an owner of two flats gets a dues reminder for flat 1 (e-mail Queued), then sells flat 1
-     * (owner link ended through the API; he stays Active through flat 2). The Inbox item is hidden at once (BR-17, R-6a), but the queued
-     * e-mail with the owner figures of a flat he no longer has is still sent: the Delivery worker checks only "person still Active"
-     * (E-17), not the link the Notification was made for. The same holds for a push Held in quiet hours (up to 9 h) and for retries.
-     * Turn round on purpose when the Manager rules on SEC-7.
+     * SEC-7 (Low): an owner of two flats gets a dues reminder for flat 1 (e-mail Queued), then sells flat 1 (owner link ended through the
+     * API; he stays Active through flat 2). The Inbox item is hidden at once (BR-17, R-6a).
+     * <p>TURNED ROUND ON PURPOSE (developer, T-END, Manager ruling E4 a; was {@code sec7_…IsStillSentAfterIt}, which recorded that the
+     * e-mail still went out with status SENT): the Delivery worker now also checks the link the Notification was made for, so the queued
+     * e-mail is Skipped {@code NO_LONGER_LINKED} and nothing reaches the e-mail sender. The push Held in quiet hours and the retry cases
+     * are in {@code MoneyDeliveryLinkIT}.
      */
     @Test
-    void sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsStillSentAfterIt() throws Exception {
+    void sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsSkippedAfterIt() throws Exception {
         society("SQ", 2, "1000.00", LocalDate.of(2026, 11, 30), YearMonth.of(2026, 12), OFF);
         Member o = BillsApiSupport.person(login, admin, "Otto TwoFlats", Role.OWNER);
         flat = flats.get(0);
@@ -409,8 +410,9 @@ class MoneySecurityTesterIT extends ResidentWorldSupport {
         assertThat(JsonPath.<List<String>>read(inbox, "$.items[?(@.type == 'DUES_REMINDER')].id")).as("inbox: hidden after the sale (BR-17, R-6a)").isEmpty();
 
         nts.sendOnly(society());
-        assertThat(owner.queryForObject("select status from delivery where id = ?", String.class, mail.get("id")))
-                .as("SEC-7: the e-mail about the sold flat still goes out").isEqualTo("SENT");
+        assertThat(owner.queryForMap("select status, reason from delivery where id = ?", mail.get("id")))
+                .as("SEC-7: the e-mail about the sold flat does not go out").containsEntry("status", "SKIPPED").containsEntry("reason", "NO_LONGER_LINKED");
+        assertThat(email.callsFor(o.getId())).as("nothing reached the e-mail sender").isEmpty();
         assertThat(mail.get("body").toString()).contains("SQ-1");
     }
 }

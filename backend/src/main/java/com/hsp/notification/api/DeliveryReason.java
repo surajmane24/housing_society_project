@@ -10,6 +10,11 @@ public enum DeliveryReason {
     TOO_MANY,
     DAILY_EMAIL_LIMIT,
     PERSON_NOT_ACTIVE,
+    /**
+     * SEC-7 (T-END): the Notification is of a relation-bound Category with a flat, and its person no longer holds a current link to
+     * that flat with one of the stored audience relations (the same rule as the inbox, R-6a). The person may still be Active.
+     */
+    NO_LONGER_LINKED,
     DEVICE_NOT_REGISTERED,
     ADDRESS_REFUSED,
     PROVIDER_ERROR,

@@ -127,8 +127,14 @@ public class NotificationDispatcher {
     private void sendAll(NotificationTypeDefinition type, Map<String, Value> values, List<ClaimedDelivery> claimed, Map<UUID, String> languageOf,
             Instant leaseUntil, String actor) {
         UUID society = SocietyContext.require();
+        // SEC-7 (T-END): the same link rule as the worker; no query unless a Delivery is of a relation-bound Category with a flat
+        LinkChecks.Round links = worker.linkRound(claimed);
         for (ClaimedDelivery c : claimed) {
             try {
+                if (links.noLongerLinked(c)) {
+                    worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NO_LONGER_LINKED, Finish.SKIPPED, null, actor);
+                    continue;
+                }
                 sendOne(society, type, values, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);
             } catch (RuntimeException e) {
                 // a Delivery that was claimed is always finished: the lease would otherwise end it as INTERRUPTED later

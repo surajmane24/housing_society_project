@@ -39,7 +39,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Design 5.4 "Sending": claims due Deliveries ({@code SKIP LOCKED}, 2-minute lease, one more attempt, an open attempt row) and
- * commits; checks the person is still Active; calls the {@link ChannelSender} on a pool of 4 threads; then records the result in
+ * commits; checks the person is still Active and, for a relation-bound Category with a flat, still linked to that flat
+ * ({@link LinkChecks}, SEC-7); calls the {@link ChannelSender} on a pool of 4 threads; then records the result in
  * its own transaction: accepted → Sent; permanent → Failed (AC-8.3); temporary → Queued again after 1, 5, 30 minutes, Failed after
  * the 4th attempt (AC-8.2). A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
  * never sent again (R-1, AC-8.4). The wait for an answer ({@code sendWait}) counts per Delivery from the start of its own call; a call
@@ -62,6 +63,7 @@ public class DeliveryWorker {
     private final Clock clock;
     private final ThreadPoolExecutor pool;
     private PushChecks pushChecks;
+    private LinkChecks linkChecks;
 
     public DeliveryWorker(NotificationStore store, ChannelSenders senders, NotificationContacts contacts, NotificationProperties properties,
             PlatformTransactionManager transactions, Clock clock) {
@@ -129,12 +131,18 @@ public class DeliveryWorker {
         long startBy = startBy(System.nanoTime());
         Map<UUID, ContactFacts> facts = readTx.execute(s -> contacts.contacts(claimed.stream().map(ClaimedDelivery::memberId).distinct().toList()));
         Map<ClaimedDelivery, SendTask> calls = new LinkedHashMap<>();
+        LinkChecks.Round linkRound = linkChecks.round(claimed);
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
             if (f == null || !f.isActive()) {
                 // E-17: the person left or was deactivated after the Notification was made
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PERSON_NOT_ACTIVE, Finish.SKIPPED, null, actor);
+                continue;
+            }
+            if (linkRound.noLongerLinked(c)) {
+                // SEC-7 (T-END): a money Notification of a flat whose link ended or whose relation changed since it was made (R-6a)
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NO_LONGER_LINKED, Finish.SKIPPED, null, actor);
                 continue;
             }
             // T-C4 (design 5.4 step 2, push part): a held push whose item was read, and the Normal pushes per hour
@@ -336,6 +344,17 @@ public class DeliveryWorker {
     @org.springframework.beans.factory.annotation.Autowired
     void setPushChecks(PushChecks pushChecks) {
         this.pushChecks = pushChecks;
+    }
+
+    /** SEC-7 (T-END): set by Spring, the same way as the push checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLinkChecks(LinkChecks linkChecks) {
+        this.linkChecks = linkChecks;
+    }
+
+    /** The link checks of SEC-7, also for the dispatcher (one batch of its claimed Deliveries). */
+    LinkChecks.Round linkRound(List<ClaimedDelivery> claimed) {
+        return linkChecks.round(claimed);
     }
 
     @PreDestroy

@@ -66,6 +66,25 @@ public class FlatRecipients {
         return out;
     }
 
+    /**
+     * F-010 SEC-7 (T-END): for each (flat, member) pair among these flats and members, the relations of the pair's current links; a
+     * pair without a current link is missing. One query for a whole claimed batch of Deliveries.
+     */
+    @Transactional(readOnly = true)
+    public Map<FlatMember, Set<LinkRelation>> currentRelationsBetween(Collection<UUID> flatIds, Collection<UUID> memberIds) {
+        Map<FlatMember, Set<LinkRelation>> out = new HashMap<>();
+        if (flatIds.isEmpty() || memberIds.isEmpty()) {
+            return out;
+        }
+        for (FlatLinkRepository.CurrentLinkRow r : links.findCurrentLinksBetween(Set.copyOf(flatIds), Set.copyOf(memberIds))) {
+            out.computeIfAbsent(new FlatMember(r.getFlatId(), r.getMemberId()), k -> java.util.EnumSet.noneOf(LinkRelation.class)).add(r.getRelation());
+        }
+        return out;
+    }
+
+    /** A flat and a member (the key of {@link #currentRelationsBetween}). */
+    public record FlatMember(UUID flatId, UUID memberId) {}
+
     /** The flats the member has a current link to, each with the relations of those links (F-010 R-6a: relation-bound items). */
     @Transactional(readOnly = true)
     public Map<UUID, Set<LinkRelation>> currentRelations(UUID memberId) {

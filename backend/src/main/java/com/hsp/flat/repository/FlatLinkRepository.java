@@ -59,6 +59,22 @@ public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
         java.time.LocalDate getTenancyMovedInOn();
     }
 
+    /**
+     * F-010 SEC-7 (T-END): the current links between some flats and some members, as plain rows, in one query per claimed batch of
+     * Deliveries (the caller matches each Delivery by its own flat and member, so rows of other pairs are never used).
+     */
+    @Query("select l.flat.id as flatId, l.memberId as memberId, l.relation as relation from FlatLink l "
+            + "where l.flat.id in :flatIds and l.memberId in :memberIds and l.movedOutOn is null")
+    List<CurrentLinkRow> findCurrentLinksBetween(java.util.Collection<UUID> flatIds, java.util.Collection<UUID> memberIds);
+
+    interface CurrentLinkRow {
+        UUID getFlatId();
+
+        UUID getMemberId();
+
+        com.hsp.flat.entity.LinkRelation getRelation();
+    }
+
     /** Ended links of a flat, newest move-out first (AC-8.1). */
     @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is not null")
     Page<FlatLink> findEndedOfFlat(UUID flatId, Pageable pageable);

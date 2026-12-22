@@ -299,9 +299,12 @@ public class NotificationStore {
 
     // ---- Deliveries (design 5.4)
 
-    /** A claimed Delivery with what the sender needs (no address, no token). */
+    /**
+     * A claimed Delivery with what the sender needs (no address, no token), and its Notification's Category, flat and audience relations
+     * (SEC-7: a Delivery of a relation-bound Category with a flat goes out only while its person still holds such a link to the flat).
+     */
     public record ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
-            Priority priority, String type, String title, String body, int attemptCount) {
+            Priority priority, String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations) {
 
         @Override
         public String toString() {
@@ -387,7 +390,7 @@ public class NotificationStore {
                 """, attempts.toArray(SqlParameterSource[]::new));
         return jdbc.sql("""
                 select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
-                       d.attempt_count
+                       d.attempt_count, n.category, n.flat_id, n.audience_relations
                   from delivery d
                   join notification n on n.id = d.notification_id
                   left join inbox_item i on i.notification_id = d.notification_id
@@ -397,7 +400,8 @@ public class NotificationStore {
                 attemptOf.get(rs.getObject("id", UUID.class)), rs.getObject("notification_id", UUID.class),
                 rs.getObject("inbox_item_id", UUID.class), rs.getObject("recipient_member_id", UUID.class),
                 Channel.valueOf(rs.getString("channel")), Priority.valueOf(rs.getString("priority")), rs.getString("type"),
-                rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"))).list();
+                rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"), rs.getString("category"),
+                rs.getObject("flat_id", UUID.class), rs.getString("audience_relations"))).list();
     }
 
     /** How a claimed Delivery ends this round. {@code retryAt} only for {@code QUEUED} (temporary failure with tries left). */
