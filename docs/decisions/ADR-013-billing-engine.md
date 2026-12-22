@@ -34,3 +34,20 @@ F-004 brings the first money data. The registry plans one `ChargeService` for ev
 - **Lock:** payments, reversals, waivers and opening balances use `BillingLock.acquireWaiting()`: it tries for up to 3 seconds, then answers `BILLING_BUSY`. Set-up, runs and cancellations still refuse at once.
 - **`BillCancellationPolicy.check` takes a list of bills**, so that cancelling a month asks the database once and not once per bill. All bills are still checked before the first one is cancelled.
 - Bills still never change: payment status, waiver and late-fee use are read from the ledger.
+
+## Amended 2026-12-23 (F-006 design, architect)
+Design: `docs/features/F-006-extra-charges/02-design.md` (D-1 to D-4, sections 4 and 5), migration `V20__one_time_charges.sql`.
+- **Kind `ONE_TIME`, line source `ONE_TIME_CHARGE`** are added as planned in point 1. `PENALTY` stays the late fee; a fine is a one-time charge of category `FINE`.
+- **A one-time bill has no bill run and no billing month:** `bill.bill_run_id` and `bill.billing_month` become nullable, and the CHECK `ck_bill_kind_shape` ties the shape to the kind (monthly = run and month; one-time = charge, title, category, no run, no month, no late-fee part). Reason: a `bill_run` row or a month on a one-time bill would lock the first billing month, shift rate months and stop the automatic run of that month (the same reason opening dues are not a bill, ADR-015). Rules about months ask for kind `MONTHLY` explicitly (`BillRepository.latestMonth(kind)`, `existsByKind(kind)`).
+- **The decision to charge is its own document:** `one_time_charge` (never changed after issue; only its "whole charge cancelled" columns are set later). Its bills point to it (`bill.one_time_charge_id`) and copy title, category and description, so a bill stays readable by itself. Charge status, live total and outstanding are read from the bills and the ledger, never stored.
+- **`ChargeService.issue(IssueOrigin, IssueRequest)`:** the origin is a bill run or a one-time charge (exactly one). `issue(BillRun, …)` stays for the monthly run. `BillDraft.LineDraft` carries its source. Still the only writer of bills and numbers; one bill series for both kinds.
+- **Lock:** issuing a one-time charge uses `BillingLock.acquireWaiting()` (up to 3 seconds, then `BILLING_BUSY`), like a payment, so that a double click on a small charge gets the same answer. Cancelling a charge refuses at once, like every cancellation.
+- **Save once:** a one-time charge is issued with an `Idempotency-Key` (`one_time_charge.request_key` + content hash, unique index as the second guard), the pattern of payments. A preview token (hash of the plan the user saw) is compared under the lock: what was confirmed is what is issued.
+- **F-015** issues through `OneTimeChargePlanner` + `OneTimeChargeIssuer` (no screen needed) and adds a category value in its own migration; it adds no second bill table and no second writer.
+
+| Option | Why not |
+|---|---|
+| A `bill_run` row per charge | `BillingAutoRun` would see a finished run for the month; S-22 would list it |
+| The month of the charge date in `billing_month` | A forgotten kind filter would silently lock the first billing month or a rate month; NULL fails loudly |
+| A separate table for one-time bills | A second number series user, cancel path, ledger door and visibility rule (point 1) |
+| Title, category and description only on the charge | Every resident read would need the charge row, which also holds the totals of all flats |
