@@ -84,6 +84,8 @@ export function NotificationLogScreen() {
     {
       key: 'type',
       header: t('notificationLog.columns.type'),
+      // T-END: a type name is short and fixed; one line from sm up ("Dues reminder" no longer breaks); stacked on a phone it wraps
+      wrap: 'nowrap',
       stackOnSmall: true,
       cell: (n) => (
         <Link
