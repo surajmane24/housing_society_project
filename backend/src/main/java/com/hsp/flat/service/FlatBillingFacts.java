@@ -123,16 +123,39 @@ public class FlatBillingFacts {
         return out;
     }
 
-    /** {@link #billViewerLinks(UUID)} of many members in one query of plain rows (F-010: the Recipients of a money Notification, AC-1.6). */
+    /**
+     * {@link #billViewerLinks(UUID)} of many members as plain rows (F-010: the Recipients of a money Notification, AC-1.6). Three
+     * one-table queries by id instead of one join (BUG-7: a join planned on the statistics of a table loaded moments before can scan
+     * the whole society once per row): the current Owner and Tenant links of the members, the labels of their live flats (a link of a
+     * deleted flat or wing gives nothing, as before), and the move-in dates of their live tenancies (none: no date, as before).
+     */
     @Transactional(readOnly = true)
-    public java.util.Map<UUID, List<BillViewerLink>> billViewerLinks(java.util.Collection<UUID> memberIds) {
-        java.util.Map<UUID, List<BillViewerLink>> out = new java.util.HashMap<>();
+    public Map<UUID, List<BillViewerLink>> billViewerLinks(Collection<UUID> memberIds) {
+        Map<UUID, List<BillViewerLink>> out = new HashMap<>();
         if (memberIds.isEmpty()) {
             return out;
         }
-        for (var l : links.findCurrentViewerLinks(memberIds, java.util.EnumSet.of(LinkRelation.OWNER, LinkRelation.TENANT))) {
-            out.computeIfAbsent(l.getMemberId(), k -> new ArrayList<>()).add(new BillViewerLink(l.getFlatId(), l.getWingCode() + "-" + l.getNumber(), l.getRelation(),
-                    visibleFrom(l.getRelation(), l.getMovedInOn(), l.getTenancyMovedInOn())));
+        List<FlatLinkRepository.MemberLinkRow> rows = links.findCurrentLinkRowsOfMembers(memberIds, java.util.EnumSet.of(LinkRelation.OWNER, LinkRelation.TENANT));
+        if (rows.isEmpty()) {
+            return out;
+        }
+        Map<UUID, String> labels = new HashMap<>();
+        flats.findLabelRows(rows.stream().map(FlatLinkRepository.MemberLinkRow::getFlatId).collect(java.util.stream.Collectors.toSet()))
+                .forEach(f -> labels.put(f.getId(), f.getWingCode() + "-" + f.getNumber()));
+        java.util.Set<UUID> tenancyIds = rows.stream().map(FlatLinkRepository.MemberLinkRow::getTenancyId).filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        Map<UUID, LocalDate> tenancyMovedIn = new HashMap<>();
+        if (!tenancyIds.isEmpty()) {
+            tenancies.findMoveInDates(tenancyIds).forEach(t -> tenancyMovedIn.put(t.getId(), t.getMovedInOn()));
+        }
+        for (FlatLinkRepository.MemberLinkRow l : rows) {
+            String label = labels.get(l.getFlatId());
+            if (label == null) {
+                continue; // the flat (or its wing) is deleted: no link to see bills through, as the join gave
+            }
+            LocalDate tenancyMovedInOn = l.getTenancyId() == null ? null : tenancyMovedIn.get(l.getTenancyId());
+            out.computeIfAbsent(l.getMemberId(), k -> new ArrayList<>())
+                    .add(new BillViewerLink(l.getFlatId(), label, l.getRelation(), visibleFrom(l.getRelation(), l.getMovedInOn(), tenancyMovedInOn)));
         }
         return out;
     }

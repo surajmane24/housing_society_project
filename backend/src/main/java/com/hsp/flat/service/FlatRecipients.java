@@ -7,6 +7,7 @@ import com.hsp.flat.repository.FlatRepository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +51,11 @@ public class FlatRecipients {
         if (flatIds.isEmpty() || relations.isEmpty()) {
             return List.of();
         }
-        return links.findCurrentOfFlats(List.copyOf(flatIds)).stream()
-                .filter(l -> relations.contains(l.getRelation()))
+        // BUG-7 (AC-1.6): the links come from the link table alone and the live flats from the flat table alone; the join of both
+        // was planned on the statistics of tables loaded moments before and scanned the whole society once per flat (seconds per call)
+        Set<UUID> live = new HashSet<>(flats.findLiveIds(Set.copyOf(flatIds)));
+        return links.findCurrentOfFlatIds(Set.copyOf(flatIds)).stream()
+                .filter(l -> relations.contains(l.getRelation()) && live.contains(l.getFlat().getId()))
                 .map(l -> new FlatLinkFact(l.getFlat().getId(), l.getMemberId(), l.getRelation(), FlatBillingFacts.visibleFrom(l)))
                 .toList();
     }

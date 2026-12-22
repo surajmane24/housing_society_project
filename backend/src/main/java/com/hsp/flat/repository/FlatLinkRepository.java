@@ -38,25 +38,31 @@ public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
     @Query("select l from FlatLink l where l.member.id = :memberId and l.movedOutOn is null")
     List<FlatLink> findCurrentOfMember(UUID memberId);
 
-    /** Current Owner and Tenant links of many members as plain rows, in one query (F-010 money Notifications: no query and no entity per Recipient). */
-    @Query("select l.memberId as memberId, f.id as flatId, w.code as wingCode, f.number as number, l.relation as relation, l.movedInOn as movedInOn, t.movedInOn as tenancyMovedInOn "
-            + "from FlatLink l join l.flat f join f.wing w left join l.tenancy t where l.memberId in :memberIds and l.movedOutOn is null and l.relation in :relations")
-    List<ViewerLinkRow> findCurrentViewerLinks(java.util.Collection<UUID> memberIds, java.util.Collection<com.hsp.flat.entity.LinkRelation> relations);
+    /**
+     * F-010 BUG-7 (AC-1.6): the current links of these flats from the link table alone (no join, so no plan depends on statistics of
+     * a freshly loaded flat table); the caller keeps only links of live flats ({@code FlatRepository.findLiveIds}).
+     */
+    @Query("select l from FlatLink l where l.flatId in :flatIds and l.movedOutOn is null")
+    List<FlatLink> findCurrentOfFlatIds(Collection<UUID> flatIds);
 
-    interface ViewerLinkRow {
+    /**
+     * F-010 BUG-7 (AC-1.6): the current links of these relations of many members from the link table alone, as plain rows with the
+     * flat and tenancy ids; the caller adds the labels of live flats and the tenancy dates with one query each.
+     */
+    @Query("select l.memberId as memberId, l.flatId as flatId, l.relation as relation, l.movedInOn as movedInOn, l.tenancyId as tenancyId "
+            + "from FlatLink l where l.memberId in :memberIds and l.movedOutOn is null and l.relation in :relations")
+    List<MemberLinkRow> findCurrentLinkRowsOfMembers(Collection<UUID> memberIds, Collection<com.hsp.flat.entity.LinkRelation> relations);
+
+    interface MemberLinkRow {
         UUID getMemberId();
 
         UUID getFlatId();
-
-        String getWingCode();
-
-        String getNumber();
 
         com.hsp.flat.entity.LinkRelation getRelation();
 
         java.time.LocalDate getMovedInOn();
 
-        java.time.LocalDate getTenancyMovedInOn();
+        UUID getTenancyId();
     }
 
     /**
