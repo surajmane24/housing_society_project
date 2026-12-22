@@ -808,3 +808,47 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 > 4. Task: build T-END: registry, README, OBS-2 catcher guard by address class, log type cell as a link, one Playwright flow (Treasurer sends a reminder → owner sees it → Open → My dues; tenant sees his own amount), plus E5: SEC-7 fix (`NO_LONGER_LINKED`, one links query per claimed batch, turn round `MoneySecurityTesterIT.sec7_…` on purpose, push-held case), AC-5.6 over every money type, S-40 recipients column at 1280 px, dev notes 11.8 wording, `ExpansionRowsIT` Javadoc or test. Write the T-END AC table naming AC-5.6, AC-18.5 and AC-18.7.
 > 5. Focus on: SEC-7 applies only to relation-bound Categories with a flat (same rule as `InboxItemRepository.VISIBLE`); no other test weakened; `NotificationTimingTesterIT` stays green. One full run (`./mvnw verify`, `pnpm test`) plus CI.
 > 6. Finish with `plan-check`, `handoff` (next: tester short re-check of T-END, then security-tester short check of SEC-7) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-22 — developer (T-END) → tester
+**Feature:** F-010 Notification service  **Stage result:** Dev done (T-END, with slice E review additions E5)
+**Plan status set to:** Dev done (T-END) (owner / stage: tester short re-check, then security-tester short SEC-7 check)
+**Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: dev — T-END notes, plan and handoff"  **Pushed:** yes
+
+### What I did
+- Commits `7233902` (SEC-7 fix), `3ba3934` (AC-5.6 all money types), `c5d6c61` (OBS-2 guard by address class), `3570caa` (log type link, S-40 column), `5bc0056` (Playwright flow + 22 screenshots), `a0f6185` (registry, README, design 3.5, 11.8 wording, `ExpansionRowsIT`), plus notes / plan / handoff. Details: `03-dev-notes.md` section 13 (AC table 13.8, self-check 13.11).
+- SEC-7: money Deliveries (relation-bound Category with a flat) are skipped with `NO_LONGER_LINKED` when the person no longer holds a current link of a stored relation to the flat; one links query per claimed batch; worker and dispatcher paths; push held in quiet hours and retries are checked at send time. Only `MoneySecurityTesterIT.sec7_…` was turned round (renamed `…IsSkippedAfterIt`).
+- Full run: backend unit 661, IT 1,036 (0 failed, 1 old skip); pnpm test (shared 507, mobile 219, web 311), lint, typecheck, format:check green. Timing alone: `NotificationTimingTesterIT` inbox 57.6 s then 51.6 s (6,000), Deliveries 25.2 s; `NotificationTimingIT` inbox 49.1 s (2,400).
+
+### Instructions for tester (short re-check of T-END)
+1. Read `03-dev-notes.md` section 13 and `06-manager-review.md` E5.
+2. Run: `MoneyDeliveryLinkIT`, `LinkChecksTest`, `MoneySecurityTesterIT`, `MoneyContactFreeIT`, `EmailComposerTest`, `NotificationChannelGuard*Test`, `ExpansionRowsIT`; shared `deliveryReason.test.ts`; web `NotificationLogScreen.test.tsx`, `SendReminderDialog.test.tsx`; Playwright `web/e2e/dev-f010-end.spec.ts` (how to run: dev notes 13.6, new empty DB, backend as `hsp_app`, profile local).
+3. Check the screenshots `screenshots-dev/S-F010end-*` (S-39, S-40 at 390 / 1280 in en / hi / mr) and the AC table 13.8 (AC-5.6, AC-18.5, AC-18.7 named).
+4. After the tester: **security-tester short check of SEC-7** (one links query per batch never mixing flats / people / societies; non-relation-bound Categories untouched; push-held and retry cases).
+
+### Least sure about
+- AC-1.6 timing margin on this machine (57.6 s on the first alone run, 51.6 s repeated; B-047 watch item). SEC-7 does not touch the expansion path.
+- The S-39 `NO_LONGER_LINKED` screenshots use one Delivery marked by SQL (display only); behaviour is proved by `MoneyDeliveryLinkIT`.
+- The catcher guard resolves the mail host once at start; an unresolvable host does not stop the start.
+
+### Open questions / blockers
+- Product owner **Q-E1** (does not block): hi "अब फ़्लैट से जुड़े नहीं" / mr "आता फ्लॅटशी जोडलेले नाही" (`deliveryReason.NO_LONGER_LINKED`) are drafts, together with the 42 `sendReminder` texts; default approved as written.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` (short re-check of F-010 T-END); afterwards `security-tester` (short SEC-7 check) |
+| **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
+| **Branch** | `feature/F-010-notification-service` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-END code, tests, notes section 13, plan and this note committed and pushed; status "Dev done (T-END)" |
+| **Command** | `/next-step F-010` |
+| **Waiting on you** | Optional: Q-E1 (hi / mr drafts incl. `NO_LONGER_LINKED`; default approved as written). Merge nothing: F-010 is not Done |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-010 Notification service** (`docs/features/F-010-notification-service/`), **short re-check of T-END** (with the slice E review additions E5).
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` section 13 → `06-manager-review.md` part "Slice E review" E4 and E5 → `05-security-report.md` slice E, SEC-7 row → the latest note in `HANDOFF.md` (developer → tester, 2026-12-22).
+> 2. Work on branch `feature/F-010-notification-service`. Never commit to `housing_society_1`, never force-push, never use `--no-verify`.
+> 3. Check before starting: the F-010 status is "Dev done (T-END)", the working tree is clean and CI of the head is green (`gh run list --branch feature/F-010-notification-service --limit 2`). Otherwise stop and report BLOCKED.
+> 4. Task: re-check T-END: SEC-7 (`MoneyDeliveryLinkIT`, `LinkChecksTest`, turned-round `MoneySecurityTesterIT.sec7_…`), AC-5.6 over every money type (`EmailComposerTest`, `MoneyContactFreeIT`), OBS-2 guard (`NotificationChannelGuard*Test`), log type link and S-40 (web tests, screenshots `S-F010end-*`), Playwright `web/e2e/dev-f010-end.spec.ts` on a new empty DB (dev notes 13.6), AC table 13.8 (AC-5.6, AC-18.5, AC-18.7). Add the T-END part to `04-test-report.md`.
+> 5. Focus on: SEC-7 only for relation-bound Categories with a flat; still-linked people, notices and items without a flat still sent; `NO_LONGER_LINKED` label in en / hi / mr; no test weakened except `sec7_…`; `NotificationTimingTesterIT` green. Fix-round rule: affected classes locally, CI is the full run.
+> 6. Finish with `plan-check`, `handoff` (next: security-tester short SEC-7 check) and your own ▶ START NEXT AGENT block.

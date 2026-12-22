@@ -712,3 +712,95 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 
 ### 12.8 Final CI
 CI `50961376465` on `c25eef5`: **backend, frontend, e2e green** (backend 1,026 IT, 0 failed, 1 old skip). On CI with the other ITs: `NotificationTimingTesterIT` (6,000) hook 4.2 %, **inbox 52.5 s** (≤ 60 s), Deliveries Queued 11.9 s; `NotificationTimingIT` (2,400) hook 10.1 %, inbox 40.5 s, reminder job 2,400 items after 12.2 s. Note: CI gave 52.5 s, about the same as the local 53.1 s, so the margin on CI is also about 7 s (12.5), not more as 11.7 expected.
+
+## 13. T-END (with the slice E review additions E5), developer (Opus), 2026-12-22
+
+### 13.1 Tasks and commits
+| Task | Status | Commit |
+|---|---|---|
+| T-END-S7: SEC-7 fix, reason `NO_LONGER_LINKED`, one links query per claimed batch, push-held and retry cases, `sec7_…` turned round | ✅ | `7233902` |
+| T-END-AC56: AC-5.6 over every money type and every Channel (inbox, push, e-mail), hostile Values | ✅ | `3ba3934` |
+| OBS-2 catcher guard by address class (B4 e) | ✅ | `c5d6c61` |
+| Log type cell as a visible, keyboard-usable link; T-END-S40 recipients column at 1280 px | ✅ | `3570caa` |
+| One Playwright flow (Treasurer reminder → owner inbox → Open → My dues; tenant own amount) + 22 screenshots | ✅ | `5bc0056` |
+| Registry, README, design 3.5 reason list, dev notes 11.8 no. 1 wording, `ExpansionRowsIT` reads inside the caller's transaction | ✅ | `a0f6185` |
+| Notes, plan, handoff | ✅ | this commit |
+
+### 13.2 Files
+**Backend (main):** `flat/repository/FlatLinkRepository.java` (`findCurrentLinksBetween`, `CurrentLinkRow`), `flat/service/FlatRecipients.java` (`currentRelationsBetween`, `FlatMember`), `notification/store/NotificationStore.java` (`ClaimedDelivery` + `category`, `flatId`, `audienceRelations`), `notification/api/DeliveryReason.java` (+ `NO_LONGER_LINKED`), new `notification/delivery/LinkChecks.java`, `notification/delivery/DeliveryWorker.java`, `notification/delivery/NotificationDispatcher.java`, `notification/config/NotificationChannelGuard.java`.
+**Backend (tests):** new `notification/delivery/LinkChecksTest.java` (5), new `billing/MoneyDeliveryLinkIT.java` (4), new `billing/MoneyContactFreeIT.java` (1), new `notification/config/NotificationChannelGuardAddressTest.java` (6), `notification/email/EmailComposerTest.java` (+ `noMobileNoOtherResidentName`, 21 cases), `billing/MoneySecurityTesterIT.java` (sec7 turned round), `notification/ExpansionRowsIT.java` (one more assertion).
+**Shared:** `api/openapi.json`, `api/schema.d.ts` (`pnpm api:sync`), `i18n/locales/{en,hi,mr}.json` (`deliveryReason.NO_LONGER_LINKED`), new `i18n/deliveryReason.test.ts`.
+**Web:** `components/notifications/NotificationLogScreen.tsx` (+ test, 2 new), `components/payments/SendReminderDialog.tsx` (+ test, 1 new), new `e2e/dev-f010-end.spec.ts`, `screenshots-dev/S-F010end-*.png` (22).
+**Mobile:** none (the mobile reason labels come from the shared locale files; no exhaustive switch on the reason in mobile code).
+**Docs:** `docs/FEATURE_REGISTRY.md`, `README.md`, `02-design.md` (3.5 reason list), this file (11.8 no. 1).
+**No migration:** the `delivery.reason` check is the pattern `^[A-Z][A-Z0-9_]{1,29}$` (V-slice A), so `NO_LONGER_LINKED` needs no schema change.
+
+### 13.3 Reuse
+Reused: `FlatRecipients` port (extended, no new port), `NotificationCatalogue.isRelationBound`-style rule of `InboxItemRepository.VISIBLE` (empty `audience_relations` = any current link), `DeliveryWorker.finish(...)` skip path of E-17 `PERSON_NOT_ACTIVE`, `ResidentWorldSupport`, `@PushTest`, `ScriptedEmailSender` / recording push, `StartupSettingsGuard.isStrict`, e2e helpers of `dev-f005-*` specs. New reusable: `LinkChecks` (registry: yes), `FlatRecipients.currentRelationsBetween` (registry row extended), `deliveryReason.test.ts` (contract/locale completeness check, registry: yes).
+
+### 13.4 SEC-7 behaviour
+- For each claimed batch, `LinkChecks.round` collects the Deliveries whose Notification has a flat **and** a relation-bound Category (today `BILLS_PAYMENTS`). None → no query. Otherwise **one** query `flat_link where flat_id in (...) and member_id in (...) and moved_out_on is null`; results are keyed by the exact (flat, member) pair, so one batch never mixes flats, people or societies (`LinkChecksTest.eachDeliveryIsMatchedByItsOwnFlatAndMemberOnly`).
+- A Delivery is skipped (`SKIPPED`, attempt `NOT_SENT`, reason `NO_LONGER_LINKED`) when the person has no current link to that flat, or, when the Notification stored `audience_relations`, none of the held relations is among them (owner → tenant of the same flat on an owner-only reminder). Same rule as `InboxItemRepository.VISIBLE`.
+- Order: `PERSON_NOT_ACTIVE` (E-17) is checked first; a person with no link left anywhere becomes inactive and keeps that reason.
+- Applies to e-mail and push, in the worker and in the dispatcher (`requestNow`) paths, to a push held in quiet hours (checked when released) and to a retry after a temporary failure (checked on every claim).
+- Not affected: notices, `ACCOUNT`, `COMMITTEE_ALERTS`, every Notification without a flat (`MoneyDeliveryLinkIT.A`, `LinkChecksTest`).
+- Shown in the log as "E-mail: Skipped (No longer linked to the flat)" / hi / mr labels.
+
+### 13.5 Test turned round on purpose (Manager E4 a / E5)
+Only `MoneySecurityTesterIT.sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsStillSentAfterIt` → renamed `sec7_aMoneyDeliveryQueuedBeforeTheOwnerLinkEndedIsSkippedAfterIt`; it now expects `SKIPPED` / `NO_LONGER_LINKED` and no e-mail call. Its set-up is unchanged. No other test was deleted, disabled or loosened; F-004 / F-005 and slice A to E assertions untouched.
+
+### 13.6 How to run
+- Backend classes: `cd backend && mvn -q -Dtest=LinkChecksTest,EmailComposerTest,NotificationChannelGuard*Test -Dit.test=MoneyDeliveryLinkIT,MoneyContactFreeIT,MoneySecurityTesterIT,ExpansionRowsIT -Dsurefire.failIfNoSpecifiedTests=false verify`.
+- Playwright flow (as the earlier dev specs): new empty database (e.g. `hsp_f010_end`), backend jar with `SPRING_PROFILES_ACTIVE=local`, `DB_USERNAME=hsp_app` after the setup command creates the schema, Mailpit on 8025, web `pnpm --filter web build && pnpm --filter web start`, then `pnpm --filter web exec playwright test e2e/dev-f010-end.spec.ts`. The spec resets in order `delivery_attempt, delivery, inbox_item, notification, notification_request` before billing and flats; seeds `seed-billing.sql` plus its own Treasurer `+919000000705`. Test users: Admin seed, Treasurer 9000000705, owner Bela 9000000702 (BL-102), tenant Vikram 9000000703; login codes from Mailpit / log as in earlier specs.
+
+### 13.7 Results
+| Run | Result |
+|---|---|
+| Classes per task | `LinkChecksTest` 5/5, `MoneyDeliveryLinkIT` 4/4, `MoneySecurityTesterIT` 5/5, `MoneyContactFreeIT` 1/1, `EmailComposerTest` 28/28, `NotificationChannelGuardAddressTest` 6/6 + `NotificationChannelGuardTest` 4/4, `ExpansionRowsIT` 2/2, shared i18n 33/33, web log + dialog 13/13 |
+| Timing alone after SEC-7 (nothing else running) | `NotificationTimingIT`: hook 383 ms = 2.8 %, inbox 2,400 in 49.1 s, Deliveries 10.7 s, reminder job 585 ms (2,400 items after 39.7 s). `NotificationTimingTesterIT`: hook 2.8 %, **inbox 6,000 in 57.6 s** (within 10 % of 60 s, so repeated alone once: **51.6 s**, hook 2.7 %), Deliveries 25.2 s (same as before SEC-7). The inbox figure measures the expansion path, which SEC-7 does not touch; the noise is the machine (B-047 watch item) |
+| Full backend `mvn verify` (15:45 min, nothing else running) | unit **661 run, 0 failed**; IT **1,036 run, 0 failed, 1 skipped** (old `PeopleTesterIT` skip); BUILD SUCCESS. In the suite: `NotificationTimingTesterIT` inbox 23.6 s, `NotificationTimingIT` inbox 16.1 s |
+| `pnpm test` | shared 507 / 48 files, mobile 219 / 32 suites, web 311 / 54 files: all passed |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | 0 errors each |
+| `pnpm audit --audit-level high` | no known vulnerabilities |
+| Playwright `dev-f010-end.spec.ts` | 1/1 passed, three runs, on new DB `hsp_f010_end` (dropped afterwards) |
+| CI | see 13.11 |
+
+Unit count note: 661 is the number of `*Test` classes' tests run by surefire. Earlier notes said 662 because 4 stale IT reports from 2026-12-21 were lying in `target/surefire-reports`; the 4 ITs (InboxIT, NotificationProcessingIT, NotificationRequestIT, NotificationTesterIT) run under failsafe and are in the 1,036.
+
+### 13.8 T-END acceptance criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-5.6 (no mobile number, no other resident's name) over every money type and every Channel | ✅ | `EmailComposerTest.noMobileNoOtherResidentName` (7 money types × en/hi/mr, hostile Values, From / subject / text / HTML / inbox / push texts); `MoneyContactFreeIT` (BILL_ISSUED, DUES_DUE_SOON, DUES_OVERDUE, PAYMENT_RECORDED + reversal, DUES_REMINDER × IN_APP / PUSH / EMAIL for owner and tenant; BILL_RUN_FAILED to Treasurer / Admin) |
+| AC-18.5 (audit `DUES_REMINDER_SENT`, `NOTIFICATION_SETTINGS_CHANGED`, `EMAIL_CONFIRMED` with who and when) | ✅ | `DuesReminderIT.sendReachesEachPersonOnceAndTheSameFormAgainGivesTheSameAnswer`; `SocietyNotificationSettingsIT.concurrentChangeAndAudit`; `EmailConfirmationIT.rightWrongAndFiveWrong` |
+| AC-18.7 (429 with message and retry time for every limited action) | ✅ | `EmailConfirmationIT.fourthCodeInAnHourIs429WithRetryAt`; `TestNotificationIT.fourthInAnHourRefused`; `DuesReminderIT.aSecondReminderWithin24HoursIsRefusedWithTheNextTime` |
+| AC-19.3 (strict profiles refuse the mail catcher), OBS-2 by address class | ✅ | `NotificationChannelGuardAddressTest` (loopback / any-local / link-local literals, names resolving there, `*.localhost`, prod / staging / no profile refuse, local / test / dev start, private relay allowed); `NotificationChannelGuardTest` unchanged |
+| AC-13.1 log type cell as link (B4) | ✅ | `NotificationLogScreen.test.tsx` (underline, focus ring, href, Tab); Playwright focus + Enter → `/notification-log/<id>`; `S-F010end-S39-*` |
+| AC-14.2 / T-END-S40 recipients column at 1280 px | ✅ | `SendReminderDialog.test.tsx` (layout test); `S-F010end-S40-{en,hi,mr}-{390,1280}.png` |
+| AC-14.3 / AC-14.4 / AC-4.6 flow (Treasurer → owner inbox → Open → My dues; tenant own amount) | ✅ | `web/e2e/dev-f010-end.spec.ts` |
+| SEC-7 (E5) | ✅ | `MoneyDeliveryLinkIT` A to D (e-mail, owner → tenant change, push held in quiet hours, retry after `PROVIDER_BUSY`, still-linked persons sent, notices and no-flat items sent); `LinkChecksTest`; `MoneySecurityTesterIT.sec7_…IsSkippedAfterIt` |
+| `NO_LONGER_LINKED` in every reason list | ✅ | backend enum; contract (4 enums) via `pnpm api:sync`; `deliveryReason.test.ts` (contract = locales en / hi / mr); design 3.5; no DB change needed (pattern check) |
+| Registry, README | ✅ | `docs/FEATURE_REGISTRY.md` (section "F-010 T-END" + rows 185, 216, 230, 266); `README.md` (catcher guard, NO_LONGER_LINKED runbook) |
+| Dev notes 11.8 no. 1 wording | ✅ | 11.8 no. 1 |
+| `ExpansionRowsIT` (E4 f) | ✅ | `aRoundInsideACallersTransactionWritesItsRowsThere` now reads the row inside the caller's transaction (2/2) |
+| `NotificationTimingTesterIT` green | ✅ | 13.7 (51.6 to 57.6 s alone, 23.6 s in the suite) |
+
+### 13.9 Deviations
+1. The SEC-7 check is also applied in `NotificationDispatcher` (`requestNow` path), not only the worker, so no path sends a money message to an unlinked person.
+2. Ending a person's **last** link makes them not Active (F-003), so `PERSON_NOT_ACTIVE` wins; the SEC-7 tests keep the seller Active through a second flat and show `PERSON_NOT_ACTIVE` separately (Fred in test C).
+3. `NotificationChannelGuard` problem text changed to "local mail catcher or a local address"; a host that cannot be resolved at start does not stop the start (only names and addresses known to be local do). Never repeats the host in the message.
+4. The log type column is `nowrap` (at 1280 px "Dues reminder" wrapped).
+5. The e2e reason screenshots (S-39 with `NO_LONGER_LINKED`) mark one Delivery by SQL for display only; the behaviour itself is proved by `MoneyDeliveryLinkIT`.
+
+### 13.10 Known limitations
+- AC-1.6 margin unchanged (B-047): 51.6 to 57.6 s alone on this machine.
+- The catcher guard resolves the mail host once at start; a DNS change later is not seen (same as before for names).
+- hi / mr `NO_LONGER_LINKED` labels are drafts (Q-E1): hi "अब फ़्लैट से जुड़े नहीं", mr "आता फ्लॅटशी जोडलेले नाही".
+
+### 13.11 Self-check
+1. **Every viewer:** owner, owner with since date, tenant, family, R-6a former owner now tenant (`MoneyDeliveryLinkIT.B`, slice E tests), former resident (test C Fred, `PERSON_NOT_ACTIVE`), other flat (A: Otto's flat-2 reminder still sent), committee (Treasurer sends, BILL_RUN_FAILED); family gets no money messages (`MoneyContactFreeIT`). ✅
+2. **Trap list (Manager E4/E5 "watch out"):** non-relation-bound Categories untouched (A, `LinkChecksTest`); one query per batch (`LinkChecksTest`); timing green (13.7). ✅
+3. **Deviations vs permissions:** none widens what anyone sees; SEC-7 only removes sends. ✅
+4. **Inputs:** hostile Values (control, format, HTML, mobile-like digits) in `EmailComposerTest` and `MoneyContactFreeIT`. ✅
+5. **Screens:** S-39 and S-40 at 390 and 1280 px in en, hi, mr (`screenshots-dev/S-F010end-*`), no text cut off; link keyboard-usable. ✅
+6. **Nothing weakened:** only `sec7_…` turned round (13.5). ✅
+7. **Clean push:** format:check and lint 0; CI run of the last push in the handoff note. ✅
