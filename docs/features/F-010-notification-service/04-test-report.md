@@ -442,7 +442,7 @@ This round adds only documents (no code or test change), so the regression run i
 # 14. Round 7: short re-check of T-END with the slice E review additions E5 (tester, 2026-12-22)
 **Build:** `30ef1f0` (T-END code `7233902`, `3ba3934`, `c5d6c61`, `3570caa`, `5bc0056`, `a0f6185`) · **CI of the build:** `50989172726` green (attempt 2; attempt 1 failed on a Maven Central 429) · **Rule:** re-check round: affected classes and their packages locally, CI is the full run · **Sources:** `03-dev-notes.md` 13, `06-manager-review.md` "Slice E review" E4 and E5, `05-security-report.md` slice E SEC-7 row.
 
-## Verdict: FAIL (1 Major: BUG-7, the B-047 trigger; every T-END item itself passes, 0 T-END defects)
+## Verdict: FAIL (1 Major: BUG-7, the B-047 trigger; 1 Minor test-only BUG-8, fixed by me; every T-END item itself passes)
 
 ## 14.1 T-END checks
 | Item (source) | Test cases | Result | Evidence |
@@ -476,6 +476,7 @@ Logs (not committed): `backend/target/qa-tend-classes.log`, `qa-tend-own.log`, `
 
 ## 14.4 Tests added by the tester (round 7)
 - `backend/src/test/java/com/hsp/billing/MoneyDeliveryLinkTesterIT.java` (2): TC-S7-9 co-owners on push and e-mail with `PAYMENT_RECORDED`; TC-S7-10 sell and buy back before the round.
+- `web/e2e/dev-f010-end.spec.ts` (developer spec, test-only fix for BUG-8): the tenant step now waits for the details URL and for `inbox-item-body` to show "… BL-102 are ₹<amount>." before it reads the text. The assertion is stricter than before (it now also needs the amount), nothing was loosened. Passed 3 of 3 locally on another new DB (`hsp_f010_qa_end2`, dropped).
 
 ## 14.5 Observations (not defects)
 1. The SEC-7 check in `NotificationDispatcher` (dev deviation 1) cannot fire today: the dispatcher sends only types with transient Values (the e-mail code, `ACCOUNT`, no flat); `DuesReminderService.requestNow` leaves its Deliveries Queued for the worker, which is where SEC-7 acts (tests show `QUEUED` after the send). Harmless and defensive; the deviation text "requestNow path" should be read as "the dispatcher path".
@@ -490,9 +491,12 @@ In that run `NotificationTimingTesterIT` took **59.1 s** for the 6,000-item inbo
 
 I did not re-run the failed job to get it green: B-047 names "fails once without a code change" as its trigger, so a re-run would only hide it.
 
+The run after that, `51005655909` on `2b1df49` (documents only), had the backend job **green** but `NotificationTimingTesterIT` again over the line (inbox **55.9 s**, hook 4.0 %), and the **e2e job red**: `dev-f010-end.spec.ts` failed at "the tenant figure" (101 other e2e tests passed). That is BUG-8 (a race in the spec, not in the product), fixed by me test-only. The CI of the commit with the fix is named in the `HANDOFF.md` note.
+
 ## 14.7 Defects
 | ID | Severity | Title | Steps | Expected | Actual | Where |
 |---|---|---|---|---|---|---|
-| BUG-7 | **Major** | AC-1.6 inbox timing fails on CI without a code change: the B-047 trigger fired | Push any commit; CI backend job runs `NotificationTimingTesterIT` (6,000 Recipients) inside the full IT suite | Inbox of 6,000 Recipients within 60 s (AC-1.6), with the margin B-047 asks for (at most 54 s on CI) | CI inbox figures on the same expansion code: 15.7 s (`50986653009`), 49.1 s (`50989172726`), **59.1 s** (`51000778626`), **64.0 s, red** (`51003087369`, documents-only commit). Both B-047 conditions are met: over 54 s on CI twice in a row, and a failure without a code change. Locally alone: 37.0 s (mine), 51.6 to 57.6 s (developer). T-END did not cause it (SEC-7 acts at send time, not in the expansion) | `NotificationProcessor` / `NotificationStore.insertExpansion` / `TemplateRenderer` (expansion path); `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java:111` |
+| BUG-7 | **Major** | AC-1.6 inbox timing fails on CI without a code change: the B-047 trigger fired | Push any commit; CI backend job runs `NotificationTimingTesterIT` (6,000 Recipients) inside the full IT suite | Inbox of 6,000 Recipients within 60 s (AC-1.6), with the margin B-047 asks for (at most 54 s on CI) | CI inbox figures on the same expansion code: 15.7 s (`50986653009`), 49.1 s (`50989172726`), **59.1 s** (`51000778626`), **64.0 s, red** (`51003087369`, documents-only commit), **55.9 s** (`51005655909`, documents-only commit). Both B-047 conditions are met: over 54 s on CI twice in a row, and a failure without a code change. Locally alone: 37.0 s (mine), 51.6 to 57.6 s (developer). T-END did not cause it (SEC-7 acts at send time, not in the expansion) | `NotificationProcessor` / `NotificationStore.insertExpansion` / `TemplateRenderer` (expansion path); `backend/src/test/java/com/hsp/billing/NotificationTimingTesterIT.java:111` |
+| BUG-8 | Minor (test only) · **fixed by the tester** | The T-END Playwright flow is flaky: the tenant step can read the page before the details are shown | CI `51005655909` e2e: Tenant opens "Dues reminder for BL-102" from the inbox; the spec checked `main` for "… BL-102 are " (words that the inbox list preview also has), then read `main` once | The tenant's own figure is read from the details page | `tenantAmount` empty → "the tenant figure" failed; the check passed on the list and the read happened while the details were loading. Product behaviour is right (my local runs and earlier CI runs show the tenant's own amount) | `web/e2e/dev-f010-end.spec.ts` line 175 (now waits for the URL and `inbox-item-body` with the amount) |
 
 **Why Major and not a watch item any more:** the CI gate of the feature branch is red, so the security tester's precondition (green CI) cannot be met and the pull request cannot be made, and the Manager's ruling E4 (d) / B-047 already names the remedy for this exact case: render each Template once per distinct Value set (dev notes 12.5), before the work continues. The developer must not change the test's numbers or limits.

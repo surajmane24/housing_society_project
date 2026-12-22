@@ -172,7 +172,12 @@ test('T-END flow: the Treasurer sends a reminder; the owner opens it and lands o
   const tenant = await logIn(browser, request, TENANT);
   await tenant.goto('/notifications');
   await tenant.getByRole('link', { name: 'Open notification: Dues reminder for BL-102' }).click();
-  await expect(tenant.locator('main')).toContainText('the maintenance dues of flat BL-102 are ');
+  // tester (T-END re-check, CI 51005655909): wait for the details page itself; the inbox list shows the same words in its preview,
+  // so checking `main` alone could pass on the list and the text was then read while the details were still loading
+  await expect(tenant).toHaveURL(/\/notifications\/[0-9a-f-]{36}$/);
+  await expect(tenant.getByTestId('inbox-item-body')).toContainText(
+    /the maintenance dues of flat BL-102 are ₹[\d,]+\.\d{2}\./,
+  );
   const tenantText = (await tenant.locator('main').textContent()) ?? '';
   const tenantAmount = amountOf(tenantText);
   expect(tenantAmount, 'the tenant figure').toBeTruthy();

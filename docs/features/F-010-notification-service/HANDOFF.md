@@ -855,7 +855,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 
 ---
 ## 2026-12-22 — tester (T-END re-check) → developer
-**Feature:** F-010 Notification service  **Stage result:** Testing FAIL (T-END re-check): **BUG-7 (Major)**, the B-047 trigger. Every T-END item itself passes (0 T-END defects)
+**Feature:** F-010 Notification service  **Stage result:** Testing FAIL (T-END re-check): **BUG-7 (Major)**, the B-047 trigger. BUG-8 (Minor, test-only race in `dev-f010-end.spec.ts`) fixed by me. Every T-END item itself passes
 **Plan status set to:** Rework – dev (BUG-7) (owner / stage: developer, then tester short re-check, then security-tester short SEC-7 check)
 **Branch:** `feature/F-010-notification-service`  **Last commit:** "F-010: test — T-END re-check FAIL on BUG-7 (B-047 trigger), report, plan and handoff"  **Pushed:** yes
 
@@ -865,6 +865,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 - AC-5.6 over all 7 money types, OBS-2 guard, log link, S-40, `NO_LONGER_LINKED` in en / hi / mr, Playwright `dev-f010-end.spec.ts` 1/1 on a new DB (dropped; servers stopped by PID). Packages: unit 177, IT 386, 0 failed. No test weakened (only `sec7_…` turned round).
 - `NotificationTimingTesterIT` alone locally: inbox 37.0 s for 6,000, hook 2.5 %.
 - **CI:** `51000778626` on `905d065` green but `NotificationTimingTesterIT` inbox **59.1 s**; `51003087369` on `02d1fbb` (documents only) **red: the same test, inbox 64.0 s > 60 s** (everything else green). Earlier CI on the same expansion code: 15.7 s, 49.1 s. Both B-047 conditions met (over 54 s twice; failed once without a code change) → **BUG-7 (Major)**. I did not re-run the job to hide it.
+- `51005655909` on `2b1df49` (documents only): backend green but `NotificationTimingTesterIT` inbox **55.9 s** (third run over 54 s); **e2e red** on `dev-f010-end.spec.ts` "the tenant figure": a race in the spec (checked `main` on the inbox list, read it while the details loaded) → **BUG-8**, fixed test-only (wait for the details URL and `inbox-item-body` with the amount; stricter, nothing loosened), 3 of 3 locally on a new DB. CI of the commit with the fix: see my final report to the coordinator (the run is started by that push).
 
 ### Instructions for developer (BUG-7)
 1. Read `04-test-report.md` 14.6 and 14.7, `docs/PROJECT_PLAN.md` B-047, `06-manager-review.md` E4 (d), `03-dev-notes.md` 12.5 (the known remedy).
