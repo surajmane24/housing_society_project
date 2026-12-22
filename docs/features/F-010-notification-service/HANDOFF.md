@@ -652,7 +652,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 ### What was done
 - `2d74bc2` test first (`ExpansionRowsIT` pins every column of the written rows), `aafbacc` one unnest insert per table for a batch, `598a2bc` `NotificationTimingTesterIT` switched on (numbers and limits unchanged), `7298710` Recipients, contact facts and Preferences of a whole batch found together; the flush-mode change of `aafbacc` taken out again.
 - `NotificationTimingTesterIT` alone: **inbox 53.1 s for 6,000** (limit 60 s; your runs were 63.5 / 66.4 s), hook 2.7 %, Deliveries Queued in 25.2 s.
-- Notification package locally: 187 IT green. Full run = CI `50956576148` (fix-round rule, product owner 2026-12-22).
+- Notification package locally: 187 IT green. Full run = CI of the Boot 4.2.1 commit (fix-round rule). CI also needed Spring Boot 4.2.0 → 4.2.1: new Critical GHSA-hjgg-fgrg-v37h in Tomcat 11.0.27 stopped the osv-scanner step (dev notes 12.3).
 
 ### Least sure about
 - Margin on the local machine is about 7 s (12.5). Run it with nothing else running.
@@ -667,7 +667,7 @@ Next agent: tester (slices B to D). Ready: ✅. Command: /next-step F-010. Waiti
 | **Next agent** | `tester` (F-010 slice E, BUG-6 short re-check) |
 | **Feature** | F-010 Notification service, folder `docs/features/F-010-notification-service/` |
 | **Branch** | `feature/F-010-notification-service` |
-| **Ready to start?** | ✅ Yes once CI `50956576148` (or the run of this notes commit) is green; check with `gh run list --branch feature/F-010-notification-service --limit 2` |
+| **Ready to start?** | ✅ Yes once CI of the head (Boot 4.2.1 commit) is green; check with `gh run list --branch feature/F-010-notification-service --limit 2` |
 | **Command** | `/next-step F-010` (tester agent) |
 | **Waiting on you** | Nothing. Do not merge anything: F-010 is not Done |
 

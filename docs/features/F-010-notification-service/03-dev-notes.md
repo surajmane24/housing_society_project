@@ -691,7 +691,7 @@ Plus `DeliveryRequeueSecurityTesterIT` SEC-5 repro switched **on** (was `@Disabl
 |---|---|
 | Notification package locally (`com/hsp/notification/**`, unit + IT, timing tests excluded) | 187 IT, 0 failed, 0 skipped; unit tests 0 failed |
 | `NotificationTimingTesterIT` alone (6,000 Recipients, 2,000 flats) | hook 423 ms = 2.7 % (≤ 20 %), **inbox 53.1 s for 6,000 items (≤ 60 s; was 63.5 s and 66.4 s)**, 6,000 Deliveries left Queued in 25.2 s. 11.5 % under the limit, so run once (rule: repeat only within 10 %) |
-| Full run | CI run `50956576148` (see the handoff for its result) |
+| Full run | CI run `50956576148` cancelled by the next push; run `50956739718` stopped before the tests at the osv-scanner step: new Critical GHSA-hjgg-fgrg-v37h in `tomcat-embed-core` 11.0.27 (published overnight, not from this change). Fixed by Spring Boot 4.2.0 → 4.2.1 (patch, within ADR-003; brings Tomcat 11.0.30); locally 662 unit + `ProductionCookieIT`, `ProductionAttackSurfaceIT`, `ExpansionRowsIT`, `NotificationLogIT` (34 IT) green. Full run = CI of the Boot 4.2.1 commit |
 
 ### 12.4 AC-1.6 row (replaces the 11.5 row)
 | AC | Status | Evidence |
