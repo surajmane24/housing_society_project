@@ -95,4 +95,16 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule notificationDoesNotUseBilling = GuardRails.NOTIFICATION_DOES_NOT_USE_BILLING;
+
+    @ArchTest
+    static final ArchRule s3SdkOnlyInStorage = GuardRails.S3_SDK_ONLY_IN_STORAGE;
+
+    @ArchTest
+    static final ArchRule imageioOnlyInStorage = GuardRails.IMAGEIO_ONLY_IN_STORAGE;
+
+    @ArchTest
+    static final ArchRule storageInternalsStayInside = GuardRails.STORAGE_INTERNALS_STAY_INSIDE;
+
+    @ArchTest
+    static final ArchRule expenseDoesNotUseBilling = GuardRails.EXPENSE_DOES_NOT_USE_BILLING;
 }

@@ -147,7 +147,9 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
         List<String> narrow = List.of("access_by_mobile", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
                 "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing",
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
-                "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders");
+                "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",
+                // F-007 (V21, ADR-012 X-10): the societies whose files the purge job has to delete
+                "societies_with_file_work");
         for (String name : narrow) {
             Map<String, Object> f = owner.queryForMap("""
                     select p.prosecdef, pg_get_userbyid(p.proowner) as owner, coalesce(array_to_string(p.proconfig, ','), '') as config,

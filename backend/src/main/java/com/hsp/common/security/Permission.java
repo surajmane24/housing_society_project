@@ -52,5 +52,13 @@ public enum Permission {
     /** F-010: the notification log of every Category. */
     NOTIFICATION_LOG_VIEW_ALL,
     /** F-010: send dues reminders to one flat or many flats. */
-    DUES_REMIND
+    DUES_REMIND,
+    /** F-007: the expenses of the society, their bill files, the summary and the approval setting. */
+    EXPENSES_VIEW,
+    /** F-007: enter, change and cancel expenses, upload bill files. */
+    EXPENSES_MANAGE,
+    /** F-007: approve or reject an expense that somebody else sent (BR-4). */
+    EXPENSES_APPROVE,
+    /** F-007: switch the approval by a second person on or off. */
+    EXPENSE_SETTINGS_MANAGE
 }

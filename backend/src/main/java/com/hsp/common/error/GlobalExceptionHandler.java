@@ -58,7 +58,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<FieldErrorDto> fields = ex.violations().stream()
                 .map(v -> new FieldErrorDto(v.field(), v.messageKey(), filled(problems.message(v.messageKey(), request), v.params())))
                 .toList();
-        ProblemDetail problem = problems.create(ex.code(), null, request, fields, ex.detailArgs());
+        ProblemDetail problem = problems.create(ex.code(), ex.detailKey(), request, fields, ex.detailArgs());
         ex.properties().forEach(problem::setProperty);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(problem.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
         if (ex.properties().get("retryAfterSeconds") instanceof Number seconds) {

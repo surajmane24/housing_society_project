@@ -66,6 +66,12 @@ public class TestProbeController {
         return "ok";
     }
 
+    /** Behind the body limit of {@code TestBodyLimitConfig}. */
+    @PostMapping("/limited")
+    public String limited(@RequestBody ProbeBody body) {
+        return "ok";
+    }
+
     @GetMapping("/params")
     public String params(@RequestParam @Min(value = 1, message = "{validation.min}") int limit) {
         return "ok";

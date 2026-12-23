@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { blobToDataUrl, type PictureKind } from '../../format/files';
 import type { HspClient } from '../client';
 import {
   downloadBillPdf,
@@ -8,6 +9,7 @@ import {
   exportFlats,
   previewImport,
   runImport,
+  type DownloadedFile,
 } from '../files';
 import type { FlatFilters } from '../structure';
 import { peopleQueryKey } from './people';
@@ -51,4 +53,18 @@ export function useDownloadReceipt(client: HspClient) {
 
 export function useDownloadBillPdf(client: HspClient) {
   return useMutation({ mutationFn: (v: { id: string; mine?: boolean }) => downloadBillPdf(client, v.id, v.mine) });
+}
+
+/**
+ * A stored picture as a `data:` address for `AuthImage` (web and phone): fetched with the login of the person at every opening and forgotten when
+ * the screen closes. `load` is the download call of the feature, `key` names the file. Not asked again after a failure: the screen says so.
+ */
+export function useFilePicture(key: readonly string[], kind: PictureKind, load: () => Promise<DownloadedFile>) {
+  return useQuery({
+    queryKey: ['file-picture', ...key],
+    queryFn: async () => blobToDataUrl((await load()).blob, kind),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
 }

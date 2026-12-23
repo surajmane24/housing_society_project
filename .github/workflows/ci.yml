@@ -135,8 +135,8 @@ jobs:
             mobile/coverage
           if-no-files-found: ignore
 
-  # B-009 (F-003 T-11): the browser tests of web/e2e run in CI against the real stack: PostgreSQL and Mailpit from compose.yaml
-  # (the same pinned images), the backend jar with the `local` profile on its own database, and the production build of the
+  # B-009 (F-003 T-11): the browser tests of web/e2e run in CI against the real stack: PostgreSQL, Mailpit and the S3 server from
+  # compose.yaml (the same pinned images), the backend jar with the `local` profile on its own database, and the production build of the
   # web app. The database is never `hsp` (web/e2e/db.ts refuses it).
   e2e:
     name: e2e
@@ -150,6 +150,8 @@ jobs:
       # (LOCAL ONLY values, the same as .env.example). The owner (Flyway, e2e helpers) keeps the local defaults hsp / hsp_local_only.
       DB_USERNAME: hsp_app
       DB_PASSWORD: hsp_app_local_only
+      # F-007 (ADR-017): the S3 server of compose.yaml with its LOCAL ONLY keys; an own bucket that the backend makes at its start
+      S3_BUCKET: hsp-e2e
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -168,10 +170,10 @@ jobs:
           cache: pnpm
       - name: pnpm install
         run: pnpm install --frozen-lockfile
-      - name: services · PostgreSQL and Mailpit from compose.yaml, own database
+      - name: services · PostgreSQL, Mailpit and the S3 server from compose.yaml, own database
         run: |
           set -euo pipefail
-          docker compose up -d --wait postgres mailpit
+          docker compose up -d --wait postgres mailpit s3
           docker exec hsp-postgres-1 psql -U hsp -d postgres -c "CREATE DATABASE hsp_e2e_ci"
       - name: services · the application role exists (F-024)
         run: |
@@ -194,6 +196,14 @@ jobs:
             sleep 2
           done
           echo "::error::the backend did not start"; tail -50 backend.log; exit 1
+      - name: backend · the file storage is ready (F-007)
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 15); do
+            if grep -q "File storage: bucket hsp-e2e is ready" backend.log; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::the backend did not get its bucket"; grep "File storage" backend.log || true; exit 1
       - name: web · production build and start
         run: |
           set -euo pipefail

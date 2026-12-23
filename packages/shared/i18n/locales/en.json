@@ -88,7 +88,8 @@
     "myBills": "My bills",
     "myDues": "My dues",
     "notifications": "Notifications",
-    "notificationLog": "Notification log"
+    "notificationLog": "Notification log",
+    "expenses": "Expenses"
   },
   "profile": {
     "title": "My profile",
@@ -214,7 +215,8 @@
     "dateRange": "Choose a date from {{min}} to {{max}}",
     "flatsRequired": "Choose at least one flat",
     "flatsNotForAll": "Flats are chosen only for Selected flats",
-    "noFlats": "The society has no flats yet"
+    "noFlats": "The society has no flats yet",
+    "amountRange": "Enter an amount from {{min}} to {{max}} with at most 2 decimals"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -283,7 +285,19 @@
     "CHARGE_ALREADY_ISSUED": "This form was already used for another charge.",
     "CHARGE_AMOUNT_OUT_OF_RANGE": "The amount for flat {{flatLabel}} is outside ₹0.01 to ₹99,99,999.99.",
     "CHARGE_ISSUE_FAILED": "The charge could not be issued. Nothing was saved.",
-    "CHARGE_ALREADY_CANCELLED": "This charge has no bill left to cancel."
+    "CHARGE_ALREADY_CANCELLED": "This charge has no bill left to cancel.",
+    "EXPENSE_ALREADY_SAVED": "This form was already saved as another expense. Open a new form to enter another expense.",
+    "EXPENSE_APPROVED_LOCKED": "An approved expense cannot be changed. Cancel it and enter it again.",
+    "EXPENSE_CANCELLED": "This expense is cancelled. Nothing can be changed any more.",
+    "EXPENSE_SENDER_ONLY": "Only {{senderName}} can change this expense now",
+    "EXPENSE_TOO_OLD": "This expense is more than 365 days old and cannot be changed. It can still be cancelled.",
+    "EXPENSE_NOT_WAITING": "This expense is not waiting for approval.",
+    "EXPENSE_OWN_APPROVAL": "You sent this expense for approval. Another Admin or Treasurer must approve or reject it.",
+    "APPROVAL_NEEDS_TWO": "Approval needs at least two Admins or Treasurers",
+    "FILE_REFUSED": "This file cannot be used. Choose a photo (JPEG or PNG) or a PDF.",
+    "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
+    "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",
+    "FILE_STORAGE_UNAVAILABLE": "Files cannot be saved right now. Please try again."
   },
   "people": {
     "title": "People",
@@ -1703,7 +1717,9 @@
     "DUES_OVERDUE": "Overdue dues",
     "BILL_RUN_FAILED": "Bill run failed",
     "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
-    "TEST_NOTIFICATION": "Test message"
+    "TEST_NOTIFICATION": "Test message",
+    "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
+    "EXPENSE_DECIDED": "Expense approved or rejected"
   },
   "notificationLog": {
     "title": "Notification log",
@@ -1742,6 +1758,161 @@
       "EMAIL": "E-mail",
       "SMS": "SMS",
       "WHATSAPP": "WhatsApp"
+    }
+  },
+  "files": {
+    "problem": {
+      "EMPTY": "This file is empty.",
+      "TYPE": "Only JPEG, PNG or PDF files are accepted.",
+      "UNREADABLE": "This picture cannot be read. Take the photo again or choose another file.",
+      "TOO_MANY_PIXELS": "This picture has more than 50 million pixels. Choose a smaller one.",
+      "TOO_LARGE": "This file is larger than {{size}} MB.",
+      "TOO_MANY": "At most {{max}} files can be attached."
+    },
+    "uploadLimit": "You uploaded too many files in one hour. Please try again in {{wait}}.",
+    "uploading": "Uploading…",
+    "picture": "Picture {{number}}",
+    "pdf": "PDF {{number}}",
+    "file": "File {{number}}",
+    "remove": "Remove {{name}}",
+    "download": "Download",
+    "downloadNamed": "Download {{name}}",
+    "enlarge": "Enlarge {{name}}",
+    "fit": "Fit to the screen",
+    "zoom": "Zoom in",
+    "loading": "Loading the picture…",
+    "notShown": "This file cannot be shown right now",
+    "notShared": "The file could not be shared from this phone."
+  },
+  "expenses": {
+    "title": "Expenses",
+    "new": "New expense",
+    "changedMeanwhile": "This expense was changed by someone else. Please open it again.",
+    "list": {
+      "loadFailed": "The expenses could not be loaded.",
+      "empty": "No expenses in {{month}}",
+      "noMatch": "No expense fits these filters.",
+      "open": "Open the expense of {{date}}: {{vendor}}",
+      "search": "Search",
+      "searchPlaceholder": "Paid to, description or bill number",
+      "searchHint": "Type 2 to 100 characters to search.",
+      "month": "Month",
+      "allMonths": "All months",
+      "found": "{{count}} expenses · counted total {{total}}",
+      "foundOne": "1 expense · counted total {{total}}",
+      "waitingForMe": "{{count}} expenses wait for your approval",
+      "waitingForMeOne": "1 expense waits for your approval"
+    },
+    "fields": {
+      "expenseDate": "Expense date",
+      "category": "Category",
+      "vendor": "Paid to",
+      "amount": "Amount",
+      "description": "Description",
+      "billNumber": "Bill number",
+      "paymentMode": "Payment mode",
+      "paymentReference": "Reference",
+      "status": "Status",
+      "files": "Files"
+    },
+    "status": {
+      "RECORDED": "Recorded",
+      "WAITING_APPROVAL": "Waiting for approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "COUNTED": "Recorded or approved (counted)"
+    },
+    "category": {
+      "ELECTRICITY": "Electricity",
+      "WATER": "Water",
+      "SECURITY": "Security",
+      "HOUSEKEEPING": "Housekeeping and cleaning",
+      "REPAIRS_MAINTENANCE": "Repairs and maintenance",
+      "LIFT": "Lift",
+      "STAFF_SALARIES": "Staff salaries",
+      "GARDEN_PEST_CONTROL": "Garden and pest control",
+      "INSURANCE": "Insurance",
+      "TAXES_STATUTORY": "Taxes and statutory fees",
+      "AUDIT_LEGAL_PROFESSIONAL": "Audit, legal and professional fees",
+      "EVENTS_FESTIVALS": "Events and festivals",
+      "OFFICE_BANK_CHARGES": "Office and bank charges",
+      "OTHER": "Other"
+    },
+    "form": {
+      "change": "Change expense",
+      "choose": "Choose",
+      "optional": "{{field}} (optional)",
+      "amount": "Amount (₹)",
+      "vendorHint": "Do not type phone numbers, PAN or bank details here.",
+      "files": "Bill files",
+      "filesHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
+      "waitForFiles": "Wait until the files are uploaded.",
+      "saving": "Saving…",
+      "openSaved": "Open the saved expense",
+      "openAgain": "Open the expense again",
+      "fixErrors": "Please correct the marked fields.",
+      "willWait": "This expense will wait for approval by another Admin or Treasurer."
+    },
+    "details": {
+      "notFound": "This expense does not exist.",
+      "back": "Back to expenses",
+      "files": "Bill files",
+      "noFiles": "No bill attached",
+      "history": "History",
+      "entered": "Entered by",
+      "changed": "Last changed by",
+      "sent": "Sent for approval by",
+      "approved": "Approved by",
+      "rejected": "Rejected by",
+      "rejectReason": "Reason of the rejection",
+      "cancelled": "Cancelled by",
+      "cancelReason": "Reason of the cancellation",
+      "change": "Change",
+      "cancel": "Cancel expense",
+      "cancelTitle": "Cancel this expense?",
+      "cancelText": "It leaves every total and cannot be made live again. It stays in the list with your reason.",
+      "keep": "Keep the expense",
+      "approve": "Approve",
+      "approveTitle": "Approve this expense?",
+      "approveText": "{{vendor}}, {{amount}}. It then counts in the totals and nobody can change it any more, only cancel it.",
+      "reject": "Reject",
+      "rejectTitle": "Reject this expense?",
+      "rejectText": "{{name}} sees your reason, can correct the expense and send it again.",
+      "rejectLabel": "Reason (5 to 200 characters)",
+      "undecided": "Go back",
+      "waitingForOthers": "Waiting for another Admin or Treasurer"
+    },
+    "summary": {
+      "title": "Expense summary",
+      "open": "Summary",
+      "loadFailed": "The summary could not be loaded.",
+      "count": "Expenses",
+      "total": "Total",
+      "openCategory": "Show the expenses of {{category}}",
+      "waiting": "Waiting for approval: {{count}}, {{amount}}",
+      "notInTotal": "not in the total",
+      "year": "Financial year {{label}}",
+      "yearSoFar": "Year so far"
+    },
+    "settings": {
+      "open": "Settings",
+      "title": "Expense settings",
+      "approval": "Expenses need approval by a second person",
+      "approvalHint": "When it is on, every expense that is entered or changed waits until another Admin or Treasurer approves it. Nobody approves what he sent himself.",
+      "keeps": "Switching changes no expense that exists already.",
+      "approvers": "Admins and Treasurers now: {{count}}",
+      "needsTwo": "It can be turned on when there are at least two.",
+      "readOnly": "Only a Society Admin can change this setting.",
+      "saving": "Saving…",
+      "saved": "The setting is saved.",
+      "conflict": "Somebody else changed this setting. The current value is shown; check it and save again.",
+      "loadFailed": "The expense settings could not be loaded."
+    },
+    "already": {
+      "APPROVED": "This expense is already approved",
+      "REJECTED": "This expense is already rejected",
+      "CANCELLED": "This expense is already cancelled"
     }
   }
 }

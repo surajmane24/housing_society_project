@@ -54,7 +54,7 @@ public class NotificationContacts {
         return out;
     }
 
-    /** The Active members with at least one of these roles. */
+    /** The Active members with at least one of these roles. Also F-007: who can approve an expense. */
     @Transactional(readOnly = true)
     public List<ContactFacts> membersWithRoles(Set<Role> roles) {
         Map<UUID, ContactFacts> out = new LinkedHashMap<>();

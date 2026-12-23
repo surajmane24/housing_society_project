@@ -6,6 +6,7 @@ import { FormAlert } from '@/components/form/FormAlert';
 import { Button } from '@/components/form/Button';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { Loading } from '@/components/layout/Loading';
+import { useSharedFilesCleanup } from '@/lib/saveOrShareFile';
 import { usePushTaps } from '@/lib/usePush';
 import { wantedPage } from '@/navigation/wantedPage';
 import { Providers, useAuth, useSessionState } from '@/providers';
@@ -28,6 +29,8 @@ function Navigation() {
   const { session, ensureStarted } = useAuth();
   const state = useSessionState();
   useEffect(() => ensureStarted(), [ensureStarted]);
+  // F-007 / B-041: no receipt, bill or expense file stays on the phone after a logout, nor from an earlier run of the app
+  useSharedFilesCleanup(state.status);
 
   // The wanted page (AC-2.3): the page that was open when the session ended, or that was asked for at the start without
   // a session. A normal logout forgets it. It is opened after login by the (app) layout.

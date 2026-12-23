@@ -1,0 +1,133 @@
+package com.hsp.expense.service;
+
+import com.hsp.common.error.FieldViolation;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.text.SearchText;
+import com.hsp.common.text.TextRules;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.common.time.FinancialYear;
+import com.hsp.expense.dto.ExpenseDetails;
+import com.hsp.expense.dto.ExpenseListItem;
+import com.hsp.expense.dto.ExpensePage;
+import com.hsp.expense.dto.ExpenseSummary;
+import com.hsp.expense.dto.ExpenseSummary.CategoryRow;
+import com.hsp.expense.dto.ExpenseSummary.CountAndAmount;
+import com.hsp.expense.dto.ExpenseSummary.MonthAmount;
+import com.hsp.expense.dto.ExpenseSummary.Year;
+import com.hsp.expense.entity.Expense;
+import com.hsp.expense.entity.ExpenseCategory;
+import com.hsp.expense.entity.ExpenseStatus;
+import com.hsp.expense.repository.ExpenseRepository;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The list, the details and the summary of expenses (F-007 US-3, US-7; E1, E2, E8). */
+@Service
+@Transactional(readOnly = true)
+public class ExpenseQueryService {
+
+    /** An expense date is at most 365 days old when it is saved, so these limits only stop nonsense. */
+    private static final YearMonth FIRST_MONTH = YearMonth.of(2000, 1);
+    private static final YearMonth LAST_MONTH = YearMonth.of(2099, 12);
+    private static final int SEARCH_MIN = 2;
+    private static final int SEARCH_MAX = 100;
+
+    private final ExpenseRepository expenses;
+    private final ExpenseFigures figures;
+    private final ExpenseFiles files;
+    private final ExpenseViews views;
+    private final Clock clock;
+
+    public ExpenseQueryService(ExpenseRepository expenses, ExpenseFigures figures, ExpenseFiles files, ExpenseViews views, Clock clock) {
+        this.expenses = expenses;
+        this.figures = figures;
+        this.files = files;
+        this.views = views;
+        this.clock = clock;
+    }
+
+    /**
+     * @param month    absent = all months
+     * @param statuses absent or empty = all
+     * @param callerId for the number of expenses that wait for him
+     * @param search   2 to 100 characters in vendor, description or bill number, in any case; blank = absent
+     */
+    public ExpensePage list(YearMonth month, ExpenseCategory category, Collection<ExpenseStatus> statuses, String search, PageQuery page, UUID callerId) {
+        List<FieldViolation> problems = new ArrayList<>();
+        checkMonth(problems, month);
+        checkSearch(problems, search);
+        ExpenseRules.require(problems);
+        LocalDate from = (month == null ? FIRST_MONTH : month).atDay(1);
+        LocalDate to = (month == null ? LAST_MONTH : month).atEndOfMonth();
+        Set<ExpenseCategory> categories = category == null ? EnumSet.allOf(ExpenseCategory.class) : EnumSet.of(category);
+        Set<ExpenseStatus> wanted = EnumSet.noneOf(ExpenseStatus.class);
+        if (statuses != null) {
+            statuses.stream().filter(Objects::nonNull).forEach(wanted::add);
+        }
+        if (wanted.isEmpty()) {
+            wanted = EnumSet.allOf(ExpenseStatus.class);
+        }
+        String text = search == null || search.isBlank() ? "%" : SearchText.contains(search);
+        Page<Expense> found = expenses.find(from, to, categories, wanted, text, page.toPageable(Map.of(), Sort.by(Sort.Direction.DESC, "expenseDate"), "id"));
+        BigDecimal total = expenses.sumOf(from, to, categories, wanted, text, ExpenseStatus.COUNTED);
+        Map<UUID, Integer> bills = files.counts(found.map(Expense::getId).getContent());
+        List<ExpenseListItem> items = found.map(e -> new ExpenseListItem(e.getId(), e.getExpenseDate(), e.getCategory(), e.getVendor(), e.getDescription(), e.getAmount(), e.getStatus(),
+                bills.get(e.getId()))).getContent();
+        return new ExpensePage(items, found.getNumber(), found.getSize(), found.getTotalElements(), total.setScale(2), expenses.countWaitingOfOthers(callerId));
+    }
+
+    public ExpenseDetails get(UUID id, UUID callerId) {
+        return views.details(expenses.findById(id).orElseThrow(() -> new NotFoundException("Expense not found")), callerId);
+    }
+
+    /** @param month absent = the current month in India */
+    public ExpenseSummary summary(YearMonth month) {
+        List<FieldViolation> problems = new ArrayList<>();
+        checkMonth(problems, month);
+        ExpenseRules.require(problems);
+        YearMonth m = month == null ? YearMonth.from(BusinessTime.today(clock)) : month;
+        List<CategoryRow> rows = figures.countedByCategory(m);
+        CountAndAmount total = new CountAndAmount(rows.stream().mapToLong(CategoryRow::count).sum(), sum(rows.stream().map(CategoryRow::amount).toList()));
+        YearMonth april = YearMonth.from(FinancialYear.firstDay(m.atDay(1)));
+        List<MonthAmount> months = figures.countedByMonth(april, april.plusMonths(11)).entrySet().stream().map(e -> new MonthAmount(e.getKey(), e.getValue())).toList();
+        return new ExpenseSummary(m, rows, total, figures.waiting(m), new Year(FinancialYear.of(m.atDay(1)), months, sum(months.stream().map(MonthAmount::amount).toList())));
+    }
+
+    private static BigDecimal sum(List<BigDecimal> amounts) {
+        return amounts.stream().reduce(new BigDecimal("0.00"), BigDecimal::add);
+    }
+
+    private static void checkMonth(List<FieldViolation> problems, YearMonth month) {
+        if (month != null && (month.isBefore(FIRST_MONTH) || month.isAfter(LAST_MONTH))) {
+            problems.add(new FieldViolation("month", "validation.monthRange", Map.of("min", FIRST_MONTH.toString(), "max", LAST_MONTH.toString())));
+        }
+    }
+
+    private static void checkSearch(List<FieldViolation> problems, String search) {
+        if (search == null || search.isBlank()) {
+            return;
+        }
+        String s = search.strip();
+        int length = s.codePointCount(0, s.length());
+        if (!TextRules.isSafe(s)) {
+            problems.add(new FieldViolation("search", "validation.text")); // also NUL, which the database cannot take
+        } else if (length < SEARCH_MIN || length > SEARCH_MAX) {
+            problems.add(FieldViolation.size("search", SEARCH_MIN, SEARCH_MAX));
+        }
+    }
+}

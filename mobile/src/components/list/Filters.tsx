@@ -9,12 +9,15 @@ export function SearchFilter({
   placeholder,
   value,
   onChange,
+  maxLength = 100,
   testID = 'search',
 }: {
   label: string;
   placeholder?: string;
   value: string;
   onChange: (text: string) => void;
+  /** The longest text the server takes. */
+  maxLength?: number;
   testID?: string;
 }) {
   const [text, setText] = useState(value);
@@ -31,7 +34,7 @@ export function SearchFilter({
       {...(placeholder ? { placeholder } : {})}
       value={text}
       onChangeText={setText}
-      maxLength={100}
+      maxLength={maxLength}
       autoCapitalize="none"
       autoCorrect={false}
     />

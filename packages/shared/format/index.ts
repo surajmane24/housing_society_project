@@ -9,3 +9,5 @@ export * from './bills';
 export * from './dues';
 export * from './reminderText';
 export * from './notifications';
+export * from './files';
+export * from './expenses';

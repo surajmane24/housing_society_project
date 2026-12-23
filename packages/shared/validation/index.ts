@@ -8,5 +8,7 @@ export * from './households';
 export * from './billing';
 export * from './charges';
 export * from './payments';
+export * from './files';
+export * from './expenses';
 export * from './emailConfirmation';
 export * from './notificationSettings';

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
-            "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples");
+            "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples", "com.hsp.expense.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -99,6 +99,20 @@ class GuardRailBadExamplesTest {
     @Test
     void f010_notificationInternalsOutsideTheModuleAreRefused() {
         fails(GuardRails.ONLY_THE_NOTIFICATION_API_IS_USED, "BadNotificationInternals");
+    }
+
+    /** F-007 (ADR-017): three ways past the file store. */
+    @Test
+    void f007_goingPastTheFileStoreIsRefused() {
+        fails(GuardRails.S3_SDK_ONLY_IN_STORAGE, "BadStorageUser.s3");
+        fails(GuardRails.STORAGE_INTERNALS_STAY_INSIDE, "BadStorageUser.internals");
+        fails(GuardRails.IMAGEIO_ONLY_IN_STORAGE, "BadStorageUser.decode");
+    }
+
+    /** F-007 (D-1). */
+    @Test
+    void f007_expenseUsingBillingIsRefused() {
+        fails(GuardRails.EXPENSE_DOES_NOT_USE_BILLING, "BadBillingUser");
     }
 
     @Test

@@ -9,6 +9,9 @@ public final class TestImages {
     /** PostgreSQL 16.16 on Alpine. Must equal the image of {@code compose.yaml}. */
     public static final String POSTGRES = "postgres:16.16-alpine";
 
+    /** SeaweedFS, the S3 server (F-007, ADR-017 rule 11). Must equal the default image of {@code compose.yaml}. */
+    public static final String S3 = "chrislusf/seaweedfs:4.57";
+
     private TestImages() {
     }
 }

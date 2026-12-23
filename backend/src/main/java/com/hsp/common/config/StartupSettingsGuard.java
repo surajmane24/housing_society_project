@@ -194,6 +194,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
         checkFlatSettings(env, strict, out);
         checkDatabaseUsers(env, secretsRequired, out);
+        if (strict) {
+            checkStorageSettings(env, out);
+        }
         return out;
     }
 
@@ -240,6 +243,66 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                     out.add(key + " is not a size");
                 }
             }
+        }
+    }
+
+    private static final String STORAGE = "hsp.storage.";
+    private static final java.util.regex.Pattern BUCKET_NAME = java.util.regex.Pattern.compile("^[a-z0-9][a-z0-9.-]{2,62}$");
+    /** The published values of .env.example and compose.yaml. */
+    private static final Set<String> LOCAL_STORAGE_KEYS = Set.of("hsp_local_access", "hsp_local_secret_only");
+    private static final int MIN_STORAGE_SECRET = 16;
+    private static final Duration MIN_PENDING_TTL = Duration.ofHours(1);
+    private static final Duration MAX_PENDING_TTL = Duration.ofHours(22);
+    private static final long MAX_UPLOAD_BYTES = 5L * 1024 * 1024;
+
+    /** F-007 design 5.1.7 (AC-9.8): the file store of a strict profile. The messages name the variable, never a value. */
+    private static void checkStorageSettings(Environment env, List<String> out) {
+        String endpoint = required(env, "endpoint", "S3_ENDPOINT", out);
+        if (endpoint != null && !endpoint.startsWith("https://")) {
+            out.add("S3_ENDPOINT must start with https://");
+        }
+        required(env, "region", "S3_REGION", out);
+        String bucket = required(env, "bucket", "S3_BUCKET", out);
+        if (bucket != null && !BUCKET_NAME.matcher(bucket).matches()) {
+            out.add("S3_BUCKET is not a bucket name (3 to 63 small letters, digits, dots and dashes)");
+        }
+        checkStorageKey("S3_ACCESS_KEY", required(env, "access-key", "S3_ACCESS_KEY", out), out);
+        String secret = required(env, "secret-key", "S3_SECRET_KEY", out);
+        checkStorageKey("S3_SECRET_KEY", secret, out);
+        if (secret != null && secret.length() < MIN_STORAGE_SECRET) {
+            out.add("S3_SECRET_KEY must be at least " + MIN_STORAGE_SECRET + " characters long");
+        }
+        if ("true".equalsIgnoreCase(blankToNull(read(env, STORAGE + "create-bucket", out)))) {
+            out.add(STORAGE + "create-bucket must not be true here; the operator makes the bucket");
+        }
+        Duration ttl = duration(env, STORAGE + "pending-ttl", out);
+        if (ttl != null && (ttl.compareTo(MIN_PENDING_TTL) < 0 || ttl.compareTo(MAX_PENDING_TTL) > 0)) {
+            out.add(STORAGE + "pending-ttl must be between 1 and 22 hours");
+        }
+        checkRange(env, STORAGE + "image.max-concurrent", 1, 8, true, out);
+        for (String key : List.of("spring.servlet.multipart.max-file-size", "spring.servlet.multipart.max-request-size")) {
+            String raw = blankToNull(read(env, key, out));
+            try {
+                if (raw != null && org.springframework.util.unit.DataSize.parse(raw).toBytes() < MAX_UPLOAD_BYTES) {
+                    out.add(key + " must be at least 5MB (a bill file)");
+                }
+            } catch (IllegalArgumentException e) {
+                // reported by checkFlatSettings
+            }
+        }
+    }
+
+    private static String required(Environment env, String key, String variable, List<String> out) {
+        String value = blankToNull(read(env, STORAGE + key, out));
+        if (value == null) {
+            out.add(variable + " is required (" + STORAGE + key + ")");
+        }
+        return value;
+    }
+
+    private static void checkStorageKey(String variable, String value, List<String> out) {
+        if (value != null && (LOCAL_STORAGE_KEYS.contains(value) || value.contains("local_only") || value.contains(LOCAL_MARKER))) {
+            out.add(variable + " has the published local value");
         }
     }
 

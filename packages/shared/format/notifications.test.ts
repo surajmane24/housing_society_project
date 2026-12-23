@@ -22,6 +22,8 @@ describe('inbox formatting (F-010 AC-4.1, AC-4.2, AC-4.6)', () => {
     expect(notificationTarget({ kind: 'BILL', id: 'b1', available: true })).toBe('/my-bills/b1');
     expect(notificationTarget({ kind: 'PAYMENT', id: 'p1', available: true })).toBe('/my-payments/p1');
     expect(notificationTarget({ kind: 'FLAT_DUES', id: 'f1', available: true })).toBe('/my-dues');
+    expect(notificationTarget({ kind: 'EXPENSE', id: 'e1', available: true })).toBe('/expenses/e1');
+    expect(notificationTarget({ kind: 'EXPENSE', id: 'e1', available: false })).toBeNull();
     expect(notificationTarget({ kind: 'BILL', id: 'b1', available: false })).toBeNull();
     expect(notificationTarget({ kind: 'SOMETHING_NEW', id: 'x', available: true })).toBeNull();
     expect(notificationTarget(undefined)).toBeNull();

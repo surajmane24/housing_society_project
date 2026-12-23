@@ -136,6 +136,27 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+  storage:
+    # F-007 (ADR-017): the S3-compatible file store. No defaults outside local: StartupSettingsGuard refuses a missing or weak value in
+    # staging and production. The bucket is private and has no versioning; StorageStartupCheck looks at both when the server starts.
+    endpoint: ${S3_ENDPOINT:}
+    region: ${S3_REGION:}
+    bucket: ${S3_BUCKET:}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+    path-style: true
+    # the first part of every object key: <prefix>/<society>/<purpose>/<file id>
+    key-prefix: files
+    # only local and test create their bucket; an operator makes the real one
+    create-bucket: false
+    # an uploaded file that no record uses is deleted after this time (AC-2.10, AC-2.13)
+    pending-ttl: 12h
+    # the real deletion of removed and abandoned files (India time)
+    purge-cron: "0 20 * * * *"
+    purge-enabled: true
+    image:
+      # pictures decoded at the same time; one 50-megapixel progressive JPEG needs about 145 MB outside the heap (README "File storage")
+      max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
     approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}

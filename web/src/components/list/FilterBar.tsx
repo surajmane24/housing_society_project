@@ -57,12 +57,15 @@ export function SelectFilter({
   label,
   value,
   options,
+  allLabel,
   onChange,
 }: {
   id: string;
   label: string;
   value: string;
   options: { value: string; label: string }[];
+  /** The text of "no filter"; "All" when not given. */
+  allLabel?: string;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
@@ -70,7 +73,7 @@ export function SelectFilter({
     <FormField id={id} label={label}>
       {(fieldProps) => (
         <NativeSelect {...fieldProps} value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{t('common.all')}</option>
+          <option value="">{allLabel ?? t('common.all')}</option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}

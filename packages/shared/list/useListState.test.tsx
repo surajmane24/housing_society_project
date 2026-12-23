@@ -31,6 +31,19 @@ describe('useListState', () => {
     expect(result.current.page).toBe(0);
   });
 
+  it('a list opened from a link goes back to its own base filters', () => {
+    const base = { month: '2026-12', category: '' };
+    const linked = { month: '2026-10', category: 'WATER' };
+    const { result } = renderHook(() => useListState(linked, { base }));
+    expect(result.current.query).toMatchObject(linked);
+    expect(result.current.hasFilters).toBe(true);
+    act(() => result.current.reset());
+    expect(result.current.filters).toEqual(base);
+    expect(result.current.hasFilters).toBe(false);
+    act(() => result.current.setFilter('month', ''));
+    expect(result.current.hasFilters).toBe(true);
+  });
+
   it('reset clears the filters', () => {
     const { result } = renderHook(() => useListState(initial));
     act(() => result.current.setFilter('search', 'meera'));

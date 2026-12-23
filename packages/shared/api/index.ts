@@ -17,6 +17,8 @@ export * from './billing';
 export * from './hooks/billing';
 export * from './charges';
 export * from './hooks/charges';
+export * from './expenses';
+export * from './hooks/expenses';
 export * from './payments';
 export * from './hooks/payments';
 export * from './requestKey';

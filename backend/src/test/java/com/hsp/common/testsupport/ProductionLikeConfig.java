@@ -26,6 +26,9 @@ import org.springframework.test.context.TestPropertySource;
     "HSP_JWT_SECRET=prod-like-jwt-secret-for-tests-0123456789abcdef",
     "HSP_AUTH_HASH_KEY=prod-like-hash-key-for-tests-0123456789abcdef",
     "HSP_CODE_DELIVERY=recording",
+    // F-007: what the guard sees; the test storage of TestStorage replaces the address and the keys afterwards
+    "S3_ENDPOINT=https://storage.example", "S3_REGION=ap-south-1", "S3_BUCKET=hsp-prod-like", "S3_ACCESS_KEY=prod-like-access",
+    "S3_SECRET_KEY=prod-like-secret-for-tests",
     // Logging is global to the JVM: keep the plain test log format so log-reading tests in other classes do not depend on the run order
     "logging.structured.format.console=", "logging.pattern.level=%5p [%X{requestId:-}]",
     // the shared test database already holds the test-only migration

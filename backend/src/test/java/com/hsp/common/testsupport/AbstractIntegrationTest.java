@@ -27,5 +27,6 @@ public abstract class AbstractIntegrationTest {
     @DynamicPropertySource
     static void databaseUsers(DynamicPropertyRegistry registry) {
         TestDatabase.register(registry, POSTGRES);
+        TestStorage.register(registry);
     }
 }
