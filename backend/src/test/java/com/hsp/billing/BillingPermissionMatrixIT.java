@@ -55,6 +55,7 @@ class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("GET one-time-charges/{id}", Permission.BILLS_VIEW, id -> get("/api/v1/one-time-charges/" + id)));
         all.add(new Action("POST one-time-charges/preview", manage, id -> json(post("/api/v1/one-time-charges/preview"), charge)));
         all.add(new Action("POST one-time-charges", manage, id -> json(post("/api/v1/one-time-charges").header("Idempotency-Key", UUID.randomUUID().toString()), ChargesApi.issueBody(charge, "0".repeat(64)))));
+        all.add(new Action("POST one-time-charges cancel", manage, id -> json(post("/api/v1/one-time-charges/" + id + "/cancel"), "{\"reason\":\"Matrix reason\",\"confirmLiveBills\":1}")));
         all.add(new Action("GET my-bills", Permission.MY_BILLS, id -> get("/api/v1/my-bills")));
         all.add(new Action("GET my-bills/{id}", Permission.MY_BILLS, id -> get("/api/v1/my-bills/" + id)));
         // F-005: every endpoint E1 to E18 (the reminder text is made in the browser, so it has no endpoint)

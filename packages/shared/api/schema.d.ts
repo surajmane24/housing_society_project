@@ -239,7 +239,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1302,6 +1302,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/one-time-charges/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/opening-balances": {
         parameters: {
             query?: never;
@@ -1900,6 +1916,11 @@ export interface components {
             reason: string;
             /** Format: int64 */
             version: number;
+        };
+        CancelChargeRequest: {
+            /** Format: int32 */
+            confirmLiveBills: number;
+            reason: string;
         };
         CancelMonthRequest: {
             /** @example 2026-12 */
@@ -4170,7 +4191,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6122,6 +6143,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneTimeChargeDetails"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelChargeRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

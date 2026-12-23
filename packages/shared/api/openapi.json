@@ -718,6 +718,21 @@
         "required" : [ "reason", "version" ],
         "type" : "object"
       },
+      "CancelChargeRequest" : {
+        "properties" : {
+          "confirmLiveBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "confirmLiveBills", "reason" ],
+        "type" : "object"
+      },
       "CancelMonthRequest" : {
         "properties" : {
           "confirmMonth" : {
@@ -5548,7 +5563,7 @@
     },
     "/api/v1/bills/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8398,6 +8413,43 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OneTimeChargeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "one-time-charge-controller" ]
+      }
+    },
+    "/api/v1/one-time-charges/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelChargeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

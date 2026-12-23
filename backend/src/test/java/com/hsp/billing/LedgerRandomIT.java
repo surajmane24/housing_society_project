@@ -114,12 +114,16 @@ class LedgerRandomIT extends TimeTravelSupport {
         new ChargesApi(mvc).issue(admin, ChargesApi.fixed("Random charge", money(rnd, 50, 5000), today.plusDays(rnd.nextInt(20)), chosen.toArray(String[]::new)));
     }
 
-    /** A live one-time bill of the society is cancelled; refused only when a payment paid it directly (AC-5.2). */
+    /** A live one-time bill of the society, or its whole charge, is cancelled; refused only when a payment paid it directly (AC-5.2). */
     void cancelOneTime(Random rnd) throws Exception {
         List<String> live = owner.queryForList("select id::text from bill where society_id = ? and kind = 'ONE_TIME' and status = 'ISSUED' order by bill_number", String.class, admin.society().getId());
         if (!live.isEmpty()) {
             String bill = live.get(rnd.nextInt(live.size()));
-            var r = api.post(admin, "/api/v1/bills/" + bill + "/cancel", "{\"reason\":\"Random cancel\",\"version\":0}").andReturn().getResponse();
+            String charge = owner.queryForObject("select one_time_charge_id::text from bill where id = ?::uuid", String.class, bill);
+            int ofCharge = owner.queryForObject("select count(*) from bill where one_time_charge_id = ?::uuid and status = 'ISSUED'", Integer.class, charge);
+            var r = (rnd.nextInt(3) == 0
+                    ? api.post(admin, ChargesApi.URL + "/" + charge + "/cancel", "{\"reason\":\"Random cancel\",\"confirmLiveBills\":" + ofCharge + "}")
+                    : api.post(admin, "/api/v1/bills/" + bill + "/cancel", "{\"reason\":\"Random cancel\",\"version\":0}")).andReturn().getResponse();
             assertThat(r.getStatus() == 200 || (r.getStatus() == 409 && r.getContentAsString().contains("BILL_HAS_PAYMENT"))).as(r.getContentAsString()).isTrue();
         }
     }

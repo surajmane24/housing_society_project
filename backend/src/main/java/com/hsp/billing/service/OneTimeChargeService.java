@@ -93,9 +93,11 @@ public class OneTimeChargeService {
     private final SocietyService societies;
     private final ResidentAccessService access;
     private final Clock clock;
+    private final BillCancelService cancels;
 
     public OneTimeChargeService(BillingLock lock, CallerCheck callers, OneTimeChargePlanner planner, OneTimeChargeIssuer issuer, OneTimeChargeRepository charges,
-            BillRepository bills, FlatDueRepository dues, BillingSettingsRepository settings, SocietyService societies, ResidentAccessService access, Clock clock) {
+            BillRepository bills, FlatDueRepository dues, BillingSettingsRepository settings, SocietyService societies, ResidentAccessService access, Clock clock, BillCancelService cancels) {
+        this.cancels = cancels;
         this.lock = lock;
         this.callers = callers;
         this.planner = planner;
@@ -130,6 +132,13 @@ public class OneTimeChargeService {
     @Transactional(readOnly = true)
     public OneTimeChargeDetails get(UUID id) {
         return details(charges.findById(id).orElseThrow(() -> new NotFoundException("Charge not found")));
+    }
+
+    /** The whole charge: all its live bills in one action, or none (AC-5.3, 5.4); the lock and every check are in {@link BillCancelService}. */
+    @Transactional
+    public OneTimeChargeDetails cancel(CurrentUser caller, UUID id, String reason, int confirmLiveBills) {
+        cancels.cancelCharge(caller, id, reason, confirmLiveBills);
+        return get(id);
     }
 
     private static Specification<OneTimeCharge> filters(ChargeCategory category, LocalDate from, LocalDate to, String search) {

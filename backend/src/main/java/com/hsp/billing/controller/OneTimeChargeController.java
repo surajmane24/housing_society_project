@@ -1,5 +1,6 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.dto.CancelChargeRequest;
 import com.hsp.billing.dto.ChargeDefaults;
 import com.hsp.billing.dto.ChargePreview;
 import com.hsp.billing.dto.OneTimeChargeDetails;
@@ -80,5 +81,11 @@ public class OneTimeChargeController {
             @Valid @RequestBody OneTimeChargeIssueRequest request) {
         Issued r = service.issue(CurrentUser.require(), idempotencyKey, request.charge(), request.previewToken());
         return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.charge());
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    public OneTimeChargeDetails cancel(@PathVariable UUID id, @Valid @RequestBody CancelChargeRequest request) {
+        return service.cancel(CurrentUser.require(), id, request.reason(), request.confirmLiveBills());
     }
 }
