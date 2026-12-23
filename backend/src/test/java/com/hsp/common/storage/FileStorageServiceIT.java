@@ -70,7 +70,9 @@ class FileStorageServiceIT extends FileStorageSupport {
         LoggedIn a = treasurer();
         for (var c : List.of(java.util.Map.entry(new byte[0], "EMPTY"), java.util.Map.entry(TestPhotos.gif(5, 5), "TYPE"),
                 java.util.Map.entry("<html>".getBytes(StandardCharsets.US_ASCII), "TYPE"),
-                java.util.Map.entry(Arrays.copyOf(TestPhotos.png(50, 50), 60), "UNREADABLE"), java.util.Map.entry(TestPhotos.hugePng(20_001, 1), "TOO_MANY_PIXELS"))) {
+                java.util.Map.entry(Arrays.copyOf(TestPhotos.png(50, 50), 60), "UNREADABLE"), java.util.Map.entry(TestPhotos.hugePng(20_001, 1), "TOO_MANY_PIXELS"),
+                // B-056: what F-007/SEC-1 sent
+                java.util.Map.entry(TestPhotos.fullDetailHuge(), "TOO_MANY_PIXELS"), java.util.Map.entry(TestPhotos.manyScans(1000), "UNREADABLE"))) {
             HspException e = refused(ErrorCode.FILE_REFUSED, () -> upload(a, c.getKey()));
             assertThat(e.properties()).containsEntry("reason", c.getValue());
         }

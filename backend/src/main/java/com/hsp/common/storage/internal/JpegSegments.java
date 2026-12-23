@@ -8,7 +8,7 @@ final class JpegSegments {
 
     static final int APP1 = 0xE1;
     static final int START_OF_SCAN = 0xDA;
-    private static final int END_OF_IMAGE = 0xD9;
+    static final int END_OF_IMAGE = 0xD9;
     private static final int MAX_SEGMENTS = 2000;
 
     /** @param marker the second marker byte, e.g. {@code 0xE1}; {@code from} (included) and {@code to} (excluded) enclose the content */

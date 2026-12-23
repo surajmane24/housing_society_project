@@ -2,6 +2,7 @@ package com.hsp.common.storage.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -15,6 +16,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,7 +38,11 @@ class ImageCleanerTest {
     private final ImageCleaner cleaner = cleaner(2);
 
     private static ImageCleaner cleaner(int places) {
-        return new ImageCleaner(new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places)));
+        return new ImageCleaner(properties(places));
+    }
+
+    private static StorageProperties properties(int places) {
+        return new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places));
     }
 
     private static FilePolicy policy(int maxBytes, int maxSide) {
@@ -202,6 +210,152 @@ class ImageCleanerTest {
     void theHeaderIsEnoughToRefuse() {
         byte[] bomb = Arrays.copyOf(TestPhotos.hugePng(60_000, 60_000 / 60), 60);
         refused(FileRefusal.Reason.TOO_MANY_PIXELS, () -> cleaner.clean(bomb, FileKind.PNG, BILLS));
+    }
+
+    // ---- what a picture may cost the server (B-056, F-008 AC-1.1 to AC-1.6)
+
+    /** F-007/SEC-1: 178 bytes that needed 330 MB outside the heap. On Linux (CI) the memory of this process is measured too. */
+    @Test
+    void fullDetailHuge_refusedBeforeDecoding() throws IOException {
+        byte[] sent = TestPhotos.fullDetailHuge();
+        assertThat(sent.length).isLessThan(1024);
+        long before = freshPeakMegabytes();
+        long start = System.nanoTime();
+        refused(FileRefusal.Reason.TOO_MANY_PIXELS, () -> cleaner.clean(sent, FileKind.JPEG, BILLS));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(1));
+        assertThat(peakMegabytes() - before).as("growth of the process in MB").isLessThan(50);
+    }
+
+    /** F-007/SEC-1: 10 KB that kept a picture place for 43 seconds. */
+    @Test
+    void manyScans_refused() {
+        byte[] sent = TestPhotos.manyScans(1000);
+        assertThat(sent.length).isLessThan(15_000);
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> refused(FileRefusal.Reason.UNREADABLE, () -> cleaner.clean(sent, FileKind.JPEG, BILLS)));
+    }
+
+    /** The largest resident memory since the start of the process or since the last reset; 0 on a system without /proc. */
+    private static long peakMegabytes() throws IOException {
+        Path status = Path.of("/proc/self/status");
+        if (!Files.isReadable(status)) {
+            return 0;
+        }
+        return Files.readAllLines(status).stream().filter(l -> l.startsWith("VmHWM:")).mapToLong(l -> Long.parseLong(l.replaceAll("\\D", "")) / 1024).findFirst().orElseThrow();
+    }
+
+    /** Sets the peak back to what is in use now, or a heavier test before this one would hide the growth. */
+    private static long freshPeakMegabytes() throws IOException {
+        Path reset = Path.of("/proc/self/clear_refs");
+        if (Files.isWritable(reset)) {
+            Files.writeString(reset, "5");
+        }
+        return peakMegabytes();
+    }
+
+    /** The limits themselves: exactly 75 million samples and 50 scans pass, one more does not. */
+    @Test
+    void theLimitsAreInclusive() {
+        int[] full = {0x11, 0x11, 0x11};
+        assertThat(cleaner.clean(TestPhotos.tinyJpeg(0xC0, 5000, 5000, full, 1), FileKind.JPEG, BILLS).width()).isEqualTo(2000);
+        refused(FileRefusal.Reason.TOO_MANY_PIXELS, () -> cleaner.clean(TestPhotos.tinyJpeg(0xC0, 5000, 5001, full, 1), FileKind.JPEG, BILLS));
+        int[] grey = {0x11};
+        assertThat(cleaner.clean(TestPhotos.tinyJpeg(0xC2, 90, 60, grey, 50), FileKind.JPEG, BILLS).width()).isEqualTo(90);
+        refused(FileRefusal.Reason.UNREADABLE, () -> cleaner.clean(TestPhotos.tinyJpeg(0xC2, 90, 60, grey, 51), FileKind.JPEG, BILLS));
+        // 20 megapixels with transparency = 80 million samples; the decoder is never called
+        refused(FileRefusal.Reason.TOO_MANY_PIXELS, () -> cleaner.clean(TestPhotos.pngHeader(5000, 4000, 8, 6), FileKind.PNG, BILLS));
+    }
+
+    /** AC-1.5: 50 megapixels as the cameras of phones store them (4:2:0) stay welcome, baseline and progressive, however little is in them. */
+    @ParameterizedTest
+    @ValueSource(ints = {0xC0, 0xC2})
+    void fiftyMegapixelsOfAPhoneAreAccepted(int frame) {
+        Cleaned c = cleaner.clean(TestPhotos.tinyJpeg(frame, 8165, 6123, new int[] {0x22, 0x11, 0x11}, 1), FileKind.JPEG, BILLS);
+        assertThat(List.of(c.width(), c.height())).containsExactly(2000, 1500);
+    }
+
+    /** AC-1.5: 12 megapixels, held upright, with everything a phone hides in it; every detail of every pass arrives. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aTwelveMegapixelPhonePhotoIsStoredUprightAndSharp(boolean progressive) {
+        byte[] sent = TestPhotos.withSegments(TestPhotos.jpeg(stripes(4000, 3000), progressive), TestPhotos.segment(0xE1, TestPhotos.exif(6, false)));
+        Cleaned c = cleaner.clean(sent, FileKind.JPEG, BILLS);
+        assertThat(List.of(c.width(), c.height())).containsExactly(1500, 2000);
+        assertStripes(read(c.bytes()), true);
+        assertThat(new String(c.bytes(), StandardCharsets.ISO_8859_1)).doesNotContain(TestPhotos.CAMERA, "Exif");
+    }
+
+    /** AC-1.5: a full-colour (4:4:4) photo of ordinary size. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void anOrdinaryFullDetailPhotoIsAccepted(boolean progressive) {
+        byte[] sent = TestPhotos.fullDetail(stripes(2000, 1500), progressive);
+        assertThat(ImageHeader.of(sent, FileKind.JPEG).orElseThrow().samples()).isEqualTo(9_000_000);
+        Cleaned c = cleaner.clean(sent, FileKind.JPEG, BILLS);
+        assertThat(List.of(c.width(), c.height())).containsExactly(2000, 1500);
+        assertStripes(read(c.bytes()), false);
+    }
+
+    /** Black and white stripes of 8 pixels: only the average is in the first pass of a progressive JPEG, the edges are in the later ones. */
+    private static BufferedImage stripes(int width, int height) {
+        BufferedImage image = TestPhotos.picture(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                image.setRGB(x, y, (x + 4) / 8 % 2 == 0 ? 0xFFFFFF : 0x000000);
+            }
+        }
+        return image;
+    }
+
+    private static void assertStripes(BufferedImage stored, boolean turned) {
+        int light = 0;
+        int dark = 0;
+        for (int i = 400; i < 1200; i++) {
+            int grey = stored.getRGB(turned ? 700 : i, turned ? i : 700) & 0xFF;
+            light += grey > 200 ? 1 : 0;
+            dark += grey < 55 ? 1 : 0;
+        }
+        assertThat(light).as("clearly white").isGreaterThan(200);
+        assertThat(dark).as("clearly black").isGreaterThan(200);
+    }
+
+    /** What a phone appends after the picture (a short film, a second picture) may look like many scans; it is not part of the picture. */
+    @Test
+    void aFilmAfterThePictureDoesNotCount() {
+        byte[] jpeg = TestPhotos.jpeg(100, 80);
+        ByteBuffer both = ByteBuffer.allocate(jpeg.length + 400).put(jpeg);
+        for (int i = 0; i < 200; i++) {
+            both.put((byte) 0xFF).put((byte) 0xDA);
+        }
+        assertThat(cleaner.clean(both.array(), FileKind.JPEG, BILLS).width()).isEqualTo(100);
+    }
+
+    /** AC-1.3: a decode over the time limit ends, and the half picture that the JDK then returns is refused, never stored. */
+    @Test
+    void aPictureThatTakesTooLongIsRefused() {
+        ImageCleaner hurried = new ImageCleaner(properties(1), Duration.ZERO);
+        BufferedImage picture = TestPhotos.picture(800, 600, BufferedImage.TYPE_INT_RGB);
+        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.jpeg(picture, false), FileKind.JPEG, BILLS));
+        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.jpeg(picture, true), FileKind.JPEG, BILLS));
+        refused(FileRefusal.Reason.UNREADABLE, () -> hurried.clean(TestPhotos.png(picture), FileKind.PNG, BILLS));
+    }
+
+    /** AC-1.3: the heaviest pictures that the header checks let through end within 10 seconds, whatever becomes of them. */
+    @ParameterizedTest
+    @ValueSource(strings = {"4:2:0, 50 scans", "4:4:4, 50 scans", "16-bit PNG", "interlaced PNG with transparency"})
+    void theHeaviestAllowedPicturesEndInTime(String which) {
+        byte[] sent = switch (which) {
+            case "4:2:0, 50 scans" -> TestPhotos.tinyJpeg(0xC2, 7071, 7071, new int[] {0x22, 0x11, 0x11}, 50);
+            case "4:4:4, 50 scans" -> TestPhotos.tinyJpeg(0xC2, 5000, 5000, new int[] {0x11, 0x11, 0x11}, 50);
+            case "interlaced PNG with transparency" -> TestPhotos.interlacedPng(TestPhotos.picture(4300, 4300, BufferedImage.TYPE_INT_ARGB));
+            default -> TestPhotos.png(TestPhotos.picture(7000, 5300, BufferedImage.TYPE_USHORT_GRAY));
+        };
+        long start = System.nanoTime();
+        try {
+            cleaner.clean(sent, FileKind.PNG == FileSniffer.kindOf(sent).orElseThrow() ? FileKind.PNG : FileKind.JPEG, BILLS);
+        } catch (FileRefusal e) {
+            assertThat(e.reason()).isEqualTo(FileRefusal.Reason.UNREADABLE);
+        }
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
     }
 
     // ---- damaged and foreign content
