@@ -124,8 +124,8 @@ class NotificationTimingTesterIT extends AbstractIntegrationTest {
     void oneTimeChargeWithSixThousandRecipients() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
-        BillingTimingIT.insertSociety(jdbc, society, 6_400_000_000L);
-        addJointOwners(society, 6_300_000_000L);
+        BillingTimingIT.insertSociety(jdbc, society, 7_100_000_000L);
+        addJointOwners(society, 7_200_000_000L);
         ChargesApi api = new ChargesApi(mvc);
         LocalDate due = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).plusDays(15);
         String form = ChargesApi.fixed("Lift repair contribution", "10000.00", due);
