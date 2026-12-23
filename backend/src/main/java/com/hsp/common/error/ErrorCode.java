@@ -86,6 +86,14 @@ public enum ErrorCode {
     CHARGE_ISSUE_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-006: the charge has no live bill left. */
     CHARGE_ALREADY_CANCELLED(HttpStatus.CONFLICT),
+    /** F-007: the content of an uploaded file is not accepted; property {@code reason} ({@code EMPTY}, {@code TYPE}, {@code UNREADABLE}, {@code TOO_MANY_PIXELS}). */
+    FILE_REFUSED(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-007: no such file for this caller and this record; one answer for every reason. */
+    FILE_NOT_FOUND(HttpStatus.NOT_FOUND),
+    /** F-007: too many uploaded files that no record uses yet; property {@code max}. */
+    FILE_LIMIT_REACHED(HttpStatus.CONFLICT),
+    /** F-007: the file storage does not answer, or the stored bytes are not the ones that were saved. */
+    FILE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
     /** F-010: the person has no e-mail address to confirm (N8). */
     EMAIL_MISSING(HttpStatus.CONFLICT),
     EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),
