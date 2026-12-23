@@ -2500,7 +2500,8 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
-            "minItems" : 1,
+            "maxItems" : 6,
+            "minItems" : 0,
             "type" : "array",
             "uniqueItems" : true
           }
@@ -3568,6 +3569,8 @@
               "format" : "uuid",
               "type" : "string"
             },
+            "maxItems" : 5000,
+            "minItems" : 0,
             "type" : "array"
           },
           "method" : {
@@ -5375,6 +5378,8 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
+            "maxItems" : 6,
+            "minItems" : 0,
             "type" : "array",
             "uniqueItems" : true
           },

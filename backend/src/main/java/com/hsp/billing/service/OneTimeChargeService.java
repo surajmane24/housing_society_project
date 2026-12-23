@@ -210,7 +210,7 @@ public class OneTimeChargeService {
 
     /** SHA-256 of the cleaned form, the token and the person who sends them: another member with a guessed key never gets this one's result. */
     private static String hash(ChargeCommand c, String previewToken, UUID memberId) {
-        String flats = c.flatIds().stream().map(UUID::toString).sorted().collect(Collectors.joining(","));
+        String flats = c.flatIds().stream().map(String::valueOf).sorted().collect(Collectors.joining(","));
         return RequestKeys.sha256(c.title(), c.category(), c.description(), c.method(), c.rate().toPlainString(), c.appliesTo(), flats, c.dueDate(), previewToken, memberId);
     }
 

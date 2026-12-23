@@ -4,8 +4,10 @@ import com.hsp.billing.entity.AppliesTo;
 import com.hsp.billing.entity.ChargeCategory;
 import com.hsp.billing.entity.ChargeMethod;
 import com.hsp.common.text.SafeText;
+import com.hsp.common.validation.NoNullElements;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -22,5 +24,5 @@ public record OneTimeChargeForm(
         @NotNull(message = "{validation.required}") ChargeMethod method,
         @NotNull(message = "{validation.required}") BigDecimal rate,
         @NotNull(message = "{validation.required}") AppliesTo appliesTo,
-        List<@NotNull(message = "{validation.required}") UUID> flatIds,
+        @Size(max = 5000, message = "{validation.size}") @NoNullElements List<UUID> flatIds,
         @NotNull(message = "{validation.required}") LocalDate dueDate) {}

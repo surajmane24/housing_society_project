@@ -1,6 +1,6 @@
 package com.hsp.billing.dto;
 
-import jakarta.validation.Valid;
+import com.hsp.common.validation.NoNullElements;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -11,9 +11,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Only the changed rows, at most 5,000 (F-005 E8). Both amounts empty = clear the flat's entry. */
+/** Only the changed rows, at most 5,000 (F-005 E8). Both amounts empty = clear the flat's entry. The rows are checked by {@code RequestListGuard} (B-051). */
 public record OpeningBalancesUpdate(LocalDate asOn, Long setupVersion,
-        @NotNull(message = "{validation.required}") @Size(max = 5000, message = "{validation.size}") List<@Valid OpeningBalanceInput> rows) {
+        @NotNull(message = "{validation.required}") @Size(max = 5000, message = "{validation.size}") @NoNullElements List<OpeningBalanceInput> rows) {
 
     public record OpeningBalanceInput(
             @NotNull(message = "{validation.required}") UUID flatId,
