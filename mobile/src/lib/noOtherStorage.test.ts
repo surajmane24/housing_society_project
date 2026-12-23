@@ -27,6 +27,8 @@ describe('nothing is written to ordinary storage (AC-2.8)', () => {
     const source = readFileSync(users[0]!, 'utf8');
     expect(source).toContain('Paths.cache');
     expect(source).not.toContain('Paths.document');
+    // B-041: what was shared is deleted again
+    expect(source).toContain('target.delete()');
   });
 
   it('expo-secure-store is imported in exactly one file', () => {
