@@ -48,6 +48,11 @@ class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("POST bills cancel", manage, id -> json(post("/api/v1/bills/" + id + "/cancel"), "{\"reason\":\"Matrix reason\",\"version\":0}")));
         all.add(new Action("POST bills cancel-month", manage, id -> json(post("/api/v1/bills/cancel-month"),
                 "{\"month\":\"" + MONTH + "\",\"confirmMonth\":\"" + MONTH + "\",\"reason\":\"Matrix reason\"}")));
+        // F-006: one-time charges
+        String charge = ChargesApi.fixed("Matrix charge", "100.00", java.time.LocalDate.now().plusDays(1));
+        all.add(new Action("GET one-time-charges/defaults", manage, id -> get("/api/v1/one-time-charges/defaults")));
+        all.add(new Action("POST one-time-charges/preview", manage, id -> json(post("/api/v1/one-time-charges/preview"), charge)));
+        all.add(new Action("POST one-time-charges", manage, id -> json(post("/api/v1/one-time-charges").header("Idempotency-Key", UUID.randomUUID().toString()), ChargesApi.issueBody(charge, "0".repeat(64)))));
         all.add(new Action("GET my-bills", Permission.MY_BILLS, id -> get("/api/v1/my-bills")));
         all.add(new Action("GET my-bills/{id}", Permission.MY_BILLS, id -> get("/api/v1/my-bills/" + id)));
         // F-005: every endpoint E1 to E18 (the reminder text is made in the browser, so it has no endpoint)

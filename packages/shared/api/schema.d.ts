@@ -141,7 +141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_3"];
+        get: operations["preview_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -461,7 +461,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_2"];
+        get: operations["preview_3"];
         put?: never;
         post: operations["send_1"];
         delete?: never;
@@ -511,7 +511,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_1"];
+        post: operations["preview_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1238,6 +1238,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/one-time-charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/one-time-charges/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["defaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/one-time-charges/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/opening-balances": {
         parameters: {
             query?: never;
@@ -1556,7 +1604,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            kind?: "MONTHLY";
+            kind?: "MONTHLY" | "ONE_TIME";
             lateFeeItems?: components["schemas"]["LateFeeItemView"][];
             lateFeeRule?: components["schemas"]["LateFeeSettings"];
             lateFeeWaiver?: components["schemas"]["LateFeeWaiverView"];
@@ -1601,7 +1649,7 @@ export interface components {
              */
             rate?: string;
             /** @enum {string} */
-            source?: "CHARGE_HEAD" | "PENALTY";
+            source?: "CHARGE_HEAD" | "PENALTY" | "ONE_TIME_CHARGE";
         };
         BillListItem: {
             /** Format: date */
@@ -1850,6 +1898,22 @@ export interface components {
             reason?: string | null;
             willSend?: boolean;
         };
+        ChargeCancellation: {
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelledByName?: string;
+            reason?: string;
+        };
+        ChargeDefaults: {
+            /** @enum {string} */
+            areaBasis?: "CARPET" | "BUILT_UP" | "SUPER_BUILT_UP";
+            /** Format: date */
+            chargeDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            maxDueDate?: string;
+        };
         ChargeHeadCreate: {
             /** @enum {string} */
             appliesTo: "ALL_FLATS" | "RENTED_FLATS" | "SELECTED_FLATS";
@@ -1916,6 +1980,48 @@ export interface components {
             rate?: components["schemas"]["RateInput"];
             /** Format: int64 */
             version: number;
+        };
+        ChargePreview: {
+            /** Format: date */
+            chargeDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int32 */
+            flatCount?: number;
+            flats?: components["schemas"]["ChargePreviewFlat"][];
+            previewToken?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
+        };
+        ChargePreviewFlat: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount?: string;
+            billedTo?: string[];
+            /** Format: uuid */
+            flatId?: string;
+            label?: string;
+            /** @enum {string} */
+            method?: "FIXED_PER_FLAT" | "PER_SQFT" | "PER_UNIT";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            quantity?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            rate?: string;
         };
         CoTenantRequest: {
             /** Format: date */
@@ -2753,6 +2859,81 @@ export interface components {
             size: number;
             /** Format: int64 */
             totalItems: number;
+        };
+        OneTimeChargeDetails: {
+            /** @enum {string} */
+            appliesTo?: "ALL_FLATS" | "RENTED_FLATS" | "SELECTED_FLATS";
+            cancellation?: components["schemas"]["ChargeCancellation"];
+            /** Format: int32 */
+            cancelledBills?: number;
+            /** @enum {string} */
+            category?: "REPAIRS" | "EVENT" | "FINE" | "OTHER";
+            /** Format: date */
+            chargeDate?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int32 */
+            flatCount?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            issuedByName?: string;
+            /** Format: int32 */
+            liveBills?: number;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            liveTotal?: string;
+            /** @enum {string} */
+            method?: "FIXED_PER_FLAT" | "PER_SQFT" | "PER_UNIT";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            rate?: string;
+            /** @enum {string} */
+            status?: "ISSUED" | "PARTLY_CANCELLED" | "CANCELLED";
+            title?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
+        };
+        OneTimeChargeForm: {
+            /** @enum {string} */
+            appliesTo: "ALL_FLATS" | "RENTED_FLATS" | "SELECTED_FLATS";
+            /** @enum {string} */
+            category: "REPAIRS" | "EVENT" | "FINE" | "OTHER";
+            description?: string;
+            /** Format: date */
+            dueDate: string;
+            flatIds?: string[];
+            /** @enum {string} */
+            method: "FIXED_PER_FLAT" | "PER_SQFT" | "PER_UNIT";
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            rate: string;
+            title: string;
+        };
+        OneTimeChargeIssueRequest: {
+            charge: components["schemas"]["OneTimeChargeForm"];
+            previewToken: string;
         };
         OpenDue: {
             /** Format: uuid */
@@ -3752,7 +3933,7 @@ export interface operations {
             };
         };
     };
-    preview_3: {
+    preview_4: {
         parameters: {
             query: {
                 month: string;
@@ -4369,7 +4550,7 @@ export interface operations {
             };
         };
     };
-    preview_2: {
+    preview_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4473,7 +4654,7 @@ export interface operations {
             };
         };
     };
-    preview_1: {
+    preview_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5757,6 +5938,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NotificationLogDetails"];
+                };
+            };
+        };
+    };
+    issue: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneTimeChargeIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneTimeChargeDetails"];
+                };
+            };
+        };
+    };
+    defaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChargeDefaults"];
+                };
+            };
+        };
+    };
+    preview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneTimeChargeForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChargePreview"];
                 };
             };
         };

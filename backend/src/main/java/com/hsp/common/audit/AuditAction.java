@@ -59,6 +59,10 @@ public enum AuditAction {
     OPENING_BALANCE_CHANGED,
     OPENING_DATE_CHANGED,
     LATE_FEE_WAIVED,
+    /** F-006: a one-time charge issued (title, category, method, rate, applies to, flats, total, due date; never a name or the description). */
+    ONE_TIME_CHARGE_ISSUED,
+    /** F-006: a whole one-time charge cancelled (reason, number of bills). */
+    ONE_TIME_CHARGE_CANCELLED,
     /** F-010: a dues reminder sent by hand (target flat or dues list; detail flats, recipients, kind ONE or BULK; never a text). */
     DUES_REMINDER_SENT,
     /** F-010: society notification settings changed; detail field, from and to. */

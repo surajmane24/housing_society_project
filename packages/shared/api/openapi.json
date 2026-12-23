@@ -127,7 +127,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "MONTHLY" ],
+            "enum" : [ "MONTHLY", "ONE_TIME" ],
             "type" : "string"
           },
           "lateFeeItems" : {
@@ -212,7 +212,7 @@
             "type" : "string"
           },
           "source" : {
-            "enum" : [ "CHARGE_HEAD", "PENALTY" ],
+            "enum" : [ "CHARGE_HEAD", "PENALTY", "ONE_TIME_CHARGE" ],
             "type" : "string"
           }
         },
@@ -757,6 +757,42 @@
         },
         "type" : "object"
       },
+      "ChargeCancellation" : {
+        "properties" : {
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledByName" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChargeDefaults" : {
+        "properties" : {
+          "areaBasis" : {
+            "enum" : [ "CARPET", "BUILT_UP", "SUPER_BUILT_UP" ],
+            "type" : "string"
+          },
+          "chargeDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "maxDueDate" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChargeHeadCreate" : {
         "properties" : {
           "appliesTo" : {
@@ -928,6 +964,78 @@
           }
         },
         "required" : [ "appliesTo", "displayOrder", "method", "name", "version" ],
+        "type" : "object"
+      },
+      "ChargePreview" : {
+        "properties" : {
+          "chargeDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flats" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChargePreviewFlat"
+            },
+            "type" : "array"
+          },
+          "previewToken" : {
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChargePreviewFlat" : {
+        "properties" : {
+          "amount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "billedTo" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "flatId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "quantity" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "CoTenantRequest" : {
@@ -2811,6 +2919,147 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "OneTimeChargeDetails" : {
+        "properties" : {
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "cancellation" : {
+            "$ref" : "#/components/schemas/ChargeCancellation"
+          },
+          "cancelledBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "category" : {
+            "enum" : [ "REPAIRS", "EVENT", "FINE", "OTHER" ],
+            "type" : "string"
+          },
+          "chargeDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "issuedByName" : {
+            "type" : "string"
+          },
+          "liveBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "liveTotal" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "outstanding" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ISSUED", "PARTLY_CANCELLED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OneTimeChargeForm" : {
+        "properties" : {
+          "appliesTo" : {
+            "enum" : [ "ALL_FLATS", "RENTED_FLATS", "SELECTED_FLATS" ],
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "REPAIRS", "EVENT", "FINE", "OTHER" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "flatIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "method" : {
+            "enum" : [ "FIXED_PER_FLAT", "PER_SQFT", "PER_UNIT" ],
+            "type" : "string"
+          },
+          "rate" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "appliesTo", "category", "dueDate", "method", "rate", "title" ],
+        "type" : "object"
+      },
+      "OneTimeChargeIssueRequest" : {
+        "properties" : {
+          "charge" : {
+            "$ref" : "#/components/schemas/OneTimeChargeForm"
+          },
+          "previewToken" : {
+            "minLength" : 1,
+            "pattern" : "^$|^[0-9a-f]{64}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "charge", "previewToken" ],
         "type" : "object"
       },
       "OpenDue" : {
@@ -4915,7 +5164,7 @@
     },
     "/api/v1/bill-runs/preview" : {
       "get" : {
-        "operationId" : "preview_3",
+        "operationId" : "preview_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "month",
@@ -5835,7 +6084,7 @@
     },
     "/api/v1/flat-accounts/{flatId}/reminder" : {
       "get" : {
-        "operationId" : "preview_2",
+        "operationId" : "preview_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "flatId",
@@ -5974,7 +6223,7 @@
     },
     "/api/v1/flat-imports/preview" : {
       "post" : {
-        "operationId" : "preview_1",
+        "operationId" : "preview_2",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -7845,6 +8094,88 @@
           }
         },
         "tags" : [ "notification-log-controller" ]
+      }
+    },
+    "/api/v1/one-time-charges" : {
+      "post" : {
+        "operationId" : "issue",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OneTimeChargeIssueRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OneTimeChargeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "one-time-charge-controller" ]
+      }
+    },
+    "/api/v1/one-time-charges/defaults" : {
+      "get" : {
+        "operationId" : "defaults",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargeDefaults"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "one-time-charge-controller" ]
+      }
+    },
+    "/api/v1/one-time-charges/preview" : {
+      "post" : {
+        "operationId" : "preview_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OneTimeChargeForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargePreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "one-time-charge-controller" ]
       }
     },
     "/api/v1/opening-balances" : {
