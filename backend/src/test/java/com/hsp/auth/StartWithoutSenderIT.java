@@ -25,6 +25,9 @@ class StartWithoutSenderIT extends AbstractIntegrationTest {
                 "--HSP_JWT_SECRET=prod-like-jwt-secret-for-tests-0123456789abcdef",
                 "--HSP_AUTH_HASH_KEY=prod-like-hash-key-for-tests-0123456789abcdef",
                 "--HSP_CODE_DELIVERY=sms",
+                // F-007: valid storage settings for the guard; the start stops before the storage is asked
+                "--S3_ENDPOINT=https://storage.example", "--S3_REGION=ap-south-1", "--S3_BUCKET=hsp-prod-like", "--S3_ACCESS_KEY=prod-like-access",
+                "--S3_SECRET_KEY=prod-like-secret-for-tests",
                 "--hsp.test.real-mail-sender=true",
                 "--logging.structured.format.console=", "--logging.pattern.level=%5p [%X{requestId:-}]",
                 "--spring.flyway.locations=classpath:db/migration,classpath:db/testmigration"))

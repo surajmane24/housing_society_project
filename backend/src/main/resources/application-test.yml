@@ -38,6 +38,17 @@ hsp:
   cors:
     allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
+  storage:
+    # F-007: the real address comes from TestStorage (an own S3 container per test run). This one never answers, so a test that forgets
+    # TestStorage can not reach the S3 server of compose.yaml on port 9000 (design 9.4, trap 11).
+    endpoint: http://127.0.0.1:1
+    region: us-east-1
+    bucket: hsp-test
+    access-key: test_access
+    secret-key: test_secret_not_used
+    create-bucket: true
+    # tests call FilePurgeJob.runOnce() themselves
+    purge-enabled: false
   billing:
     auto-run-enabled: false
     # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce

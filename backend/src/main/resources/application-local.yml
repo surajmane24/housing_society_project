@@ -39,6 +39,14 @@ hsp:
     hash-key: local-only-hash-key-0123456789abcdef-hsp
     cookie-secure: false
     code-delivery: mail-catcher
+  storage:
+    # F-007: the S3 server of compose.yaml with the LOCAL ONLY keys of .env.example (the guard refuses them outside local, test and dev)
+    endpoint: ${S3_ENDPOINT:http://localhost:${S3_API_PORT:9000}}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:hsp-local}
+    access-key: ${S3_ACCESS_KEY:hsp_local_access}
+    secret-key: ${S3_SECRET_KEY:hsp_local_secret_only}
+    create-bucket: true
   notification:
     email:
       # F-010 (AC-5.5, AC-19.4): local e-mail goes to the mail catcher (Mailpit, http://localhost:8025)

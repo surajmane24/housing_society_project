@@ -20,6 +20,7 @@ class StartupSettingsGuardTest {
 
     private static final String JWT = "a-real-jwt-secret-with-more-than-32-bytes";
     private static final String HASH = "another-real-hash-key-with-32-bytes-plus";
+    private static final String STORAGE_SECRET = "a-real-storage-secret-key";
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
     private static MockEnvironment strict() {
@@ -46,6 +47,17 @@ class StartupSettingsGuardTest {
         env.setProperty("spring.datasource.username", "hsp_app");
         env.setProperty("spring.flyway.user", "hsp_owner");
         env.setProperty("spring.flyway.password", OWNER_PASSWORD);
+        // F-007: the file store
+        env.setProperty("hsp.storage.endpoint", "https://storage.example.in");
+        env.setProperty("hsp.storage.region", "ap-south-1");
+        env.setProperty("hsp.storage.bucket", "hsp-files");
+        env.setProperty("hsp.storage.access-key", "a-real-access-key");
+        env.setProperty("hsp.storage.secret-key", STORAGE_SECRET);
+        env.setProperty("hsp.storage.create-bucket", "false");
+        env.setProperty("hsp.storage.pending-ttl", "12h");
+        env.setProperty("hsp.storage.image.max-concurrent", "2");
+        env.setProperty("spring.servlet.multipart.max-file-size", "5MB");
+        env.setProperty("spring.servlet.multipart.max-request-size", "6MB");
         return env;
     }
 
@@ -138,6 +150,22 @@ class StartupSettingsGuardTest {
         assertThat(StartupSettingsGuard.problems(env)).contains("DB_USERNAME must be a plain lower-case database user name");
     }
 
+    /** F-007: outside staging and production the local storage keys of .env.example are fine, and a missing storage does not stop the start. */
+    @Test
+    void localTestAndDevMayUseTheLocalStorage() {
+        for (String profile : List.of("local", "test", "dev")) {
+            MockEnvironment env = strict();
+            env.setActiveProfiles(profile);
+            env.setProperty("hsp.storage.endpoint", "http://localhost:9000");
+            env.setProperty("hsp.storage.access-key", "hsp_local_access");
+            env.setProperty("hsp.storage.secret-key", "hsp_local_secret_only");
+            env.setProperty("hsp.storage.create-bucket", "true");
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).isEmpty();
+            env.setProperty("hsp.storage.endpoint", "");
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).isEmpty();
+        }
+    }
+
     static Stream<Arguments> refusals() {
         return Stream.of(
                 refusal("no profile at all is strict (no secrets)", e -> {
@@ -187,6 +215,26 @@ class StartupSettingsGuardTest {
                 refusal("forward headers framework", e -> e.setProperty("server.forward-headers-strategy", "framework"), "framework is not allowed"),
                 refusal("remoteip header without native", e -> e.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For"), "remote-ip-header is only allowed"),
                 refusal("remoteip protocol header with strategy none", e -> e.setProperty("server.tomcat.remoteip.protocol-header", "X-Forwarded-Proto"), "protocol-header is only allowed"),
+                // F-007 (AC-9.8): the file store
+                refusal("storage address missing", e -> e.setProperty("hsp.storage.endpoint", ""), "S3_ENDPOINT is required"),
+                refusal("storage over http", e -> e.setProperty("hsp.storage.endpoint", "http://storage.example.in"), "S3_ENDPOINT must start with https://"),
+                refusal("storage region missing", e -> e.setProperty("hsp.storage.region", " "), "S3_REGION is required"),
+                refusal("bucket missing", e -> e.setProperty("hsp.storage.bucket", ""), "S3_BUCKET is required"),
+                refusal("bucket name with a slash", e -> e.setProperty("hsp.storage.bucket", "hsp/files"), "S3_BUCKET is not a bucket name"),
+                refusal("bucket name in capitals", e -> e.setProperty("hsp.storage.bucket", "HSP"), "S3_BUCKET is not a bucket name"),
+                refusal("storage access key missing", e -> e.setProperty("hsp.storage.access-key", ""), "S3_ACCESS_KEY is required"),
+                refusal("storage secret missing", e -> e.setProperty("hsp.storage.secret-key", ""), "S3_SECRET_KEY is required"),
+                refusal("local storage access key", e -> e.setProperty("hsp.storage.access-key", "hsp_local_access"), "S3_ACCESS_KEY has the published local value"),
+                refusal("local storage secret", e -> e.setProperty("hsp.storage.secret-key", "hsp_local_secret_only"), "S3_SECRET_KEY has the published local value"),
+                refusal("a secret marked local_only", e -> e.setProperty("hsp.storage.secret-key", "my_local_only_secret_key"), "S3_SECRET_KEY has the published local value"),
+                refusal("a secret marked local-only-", e -> e.setProperty("hsp.storage.secret-key", "local-only-secret-key-12345"), "S3_SECRET_KEY has the published local value"),
+                refusal("storage secret too short", e -> e.setProperty("hsp.storage.secret-key", "fifteen-letters"), "S3_SECRET_KEY must be at least 16"),
+                refusal("the server makes the bucket", e -> e.setProperty("hsp.storage.create-bucket", "true"), "create-bucket must not be true"),
+                refusal("uploads abandoned too soon", e -> e.setProperty("hsp.storage.pending-ttl", "59m"), "pending-ttl must be between 1 and 22 hours"),
+                refusal("uploads kept a day", e -> e.setProperty("hsp.storage.pending-ttl", "24h"), "pending-ttl must be between 1 and 22 hours"),
+                refusal("too many pictures at once", e -> e.setProperty("hsp.storage.image.max-concurrent", "9"), "max-concurrent must be between 1 and 8"),
+                refusal("upload limit too small", e -> e.setProperty("spring.servlet.multipart.max-file-size", "4MB"), "max-file-size must be at least 5MB"),
+                refusal("request limit too small", e -> e.setProperty("spring.servlet.multipart.max-request-size", "4MB"), "max-request-size must be at least 5MB"),
                 refusal("local together with prod", e -> e.setActiveProfiles("prod", "local"), "cannot be combined"),
                 refusal("test together with staging", e -> e.setActiveProfiles("staging", "test"), "cannot be combined"));
     }
@@ -203,7 +251,7 @@ class StartupSettingsGuardTest {
         List<String> problems = StartupSettingsGuard.problems(env);
         assertThat(problems).anyMatch(p -> p.contains(expectedText));
         // the message never shows a secret value
-        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH);
+        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH).doesNotContain(STORAGE_SECRET).doesNotContain("hsp_local_");
     }
 
     @Test
