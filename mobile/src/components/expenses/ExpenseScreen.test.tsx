@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, problem } from '@/test/server';
 import { EXPENSE_ID, expenseDetails, viewer } from './expenseTestData';
@@ -95,5 +96,100 @@ describe('bill files on the phone (AC-2.6, 2.12)', () => {
       'This file cannot be shown right now',
     );
     expect(mockShare).not.toHaveBeenCalled();
+  });
+});
+
+describe('approve and reject on the phone (US-6)', () => {
+  const waiting = (over: object = {}) =>
+    expenseDetails({
+      status: 'WAITING_APPROVAL',
+      senderName: 'Meera Joshi',
+      allowed: { change: false, cancel: true, decide: true },
+      ...over,
+    });
+  const sent = (s: ReturnType<typeof server>, what: string) =>
+    s.calls.filter((c) => c.key === `POST ${ONE}/${what}`).map((c) => c.body);
+
+  it('approves after a question, with the version that was seen (AC-6.1, 6.4)', async () => {
+    const question = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    let now = waiting();
+    const s = server(
+      {},
+      {
+        [`GET ${ONE}`]: () => json(now),
+        [`POST ${ONE}/approve`]: () => {
+          now = expenseDetails({ status: 'APPROVED' });
+          return json(now);
+        },
+      },
+    );
+    await renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('approve'));
+    expect(question.mock.calls[0]?.slice(0, 2)).toEqual([
+      'Approve this expense?',
+      expect.stringMatching(/^Sharma Electricals, ₹12,500\.00\./),
+    ]);
+    expect(sent(s, 'approve')).toEqual([]);
+    await act(async () => question.mock.calls[0]?.[2]?.at(-1)?.onPress?.());
+    await waitFor(() => expect(screen.queryByTestId('approve')).toBeNull());
+    expect(sent(s, 'approve')).toEqual([{ version: 4 }]);
+    expect(screen.getByText('Approved')).toBeTruthy();
+    question.mockRestore();
+  });
+
+  it('rejects with a trimmed reason of at least 5 characters (AC-6.3)', async () => {
+    let now = waiting();
+    const s = server(
+      {},
+      {
+        [`GET ${ONE}`]: () => json(now),
+        [`POST ${ONE}/reject`]: () => {
+          now = expenseDetails({ status: 'REJECTED', rejectReason: 'no bill attached' });
+          return json(now);
+        },
+      },
+    );
+    await renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('reject'));
+    expect(screen.getByText(/^Meera Joshi sees your reason/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('reject-reason'), '   x      ');
+    await fireEvent.press(screen.getByTestId('reject-confirm'));
+    expect(await screen.findByText('This text is too long or too short')).toBeTruthy();
+    expect(sent(s, 'reject')).toEqual([]);
+    await fireEvent.changeText(screen.getByTestId('reject-reason'), ' no bill attached ');
+    await fireEvent.press(screen.getByTestId('reject-confirm'));
+    expect(await screen.findByText('no bill attached')).toBeTruthy();
+    expect(sent(s, 'reject')).toEqual([{ version: 4, reason: 'no bill attached' }]);
+    expect(screen.queryByTestId('reject-reason')).toBeNull();
+  });
+
+  it('somebody was faster: the form closes, the words and the new state stay (AC-6.5)', async () => {
+    let now = waiting();
+    const s = server(
+      {},
+      {
+        [`GET ${ONE}`]: () => json(now),
+        [`POST ${ONE}/reject`]: () => {
+          now = expenseDetails({ status: 'APPROVED' });
+          return problem(409, 'EXPENSE_NOT_WAITING', { expenseStatus: 'APPROVED' });
+        },
+      },
+    );
+    await renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('reject'));
+    await fireEvent.changeText(screen.getByTestId('reject-reason'), 'no bill attached');
+    await fireEvent.press(screen.getByTestId('reject-confirm'));
+    expect(await screen.findByText('This expense is already approved')).toBeTruthy();
+    expect(await screen.findByText('Approved')).toBeTruthy();
+    expect(screen.queryByTestId('reject')).toBeNull();
+    expect(screen.queryByTestId('reject-reason')).toBeNull();
+  });
+
+  it('the Sender has no buttons and reads who has to act (AC-6.2)', async () => {
+    const own = waiting({ waitingFor: 'OTHERS', allowed: { change: true, cancel: true, decide: false } });
+    await renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: server(own).fetch });
+    expect((await screen.findByTestId('waiting-for')).props.children).toBe('Waiting for another Admin or Treasurer');
+    expect(screen.queryByTestId('approve')).toBeNull();
+    expect(screen.queryByTestId('reject')).toBeNull();
   });
 });

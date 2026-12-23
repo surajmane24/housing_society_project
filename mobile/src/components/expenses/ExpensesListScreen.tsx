@@ -28,6 +28,24 @@ export function ExpensesListScreen() {
       title={t('expenses.title')}
       filters={
         <>
+          {expenses.data && expenses.data.waitingForMe > 0 ? (
+            <Pressable
+              testID="waiting-for-me"
+              accessibilityRole="button"
+              onPress={() => {
+                list.reset();
+                list.setFilter('month', '');
+                list.setFilter('status', 'WAITING_APPROVAL');
+              }}
+              style={styles.banner}
+            >
+              <Text style={styles.summary}>
+                {expenses.data.waitingForMe === 1
+                  ? t('expenses.list.waitingForMeOne')
+                  : t('expenses.list.waitingForMe', { count: expenses.data.waitingForMe })}
+              </Text>
+            </Pressable>
+          ) : null}
           <SearchFilter
             label={t('expenses.list.search')}
             placeholder={t('expenses.list.searchPlaceholder')}
@@ -126,6 +144,15 @@ export function ExpensesListScreen() {
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
   summary: { color: colors.text, fontSize: 14, fontWeight: '500' },
+  banner: {
+    minHeight: 48,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.soft,
+    paddingHorizontal: 12,
+  },
   row: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 4 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { fontSize: 16, fontWeight: '600', color: colors.text, flexShrink: 1, minWidth: 0 },

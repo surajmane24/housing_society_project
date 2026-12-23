@@ -18,8 +18,8 @@ import { buttonVariants } from '@/components/ui/button';
 const SORT = 'expenseDate,desc';
 
 /**
- * S-45: the expenses of a month with filters, their number and the counted total (F-007 AC-3.1 to 3.3, 3.5). It opens with the current month; a
- * link (a row of the summary, AC-7.4) names the filters it wants, `month: ''` being all months.
+ * S-45: what waits for my approval (AC-6.8), then the expenses of a month with filters, their number and the counted total
+ * (F-007 AC-3.1 to 3.3, 3.5). It opens with the current month; a link (a row of the summary, AC-7.4) names the filters it wants, `month: ''` being all months.
  */
 export function ExpensesListScreen({ initial }: { initial?: { month?: string; category?: string; status?: string } }) {
   const { t } = useTranslation();
@@ -101,6 +101,23 @@ export function ExpensesListScreen({ initial }: { initial?: { month?: string; ca
       }
       filters={
         <>
+          {expenses.data && expenses.data.waitingForMe > 0 && (
+            <Link
+              href="/expenses?month=all&status=WAITING_APPROVAL"
+              // the address may be open already, with filters changed by hand since
+              onClick={() => {
+                list.reset();
+                list.setFilter('month', '');
+                list.setFilter('status', 'WAITING_APPROVAL');
+              }}
+              className="bg-secondary text-secondary-foreground self-start rounded-md border px-3 py-2 text-sm font-medium underline-offset-4 hover:underline"
+              data-testid="waiting-for-me"
+            >
+              {expenses.data.waitingForMe === 1
+                ? t('expenses.list.waitingForMeOne')
+                : t('expenses.list.waitingForMe', { count: expenses.data.waitingForMe })}
+            </Link>
+          )}
           <FilterBar>
             <div>
               <SearchFilter

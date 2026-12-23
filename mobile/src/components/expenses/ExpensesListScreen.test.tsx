@@ -88,3 +88,24 @@ describe('expenses on the phone (S-45; F-007 AC-3.1 to 3.3, 3.5)', () => {
     expect(s.count('GET /api/v1/expenses')).toBe(0);
   });
 });
+
+describe('what waits for my approval, on the phone (AC-6.8)', () => {
+  it('is told above the list and shows all of them, of every month', async () => {
+    const s = server(() => json({ ...page([]), waitingForMe: 2 }));
+    await renderApp(<ExpensesListScreen />, { fetch: s.fetch });
+    expect(await screen.findByText('2 expenses wait for your approval')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-category-WATER'));
+    await fireEvent.press(await screen.findByTestId('waiting-for-me'));
+    await waitFor(() =>
+      expect(queries(s).at(-1)).toEqual({ status: 'WAITING_APPROVAL', sort: 'expenseDate,desc', size: '20' }),
+    );
+  });
+
+  it('nothing is told when nothing waits for me', async () => {
+    await renderApp(<ExpensesListScreen />, {
+      fetch: server(() => json({ ...page([expenseItem()]), waitingForMe: 0 })).fetch,
+    });
+    await screen.findByText('Sharma Electricals');
+    expect(screen.queryByTestId('waiting-for-me')).toBeNull();
+  });
+});

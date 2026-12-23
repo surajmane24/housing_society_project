@@ -1799,7 +1799,9 @@
       "month": "Month",
       "allMonths": "All months",
       "found": "{{count}} expenses · counted total {{total}}",
-      "foundOne": "1 expense · counted total {{total}}"
+      "foundOne": "1 expense · counted total {{total}}",
+      "waitingForMe": "{{count}} expenses wait for your approval",
+      "waitingForMeOne": "1 expense waits for your approval"
     },
     "fields": {
       "expenseDate": "Expense date",
@@ -1870,7 +1872,16 @@
       "cancel": "Cancel expense",
       "cancelTitle": "Cancel this expense?",
       "cancelText": "It leaves every total and cannot be made live again. It stays in the list with your reason.",
-      "keep": "Keep the expense"
+      "keep": "Keep the expense",
+      "approve": "Approve",
+      "approveTitle": "Approve this expense?",
+      "approveText": "{{vendor}}, {{amount}}. It then counts in the totals and nobody can change it any more, only cancel it.",
+      "reject": "Reject",
+      "rejectTitle": "Reject this expense?",
+      "rejectText": "{{name}} sees your reason, can correct the expense and send it again.",
+      "rejectLabel": "Reason (5 to 200 characters)",
+      "undecided": "Go back",
+      "waitingForOthers": "Waiting for another Admin or Treasurer"
     },
     "summary": {
       "title": "Expense summary",
@@ -1897,6 +1908,11 @@
       "saved": "The setting is saved.",
       "conflict": "Somebody else changed this setting. The current value is shown; check it and save again.",
       "loadFailed": "The expense settings could not be loaded."
+    },
+    "already": {
+      "APPROVED": "This expense is already approved",
+      "REJECTED": "This expense is already rejected",
+      "CANCELLED": "This expense is already cancelled"
     }
   }
 }

@@ -31,6 +31,8 @@ export function CancelBillsDialog({
   extra,
   keepLabel,
   reasonSchema,
+  reasonLabel,
+  onOpen,
 }: {
   trigger: ReactNode;
   title: string;
@@ -46,6 +48,10 @@ export function CancelBillsDialog({
   keepLabel?: string;
   /** Another rule for the reason, e.g. one that counts characters as the server does. Then the field itself cuts nothing off. */
   reasonSchema?: typeof expenseReasonSchema;
+  /** Another label for the reason. */
+  reasonLabel?: string;
+  /** The dialog opens now: what the person sees behind it is what he decides on. */
+  onOpen?: () => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -85,7 +91,16 @@ export function CancelBillsDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          setFailure(null);
+          onOpen?.();
+        }
+      }}
+    >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -93,7 +108,7 @@ export function CancelBillsDialog({
         {extra}
         <TextField
           id="cancel-reason"
-          label={t('billing.bill.reason')}
+          label={reasonLabel ?? t('billing.bill.reason')}
           value={reason}
           maxLength={reasonSchema ? undefined : 200}
           autoComplete="off"

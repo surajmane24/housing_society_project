@@ -10,6 +10,7 @@ import {
 import { isPicture } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { ExpenseDecisionSection } from '@/components/expenses/ExpenseDecisionSection';
 import { AuthImage } from '@/components/files/AuthImage';
 import { DownloadButton } from '@/components/files/DownloadButton';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -18,7 +19,7 @@ import { DetailsList } from '@/components/list/DetailsList';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-/** S-47 on the phone: one expense with its files and history (F-007 AC-3.4, 2.6). Changing and cancelling are on the web (Q15). */
+/** S-47 on the phone: one expense with its files and history, "Approve" and "Reject" (F-007 AC-3.4, 2.6, US-6). Changing and cancelling are on the web (Q15). */
 export function ExpenseScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const query = useExpense(useHspClient(), id);
@@ -59,6 +60,7 @@ export function ExpenseScreen({ id }: { id: string }) {
         {t('expenses.details.history')}
       </Text>
       <DetailsList rows={expenseHistoryRows(e, t)} />
+      <ExpenseDecisionSection expense={e} />
     </AppScreen>
   );
 }

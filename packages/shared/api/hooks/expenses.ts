@@ -5,12 +5,14 @@ import {
   cancelExpense,
   changeExpense,
   createExpense,
+  decideExpense,
   downloadExpenseFile,
   getExpense,
   getExpenseSettings,
   getExpenseSummary,
   listExpenses,
   saveExpenseSettings,
+  type ExpenseDecision,
   type ExpenseFilters,
   type ExpenseInput,
 } from '../expenses';
@@ -79,6 +81,12 @@ export function useCancelExpense(client: HspClient, id: string) {
     mutationFn: (input: { version: number; reason: string }) => cancelExpense(client, id, input),
     onSettled: after,
   });
+}
+
+/** Approve or reject (US-6). After a refusal too everything is read again, so the person sees what the expense is now. */
+export function useDecideExpense(client: HspClient, id: string) {
+  const after = useAfterExpenseChange();
+  return useMutation({ mutationFn: (d: ExpenseDecision) => decideExpense(client, id, d), onSettled: after });
 }
 
 /** "Download" of a bill file; the screen saves or shares it. */

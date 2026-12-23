@@ -92,6 +92,19 @@ export async function cancelExpense(
   return need(data);
 }
 
+/** What a person decides about an expense that waits, and the version he saw: a later change is never approved unseen (AC-6.4). */
+export type ExpenseDecision =
+  { version: number; decision: 'approve' } | { version: number; decision: 'reject'; reason: string };
+
+export async function decideExpense(client: HspClient, id: string, d: ExpenseDecision): Promise<ExpenseDetails> {
+  const params = { path: { id } };
+  const { data } =
+    d.decision === 'approve'
+      ? await client.POST('/api/v1/expenses/{id}/approve', { params, body: { version: d.version } })
+      : await client.POST('/api/v1/expenses/{id}/reject', { params, body: { version: d.version, reason: d.reason } });
+  return need(data);
+}
+
 export async function getExpenseSummary(client: HspClient, month: string): Promise<ExpenseSummary> {
   const { data } = await client.GET('/api/v1/expense-summary', { params: { query: { month } } });
   return need(data);
@@ -178,9 +191,11 @@ export function expenseHistoryRows(e: ExpenseDetails, t: Translate): ExpenseRow[
   ];
 }
 
-/** The text of an error of an expense. "Changed by someone else" has its own words here (AC-4.7). */
+/** The text of an error of an expense. "Changed by someone else" (AC-4.7) and "already approved" (AC-6.5) have their own words here. */
 export function describeExpenseError(error: unknown, t: Translate): string {
   if (error instanceof ApiError && error.code === 'CONCURRENT_MODIFICATION') return t('expenses.changedMeanwhile');
+  if (error instanceof ApiError && error.code === 'EXPENSE_NOT_WAITING')
+    return t(`expenses.already.${String(error.details.expenseStatus)}`, { defaultValue: describeError(error, t) });
   return describeError(error, t);
 }
 

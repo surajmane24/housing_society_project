@@ -9,32 +9,40 @@ import {
   expenseDetailRows,
   expenseHistoryRows,
   useCancelExpense,
+  useDecideExpense,
   useDownloadExpenseFile,
   useExpense,
   type ExpenseDetails,
   type ExpenseFile,
   type ExpenseRow,
 } from '@hsp/shared/api';
-import { isPicture, todayIst } from '@hsp/shared/format';
+import { formatInr, isPicture, todayIst } from '@hsp/shared/format';
 import { expenseReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { ExpenseStatusBadge } from '@/components/expenses/ExpenseStatusBadge';
 import { AuthImage } from '@/components/files/AuthImage';
+import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { saveDownload } from '@/lib/saveDownload';
 
-/** S-47: one expense with its files and history; "Change" and "Cancel expense" when the server allows them (F-007 AC-2.6, 3.4, US-4). */
+/**
+ * S-47: one expense with its files and history; "Approve", "Reject", "Change" and "Cancel expense" when the server allows them (F-007 AC-2.6, 3.4,
+ * US-4, US-6).
+ */
 export function ExpenseScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const query = useExpense(client, id);
   const cancel = useCancelExpense(client, id);
+  /** The version behind the open dialog: a newer one that is read meanwhile is never approved, rejected or cancelled unseen (AC-4.7, 6.4). */
+  const [seen, setSeen] = useState(0);
   const back = (
     <Link href="/expenses" className={buttonVariants({ variant: 'outline' })}>
       {t('expenses.details.back')}
@@ -84,6 +92,7 @@ export function ExpenseScreen({ id }: { id: string }) {
           {t(`errors.${refusal}`, { senderName: e.senderName ?? '' })}
         </p>
       )}
+      <Decision expense={e} />
       <div className="flex flex-wrap gap-3">
         {e.allowed.change && (
           <Link href={`/expenses/${id}/edit`} className={buttonVariants()}>
@@ -99,12 +108,79 @@ export function ExpenseScreen({ id }: { id: string }) {
             keepLabel={t('expenses.details.keep')}
             reasonSchema={expenseReasonSchema}
             describe={(error) => describeExpenseError(error, t)}
-            onConfirm={(reason) => cancel.mutateAsync({ reason, version: e.version })}
+            onOpen={() => setSeen(e.version)}
+            onConfirm={(reason) => cancel.mutateAsync({ reason, version: seen })}
           />
         )}
         {back}
       </div>
     </section>
+  );
+}
+
+/** US-6: the decision of a second person, or who has to take it. A refusal stays on the page, because the buttons go away with the new state. */
+function Decision({ expense }: { expense: ExpenseDetails }) {
+  const { t } = useTranslation();
+  const decide = useDecideExpense(useHspClient(), expense.id);
+  const [seen, setSeen] = useState(0);
+  const refused = decide.error instanceof ApiError && decide.error.status === 409;
+  const onOpen = () => {
+    decide.reset();
+    setSeen(expense.version);
+  };
+
+  return (
+    <>
+      {decide.isError && (refused || decide.variables?.decision === 'approve') && (
+        <FormAlert>
+          <p data-testid="decision-failure">{describeExpenseError(decide.error, t)}</p>
+        </FormAlert>
+      )}
+      {expense.waitingFor === 'OTHERS' && (
+        <p className="text-sm font-medium" data-testid="waiting-for">
+          {t('expenses.details.waitingForOthers')}
+        </p>
+      )}
+      {expense.allowed.decide && (
+        <div className="flex flex-wrap gap-3">
+          <ConfirmDialog
+            trigger={<Button disabled={decide.isPending}>{t('expenses.details.approve')}</Button>}
+            onOpenChange={(open) => open && onOpen()}
+            title={t('expenses.details.approveTitle')}
+            description={t('expenses.details.approveText', {
+              vendor: expense.vendor,
+              amount: formatInr(expense.amount),
+            })}
+            confirmLabel={t('expenses.details.approve')}
+            cancelLabel={t('expenses.details.undecided')}
+            onConfirm={() => decide.mutate({ decision: 'approve', version: seen })}
+          />
+          <CancelBillsDialog
+            trigger={
+              <Button variant="outline" disabled={decide.isPending}>
+                {t('expenses.details.reject')}
+              </Button>
+            }
+            title={t('expenses.details.rejectTitle')}
+            text={t('expenses.details.rejectText', { name: expense.senderName ?? '' })}
+            confirmLabel={t('expenses.details.reject')}
+            keepLabel={t('expenses.details.undecided')}
+            reasonLabel={t('expenses.details.rejectLabel')}
+            reasonSchema={expenseReasonSchema}
+            describe={(error) => describeExpenseError(error, t)}
+            onOpen={onOpen}
+            onConfirm={async (reason) => {
+              try {
+                await decide.mutateAsync({ decision: 'reject', version: seen, reason });
+              } catch (error) {
+                // he has to look at the expense again: the dialog closes and the page says why
+                if (!(error instanceof ApiError && error.status === 409)) throw error;
+              }
+            }}
+          />
+        </div>
+      )}
+    </>
   );
 }
 

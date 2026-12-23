@@ -118,3 +118,33 @@ describe('expenses list (S-45; F-007 AC-3.1 to 3.3, 3.5)', () => {
     expect(screen.queryByRole('link', { name: 'New expense' })).not.toBeInTheDocument();
   });
 });
+
+describe('what waits for my approval (AC-6.8)', () => {
+  it.each([
+    [2, '2 expenses wait for your approval'],
+    [1, '1 expense waits for your approval'],
+  ])('%i: is told above the list, also when this month has none, and leads to all of them', async (count, words) => {
+    const s = server(() => json({ ...page([]), waitingForMe: count }));
+    renderApp(<ExpensesListScreen />, { fetch: s.fetch });
+    const banner = await screen.findByTestId('waiting-for-me');
+    expect(banner).toHaveTextContent(words);
+    expect(banner).toHaveAttribute('href', '/expenses?month=all&status=WAITING_APPROVAL');
+    await userEvent.selectOptions(screen.getByLabelText('Category'), 'Water');
+    await userEvent.click(await screen.findByTestId('waiting-for-me'));
+    await waitFor(() =>
+      expect(Object.fromEntries(queries(s).at(-1)!)).toEqual({
+        status: 'WAITING_APPROVAL',
+        sort: 'expenseDate,desc',
+        size: '20',
+      }),
+    );
+  });
+
+  it('nothing is told when nothing waits for me', async () => {
+    renderApp(<ExpensesListScreen />, {
+      fetch: server(() => json({ ...page([expenseItem()]), waitingForMe: 0 })).fetch,
+    });
+    await screen.findByTestId('expenses-summary');
+    expect(screen.queryByTestId('waiting-for-me')).not.toBeInTheDocument();
+  });
+});

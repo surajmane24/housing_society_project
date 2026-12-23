@@ -172,3 +172,125 @@ describe('cancel (AC-4.5, 4.7)', () => {
     await waitFor(() => expect(s.count(`GET ${URL_}`)).toBe(2));
   });
 });
+
+describe('approve and reject (US-6)', () => {
+  const waiting = (over: object = {}) =>
+    expenseDetails({
+      status: 'WAITING_APPROVAL',
+      counted: false,
+      senderName: 'Meera Joshi',
+      allowed: { change: false, cancel: true, decide: true },
+      ...over,
+    });
+  const button = (name: string) => screen.findByRole('button', { name });
+  const inDialog = async (name: string) =>
+    userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }));
+  const sent = (s: ReturnType<typeof server>, what: string) =>
+    s.calls.filter((c) => c.key === `POST ${URL_}/${what}`).map((c) => c.body);
+
+  it('approves after a question and shows the new state (AC-6.1)', async () => {
+    let now = waiting();
+    const s = server(
+      {},
+      {
+        [`GET ${URL_}`]: () => json(now),
+        [`POST ${URL_}/approve`]: () => {
+          now = expenseDetails({
+            status: 'APPROVED',
+            version: 5,
+            allowed: { change: false, cancel: true, decide: false },
+          });
+          return json(now);
+        },
+      },
+    );
+    renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await userEvent.click(await button('Approve'));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Sharma Electricals, ₹12,500.00.');
+    await inDialog('Go back');
+    expect(sent(s, 'approve')).toEqual([]);
+    await userEvent.click(await button('Approve'));
+    await inDialog('Approve');
+    await waitFor(async () => expect(await text('status')).toBe('Approved'));
+    expect(sent(s, 'approve')).toEqual([{ version: 4 }]);
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
+  });
+
+  it('rejects with a reason of 5 characters that is trimmed (AC-6.3)', async () => {
+    const s = server(waiting(), { [`POST ${URL_}/reject`]: () => json(waiting({ status: 'REJECTED' })) });
+    renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await userEvent.click(await button('Reject'));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText(/^Meera Joshi sees your reason/)).toBeInTheDocument();
+    await userEvent.type(dialog.getByLabelText('Reason (5 to 200 characters)'), '   x      ');
+    await inDialog('Reject');
+    expect(await dialog.findByText('This text is too long or too short')).toBeInTheDocument();
+    expect(sent(s, 'reject')).toEqual([]);
+    await userEvent.clear(dialog.getByRole('textbox'));
+    await userEvent.type(dialog.getByRole('textbox'), ' no bill attached ');
+    await inDialog('Reject');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(sent(s, 'reject')).toEqual([{ version: 4, reason: 'no bill attached' }]);
+  });
+
+  it.each([
+    ['Approve', 'approve'],
+    ['Reject', 'reject'],
+    ['Cancel expense', 'cancel'],
+  ])('"%s" sends the version behind the open dialog, not one read later (AC-6.4)', async (label, call) => {
+    let version = 4;
+    const s = server(
+      {},
+      {
+        [`GET ${URL_}`]: () => json(waiting({ version })),
+        [`POST ${URL_}/${call}`]: () => problem(409, 'CONCURRENT_MODIFICATION'),
+      },
+    );
+    renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await userEvent.click(await button(label));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    version = 5;
+    window.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(s.count(`GET ${URL_}`)).toBe(2));
+    if (call !== 'approve') await userEvent.type(dialog.getByRole('textbox'), 'typed twice');
+    await inDialog(label);
+    expect(
+      await screen.findByText('This expense was changed by someone else. Please open it again.'),
+    ).toBeInTheDocument();
+    expect(sent(s, call)).toMatchObject([{ version: 4 }]);
+  });
+
+  it.each([
+    ['approve', 'Approve', 'APPROVED', 'This expense is already approved'],
+    ['reject', 'Reject', 'REJECTED', 'This expense is already rejected'],
+  ])('somebody was faster (AC-6.5): %s', async (call, label, status, words) => {
+    let now = waiting();
+    const s = server(
+      {},
+      {
+        [`GET ${URL_}`]: () => json(now),
+        [`POST ${URL_}/${call}`]: () => {
+          now = expenseDetails({ status: status as never, allowed: { change: false, cancel: false, decide: false } });
+          return problem(409, 'EXPENSE_NOT_WAITING', { expenseStatus: status });
+        },
+      },
+    );
+    renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await userEvent.click(await button(label));
+    if (call === 'reject') await userEvent.type(await screen.findByRole('textbox'), 'no bill attached');
+    await inDialog(label);
+    expect(await screen.findByTestId('decision-failure')).toHaveTextContent(words);
+    await waitFor(() => expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument());
+    expect(screen.getByTestId('decision-failure')).toHaveTextContent(words);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('the Sender has no buttons and reads who has to act (AC-6.2)', async () => {
+    const own = waiting({ waitingFor: 'OTHERS', allowed: { change: true, cancel: true, decide: false } });
+    renderApp(<ExpenseScreen id={EXPENSE_ID} />, { fetch: server(own).fetch });
+    expect(await screen.findByTestId('waiting-for')).toHaveTextContent('Waiting for another Admin or Treasurer');
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
+  });
+});
