@@ -50,6 +50,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             // F-005 V17: the late-fee breakdown and the waiver
             Map.entry("bill_late_fee", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("late_fee_waiver", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-006 V20: one-time charges
+            Map.entry("one_time_charge", new Line("S", true, Set.of("society_isolation"), "SIU")),
             // F-010 V18: the notification service (8 society tables, device_registration with DELETE, one technical table);
             // F-010 V19 adds only the column audience_relations to notification and inbox_item (no new table: lines unchanged)
             Map.entry("society_notification_settings", new Line("S", true, Set.of("society_isolation"), "SIU")),

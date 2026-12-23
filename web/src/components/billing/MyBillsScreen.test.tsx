@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, renderApp } from '@/test/renderApp';
 import { billItem } from './billTestData';
+import { oneTimeItem, TITLE } from './chargeTestData';
 import { MyBillsScreen } from './MyBillsScreen';
 
 const resident = {
@@ -113,5 +114,21 @@ describe('My bills (S-26; AC-13.1, 13.6)', () => {
     });
     renderApp(<MyBillsScreen />, { fetch: s.fetch });
     expect(await screen.findByText('You have no bills yet.')).toBeInTheDocument();
+  });
+});
+
+describe('one-time bills in My bills (F-006 AC-6.1)', () => {
+  it('shows the title of the charge, total, due date, payment status and what is unpaid', async () => {
+    const item = oneTimeItem({ paymentStatus: 'PARTLY_PAID', overdue: true, outstanding: '837.50' });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills': () => json(page([one], [item, billItem({ kind: 'MONTHLY' })])),
+    });
+    renderApp(<MyBillsScreen />, { fetch: s.fetch });
+    await screen.findByRole('link', { name: 'Open bill 2026-27/000512' });
+    const [, first, second] = screen.getAllByRole('row');
+    for (const text of [TITLE, '₹10,000.00', '07-Jan-2027', 'Partly paid · Overdue', '₹837.50'])
+      expect(first).toHaveTextContent(text);
+    expect(second).toHaveTextContent('December 2026');
   });
 });

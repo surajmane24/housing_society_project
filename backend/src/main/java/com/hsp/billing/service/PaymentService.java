@@ -27,13 +27,9 @@ import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import com.hsp.society.dto.Letterhead;
 import com.hsp.society.service.SocietyService;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,7 +88,7 @@ public class PaymentService {
 
     @Transactional
     public Recorded record(CurrentUser caller, String idempotencyKey, PaymentCreate form) {
-        UUID key = parseKey(idempotencyKey);
+        UUID key = RequestKeys.parse(idempotencyKey);
         lock.acquireWaiting();
         callers.requireStillAllowed(caller, Permission.PAYMENTS_MANAGE);
         PaymentCreate c = PaymentRules.clean(form);
@@ -201,26 +197,10 @@ public class PaymentService {
         return payments.findByModeAndReferenceAndStatus(c.mode(), c.reference(), PaymentStatus.RECORDED).stream().min(java.util.Comparator.comparing(Payment::getReceiptNumber)).orElse(null);
     }
 
-    private static UUID parseKey(String key) {
-        if (key == null || key.isBlank()) {
-            throw new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation("idempotencyKey", "validation.required")), 1);
-        }
-        try {
-            return UUID.fromString(key.strip());
-        } catch (IllegalArgumentException e) {
-            throw new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation("idempotencyKey", "validation.invalid")), 1);
-        }
-    }
-
     /** SHA-256 of the cleaned fields and the person who sends them; not of {@code confirmDuplicateReference}. */
     static String hash(PaymentCreate c, UUID memberId) {
-        String text = Stream.of(c.flatId(), c.amount().toPlainString(), c.mode(), c.receivedOn(), c.reference(), c.chequeNumber(), c.chequeDate(), c.bankName(), c.receivedFrom(),
-                c.remark(), memberId).map(v -> v == null ? "" : String.valueOf(v)).collect(Collectors.joining("\u001f"));
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return RequestKeys.sha256(c.flatId(), c.amount().toPlainString(), c.mode(), c.receivedOn(), c.reference(), c.chequeNumber(), c.chequeDate(), c.bankName(), c.receivedFrom(),
+                c.remark(), memberId);
     }
 
     static String address(Letterhead h) {

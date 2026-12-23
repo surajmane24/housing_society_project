@@ -1,5 +1,5 @@
 import { useMyBills, type MyBillPage } from '@hsp/shared/api';
-import { formatDateOnly, formatInr, formatMonth } from '@hsp/shared/format';
+import { billLabel, formatDateOnly, formatInr } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -48,9 +48,7 @@ export function MyBillsScreen() {
             <Text style={styles.name}>{b.flatLabel}</Text>
             <Text style={styles.total}>{formatInr(b.total ?? '0')}</Text>
           </View>
-          <Text style={styles.muted}>
-            {[b.billingMonth ? formatMonth(b.billingMonth) : '', b.billNumber].filter(Boolean).join(' · ')}
-          </Text>
+          <Text style={styles.muted}>{[billLabel(b), b.billNumber].filter(Boolean).join(' · ')}</Text>
           {b.dueDate ? (
             <Text style={styles.muted}>
               {t('billing.bills.columns.due')}: {formatDateOnly(b.dueDate)}

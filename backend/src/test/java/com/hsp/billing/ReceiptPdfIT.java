@@ -91,6 +91,20 @@ class ReceiptPdfIT extends ResidentWorldSupport {
         assertThat(t).doesNotContain("?").contains("₹1,05,000.50").contains("Rupees One Lakh Five Thousand and Fifty Paise Only");
     }
 
+    /** F-006 AC-3.8: a one-time bill is named by its title, a monthly bill by its month. */
+    @Test
+    void oneTimeRow() throws Exception {
+        society("RH", 1, "100.00", LocalDate.of(2026, 11, 30), YearMonth.of(2026, 12), null);
+        day(LocalDate.of(2026, 12, 1));
+        run(YearMonth.of(2026, 12));
+        day(LocalDate.of(2026, 12, 23));
+        String charge = new ChargesApi(mvc).issueId(admin, ChargesApi.fixed("Lift <b>repair</b>", "1000.00", LocalDate.of(2027, 1, 7)));
+        String monthly = owner.queryForObject("select bill_number from bill where society_id = ? and kind = 'MONTHLY'", String.class, admin.society().getId());
+        String oneTime = owner.queryForObject("select bill_number from bill where one_time_charge_id = ?::uuid", String.class, charge);
+        String t = PdfText.of(pdf(admin, "/api/v1/payments/" + pay(flats.get(0), "1100.00", "REFNO0009") + "/receipt"));
+        assertThat(t).contains(monthly + " · Dec 2026 ₹100.00").contains(oneTime + " · Lift <b>repair</b> ₹1,000.00");
+    }
+
     @Test
     void fortyAllocations() throws Exception {
         society("RF", 1, "10.00", LocalDate.of(2023, 3, 31), YearMonth.of(2023, 4), null);

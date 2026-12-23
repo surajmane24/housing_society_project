@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { HomeScreen } from '@/components/home/HomeScreen';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME } from '@/test/server';
-import { billItem } from './billTestData';
+import { billItem, oneTimeItem, TITLE } from './billTestData';
 import { MyBillsScreen } from './MyBillsScreen';
 
 const mockPush = jest.fn();
@@ -66,6 +66,20 @@ describe('My bills on the phone (S-26; AC-13.1, 13.6)', () => {
     expect(text('b4')).toBe('Unpaid · Overdue · ₹500.00');
     expect(screen.queryByTestId('payment-status-b5')).toBeNull();
     expect(screen.getAllByTestId('bill-status').map((n) => n.props.children)).toContain('Cancelled');
+  });
+
+  it('a one-time bill shows the title of its charge, due date and what is unpaid (F-006 AC-6.1)', async () => {
+    const item = oneTimeItem({ paymentStatus: 'PARTLY_PAID', outstanding: '837.50' });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/my-bills': () => json(page([one], [item])),
+    });
+    await renderApp(<MyBillsScreen />, { fetch: s.fetch });
+    expect(await screen.findByText(`${TITLE} · 2026-27/000512`)).toBeTruthy();
+    expect(screen.getByText('Due: 07-Jan-2027')).toBeTruthy();
+    expect((screen.getByTestId('payment-status-b9').props.children as string[]).join('')).toBe('Partly paid · ₹837.50');
+    await fireEvent.press(screen.getByLabelText('Open bill 2026-27/000512'));
+    expect(mockPush).toHaveBeenCalledWith('/my-bills/b9');
   });
 
   it('the flat filter shows only with two flats and asks for the chosen flat', async () => {

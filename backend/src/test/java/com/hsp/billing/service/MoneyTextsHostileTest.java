@@ -31,7 +31,7 @@ class MoneyTextsHostileTest {
     private static final BillingNotificationTypes MONEY = new BillingNotificationTypes();
     private static final F010NotificationTypes F010 = new F010NotificationTypes();
     private static final List<NotificationTypeDefinition> TYPES = List.of(MONEY.duesReminderType(), MONEY.duesOverdueType(), MONEY.duesDueSoonType(),
-            MONEY.billIssuedType(), MONEY.paymentRecordedType(), MONEY.paymentReversedType(), MONEY.billRunFailedType());
+            MONEY.billIssuedType(), MONEY.chargeIssuedType(), MONEY.paymentRecordedType(), MONEY.paymentReversedType(), MONEY.billRunFailedType());
     private static final TemplateRenderer RENDERER = new TemplateRenderer(new TemplateCatalogue(
             new NotificationCatalogue(TYPES, List.of(MONEY.billsPaymentsCategory(), F010.accountCategory(), F010.committeeAlertsCategory())),
             List.of("notifications"), List.of("en", "hi", "mr")));
@@ -51,6 +51,7 @@ class MoneyTextsHostileTest {
         Map<String, Value> v = new HashMap<>();
         v.put("society", Value.text(text));
         v.put("flat", Value.text(text));
+        v.put("title", Value.text(text));
         v.put("receiptNumber", Value.text(text));
         v.put("total", Value.money(new BigDecimal("3837.50")));
         v.put("overdue", Value.money(new BigDecimal("1200.00")));
@@ -86,7 +87,7 @@ class MoneyTextsHostileTest {
         List<String> hostile = texts(RENDERER.render(type, language, values));
         List<String> plain = texts(RENDERER.render(type, language, plainValues));
         assertThat(hostile).hasSameSizeAs(plain).isNotEmpty();
-        boolean hasTextValue = type.placeholders().stream().anyMatch(p -> List.of("society", "flat", "receiptNumber").contains(p));
+        boolean hasTextValue = type.placeholders().stream().anyMatch(p -> List.of("society", "flat", "title", "receiptNumber").contains(p));
         for (int i = 0; i < hostile.size(); i++) {
             String text = hostile.get(i);
             assertThat(text).as("no control or format character").doesNotContainPattern(BAD);
@@ -95,5 +96,19 @@ class MoneyTextsHostileTest {
                 assertThat(text).as("$1 and {x} stay as they are, HTML stays text").contains("$1").contains("{x}").contains("<b>x</b>");
             }
         }
+    }
+
+    /** F-006 AC-7.6: the title of a one-time charge is in the inbox, push and e-mail text exactly as typed; nothing in it is formatted. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"en", "hi", "mr"})
+    void chargeTitle(String language) {
+        String typed = "<b>Lift</b> & pump {total} $1 **x** 100%";
+        Map<String, Value> v = new HashMap<>(Map.of("flat", Value.text("A-302"), "title", Value.text(typed), "total", Value.money(new BigDecimal("1000.00")),
+                "dueDate", Value.date(LocalDate.of(2027, 1, 7))));
+        Rendered r = RENDERER.render(type("CHARGE_ISSUED"), language, v);
+        for (String text : List.of(r.inAppBody(), r.pushBody(), r.emailSubject(), r.emailBody())) {
+            assertThat(text).contains(typed);
+        }
+        assertThat(r.inAppBody()).contains("₹1,000.00").contains("A-302");
     }
 }

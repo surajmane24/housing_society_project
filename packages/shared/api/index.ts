@@ -15,6 +15,8 @@ export * from './myFlats';
 export * from './hooks/households';
 export * from './billing';
 export * from './hooks/billing';
+export * from './charges';
+export * from './hooks/charges';
 export * from './payments';
 export * from './hooks/payments';
 export * from './requestKey';

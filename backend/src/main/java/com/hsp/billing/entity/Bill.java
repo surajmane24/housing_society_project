@@ -26,13 +26,16 @@ import org.hibernate.type.SqlTypes;
 /**
  * A bill of one flat (design 4.5, ADR-013). It copies what it was based on (flat label, use, area and basis, billed-to names, note)
  * and is never changed afterwards, only cancelled with a reason. Written only by {@code ChargeService.issue}.
+ *
+ * <p>F-006: a MONTHLY bill has a run and a billing month; a ONE_TIME bill has neither (both null) but a charge, a title and a category.
  */
 @Entity
 @Table(name = "bill")
 @SQLRestriction("deleted_at IS NULL")
 public class Bill extends BaseEntity {
 
-    @Column(name = "bill_run_id", nullable = false, updatable = false)
+    /** The run that made a monthly bill; null for a one-time bill. */
+    @Column(name = "bill_run_id", updatable = false)
     private UUID billRunId;
 
     @Enumerated(EnumType.STRING)
@@ -59,8 +62,24 @@ public class Bill extends BaseEntity {
     @Column(name = "area_basis", nullable = false, length = 20, updatable = false)
     private AreaBasis areaBasis;
 
-    @Column(name = "billing_month", nullable = false, updatable = false)
+    /** Day 1 of the month of a monthly bill; null for a one-time bill, which has no billing month (AC-4.4). */
+    @Column(name = "billing_month", updatable = false)
     private LocalDate billingMonth;
+
+    /** The one-time charge the bill belongs to; null for a monthly bill. Committee only: never in a resident's answer. */
+    @Column(name = "one_time_charge_id", updatable = false)
+    private UUID oneTimeChargeId;
+
+    /** Copies of the charge, so that the bill is readable by itself (AC-2.2); null for a monthly bill. */
+    @Column(name = "title", length = 60, updatable = false)
+    private String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "charge_category", length = 20, updatable = false)
+    private ChargeCategory chargeCategory;
+
+    @Column(name = "description", length = 200, updatable = false)
+    private String description;
 
     @Column(name = "financial_year", nullable = false, length = 7, updatable = false)
     private String financialYear;
@@ -159,6 +178,14 @@ public class Bill extends BaseEntity {
     public void setAreaBasis(AreaBasis v) { this.areaBasis = v; }
     public LocalDate getBillingMonth() { return billingMonth; }
     public void setBillingMonth(LocalDate v) { this.billingMonth = v; }
+    public UUID getOneTimeChargeId() { return oneTimeChargeId; }
+    public void setOneTimeChargeId(UUID v) { this.oneTimeChargeId = v; }
+    public String getTitle() { return title; }
+    public void setTitle(String v) { this.title = v; }
+    public ChargeCategory getChargeCategory() { return chargeCategory; }
+    public void setChargeCategory(ChargeCategory v) { this.chargeCategory = v; }
+    public String getDescription() { return description; }
+    public void setDescription(String v) { this.description = v; }
     public String getFinancialYear() { return financialYear; }
     public void setFinancialYear(String v) { this.financialYear = v; }
     public int getNumberInYear() { return numberInYear; }

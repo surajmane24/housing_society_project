@@ -31,7 +31,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -91,7 +90,7 @@ public class PaymentQueryService {
         BigDecimal totalDues = open.stream().map(FlatDue::getOutstanding).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal advance = amount.subtract(allocated);
         if (advance.signum() > 0) {
-            rows.add(new DueAllocation(com.hsp.billing.dto.AllocationKind.ADVANCE, null, null, null, null, null, advance, null));
+            rows.add(DueAllocation.of(com.hsp.billing.dto.AllocationKind.ADVANCE, advance));
         }
         return new PaymentPreview(rows, advance, totalDues.subtract(allocated));
     }
@@ -139,7 +138,7 @@ public class PaymentQueryService {
                 p.add(cb.equal(root.get("status"), status));
             }
             if (search != null && !search.isBlank()) {
-                String pattern = "%" + search.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                String pattern = com.hsp.common.text.SearchText.contains(search);
                 p.add(cb.or(cb.like(cb.lower(root.get("flatLabel")), pattern, '\\'), cb.like(cb.lower(root.get("receiptNumber")), pattern, '\\'),
                         cb.like(cb.lower(root.get("reference")), pattern, '\\'), cb.like(cb.lower(root.get("chequeNumber")), pattern, '\\')));
             }

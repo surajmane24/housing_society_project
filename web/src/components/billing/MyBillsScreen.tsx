@@ -1,7 +1,7 @@
 'use client';
 
 import { useMyBills, type MyBillPage } from '@hsp/shared/api';
-import { formatDateOnly, formatInr, formatMonth } from '@hsp/shared/format';
+import { billLabel, formatDateOnly, formatInr } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,7 @@ export function MyBillsScreen() {
       key: 'month',
       header: t('billing.bills.columns.month'),
       stackOnSmall: true,
-      cell: (b) => (b.billingMonth ? formatMonth(b.billingMonth) : ''),
+      cell: (b) => billLabel(b),
     },
     {
       key: 'total',

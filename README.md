@@ -182,6 +182,8 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 
 **F-005 (V16, V17):** the migrations run at the next backend start (they only add tables and columns; V1 to V15 are unchanged). Every flat starts with no dues from opening balances, every existing bill becomes an unpaid bill by itself (V16 back-fill), and the **late fee is Off** until the society switches it on in the billing settings (check the limits with your auditor first). The backend now includes PDFBox and two Mukta fonts (receipts and bills as PDF). The mobile app has two new Expo modules (`expo-file-system`, `expo-sharing`): run `pnpm install` and, for a development build, build the app again; Expo Go has both. Nothing else is needed.
 
+**F-006 (V20):** the migration runs at the next backend start. It adds the table `one_time_charge` and new columns on the bills; existing bills keep their data. Bills lists are now ordered by bill date, newest first. "Cancel all bills of a month" cancels only the monthly bills. An unpaid one-time bill gets the late fee of the society on the next monthly bill, if the late fee is on. Nothing else is needed.
+
 ## First society and first login (F-002)
 
 The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.

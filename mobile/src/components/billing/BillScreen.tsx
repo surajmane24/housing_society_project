@@ -1,13 +1,13 @@
 import { ApiError, describeError, useBill, useMe, useMyBill } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import {
+  billHeading,
   billLineBasis,
   billPaymentLabel,
   formatArea,
   formatDateOnly,
   formatDateTime,
   formatInr,
-  formatMonth,
 } from '@hsp/shared/format';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -58,9 +58,15 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const address = [s?.addressLine1, s?.addressLine2, s?.locality, [s?.city, s?.pinCode].filter(Boolean).join(' ')]
     .filter(Boolean)
     .join(', ');
+  const oneTime = b.kind === 'ONE_TIME';
   const rows = [
     { key: 'number', label: t('billing.bill.number'), value: b.billNumber },
-    { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
+    ...(oneTime ? [{ key: 'title', label: t('billing.bill.head'), value: b.title }] : []),
+    {
+      key: 'date',
+      label: oneTime ? t('billing.bill.chargeDate') : t('billing.bill.date'),
+      value: b.billDate ? formatDateOnly(b.billDate) : '',
+    },
     { key: 'due', label: t('billing.bill.dueDate'), value: b.dueDate ? formatDateOnly(b.dueDate) : '' },
     { key: 'flat', label: t('billing.bill.flat'), value: b.flatLabel },
     {
@@ -87,7 +93,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         ) : null}
       </View>
       <Text style={styles.title} accessibilityRole="header">
-        {t('billing.bill.maintenanceBill', { month: b.billingMonth ? formatMonth(b.billingMonth) : '' })}
+        {billHeading(t, b)}
       </Text>
       <BillStatusText status={b.status} />
       <DetailsList rows={rows} />
@@ -135,6 +141,14 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
               {t('billing.settlement.sum', { amount: formatInr(b.settlement.earlierPayments) })}
             </Text>
           ) : null}
+        </View>
+      ) : null}
+      {b.description ? (
+        <View>
+          <Text style={styles.muted}>{t('billing.bill.description')}</Text>
+          <Text style={styles.value} testID="bill-description">
+            {b.description}
+          </Text>
         </View>
       ) : null}
       {b.note ? (

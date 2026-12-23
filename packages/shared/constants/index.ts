@@ -14,6 +14,7 @@ export type NotificationCategoryCode = (typeof NOTIFICATION_CATEGORIES)[number];
 /** F-010: the Notification types that exist in Phase 1 (labels `notificationType.<CODE>`); the log filter lists them. A feature with a new type adds it here. */
 export const NOTIFICATION_TYPES = [
   'BILL_ISSUED',
+  'CHARGE_ISSUED',
   'PAYMENT_RECORDED',
   'PAYMENT_REVERSED',
   'DUES_REMINDER',

@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { sql } from './db';
-import { API, expect, knownMailIds, newLoginCode, shot, test } from './support';
+import { WEB, API, expect, knownMailIds, newLoginCode, shot, test } from './support';
 
 /**
  * Tester, F-002 fix round: what a PERSON sees (design 14.2, 14.3, 14.8 FR-8). Two browser windows with their own codes,
@@ -266,7 +266,7 @@ test.describe('the limit for wrong codes from one connection', () => {
     const other = await login(
       request,
       { mobile: KNOWN, code, codeRequestId: askedKnown.body.codeRequestId },
-      'http://127.0.0.1:8080',
+      API.replace('localhost', '127.0.0.1'),
     );
     expect(other.status).toBe(200);
     test.info().annotations.push({ type: 'other-address', description: `status ${other.status} from 127.0.0.1` });
@@ -329,7 +329,7 @@ test.describe('waiting-time texts on the web screen, edge values (design 14.8 FR
       let code = 'RATE_LIMITED';
       await page.route('**/api/v1/auth/otp', async (route) => {
         const cors = {
-          'access-control-allow-origin': 'http://localhost:3000',
+          'access-control-allow-origin': WEB,
           'access-control-allow-credentials': 'true',
         };
         if (route.request().method() === 'OPTIONS')
@@ -356,7 +356,7 @@ test.describe('waiting-time texts on the web screen, edge values (design 14.8 FR
 });
 
 test.describe('a 429 on the renewal does not sign the person out (design 14.4, FR-4 client)', () => {
-  const cors = { 'access-control-allow-origin': 'http://localhost:3000', 'access-control-allow-credentials': 'true' };
+  const cors = { 'access-control-allow-origin': WEB, 'access-control-allow-credentials': 'true' };
 
   test('one 429: the client waits and renews once more, the person stays logged in', async ({ page, request }) => {
     clearLimits();

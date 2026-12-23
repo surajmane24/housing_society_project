@@ -106,7 +106,7 @@ public class PaymentViews {
             }
         }
         if (any) {
-            shown.add(new DueAllocation(AllocationKind.OTHER, null, null, null, null, null, hidden, null));
+            shown.add(DueAllocation.of(AllocationKind.OTHER, hidden));
         }
         return shown;
     }
@@ -145,16 +145,17 @@ public class PaymentViews {
             out.add(row(d, billOf.get(d.getBillId()), perDue.get(d.getId()), null));
         }
         if (advance.signum() > 0) {
-            out.add(new DueAllocation(AllocationKind.ADVANCE, null, null, null, null, null, advance, null));
+            out.add(DueAllocation.of(AllocationKind.ADVANCE, advance));
         }
         return out;
     }
 
     static DueAllocation row(FlatDue d, Bill bill, BigDecimal amount, BigDecimal outstandingAfter) {
         if (d.getKind() == DueKind.OPENING) {
-            return new DueAllocation(AllocationKind.OPENING, d.getDueDate().plusDays(1), null, null, null, d.getDueDate(), amount, outstandingAfter);
+            return new DueAllocation(AllocationKind.OPENING, d.getDueDate().plusDays(1), null, null, null, null, null, d.getDueDate(), amount, outstandingAfter);
         }
-        return new DueAllocation(AllocationKind.BILL, null, d.getBillId(), d.getBillNumber(), bill == null ? null : BillingCalendar.toMonth(bill.getBillingMonth()),
+        return new DueAllocation(AllocationKind.BILL, null, d.getBillId(), d.getBillNumber(), bill == null ? null : bill.getKind(), bill == null ? null : bill.getTitle(),
+                bill == null ? null : BillingCalendar.toMonth(bill.getBillingMonth()),
                 d.getDueDate(), amount, outstandingAfter);
     }
 }

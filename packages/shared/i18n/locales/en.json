@@ -207,7 +207,14 @@
     "confirmMonth": "Type the month exactly as shown",
     "lateFeeRate": "Enter a rate from 0.01 to 21.00 percent a year",
     "lateFeeAmount": "Enter an amount from 1.00 to 5,000.00 rupees",
-    "lateFeeGrace": "Enter 0 to 30 days"
+    "lateFeeGrace": "Enter 0 to 30 days",
+    "confirmBills": "Type the number of bills exactly as shown",
+    "methodNotAllowed": "This method is not possible for a one-time charge",
+    "appliesToNotAllowed": "Choose All flats or Selected flats",
+    "dateRange": "Choose a date from {{min}} to {{max}}",
+    "flatsRequired": "Choose at least one flat",
+    "flatsNotForAll": "Flats are chosen only for Selected flats",
+    "noFlats": "The society has no flats yet"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -271,7 +278,12 @@
     "EMAIL_CODE_NOT_VALID": "This code is no longer valid. Ask for a new code.",
     "PREFERENCE_LOCKED": "Messages of this kind cannot be switched off.",
     "REMINDER_NOT_ALLOWED": "A reminder cannot be sent for this flat now.",
-    "TOO_MANY_FLATS": "Narrow the list to 500 flats or fewer."
+    "TOO_MANY_FLATS": "Narrow the list to 500 flats or fewer.",
+    "CHARGE_PREVIEW_STALE": "The flats changed. Please preview again.",
+    "CHARGE_ALREADY_ISSUED": "This form was already used for another charge.",
+    "CHARGE_AMOUNT_OUT_OF_RANGE": "The amount for flat {{flatLabel}} is outside ₹0.01 to ₹99,99,999.99.",
+    "CHARGE_ISSUE_FAILED": "The charge could not be issued. Nothing was saved.",
+    "CHARGE_ALREADY_CANCELLED": "This charge has no bill left to cancel."
   },
   "people": {
     "title": "People",
@@ -832,7 +844,8 @@
       "settings": "Settings",
       "payments": "Payments",
       "dues": "Dues",
-      "opening": "Opening balances"
+      "opening": "Opening balances",
+      "charges": "One-time charges"
     },
     "method": {
       "FIXED_PER_FLAT": "Fixed per flat",
@@ -1064,7 +1077,7 @@
         "number": "Bill number",
         "flat": "Flat",
         "billedTo": "Billed to",
-        "month": "Month",
+        "month": "Month / charge",
         "total": "Total",
         "due": "Due",
         "status": "Status",
@@ -1082,12 +1095,15 @@
       "open": "Open bill {{number}}",
       "cancelMonth": "Cancel all bills of {{month}}",
       "cancelMonthTitle": "Cancel all bills of {{month}}?",
-      "cancelMonthText": "Every live bill of this month is cancelled. The numbers stay used. Type the month to confirm: {{month}}.",
+      "cancelMonthText": "Every live monthly bill of this month is cancelled; one-time bills stay. The numbers stay used. Type the month to confirm: {{month}}.",
       "typeMonth": "Type the month",
       "cancelMonthConfirm": "Cancel all bills",
       "monthCancelled": "{{count}} bills of {{month}} were cancelled.",
       "filterPayment": "Payment",
-      "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}"
+      "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}",
+      "filterKind": "Kind",
+      "chargeChip": "Charge: {{title}}",
+      "removeChargeChip": "Show bills of all charges"
     },
     "bill": {
       "title": "Bill {{number}}",
@@ -1139,7 +1155,12 @@
       "waived": "Late fee waived −{{amount}}",
       "waivedBy": "{{name}}, {{date}}: {{reason}}",
       "elsewhere": "The late fee of this bill is charged on later bills: {{list}}. Cancelling this bill does not remove it from them.",
-      "waiveFailed": "The late fee could not be waived."
+      "waiveFailed": "The late fee could not be waived.",
+      "oneTime": "One-time charge · {{category}}",
+      "chargeDate": "Charge date",
+      "description": "Description",
+      "openCharge": "Open the one-time charge",
+      "cancelTextOneTime": "The bill stays in the list as cancelled and its number is not used again. To correct it, issue a new one-time charge."
     },
     "myBills": {
       "title": "My bills",
@@ -1157,6 +1178,98 @@
       "none": "No money is applied to this bill yet.",
       "sum": "Paid so far: {{amount}}",
       "account": "Open the account of this flat"
+    },
+    "kind": {
+      "MONTHLY": "Monthly",
+      "ONE_TIME": "One-time"
+    },
+    "chargeCategory": {
+      "REPAIRS": "Repairs and works",
+      "EVENT": "Event or festival",
+      "FINE": "Fine / penalty",
+      "OTHER": "Other"
+    },
+    "charges": {
+      "title": "One-time charges",
+      "new": "New one-time charge",
+      "loadFailed": "The one-time charges could not be loaded.",
+      "empty": "No one-time charges yet.",
+      "noMatch": "No one-time charge fits these filters.",
+      "searchLabel": "Search by title",
+      "searchPlaceholder": "For example lift repair",
+      "filterCategory": "Category",
+      "from": "Charge date from",
+      "to": "Charge date to",
+      "open": "Open the charge {{title}}",
+      "status": {
+        "ISSUED": "Issued",
+        "PARTLY_CANCELLED": "Partly cancelled",
+        "CANCELLED": "Cancelled"
+      },
+      "method": {
+        "FIXED_PER_FLAT": "Same amount per flat",
+        "PER_SQFT": "Per sq.ft"
+      },
+      "fields": {
+        "title": "Title",
+        "category": "Category",
+        "description": "Description (optional)",
+        "descriptionShort": "Description",
+        "method": "Method",
+        "amount": "Amount per flat (₹)",
+        "rate": "Rate per sq.ft (₹)",
+        "appliesTo": "Applies to",
+        "chargeDate": "Charge date",
+        "dueDate": "Due date",
+        "flats": "Flats",
+        "total": "Total",
+        "status": "Status",
+        "issuedBy": "Issued by",
+        "liveBills": "Live bills",
+        "cancelledBills": "Cancelled bills",
+        "liveTotal": "Total of the live bills",
+        "outstanding": "Unpaid"
+      },
+      "form": {
+        "titleHint": "3 to 60 characters. It is the line on the bill.",
+        "chooseCategory": "Choose a category",
+        "chooseFlats": "Choose flats",
+        "visible": "Residents who may see the bill will see title and description.",
+        "fixErrors": "Please correct the marked fields.",
+        "defaultsFailed": "The form could not be loaded.",
+        "preview": "Preview",
+        "previewing": "Making the preview…"
+      },
+      "preview": {
+        "title": "Preview: {{title}}",
+        "summary": "{{count}} flats · total {{total}} · due {{dueDate}}",
+        "amount": "Amount",
+        "back": "Back",
+        "issue": "Issue {{count}} bills",
+        "issuing": "Issuing…",
+        "confirmTitle": "Issue this one-time charge?",
+        "confirmText": "{{count}} bills, total {{total}}, due {{dueDate}}. Bills cannot be changed afterwards, only cancelled.",
+        "confirm": "Issue"
+      },
+      "result": {
+        "title": "The one-time charge is issued",
+        "summary": "{{count}} bills made, total {{total}}.",
+        "open": "Open the charge",
+        "another": "New one-time charge"
+      },
+      "details": {
+        "notFound": "This one-time charge does not exist.",
+        "back": "Back to one-time charges",
+        "showBills": "Show bills",
+        "cancel": "Cancel whole charge",
+        "cancelTitle": "Cancel the whole charge {{title}}?",
+        "cancelText": "All {{count}} live bills of this charge are cancelled. The numbers stay used. Type the number of bills to confirm: {{count}}.",
+        "typeCount": "Type the number of live bills",
+        "cancelConfirm": "Cancel all its bills",
+        "keep": "Keep the charge",
+        "countChanged": "The number of live bills changed. Check it and type it again.",
+        "cancelledTitle": "This whole charge was cancelled"
+      }
     }
   },
   "payments": {
@@ -1582,6 +1695,7 @@
   },
   "notificationType": {
     "BILL_ISSUED": "New bill",
+    "CHARGE_ISSUED": "New charge",
     "PAYMENT_RECORDED": "Payment received",
     "PAYMENT_REVERSED": "Payment reversed",
     "DUES_REMINDER": "Dues reminder",

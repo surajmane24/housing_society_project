@@ -65,4 +65,8 @@ public interface FlatDueRepository extends HspRepository<FlatDue, UUID> {
     /** Sum of what is still unpaid on these bills (live dues only). */
     @Query("select coalesce(sum(d.outstanding), 0) from FlatDue d where d.billId in :billIds and d.voidedAt is null")
     java.math.BigDecimal outstandingOfBills(@Param("billIds") Collection<UUID> billIds);
+
+    /** Sum of what is still unpaid on the live bills of a one-time charge (F-006 AC-4.2). */
+    @Query("select coalesce(sum(d.outstanding), 0) from FlatDue d, Bill b where b.id = d.billId and b.oneTimeChargeId = :charge and b.status = :issued and d.voidedAt is null")
+    java.math.BigDecimal outstandingOfCharge(@Param("charge") UUID charge, @Param("issued") com.hsp.billing.entity.BillStatus issued);
 }

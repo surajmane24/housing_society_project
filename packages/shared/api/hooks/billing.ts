@@ -36,6 +36,7 @@ export const chargeHeadsKey = ['billing', 'heads'] as const;
 export const billsKey = ['billing', 'bills'] as const;
 export const billRunsKey = ['billing', 'runs'] as const;
 export const myBillsKey = ['billing', 'my-bills'] as const;
+export const chargesKey = ['billing', 'charges'] as const;
 
 /** Any change to heads, rates or settings changes what a preview says and whether billing is ready. */
 function useAfterSetupChange() {
@@ -47,8 +48,8 @@ function useAfterSetupChange() {
   };
 }
 
-/** Bills, runs and previews all change when bills are made or cancelled. */
-function useAfterBillChange() {
+/** Bills, runs, one-time charges and previews all change when bills are made or cancelled. */
+export function useAfterBillChange() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: billsKey });
@@ -59,6 +60,9 @@ function useAfterBillChange() {
     // F-005: a bill that is made or cancelled opens or closes a due
     void queryClient.invalidateQueries({ queryKey: ['payments'] });
     void queryClient.invalidateQueries({ queryKey: ['flat-accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['dues'] });
+    // F-006: the status and the unpaid sum of a charge are read from its bills
+    void queryClient.invalidateQueries({ queryKey: chargesKey });
   };
 }
 

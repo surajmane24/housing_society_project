@@ -1,8 +1,10 @@
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { clearLoginLimits } from './db';
+import { clearLoginLimits, sql } from './db';
 
 export const API = process.env.E2E_API_URL ?? 'http://localhost:8080';
+/** The web app under test; every spec uses this and `API`, so a run on other ports never reaches another stack. */
+export const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3000';
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 /**
  * Where `shot()` writes screenshots. Default: a git-ignored folder, so a normal run never changes the evidence of a feature
@@ -126,4 +128,36 @@ export async function logInAsAdmin(page: Page, request: APIRequestContext) {
 /** True when nothing makes the page wider than the window (no sideways scrolling), BUG-6. */
 export async function fitsTheWidth(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+}
+
+/** A new browser window logged in as this person (welcome step passed if shown); ends on the home page. */
+export async function logIn(browser: Browser, request: APIRequestContext, who: { mobile: string; digits: string }) {
+  const context = await browser.newContext({ baseURL: WEB });
+  const page = await context.newPage();
+  clearLoginLimits();
+  await page.goto('/login');
+  await logInWithCode(page, request, who);
+  const next = page.getByTestId('greeting').or(page.getByRole('button', { name: 'Continue' }));
+  await expect(next).toBeVisible();
+  if (await page.getByRole('button', { name: 'Continue' }).isVisible())
+    await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByTestId('greeting')).toBeVisible();
+  return page;
+}
+
+/** The person reads the app in this language from the next page on. */
+export async function setLanguage(page: Page, mobile: string, code: string) {
+  sql(`UPDATE person SET language = '${code}' WHERE mobile = '+91${mobile}'`);
+  await page.evaluate((c) => window.localStorage.setItem('hsp.lang', c), code);
+}
+
+/** No raw text key, nothing wider than the window, a screenshot at 1280 and 390 px. */
+export async function checkScreen(page: Page, name: string, rawKey: RegExp, dir: string = SCREENSHOTS) {
+  await expect(page.locator('body')).not.toContainText(rawKey);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await expect.poll(() => fitsTheWidth(page), { message: `${name} fits ${width} px` }).toBe(true);
+    await page.screenshot({ path: path.join(dir, `${name}-${width}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
 }

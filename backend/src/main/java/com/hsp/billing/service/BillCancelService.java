@@ -5,7 +5,9 @@ import com.hsp.billing.dto.CancelMonthResult;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillStatus;
+import com.hsp.billing.entity.OneTimeCharge;
 import com.hsp.billing.repository.BillRepository;
+import com.hsp.billing.repository.OneTimeChargeRepository;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.error.ErrorCode;
@@ -27,11 +29,12 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Cancel one bill or all live bills of a month (F-004 US-11, design 5.7). A cancelled bill keeps its number; nothing else changes a bill (BR-12). */
+/** Cancel one bill, all live bills of a month (F-004 US-11, design 5.7) or all live bills of a one-time charge (F-006 US-5). A cancelled bill keeps its number; nothing else changes a bill (BR-12). */
 @Service
 public class BillCancelService {
 
     private final BillRepository bills;
+    private final OneTimeChargeRepository charges;
     private final BillingLock lock;
     private final CallerCheck callers;
     private final AuditLog audit;
@@ -42,7 +45,8 @@ public class BillCancelService {
     private final DuesLedger ledger;
 
     public BillCancelService(BillRepository bills, BillingLock lock, CallerCheck callers, AuditLog audit, Clock clock, List<BillCancellationPolicy> policies,
-            BillMapper mapper, SocietyService societies, DuesLedger ledger) {
+            BillMapper mapper, SocietyService societies, DuesLedger ledger, OneTimeChargeRepository charges) {
+        this.charges = charges;
         this.bills = bills;
         this.lock = lock;
         this.callers = callers;
@@ -78,10 +82,40 @@ public class BillCancelService {
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         LocalDate first = BillingCalendar.toDate(month);
         List<Bill> live = bills.findByBillingMonthAndStatusAndKind(first, BillStatus.ISSUED, BillKind.MONTHLY);
-        policies.forEach(p -> p.check(live));
-        live.forEach(b -> doCancel(b, reason.strip(), caller, true));
-        ledger.cancelBills(live);
+        cancelAll(live, reason.strip(), caller);
         return new CancelMonthResult(month, live.size());
+    }
+
+    /**
+     * Every live bill of a one-time charge in one action, or none (F-006 AC-5.3, 5.4). {@code confirmLiveBills} is the number the user typed:
+     * when it is no longer the number of live bills, somebody cancelled one in the meantime and nothing happens.
+     */
+    @Transactional
+    public void cancelCharge(CurrentUser caller, UUID chargeId, String reason, int confirmLiveBills) {
+        lock.acquire();
+        callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
+        OneTimeCharge charge = charges.findById(chargeId).orElseThrow(() -> new NotFoundException("Charge not found"));
+        List<Bill> live = bills.findByOneTimeChargeIdAndStatus(chargeId, BillStatus.ISSUED);
+        if (live.isEmpty()) {
+            throw new HspException(ErrorCode.CHARGE_ALREADY_CANCELLED, "The charge has no live bill");
+        }
+        if (confirmLiveBills != live.size()) {
+            throw new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation("confirmLiveBills", "validation.confirmBills")), 1);
+        }
+        cancelAll(live, reason.strip(), caller);
+        charge.cancel(reason.strip(), clock.instant(), caller.memberId());
+        charges.saveAndFlush(charge);
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("reason", reason.strip());
+        d.put("bills", live.size());
+        audit.record(AuditAction.ONE_TIME_CHARGE_CANCELLED, charge.getSocietyId(), new AuditLog.Target("one_time_charge", chargeId), d);
+    }
+
+    /** All or none: every policy sees all bills in one call before the first one is cancelled. */
+    private void cancelAll(List<Bill> live, String reason, CurrentUser caller) {
+        policies.forEach(p -> p.check(live));
+        live.forEach(b -> doCancel(b, reason, caller, true));
+        ledger.cancelBills(live);
     }
 
     private void doCancel(Bill b, String reason, CurrentUser caller, boolean bulk) {
@@ -89,7 +123,12 @@ public class BillCancelService {
         bills.saveAndFlush(b);
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("billNumber", b.getBillNumber());
-        d.put("month", BillingCalendar.toMonth(b.getBillingMonth()).toString());
+        if (b.getKind() == BillKind.MONTHLY) {
+            d.put("month", BillingCalendar.toMonth(b.getBillingMonth()).toString());
+        } else { // a one-time bill has no month (F-006 design 5.4); its title is free text and stays out of the audit row
+            d.put("kind", b.getKind().name());
+            d.put("chargeId", b.getOneTimeChargeId().toString());
+        }
         d.put("flatLabel", b.getFlatLabel());
         d.put("reason", reason);
         d.put("bulk", bulk);

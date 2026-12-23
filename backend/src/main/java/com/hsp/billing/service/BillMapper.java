@@ -46,11 +46,11 @@ public class BillMapper {
     }
 
     public static BillListItem item(Bill b, BillSettlements.Summary s) {
-        return new BillListItem(b.getId(), b.getBillNumber(), b.getFlatId(), b.getFlatLabel(), b.getBilledTo(), BillingCalendar.toMonth(b.getBillingMonth()),
+        return new BillListItem(b.getId(), b.getBillNumber(), b.getKind(), b.getTitle(), b.getFlatId(), b.getFlatLabel(), b.getBilledTo(), BillingCalendar.toMonth(b.getBillingMonth()),
                 b.getBillDate(), b.getDueDate(), b.getTotal(), b.getStatus(), s.paymentStatus(), s.overdue(), s.outstanding());
     }
 
-    /** @param committee true for the committee: only then {@code lateFeesElsewhere} is filled (AC-7.7, design 7.2) */
+    /** @param committee true for the committee: only then {@code lateFeesElsewhere} (AC-7.7, design 7.2) and {@code oneTimeChargeId} (F-006 trap 14) are filled */
     public BillDetails details(Bill b, Letterhead society, BillSettlement settlement, boolean committee) {
         List<BillLineView> lines = b.getLines().stream().sorted(Comparator.comparingInt(BillLine::getLineNo))
                 .map(l -> new BillLineView(l.getLineNo(), l.getHeadName(), l.getMethod(), l.getRate(), l.getQuantity(), l.getAmount(), l.getSource())).toList();
@@ -66,7 +66,8 @@ public class BillMapper {
                 .map(l -> new LateFeeItemView(l.getLateBillId(), l.getLateBillNumber(), l.getDays(), l.getCountedTo(), l.getAmount())).toList();
         return new BillDetails(b.getId(), b.getBillNumber(), b.getKind(), BillingCalendar.toMonth(b.getBillingMonth()), b.getBillDate(), b.getDueDate(), b.getFlatId(),
                 b.getFlatLabel(), b.getFlatUse(), b.getArea(), b.getAreaBasis(), b.getBilledTo(), lines, b.getTotal(), b.getNote(), b.getStatus(), b.getCancelReason(),
-                b.getCancelledAt(), by, society, b.getVersion(), settlement, waiver(b), rule, items, committee ? elsewhere(b) : List.of());
+                b.getCancelledAt(), by, society, b.getVersion(), settlement, waiver(b), rule, items, committee ? elsewhere(b) : List.of(), b.getTitle(),
+                b.getChargeCategory(), b.getDescription(), committee ? b.getOneTimeChargeId() : null);
     }
 
     private LateFeeWaiverView waiver(Bill b) {

@@ -155,7 +155,7 @@ public class BillingNotificationAudience implements NotificationAudience {
                 }
                 v.put("amount", Value.money(amount));
             }
-            case BillingNotificationTypes.BILL_ISSUED -> {
+            case BillingNotificationTypes.BILL_ISSUED, BillingNotificationTypes.CHARGE_ISSUED -> {
                 if (bill == null || !visibility.canSeeBill(List.of(link), bill)) {
                     return null;
                 }

@@ -16,12 +16,15 @@ export function SearchFilter({
   id,
   label,
   placeholder,
+  maxLength = 100,
   value,
   onChange,
 }: {
   id: string;
   label: string;
   placeholder?: string;
+  /** The longest text the server takes. */
+  maxLength?: number;
   value: string;
   onChange: (text: string) => void;
 }) {
@@ -40,7 +43,7 @@ export function SearchFilter({
           type="search"
           value={text}
           placeholder={placeholder}
-          maxLength={100}
+          maxLength={maxLength}
           autoComplete="off"
           onChange={(e) => setText(e.target.value)}
         />

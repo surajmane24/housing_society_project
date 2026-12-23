@@ -1,5 +1,6 @@
 package com.hsp.billing.service;
 
+import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.BillingSettingsRepository;
 import com.hsp.common.time.BusinessTime;
@@ -30,8 +31,9 @@ public class BillingCalendar {
         return month.atDay(1);
     }
 
+    /** The month of a date; null for null: a one-time bill has no billing month (F-006 D-5). */
     public static YearMonth toMonth(LocalDate date) {
-        return YearMonth.from(date);
+        return date == null ? null : YearMonth.from(date);
     }
 
     /** The current month in IST, as day 1. */
@@ -39,7 +41,7 @@ public class BillingCalendar {
         return BusinessTime.today(clock).withDayOfMonth(1);
     }
 
-    /** D-10: the latest billing month of any bill + 1; no bill: the first billing month; none: the current month. */
+    /** D-10: the latest billing month of any monthly bill + 1; no bill: the first billing month; none: the current month. */
     public static LocalDate firstOpenMonth(LocalDate latestBilled, LocalDate firstBillingMonth, LocalDate currentMonth) {
         if (latestBilled != null) {
             return latestBilled.plusMonths(1);
@@ -59,13 +61,13 @@ public class BillingCalendar {
     /** D-10 with the stored facts (needs the society bound). */
     @Transactional(readOnly = true)
     public LocalDate firstOpenMonth() {
-        return firstOpenMonth(bills.latestMonth().orElse(null), settings.findFirstBy().map(s -> s.getFirstBillingMonth()).orElse(null),
+        return firstOpenMonth(bills.latestMonth(BillKind.MONTHLY).orElse(null), settings.findFirstBy().map(s -> s.getFirstBillingMonth()).orElse(null),
                 currentMonth());
     }
 
-    /** The latest month that has any bill, or null. */
+    /** The latest month that has any monthly bill, or null. One-time bills do not count (F-006 AC-8.7). */
     @Transactional(readOnly = true)
     public LocalDate billedUpTo() {
-        return bills.latestMonth().orElse(null);
+        return bills.latestMonth(BillKind.MONTHLY).orElse(null);
     }
 }

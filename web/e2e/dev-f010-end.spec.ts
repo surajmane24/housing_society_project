@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { setUpBillingAndGenerate } from './billing-world';
-import { clearLoginLimits, sql } from './db';
-import { expect, fitsTheWidth, logInAsAdmin, logInWithCode, test } from './support';
+import { sql } from './db';
+import { checkScreen, expect, logIn, logInAsAdmin, setLanguage, test } from './support';
 
 /**
  * Developer F-010 T-END (design 9.1, the one Playwright flow of the feature): the Treasurer sends the dues reminder of BL-102 from the
@@ -64,36 +64,7 @@ test.beforeAll(() => {
 });
 test.afterAll(reset);
 
-/** A new browser window logged in as this person (welcome step passed if shown); ends on the home page. */
-async function logIn(browser: Browser, request: APIRequestContext, who: { mobile: string; digits: string }) {
-  const context = await browser.newContext({ baseURL: process.env.E2E_WEB_URL ?? 'http://localhost:3000' });
-  const page = await context.newPage();
-  clearLoginLimits();
-  await page.goto('/login');
-  await logInWithCode(page, request, who);
-  const next = page.getByTestId('greeting').or(page.getByRole('button', { name: 'Continue' }));
-  await expect(next).toBeVisible();
-  if (await page.getByRole('button', { name: 'Continue' }).isVisible())
-    await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('greeting')).toBeVisible();
-  return page;
-}
-
-async function setLanguage(page: Page, mobile: string, code: string) {
-  sql(`UPDATE person SET language = '${code}' WHERE mobile = '+91${mobile}'`);
-  await page.evaluate((c) => window.localStorage.setItem('hsp.lang', c), code);
-}
-
-/** No raw text key, nothing wider than the window, a screenshot at 1280 and 390 px. */
-async function check(page: Page, name: string) {
-  await expect(page.locator('body')).not.toContainText(RAW_KEY);
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
-    await expect.poll(() => fitsTheWidth(page), { message: `${name} fits ${width} px` }).toBe(true);
-    await page.screenshot({ path: path.join(DIR, `${name}-${width}.png`), fullPage: true });
-  }
-  await page.setViewportSize({ width: 1280, height: 800 });
-}
+const check = (page: Page, name: string) => checkScreen(page, name, RAW_KEY, DIR);
 
 /** The amount of the first sentence of a dues reminder: "... are ₹2,500.00." */
 const amountOf = (text: string) => text.match(/ are (₹[\d,]+\.\d{2})\./)?.[1];

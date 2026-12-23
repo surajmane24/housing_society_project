@@ -1,5 +1,5 @@
 import { useBills, useWings, type BillListItem } from '@hsp/shared/api';
-import { addMonths, currentMonthIst, formatInr, formatMonth, monthRange } from '@hsp/shared/format';
+import { addMonths, billLabel, currentMonthIst, formatInr, formatMonth, monthRange } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +12,9 @@ import { ListScreen } from '@/components/list/ListScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', month: '', wingId: '', status: '', paymentStatus: '', overdue: '' };
+const INITIAL = { search: '', month: '', wingId: '', kind: '', status: '', paymentStatus: '', overdue: '' };
 
-/** S-24 on the phone: the bills of the society with search, month, wing and status, and the live total (AC-12.1). */
+/** S-24 on the phone: the bills of the society with search, month, kind, wing and status, and the live total (AC-12.1). */
 export function BillsListScreen() {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -44,6 +44,14 @@ export function BillsListScreen() {
             value={list.filters.month}
             options={months.map((m) => ({ value: m, label: formatMonth(m) }))}
             onChange={(v) => list.setFilter('month', v)}
+          />
+          <ChoiceFilter
+            testID="filter-kind"
+            label={t('billing.bills.filterKind')}
+            allLabel={t('common.all')}
+            value={list.filters.kind}
+            options={['MONTHLY', 'ONE_TIME'].map((k) => ({ value: k, label: t(`billing.kind.${k}`) }))}
+            onChange={(v) => list.setFilter('kind', v)}
           />
           <ChoiceFilter
             testID="filter-wing"
@@ -100,9 +108,7 @@ export function BillsListScreen() {
             <Text style={styles.name}>{b.flatLabel}</Text>
             <Text style={styles.total}>{formatInr(b.total ?? '0')}</Text>
           </View>
-          <Text style={styles.muted}>
-            {[b.billingMonth ? formatMonth(b.billingMonth) : '', b.billNumber].filter(Boolean).join(' · ')}
-          </Text>
+          <Text style={styles.muted}>{[billLabel(b), b.billNumber].filter(Boolean).join(' · ')}</Text>
           <BillStatusText status={b.status} />
           <BillPaymentText id={b.id} paymentStatus={b.paymentStatus} overdue={b.overdue} outstanding={b.outstanding} />
         </Pressable>

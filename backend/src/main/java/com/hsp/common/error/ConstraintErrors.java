@@ -40,6 +40,9 @@ public record ConstraintErrors(ErrorCode code, String field) {
             Map.entry("ux_opening_balance_setup_society", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_bill_late_fee", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_bill_line_penalty", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            // F-006: the second guard behind the billing lock (a form key used twice, a charge that bills a flat twice)
+            Map.entry("ux_one_time_charge_request", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
+            Map.entry("ux_bill_charge_flat", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_late_fee_waiver_bill", new ConstraintErrors(ErrorCode.LATE_FEE_ALREADY_WAIVED, null)));
 
     /** The answer for a constraint name, if it is known (names are compared in lower case). */

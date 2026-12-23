@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME, problem } from '@/test/server';
-import { bill } from './billTestData';
+import { bill, oneTimeBill, TITLE } from './billTestData';
 import { BillScreen } from './BillScreen';
 
 const mockPush = jest.fn();
@@ -158,4 +158,31 @@ describe('bill PDF on the phone (F-005 US-14)', () => {
     expect((mockShare.mock.calls[0] as unknown as [{ fileName: string }])[0].fileName).toBe('Bill-2026-27-000001.pdf');
     expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
   });
+});
+
+describe('a one-time bill on the phone (F-006 AC-4.4, 6.4)', () => {
+  it.each([
+    ['the committee', viewer, 'committee'],
+    ['a resident', resident, 'mine'],
+  ] as const)(
+    '%s sees kind, category, title, charge date, basis and description, no month and no cancel',
+    async (_who, me, mode) => {
+      const s = fakeServer({
+        'GET /api/v1/me': () => json(me),
+        'GET /api/v1/bills/b9': () => json(oneTimeBill()),
+        'GET /api/v1/my-bills/b9': () => json(oneTimeBill()),
+      });
+      await renderApp(<BillScreen id="b9" mode={mode} />, { fetch: s.fetch });
+      expect(await screen.findByText('One-time charge · Repairs and works')).toBeTruthy();
+      expect(screen.getByText(TITLE)).toBeTruthy();
+      expect(screen.getByText('Charge date')).toBeTruthy();
+      expect(screen.getByText('23-Dec-2026')).toBeTruthy();
+      expect(screen.getByText('850.00 sq.ft × ₹20.00')).toBeTruthy();
+      expect(screen.getByTestId('bill-description').props.children).toBe('As decided in the <i>SGM</i>');
+      expect(screen.queryByText('Bill date')).toBeNull();
+      expect(screen.queryByText(/Maintenance bill/)).toBeNull();
+      expect(screen.queryByText('Cancel bill')).toBeNull();
+      expect(screen.getByTestId('download-bill')).toBeTruthy();
+    },
+  );
 });

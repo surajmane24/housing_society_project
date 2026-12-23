@@ -21,9 +21,9 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
     @Query("select b.flatId from Bill b where b.billingMonth = :month and b.kind = :kind and b.status = :status")
     List<UUID> liveFlatIds(@Param("month") LocalDate month, @Param("kind") BillKind kind, @Param("status") BillStatus status);
 
-    /** The latest billing month of any bill, live or cancelled (D-10). */
-    @Query("select max(b.billingMonth) from Bill b")
-    Optional<LocalDate> latestMonth();
+    /** The latest billing month of any bill of this kind, live or cancelled (D-10). The month rules ask for MONTHLY: a one-time bill never moves them (F-006 AC-8.7). */
+    @Query("select max(b.billingMonth) from Bill b where b.kind = :kind")
+    Optional<LocalDate> latestMonth(@Param("kind") BillKind kind);
 
     /** Live bills that carry a late-fee rule, with the charges of their due (never the late-fee part): the first of the three queries of a run (F-005 design 5.4). */
     @Query("""
@@ -53,7 +53,7 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
         java.math.BigDecimal getCharges();
     }
 
-    boolean existsBy();
+    boolean existsByKind(BillKind kind);
 
     boolean existsByFlatId(UUID flatId);
 
@@ -70,6 +70,27 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
         UUID getId();
 
         UUID getFlatId();
+
+        java.math.BigDecimal getTotal();
+    }
+
+    /** The bills of a one-time charge with this status, for "cancel whole charge" (F-006 AC-5.3). */
+    List<Bill> findByOneTimeChargeIdAndStatus(UUID oneTimeChargeId, BillStatus status);
+
+    /** Id, flat and total of every bill of a one-time charge, in one query (one CHARGE_ISSUED request per bill, F-006 design 8). */
+    @Query("select b.id as id, b.flatId as flatId, b.total as total from Bill b where b.oneTimeChargeId = :charge")
+    List<RunBill> chargeBills(@Param("charge") UUID charge);
+
+    /** How many bills of each charge are live and cancelled, and what they add up to (F-006 design 5.5): the status of a charge is read here, never stored. */
+    @Query("select b.oneTimeChargeId as chargeId, b.status as status, count(b) as bills, sum(b.total) as total from Bill b where b.oneTimeChargeId in :charges group by b.oneTimeChargeId, b.status")
+    List<ChargeCount> chargeCounts(@Param("charges") java.util.Collection<UUID> charges);
+
+    interface ChargeCount {
+        UUID getChargeId();
+
+        BillStatus getStatus();
+
+        long getBills();
 
         java.math.BigDecimal getTotal();
     }

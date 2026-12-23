@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
-import { payment } from './paymentTestData';
+import { allocation, payment } from './paymentTestData';
 import { PaymentScreen } from './PaymentScreen';
 
 const admin = { ...ME, permissions: ['PROFILE_OWN', 'PAYMENTS_MANAGE', 'DUES_VIEW'] };
@@ -18,6 +18,23 @@ describe('one payment (S-31; AC-3.3, 5.1 to 5.5, 6.3)', () => {
     expect(screen.getByTestId('current-use')).toBeInTheDocument();
     expect(screen.getByText('On this receipt')).toBeInTheDocument();
     expect(screen.getByText('Where the money is now')).toBeInTheDocument();
+  });
+
+  it('a row that settled a one-time bill shows its number and title (F-006 AC-3.8)', async () => {
+    const row = allocation({
+      billNumber: '2026-27/000512',
+      billKind: 'ONE_TIME',
+      billingMonth: undefined,
+      title: 'Lift <b>repair</b>',
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/payments/p1': () => json(payment({ receiptAllocations: [allocation(), row], currentUse: [row] })),
+    });
+    renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    const list = await screen.findByTestId('receipt-allocations');
+    expect(list).toHaveTextContent('2026-27/000512 · Lift <b>repair</b>');
+    expect(list).toHaveTextContent('2026-27/000001 · December 2026');
   });
 
   it('a resident view shows the folded OTHER row as "Other dues of the flat", with no bill number and no "left" text (ruling 2)', async () => {

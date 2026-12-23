@@ -54,6 +54,26 @@ describe('My dues on the phone (S-33)', () => {
     expect(mockPush).toHaveBeenCalledWith('/my-payments');
   });
 
+  it('a one-time bill is among the open dues with its title (F-006 AC-6.3)', async () => {
+    const due = {
+      kind: 'BILL',
+      billId: 'b9',
+      billKind: 'ONE_TIME',
+      billNumber: '2026-27/000512',
+      title: 'Lift repair',
+      dueDate: '2027-01-07',
+      outstanding: '837.50',
+    };
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/my-dues': () => json({ flats: [flat({ dues: [due] })] }),
+    });
+    await renderApp(<MyDuesScreen />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByText('2026-27/000512 · Lift repair'));
+    expect(mockPush).toHaveBeenCalledWith('/my-bills/b9');
+    expect(screen.getByText('07-Jan-2027')).toBeTruthy();
+  });
+
   it('a tenant has no advance and no opening line, and "No dues" shows when nothing is open', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),

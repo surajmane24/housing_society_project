@@ -200,6 +200,31 @@
 | `isSettledInFull`, `AllocationList` / `AllocationRows` "(in full)" / "(₹x left)" | The wording of the payment preview | `packages/shared/format/dues.ts`, `web|mobile/src/components/payments` | F-005 AC-3.2 |
 | `ListScreen` `sortOptions` + `nextSort` on the phone dues list | Sort buttons (flat, total dues, overdue, days) | `mobile/src/components/payments/DuesListScreen.tsx` | F-005 AC-9.1 |
 
+## F-006 one-time charges (backend)
+| Item | What it is for | Where | Added by |
+|---|---|---|---|
+| `ChargeService.issue(IssueOrigin, …)`, `ChargeText` | Bills of a bill run or of a one-time charge through the same writer; `IssueOrigin.charge(id)` = no run and no month, one `ONE_TIME_CHARGE` line, title, category and description copied on the bill. Its guards refuse a mixed shape | `com.hsp.billing.service` | F-006 T-1 (ADR-013) |
+| `OneTimeChargePlanner`, `OneTimeChargeIssuer` | Plan (flats, amounts, preview token) and issue (charge, bills, dues, notifications, audit) without HTTP, so a later feature (F-015 booking) can charge one flat. Caller holds the billing lock and the transaction | `com.hsp.billing.service` | F-006 T-2 |
+| `RequestKeys` | Reads an `Idempotency-Key` header (UUID) and makes the SHA-256 of a request; used by payments and one-time charges | `com.hsp.billing.service` | F-006 T-2 |
+| `BillCancelService.cancelAll`, `cancelCharge` | Cancel many bills in one action or none (month, whole charge): policies once with all bills, one audit row per bill, ledger once | `com.hsp.billing.service` | F-006 T-5 |
+| `SearchText.contains` | The LIKE pattern of a search box with `%`, `_` and `\` taken literally; use it in every new list | `com.hsp.common.text` | F-006 T-4 |
+| `GET /api/v1/bills?kind=…&chargeId=…`, `BillKind.ONE_TIME` | Bills of one kind or of one charge; lists are ordered by bill date, newest first | `com.hsp.billing` | F-006 T-4 |
+| `CHARGE_ISSUED`, `BillingNotifications.chargeIssued` | One notification per one-time bill to the owners and tenants who may see it | `com.hsp.billing.service` | F-006 T-6 |
+| Table `one_time_charge` (RLS) | One decision to charge an amount once; status and sums are read from its bills | V20 | F-006 T-1 |
+| `ChargesApi`, `OneTimeSupport` | Test helpers: forms, preview, issue; one-time bills in a society with a clock | `backend/src/test/.../billing` | F-006 T-2 |
+
+## F-006 one-time charges (shared, web, mobile)
+| Name | What it does | Where | Added by |
+|---|---|---|---|
+| `billLabel`, `billHeading` | What a bill is for: its month, or the title of a one-time charge ("December 2026" / "Lift repair"), and the heading of a bill. Use them wherever a bill is shown; never format `billingMonth` directly | `packages/shared/format/bills.ts` | F-006 T-7 |
+| `dueLabel` (extended) | Knows `billKind` and `title`, so open dues, allocations and receipts show "2026-27/000512 · Lift repair" | `packages/shared/format/dues.ts` | F-006 T-7 |
+| `useCharges`, `useCharge`, `useChargeDefaults`, `usePreviewCharge`, `useIssueCharge`, `useCancelCharge`; `chargeFieldErrors`, `chargeFieldText`, `describeCancelChargeError` | API calls and hooks of one-time charges; field errors by field without the prefix `charge.` | `packages/shared/api/charges.ts`, `api/hooks/charges.ts` | F-006 T-7 |
+| `checkCharge`, `chargeBody`, `cancelChargeSchema`, `cancelTypedSchema` | Form rules (same as `OneTimeChargeRules`), request body; "reason and a text typed as shown" for any cancel of several things (`cancelMonthSchema` is built on it) | `packages/shared/validation/charges.ts`, `billing.ts` | F-006 T-7 |
+| `CancelBillsDialog` (extended) | `typed={{ label, schema }}` replaces `typedLabel`: month of the bills or number of live bills | `web/src/components/billing` | F-006 T-8 |
+| `OneTimeChargesScreen`, `OneTimeChargeFormScreen`, `ChargePreviewPanel`, `OneTimeChargeScreen`, `ChargeStatusBadge` | S-42, S-43 (form, preview, result with one request key), S-44 | `web/src/components/billing` | F-006 T-8 |
+| `BillsListScreen` `initialChargeId`, `SearchFilter` `maxLength` | Bills of one charge with a removable chip; longest search text (default 100) | `web/src/components/billing`, `components/list` | F-006 T-8 |
+| `logIn`, `setLanguage`, `checkScreen`, `WEB` | e2e: another person in a new window; language of a person; no raw key, no sideways scrolling and screenshots at 1280 and 390 px; the address under test (use `WEB` and `API`, never a fixed port) | `web/e2e/support.ts` | F-006 T-10 |
+
 ## F-010 notification service (slice A: core and inbox)
 | Component | What it does / how to reuse | Location | Added in |
 |---|---|---|---|

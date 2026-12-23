@@ -26,7 +26,7 @@ for (const [code, name, hello] of [
   });
 }
 
-/** F-004 AC-14.6: the billing pages are shown in Hindi and Marathi, with no raw translation key on screen. */
+/** F-004 AC-14.6, F-006 AC-8.6: the billing pages are shown in Hindi and Marathi, with no raw translation key on screen. */
 for (const [code, name, title] of [
   ['hi', 'हिन्दी', 'बिलिंग सेटिंग्स'],
   ['mr', 'मराठी', 'बिलिंग सेटिंग्ज'],
@@ -37,9 +37,18 @@ for (const [code, name, title] of [
       sql(`UPDATE person SET language = '${code}' WHERE mobile = '+919000000101'`);
       await page.goto('/billing/settings');
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
-      for (const path of ['/billing/settings', '/billing/heads', '/billing/heads/new', '/billing/runs', '/bills']) {
+      for (const path of [
+        '/billing/settings',
+        '/billing/heads',
+        '/billing/heads/new',
+        '/billing/runs',
+        '/bills',
+        '/billing/charges',
+        '/billing/charges/new',
+      ]) {
         await page.goto(path);
         await expect(page.getByRole('navigation', { name: /बिलिंग/ })).toBeVisible();
+        if (path.endsWith('/charges/new')) await expect(page.getByTestId('charge-date')).toBeVisible();
         const body = await page.locator('body').innerText();
         expect(body, `no raw translation keys on ${path}`).not.toMatch(
           /\b(billing|menu|common|errors|validation)\.[a-zA-Z]+\b/,

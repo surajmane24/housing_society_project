@@ -49,6 +49,18 @@ public class BillingNotifications {
         }
     }
 
+    /** One {@code CHARGE_ISSUED} per bill of a one-time charge, key {@code bill:<id>} (F-006 AC-7.1); the title goes in as typed. */
+    public void chargeIssued(UUID chargeId, String title, LocalDate dueDate) {
+        List<NotificationRequest> requests = bills.chargeBills(chargeId).stream()
+                .map(b -> NotificationRequest.of(BillingNotificationTypes.CHARGE_ISSUED).key("bill:" + b.getId()).source(Source.of(SourceKinds.BILL, b.getId()))
+                        .flat(b.getFlatId()).recipients(ownersAndTenants(b.getFlatId())).value("title", Value.text(title))
+                        .value("total", Value.money(b.getTotal())).value("dueDate", Value.date(dueDate)).build())
+                .toList();
+        if (!requests.isEmpty()) {
+            notifications.requestAll(requests);
+        }
+    }
+
     /** {@code BILL_RUN_FAILED} to every Society Admin and Treasurer, key {@code month:<m>:<today>} (AC-17.4, R-8: automatic runs only). */
     public void billRunFailed(UUID runId, YearMonth month, LocalDate today) {
         notifications.request(NotificationRequest.of(BillingNotificationTypes.BILL_RUN_FAILED).key("month:" + month + ":" + today)
