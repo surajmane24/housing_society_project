@@ -1,8 +1,7 @@
-package com.hsp.billing;
+package com.hsp.common.time;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.hsp.billing.service.FinancialYear;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

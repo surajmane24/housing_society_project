@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hsp.billing.service.FinancialYear;
+import com.hsp.common.time.FinancialYear;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;

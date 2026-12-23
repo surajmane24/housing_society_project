@@ -7,7 +7,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
-/** The answer for a file the person asked for: a download, never shown inline, never kept by a cache (F-005 AC-13.1). */
+/**
+ * The answer for a file the person asked for: a download, never shown inline, never kept by a cache (F-005 AC-13.1). If a browser opens it
+ * as a page anyway, the policy lets it load and run nothing, and no other site can embed it (F-007 design 1, AC-2.6).
+ */
 public final class FileResponses {
 
     private FileResponses() {}
@@ -21,6 +24,8 @@ public final class FileResponses {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(safe, StandardCharsets.UTF_8).build().toString())
                 .cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "default-src 'none'; sandbox")
+                .header("Cross-Origin-Resource-Policy", "same-site")
                 .body(content);
     }
 

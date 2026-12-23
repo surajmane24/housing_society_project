@@ -85,7 +85,7 @@ class PaymentIT extends AbstractIntegrationTest {
     @Test
     void recordUpiGivesAReceiptNumberAndSettlesTheBill() throws Exception {
         S s = society("PC", true);
-        String year = com.hsp.billing.service.FinancialYear.of(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")));
+        String year = com.hsp.common.time.FinancialYear.of(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")));
         s.api().pay(s.admin(), PaymentsApi.upi(s.f1(), "2000.00", "434512345678")).andExpect(status().isCreated()).andExpect(jsonPath("$.payment.receiptNumber").value("R/" + year + "/000001"))
                 .andExpect(jsonPath("$.payment.status").value("RECORDED")).andExpect(jsonPath("$.payment.flatLabel").value("PC-1")).andExpect(jsonPath("$.payment.amount").value("2000.00"))
                 .andExpect(jsonPath("$.payment.reference").value("434512345678")).andExpect(jsonPath("$.payment.recordedByName").isNotEmpty())

@@ -7,7 +7,7 @@ import com.hsp.billing.entity.SeriesKind;
 import com.hsp.billing.repository.PaymentRepository;
 import com.hsp.billing.service.BillingLock;
 import com.hsp.billing.service.DuesLedger;
-import com.hsp.billing.service.FinancialYear;
+import com.hsp.common.time.FinancialYear;
 import com.hsp.billing.service.NumberSeries;
 import com.hsp.common.tenancy.SocietyContext;
 import java.math.BigDecimal;

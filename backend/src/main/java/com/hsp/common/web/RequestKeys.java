@@ -1,4 +1,4 @@
-package com.hsp.billing.service;
+package com.hsp.common.web;
 
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 /**
  * "The same form sent twice is saved once" (F-005 D-3, F-006 D-3): the {@code Idempotency-Key} header is a UUID made when the form opens, and
- * the hash says whether the same content came again. Used by payments and one-time charges.
+ * the hash says whether the same content came again. Used by every "save once" form (payments, one-time charges, expenses).
  */
 public final class RequestKeys {
 
