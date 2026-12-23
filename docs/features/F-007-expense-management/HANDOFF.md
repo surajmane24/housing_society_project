@@ -200,3 +200,50 @@
 > 4. Your task: build T-B6, T-B7 and T-B8 of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch. Slice C (T-C1 to T-C4) and T-END follow in later runs.
 > 5. Focus on: US-1 to US-4 and US-7 on the screens, AC-3.6, AC-9.9, B-041. Reuse: `ListPage`, `ListScreen`, `DetailsList`, `CancelBillsDialog`, `saveDownload`, `newRequestKey`, `FileUpload`, the generated types in `packages/shared/api/schema.d.ts`. Watch out: `web/src/lib/csp.ts` must not change and no `blob:` address; E9 (approval setting) and `waitingForMe`, `allowed.decide`, `waitingFor` do not exist before slice C; lengths are counted in code points; the texts of `RATE_LIMITED` and `FILE_TOO_LARGE` need their own words on the upload.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 23:57 — developer → developer (slice C and T-END)
+**Feature:** F-007 Expense management  **Stage result:** DONE (slice B complete; slice C and T-END follow)
+**Plan status set to:** In development
+**Branch:** `feature/F-007-expense-management`  **Last code commit:** `a968b09 F-007: dev — T-B8 mobile expenses list and details, shared files deleted after sharing`  **Pushed:** yes
+
+### What I did
+- T-B6 `d240cba` (shared), T-B7 `c239fa6` (web S-45 to S-48), T-B8 `a968b09` (mobile S-45, S-47, clean-up of shared files).
+- shared 658, web 390, mobile 240 tests green; backend `ExpenseRulesTest` 21 green; lint, types, format, web production build green; CI 51403626327 backend, frontend and e2e (104 tests) green.
+- Tried the web screens in Chrome on a separate stack, 1280 and 390 px, en, hi, mr.
+
+### Self-verification
+- Input items covered: 3 / 3 tasks; AC table with evidence in `03-dev-notes.md` 11.5.
+- Plan check: in scope, dependencies done, branch right, status In development.
+- Not done: slice C, T-END. Not tried: a real phone.
+
+### Instructions for developer (slice C and T-END)
+1. Read: `03-dev-notes.md` 10.4, 10.5, 11.3, 11.4; design 3, 5.3, 6, 8.
+2. Do: T-C1 to T-C4, then T-END with the Playwright flow of design 9.1.
+3. Reuse: see the prompt below; the details screens take their buttons from `allowed`.
+4. Watch out for: left out on purpose until now: the approval line of S-46 (AC-1.1), the banner of S-45, S-49, Approve and Reject on web and phone, `notificationTarget` for `EXPENSE`.
+
+### Open questions / blockers
+- None blocking.
+- B-041: built by T-B8 → for manager, to confirm; the phone check stays with DC-9 / DC-12. Watch on Android whether the copy is deleted too early (11.4).
+- Until T-B8, "Download receipt" and "Download PDF" very likely failed on a real phone (11.3, item 8; read in the source) → for manager, to weigh in the phone check.
+- Still open from slice B backend: AC-1.9 against BR-16 (business-analyst), V22 against `design-sql` (architect, manager).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice C and T-END) |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices A and B are committed and pushed, CI 51403626327 is green on the last code push |
+| **Command** | `/next-step F-007` (→ developer, T-C1 to T-C4 and T-END) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` sections 6, 10.4 and 11.3 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **slice C (T-C1 to T-C4: approval and notifications) and T-END**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 3, 5.3, 6, 8, 9 closely) → `03-dev-notes.md` (first 10.4, 10.5, 11.3 and 11.4) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean, `a968b09` (T-B8) is on the branch and CI is green on it. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-C1 to T-C4 and T-END of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-5, US-6, US-8, the open parts of AC-1.1, 4.2, 4.3 and 9.9. Reuse: `ExpenseStatusPolicy`, `ExpenseLock`, `CancelBillsDialog` with `reasonSchema` for the rejection, `ConfirmDialog`, `useListState` with `base`, `expenseReasonSchema`, `COUNTED_FILTER`. Watch out: nobody decides on what he sent (BR-4); approve and reject send the version that was seen (AC-6.4); run `pnpm api:sync` after the new endpoints; `csp.ts` unchanged.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).

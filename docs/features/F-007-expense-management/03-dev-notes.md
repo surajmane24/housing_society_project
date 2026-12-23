@@ -1,5 +1,5 @@
 # F-007 Expense management: Developer notes
-**Author:** developer · **Date:** 2026-12-23 · **Round:** 1 · **Covers:** slice A (T-A0 to T-A6, file storage; sections 1 to 9) and the backend of slice B (T-B1 to T-B5; section 10). T-B6 to T-B8, slice C and T-END follow.
+**Author:** developer · **Date:** 2026-12-23 · **Round:** 1 · **Covers:** slice A (T-A0 to T-A6, file storage; sections 1 to 9) the backend of slice B (T-B1 to T-B5; section 10) and its screens (T-B6 to T-B8; section 11). Slice C and T-END follow.
 
 ## 1. Task checklist
 - [x] T-A0 `RequestKeys`, `FinancialYear` in common, download headers, request body limit: `ffad701`
@@ -14,7 +14,10 @@
 - [x] T-B3 enter, change, cancel, bill files, audit: `c957eea`
 - [x] T-B4 list, details, `ExpenseFigures`, summary: `f74f42b`
 - [x] T-B5 matrix, isolation, audit and log content: `7eeddc7`
-- [ ] T-B6 to T-B8 (shared, web, mobile), T-C1 to T-C4, T-END
+- [x] T-B6 shared API, hooks, rules, menu, texts: `d240cba`
+- [x] T-B7 web S-45 to S-48: `c239fa6`
+- [x] T-B8 mobile S-45, S-47, shared files deleted: `a968b09`
+- [ ] T-C1 to T-C4, T-END
 
 ## 2. Files changed
 - **Backend, new:** `com.hsp.common.storage` (public: `FileStorageService`, `FilePolicy`, `FileKind`, `OwnerRef`, `StoredFileInfo`, `AttachResult`, `FileContent`, `FileRefusal`) and its `internal` package (`StoredFile`, `StoredFileRepository`, `StoredFileStore`, `ObjectStore`, `S3ObjectStore`, `StorageConfig`, `StorageProperties`, `StorageStartupCheck`, `FileUploadCheck`, `FileSniffer`, `PdfCheck`, `JpegSegments`, `ExifOrientation`, `ImageCleaner`, `FilePurgeJob`); `com.hsp.common.web.RequestBodyLimit`, `RequestBodyLimitFilter`.
@@ -209,21 +212,95 @@ No test was removed, disabled or loosened.
 
 **Self-check list:** 1. Every viewer: all six roles, two mixed ones, an invited Admin and nobody (`ExpensePermissionMatrixIT`); Owner, Tenant, Family and Committee members get 403 everywhere; other society 404; a removed role from the next request, and also when it is lost while the request waits for the lock (`ExpenseConcurrencyIT.theRoleIsCheckedAgainAfterTheLock`). 2. Traps: 1 (`ExpenseStatusPolicyTest`, `recordedOnWaitsAgain`), 2 (`ExpenseSchemaIT.nobodyDecidesOnWhatHeSentEvenInTheDatabase`, `mayDecide`; the 409 through an endpoint in slice C), 4 (`FaultyObjectStore` checks every call), 5 (`manyFileIdsFast`), 6 (`removedFile`), 7 (`exactSum`, total over 100 million), 8 (`ExpenseAuditIT`), 13 (`staleVersionIsRefused`). 3. Deviations: none gives anybody more access. 4. Inputs: `1e3`, negative, three decimals, 400 digits, empty, tab, NUL, right-to-left mark, HTML, `=1+1`, `%`, `_`, `\`. 5. Screens: none changed. 6. Nothing weakened: 10.4. 7. Clean push: 10.3.
 
+## 11. Slice B, screens (T-B6 to T-B8)
+### 11.1 Files
+- **Shared, new:** `api/expenses.ts`, `api/hooks/expenses.ts`, `validation/expenses.ts`, `validation/files.ts`, `format/files.ts`, `format/expenses.ts`, `test-fixtures/expense-rules.json`. **Changed:** `api/files.ts` (`multipart` exported, optional file name), `api/hooks/files.ts` (`useFilePicture`), `list/useListState.ts` (`base`), `auth/menu.ts`, the three locale files.
+- **Web, new:** `components/expenses/*` (S-45 to S-48), `components/files/*` (`useFileUploads`, `FileUploadList`, `shrinkImage`, `AuthImage`), routes `/expenses`, `/expenses/new`, `/expenses/[id]`, `/expenses/[id]/edit`, `/expenses/summary`. **Changed:** `FileUpload` (`multiple`), `CancelBillsDialog` (`reasonSchema`), `SelectFilter` (`allLabel`), `DateField` (`min`), `vitest.setup.ts` (`Blob.arrayBuffer`, missing in jsdom). `web/src/lib/csp.ts` is unchanged.
+- **Mobile, new:** `components/expenses/*`, `components/files/AuthImage`, `DownloadButton`, routes `expenses/index`, `expenses/[id]`. **Changed:** `lib/saveOrShareFile.ts`, `DownloadPdfButton` (uses `DownloadButton`), `SearchFilter` (`maxLength`), both `_layout.tsx`.
+- **Backend:** one test only, `ExpenseRulesTest.theFormOfTheWebHasTheSameRules` (reads the same `expense-rules.json` as `expenses.test.ts`).
+
+### 11.2 Test results (2026-12-23)
+| Suite | Run | Passed | Failed |
+|---|---|---|---|
+| shared (Vitest) | 658 | 658 | 0 |
+| web (Vitest) | 390 | 390 | 0 |
+| mobile (Jest) | 240 | 240 | 0 |
+| backend `ExpenseRulesTest` (in a separate copy) | 21 | 21 | 0 |
+| lint, typecheck, format check, web production build (separate copy), Android bundle (`expo export`) | | green | |
+
+- In the first full run the three suites, a production build and a browser ran at the same time: `zod.test.ts` (5 s) and one test of `navigation.test.tsx` (15 s) ran into their time limits. Both passed alone and in a second full run of their suite; no limit was changed. After the web run only the cell padding of `ExpenseSummaryScreen` changed; CI covers it.
+- **CI run 51403626327 on `a968b09` (last code push): backend, frontend and e2e (104 tests) green.** The run of T-B6 was cancelled by the next push.
+- **Real Chrome on a separate stack** (own PostgreSQL, Mailpit, SeaweedFS and backend on other ports, production build; a script outside the repository): a photo of 3,000 × 4,000 pixels and 6.9 MB, a PDF and an HTML file named `bill.jpg` were chosen; the photo is stored as 1,500 × 2,000 and shown from a `data:` address, the PDF comes down as `expense-2026-12-23-2.pdf`, the HTML file is refused. Enter, change, cancel, summary and the link from a row to the list with the same figure. No console error and no violation of the content security policy. S-45 to S-48 at 1280 and 390 px in en, hi and mr: no raw key, nothing wider than the window, a vendor of 100 letters without a space wraps. Two things found and corrected: category words broke in the middle, and then the amounts of the summary were cut off at 390 px.
+- **Not tried:** a real phone (share sheet, deletion, full-screen picture), another browser than Chrome, a real camera photo with a turned orientation in the browser.
+
+### 11.3 Deviations from design (and why)
+1. **No approval line, banner, `/expenses/settings` or decision buttons**, no hooks for E6, E7, E9, E10 and no `notificationTarget` for `EXPENSE`: they need slice C. AC-1.1 is therefore partial.
+2. **`fileChoiceProblem` is generic** (`validation/files.ts`, limits as a parameter) instead of a part of `validation/expenses.ts`; upload, remove and picture are plain calls used by `useFileUploads` and `useFilePicture`, not one hook each.
+3. **`shrinkImage`:** a picture over 5 MB is written again even when it has fewer than 2,000 pixels a side, and a PNG that is still over 5 MB becomes a JPEG on white (the design keeps the type). Otherwise such a photo could not be attached at all.
+4. **A refused file shows its name** as on the person's device, so he knows which one it was. The name is never sent: every upload is called `file` (`expenses.test.ts`).
+5. **A failed download** also says "This file cannot be shown right now" (the design names only the picture).
+6. **Mobile has the category filter and sorting too** (design 6.3: month, status, search), because AC-3.2 is not limited to the web. The month chips go back 12 months.
+7. **B-041 (design deviation 7): built by T-B8.** The shared copy lives in `Paths.cache/shared-files`, is deleted after sharing, also after a failure, and the folder is emptied at the start of the app and at every end of the session. The Manager confirms the closing; the check on a phone (DC-9, DC-12) is open.
+8. **Found on the way:** the old `saveOrShareFile` called `blob.arrayBuffer()`, which the blob of React Native 0.88 does not have (read in its source, not tried on a phone), so "Download receipt" and "Download PDF" would have failed on a real phone; Jest did not show it, because Node has it. It now reads the blob through `FileReader`. A phone without a share sheet is now told so instead of nothing happening.
+
+**Changed old tests (AC-9.10)**
+| Test | Change | Why |
+|---|---|---|
+| `saveOrShareFile.test.ts` | new stand-in for the phone's disk; the folder is `shared-files`, the content base64; without a share sheet nothing is written | T-B8 |
+| `noOtherStorage.test.ts` | one more check (the copy is deleted) | B-041 |
+
+No test was removed, disabled or loosened.
+
+### 11.4 Known limitations
+- **Android:** the share promise can resolve while the receiving app still reads the file; then the deletion could be too early. Check with DC-9 / DC-12 (WhatsApp, "Save to Files", e-mail). If it fails, delete only at the next start and at logout.
+- The months offered start in December 2025, the oldest date an expense can have; the list grows by one a month.
+- Files that were uploaded and never saved because the form was closed stay until the server deletes them (AC-2.10).
+- "This text is too long or too short" does not name the limit (the shared text of `validation.size`, as in every form).
+
+### 11.5 Self-verification
+Tests: `expenses.test` = `packages/shared`; the others in web, "mobile" where named.
+| ID (AC / T) | Status | Evidence |
+|---|---|---|
+| T-B6, T-B7, T-B8 | ✅ | section 1, 11.2 |
+| AC-1.1 | ⚠️ | `ExpenseFormScreen.test` "opens with today and nothing else"; the approval line in slice C |
+| AC-1.2 | ✅ | browser: saved, in the list and the summary at once |
+| AC-1.4, 1.5, 1.6 | ✅ | `expenses.test` and `ExpenseRulesTest` (same file), `ExpenseFormScreen.test` "all errors at once" |
+| AC-1.7, 1.8 | ✅ | `ExpenseFormScreen.test` "keeps values, files and the key", "two quick presses", "saved already" |
+| AC-1.9 | ✅ | `ExpenseScreen.test`, `ExpensesListScreen.test`, both mobile tests; the notification in slice C |
+| AC-2.1, 2.2 | ✅ | `FileUpload.test`, `files.test` (shared, twice) |
+| AC-2.3 | ✅ | `shrinkImage.test`; browser with 6.9 MB |
+| AC-2.5 | ✅ | `expenses.test` "never sends the name of the file", `FileUpload.test` |
+| AC-2.6 | ✅ | `ExpenseScreen.test` web and mobile; browser |
+| AC-2.12 | ✅ | `ExpenseFormScreen.test` (storage down on save), `ExpenseScreen.test` web and mobile |
+| AC-2.13 | ✅ | server `ExpenseFilesIT.tooManyUploads`; text `files.test`, `expenses.test` |
+| AC-3.1, 3.2, 3.3, 3.5 | ✅ | `ExpensesListScreen.test` web and mobile |
+| AC-3.4 | ✅ | `ExpenseScreen.test` web and mobile |
+| AC-3.6 | ✅ | `menu.test`; mobile `ExpensesListScreen.test` "no access" |
+| AC-4.1, 4.5, 4.7 | ✅ | `ExpenseFormScreen.test`, `ExpenseScreen.test`; browser (change, cancel) |
+| AC-4.2, 4.3 | ⚠️ | texts and buttons: `ExpenseScreen.test`, `ExpenseFormScreen.test`; the switch comes with slice C |
+| AC-4.4, 4.6, 4.9 | ✅ | `ExpenseScreen.test` "says why there is no Change", "no action when it is cancelled" |
+| AC-7.1, 7.2, 7.3, 7.4, 7.7 | ✅ | `ExpenseSummaryScreen.test`, `ExpensesListScreen.test`; 7.4 also in the browser |
+| AC-9.9 | ⚠️ | `translations.test`, `keys.test`, `expenses.test` (12 codes in 3 languages); texts of slice C open |
+| AC-9.10 | ✅ | 11.2, 11.3 |
+| US-5, US-6, US-8 | ❌ | slice C |
+
+**Self-check list:** 1. Viewers: the menu item and every page need `EXPENSES_VIEW`, the form `EXPENSES_MANAGE`; the server decides (`ExpensePermissionMatrixIT`). No resident sees anything of an expense. 2. Traps: 9 (`csp.ts` unchanged, `createObjectURL` not called for a picture: `ExpenseScreen.test`), 13 (Save is disabled while saving). 3. Deviations: none gives anybody more access. 4. Inputs: `expense-rules.json` and `expenses.test` (`1e2`, negative, three decimals, comma, Devanagari digits, control characters, emoji, HTML). 5. Screens: 11.2. 6. Nothing weakened: 11.3. 7. CI: 11.2.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (slice B, screens) |
+| **Next agent** | `developer` (slice C and T-END) |
 | **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
 | **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: T-B1 to T-B5 are committed and pushed, CI 51386764196 is green on the last code push |
-| **Command** | `/next-step F-007` (→ developer, T-B6 to T-B8) |
-| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` sections 6 and 10.4 |
+| **Ready to start?** | ✅ Yes: slices A and B are committed and pushed, CI 51403626327 is green on the last code push |
+| **Command** | `/next-step F-007` (→ developer, T-C1 to T-C4 and T-END) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` sections 6, 10.4 and 11.3 |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **rest of slice B only: T-B6 to T-B8 (shared, web, mobile)**.
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 3, 6, 9 closely) → `03-dev-notes.md` (section 10, first 10.4 and 10.5) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
+> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **slice C (T-C1 to T-C4: approval and notifications) and T-END**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 3, 5.3, 6, 8, 9 closely) → `03-dev-notes.md` (first 10.4, 10.5, 11.3 and 11.4) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
 > 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
-> 3. Check before starting: the working tree is clean, `7eeddc7` (T-B5) is on the branch and CI is green on it. If any is false, stop and report BLOCKED.
-> 4. Your task: build T-B6, T-B7 and T-B8 of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch. Slice C (T-C1 to T-C4) and T-END follow in later runs.
-> 5. Focus on: US-1 to US-4 and US-7 on the screens, AC-3.6, AC-9.9, B-041. Reuse: `ListPage`, `ListScreen`, `DetailsList`, `CancelBillsDialog`, `saveDownload`, `newRequestKey`, `FileUpload`, the generated types in `packages/shared/api/schema.d.ts`. Watch out: `web/src/lib/csp.ts` must not change and no `blob:` address; E9 (approval setting) and `waitingForMe`, `allowed.decide`, `waitingFor` do not exist before slice C; lengths are counted in code points; the texts of `RATE_LIMITED` and `FILE_TOO_LARGE` need their own words on the upload.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: the working tree is clean, `a968b09` (T-B8) is on the branch and CI is green on it. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-C1 to T-C4 and T-END of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-5, US-6, US-8, the open parts of AC-1.1, 4.2, 4.3 and 9.9. Reuse: `ExpenseStatusPolicy`, `ExpenseLock`, `CancelBillsDialog` with `reasonSchema` for the rejection, `ConfirmDialog`, `useListState` with `base`, `expenseReasonSchema`, `COUNTED_FILTER`. Watch out: nobody decides on what he sent (BR-4); approve and reject send the version that was seen (AC-6.4); run `pnpm api:sync` after the new endpoints; `csp.ts` unchanged.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
