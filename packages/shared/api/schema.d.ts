@@ -534,6 +534,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses/{id}/cancel": {
         parameters: {
             query?: never;
@@ -560,6 +576,22 @@ export interface paths {
         get: operations["download"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2343,9 +2375,9 @@ export interface components {
         ExpenseActions: {
             cancel: boolean;
             change: boolean;
+            decide: boolean;
         };
-        ExpenseCancelRequest: {
-            reason: string;
+        ExpenseApproveRequest: {
             /** Format: int64 */
             version: number;
         };
@@ -2427,6 +2459,8 @@ export interface components {
             vendor: string;
             /** Format: int64 */
             version: number;
+            /** @enum {string} */
+            waitingFor?: "OTHERS";
         };
         ExpenseFileView: {
             /**
@@ -2510,6 +2544,13 @@ export interface components {
             size: number;
             /** Format: int64 */
             totalItems: number;
+            /** Format: int64 */
+            waitingForMe: number;
+        };
+        ExpenseReasonRequest: {
+            reason: string;
+            /** Format: int64 */
+            version: number;
         };
         ExpenseSettingsUpdate: {
             approvalRequired: boolean;
@@ -5195,6 +5236,32 @@ export interface operations {
             };
         };
     };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetails"];
+                };
+            };
+        };
+    };
     cancel_1: {
         parameters: {
             query?: never;
@@ -5206,7 +5273,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExpenseCancelRequest"];
+                "application/json": components["schemas"]["ExpenseReasonRequest"];
             };
         };
         responses: {
@@ -5240,6 +5307,32 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetails"];
                 };
             };
         };

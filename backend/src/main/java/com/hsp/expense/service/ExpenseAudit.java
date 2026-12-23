@@ -88,6 +88,14 @@ public class ExpenseAudit {
         write(AuditAction.EXPENSE_CHANGED, e, d);
     }
 
+    void approved(Expense e) {
+        write(AuditAction.EXPENSE_APPROVED, e, Map.of());
+    }
+
+    void rejected(Expense e) {
+        write(AuditAction.EXPENSE_REJECTED, e, Map.of("reason", e.getRejectReason()));
+    }
+
     void cancelled(Expense e) {
         write(AuditAction.EXPENSE_CANCELLED, e, Map.of("reason", e.getCancelReason()));
     }

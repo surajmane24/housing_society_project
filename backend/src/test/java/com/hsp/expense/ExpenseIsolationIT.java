@@ -41,6 +41,8 @@ class ExpenseIsolationIT extends ExpenseApiSupport {
         refused(fetch(b, API + "/" + id), 404, "NOT_FOUND");
         refused(change(b, id, 0), 404, "NOT_FOUND");
         refused(cancel(b, id, 0, "typed twice"), 404, "NOT_FOUND");
+        refused(approve(b, id, 0), 404, "NOT_FOUND");
+        refused(reject(b, id, 0, "no bill attached"), 404, "NOT_FOUND");
         refused(download(b, id, file), 404, "NOT_FOUND");
         refused(download(b, expense(b), file), 404, "FILE_NOT_FOUND");
         refused(discard(b, waiting), 404, "FILE_NOT_FOUND");

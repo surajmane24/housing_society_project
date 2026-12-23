@@ -4,6 +4,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.expense.dto.ExpenseActions;
 import com.hsp.expense.dto.ExpenseDetails;
 import com.hsp.expense.dto.ExpenseFileView;
+import com.hsp.expense.dto.ExpenseWaitingFor;
 import com.hsp.expense.entity.Expense;
 import com.hsp.expense.entity.ExpenseStatus;
 import com.hsp.people.service.ResidentAccessService;
@@ -48,7 +49,7 @@ class ExpenseViews {
                 name(names, e.getApprovedByMemberId()), e.getApprovedAt(),
                 name(names, e.getRejectedByMemberId()), e.getRejectedAt(), e.getRejectReason(),
                 name(names, e.getCancelledByMemberId()), e.getCancelledAt(), e.getCancelReason(),
-                allowed(e, callerId), senderOnly ? name(names, e.getSenderMemberId()) : null);
+                allowed(e, callerId), e.getStatus() == ExpenseStatus.WAITING_APPROVAL && e.isSender(callerId) ? ExpenseWaitingFor.OTHERS : null, senderOnly ? name(names, e.getSenderMemberId()) : null);
     }
 
     String nameOf(UUID memberId) {
@@ -57,7 +58,8 @@ class ExpenseViews {
 
     private ExpenseActions allowed(Expense e, UUID callerId) {
         boolean change = ExpenseStatusPolicy.mayChange(e.getStatus(), e.isSender(callerId)).isEmpty() && !ExpenseRules.isTooOld(e.getExpenseDate(), BusinessTime.today(clock));
-        return new ExpenseActions(change, ExpenseStatusPolicy.mayCancel(e.getStatus()).isEmpty());
+        return new ExpenseActions(change, ExpenseStatusPolicy.mayCancel(e.getStatus()).isEmpty(),
+                ExpenseStatusPolicy.mayDecide(e.getStatus(), e.isSender(callerId)).isEmpty());
     }
 
     private static String name(Map<UUID, MemberSummary> names, UUID memberId) {

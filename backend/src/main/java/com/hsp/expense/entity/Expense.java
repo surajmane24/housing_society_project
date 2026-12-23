@@ -149,6 +149,20 @@ public class Expense extends BaseEntity {
         this.changedAt = at;
     }
 
+    public void approve(UUID memberId, Instant at) {
+        this.status = ExpenseStatus.APPROVED;
+        this.approvedByMemberId = memberId;
+        this.approvedAt = at;
+    }
+
+    /** Takes the place of an earlier rejection: the expense keeps the newest one (AC-4.3). */
+    public void reject(String reason, UUID memberId, Instant at) {
+        this.status = ExpenseStatus.REJECTED;
+        this.rejectReason = reason;
+        this.rejectedByMemberId = memberId;
+        this.rejectedAt = at;
+    }
+
     public void cancel(String reason, UUID memberId, Instant at) {
         this.status = ExpenseStatus.CANCELLED;
         this.cancelReason = reason;

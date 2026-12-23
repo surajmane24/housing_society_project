@@ -60,7 +60,7 @@ describe('expense details (S-47; F-007 AC-3.4)', () => {
           cancelledBy: 'Ravi Kulkarni',
           cancelledAt: at,
           cancelReason: 'typed twice',
-          allowed: { change: false, cancel: false },
+          allowed: { change: false, cancel: false, decide: false },
         }),
       ).fetch,
     });
@@ -80,7 +80,8 @@ describe('expense details (S-47; F-007 AC-3.4)', () => {
     [{ expenseDate: '2020-01-01' }, 'This expense is more than 365 days old and cannot be changed.'],
   ])('says why there is no "Change" (AC-4.3, 4.4, 4.9): %j', async (over, words) => {
     renderApp(<ExpenseScreen id={EXPENSE_ID} />, {
-      fetch: server(expenseDetails({ ...(over as object), allowed: { change: false, cancel: true } })).fetch,
+      fetch: server(expenseDetails({ ...(over as object), allowed: { change: false, cancel: true, decide: false } }))
+        .fetch,
     });
     expect(await screen.findByTestId('change-refusal')).toHaveTextContent(words);
     expect(screen.queryByRole('link', { name: 'Change' })).not.toBeInTheDocument();

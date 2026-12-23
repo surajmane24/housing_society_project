@@ -29,7 +29,7 @@ export const expenseDetails = (over: Partial<ExpenseDetails> = {}) => ({
   enteredBy: 'Asha Patil',
   enteredAt: '2026-12-23T05:30:00Z',
   files: [],
-  allowed: { change: true, cancel: true },
+  allowed: { change: true, cancel: true, decide: false },
   version: 4,
   ...over,
 });

@@ -61,4 +61,8 @@ public interface ExpenseRepository extends HspRepository<Expense, UUID> {
             select new com.hsp.expense.repository.ExpenseRepository$Sum(count(e), sum(e.amount)) from Expense e
             where e.expenseDate between :from and :to and e.status = :status""")
     Sum sumOfStatus(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("status") ExpenseStatus status);
+
+    /** AC-6.8: waiting expenses that somebody else sent. */
+    @Query("select count(e) from Expense e where e.status = com.hsp.expense.entity.ExpenseStatus.WAITING_APPROVAL and e.senderMemberId <> :member")
+    long countWaitingOfOthers(@Param("member") UUID member);
 }

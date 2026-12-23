@@ -86,7 +86,7 @@ export async function changeExpense(
 export async function cancelExpense(
   client: HspClient,
   id: string,
-  input: S['ExpenseCancelRequest'],
+  input: S['ExpenseReasonRequest'],
 ): Promise<ExpenseDetails> {
   const { data } = await client.POST('/api/v1/expenses/{id}/cancel', { params: { path: { id } }, body: input });
   return need(data);

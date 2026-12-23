@@ -16,6 +16,7 @@ import java.util.UUID;
  *
  * @param counted    whether it is in the totals (BR-11)
  * @param allowed    what the caller may do now; the server checks again when he does it
+ * @param waitingFor {@code OTHERS} when the caller himself sent this waiting expense, otherwise absent (AC-6.2)
  * @param senderName while the expense waits or is rejected: the only person who can change it
  */
 public record ExpenseDetails(
@@ -47,6 +48,7 @@ public record ExpenseDetails(
         Instant cancelledAt,
         String cancelReason,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ExpenseActions allowed,
+        ExpenseWaitingFor waitingFor,
         String senderName) {
 
     /** No vendor, amount or text: this may end up in a log (design 7.3). */

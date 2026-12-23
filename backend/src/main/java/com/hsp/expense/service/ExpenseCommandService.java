@@ -12,6 +12,7 @@ import com.hsp.expense.dto.ExpenseChange;
 import com.hsp.expense.dto.ExpenseDetails;
 import com.hsp.expense.dto.ExpenseForm;
 import com.hsp.expense.entity.Expense;
+import com.hsp.expense.entity.ExpenseStatus;
 import com.hsp.expense.repository.ExpenseRepository;
 import com.hsp.expense.service.ExpenseAudit.Before;
 import com.hsp.expense.service.ExpenseStatusPolicy.AfterSave;
@@ -131,6 +132,36 @@ public class ExpenseCommandService {
         return views.details(e, caller.memberId());
     }
 
+    @Transactional
+    public ExpenseDetails approve(CurrentUser caller, UUID id, Long version) {
+        Expense e = toDecide(caller, id, version);
+        e.approve(caller.memberId(), now());
+        expenses.saveAndFlush(e);
+        audit.approved(e);
+        return views.details(e, caller.memberId());
+    }
+
+    @Transactional
+    public ExpenseDetails reject(CurrentUser caller, UUID id, Long version, String reason) {
+        Expense e = toDecide(caller, id, version);
+        e.reject(ExpenseRules.requireReason(reason), caller.memberId(), now());
+        expenses.saveAndFlush(e);
+        audit.rejected(e);
+        return views.details(e, caller.memberId());
+    }
+
+    /** The checks of both decisions: it still waits (AC-6.5, 6.7), somebody else sent it (BR-4), and it is what the person saw (AC-6.4). */
+    private Expense toDecide(CurrentUser caller, UUID id, Long version) {
+        lock.acquire();
+        callers.requireStillAllowed(caller, Permission.EXPENSES_APPROVE);
+        Expense e = load(id);
+        ExpenseStatusPolicy.mayDecide(e.getStatus(), e.isSender(caller.memberId())).ifPresent(code -> {
+            throw refusal(code, e);
+        });
+        e.requireVersion(version);
+        return e;
+    }
+
     private Expense load(UUID id) {
         return expenses.findById(id).orElseThrow(() -> new NotFoundException("Expense not found"));
     }
@@ -141,6 +172,10 @@ public class ExpenseCommandService {
         if (code == ErrorCode.EXPENSE_SENDER_ONLY) {
             String sender = views.nameOf(e.getSenderMemberId());
             return new HspException(code, text, List.of(), sender).with("senderName", sender);
+        }
+        if (code == ErrorCode.EXPENSE_NOT_WAITING) {
+            HspException refused = new HspException(code, text).with("status", e.getStatus().name());
+            return e.getStatus() == ExpenseStatus.RECORDED ? refused : refused.withDetail("error.EXPENSE_NOT_WAITING." + e.getStatus());
         }
         return new HspException(code, text);
     }

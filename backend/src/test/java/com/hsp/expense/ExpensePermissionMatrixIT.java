@@ -22,7 +22,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-/** F-007 AC-9.4: every action of requirements 4a for all six roles (E1 to E5, E8 to E13). T-C2 adds E6 and E7. */
+/** F-007 AC-9.4: every action of requirements 4a for all six roles (E1 to E13). */
 class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
 
     @Autowired Clock clock;
@@ -45,6 +45,8 @@ class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("enter", Permission.EXPENSES_MANAGE, id -> json(post(api).header("Idempotency-Key", id.toString()), form(""))),
                 new Action("change", Permission.EXPENSES_MANAGE, id -> json(put(api + "/" + id), form(",\"version\":0"))),
                 new Action("cancel", Permission.EXPENSES_MANAGE, id -> json(post(api + "/" + id + "/cancel"), "{\"version\":0,\"reason\":\"typed twice\"}")),
+                new Action("approve", Permission.EXPENSES_APPROVE, id -> json(post(api + "/" + id + "/approve"), "{\"version\":0}")),
+                new Action("reject", Permission.EXPENSES_APPROVE, id -> json(post(api + "/" + id + "/reject"), "{\"version\":0,\"reason\":\"no bill attached\"}")),
                 new Action("upload a file", Permission.EXPENSES_MANAGE, id -> multipart("/api/v1/expense-files").file(new MockMultipartFile("file", "b.pdf", "application/pdf",
                         TestPhotos.pdf(id.toString())))),
                 new Action("take back a file", Permission.EXPENSES_MANAGE, id -> delete("/api/v1/expense-files/" + id)));

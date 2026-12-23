@@ -1370,24 +1370,22 @@
           },
           "change" : {
             "type" : "boolean"
+          },
+          "decide" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "cancel", "change" ],
+        "required" : [ "cancel", "change", "decide" ],
         "type" : "object"
       },
-      "ExpenseCancelRequest" : {
+      "ExpenseApproveRequest" : {
         "properties" : {
-          "reason" : {
-            "maxLength" : 200,
-            "minLength" : 5,
-            "type" : "string"
-          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "reason", "version" ],
+        "required" : [ "version" ],
         "type" : "object"
       },
       "ExpenseChange" : {
@@ -1566,6 +1564,10 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "waitingFor" : {
+            "enum" : [ "OTHERS" ],
+            "type" : "string"
           }
         },
         "required" : [ "allowed", "amount", "category", "counted", "enteredAt", "enteredBy", "expenseDate", "files", "id", "status", "vendor", "version" ],
@@ -1731,9 +1733,28 @@
           "totalItems" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "waitingForMe" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
-        "required" : [ "countedTotal", "items", "page", "size", "totalItems" ],
+        "required" : [ "countedTotal", "items", "page", "size", "totalItems", "waitingForMe" ],
+        "type" : "object"
+      },
+      "ExpenseReasonRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
         "type" : "object"
       },
       "ExpenseSettingsUpdate" : {
@@ -6997,6 +7018,43 @@
         "tags" : [ "expense-controller" ]
       }
     },
+    "/api/v1/expenses/{id}/approve" : {
+      "post" : {
+        "operationId" : "approve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseApproveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
     "/api/v1/expenses/{id}/cancel" : {
       "post" : {
         "operationId" : "cancel_1",
@@ -7013,7 +7071,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ExpenseCancelRequest"
+                "$ref" : "#/components/schemas/ExpenseReasonRequest"
               }
             }
           },
@@ -7068,6 +7126,43 @@
           }
         },
         "tags" : [ "expense-file-controller" ]
+      }
+    },
+    "/api/v1/expenses/{id}/reject" : {
+      "post" : {
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
       }
     },
     "/api/v1/flat-accounts/{flatId}" : {

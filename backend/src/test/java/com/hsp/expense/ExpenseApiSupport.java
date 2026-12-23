@@ -88,7 +88,15 @@ abstract class ExpenseApiSupport extends AbstractIntegrationTest {
                 UUID.randomUUID(), of.society().getId(), on);
     }
 
-    /** As E6 and E7 will do it in slice C: a waiting expense gets the decision of another person. */
+    protected ResultActions approve(LoggedIn who, String id, long version) throws Exception {
+        return send(who, post(API + "/" + id + "/approve").contentType(MediaType.APPLICATION_JSON).content(body(Map.of("version", version))));
+    }
+
+    protected ResultActions reject(LoggedIn who, String id, long version, String reason) throws Exception {
+        return send(who, post(API + "/" + id + "/reject").contentType(MediaType.APPLICATION_JSON).content(body(Map.of("version", version, "reason", reason))));
+    }
+
+    /** A decision written straight into the database, without the rules, audit row and message of E6 and E7 ({@link #approve}, {@link #reject}). */
     protected void decided(String id, String status, LoggedIn by) {
         String verb = status.toLowerCase();
         int n = db.update("update expense set status = ?, " + verb + "_by_member_id = ?, " + verb + "_at = now()" + ("REJECTED".equals(status) ? ", reject_reason = 'The bill is missing'" : "")

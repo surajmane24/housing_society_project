@@ -64,9 +64,10 @@ public class ExpenseQueryService {
     /**
      * @param month    absent = all months
      * @param statuses absent or empty = all
+     * @param callerId for the number of expenses that wait for him
      * @param search   2 to 100 characters in vendor, description or bill number, in any case; blank = absent
      */
-    public ExpensePage list(YearMonth month, ExpenseCategory category, Collection<ExpenseStatus> statuses, String search, PageQuery page) {
+    public ExpensePage list(YearMonth month, ExpenseCategory category, Collection<ExpenseStatus> statuses, String search, PageQuery page, UUID callerId) {
         List<FieldViolation> problems = new ArrayList<>();
         checkMonth(problems, month);
         checkSearch(problems, search);
@@ -87,7 +88,7 @@ public class ExpenseQueryService {
         Map<UUID, Integer> bills = files.counts(found.map(Expense::getId).getContent());
         List<ExpenseListItem> items = found.map(e -> new ExpenseListItem(e.getId(), e.getExpenseDate(), e.getCategory(), e.getVendor(), e.getDescription(), e.getAmount(), e.getStatus(),
                 bills.get(e.getId()))).getContent();
-        return new ExpensePage(items, found.getNumber(), found.getSize(), found.getTotalElements(), total.setScale(2));
+        return new ExpensePage(items, found.getNumber(), found.getSize(), found.getTotalElements(), total.setScale(2), expenses.countWaitingOfOthers(callerId));
     }
 
     public ExpenseDetails get(UUID id, UUID callerId) {

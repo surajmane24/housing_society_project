@@ -4,11 +4,12 @@ import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
-import com.hsp.expense.dto.ExpenseCancelRequest;
+import com.hsp.expense.dto.ExpenseApproveRequest;
 import com.hsp.expense.dto.ExpenseChange;
 import com.hsp.expense.dto.ExpenseDetails;
 import com.hsp.expense.dto.ExpenseForm;
 import com.hsp.expense.dto.ExpensePage;
+import com.hsp.expense.dto.ExpenseReasonRequest;
 import com.hsp.expense.entity.ExpenseCategory;
 import com.hsp.expense.entity.ExpenseStatus;
 import com.hsp.expense.service.ExpenseCommandService;
@@ -54,7 +55,7 @@ public class ExpenseController {
     public ExpensePage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) ExpenseCategory category,
             @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
             @Parameter(hidden = true) @SortableFields({"expenseDate", "amount"}) PageQuery page) {
-        return queries.list(month, category, status, search, page);
+        return queries.list(month, category, status, search, page, CurrentUser.require().memberId());
     }
 
     @GetMapping("/{id}")
@@ -78,7 +79,19 @@ public class ExpenseController {
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAuthority('EXPENSES_MANAGE')")
-    public ExpenseDetails cancel(@PathVariable UUID id, @Valid @RequestBody ExpenseCancelRequest request) {
+    public ExpenseDetails cancel(@PathVariable UUID id, @Valid @RequestBody ExpenseReasonRequest request) {
         return commands.cancel(CurrentUser.require(), id, request.version(), request.reason());
+    }
+
+    @PostMapping("/{id}/approve")
+    @PreAuthorize("hasAuthority('EXPENSES_APPROVE')")
+    public ExpenseDetails approve(@PathVariable UUID id, @Valid @RequestBody ExpenseApproveRequest request) {
+        return commands.approve(CurrentUser.require(), id, request.version());
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAuthority('EXPENSES_APPROVE')")
+    public ExpenseDetails reject(@PathVariable UUID id, @Valid @RequestBody ExpenseReasonRequest request) {
+        return commands.reject(CurrentUser.require(), id, request.version(), request.reason());
     }
 }
