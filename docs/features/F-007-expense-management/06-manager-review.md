@@ -142,5 +142,23 @@ A change after this sign-off is a change request.
 ## 7. Plan update
 Status set to **Done** · B-056 to B-060 added; B-007, B-041 and B-051 updated · F-008, F-009 and F-012 rows extended · Phase 1 phase-end checks extended, none marked as passed · risk of picture memory updated · next feature: **F-008 Notices & news**, after the pull request is merged. Its dependencies F-003 and F-010 are Done.
 
-Pull request: PR_LINK
+Pull request: https://github.com/surajmane24/housing_society_project/pull/24
 
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge pull request #24), then `business-analyst` for F-008 |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` (the BA creates it) |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to merge pull request #24, so that F-008 starts from a main branch with the file storage and migrations V21 and V22 |
+| **Command** | After the merge: `/feature F-008` (→ business-analyst) |
+| **Waiting on you** | 1. Merge https://github.com/surajmane24/housing_society_project/pull/24. 2. B-060: one Society Admin can switch the approval off and save his own waiting expense. Recommended: keep it, and send a message to all other Admins and Treasurers when the switch is changed. 3. Review the defaults of F-007 (Q1 to Q19, first Q1 to Q5 and Q14) and of F-006 (Q1 to Q13, first Q5 and Q6). 4. B-052 of F-006 is still open. Points 2 to 4 do not block the merge; they are needed before the Phase 1 sign-off |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-008 Notices & news** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (rows F-008, F-009, F-011, backlog B-051, B-056, B-058, Phase 1 phase-end checks) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/ADR-017-file-storage.md` → `docs/features/F-010-notification-service/01-requirements.md` (section 1a, row F-008) → `docs/features/F-007-expense-management/06-manager-review.md` → the latest note in `docs/features/F-007-expense-management/HANDOFF.md` (manager → product owner, 2026-12-24).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-008-notices-news origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: pull request #24 is merged, F-007 is Done and F-008 is Not started in the plan, F-003 and F-010 are Done, the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: write the requirements of F-008 → deliver `docs/features/F-008-notices-news/01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: notices and news with text, pictures and PDF, categories, pin and expiry, read receipts, news feed for residents; and the carry-over B-056, B-051 and B-058 as the first story (first developer task, with a security re-check). Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `NotificationService` (`NOTICE_PUBLISHED`, `NOTICE_URGENT`), `ListPage`, `ListScreen`. Watch out: for the first time residents open stored files, so say exactly who may see which notice; a PDF is stored as it came, without a virus scan; residents upload nothing in F-008; give every open question a default.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
