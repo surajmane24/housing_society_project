@@ -341,3 +341,47 @@
 > 4. Your task: security test of the expenses, the file storage and the approval → deliver `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: uploads (three 50-megapixel pictures at once, harmful files, metadata), who may open a file, isolation between societies, nobody decides on what he sent (BR-4), roles, message and log content, start-up settings of the storage. Reuse: `ExpenseTesterIT`, `ExpenseApiSupport`, `TestPhotos`, `ExpensePermissionMatrixIT`. Watch out: use your own stack on other ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025); BUG-1 to BUG-3 are known and Minor.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 03:30 — security-tester → manager
+**Feature:** F-007 Expense management  **Stage result:** DONE WITH ISSUES
+**Plan status set to:** Security done
+**Branch:** `feature/F-007-expense-management`  **Last code commit:** `2c2810d` (I pushed only docs)  **Pushed:** yes
+
+### What I did
+- Security test of uploads, download, approval, isolation, settings, start-up and the AWS SDK on my own throwaway stack (own containers, isolated network, own ports; a memory limit on the backend for the load checks). Verdict **PASS WITH RISKS**: 0 Critical/High, 1 Medium (SEC-1), 1 Low (SEC-2). `05-security-report.md`.
+- Ran: cross-society and owner-match IDOR (all 404/403), BR-4 in service (409) and DB (check constraint blocks a direct UPDATE), download headers + server-made name (XSS name dropped), PDF stored verbatim + download-only, decompression bombs (zTXt/iCCP 2 GB, 16-bit PNG) bounded, 16 KB body limit (B-051 does **not** recur: 40,000 null `fileIds` → 413 in 0.01 s), no PII in logs, strict start-up guard refuses local/non-https storage keys (AC-9.8), purge narrow function refuses < 1 h, app role has no DELETE on `stored_file`, AWS SDK 2.61.6 (Netty/Apache excluded) no OSV advisory (method validated with log4j 2.14.1).
+
+### Self-verification
+- Checklist items 1–11 covered (6 N/A payments). Reused `ExpensePermissionMatrixIT`, `ExpenseIsolationIT`, `FileStorageIsolationIT`, `ExpenseTesterIT`, `TestPhotos`.
+- ⚠️ **SEC-1 (Medium):** a committee user can OOM-kill the backend with a few small 4:4:4 ~50 MP progressive JPEGs (~330 MB native/decode, ~660 MB for two; README's ~300 MB undercounts it; scan count unbounded = 43 s CPU). Does not block (committee-gated, `max-concurrent`/sizing mitigate); **becomes High before F-009 resident uploads**.
+- ⚠️ **SEC-2 (Low):** O-3 — one Society Admin alone can switch approval Off and record his own waiting expense (AC-5.5 as written, audited). Product decision.
+- Added no test (existing IT classes already prove the access rules; SEC-1 is a sizing/limit fix for the developer, to ship with its own regression test).
+
+### Instructions for manager
+1. Read: `05-security-report.md` (SEC-1 section 2.1 has the measured numbers), then `04-test-report.md` and this note.
+2. Do: rate SEC-1 and set its phase (with B-051, or Phase 2); it must be fixed before F-009. Rule on SEC-2/O-3 (Q2). Plan BUG-1/BUG-2 (backlog), BUG-3 (AC-1.9 vs BR-16 → BA), DC-12 (B-007). Then sign off and open the PR.
+3. Watch out: use your own database/ports; the owner's servers run on 8080/3000/5432/9000/1025/8025.
+
+### Open questions / blockers
+- SEC-1 rating/phase → for manager (and forward risk for F-009). SEC-2/O-3 → for product owner (Q2).
+- None blocking the sign-off.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done (PASS WITH RISKS, no Critical/High), status Security done, pushed |
+| **Command** | `/next-step F-007` |
+| **Waiting on you** | Nothing blocks. SEC-1 rating/phase; SEC-2/O-3 (Q2); BUG-1/BUG-2 backlog; BUG-3 → BA; DC-12 → B-007 |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` → `04-test-report.md` → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` has no Critical or High finding and the plan status of F-007 is Security done. If any is false, stop and report BLOCKED.
+> 4. Your task: final review and sign-off of F-007 → deliver `06-manager-review.md`, committed and pushed; if signed off, the pull request to `housing_society_1`.
+> 5. Focus on: rate SEC-1 (Medium; becomes High before F-009) and plan its fix; rule on SEC-2/O-3 (Q2); plan BUG-1/BUG-2, BUG-3 (→ BA), DC-12 (→ B-007). Watch out: your own database and ports.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
