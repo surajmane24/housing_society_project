@@ -204,3 +204,49 @@ Newest note at the bottom.
 > 4. Your task: test all 58 acceptance criteria on backend, web and mobile → deliver `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: who sees what (owner with and without a date, tenant, family member, former owner), the request key of the form after "Billing is busy", a lost connection and an unexpected server error, cancel of one bill and of a whole charge with payments, late fee on the next monthly bill, Hindi and Marathi texts. Reuse: `ChargesApi`, `OneTimeSupport`, `web/e2e/one-time-charges.spec.ts`, `seed-billing.sql`, `logIn`, `checkScreen`. Watch out: use your own database and ports; the owner's local backend may run on 8080; in browser tests use `API` and `WEB`, never a fixed address; run timing tests alone.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 13:25 — tester → security-tester
+**Feature:** F-006 Extra / one-time charges  **Stage result:** DONE WITH ISSUES (2 Minor)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `5b8e18e F-006: test — own phone number ranges …` (tests), then the documents commit with this note  **Pushed:** yes
+
+### What I did
+- Tested the 58 ACs on my own database, backend and web server; read the developer's tests against the requirements. Report: `04-test-report.md`, verdict PASS WITH MINOR ISSUES.
+- New tests: `OneTimeTesterIT` (10), `NotificationTimingTesterIT.oneTimeChargeWithSixThousandRecipients`, `web/e2e/one-time-charges-tester.spec.ts` (1).
+- All suites green at the end: backend unit 674, integration 1,126 (1 old skip) + 10 + 9 timing, shared 530, web 345, mobile 226, browser 104. Two failures on the way are described in section 4 of the report.
+
+### Self-verification
+- 56 of 58 ACs pass. Partial: AC-6.4 (BUG-1, category words in the PDF) and AC-1.3 (BUG-2, two-character title with an emoji). Both Minor, in the backlog as B-049 and B-050.
+- Not tested: phone or emulator (DC-11), real push (DC-10).
+
+### Instructions for security-tester
+1. Read: `01-requirements.md` → `02-design.md` → `03-dev-notes.md` → `04-test-report.md` (sections 2 and 5).
+2. Do: the security check of F-006: E1 to E6, bills and PDFs by role and flat, row-level security of the new table (V20), Idempotency-Key and preview token, titles and descriptions as hostile text, logs and audit.
+3. Reuse: `ChargesApi`, `OneTimeSupport`, `BillingPermissionMatrixIT`, `OneTimeRlsIT`, `OneTimeResidentIT`, `OneTimeTesterIT`.
+4. Watch out for: the owner's servers on 8080 and 3000 and the `hsp-*` containers; timing tests alone; test phone numbers must be unique in the whole suite (starting with 61 to 68, 71 and 72 are used).
+
+### Open questions / blockers
+- Is it right that a tenant sees the number of a one-time bill from before his move-in in a late-fee breakdown (O-1)? As for monthly bills today → for security-tester.
+- B-049 and B-050 need a phase → for manager.
+- Hindi and Marathi texts are drafts (B-024) → for user.
+- Plan check: F-006 in scope ✅, deps ✅, branch `feature/F-006-extra-charges` ✅, status → Testing done.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-006 Extra / one-time charges, folder `docs/features/F-006-extra-charges/` |
+| **Branch** | `feature/F-006-extra-charges` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` done (PASS WITH MINOR ISSUES), status Testing done, pushed |
+| **Command** | `/next-step F-006` |
+| **Waiting on you** | Nothing blocks. Q1 to Q13 are built on their defaults; look first at Q5 (late fee on unpaid one-time bills) and Q6 (tenants see one-time bills from move-in) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-006 Extra / one-time charges** (`docs/features/F-006-extra-charges/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` → `04-test-report.md` → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-23 13:25).
+> 2. Work on branch `feature/F-006-extra-charges` (`git switch feature/F-006-extra-charges`). Never commit to `housing_society_1`.
+> 3. Check before starting: `04-test-report.md` has no Critical or Major defect and the plan status of F-006 is Testing done. If any is false, stop and report BLOCKED.
+> 4. Your task: security test of one-time charges on backend, web and mobile code → deliver `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: who can reach which charge, bill and PDF (roles, other flat, former owner, tenant before move-in, other society), row-level security of the new table, Idempotency-Key and preview token, hostile titles and descriptions in web, PDF and messages, logs and audit, and observation O-1 of the test report. Reuse: `ChargesApi`, `OneTimeSupport`, `BillingPermissionMatrixIT`, `OneTimeRlsIT`. Watch out: use your own database and ports; the owner's servers may run on 8080 and 3000; run timing tests alone.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
