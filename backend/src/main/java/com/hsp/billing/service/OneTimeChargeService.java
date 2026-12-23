@@ -6,6 +6,7 @@ import com.hsp.billing.dto.ChargePreview;
 import com.hsp.billing.dto.ChargeStatus;
 import com.hsp.billing.dto.OneTimeChargeDetails;
 import com.hsp.billing.dto.OneTimeChargeForm;
+import com.hsp.billing.dto.OneTimeChargeListItem;
 import com.hsp.billing.entity.BillStatus;
 import com.hsp.billing.entity.OneTimeCharge;
 import com.hsp.billing.repository.BillRepository;
@@ -16,6 +17,9 @@ import com.hsp.billing.repository.OneTimeChargeRepository;
 import com.hsp.billing.service.OneTimeChargePlanner.ChargePlan;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.tenancy.SocietyContext;
@@ -24,9 +28,13 @@ import com.hsp.people.service.CallerCheck;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import com.hsp.society.service.SocietyService;
+import com.hsp.common.text.SearchText;
+import com.hsp.billing.entity.ChargeCategory;
+import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +42,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +57,7 @@ public class OneTimeChargeService {
 
     private static final int DEFAULT_DUE_DAYS = 15;
     private static final String NESTED = "charge.";
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("chargeDate"), Sort.Order.desc("issuedAt"));
 
     /** What is read from the bills of one charge: never stored on the charge (C-3). */
     record Counts(int live, int cancelled, BigDecimal liveTotal) {
@@ -102,6 +114,41 @@ public class OneTimeChargeService {
         LocalDate today = BusinessTime.today(clock);
         int days = settings.findFirstBy().map(s -> (int) s.getDueDays()).orElse(DEFAULT_DUE_DAYS);
         return new ChargeDefaults(today, today.plusDays(days), today.plusDays(OneTimeChargeRules.MAX_DUE_DAYS), societies.areaBasisOf(SocietyContext.require()));
+    }
+
+    /** The charges of the society, newest first; one query for the counts of the whole page (design 5.5). */
+    @Transactional(readOnly = true)
+    public PageResponse<OneTimeChargeListItem> list(ChargeCategory category, LocalDate from, LocalDate to, String search, PageQuery page) {
+        Page<OneTimeCharge> found = charges.findAll(filters(category, from, to, search), page.toPageable(Map.of(), NEWEST_FIRST, "id"));
+        List<UUID> ids = found.getContent().stream().map(OneTimeCharge::getId).toList();
+        Map<UUID, List<ChargeCount>> counts = ids.isEmpty() ? Map.of() : bills.chargeCounts(ids).stream().collect(Collectors.groupingBy(ChargeCount::getChargeId));
+        Map<UUID, MemberSummary> names = names(found.getContent().stream().map(OneTimeCharge::getIssuedByMemberId).collect(Collectors.toSet()));
+        return PageResponse.of(found, c -> new OneTimeChargeListItem(c.getId(), c.getTitle(), c.getCategory(), c.getChargeDate(), c.getDueDate(), c.getFlatCount(), c.getTotal(),
+                Counts.of(counts.getOrDefault(c.getId(), List.of())).status(), name(names, c.getIssuedByMemberId()), c.getIssuedAt()));
+    }
+
+    @Transactional(readOnly = true)
+    public OneTimeChargeDetails get(UUID id) {
+        return details(charges.findById(id).orElseThrow(() -> new NotFoundException("Charge not found")));
+    }
+
+    private static Specification<OneTimeCharge> filters(ChargeCategory category, LocalDate from, LocalDate to, String search) {
+        return (root, query, cb) -> {
+            List<Predicate> p = new ArrayList<>();
+            if (category != null) {
+                p.add(cb.equal(root.get("category"), category));
+            }
+            if (from != null) {
+                p.add(cb.greaterThanOrEqualTo(root.get("chargeDate"), from));
+            }
+            if (to != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("chargeDate"), to));
+            }
+            if (search != null && !search.isBlank()) {
+                p.add(cb.like(cb.lower(root.get("title")), SearchText.contains(search), SearchText.ESCAPE));
+            }
+            return cb.and(p.toArray(Predicate[]::new));
+        };
     }
 
     /** Works everything out and saves nothing: no lock, no number (AC-1.2). */

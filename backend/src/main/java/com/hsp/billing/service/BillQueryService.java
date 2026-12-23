@@ -4,6 +4,7 @@ import com.hsp.billing.dto.BillDetails;
 import com.hsp.billing.dto.BillListItem;
 import com.hsp.billing.dto.BillPage;
 import com.hsp.billing.entity.Bill;
+import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillStatus;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.common.error.NotFoundException;
@@ -16,7 +17,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.billing.entity.FlatDue;
@@ -34,7 +34,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class BillQueryService {
 
     static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth", "billNumber", "billNumber", "flatLabel", "flatLabel", "total", "total",
-            "dueDate", "dueDate");
+            "dueDate", "dueDate", "billDate", "billDate");
+
+    /** Newest first by bill date: a one-time bill has no month (F-006 R-2). */
+    static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("billDate"), Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel"));
 
     private final BillRepository bills;
     private final BillMapper mapper;
@@ -53,9 +56,10 @@ public class BillQueryService {
     }
 
     @Transactional(readOnly = true)
-    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, BillPaymentStatus paymentStatus, Boolean overdue, String search, PageQuery page) {
-        Specification<Bill> spec = filters(month == null ? null : BillingCalendar.toDate(month), wingId, flatId, status, search).and(paymentFilter(paymentStatus, Boolean.TRUE.equals(overdue) ? BusinessTime.today(clock) : null));
-        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel")), "id"));
+    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, BillPaymentStatus paymentStatus, Boolean overdue, String search, BillKind kind, UUID chargeId,
+            PageQuery page) {
+        Specification<Bill> spec = filters(month, wingId, flatId, status, search).and(ofKind(kind, chargeId)).and(paymentFilter(paymentStatus, Boolean.TRUE.equals(overdue) ? BusinessTime.today(clock) : null));
+        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, NEWEST_FIRST, "id"));
         Specification<Bill> live = spec.and((r, q, cb) -> cb.equal(r.get("status"), BillStatus.ISSUED));
         BigDecimal liveTotal = bills.findBy(live, q -> q.project("total").all()).stream().map(Bill::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
@@ -98,11 +102,18 @@ public class BillQueryService {
         };
     }
 
-    static Specification<Bill> filters(LocalDate month, UUID wingId, UUID flatId, BillStatus status, String search) {
+    static Specification<Bill> ofKind(BillKind kind, UUID chargeId) {
+        return (root, query, cb) -> cb.and(kind == null ? cb.conjunction() : cb.equal(root.get("kind"), kind),
+                chargeId == null ? cb.conjunction() : cb.equal(root.get("oneTimeChargeId"), chargeId));
+    }
+
+    /** {@code month}: a monthly bill by its billing month, a one-time bill by the month of its bill date (F-006 R-3). */
+    static Specification<Bill> filters(YearMonth month, UUID wingId, UUID flatId, BillStatus status, String search) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
             if (month != null) {
-                p.add(cb.equal(root.get("billingMonth"), month));
+                p.add(cb.or(cb.equal(root.get("billingMonth"), BillingCalendar.toDate(month)),
+                        cb.and(cb.equal(root.get("kind"), BillKind.ONE_TIME), cb.between(root.<LocalDate>get("billDate"), month.atDay(1), month.atEndOfMonth()))));
             }
             if (wingId != null) {
                 p.add(cb.equal(root.get("wingId"), wingId));
@@ -114,7 +125,7 @@ public class BillQueryService {
                 p.add(cb.equal(root.get("status"), status));
             }
             if (search != null && !search.isBlank()) {
-                String pattern = "%" + search.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                String pattern = com.hsp.common.text.SearchText.contains(search);
                 p.add(cb.or(cb.like(cb.lower(root.get("flatLabel")), pattern, '\\'), cb.like(cb.lower(root.get("billNumber")), pattern, '\\')));
             }
             return cb.and(p.toArray(Predicate[]::new));

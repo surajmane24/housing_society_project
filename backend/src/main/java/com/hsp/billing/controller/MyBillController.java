@@ -35,7 +35,7 @@ public class MyBillController {
     @GetMapping
     @PreAuthorize("hasAuthority('MY_BILLS')")
     @PagingParameters
-    public MyBillPage list(@RequestParam(required = false) UUID flatId, @Parameter(hidden = true) @SortableFields({"billingMonth"}) PageQuery page) {
+    public MyBillPage list(@RequestParam(required = false) UUID flatId, @Parameter(hidden = true) @SortableFields({"billingMonth", "billDate"}) PageQuery page) {
         return service.list(CurrentUser.require(), flatId, page);
     }
 

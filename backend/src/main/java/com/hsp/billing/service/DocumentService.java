@@ -5,7 +5,9 @@ import com.hsp.billing.dto.BillLineView;
 import com.hsp.billing.dto.DueAllocation;
 import com.hsp.billing.dto.LateFeeItemView;
 import com.hsp.billing.dto.LateFeeSettings;
+import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillLineSource;
+import com.hsp.billing.entity.ChargeCategory;
 import com.hsp.billing.entity.LateFeeMethod;
 import com.hsp.billing.entity.Payment;
 import com.hsp.billing.entity.PaymentMode;
@@ -145,7 +147,7 @@ public class DocumentService {
             case ADVANCE -> "Advance";
             case OTHER -> "Other dues of the flat";
             case OPENING -> "Dues before " + DATE.format(openingAsOn != null ? openingAsOn.plusDays(1) : a.duesBefore());
-            case BILL -> a.billNumber() + (a.billingMonth() == null ? "" : " · " + MONTH.format(a.billingMonth()));
+            case BILL -> a.billNumber() + (a.title() != null ? " · " + a.title() : a.billingMonth() == null ? "" : " · " + MONTH.format(a.billingMonth()));
         };
     }
 
@@ -167,9 +169,14 @@ public class DocumentService {
             letterhead(pdf, s == null ? "" : s.name(), s == null ? null : s.registrationNo(),
                     s == null ? "" : Stream.of(s.addressLine1(), s.addressLine2(), s.locality(), (s.city() == null ? "" : s.city()) + (s.pinCode() == null ? "" : " " + s.pinCode()))
                             .filter(x -> x != null && !x.isBlank()).reduce((x, y) -> x + ", " + y).orElse(""));
-            pdf.heading("Maintenance bill for " + MONTH.format(b.billingMonth()));
+            boolean oneTime = b.kind() == BillKind.ONE_TIME; // F-006 design 5.7: it has a title and no month
+            pdf.heading(oneTime ? "One-time charge" : "Maintenance bill for " + MONTH.format(b.billingMonth()));
             pdf.rows("Bill number", b.billNumber());
-            pdf.rows("Bill date", DATE.format(b.billDate()));
+            if (oneTime) {
+                pdf.rows("Charge", b.title());
+                pdf.rows("Category", categoryText(b.category()));
+            }
+            pdf.rows(oneTime ? "Charge date" : "Bill date", DATE.format(b.billDate()));
             pdf.rows("Due date", DATE.format(b.dueDate()));
             pdf.rows("Flat", b.flatLabel());
             pdf.rows("Billed to", b.billedTo() == null || b.billedTo().isEmpty() ? "Owner not recorded" : String.join(", ", b.billedTo()));
@@ -204,6 +211,9 @@ public class DocumentService {
                 pdf.rows("Paid", InrFormat.format(b.total().subtract(outstanding).subtract(b.lateFeeWaiver() == null ? BigDecimal.ZERO : b.lateFeeWaiver().amount())));
                 pdf.rows("Outstanding as on " + DATE_TIME.format(clock.instant().atZone(IST)) + " IST", InrFormat.format(outstanding));
             }
+            if (b.description() != null) {
+                pdf.gap(4).note(b.description());
+            }
             if (b.note() != null && !b.note().isBlank()) {
                 pdf.gap(4).note(b.note());
             }
@@ -214,6 +224,15 @@ public class DocumentService {
         } catch (PdfException e) {
             throw new HspException(ErrorCode.DOCUMENT_FAILED, "The PDF could not be made");
         }
+    }
+
+    private static String categoryText(ChargeCategory c) {
+        return switch (c) {
+            case REPAIRS -> "Repairs";
+            case EVENT -> "Event";
+            case FINE -> "Fine";
+            case OTHER -> "Other";
+        };
     }
 
     private static String basis(BillLineView l) {

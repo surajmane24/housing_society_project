@@ -81,9 +81,10 @@ public class FlatAccountService {
     static OpenDue openDue(FlatDue d, Bill bill, LocalDate today) {
         boolean overdue = today.isAfter(d.getDueDate());
         if (d.getKind() == DueKind.OPENING) {
-            return new OpenDue(AllocationKind.OPENING, d.getDueDate().plusDays(1), null, null, null, d.getDueDate(), d.getOutstanding(), overdue);
+            return new OpenDue(AllocationKind.OPENING, d.getDueDate().plusDays(1), null, null, null, null, null, d.getDueDate(), d.getOutstanding(), overdue);
         }
-        return new OpenDue(AllocationKind.BILL, null, d.getBillId(), d.getBillNumber(), bill == null ? null : BillingCalendar.toMonth(bill.getBillingMonth()), d.getDueDate(),
+        return new OpenDue(AllocationKind.BILL, null, d.getBillId(), d.getBillNumber(), bill == null ? null : bill.getKind(), bill == null ? null : bill.getTitle(),
+                bill == null ? null : BillingCalendar.toMonth(bill.getBillingMonth()), d.getDueDate(),
                 d.getOutstanding(), overdue);
     }
 }

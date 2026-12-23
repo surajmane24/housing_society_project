@@ -9,6 +9,7 @@ import com.hsp.billing.dto.BillPage;
 import com.hsp.billing.dto.CancelBillRequest;
 import com.hsp.billing.dto.CancelMonthRequest;
 import com.hsp.billing.dto.CancelMonthResult;
+import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillStatus;
 import com.hsp.billing.dto.WaiveLateFeeRequest;
 import com.hsp.billing.service.BillCancelService;
@@ -59,8 +60,9 @@ public class BillController {
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) BillStatus status,
             @RequestParam(required = false) BillPaymentStatus paymentStatus, @RequestParam(required = false) Boolean overdue,
             @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
-            @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate"}) PageQuery page) {
-        return queries.list(month, wingId, flatId, status, paymentStatus, overdue, search, page);
+            @RequestParam(required = false) BillKind kind, @RequestParam(required = false) UUID chargeId,
+            @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate", "billDate"}) PageQuery page) {
+        return queries.list(month, wingId, flatId, status, paymentStatus, overdue, search, kind, chargeId, page);
     }
 
     @GetMapping("/{id}")

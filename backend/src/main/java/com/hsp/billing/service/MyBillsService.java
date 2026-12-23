@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class MyBillsService {
 
-    static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth");
+    static final Map<String, String> SORT_PATHS = Map.of("billingMonth", "billingMonth", "billDate", "billDate");
 
     private final BillRepository bills;
     private final FlatBillingFacts facts;
@@ -56,9 +56,9 @@ public class MyBillsService {
             return new MyBillPage(List.of(), page.page(), page.size(), 0, flats);
         }
         Specification<Bill> spec = visibility.bills(links).and((r, q, cb) -> flatId == null ? cb.conjunction() : cb.equal(r.get("flatId"), flatId));
-        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("billingMonth"), Sort.Order.asc("flatLabel")), "id"));
+        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, BillQueryService.NEWEST_FIRST, "id"));
         Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
-        List<MyBillItem> items = found.getContent().stream().map(b -> new MyBillItem(b.getId(), b.getBillNumber(), b.getFlatId(), b.getFlatLabel(),
+        List<MyBillItem> items = found.getContent().stream().map(b -> new MyBillItem(b.getId(), b.getBillNumber(), b.getKind(), b.getTitle(), b.getFlatId(), b.getFlatLabel(),
                 BillingCalendar.toMonth(b.getBillingMonth()), b.getTotal(), b.getDueDate(), b.getStatus(), sums.get(b.getId()).paymentStatus(), sums.get(b.getId()).overdue(),
                 sums.get(b.getId()).outstanding())).toList();
         return new MyBillPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), flats);

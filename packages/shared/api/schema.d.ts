@@ -125,7 +125,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post: operations["generate"];
         delete?: never;
@@ -157,7 +157,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -189,7 +189,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,7 +221,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -285,7 +285,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -397,7 +397,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -445,7 +445,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -541,7 +541,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -573,7 +573,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -909,7 +909,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -957,7 +957,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1021,7 +1021,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1037,7 +1037,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1085,7 +1085,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1101,7 +1101,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1213,7 +1213,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1229,7 +1229,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1245,7 +1245,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_3"];
         put?: never;
         post: operations["issue"];
         delete?: never;
@@ -1280,6 +1280,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["preview_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/one-time-charges/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_10"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1594,6 +1610,9 @@ export interface components {
             /** Format: date-time */
             cancelledAt?: string;
             cancelledByName?: string;
+            /** @enum {string} */
+            category?: "REPAIRS" | "EVENT" | "FINE" | "OTHER";
+            description?: string;
             /** Format: date */
             dueDate?: string;
             /** Format: uuid */
@@ -1611,10 +1630,13 @@ export interface components {
             lateFeesElsewhere?: components["schemas"]["LateFeeElsewhere"][];
             lines?: components["schemas"]["BillLineView"][];
             note?: string;
+            /** Format: uuid */
+            oneTimeChargeId?: string;
             settlement?: components["schemas"]["BillSettlement"];
             society?: components["schemas"]["Letterhead"];
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
+            title?: string;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -1665,6 +1687,8 @@ export interface components {
             flatLabel?: string;
             /** Format: uuid */
             id?: string;
+            /** @enum {string} */
+            kind?: "MONTHLY" | "ONE_TIME";
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -1676,6 +1700,7 @@ export interface components {
             paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
+            title?: string;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -2059,6 +2084,8 @@ export interface components {
             amount?: string;
             /** Format: uuid */
             billId?: string;
+            /** @enum {string} */
+            billKind?: "MONTHLY" | "ONE_TIME";
             billNumber?: string;
             billingMonth?: string;
             /** Format: date */
@@ -2073,6 +2100,7 @@ export interface components {
              * @example 1234.50
              */
             outstandingAfter?: string;
+            title?: string;
         };
         DuesListItem: {
             /**
@@ -2630,6 +2658,8 @@ export interface components {
             flatLabel?: string;
             /** Format: uuid */
             id?: string;
+            /** @enum {string} */
+            kind?: "MONTHLY" | "ONE_TIME";
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -2641,6 +2671,7 @@ export interface components {
             paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             /** @enum {string} */
             status?: "ISSUED" | "CANCELLED";
+            title?: string;
             /**
              * Format: decimal
              * @description Money as a decimal string (never a JSON number). Currency INR.
@@ -2935,9 +2966,35 @@ export interface components {
             charge: components["schemas"]["OneTimeChargeForm"];
             previewToken: string;
         };
+        OneTimeChargeListItem: {
+            /** @enum {string} */
+            category?: "REPAIRS" | "EVENT" | "FINE" | "OTHER";
+            /** Format: date */
+            chargeDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int32 */
+            flatCount?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            issuedByName?: string;
+            /** @enum {string} */
+            status?: "ISSUED" | "PARTLY_CANCELLED" | "CANCELLED";
+            title?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total?: string;
+        };
         OpenDue: {
             /** Format: uuid */
             billId?: string;
+            /** @enum {string} */
+            billKind?: "MONTHLY" | "ONE_TIME";
             billNumber?: string;
             billingMonth?: string;
             /** Format: date */
@@ -2953,6 +3010,7 @@ export interface components {
              */
             outstanding?: string;
             overdue?: boolean;
+            title?: string;
         };
         OpeningBalanceInput: {
             /**
@@ -3052,6 +3110,15 @@ export interface components {
         };
         PageResponseLinkView: {
             items: components["schemas"]["LinkView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseOneTimeChargeListItem: {
+            items: components["schemas"]["OneTimeChargeListItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3880,7 +3947,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -3955,7 +4022,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -4021,7 +4088,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -4037,6 +4104,8 @@ export interface operations {
                 paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
                 overdue?: boolean;
                 search?: string;
+                kind?: "MONTHLY" | "ONE_TIME";
+                chargeId?: string;
             };
             header?: never;
             path?: never;
@@ -4079,7 +4148,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -4175,7 +4244,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -4448,7 +4517,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -4528,7 +4597,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -4701,7 +4770,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -4752,7 +4821,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -5406,7 +5475,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -5475,7 +5544,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -5583,7 +5652,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -5611,7 +5680,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -5675,7 +5744,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5695,7 +5764,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -5886,7 +5955,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 /** @description Page number, starting at 0 */
@@ -5920,7 +5989,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -5938,6 +6007,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NotificationLogDetails"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                category?: "REPAIRS" | "EVENT" | "FINE" | "OTHER";
+                chargeDateFrom?: string;
+                chargeDateTo?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseOneTimeChargeListItem"];
                 };
             };
         };
@@ -6008,6 +6108,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChargePreview"];
+                };
+            };
+        };
+    };
+    get_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OneTimeChargeDetails"];
                 };
             };
         };

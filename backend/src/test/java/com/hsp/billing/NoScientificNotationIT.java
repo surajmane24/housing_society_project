@@ -41,6 +41,13 @@ class NoScientificNotationIT extends TimeTravelSupport {
         long hv = api.headVersion(admin, head);
         api.post(admin, "/api/v1/charge-heads/" + head + "/rates", "{\"effectiveFrom\":\"2027-02\",\"residentialRate\":\"1e3\",\"version\":" + hv + "}").andExpect(status().isBadRequest());
         api.post(admin, "/api/v1/charge-heads/" + head + "/rates", "{\"effectiveFrom\":\"2027-02\",\"residentialRate\":1e3,\"version\":" + hv + "}").andExpect(status().isBadRequest());
+        // F-006: the rate of a one-time charge, in the preview and in the issue
+        ChargesApi charges = new ChargesApi(mvc);
+        for (String rate : new String[] {"\"1e2\"", "\"1E2\"", "1e2", "\" 1e2 \""}) {
+            String form = ChargesApi.form("Sci", "OTHER", null, "FIXED_PER_FLAT", rate, "ALL_FLATS", java.util.List.of(), LocalDate.of(2026, 12, 1));
+            assertThat(charges.preview(admin, form).andReturn().getResponse().getStatus()).as("charge preview " + rate).isEqualTo(400);
+            assertThat(charges.issue(admin, java.util.UUID.randomUUID().toString(), form, "0".repeat(64)).andReturn().getResponse().getStatus()).as("charge issue " + rate).isEqualTo(400);
+        }
         // plain numbers still work: nothing was saved above, and a normal payment is accepted
         assertThat(api.pay(admin, PaymentsApi.form(flat, "100.00", "UPI", LocalDate.of(2026, 11, 30), "SNPLAIN0001", null, null, null, "Asha", null)).andReturn().getResponse().getStatus()).isEqualTo(201);
     }
