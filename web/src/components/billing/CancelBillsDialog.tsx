@@ -1,6 +1,6 @@
 'use client';
 
-import { cancelReasonSchema, type cancelTypedSchema } from '@hsp/shared/validation';
+import { cancelReasonSchema, type cancelTypedSchema, type expenseReasonSchema } from '@hsp/shared/validation';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -30,6 +30,7 @@ export function CancelBillsDialog({
   describe,
   extra,
   keepLabel,
+  reasonSchema,
 }: {
   trigger: ReactNode;
   title: string;
@@ -43,6 +44,8 @@ export function CancelBillsDialog({
   extra?: ReactNode;
   /** The label of the button that closes the dialog without acting. */
   keepLabel?: string;
+  /** Another rule for the reason, e.g. one that counts characters as the server does. Then the field itself cuts nothing off. */
+  reasonSchema?: typeof expenseReasonSchema;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -56,7 +59,7 @@ export function CancelBillsDialog({
     setFailure(null);
     const parsed =
       confirmation === undefined
-        ? cancelReasonSchema.safeParse({ reason })
+        ? (reasonSchema ?? cancelReasonSchema).safeParse({ reason })
         : confirmation.schema.safeParse({ reason, typed });
     if (!parsed.success) {
       const next: { reason?: string; typed?: string } = {};
@@ -92,7 +95,7 @@ export function CancelBillsDialog({
           id="cancel-reason"
           label={t('billing.bill.reason')}
           value={reason}
-          maxLength={200}
+          maxLength={reasonSchema ? undefined : 200}
           autoComplete="off"
           error={errors.reason}
           onChange={(e) => setReason(e.target.value)}

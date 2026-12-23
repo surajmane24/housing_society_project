@@ -5,16 +5,16 @@ import { EARLIEST_DATE } from '@hsp/shared/validation';
 import * as React from 'react';
 import { TextField } from '@/components/form/TextField';
 
-type Props = Omit<React.ComponentProps<typeof TextField>, 'type' | 'min' | 'max'>;
+type Props = Omit<React.ComponentProps<typeof TextField>, 'type' | 'max'>;
 
 /**
- * A business date (design 5.3): the browser's date field, from 1950 to today in IST. The same rule is in the zod schema and on the
+ * A business date (design 5.3): the browser's date field, from 1950 (or `min`) to today in IST. The same rule is in the zod schema and on the
  * server; the limits here only help the person pick a valid day.
  *
  * F-003/BUG-6: the browser shows the date in its own language (month first in en-US, so "12/10/2026" is 10 December). The chosen day
  * is therefore also written under the field as "10-Dec-2026", like everywhere else in the app. The stored value stays `yyyy-mm-dd`.
  */
-export function DateField({ onChange, ref, hint, ...props }: Props) {
+export function DateField({ onChange, ref, hint, min = EARLIEST_DATE, ...props }: Props) {
   const [chosen, setChosen] = React.useState('');
   const own = React.useRef<HTMLInputElement | null>(null);
   const setRef = React.useCallback(
@@ -34,7 +34,7 @@ export function DateField({ onChange, ref, hint, ...props }: Props) {
       ref={setRef}
       hint={hint ?? text}
       type="date"
-      min={EARLIEST_DATE}
+      min={min}
       max={todayIst()}
       onChange={(event) => {
         setChosen(event.target.value);

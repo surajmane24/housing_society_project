@@ -1,4 +1,4 @@
-import { formatDateOnly } from '../format/date';
+import { formatDateOnly, formatDateTime } from '../format/date';
 import { formatInr } from '../format/money';
 import {
   COUNTED_STATUSES,
@@ -117,6 +117,50 @@ export async function downloadExpenseFile(client: HspClient, id: string, fileId:
     parseAs: 'blob',
   });
   return download(response, data as Blob | undefined, 'expense-file');
+}
+
+/** One labelled value of the details (S-47); an empty field shows as a dash, so every field of the form is there (AC-3.4). */
+export interface ExpenseRow {
+  key: string;
+  label: string;
+  value: string;
+}
+
+export function expenseDetailRows(e: ExpenseDetails, t: Translate): ExpenseRow[] {
+  const row = (key: string, field: string, value: string | undefined) => ({
+    key,
+    label: t(`expenses.fields.${field}`) as string,
+    value: value || '–',
+  });
+  return [
+    row('amount', 'amount', formatInr(e.amount)),
+    row('status', 'status', t(`expenses.status.${e.status}`)),
+    row('date', 'expenseDate', formatDateOnly(e.expenseDate)),
+    row('category', 'category', t(`expenses.category.${e.category}`)),
+    row('vendor', 'vendor', e.vendor),
+    row('description', 'description', e.description),
+    row('billNumber', 'billNumber', e.billNumber),
+    row('paymentMode', 'paymentMode', e.paymentMode && t(`payments.mode.${e.paymentMode}`)),
+    row('paymentReference', 'paymentReference', e.paymentReference),
+  ];
+}
+
+/** Who did what and when, with the reasons (AC-3.4); only the steps that happened. */
+export function expenseHistoryRows(e: ExpenseDetails, t: Translate): ExpenseRow[] {
+  const row = (key: string, value: string) => ({ key, label: t(`expenses.details.${key}`) as string, value });
+  const step = (key: string, by: string | undefined, at: string | undefined) =>
+    at ? [row(key, [by, formatDateTime(at)].filter(Boolean).join(', '))] : [];
+  const reason = (key: string, value: string | undefined) => (value ? [row(key, value)] : []);
+  return [
+    ...step('entered', e.enteredBy, e.enteredAt),
+    ...step('changed', e.changedBy, e.changedAt),
+    ...step('sent', e.sentBy, e.sentAt),
+    ...step('approved', e.approvedBy, e.approvedAt),
+    ...step('rejected', e.rejectedBy, e.rejectedAt),
+    ...reason('rejectReason', e.rejectReason),
+    ...step('cancelled', e.cancelledBy, e.cancelledAt),
+    ...reason('cancelReason', e.cancelReason),
+  ];
 }
 
 /** The text of an error of an expense. "Changed by someone else" has its own words here (AC-4.7). */
