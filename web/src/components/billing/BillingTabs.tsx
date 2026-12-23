@@ -8,15 +8,17 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { cn } from '@/lib/utils';
 
-/** The four parts of billing on one row: Bills for everybody who may see bills, the three set-up parts for BILLING_MANAGE (design 6.2). */
+/** The parts of billing on one row: Bills and One-time charges with BILLS_VIEW, dues and payments with DUES_VIEW, the set-up with BILLING_MANAGE (design 6.2). */
 export function BillingTabs() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const me = useMe(useHspClient()).data;
   const manage = Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
+  const view = Boolean(me && hasPermission(me.permissions, 'BILLS_VIEW'));
   const dues = Boolean(me && hasPermission(me.permissions, 'DUES_VIEW'));
   const tabs = [
     { key: 'bills', href: '/bills', show: true },
+    { key: 'charges', href: '/billing/charges', show: view },
     { key: 'dues', href: '/dues', show: dues },
     { key: 'payments', href: '/payments', show: dues },
     { key: 'runs', href: '/billing/runs', show: manage },

@@ -49,6 +49,31 @@ describe('My dues and payments (S-33; F-005 US-15)', () => {
     );
   });
 
+  it('a one-time bill is among the open dues with its title and due date, never with an empty month (F-006 AC-6.3)', async () => {
+    const title = '<b>Lift</b> & pump';
+    const oneTime = due({
+      billId: 'b9',
+      billNumber: '2026-27/000512',
+      billKind: 'ONE_TIME',
+      billingMonth: undefined,
+      title,
+      dueDate: '2027-01-07',
+      outstanding: '837.50',
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/my-dues': () => json({ flats: [flatDues({ totalDues: '4687.02', dues: [oneTime, due()] })] }),
+      'GET /api/v1/my-payments': () => payments([]),
+    });
+    renderApp(<MyDuesScreen />, { fetch: s.fetch });
+    const link = await screen.findByRole('link', { name: `2026-27/000512 · ${title}` });
+    expect(link).toHaveAttribute('href', '/my-bills/b9');
+    expect(link.closest('tr')).toHaveTextContent('07-Jan-2027');
+    expect(link.closest('tr')).toHaveTextContent('₹837.50');
+    expect(screen.getByRole('link', { name: '2026-27/000002 · February 2027' })).toBeInTheDocument();
+    expect(screen.getByTestId('my-total')).toHaveTextContent('₹4,687.02');
+  });
+
   it('a tenant gets no advance and no opening figure, only what the server sent', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),

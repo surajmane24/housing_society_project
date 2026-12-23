@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
 import { billItem } from './billTestData';
 import { BillsListScreen } from './BillsListScreen';
+import { CHARGE_ID, chargeDetails, oneTimeItem, TITLE } from './chargeTestData';
 
 const admin = { ...ME, permissions: ['PROFILE_OWN', 'BILLING_MANAGE', 'BILLS_VIEW', 'FLATS_VIEW'] };
 const committee = { ...ME, permissions: ['PROFILE_OWN', 'BILLS_VIEW', 'FLATS_VIEW'] };
@@ -158,5 +159,29 @@ describe('bills list (S-24; AC-11.3, 12.1, 12.5)', () => {
     await screen.findByTestId('bills-summary');
     await waitFor(() => expect(queries(s).at(-1)).toMatchObject({ overdue: 'true' }));
     expect(queries(s).at(-1)).not.toHaveProperty('paymentStatus');
+  });
+});
+
+describe('one-time bills in the bills list (F-006 AC-4.2, 4.3)', () => {
+  it('shows the title of the charge where a monthly bill shows its month, and filters by kind', async () => {
+    const s = base({ 'GET /api/v1/bills': () => json(page([billItem({ kind: 'MONTHLY' }), oneTimeItem()])) });
+    renderApp(<BillsListScreen />, { fetch: s.fetch });
+    expect(await screen.findByRole('columnheader', { name: 'Month / charge' })).toBeInTheDocument();
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('December 2026');
+    expect(rows[2]).toHaveTextContent(TITLE);
+    expect(rows[2]).not.toHaveTextContent('December 2026');
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'One-time');
+    await waitFor(() => expect(queries(s).at(-1)).toMatchObject({ kind: 'ONE_TIME' }));
+  });
+
+  it('a charge from the address shows as a removable chip with its title', async () => {
+    const s = base({ [`GET /api/v1/one-time-charges/${CHARGE_ID}`]: () => json(chargeDetails()) });
+    renderApp(<BillsListScreen initialChargeId={CHARGE_ID} />, { fetch: s.fetch });
+    await waitFor(() => expect(screen.getByTestId('charge-chip')).toHaveTextContent(`Charge: ${TITLE}`));
+    expect(queries(s)[0]).toMatchObject({ chargeId: CHARGE_ID });
+    await userEvent.click(screen.getByRole('button', { name: 'Show bills of all charges' }));
+    await waitFor(() => expect(queries(s).at(-1)).not.toHaveProperty('chargeId'));
+    expect(screen.queryByTestId('charge-chip')).not.toBeInTheDocument();
   });
 });

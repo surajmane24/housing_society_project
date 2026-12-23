@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
 import { bill } from './billTestData';
 import { BillScreen } from './BillScreen';
+import { CHARGE_ID, oneTimeBill, TITLE } from './chargeTestData';
 
 const admin = { ...ME, permissions: ['PROFILE_OWN', 'BILLING_MANAGE', 'BILLS_VIEW'] };
 const committee = { ...ME, permissions: ['PROFILE_OWN', 'BILLS_VIEW'] };
@@ -194,5 +195,57 @@ describe('one bill (S-25; AC-12.2, 12.3, 13.3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
     await vi.waitFor(() => expect(pdf).toHaveBeenCalled());
     expect(s.count('GET /api/v1/bills/b1/pdf')).toBe(0);
+  });
+});
+
+describe('a one-time bill (F-006 AC-4.4, 5.1, 5.7, 6.4)', () => {
+  const open = (extra: Record<string, unknown> = {}, me: object = admin) => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(me),
+      'GET /api/v1/bills/b9': () => json(oneTimeBill({ oneTimeChargeId: CHARGE_ID, ...extra })),
+      'GET /api/v1/my-bills/b9': () => json(oneTimeBill(extra)),
+      'POST /api/v1/bills/b9/cancel': () => json(oneTimeBill({ status: 'CANCELLED' })),
+    });
+    renderApp(<BillScreen id="b9" mode={me === resident ? 'mine' : 'committee'} />, { fetch: s.fetch });
+    return s;
+  };
+
+  it('names the kind and the category, the title and the charge date; no month; the committee can open the charge', async () => {
+    open();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'One-time charge · Repairs and works' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('bill-title')).toHaveTextContent(TITLE);
+    expect(screen.getByText('Charge date')).toBeInTheDocument();
+    expect(screen.queryByText('Bill date')).not.toBeInTheDocument();
+    expect(screen.getByText('23-Dec-2026')).toBeInTheDocument();
+    expect(screen.getByTestId('bill-description')).toHaveTextContent('As decided in the <i>SGM</i>');
+    expect(screen.getByText('fixed')).toBeInTheDocument();
+    expect(screen.getByTestId('bill-total')).toHaveTextContent('₹10,000.00');
+    expect(screen.getByTestId('bill-note')).toHaveTextContent('Pay by the due date.');
+    expect(document.body).not.toHaveTextContent(/Maintenance bill|December 2026/);
+    expect(screen.getByRole('link', { name: 'Open the one-time charge' })).toHaveAttribute(
+      'href',
+      `/billing/charges/${CHARGE_ID}`,
+    );
+  });
+
+  it('a resident sees the same bill without a way to the charge or to cancel', async () => {
+    open({}, resident);
+    expect(await screen.findByTestId('bill-title')).toHaveTextContent(TITLE);
+    expect(screen.queryByRole('link', { name: 'Open the one-time charge' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel bill' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download/ })).toBeInTheDocument();
+  });
+
+  it('the cancel dialog says how to correct it and which bill holds its late fee', async () => {
+    const s = open({ lateFeesElsewhere: [{ billNumber: '2026-27/000700', amount: '78.90' }] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel bill' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('To correct it, issue a new one-time charge.');
+    expect(within(dialog).getByTestId('late-fee-elsewhere')).toHaveTextContent('2026-27/000700 (₹78.90)');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Wrong flat');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel the bill' }));
+    await vi.waitFor(() => expect(s.count('POST /api/v1/bills/b9/cancel')).toBe(1));
   });
 });

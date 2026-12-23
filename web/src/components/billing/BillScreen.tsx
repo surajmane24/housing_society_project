@@ -12,12 +12,12 @@ import {
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import {
+  billHeading,
   billPaymentLabel,
   formatArea,
   formatDateOnly,
   formatDateTime,
   formatInr,
-  formatMonth,
 } from '@hsp/shared/format';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -65,12 +65,18 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
   const address = [s?.addressLine1, s?.addressLine2, s?.locality, [s?.city, s?.pinCode].filter(Boolean).join(' ')]
     .filter(Boolean)
     .join(', ');
+  const oneTime = b.kind === 'ONE_TIME';
   const cancelled = b.status === 'CANCELLED';
   const canWaive = canCancel && !cancelled && (b.lines ?? []).some((l) => l.source === 'PENALTY') && !b.lateFeeWaiver;
   const elsewhere = b.lateFeesElsewhere ?? [];
   const rows = [
     { key: 'number', label: t('billing.bill.number'), value: b.billNumber, testId: 'bill-number' },
-    { key: 'date', label: t('billing.bill.date'), value: b.billDate ? formatDateOnly(b.billDate) : '' },
+    ...(oneTime ? [{ key: 'title', label: t('billing.bill.head'), value: b.title, testId: 'bill-title' }] : []),
+    {
+      key: 'date',
+      label: oneTime ? t('billing.bill.chargeDate') : t('billing.bill.date'),
+      value: b.billDate ? formatDateOnly(b.billDate) : '',
+    },
     { key: 'due', label: t('billing.bill.dueDate'), value: b.dueDate ? formatDateOnly(b.dueDate) : '' },
     { key: 'flat', label: t('billing.bill.flat'), value: b.flatLabel },
     {
@@ -96,9 +102,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           <p className="text-muted-foreground text-sm">{t('billing.bill.registration', { no: s.registrationNo })}</p>
         )}
       </header>
-      <h1 className="text-center text-2xl font-semibold">
-        {t('billing.bill.maintenanceBill', { month: b.billingMonth ? formatMonth(b.billingMonth) : '' })}
-      </h1>
+      <h1 className="text-center text-2xl font-semibold">{billHeading(t, b)}</h1>
       <Card>
         <CardContent className="pt-6">
           <DetailsList rows={rows} />
@@ -149,6 +153,14 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           )}
         </div>
       )}
+      {b.description && (
+        <div>
+          <h2 className="text-muted-foreground text-sm">{t('billing.bill.description')}</h2>
+          <p className="[overflow-wrap:anywhere]" data-testid="bill-description">
+            {b.description}
+          </p>
+        </div>
+      )}
       {b.note && (
         <div>
           <h2 className="text-muted-foreground text-sm">{t('billing.bill.note')}</h2>
@@ -175,7 +187,7 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
           <CancelBillsDialog
             trigger={<Button variant="outline">{t('billing.bill.cancel')}</Button>}
             title={t('billing.bill.cancelTitle', { number: b.billNumber })}
-            text={t('billing.bill.cancelText')}
+            text={oneTime ? t('billing.bill.cancelTextOneTime') : t('billing.bill.cancelText')}
             extra={
               elsewhere.length > 0 ? (
                 <p className="text-sm" data-testid="late-fee-elsewhere">
@@ -203,6 +215,11 @@ export function BillScreen({ id, mode = 'committee' }: { id: string; mode?: 'com
         {canSeeAccount && b.flatId && (
           <Link href={`/dues/${b.flatId}`} className={buttonVariants({ variant: 'outline' })}>
             {t('billing.settlement.account')}
+          </Link>
+        )}
+        {!mine && b.oneTimeChargeId && (
+          <Link href={`/billing/charges/${b.oneTimeChargeId}`} className={buttonVariants({ variant: 'outline' })}>
+            {t('billing.bill.openCharge')}
           </Link>
         )}
         <DownloadPdfButton kind="bill" id={id} mine={mine} />

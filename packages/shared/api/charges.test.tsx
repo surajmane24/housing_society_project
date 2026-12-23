@@ -43,9 +43,8 @@ function setup(status = 200, body: unknown = { id: 'c1' }) {
     invalidated.push(f.queryKey.join('/'));
     return original(f);
   }) as never;
-  const fetch = vi.fn(
-    async (_r: Request) =>
-      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
+  const fetch = vi.fn<(request: Request) => Promise<Response>>(
+    async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
   );
   const client = createHspClient({ baseUrl: 'http://x', fetch: fetch as unknown as typeof globalThis.fetch });
   const wrapper = ({ children }: { children: ReactNode }) => (

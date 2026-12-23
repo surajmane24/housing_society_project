@@ -4,14 +4,24 @@ import {
   describeBillingError,
   useBills,
   useCancelBillMonth,
+  useCharge,
   useFlat,
   useMe,
   useWings,
   type BillListItem,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { addMonths, currentMonthIst, formatDateOnly, formatInr, formatMonth, monthRange } from '@hsp/shared/format';
+import {
+  addMonths,
+  billLabel,
+  currentMonthIst,
+  formatDateOnly,
+  formatInr,
+  formatMonth,
+  monthRange,
+} from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
+import { cancelMonthSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,13 +36,18 @@ import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterB
 import { ListPage } from '@/components/list/ListPage';
 import { Button } from '@/components/ui/button';
 
-/** S-24: the bills of the society with filters, the live total, and "Cancel all bills of <month>" (AC-11.3, 12.1, 12.5). */
+/**
+ * S-24: the bills of the society with filters, the live total, and "Cancel all bills of <month>" (AC-11.3, 12.1, 12.5). One-time bills are in it
+ * with their title; `initialChargeId` shows the bills of one one-time charge ("Show bills" of S-44, F-006 AC-4.2, 4.3).
+ */
 export function BillsListScreen({
   initialMonth = '',
   initialFlatId = '',
+  initialChargeId = '',
 }: {
   initialMonth?: string;
   initialFlatId?: string;
+  initialChargeId?: string;
 }) {
   const { t } = useTranslation();
   const client = useHspClient();
@@ -45,10 +60,13 @@ export function BillsListScreen({
     paymentStatus: '',
     overdue: '',
     flatId: initialFlatId,
+    kind: '',
+    chargeId: initialChargeId,
   });
   const bills = useBills(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const flat = useFlat(client, list.filters.flatId, list.filters.flatId !== '');
+  const charge = useCharge(client, list.filters.chargeId, list.filters.chargeId !== '');
   const cancelMonth = useCancelBillMonth(client);
   const [done, setDone] = useState<{ count: number; month: string } | null>(null);
   const canManage = Boolean(me && hasPermission(me.permissions, 'BILLING_MANAGE'));
@@ -89,7 +107,7 @@ export function BillsListScreen({
       key: 'month',
       header: t('billing.bills.columns.month'),
       stackOnSmall: true,
-      cell: (b) => (b.billingMonth ? formatMonth(b.billingMonth) : ''),
+      cell: (b) => billLabel(b),
     },
     {
       key: 'total',
@@ -125,7 +143,7 @@ export function BillsListScreen({
               title={t('billing.bills.cancelMonthTitle', { month: formatMonth(month) })}
               text={t('billing.bills.cancelMonthText', { month: formatMonth(month) })}
               confirmLabel={t('billing.bills.cancelMonthConfirm')}
-              typedLabel={formatMonth(month)}
+              typed={{ label: t('billing.bills.typeMonth'), schema: cancelMonthSchema(formatMonth(month)) }}
               describe={(e) => describeBillingError(e, t)}
               onConfirm={async (reason) => {
                 const r = await cancelMonth.mutateAsync({ month, confirmMonth: month, reason });
@@ -146,6 +164,19 @@ export function BillsListScreen({
                 </Button>
               </div>
             )}
+            {list.filters.chargeId !== '' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="bg-secondary rounded-md px-2 py-1 text-sm [overflow-wrap:anywhere]"
+                  data-testid="charge-chip"
+                >
+                  {t('billing.bills.chargeChip', { title: charge.data?.title ?? '' })}
+                </span>
+                <Button variant="outline" size="sm" onClick={() => list.setFilter('chargeId', '')}>
+                  {t('billing.bills.removeChargeChip')}
+                </Button>
+              </div>
+            )}
             <FilterBar>
               <SearchFilter
                 id="bills-search"
@@ -160,6 +191,13 @@ export function BillsListScreen({
                 value={month}
                 options={months.map((m) => ({ value: m, label: formatMonth(m) }))}
                 onChange={(v) => list.setFilter('month', v)}
+              />
+              <SelectFilter
+                id="bills-kind"
+                label={t('billing.bills.filterKind')}
+                value={list.filters.kind}
+                options={['MONTHLY', 'ONE_TIME'].map((k) => ({ value: k, label: t(`billing.kind.${k}`) }))}
+                onChange={(v) => list.setFilter('kind', v)}
               />
               <SelectFilter
                 id="bills-wing"

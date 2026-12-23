@@ -1,6 +1,6 @@
 'use client';
 
-import { cancelMonthSchema, cancelReasonSchema } from '@hsp/shared/validation';
+import { cancelReasonSchema, type cancelTypedSchema } from '@hsp/shared/validation';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -17,15 +17,15 @@ import {
 import { Button } from '@/components/ui/button';
 
 /**
- * Cancel one bill (a reason), reverse a payment (the same dialog with `extra`), or every bill of a month (a reason and the month typed as shown, AC-11.1, 11.3). The dialog checks
- * the two fields with the shared schemas, calls `onConfirm(reason)`, and closes only when the call worked; a refusal stays inside.
+ * Cancel one bill (a reason), reverse a payment (the same dialog with `extra`), or several bills at once: a reason and a text typed as shown, the month of
+ * the bills (F-004 AC-11.3) or the number of live bills of a one-time charge (F-006 AC-5.3). The dialog checks the fields with the shared schemas, calls `onConfirm(reason)`, and closes only when the call worked; a refusal stays inside.
  */
 export function CancelBillsDialog({
   trigger,
   title,
   text,
   confirmLabel,
-  typedLabel,
+  typed: confirmation,
   onConfirm,
   describe,
   extra,
@@ -35,8 +35,8 @@ export function CancelBillsDialog({
   title: string;
   text: string;
   confirmLabel: string;
-  /** For a whole month: what has to be typed ("December 2026"). */
-  typedLabel?: string;
+  /** For several bills at once: the label of the second field and the schema that knows what has to be typed. */
+  typed?: { label: string; schema: ReturnType<typeof cancelTypedSchema> };
   onConfirm: (reason: string) => Promise<unknown>;
   describe: (error: unknown) => string;
   /** More content under the text: the effect of the action, or an extra choice. */
@@ -55,9 +55,9 @@ export function CancelBillsDialog({
   const submit = async () => {
     setFailure(null);
     const parsed =
-      typedLabel === undefined
+      confirmation === undefined
         ? cancelReasonSchema.safeParse({ reason })
-        : cancelMonthSchema(typedLabel).safeParse({ reason, typed });
+        : confirmation.schema.safeParse({ reason, typed });
     if (!parsed.success) {
       const next: { reason?: string; typed?: string } = {};
       for (const issue of parsed.error.issues) {
@@ -97,10 +97,10 @@ export function CancelBillsDialog({
           error={errors.reason}
           onChange={(e) => setReason(e.target.value)}
         />
-        {typedLabel !== undefined && (
+        {confirmation !== undefined && (
           <TextField
             id="cancel-typed"
-            label={t('billing.bills.typeMonth')}
+            label={confirmation.label}
             value={typed}
             autoComplete="off"
             error={errors.typed}
