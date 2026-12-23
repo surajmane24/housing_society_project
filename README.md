@@ -69,6 +69,30 @@ refuse to start with `recording`. Settings, all from the environment, never in g
 A provider without its settings is off: the server starts, and pushes to its phones are "Not set up". Real pushes on a phone need
 an EAS development build (device check DC-10).
 
+### File storage (F-007, ADR-017)
+
+Uploaded files (bills of expenses, later photos and documents) live in one private bucket of any S3-compatible server. Locally that
+is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-local` at its first start. Staging and production need:
+
+| Setting                            | What                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `S3_ENDPOINT`                      | address, `https://` only                                               |
+| `S3_REGION`                        | region of the bucket                                                   |
+| `S3_BUCKET`                        | name of the bucket; the operator makes it, the server never does       |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY`   | keys that can only use this bucket (the secret at least 16 characters) |
+| `HSP_STORAGE_IMAGE_MAX_CONCURRENT` | pictures worked on at the same time, 1 to 8 (default 2)                |
+
+- **The bucket:** private (no public policy), **without versioning** (old versions would outlive a delete), encryption at rest on. The
+  keys need `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:GetBucketVersioning`. The server checks the
+  bucket at every start and stops when it is missing, refused, public or versioned. When the storage does not answer at all, the
+  server starts and only files are "not available".
+- **Memory:** a 50-megapixel progressive JPEG needs about 145 MB outside the Java heap, so leave about 300 MB beside the heap with the
+  default of two at a time.
+- **Java:** the server needs a full JRE with the module `java.desktop` (for pictures); a "minimal" image without it does not work.
+- **Backup:** the database has only the list of files; back up the bucket too. Files deleted in HSP must also leave the backups.
+- **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
+  `File purge: ... removed files are still in the storage after more than 23 hours` (the promise "gone within 24 hours" is at risk).
+
 ## Install dependencies
 
 ```
@@ -248,7 +272,7 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Three jobs run in parallel: **backend** (secret scan, dependency scan, `./mvnw verify`, contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e** (PostgreSQL and Mailpit from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the three jobs as required checks (a repository owner action).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Three jobs run in parallel: **backend** (secret scan, dependency scan, `./mvnw verify`, contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e** (PostgreSQL, Mailpit and the S3 server from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the three jobs as required checks (a repository owner action).
 
 ## Troubleshooting (general)
 
