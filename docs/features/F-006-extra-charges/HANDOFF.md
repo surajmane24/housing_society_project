@@ -250,3 +250,49 @@ Newest note at the bottom.
 > 4. Your task: security test of one-time charges on backend, web and mobile code → deliver `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: who can reach which charge, bill and PDF (roles, other flat, former owner, tenant before move-in, other society), row-level security of the new table, Idempotency-Key and preview token, hostile titles and descriptions in web, PDF and messages, logs and audit, and observation O-1 of the test report. Reuse: `ChargesApi`, `OneTimeSupport`, `BillingPermissionMatrixIT`, `OneTimeRlsIT`. Watch out: use your own database and ports; the owner's servers may run on 8080 and 3000; run timing tests alone.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 14:03 — security-tester → manager
+**Feature:** F-006 Extra / one-time charges  **Stage result:** DONE WITH ISSUES (1 Medium, 3 Low)
+**Plan status set to:** Security done
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `e68edcf F-006: security — security tests …` (tests), then the documents commit with this note  **Pushed:** yes
+
+### What I did
+- Security test of the F-006 code and the access rules it touches (ADR-011). Report: `05-security-report.md`, verdict PASS WITH RISKS.
+- New `OneTimeSecurityTesterIT` (12 tests). 92 integration and 66 unit tests run, 0 failed.
+- Broke the code eight ways in a copy; the tests caught every one.
+
+### Self-verification
+- Checklist items 1, 3, 4, 5, 8, 10, 11 done for F-006; 2 and 7 N/A; 9 only for the PDFs, the rest at phase end.
+- Not tested: phone or emulator, real push, new browser cases.
+
+### Instructions for manager
+1. Read: `05-security-report.md` (verdict, 2.1, 2.2), then `04-test-report.md` section 2.
+2. Do: confirm or change the rating of SEC-1 (Medium, upper end) and plan B-051 to B-054, B-049 and B-050.
+3. Reuse: the fix tried for SEC-1 (report 2.1).
+4. Watch out for: SEC-1 is also in three merged endpoints, so fixing only F-006 does not close it. The `_recorded` tests turn red with the fixes; that is intended.
+
+### Open questions / blockers
+- None blocks.
+- SEC-2: may a tenant see an earlier bill in a late-fee breakdown? F-005 AC-11.1 and AC-15.4 disagree → for user, through the manager.
+- My load test used all 12 cores of this computer for about 8 minutes (about 13:44 to 13:52); the owner's local servers may have been slow. Nothing was sent to them → for user.
+- Plan check: F-006 in scope ✅, deps ✅, branch `feature/F-006-extra-charges` ✅, status → Security done.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-006 Extra / one-time charges, folder `docs/features/F-006-extra-charges/` |
+| **Branch** | `feature/F-006-extra-charges` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done (PASS WITH RISKS, no Critical or High), status Security done, pushed |
+| **Command** | `/next-step F-006` |
+| **Waiting on you** | Nothing blocks. Q1 to Q13 are built on their defaults; look first at Q5 (late fee on unpaid one-time bills) and Q6 (tenants see one-time bills from move-in). Later: B-052, what a tenant may see in a late-fee breakdown |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-006 Extra / one-time charges** (`docs/features/F-006-extra-charges/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` → `04-test-report.md` → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-23 14:03).
+> 2. Work on branch `feature/F-006-extra-charges` (`git switch feature/F-006-extra-charges`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` has no Critical or High finding and the plan status of F-006 is Security done. If any is false, stop and report BLOCKED.
+> 4. Your task: final review and sign-off of F-006 → deliver `06-manager-review.md`, committed and pushed on the feature branch; if signed off, the pull request to `housing_society_1`.
+> 5. Focus on: SEC-1 (B-051): confirm or change the rating Medium and its date; then plan B-049, B-050, B-052 to B-054. Watch out: SEC-1 is also in three endpoints that are already merged; use your own database and ports, the owner's servers may run on 8080 and 3000.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
