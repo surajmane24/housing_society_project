@@ -1,5 +1,6 @@
 package com.hsp.billing.service;
 
+import com.hsp.billing.entity.BillLineSource;
 import com.hsp.billing.entity.ChargeMethod;
 import com.hsp.flat.entity.FlatUse;
 import java.math.BigDecimal;
@@ -8,13 +9,19 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A bill that is planned but not yet numbered (ADR-013): every planner (monthly now, one-time charges and penalties later) hands
+ * A bill that is planned but not yet numbered (ADR-013): every planner (monthly, one-time charges) hands
  * these to {@code ChargeService.issue}. Lines are in print order; the late fee (F-005) is its own part and becomes the last line.
  */
 public record BillDraft(UUID flatId, UUID wingId, String label, FlatUse use, BigDecimal area, List<String> billedTo, List<LineDraft> lines, LateFeeDraft lateFee) {
 
-    /** One line: the head it copies from, the rate and quantity used, and the amount. */
-    public record LineDraft(UUID headId, String headName, ChargeMethod method, BigDecimal rate, BigDecimal quantity, BigDecimal amount) {}
+    /** One line: where it comes from (a head, or a one-time charge without a head), the name to print, the rate and quantity used, and the amount. */
+    public record LineDraft(UUID headId, String headName, ChargeMethod method, BigDecimal rate, BigDecimal quantity, BigDecimal amount, BillLineSource source) {
+
+        /** A line of a charge head. */
+        public LineDraft(UUID headId, String headName, ChargeMethod method, BigDecimal rate, BigDecimal quantity, BigDecimal amount) {
+            this(headId, headName, method, rate, quantity, amount, BillLineSource.CHARGE_HEAD);
+        }
+    }
 
     /** One late bill inside a late fee: how many days up to which day, what the fee is so far, what was charged before, and what is charged now. */
     public record LateFeeItem(UUID lateBillId, String billNumber, int days, LocalDate countedTo, BigDecimal dueSoFar, BigDecimal alreadyCharged, BigDecimal amount) {}

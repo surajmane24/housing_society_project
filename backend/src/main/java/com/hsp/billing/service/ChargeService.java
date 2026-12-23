@@ -7,6 +7,7 @@ import com.hsp.billing.entity.BillLateFee;
 import com.hsp.billing.entity.BillLine;
 import com.hsp.billing.entity.BillLineSource;
 import com.hsp.billing.entity.BillRun;
+import com.hsp.billing.entity.ChargeCategory;
 import com.hsp.billing.entity.RunFailure;
 import com.hsp.billing.entity.SeriesKind;
 import com.hsp.billing.repository.BillLateFeeRepository;
@@ -27,22 +28,54 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The generic charge engine (ADR-013): the ONLY writer of bills and bill numbers. Any planner (monthly maintenance now, penalties and
- * one-time charges later) hands it {@link BillDraft}s. It runs inside the caller's transaction and only while the billing lock is held,
+ * The generic charge engine (ADR-013): the ONLY writer of bills and bill numbers. Any planner (monthly maintenance,
+ * one-time charges) hands it {@link BillDraft}s. It runs inside the caller's transaction and only while the billing lock is held,
  * so numbers are gapless: the sequence row and the bills commit or roll back together.
  *
  * <p>F-005: a bill copies the late-fee rule in force ({@code lateFeeRule}, null when Off), gets its "Late fee" line as the last line
  * (source PENALTY) and the breakdown of that line, and its due (with the advance used) is opened in the ledger (D-8).
+ *
+ * <p>F-006: a bill comes from a bill run or from a one-time charge ({@link IssueOrigin}, exactly one). A one-time bill has no run, no
+ * billing month and no late-fee line, but exactly one ONE_TIME_CHARGE line and the copied {@link ChargeText}.
  */
 @Service
 public class ChargeService {
 
-    /** What to issue: the kind, the month, the dates, the note, the basis of area and the late-fee rule (null = none) for every bill of the batch. */
+    /** Where the bills of a batch come from: a bill run (MONTHLY) or a one-time charge (ONE_TIME), exactly one of them. */
+    public record IssueOrigin(UUID billRunId, UUID oneTimeChargeId) {
+
+        public IssueOrigin {
+            if ((billRunId == null) == (oneTimeChargeId == null)) {
+                throw new IllegalArgumentException("A bill comes from a bill run or from a one-time charge, exactly one");
+            }
+        }
+
+        public static IssueOrigin run(UUID id) {
+            return new IssueOrigin(id, null);
+        }
+
+        public static IssueOrigin charge(UUID id) {
+            return new IssueOrigin(null, id);
+        }
+    }
+
+    /** What every bill of a one-time charge copies from it; the description may be null. */
+    public record ChargeText(String title, ChargeCategory category, String description) {}
+
+    /**
+     * What to issue: the kind, the month (null for ONE_TIME), the dates, the note, the basis of area, the late-fee rule (null = none) and the
+     * text of a one-time charge (null for MONTHLY) for every bill of the batch.
+     */
     public record IssueRequest(BillKind kind, LocalDate month, LocalDate billDate, LocalDate dueDate, String note, AreaBasis areaBasis, List<BillDraft> drafts,
-            LateFeeSettings lateFeeRule) {
+            LateFeeSettings lateFeeRule, ChargeText text) {
+
+        public IssueRequest(BillKind kind, LocalDate month, LocalDate billDate, LocalDate dueDate, String note, AreaBasis areaBasis, List<BillDraft> drafts,
+                LateFeeSettings lateFeeRule) {
+            this(kind, month, billDate, dueDate, note, areaBasis, drafts, lateFeeRule, null);
+        }
 
         public IssueRequest(BillKind kind, LocalDate month, LocalDate billDate, LocalDate dueDate, String note, AreaBasis areaBasis, List<BillDraft> drafts) {
-            this(kind, month, billDate, dueDate, note, areaBasis, drafts, null);
+            this(kind, month, billDate, dueDate, note, areaBasis, drafts, null, null);
         }
     }
 
@@ -62,10 +95,17 @@ public class ChargeService {
         this.ledger = ledger;
     }
 
-    /** @throws BillingFailure {@code BILL_NUMBER_LIMIT} or {@code CONCURRENT_CHANGE} (a unique index fired: impossible under the lock) */
+    /** The bills of a monthly run (F-004). */
     @Transactional(propagation = Propagation.MANDATORY)
     public List<Bill> issue(BillRun run, IssueRequest request) {
+        return issue(IssueOrigin.run(run.getId()), request);
+    }
+
+    /** @throws BillingFailure {@code BILL_NUMBER_LIMIT} or {@code CONCURRENT_CHANGE} (a unique index fired: impossible under the lock) */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Bill> issue(IssueOrigin origin, IssueRequest request) {
         lock.requireHeld();
+        requireShape(origin, request);
         if (request.drafts().isEmpty()) {
             return List.of();
         }
@@ -86,7 +126,8 @@ public class ChargeService {
             for (BillDraft d : drafts) {
                 int number = first + i++;
                 Bill b = new Bill();
-                b.setBillRunId(run.getId());
+                b.setBillRunId(origin.billRunId());
+                b.setOneTimeChargeId(origin.oneTimeChargeId());
                 b.setKind(request.kind());
                 b.setFlatId(d.flatId());
                 b.setWingId(d.wingId());
@@ -103,6 +144,11 @@ public class ChargeService {
                 b.setBilledTo(d.billedTo());
                 b.setTotal(d.total());
                 b.setNote(request.note());
+                if (request.text() != null) {
+                    b.setTitle(request.text().title());
+                    b.setChargeCategory(request.text().category());
+                    b.setDescription(request.text().description());
+                }
                 LateFeeSettings rule = request.lateFeeRule();
                 if (rule != null) {
                     b.setLateFeeMethod(rule.method());
@@ -114,6 +160,7 @@ public class ChargeService {
                 for (LineDraft l : d.lines()) {
                     BillLine line = new BillLine();
                     line.setLineNo(lineNo++);
+                    line.setSource(l.source());
                     line.setChargeHeadId(l.headId());
                     line.setHeadName(l.headName());
                     line.setMethod(l.method());
@@ -155,5 +202,32 @@ public class ChargeService {
             throw new BillingFailure(RunFailure.CONCURRENT_CHANGE, null);
         }
         return out;
+    }
+
+    /** The shape of a batch must fit its kind (F-006 design 5.2). A wrong shape is a programming error, never a user error. */
+    private static void requireShape(IssueOrigin origin, IssueRequest r) {
+        switch (r.kind()) {
+            case MONTHLY -> {
+                require(origin.billRunId() != null, "a monthly bill needs a bill run");
+                require(r.month() != null, "a monthly bill needs a billing month");
+                require(r.text() == null, "a monthly bill has no text of a one-time charge");
+                require(r.drafts().stream().flatMap(d -> d.lines().stream()).allMatch(l -> l.source() == BillLineSource.CHARGE_HEAD),
+                        "the lines of a monthly bill come from charge heads");
+            }
+            case ONE_TIME -> {
+                require(origin.oneTimeChargeId() != null, "a one-time bill needs its charge");
+                require(r.month() == null, "a one-time bill has no billing month");
+                require(r.text() != null, "a one-time bill needs the text of its charge");
+                require(r.drafts().stream().allMatch(d -> d.lines().size() == 1 && d.lines().getFirst().source() == BillLineSource.ONE_TIME_CHARGE),
+                        "a one-time bill has exactly one line, of source ONE_TIME_CHARGE");
+                require(r.drafts().stream().allMatch(d -> d.lateFee() == null), "a one-time bill never has a late fee (AC-3.6)");
+            }
+        }
+    }
+
+    private static void require(boolean ok, String message) {
+        if (!ok) {
+            throw new IllegalArgumentException(message);
+        }
     }
 }

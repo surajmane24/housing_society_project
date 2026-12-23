@@ -127,7 +127,7 @@ class BillingEntitiesIT extends AbstractIntegrationTest {
             assertThat(b.getLines().get(0).getAmount()).isEqualByComparingTo("2337.50");
             assertThat(b.getStatus()).isEqualTo(BillStatus.ISSUED);
             assertThat(bills.liveFlatIds(MONTH, BillKind.MONTHLY, BillStatus.ISSUED)).containsExactly(flat);
-            assertThat(bills.latestMonth()).contains(MONTH);
+            assertThat(bills.latestMonth(BillKind.MONTHLY)).contains(MONTH);
             assertThat(lines.existsByChargeHeadId(ids[1])).isTrue();
             assertThat(settings.findFirstBy().orElseThrow().getBillNote()).isEqualTo("Line one\nLine two");
             assertThat(heads.countByActiveTrue()).isEqualTo(1);
@@ -141,7 +141,7 @@ class BillingEntitiesIT extends AbstractIntegrationTest {
         SocietyContext.runAs(other.society().getId(), () -> tx.execute(s -> {
             assertThat(bills.findAll()).isEmpty();
             assertThat(heads.findAll()).isEmpty();
-            assertThat(bills.latestMonth()).isEmpty();
+            assertThat(bills.latestMonth(BillKind.MONTHLY)).isEmpty();
             return null;
         }));
         // a cancelled bill keeps its number and cannot be cancelled twice

@@ -45,4 +45,10 @@ class BillingCalendarTest {
         assertThat(BillingCalendar.toDate(YearMonth.of(2026, 12))).isEqualTo(DEC);
         assertThat(BillingCalendar.toMonth(DEC)).isEqualTo(YearMonth.of(2026, 12));
     }
+
+    /** F-006 D-5: a one-time bill has no billing month; every place that prints a month gets null, never an exception. */
+    @Test
+    void aBillWithoutAMonthHasNoMonth() {
+        assertThat(BillingCalendar.toMonth(null)).isNull();
+    }
 }

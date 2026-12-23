@@ -3,6 +3,7 @@ package com.hsp.billing.service;
 import com.hsp.billing.dto.BillingSettingsUpdate;
 import com.hsp.billing.dto.BillingSettingsView;
 import com.hsp.billing.dto.LateFeeSettings;
+import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillingSettings;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.BillingSettingsRepository;
@@ -83,7 +84,7 @@ public class BillingSettingsService {
             }
         }
         LocalDate oldFirst = existing.map(BillingSettings::getFirstBillingMonth).orElse(null);
-        if (bills.existsBy() && !Objects.equals(oldFirst, first)) {
+        if (bills.existsByKind(BillKind.MONTHLY) && !Objects.equals(oldFirst, first)) {
             throw new HspException(ErrorCode.FIRST_MONTH_LOCKED, "Bills exist");
         }
         if (request.autoBilling()) {
@@ -154,7 +155,7 @@ public class BillingSettingsService {
         return new BillingSettingsView(s != null && s.isAutoBilling(),
                 s == null || s.getFirstBillingMonth() == null ? null : BillingCalendar.toMonth(s.getFirstBillingMonth()),
                 s == null ? 1 : s.getBillDay(), s == null ? 15 : s.getDueDays(), s == null ? null : s.getBillNote(),
-                s == null ? null : s.getVersion(), bills.existsBy(), BillingCalendar.toMonth(calendar.firstOpenMonth()),
+                s == null ? null : s.getVersion(), bills.existsByKind(BillKind.MONTHLY), BillingCalendar.toMonth(calendar.firstOpenMonth()),
                 (int) heads.countByActiveTrue(), lateFeeOf(s));
     }
 

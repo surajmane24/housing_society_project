@@ -76,6 +76,16 @@ public enum ErrorCode {
     DOCUMENT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR),
     /** F-004: a manual bill run stopped, nothing was saved; properties {@code runId}, {@code failureCode}, {@code flatLabel}. */
     BILL_RUN_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-006: the flats or amounts are no longer those of the preview the person confirmed (AC-2.6). */
+    CHARGE_PREVIEW_STALE(HttpStatus.CONFLICT),
+    /** F-006: the same form key came again with other content or from another person; property {@code chargeId}. */
+    CHARGE_ALREADY_ISSUED(HttpStatus.CONFLICT),
+    /** F-006: the amount of a flat is below 0.01 or above 99,99,999.99; properties {@code flatLabel}, {@code amount}. */
+    CHARGE_AMOUNT_OUT_OF_RANGE(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-006: a one-time charge stopped, nothing was saved; property {@code failureCode}. */
+    CHARGE_ISSUE_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
+    /** F-006: the charge has no live bill left. */
+    CHARGE_ALREADY_CANCELLED(HttpStatus.CONFLICT),
     /** F-010: the person has no e-mail address to confirm (N8). */
     EMAIL_MISSING(HttpStatus.CONFLICT),
     EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),

@@ -89,7 +89,12 @@ public class BillCancelService {
         bills.saveAndFlush(b);
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("billNumber", b.getBillNumber());
-        d.put("month", BillingCalendar.toMonth(b.getBillingMonth()).toString());
+        if (b.getKind() == BillKind.MONTHLY) {
+            d.put("month", BillingCalendar.toMonth(b.getBillingMonth()).toString());
+        } else { // a one-time bill has no month (F-006 design 5.4); its title is free text and stays out of the audit row
+            d.put("kind", b.getKind().name());
+            d.put("chargeId", b.getOneTimeChargeId().toString());
+        }
         d.put("flatLabel", b.getFlatLabel());
         d.put("reason", reason);
         d.put("bulk", bulk);
