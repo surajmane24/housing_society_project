@@ -14,6 +14,7 @@ public class HspException extends RuntimeException {
     private final transient List<FieldViolation> violations;
     private final transient Object[] detailArgs;
     private final transient Map<String, Object> properties = new LinkedHashMap<>();
+    private String detailKey;
 
     public HspException(ErrorCode code, String logMessage) {
         this(code, logMessage, List.of());
@@ -30,6 +31,17 @@ public class HspException extends RuntimeException {
     public HspException with(String name, Object value) {
         properties.put(name, value);
         return this;
+    }
+
+    /** Another text than the default of the code, as a message key: one code can be the answer in more than one place (F-007: too many uploads). */
+    public HspException withDetail(String messageKey) {
+        this.detailKey = messageKey;
+        return this;
+    }
+
+    /** The message key of the text, or null for the default of the code. */
+    public String detailKey() {
+        return detailKey;
     }
 
     public Map<String, Object> properties() {

@@ -206,7 +206,7 @@ public class FileStorageService {
         if (times.size() >= MAX_UPLOADS_PER_HOUR) {
             // there is room again when the oldest of the last 60 is an hour old
             long wait = Duration.between(now, times.getLast().plus(HOUR)).toSeconds() + 1;
-            throw new HspException(ErrorCode.RATE_LIMITED, "Too many uploads in an hour").with("retryAfterSeconds", wait);
+            throw new HspException(ErrorCode.RATE_LIMITED, "Too many uploads in an hour").withDetail("error.RATE_LIMITED.uploads").with("retryAfterSeconds", wait);
         }
     }
 

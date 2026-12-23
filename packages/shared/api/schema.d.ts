@@ -239,7 +239,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -287,7 +287,7 @@ export interface paths {
         };
         get: operations["list_5"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -432,6 +432,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["previewMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["discard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2212,6 +2308,123 @@ export interface components {
             /** @enum {string} */
             scope: "OWNER_HOUSEHOLD" | "TENANT_HOUSEHOLD" | "LINK" | "REMOVE_LINK";
         };
+        ExpenseActions: {
+            cancel: boolean;
+            change: boolean;
+        };
+        ExpenseCancelRequest: {
+            reason: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ExpenseChange: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            billNumber?: string;
+            /** @enum {string} */
+            category: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
+            description?: string;
+            /** Format: date */
+            expenseDate: string;
+            fileIds?: string[];
+            /** @enum {string} */
+            paymentMode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            paymentReference?: string;
+            vendor: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ExpenseDetails: {
+            allowed: components["schemas"]["ExpenseActions"];
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            approvedBy?: string;
+            billNumber?: string;
+            cancelReason?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelledBy?: string;
+            /** @enum {string} */
+            category: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
+            /** Format: date-time */
+            changedAt?: string;
+            changedBy?: string;
+            counted: boolean;
+            description?: string;
+            /** Format: date-time */
+            enteredAt: string;
+            enteredBy: string;
+            /** Format: date */
+            expenseDate: string;
+            files: components["schemas"]["ExpenseFileView"][];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            paymentMode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            paymentReference?: string;
+            rejectReason?: string;
+            /** Format: date-time */
+            rejectedAt?: string;
+            rejectedBy?: string;
+            senderName?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            sentBy?: string;
+            /** @enum {string} */
+            status: "RECORDED" | "WAITING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED";
+            vendor: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ExpenseFileView: {
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JPEG" | "PNG" | "PDF";
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            width?: number;
+        };
+        ExpenseForm: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            billNumber?: string;
+            /** @enum {string} */
+            category: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
+            description?: string;
+            /** Format: date */
+            expenseDate: string;
+            fileIds?: string[];
+            /** @enum {string} */
+            paymentMode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+            paymentReference?: string;
+            vendor: string;
+        };
         FamilyAddRequest: {
             /** @enum {string} */
             familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
@@ -3756,6 +3969,24 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        UploadedExpenseFile: {
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JPEG" | "PNG" | "PDF";
+            /** Format: int32 */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            width?: number;
+        };
         VersionOnly: {
             /** Format: int64 */
             version: number;
@@ -4191,7 +4422,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4293,7 +4524,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4614,6 +4845,154 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BulkReminderPreview"];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UploadedExpenseFile"];
+                };
+            };
+        };
+    };
+    discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetails"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetails"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseDetails"];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };
