@@ -128,6 +128,16 @@ public class StoredFile extends BaseEntity {
         }
     }
 
+    /** Where the bytes are (ADR-017 rule 3): ids only, nothing a caller sends. */
+    public static String objectKey(String prefix, UUID society, String purpose, UUID id) {
+        return prefix + "/" + society + "/" + purpose + "/" + id;
+    }
+
+    /** Confirmed by the storage and free: the only files that may be attached or taken back. */
+    public boolean isStoredAndUnattached() {
+        return status == FileStatus.PENDING && storedAt != null;
+    }
+
     public boolean isAttachedTo(OwnerRef owner) {
         return status == FileStatus.ATTACHED && owner.type().equals(ownerType) && owner.id().equals(ownerId);
     }
