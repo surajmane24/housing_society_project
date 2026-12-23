@@ -121,3 +121,24 @@ A change after this sign-off is a change request. Q5 is a small change for new c
 
 ## 7. Plan update
 Status set to **Done** · backlog B-049 to B-055 dated, DC-11 in B-007 · Phase 1 phase-end checks extended · one risk added (unreviewed defaults) · next feature: **F-007 Expense management**, after the pull request is merged.
+
+Pull request: https://github.com/surajmane24/housing_society_project/pull/23
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge pull request #23), then `business-analyst` for F-007 |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` (the BA creates it) |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to merge pull request #23, so that F-007 starts from a main branch with F-006 and migration V20 |
+| **Command** | After the merge: `/feature F-007` (→ business-analyst) |
+| **Waiting on you** | 1. Merge https://github.com/surajmane24/housing_society_project/pull/23. 2. Review the F-006 defaults Q1 to Q13, first Q5 (late fee on unpaid one-time bills) and Q6 (tenants see them): does not block the merge. 3. B-052: may a tenant see an earlier bill in a late-fee breakdown? Recommended: only one amount, "Earlier dues of the flat"; needed before the Phase 1 sign-off |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-007 Expense management** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (F-007 row, F-012 and F-022 rows, backlog B-051, Phase 1 phase-end checks) → `docs/FEATURE_REGISTRY.md` → `docs/features/F-006-extra-charges/06-manager-review.md` → the latest note in `docs/features/F-006-extra-charges/HANDOFF.md` (manager → product owner, 2026-12-23).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-007-expense-management origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: pull request #23 is merged, F-006 is Done and F-007 is Not started in the plan, F-003 is Done, the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: write the requirements of F-007 → deliver `docs/features/F-007-expense-management/01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: monthly expenses with category and vendor, bill photo upload, optional approval by a second admin, monthly summary. Reuse: `ListPage`, `AuditLog`, `RequestKeys`, `SearchText`. Watch out: this is the first file upload of a bill photo, so check in the registry what file storage exists; new requests put no `@NotNull` on list elements (B-051); give every open question a default.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
