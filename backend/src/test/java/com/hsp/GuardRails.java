@@ -61,6 +61,8 @@ final class GuardRails {
             "com.hsp.notification.store.EmailStore",
             // F-010 slice C: device_registration is not a JPA entity (rows really deleted on logout), one narrow function
             "com.hsp.notification.device.DeviceStore",
+            // F-007 (ADR-017): one narrow function, the societies with files to delete
+            "com.hsp.common.storage.internal.StoredFileStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
