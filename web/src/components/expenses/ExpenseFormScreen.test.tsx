@@ -106,6 +106,82 @@ describe('new expense (S-46; F-007 US-1)', () => {
     expect(s.count(CREATE)).toBe(0);
   });
 
+  const NOT_UPLOADED = 'This file was not uploaded. Remove it or choose it again.';
+  const gif = new File(['GIF89a, not a bill'], 'bill.gif', { type: 'application/pdf' });
+
+  it.each([
+    ['the storage does not answer', false, pdf, () => problem(503, 'FILE_STORAGE_UNAVAILABLE')],
+    ['the storage does not answer, approval On', true, pdf, () => problem(503, 'FILE_STORAGE_UNAVAILABLE')],
+    ['the server refuses it', false, pdf, () => problem(422, 'FILE_REFUSED', { reason: 'UNREADABLE' })],
+    ['the upload limit is reached', true, pdf, () => problem(429, 'RATE_LIMITED', { retryAfterSeconds: 60 })],
+    ['its kind is not accepted', false, gif, () => json({}, 500)],
+  ])('saves nothing without the chosen file: %s (F-008 AC-1.13, 1.14)', async (_, approvalRequired, file, answer) => {
+    let broken = true;
+    const s = server({
+      'GET /api/v1/expense-settings': () => json({ approvalRequired, version: 1, approvers: 2 }),
+      [UPLOAD]: () => (broken ? answer() : json({ id: 'file-1', kind: 'PDF', sizeBytes: 14 }, 201)),
+    });
+    renderApp(<ExpenseFormScreen />, { fetch: s.fetch });
+    await fill();
+    if (approvalRequired) await screen.findByTestId('will-wait');
+    const chooser = screen.getByLabelText<HTMLInputElement>('Bill files');
+    fireEvent.change(chooser, { target: { files: [file] } });
+    const remove = await screen.findByRole('button', { name: `Remove ${file.name}` });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(screen.queryByText(NOT_UPLOADED)).not.toBeInTheDocument();
+    await save();
+    expect(await screen.findByText(NOT_UPLOADED)).toHaveAttribute('role', 'alert');
+    expect(remove.closest('li')).toHaveTextContent(NOT_UPLOADED);
+    expect(screen.getByLabelText('Paid to')).toHaveValue(' Tanker ');
+    expect(screen.getByLabelText('Amount (₹)')).toHaveValue('1250.5');
+    await save();
+    expect(s.count(CREATE)).toBe(0);
+    expect(router.push).not.toHaveBeenCalled();
+
+    // chosen again, and this time it works
+    broken = false;
+    fireEvent.change(chooser, { target: { files: [pdf] } });
+    await screen.findByRole('button', { name: 'Remove PDF 1' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(screen.queryByText(NOT_UPLOADED)).not.toBeInTheDocument();
+    await save();
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(s.calls.find((c) => c.key === CREATE)?.body).toMatchObject({ fileIds: ['file-1'] });
+  });
+
+  it('is saved without the failed file only after it was removed from the list (F-008 AC-1.14)', async () => {
+    let n = 0;
+    const s = server({
+      [UPLOAD]: () =>
+        ++n === 1 ? json({ id: 'good', kind: 'PDF', sizeBytes: 14 }, 201) : problem(503, 'FILE_STORAGE_UNAVAILABLE'),
+    });
+    renderApp(<ExpenseFormScreen />, { fetch: s.fetch });
+    await fill();
+    await userEvent.upload(screen.getByLabelText('Bill files'), [
+      pdf,
+      new File(['%PDF-1.7\n%%EOF'], 'second.pdf', { type: 'application/pdf' }),
+    ]);
+    const remove = await screen.findByRole('button', { name: 'Remove second.pdf' });
+    await save();
+    expect(await screen.findAllByText(NOT_UPLOADED)).toHaveLength(1);
+    expect(s.count(CREATE)).toBe(0);
+    await userEvent.click(remove);
+    await save();
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(s.calls.find((c) => c.key === CREATE)?.body).toMatchObject({ fileIds: ['good'] });
+  });
+
+  it('shows wrong fields and the failed file at once', async () => {
+    const s = server({ [UPLOAD]: () => problem(503, 'FILE_STORAGE_UNAVAILABLE') });
+    renderApp(<ExpenseFormScreen />, { fetch: s.fetch });
+    await userEvent.upload(screen.getByLabelText('Bill files'), pdf);
+    await screen.findByRole('button', { name: `Remove ${pdf.name}` });
+    await save();
+    expect(await screen.findByText(NOT_UPLOADED)).toBeInTheDocument();
+    expect(screen.getAllByText('This field is required')).toHaveLength(3);
+    expect(s.count(CREATE)).toBe(0);
+  });
+
   it('keeps values, files and the key after a failure; the second try is the same request (AC-1.7, 1.8)', async () => {
     let tries = 0;
     const s = server({
@@ -181,6 +257,20 @@ describe('change an expense (US-4)', () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/expenses/${EXPENSE_ID}`));
     expect(s.calls.find((c) => c.key === `PUT ${ONE}`)?.body).toMatchObject({ version: 4, amount: '99', fileIds: [] });
     expect(s.calls.some((c) => c.key.startsWith('DELETE'))).toBe(false);
+  });
+
+  it('a change is not saved either without the file that failed (F-008 AC-1.13)', async () => {
+    const s = change({
+      [`PUT ${ONE}`]: () => json(expenseDetails()),
+      [UPLOAD]: () => problem(503, 'FILE_STORAGE_UNAVAILABLE'),
+    });
+    renderApp(<ExpenseFormScreen id={EXPENSE_ID} />, { fetch: s.fetch });
+    await screen.findByLabelText('Paid to');
+    await userEvent.upload(screen.getByLabelText('Bill files'), pdf);
+    await screen.findByRole('button', { name: `Remove ${pdf.name}` });
+    await save();
+    expect(await screen.findByText(/^This file was not uploaded/)).toBeInTheDocument();
+    expect(s.count(`PUT ${ONE}`)).toBe(0);
   });
 
   it('somebody else was faster: the message of AC-4.7, the values stay, and a link opens it again', async () => {

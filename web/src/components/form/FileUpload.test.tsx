@@ -23,6 +23,7 @@ function Form({ upload, discard, initial }: Partial<Parameters<typeof useFileUpl
   return (
     <I18nextProvider i18n={createI18n('en')}>
       <FileUploadList
+        saveRefused={files.saveRefused}
         label="Bill files"
         accept="application/pdf"
         limits={EXPENSE_FILE_LIMITS}

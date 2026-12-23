@@ -1770,6 +1770,7 @@
       "TOO_MANY": "At most {{max}} files can be attached."
     },
     "uploadLimit": "You uploaded too many files in one hour. Please try again in {{wait}}.",
+    "notUploaded": "This file was not uploaded. Remove it or choose it again.",
     "uploading": "Uploading…",
     "picture": "Picture {{number}}",
     "pdf": "PDF {{number}}",

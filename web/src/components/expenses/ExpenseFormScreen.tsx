@@ -120,9 +120,11 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
   const submit = async () => {
     if (locked || files.busy) return;
     save.reset();
+    // both answers at once: the fields to correct and the files that were not uploaded (B-058)
+    const filesReady = files.confirmSave();
     const found = checkExpense(form, today);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (!filesReady || Object.keys(found).length > 0) return;
     const body = expenseBody(form, files.fileIds);
     try {
       const saved = await save.mutateAsync(
@@ -208,6 +210,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
                 accept="image/jpeg,image/png,application/pdf"
                 limits={EXPENSE_FILE_LIMITS}
                 items={files.items}
+                saveRefused={files.saveRefused}
                 error={errors.fileIds ? expenseFieldText(errors.fileIds, t, today) : undefined}
                 disabled={locked}
                 onAdd={(added) => {
@@ -222,7 +225,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
             </div>
           </CardContent>
         </Card>
-        {Object.keys(errors).length > 0 && <FormAlert>{t('expenses.form.fixErrors')}</FormAlert>}
+        {(Object.keys(errors).length > 0 || files.saveRefused) && <FormAlert>{t('expenses.form.fixErrors')}</FormAlert>}
         {failure && Object.keys(expenseFieldErrors(failure)).length === 0 && (
           <FormAlert>
             <p data-testid="expense-failure">{describeExpenseError(failure, t)}</p>
