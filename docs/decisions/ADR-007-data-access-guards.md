@@ -149,3 +149,15 @@ List changes (F-010 `02-design.md` sections 4.2 and 9.1 T-A1); no other rule cha
 | K17 (platform entities) | unchanged: `com.hsp.notification` reads persons only through `com.hsp.people.service.NotificationContacts` |
 
 New society tables (V18) `society_notification_settings`, `notification_request`, `notification`, `inbox_item`, `delivery`, `delivery_attempt`, `notification_preference`, `device_registration`, `email_confirmation` have composite foreign keys `(parent_id, society_id)` and the standard RLS policy; only `device_registration` has a DELETE grant. Technical table `email_daily_count` (class T, no society). ADR-016.
+
+## Amended 2026-12-23 (F-007 design, architect)
+List changes (F-007 `02-design.md` sections 8.2 and 9.3, ADR-017); no other rule changes.
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.common.storage.internal.StoredFileStore` (one narrow function) |
+| Narrow paths (G-F24-2) | + `StoredFileStore.societiesWithWork` only from `com.hsp.common.storage.internal.FilePurgeJob` |
+| `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.common.storage.internal.FilePurgeJob`: `runAs` (deletes removed and abandoned files society by society, outside a transaction) |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_file_work` only in `StoredFileStore.java` |
+| New ArchUnit rules | `S3_SDK_ONLY_IN_STORAGE`, `IMAGEIO_ONLY_IN_STORAGE` (`javax.imageio..`, `java.awt..`), `STORAGE_INTERNALS_STAY_INSIDE`, `EXPENSE_DOES_NOT_USE_BILLING` |
+
+New society tables `stored_file` (V21), `expense`, `expense_settings` (V22): standard RLS policy, composite foreign keys to `society_member`, no DELETE grant, and a CHECK that forbids the soft delete (a file row is the proof of what happened to the bytes; an expense is cancelled, never deleted).

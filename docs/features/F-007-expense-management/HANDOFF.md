@@ -52,3 +52,59 @@
 > 4. Your task: design F-007 on the applied defaults Q1 to Q19 → deliver `02-design.md` (and an ADR for file storage), committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-9 (77 ACs) with an AC → task → test table; design questions D-1 to D-8, constraints C-1 to C-6 and the twelve traps of section 13. Reuse: `ListPage`, `AuditLog`, `RequestKeys`, `SearchText`, `FileResponses`, `FileUpload`, `CallerCheck`, `NotificationService`, `RlsInventoryIT`, `AbstractPermissionMatrixIT`. Watch out: no file storage code and no S3 library exist, and CI starts no S3 server; the content security policy blocks pictures from `blob:` and other hosts; nobody approves what he sent (BR-4); a change while approval is On must wait for approval again (AC-4.2); no `@NotNull` on list elements (B-051).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 (time not recorded) — architect → developer
+**Feature:** F-007 Expense management  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-007-expense-management`  **Last commit:** `F-007: design — 02-design.md, design-sql V21 V22, ADR-017 file storage, plan status, handoff`  **Pushed:** yes
+
+### What I did
+- Wrote `02-design.md`: answers to D-1 to D-8, C-1 to C-6 and the twelve traps; 13 endpoints (E1 to E13); 4 permissions; 21 tasks in slices A (file storage), B (expenses), C (approval) and T-END; AC → task → endpoint → test table with **77 of 77 ACs**.
+- Wrote `design-sql/V21__file_storage.sql` and `V22__expenses.sql` and ran both on a throw-away PostgreSQL 16.16 after V1 to V20: constraints, row-level security, grants, the narrow function and the timing with 10,000 expenses checked.
+- Wrote **ADR-017 (file storage)**; amended ADR-007 (lists, four new build rules) and ADR-012 (narrow function X-10); updated `ARCHITECTURE.md` (row "Files", module `expense`, jobs) and the planned registry row.
+- Tried for real in my own throw-away containers (removed afterwards): SeaweedFS 4.57 as in `compose.yaml`, AWS SDK for Java 2.61.6 against it (put, get, head, list, delete, unsigned and wrong-key requests, storage stopped), and the picture cleaning with the JDK alone (metadata gone, upright, 50-megapixel pictures in a 64 MB heap). Results: design 0.3.
+- Verified the BA's code claims: all true (design section 1).
+
+### Self-verification
+- Input items covered: 77 / 77 ACs (design section 12); D-1 to D-8 (0.1); C-1 to C-6 (0.2); twelve traps (design 1, 5, 9.4).
+- Plan check: F-007 in scope ✅, deps ✅ (F-003 Done), branch `feature/F-007-expense-management` ✅, status → Design done.
+- ⚠️ Not tried (first checks of the developer, design 0.3): the SDK inside the Spring Boot application, SeaweedFS under Testcontainers and in CI, the canvas shrink in a browser, a `data:` picture in React Native, EXIF orientations 5 and 7 against an independent sample, HEIC, a versioned bucket, real AWS S3.
+- Nine deviations from the requirements are listed in design 11.1 for the product owner and the Manager.
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 0, 5 and 9 closely) → `design-sql/V21__file_storage.sql`, `V22__expenses.sql` → `docs/decisions/ADR-017-file-storage.md` → `docs/FEATURE_REGISTRY.md`.
+2. Do: the tasks of design 9.1 in order, one commit per task with the tests named there: slice A (T-A0 to T-A6) first and complete, then slice B (T-B1 to T-B8), then slice C (T-C1 to T-C4), then T-END. Copy the two SQL files unchanged (check first that V21 is still free on `origin/housing_society_1`).
+3. Reuse: `AdvisoryLock`, `CallerCheck`, `RequestKeys` (move it in T-A0), `AuditLog`, `SearchText`, `FileResponses`, `StartupSettingsGuard`, `NotificationService` with `RecipientRule.societyRoles` and a `NotificationAudience`, `RlsInventoryIT`, `AbstractPermissionMatrixIT`, `ListPage`, `FileUpload`, `CancelBillsDialog`, `ListScreen`, `saveOrShareFile`.
+4. Watch out for (design 9.4):
+   - The status after a save comes only from `ExpenseStatusPolicy.afterSave`, with the setting read inside `ExpenseLock`: a Recorded expense changed while approval is On waits again (AC-4.2).
+   - Nobody approves or rejects what he sent: member ids compared in the service, and two database CHECKs behind it (BR-4).
+   - Choose the picture reader by our own signature check; `ImageIO.read` also accepts GIF, BMP and TIFF.
+   - No database transaction while a picture is decoded or the storage is called.
+   - No `@NotNull` on the elements of `fileIds` (B-051); `web/src/lib/csp.ts` must not change.
+   - Tests use their own S3 container (`TestStorage`); never the server on port 9000 or its bucket.
+   - `FileResponses` gets two more headers: run the F-005 document tests.
+
+### Open questions / blockers
+- None blocking.
+- Q1 to Q19 (defaults applied) and the nine deviations of design 11.1 → for user, for review.
+- B-041 is closed by T-B8 (same function); DC-12 to be added to B-007 → for manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md`, `design-sql/V21`, `V22` and ADR-017 done, status Design done, no blocking question |
+| **Command** | `/next-step F-007` |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the nine deviations of design 11.1 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 0, 5, 9 closely) → `design-sql/V21__file_storage.sql`, `V22__expenses.sql` → `docs/decisions/ADR-017-file-storage.md` → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-23).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and the plan status of F-007 is Design done; `git fetch origin` and V21 is still free on `origin/housing_society_1`. If any is false, stop and report BLOCKED.
+> 4. Your task: build slice A (T-A0 to T-A6), then slice B, then slice C and T-END of design 9.1, one commit per task with its named tests green → deliver the code and `03-dev-notes.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-1 to US-9 (77 ACs, table in design 12). Reuse: `AdvisoryLock`, `CallerCheck`, `RequestKeys`, `AuditLog`, `SearchText`, `FileResponses`, `ListPage`, `FileUpload`, `NotificationService`, `RlsInventoryIT`, `AbstractPermissionMatrixIT`. Watch out: the fifteen traps of design 9.4, first AC-4.2 (status after a change), BR-4, GIF through ImageIO, no transaction around decode or storage calls, no `@NotNull` on list elements, `csp.ts` unchanged, tests never use the storage on port 9000.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
