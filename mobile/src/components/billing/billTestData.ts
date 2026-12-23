@@ -49,3 +49,35 @@ export const billItem = (extra: Record<string, unknown> = {}) => ({
   total: '3837.50',
   ...extra,
 });
+
+/** One-time bills (F-006): a title, never a month. */
+export const TITLE = '<b>Lift</b> & pump, लिफ्ट';
+const oneTime = {
+  id: 'b9',
+  kind: 'ONE_TIME',
+  billingMonth: undefined,
+  billNumber: '2026-27/000512',
+  title: TITLE,
+  billDate: '2026-12-23',
+  dueDate: '2027-01-07',
+  total: '10000.00',
+};
+export const oneTimeItem = (extra: Record<string, unknown> = {}) => billItem({ ...oneTime, ...extra });
+export const oneTimeBill = (extra: Record<string, unknown> = {}) =>
+  bill({
+    ...oneTime,
+    category: 'REPAIRS',
+    description: 'As decided in the <i>SGM</i>',
+    lines: [
+      {
+        lineNo: 1,
+        headName: 'Line of the bill',
+        source: 'ONE_TIME_CHARGE',
+        method: 'PER_SQFT',
+        quantity: '850.00',
+        rate: '20.00',
+        amount: '17000.00',
+      },
+    ],
+    ...extra,
+  });

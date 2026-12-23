@@ -37,6 +37,26 @@ describe('One notification on the phone (S-35; AC-4.3, 4.6)', () => {
     expect(mockPush).toHaveBeenCalledWith('/my-bills/b1');
   });
 
+  it('a CHARGE_ISSUED item opens the one-time bill in My bills (F-006 AC-7.2)', async () => {
+    const item = details({
+      type: 'CHARGE_ISSUED',
+      title: 'New charge for A-101',
+      body: 'New charge for A-101: <b>Lift</b> & pump, ₹10,000.00, due 07-Jan-2027',
+      read: true,
+      source: { kind: 'BILL', id: 'b9', available: true },
+    });
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/me/inbox-items/n1': () => json(item),
+    });
+    await renderApp(<InboxItemScreen id="n1" />, { fetch: s.fetch });
+    expect((await screen.findByTestId('inbox-item-body')).props.children).toBe(
+      'New charge for A-101: <b>Lift</b> & pump, ₹10,000.00, due 07-Jan-2027',
+    );
+    await fireEvent.press(screen.getByTestId('inbox-open'));
+    expect(mockPush).toHaveBeenCalledWith('/my-bills/b9');
+  });
+
   it('a Source no longer available shows a note and no Open; a read item is not posted again', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(resident),

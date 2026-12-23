@@ -2,7 +2,7 @@ import { currentMonthIst } from '@hsp/shared/format';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, ME } from '@/test/server';
-import { billItem } from './billTestData';
+import { billItem, oneTimeItem, TITLE } from './billTestData';
 import { BillsListScreen } from './BillsListScreen';
 
 const mockPush = jest.fn();
@@ -100,5 +100,20 @@ describe('payment status on the phone (F-005 AC-7.1, 7.2)', () => {
     // the Overdue filter of AC-7.2
     await fireEvent.press(screen.getByTestId('filter-overdue-true'));
     await waitFor(() => expect(lastQuery(s)).toMatchObject({ overdue: 'true' }));
+  });
+});
+
+describe('one-time bills in the list on the phone (F-006 AC-4.3)', () => {
+  it('shows the title of the charge where a monthly bill shows its month, and filters by kind', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(viewer),
+      'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+      'GET /api/v1/bills': () => json(page([billItem({ kind: 'MONTHLY' }), oneTimeItem()])),
+    });
+    await renderApp(<BillsListScreen />, { fetch: s.fetch });
+    expect(await screen.findByText(`${TITLE} · 2026-27/000512`)).toBeTruthy();
+    expect(screen.getByText('December 2026 · 2026-27/000001')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-kind-ONE_TIME'));
+    await waitFor(() => expect(lastQuery(s)).toMatchObject({ kind: 'ONE_TIME' }));
   });
 });

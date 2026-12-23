@@ -49,6 +49,23 @@ describe('payment details on the phone (S-31)', () => {
     expect(screen.queryByText('Reverse this payment')).toBeNull();
   });
 
+  it('a row that settled a one-time bill shows its number and title (F-006 AC-3.8)', async () => {
+    const row = {
+      kind: 'BILL',
+      billId: 'b9',
+      billKind: 'ONE_TIME',
+      billNumber: '2026-27/000512',
+      title: 'Lift repair',
+      dueDate: '2027-01-07',
+      amount: '162.50',
+      outstandingAfter: '837.50',
+    };
+    const paid = payment({ receiptAllocations: [row], currentUse: null });
+    const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(paid) });
+    await renderApp(<PaymentScreen id="p1" />, { fetch: s.fetch });
+    expect(await screen.findByText('2026-27/000512 · Lift repair')).toBeTruthy();
+  });
+
   it('a resident view shows the folded OTHER row as "Other dues of the flat" (ruling 2)', async () => {
     const folded = payment({ currentUse: null, receiptAllocations: [{ kind: 'OTHER', amount: '6000.00' }] });
     const s = fakeServer({ 'GET /api/v1/me': () => json(admin), 'GET /api/v1/payments/p1': () => json(folded) });
