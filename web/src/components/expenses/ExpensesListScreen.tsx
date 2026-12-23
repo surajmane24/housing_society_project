@@ -89,6 +89,9 @@ export function ExpensesListScreen({ initial }: { initial?: { month?: string; ca
           <Link href="/expenses/summary" className={buttonVariants({ variant: 'outline' })}>
             {t('expenses.summary.open')}
           </Link>
+          <Link href="/expenses/settings" className={buttonVariants({ variant: 'outline' })}>
+            {t('expenses.settings.open')}
+          </Link>
           {canManage && (
             <Link href="/expenses/new" className={buttonVariants()}>
               {t('expenses.new')}

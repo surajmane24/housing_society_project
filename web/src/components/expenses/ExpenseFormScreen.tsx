@@ -10,6 +10,7 @@ import {
   newRequestKey,
   uploadExpenseFile,
   useExpense,
+  useExpenseSettings,
   useSaveExpense,
   type ExpenseDetails,
 } from '@hsp/shared/api';
@@ -95,6 +96,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
   const client = useHspClient();
   const router = useRouter();
   const save = useSaveExpense(client);
+  const waits = useExpenseSettings(client).data?.approvalRequired === true;
   const [key] = useState(() => newRequestKey());
   const [form, setForm] = useState(() => valuesOf(expense));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -234,6 +236,11 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
         {files.busy && (
           <p role="status" className="text-muted-foreground text-sm">
             {t('expenses.form.waitForFiles')}
+          </p>
+        )}
+        {waits && (
+          <p className="text-sm font-medium" data-testid="will-wait">
+            {t('expenses.form.willWait')}
           </p>
         )}
         <div className="flex flex-wrap gap-3">

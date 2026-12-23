@@ -45,6 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 abstract class ExpenseApiSupport extends AbstractIntegrationTest {
 
     protected static final String API = "/api/v1/expenses";
+    protected static final String SETTINGS = "/api/v1/expense-settings";
     protected static final String FILES = "/api/v1/expense-files";
 
     @Autowired protected MockMvc mvc;
@@ -73,7 +74,14 @@ abstract class ExpenseApiSupport extends AbstractIntegrationTest {
         return BusinessTime.today(clock);
     }
 
-    /** As the Society Admin will do it in slice C (E10). */
+    protected ResultActions saveSetting(LoggedIn who, Object approvalRequired, Long version) throws Exception {
+        Map<String, Object> b = new java.util.HashMap<>();
+        b.put("approvalRequired", approvalRequired);
+        b.put("version", version);
+        return send(who, put(SETTINGS).contentType(MediaType.APPLICATION_JSON).content(body(b)));
+    }
+
+    /** The setting written straight into the database, without the rules of E10; {@link #saveSetting} uses the endpoint. */
     protected void approval(LoggedIn of, boolean on) {
         db.update("delete from expense_settings where society_id = ?", of.society().getId());
         db.update("insert into expense_settings (id, society_id, created_at, created_by, updated_at, updated_by, approval_required) values (?, ?, now(), 'test', now(), 'test', ?)",

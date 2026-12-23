@@ -20,6 +20,7 @@ export type ExpenseDetails = S['ExpenseDetails'];
 export type ExpenseFile = S['ExpenseFileView'];
 export type ExpenseSummary = S['ExpenseSummary'];
 export type UploadedExpenseFile = S['UploadedExpenseFile'];
+export type ExpenseSettings = S['ExpenseSettingsView'];
 
 /** Expenses of the society for Admin and Treasurer (F-007). Every call goes through the shared client. */
 
@@ -93,6 +94,20 @@ export async function cancelExpense(
 
 export async function getExpenseSummary(client: HspClient, month: string): Promise<ExpenseSummary> {
   const { data } = await client.GET('/api/v1/expense-summary', { params: { query: { month } } });
+  return need(data);
+}
+
+/** "Expenses need approval by a second person" (US-5); `version` is absent while nobody has saved it. */
+export async function getExpenseSettings(client: HspClient): Promise<ExpenseSettings> {
+  const { data } = await client.GET('/api/v1/expense-settings');
+  return need(data);
+}
+
+export async function saveExpenseSettings(
+  client: HspClient,
+  input: S['ExpenseSettingsUpdate'],
+): Promise<ExpenseSettings> {
+  const { data } = await client.PUT('/api/v1/expense-settings', { body: input });
   return need(data);
 }
 

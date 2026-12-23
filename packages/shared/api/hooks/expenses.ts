@@ -7,8 +7,10 @@ import {
   createExpense,
   downloadExpenseFile,
   getExpense,
+  getExpenseSettings,
   getExpenseSummary,
   listExpenses,
+  saveExpenseSettings,
   type ExpenseFilters,
   type ExpenseInput,
 } from '../expenses';
@@ -44,6 +46,22 @@ export const useExpenseSummary = (client: HspClient, month: string) =>
     queryKey: [...expensesKey, 'summary', month],
     queryFn: () => getExpenseSummary(client, month),
   });
+
+export const expenseSettingsKey = [...expensesKey, 'settings'] as const;
+
+export const useExpenseSettings = (client: HspClient) =>
+  useQuery({ queryKey: expenseSettingsKey, queryFn: () => getExpenseSettings(client) });
+
+/** After a refusal too the present value is read again: somebody else may have switched it. */
+export function useSaveExpenseSettings(client: HspClient) {
+  const queryClient = useQueryClient();
+  const after = useAfterExpenseChange();
+  return useMutation({
+    mutationFn: (input: { approvalRequired: boolean; version?: number }) => saveExpenseSettings(client, input),
+    onSuccess: (saved) => queryClient.setQueryData(expenseSettingsKey, saved),
+    onSettled: after,
+  });
+}
 
 /** Enters a new expense (`key`), or changes one (`id` and the `version` the person saw). */
 export function useSaveExpense(client: HspClient) {

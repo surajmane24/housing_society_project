@@ -1847,7 +1847,8 @@
       "saving": "Saving…",
       "openSaved": "Open the saved expense",
       "openAgain": "Open the expense again",
-      "fixErrors": "Please correct the marked fields."
+      "fixErrors": "Please correct the marked fields.",
+      "willWait": "This expense will wait for approval by another Admin or Treasurer."
     },
     "details": {
       "notFound": "This expense does not exist.",
@@ -1880,6 +1881,20 @@
       "notInTotal": "not in the total",
       "year": "Financial year {{label}}",
       "yearSoFar": "Year so far"
+    },
+    "settings": {
+      "open": "Settings",
+      "title": "Expense settings",
+      "approval": "Expenses need approval by a second person",
+      "approvalHint": "When it is on, every expense that is entered or changed waits until another Admin or Treasurer approves it. Nobody approves what he sent himself.",
+      "keeps": "Switching changes no expense that exists already.",
+      "approvers": "Admins and Treasurers now: {{count}}",
+      "needsTwo": "It can be turned on when there are at least two.",
+      "readOnly": "Only a Society Admin can change this setting.",
+      "saving": "Saving…",
+      "saved": "The setting is saved.",
+      "conflict": "Somebody else changed this setting. The current value is shown; check it and save again.",
+      "loadFailed": "The expense settings could not be loaded."
     }
   }
 }

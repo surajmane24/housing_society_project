@@ -6,6 +6,7 @@ import com.hsp.common.storage.AttachResult;
 import com.hsp.expense.entity.Expense;
 import com.hsp.expense.entity.ExpenseCategory;
 import com.hsp.expense.entity.ExpensePaymentMode;
+import com.hsp.expense.entity.ExpenseSettings;
 import com.hsp.expense.entity.ExpenseStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -89,6 +90,11 @@ public class ExpenseAudit {
 
     void cancelled(Expense e) {
         write(AuditAction.EXPENSE_CANCELLED, e, Map.of("reason", e.getCancelReason()));
+    }
+
+    void settingsChanged(ExpenseSettings s, boolean before) {
+        audit.record(AuditAction.EXPENSE_SETTINGS_CHANGED, s.getSocietyId(), new AuditLog.Target("EXPENSE_SETTINGS", s.getId()),
+                Map.of("from", Map.of("approvalRequired", before), "to", Map.of("approvalRequired", s.isApprovalRequired())));
     }
 
     private static void open(List<String> fields, Map<String, Object> from, Map<String, Object> to, String field, String before, String after) {

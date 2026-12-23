@@ -42,6 +42,24 @@ describe('new expense (S-46; F-007 US-1)', () => {
     expect(screen.getByText('Do not type phone numbers, PAN or bank details here.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['new', undefined, true],
+    ['new', undefined, false],
+    ['change', EXPENSE_ID, true],
+  ])('%s expense says whether a second person must approve (AC-1.1; approval %s %s)', async (_, id, on) => {
+    const s = server({
+      'GET /api/v1/expense-settings': () => json({ approvalRequired: on, version: 1, approvers: 2 }),
+      [`GET ${ONE}`]: () => json(expenseDetails()),
+    });
+    renderApp(<ExpenseFormScreen {...(id ? { id } : {})} />, { fetch: s.fetch });
+    await waitFor(() => expect(s.count('GET /api/v1/expense-settings')).toBe(1));
+    if (on)
+      expect(
+        await screen.findByText('This expense will wait for approval by another Admin or Treasurer.'),
+      ).toBeInTheDocument();
+    else expect(screen.queryByTestId('will-wait')).not.toBeInTheDocument();
+  });
+
   it('shows all errors at once at their fields and sends nothing (AC-1.4)', async () => {
     const s = server();
     renderApp(<ExpenseFormScreen />, { fetch: s.fetch });

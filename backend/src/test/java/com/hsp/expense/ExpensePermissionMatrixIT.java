@@ -22,7 +22,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-/** F-007 AC-9.4: every action of requirements 4a for all six roles (E1 to E5, E8, E11 to E13). Slice C adds E6, E7, E9 and E10. */
+/** F-007 AC-9.4: every action of requirements 4a for all six roles (E1 to E5, E8 to E13). T-C2 adds E6 and E7. */
 class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
 
     @Autowired Clock clock;
@@ -38,6 +38,8 @@ class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
         return List.of(
                 new Action("list", Permission.EXPENSES_VIEW, id -> get(api)),
                 new Action("details", Permission.EXPENSES_VIEW, id -> get(api + "/" + id)),
+                new Action("see the setting", Permission.EXPENSES_VIEW, id -> get("/api/v1/expense-settings")),
+                new Action("change the setting", Permission.EXPENSE_SETTINGS_MANAGE, id -> json(put("/api/v1/expense-settings"), "{\"approvalRequired\":false}")),
                 new Action("summary", Permission.EXPENSES_VIEW, id -> get("/api/v1/expense-summary")),
                 new Action("open a file", Permission.EXPENSES_VIEW, id -> get(api + "/" + id + "/files/" + UUID.randomUUID())),
                 new Action("enter", Permission.EXPENSES_MANAGE, id -> json(post(api).header("Idempotency-Key", id.toString()), form(""))),
@@ -55,7 +57,7 @@ class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
         for (Action a : actions()) {
             mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", in.bearer()));
         }
-        for (String table : new String[] {"expense", "stored_file"}) {
+        for (String table : new String[] {"expense", "expense_settings", "stored_file"}) {
             assertThat(OwnerJdbc.template().queryForObject("select count(*) from " + table + " where society_id = ?", Integer.class, in.society().getId())).as(table).isZero();
         }
     }
