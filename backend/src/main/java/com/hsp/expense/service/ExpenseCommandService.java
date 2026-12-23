@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Every write of an expense (F-007 design 5.3): one transaction whose FIRST statement is {@link ExpenseLock}, so nothing is read before it.
  * Then always in this order: is the caller still allowed, the expense, its status, its Sender, the version the person saw, the form, the
- * files, the save, the audit row. All or nothing (AC-1.8): the storage itself is never called here.
+ * files, the save, the audit row, the message. All or nothing (AC-1.8): the storage itself is never called here.
  */
 @Service
 public class ExpenseCommandService {
@@ -45,10 +45,11 @@ public class ExpenseCommandService {
     private final ExpenseFiles files;
     private final ExpenseViews views;
     private final ExpenseAudit audit;
+    private final ExpenseNotifications notifications;
     private final Clock clock;
 
     public ExpenseCommandService(ExpenseLock lock, CallerCheck callers, ExpenseRepository expenses, ExpenseSettingsService settings, ExpenseFiles files, ExpenseViews views,
-            ExpenseAudit audit, Clock clock) {
+            ExpenseAudit audit, ExpenseNotifications notifications, Clock clock) {
         this.lock = lock;
         this.callers = callers;
         this.expenses = expenses;
@@ -56,6 +57,7 @@ public class ExpenseCommandService {
         this.files = files;
         this.views = views;
         this.audit = audit;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -84,6 +86,7 @@ public class ExpenseCommandService {
         e = expenses.saveAndFlush(e); // the files need its id
         AttachResult attached = files.attach(e, c.fileIds(), member);
         audit.entered(e, attached.added());
+        tellTheOthers(after, e);
         return new Entered(views.details(e, member), true);
     }
 
@@ -113,6 +116,7 @@ public class ExpenseCommandService {
         e.changed(member, now); // also when only a file changed, so the version always goes up
         expenses.saveAndFlush(e);
         audit.changed(before, e, attached);
+        tellTheOthers(after, e);
         return views.details(e, member);
     }
 
@@ -138,6 +142,7 @@ public class ExpenseCommandService {
         e.approve(caller.memberId(), now());
         expenses.saveAndFlush(e);
         audit.approved(e);
+        notifications.decided(e);
         return views.details(e, caller.memberId());
     }
 
@@ -147,6 +152,7 @@ public class ExpenseCommandService {
         e.reject(ExpenseRules.requireReason(reason), caller.memberId(), now());
         expenses.saveAndFlush(e);
         audit.rejected(e);
+        notifications.decided(e);
         return views.details(e, caller.memberId());
     }
 
@@ -162,6 +168,12 @@ public class ExpenseCommandService {
         return e;
     }
 
+    private void tellTheOthers(AfterSave after, Expense e) {
+        if (after.sent()) {
+            notifications.approvalNeeded(e);
+        }
+    }
+
     private Expense load(UUID id) {
         return expenses.findById(id).orElseThrow(() -> new NotFoundException("Expense not found"));
     }
@@ -174,7 +186,8 @@ public class ExpenseCommandService {
             return new HspException(code, text, List.of(), sender).with("senderName", sender);
         }
         if (code == ErrorCode.EXPENSE_NOT_WAITING) {
-            HspException refused = new HspException(code, text).with("status", e.getStatus().name());
+            // not "status": a problem body has that field already, the HTTP status
+            HspException refused = new HspException(code, text).with("expenseStatus", e.getStatus().name());
             return e.getStatus() == ExpenseStatus.RECORDED ? refused : refused.withDetail("error.EXPENSE_NOT_WAITING." + e.getStatus());
         }
         return new HspException(code, text);

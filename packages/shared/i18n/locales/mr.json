@@ -1717,7 +1717,9 @@
     "DUES_OVERDUE": "देय तारीख उलटलेली थकबाकी",
     "BILL_RUN_FAILED": "बिल रन अयशस्वी",
     "EMAIL_CONFIRMATION_CODE": "ई-मेल खात्री कोड",
-    "TEST_NOTIFICATION": "चाचणी संदेश"
+    "TEST_NOTIFICATION": "चाचणी संदेश",
+    "EXPENSE_APPROVAL_NEEDED": "खर्च मंजुरीच्या प्रतीक्षेत",
+    "EXPENSE_DECIDED": "खर्च मंजूर किंवा नामंजूर"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

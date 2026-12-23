@@ -1717,7 +1717,9 @@
     "DUES_OVERDUE": "Overdue dues",
     "BILL_RUN_FAILED": "Bill run failed",
     "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
-    "TEST_NOTIFICATION": "Test message"
+    "TEST_NOTIFICATION": "Test message",
+    "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
+    "EXPENSE_DECIDED": "Expense approved or rejected"
   },
   "notificationLog": {
     "title": "Notification log",

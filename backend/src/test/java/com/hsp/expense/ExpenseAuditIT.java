@@ -51,6 +51,27 @@ class ExpenseAuditIT extends ExpenseApiSupport {
         }
     }
 
+    /** BR-13: approved without a detail, rejected with the reason, the setting with both values; each by the person who did it. */
+    @Test
+    void approvedRejectedAndTheSetting() throws Exception {
+        LoggedIn a = treasurer();
+        LoggedIn b = colleague(a, "Ravi Kale", Role.SOCIETY_ADMIN);
+        saveSetting(b, true, null).andExpect(status().isOk());
+        String id = expense(a, "vendor", "Quentin Zorander", "description", "descriptionQQ", "billNumber", "BILLNRX1", "paymentReference", "REFERX1", "amount", "7654321.09");
+        reject(b, id, 0, " no bill attached ").andExpect(status().isOk());
+        change(a, id, 1, "vendor", "Quentin Zorander", "description", "descriptionQQ", "billNumber", "BILLNRX1", "paymentReference", "REFERX1", "amount", "7654321.09").andExpect(status().isOk());
+        approve(b, id, 2).andExpect(status().isOk());
+        List<Map<String, Object>> rows = audit(a);
+        assertThat(rows).extracting(r -> r.get("action")).containsExactly("EXPENSE_SETTINGS_CHANGED", "EXPENSE_ENTERED", "EXPENSE_REJECTED", "EXPENSE_CHANGED", "EXPENSE_APPROVED");
+        assertThat(detail(rows.get(2))).isEqualTo(Map.of("reason", "no bill attached"));
+        assertThat(detail(rows.get(3))).isEqualTo(Map.of("fields", List.of("status"), "from", Map.of("status", "REJECTED"), "to", Map.of("status", "WAITING_APPROVAL"), "filesAdded", 0, "filesRemoved", 0));
+        assertThat(rows.get(4).get("detail")).isNull();
+        assertThat(rows.get(0).get("actor")).isEqualTo(rows.get(2).get("actor")).isEqualTo(rows.get(4).get("actor")).isNotEqualTo(rows.get(1).get("actor"));
+        for (String s : SECRETS) {
+            assertThat(rows.toString()).as(s).doesNotContain(s);
+        }
+    }
+
     /** What was refused leaves no row, and reading never writes one (design 7.3). */
     @Test
     void refusedOrReadLeavesNoRow() throws Exception {
@@ -62,6 +83,10 @@ class ExpenseAuditIT extends ExpenseApiSupport {
         create(a, form("amount", "0")).andExpect(status().isBadRequest());
         change(b, id, 7).andExpect(status().isConflict());
         cancel(b, id, 0, "x").andExpect(status().isBadRequest());
+        approve(b, id, 0).andExpect(status().isConflict());
+        reject(b, id, 0, "no bill attached").andExpect(status().isConflict());
+        saveSetting(a, true, null).andExpect(status().isForbidden());
+        saveSetting(b, false, null).andExpect(status().isOk());
         download(b, id, file).andExpect(status().isOk());
         fetch(b, API + "/" + id).andExpect(status().isOk());
         fetch(b, API).andExpect(status().isOk());

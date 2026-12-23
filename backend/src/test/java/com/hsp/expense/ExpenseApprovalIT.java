@@ -180,7 +180,8 @@ class ExpenseApprovalIT extends ExpenseApiSupport {
         for (var e : texts.entrySet()) {
             Map<String, Object> before = row(e.getKey());
             for (LoggedIn who : List.of(admin, sender)) {
-                refused(approve(who, e.getKey(), (long) before.get("version")), 409, "EXPENSE_NOT_WAITING").andExpect(jsonPath("$.detail").value(e.getValue()));
+                refused(approve(who, e.getKey(), (long) before.get("version")), 409, "EXPENSE_NOT_WAITING").andExpect(jsonPath("$.detail").value(e.getValue()))
+                        .andExpect(jsonPath("$.status").value(409)).andExpect(jsonPath("$.expenseStatus").value(before.get("status")));
                 refused(reject(who, e.getKey(), (long) before.get("version"), "no bill attached"), 409, "EXPENSE_NOT_WAITING");
             }
             details(admin, e.getKey()).andExpect(jsonPath("$.allowed.decide").value(false));

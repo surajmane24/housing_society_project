@@ -1717,7 +1717,9 @@
     "DUES_OVERDUE": "देय तिथि निकल चुका बकाया",
     "BILL_RUN_FAILED": "बिल रन विफल",
     "EMAIL_CONFIRMATION_CODE": "ई-मेल पुष्टि कोड",
-    "TEST_NOTIFICATION": "परीक्षण संदेश"
+    "TEST_NOTIFICATION": "परीक्षण संदेश",
+    "EXPENSE_APPROVAL_NEEDED": "खर्च मंज़ूरी की प्रतीक्षा में",
+    "EXPENSE_DECIDED": "खर्च मंज़ूर या नामंज़ूर"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

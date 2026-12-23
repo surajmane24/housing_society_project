@@ -9,10 +9,12 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.FaultyObjectStore.Call;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.testsupport.TestPhotos;
+import com.hsp.notification.NotificationTestSupport;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -21,6 +23,8 @@ import org.springframework.http.MediaType;
 /** F-007 AC-9.6, 2.5, 2.8: after every action and every error the log has no vendor, text, amount, file name, file content or storage address. */
 @ExtendWith(OutputCaptureExtension.class)
 class ExpenseLogIT extends ExpenseApiSupport {
+
+    @Autowired NotificationTestSupport nts;
 
     @Test
     void theLogSaysNothingAboutAnExpense(CapturedOutput output) throws Exception {
@@ -44,12 +48,20 @@ class ExpenseLogIT extends ExpenseApiSupport {
         approval(a, true);
         change(a, id, 0, secret).andExpect(status().isOk());
         refused(change(b, id, 1, secret), 409, "EXPENSE_SENDER_ONLY");
+        reject(a, id, 1, "secretreasonXY").andExpect(status().isConflict());
+        reject(b, id, 9, "secretreasonXY").andExpect(status().isConflict());
+        reject(b, id, 1, "secretreasonXY\u202E").andExpect(status().isBadRequest());
+        reject(b, id, 1, "secretreasonXY").andExpect(status().isOk());
+        change(a, id, 2, secret).andExpect(status().isOk());
+        approve(b, id, 3).andExpect(status().isOk());
+        nts.process(a.society().getId());
+        assertThat(nts.inboxOf(a.member().getId())).as("the messages were made while the log was watched").hasSize(2);
         store.failOn(Call.GET, Call.PUT);
         download(a, id, file).andExpect(status().isServiceUnavailable());
         upload(a, "Ramesh salary.pdf", "application/pdf", TestPhotos.pdf("pdfcontentQQ")).andExpect(status().isServiceUnavailable());
         store.repair();
-        cancel(a, id, 1, "secretreasonXY").andExpect(status().isOk());
-        cancel(a, id, 2, "secretreasonXY").andExpect(status().isConflict());
+        cancel(a, id, 4, "secretreasonXY").andExpect(status().isOk());
+        cancel(a, id, 5, "secretreasonXY").andExpect(status().isConflict());
         String log = output.getAll();
         assertThat(log).contains("request completed");
         for (String s : new String[] {"Secretvendor", "descriptionQQ", "BILLNRX", "REFERX", "7654321", "Ramesh", "pdfcontentQQ", "secretreasonXY", "Zorander", "expense-" + today(), "X-Amz-Signature"}) {
