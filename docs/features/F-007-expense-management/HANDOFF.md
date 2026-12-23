@@ -293,3 +293,51 @@
 > 4. Your task: test all 77 acceptance criteria independently → deliver `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: nobody decides on what he sent (BR-4), the version that was seen (AC-6.4), two people at once (AC-4.7, 6.5), status after a change when the setting is On (AC-4.2, 4.3), who gets which message (US-8), files (US-2), exact sums (US-7). Reuse: `ExpenseApiSupport`, `NotificationTestSupport`, `TestPhotos`, `web/e2e/expenses.spec.ts`. Watch out: use your own stack on other ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025); run the front-end suites one after the other, not next to the backend timing classes; AC-1.9 disagrees with BR-16 for a vendor beginning with `<` or `=`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 02:12 — tester → security-tester
+**Feature:** F-007 Expense management  **Stage result:** DONE WITH ISSUES
+**Plan status set to:** Testing done
+**Branch:** `feature/F-007-expense-management`  **Last code commit:** `2c2810d F-007: test — random history, four people at once, texts, files and access; two browser tests of failures`  **Pushed:** yes
+
+### What I did
+- Tested all 77 ACs on my own stack: 72 pass, 5 partial, 0 fail. Verdict **PASS WITH MINOR ISSUES** (`04-test-report.md`).
+- Added `ExpenseTesterIT` (13 tests) and `web/e2e/expenses-tester.spec.ts` (2 browser tests).
+- Green: backend 2,217 different tests (1 old one skipped), shared 661, web 409, mobile 246, Playwright 107; CI 51427039929 on `2c2810d`. The first run of shared and mobile was red here and green when repeated (report, section 4).
+
+### Self-verification
+- Input items covered: 77 / 77 (report, section 1).
+- ⚠️ AC-4.5, 6.3: **BUG-1** (Minor), a reason padded with no-break spaces passes.
+- ⚠️ AC-1.8, 2.12: **BUG-2** (Minor), after a failed upload "Save" saves the expense without its bill.
+- ⚠️ AC-1.9: **BUG-3** (Minor), a vendor beginning with `<` or `=` is refused, as BR-16 asks.
+- Plan check: in scope, dependency F-003 done, branch right, status Testing done.
+
+### Instructions for security-tester
+1. Read: `01-requirements.md` (4a, US-2, US-9) → `02-design.md` (3, 5.3, 8, 10.2) → `03-dev-notes.md` (section 12) → `04-test-report.md`.
+2. Do: test uploads and downloads, roles, isolation between societies, approval, notifications, logs and start-up settings.
+3. Reuse: `ExpenseTesterIT`, `ExpenseApiSupport`, `TestPhotos`, `ExpensePermissionMatrixIT`, `ExpenseIsolationIT`.
+4. Watch out for: three 50-megapixel uploads at once were **not** tried by me (design 10.2); BR-4 has two guards (service and database), test them apart; description and bill number store `=1+1`, which matters for the export of F-012; O-3 of the report (one Society Admin can switch the approval Off and save his own waiting expense, as AC-5.5 allows).
+
+### Open questions / blockers
+- None blocking.
+- BUG-1, BUG-2 → for manager (backlog and phase). BUG-3 → for business-analyst: I recommend correcting AC-1.9 and keeping BR-16.
+- DC-12 (real phone) is open → for manager, B-007.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` is done (PASS WITH MINOR ISSUES), status Testing done, CI 51427039929 is green on the last code push `2c2810d` |
+| **Command** | `/next-step F-007` (→ security-tester) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and O-3 of the test report |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 3, 5.3, 8, 10.2) → `03-dev-notes.md` (section 12) → `04-test-report.md` → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-24 02:12).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean, `04-test-report.md` exists, status is Testing done, CI is green on `2c2810d`. If any is false, stop and report BLOCKED.
+> 4. Your task: security test of the expenses, the file storage and the approval → deliver `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: uploads (three 50-megapixel pictures at once, harmful files, metadata), who may open a file, isolation between societies, nobody decides on what he sent (BR-4), roles, message and log content, start-up settings of the storage. Reuse: `ExpenseTesterIT`, `ExpenseApiSupport`, `TestPhotos`, `ExpensePermissionMatrixIT`. Watch out: use your own stack on other ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025); BUG-1 to BUG-3 are known and Minor.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
