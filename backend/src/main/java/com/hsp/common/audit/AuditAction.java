@@ -68,5 +68,16 @@ public enum AuditAction {
     /** F-010: society notification settings changed; detail field, from and to. */
     NOTIFICATION_SETTINGS_CHANGED,
     /** F-010: a person confirmed his e-mail address (target member; never the address or the code). */
-    EMAIL_CONFIRMED
+    EMAIL_CONFIRMED,
+    /** F-007 (BR-13): an expense entered (category, amount, expense date, status, number of files; never vendor, texts or a reference). */
+    EXPENSE_ENTERED,
+    /** F-007: an expense changed (names of the changed fields; from and to of amount, date, category and status; files added and removed). */
+    EXPENSE_CHANGED,
+    EXPENSE_APPROVED,
+    /** F-007: with the reason. */
+    EXPENSE_REJECTED,
+    /** F-007: with the reason. */
+    EXPENSE_CANCELLED,
+    /** F-007: "approval by a second person" switched; from and to. */
+    EXPENSE_SETTINGS_CHANGED
 }

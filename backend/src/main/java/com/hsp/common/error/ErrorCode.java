@@ -94,6 +94,22 @@ public enum ErrorCode {
     FILE_LIMIT_REACHED(HttpStatus.CONFLICT),
     /** F-007: the file storage does not answer, or the stored bytes are not the ones that were saved. */
     FILE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+    /** F-007: the same form key came again with other content or from another person; property {@code expenseId}. */
+    EXPENSE_ALREADY_SAVED(HttpStatus.CONFLICT),
+    /** F-007: an approved expense is never changed, only cancelled (BR-5). */
+    EXPENSE_APPROVED_LOCKED(HttpStatus.CONFLICT),
+    /** F-007: a cancelled expense is final. */
+    EXPENSE_CANCELLED(HttpStatus.CONFLICT),
+    /** F-007: while an expense waits or is rejected, only its Sender changes it; property {@code senderName}. */
+    EXPENSE_SENDER_ONLY(HttpStatus.CONFLICT),
+    /** F-007: the expense date is more than 365 days ago (AC-4.9). */
+    EXPENSE_TOO_OLD(HttpStatus.CONFLICT),
+    /** F-007: there is nothing to approve or reject; property {@code status}. */
+    EXPENSE_NOT_WAITING(HttpStatus.CONFLICT),
+    /** F-007: nobody approves or rejects what he sent (BR-4). */
+    EXPENSE_OWN_APPROVAL(HttpStatus.CONFLICT),
+    /** F-007: the approval cannot be switched on with fewer than two Active Admins or Treasurers. */
+    APPROVAL_NEEDS_TWO(HttpStatus.CONFLICT),
     /** F-010: the person has no e-mail address to confirm (N8). */
     EMAIL_MISSING(HttpStatus.CONFLICT),
     EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),

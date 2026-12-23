@@ -4,6 +4,10 @@ import static com.hsp.common.security.Permission.BILLING_MANAGE;
 import static com.hsp.common.security.Permission.BILLS_VIEW;
 import static com.hsp.common.security.Permission.DUES_REMIND;
 import static com.hsp.common.security.Permission.DUES_VIEW;
+import static com.hsp.common.security.Permission.EXPENSES_APPROVE;
+import static com.hsp.common.security.Permission.EXPENSES_MANAGE;
+import static com.hsp.common.security.Permission.EXPENSES_VIEW;
+import static com.hsp.common.security.Permission.EXPENSE_SETTINGS_MANAGE;
 import static com.hsp.common.security.Permission.NOTIFICATIONS_OWN;
 import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW;
 import static com.hsp.common.security.Permission.NOTIFICATION_LOG_VIEW_ALL;
@@ -41,14 +45,15 @@ class RolePermissionsTest {
         assertThat(RolePermissions.of(Role.SOCIETY_ADMIN)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, PEOPLE_INVITE, PEOPLE_EDIT, PEOPLE_DEACTIVATE,
                 SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
-                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND);
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND,
+                EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE, EXPENSE_SETTINGS_MANAGE);
     }
 
     @Test
     void treasurerSeesFullNumbersTaxNumbersAndExportsButChangesNothing() {
         assertThat(RolePermissions.of(Role.TREASURER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
-                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND);
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND, EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE);
     }
 
     @Test
@@ -73,7 +78,7 @@ class RolePermissionsTest {
     void severalRolesGiveTheUnion() {
         assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER))).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW, MY_BILLS, MY_DUES, MY_FLAT, HOUSEHOLD_FAMILY,
-                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND);
+                NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND, EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE);
     }
 
     @Test
@@ -112,6 +117,18 @@ class RolePermissionsTest {
         }
         assertThat(RolePermissions.beforeWelcome()).doesNotContain(NOTIFICATIONS_OWN);
         assertThat(Role.COMMITTEE).containsExactlyInAnyOrder(Role.SOCIETY_ADMIN, Role.TREASURER, Role.COMMITTEE_MEMBER);
+    }
+
+    /** F-007 requirements 4a (AC-9.4): Admin and Treasurer only; the approval setting is the Admin's alone. */
+    @Test
+    void expensePermissionsFollowTheF007Table() {
+        for (Role r : Role.values()) {
+            boolean adminOrTreasurer = r == Role.SOCIETY_ADMIN || r == Role.TREASURER;
+            for (Permission p : new Permission[] {EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE}) {
+                assertThat(RolePermissions.of(r).contains(p)).as("%s of %s", p, r).isEqualTo(adminOrTreasurer);
+            }
+            assertThat(RolePermissions.of(r).contains(EXPENSE_SETTINGS_MANAGE)).as("setting of %s", r).isEqualTo(r == Role.SOCIETY_ADMIN);
+        }
     }
 
     @Test

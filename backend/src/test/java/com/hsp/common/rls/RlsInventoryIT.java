@@ -66,6 +66,9 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("email_daily_count", new Line("T", false, Set.of(), "SIU")),
             // F-007 V21: the file store (a row is never deleted, so no D)
             Map.entry("stored_file", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-007 V22: expenses and the approval setting (an expense is cancelled, never deleted)
+            Map.entry("expense", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("expense_settings", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),
