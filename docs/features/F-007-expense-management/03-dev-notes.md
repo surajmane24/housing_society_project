@@ -1,5 +1,5 @@
 # F-007 Expense management: Developer notes
-**Author:** developer · **Date:** 2026-12-23 · **Round:** 1 · **Covers:** slice A (T-A0 to T-A6, file storage; sections 1 to 9) the backend of slice B (T-B1 to T-B5; section 10) and its screens (T-B6 to T-B8; section 11). Slice C and T-END follow.
+**Author:** developer · **Date:** 2026-12-23 and 24 · **Round:** 1 · **Covers:** slice A (T-A0 to T-A6, file storage; sections 1 to 9), the backend of slice B (T-B1 to T-B5; section 10), its screens (T-B6 to T-B8; section 11), slice C and T-END (section 12). **Tester: start with section 12**; 12.5 has all 77 ACs and 12.4 every deviation.
 
 ## 1. Task checklist
 - [x] T-A0 `RequestKeys`, `FinancialYear` in common, download headers, request body limit: `ffad701`
@@ -17,7 +17,11 @@
 - [x] T-B6 shared API, hooks, rules, menu, texts: `d240cba`
 - [x] T-B7 web S-45 to S-48: `c239fa6`
 - [x] T-B8 mobile S-45, S-47, shared files deleted: `a968b09`
-- [ ] T-C1 to T-C4, T-END
+- [x] T-C1 approval setting, S-49, approval line of the form: `ae94dd5`
+- [x] T-C2 approve, reject, what waits for me: `dc898c5`
+- [x] T-C3 notifications: `ec04e3a`
+- [x] T-C4 decision on web and phone, line above the list: `40138b5`
+- [x] T-END browser flow, screenshots, registry: `9f3e7cd`; notes and handoff in the commit after it
 
 ## 2. Files changed
 - **Backend, new:** `com.hsp.common.storage` (public: `FileStorageService`, `FilePolicy`, `FileKind`, `OwnerRef`, `StoredFileInfo`, `AttachResult`, `FileContent`, `FileRefusal`) and its `internal` package (`StoredFile`, `StoredFileRepository`, `StoredFileStore`, `ObjectStore`, `S3ObjectStore`, `StorageConfig`, `StorageProperties`, `StorageStartupCheck`, `FileUploadCheck`, `FileSniffer`, `PdfCheck`, `JpegSegments`, `ExifOrientation`, `ImageCleaner`, `FilePurgeJob`); `com.hsp.common.web.RequestBodyLimit`, `RequestBodyLimitFilter`.
@@ -286,21 +290,154 @@ Tests: `expenses.test` = `packages/shared`; the others in web, "mobile" where na
 
 **Self-check list:** 1. Viewers: the menu item and every page need `EXPENSES_VIEW`, the form `EXPENSES_MANAGE`; the server decides (`ExpensePermissionMatrixIT`). No resident sees anything of an expense. 2. Traps: 9 (`csp.ts` unchanged, `createObjectURL` not called for a picture: `ExpenseScreen.test`), 13 (Save is disabled while saving). 3. Deviations: none gives anybody more access. 4. Inputs: `expense-rules.json` and `expenses.test` (`1e2`, negative, three decimals, comma, Devanagari digits, control characters, emoji, HTML). 5. Screens: 11.2. 6. Nothing weakened: 11.3. 7. CI: 11.2.
 
+## 12. Slice C (T-C1 to T-C4) and T-END
+### 12.1 Files
+- **Backend, new:** `ExpenseSettingsController`, `ExpenseSettingsService`, `ExpenseApproveRequest`, `ExpenseReasonRequest` (cancel and reject), `ExpenseWaitingFor`, `ExpenseSettingsView`, `ExpenseSettingsUpdate`, `ExpenseNotificationTypes`, `ExpenseNotifications`, `ExpenseNotificationAudience`, `ExpenseSourceAccess`, `ExpenseViewers`. **Changed:** `ExpenseController` (E6, E7), `ExpenseCommandService`, `ExpenseQueryService`, `ExpenseViews`, `ExpenseAudit`, `Expense`, both bundles of texts in three languages. No migration; nothing of `com.hsp.notification` changed.
+- **Shared:** `decideExpense`, settings calls, their hooks, `describeExpenseError`, two entries of `NOTIFICATION_TYPES`, `notificationTarget` for `EXPENSE`, texts, `openapi.json`, `schema.d.ts`.
+- **Web:** `/expenses/settings`, `ExpenseSettingsScreen`; `ExpenseScreen`, `ExpensesListScreen`, `ExpenseFormScreen`, `CancelBillsDialog` (`reasonLabel`, `onOpen`). `csp.ts` unchanged. **Mobile:** `ExpenseDecisionSection`, `ExpenseScreen`, `ExpensesListScreen`.
+- **E2E:** `web/e2e/expenses.spec.ts`; 68 screenshots in `screenshots-dev/`.
+
+### 12.2 How to try it
+Start as in `web/README.md` (production build, own database, Mailpit, S3 server). Society Admin `9000000101`; the spec adds a Treasurer, Meera Joshi `9000000701`, and removes her afterwards. Turn the approval on in Expenses → Settings, enter an expense as one person, decide as the other. In automated tests the notification worker is off: `NotificationTestSupport.process(society)` runs it.
+```
+pnpm --filter @hsp/web e2e expenses.spec.ts      # with the E2E_* variables of your own stack
+cd backend && ./mvnw -Dtest='Expense*Test' -Dit.test='Expense*IT' -Dsurefire.failIfNoSpecifiedTests=false verify
+```
+
+### 12.3 Test results (2026-12-24)
+| Suite | Run | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| Backend, unit and integration (three parallel parts, separate copies) | 2,207 | 2,206 | 0 | 1 (`PeopleTesterIT`, the old one of F-002) |
+| Backend, timing classes | 10 | 10 | 0 | 0 |
+| shared (Vitest) | 661 | 661 | 0 | 0 |
+| web (Vitest) | 409 | 409 | 0 | 0 |
+| mobile (Jest) | 246 | 246 | 0 | 0 |
+| `expenses.spec.ts`, own stack, production build | 1 | 1 | 0 | 0 |
+| lint, typecheck, format check, web production build, contract the same as the committed one | | green | | |
+
+- **CI run 51419185738 on `9f3e7cd` (last code push): backend, frontend and e2e green.** Also green: 51409415744 (T-C1), 51413995981 (T-C4).
+- The first run of the three front-end suites is not counted: they ran together and next to the backend timing classes. Shared had 2 failures and test workers that did not start, mobile 1 time limit (`navigation.test.tsx`), and web said "295 passed" because whole files never ran. One after the other all are green; no limit was changed. The backend timing classes shared the machine with them and still passed.
+- The other e2e specs ran in CI only.
+- **Found by tests and corrected:** (1) the page took a newer version read behind an open dialog, so a person could have approved, rejected or cancelled something he had not seen; the version is now kept when the dialog opens. (2) The 409 "not waiting" had a property `status`, which replaced the HTTP status of the answer; it is `expenseStatus` now. (3) The line "n expenses wait" did nothing when its address was open already and the filters had been changed by hand.
+- **Not tried:** a real phone (buttons, inbox link, share sheet), real push, a real mail server, another browser than Chrome, a photo of a real camera (the turned photo with a place is made by the spec), real AWS S3.
+
+### 12.4 Deviations from design: slices A, B and C
+Slice A: section 6, items 1 to 10. Slice B: 10.4, items 1 to 8, and 11.3, items 1 to 8 (11.3 item 1 and 10.4 item 6 are closed by slice C). Slice C:
+1. **One request type `ExpenseReasonRequest`** for cancel and reject, instead of a second one with the same fields.
+2. **Saving the setting with the value it has** writes no audit row, and Off on a society that never saved makes no row.
+3. **The status is looked at before the version** (order of design 5.3): when the expense became Recorded or Cancelled meanwhile, the second person reads "does not wait" or "already cancelled", not "changed by someone else". Nothing is saved in either case.
+4. **`EXPENSE_NOT_WAITING` has a text per status** and the property `expenseStatus` ("already approved", AC-6.5).
+5. **The approval line also stands on the change form.** If the setting cannot be loaded, the form shows no line; the server decides anyway.
+6. **A refusal because somebody was faster closes the dialog** and is shown on the page: the buttons go away with the new state.
+7. **"1 expense waits for your approval"** has its own text next to "n expenses wait".
+8. **On the phone the reason is typed under the button**, not in a dialog (iOS and Android have no common one with a text field). The phone cannot cancel or change, as designed.
+9. `pnpm api:sync` was done in its two steps from a separate copy, so that `backend/target` stayed untouched.
+
+**All changed old tests (AC-9.10):** the tables in sections 6, 10.4 and 11.3; in slice C `notifications.test.ts` and `deliveryReason.test.ts` (shared) got additional checks only. No test was removed, disabled or loosened.
+
+**Known limitations of slice C:** the message "waits for approval" is worked out when it is processed. If the expense was rejected and sent again before the first request was processed, the others get two messages about the same waiting expense. The error under the reason stays until "Reject" is pressed again, as in every use of that dialog.
+
+### 12.5 All 77 acceptance criteria
+Screen tests (`*.test`) are web; "phone" = the test of the same name in mobile; "e2e" = `expenses.spec.ts`.
+| AC | Status | Evidence |
+|---|---|---|
+| 1.1 | ✅ | `ExpenseFormScreen.test` "opens with today and nothing else" and the approval line; e2e |
+| 1.2 | ✅ | `ExpenseCreateIT.recordedWhenOff`; e2e |
+| 1.3 | ✅ | `ExpenseCreateIT.waitingWhenOn`; e2e |
+| 1.4 | ✅ | `ExpenseRulesTest`, `ExpenseCreateIT.everyFieldErrorAtOnce`, `ExpenseFormScreen.test` |
+| 1.5 | ✅ | `ExpenseRulesTest`, `ExpenseCreateIT.exponentRefused`, `expenses.test` |
+| 1.6 | ✅ | `ExpenseRulesTest`, `expenses.test` |
+| 1.7 | ✅ | `ExpenseCreateIT.sameKey*`, `ExpenseConcurrencyIT.twoSaves`, `ExpenseFormScreen.test` |
+| 1.8 | ✅ | `ExpenseCreateIT.nothingSavedOnError`, `ExpenseNotificationsIT.noneWhenRecorded`, `ExpenseFormScreen.test` |
+| 1.9 | ⚠️ | `ExpenseCreateIT.hostileTextIsOnlyText`, `ExpenseNotificationsIT.plainText`, e2e. **Partial:** a vendor that begins with `<` or `=` is refused (BR-16); the two rules disagree → business analyst |
+| 2.1 | ✅ | `FileUpload.test`, `files.test`; e2e |
+| 2.2 | ✅ | `ExpenseFilesIT.refusals`, `FileSnifferTest`, `files.test`; e2e (HTML named `bill.jpg`) |
+| 2.3 | ✅ | `shrinkImage.test`; e2e (4,000 × 3,000 becomes 2,000 × 1,500) |
+| 2.4 | ✅ | `ImageCleanerTest`, `ExpenseFilesIT.downloadHasNoMetadata`; e2e (upright, no Exif) |
+| 2.5 | ✅ | `StoredFileSchemaIT.noNameColumn`, `ExpenseFilesIT.madeName`, `ExpenseLogIT`; e2e |
+| 2.6 | ✅ | `ExpenseFilesIT.headers`, `ExpenseScreen.test`, phone; e2e |
+| 2.7 | ✅ | `ExpensePermissionMatrixIT`, `ExpenseIsolationIT`, `ExpenseFilesIT.noLogin401` |
+| 2.8 | ✅ | `S3ObjectStoreIT.unsignedRefused`, `ExpenseFilesIT.noLogin401`; there are no links |
+| 2.9 | ✅ | `ExpenseFilesIT.afterDeactivation` |
+| 2.10 | ✅ | `ExpenseChangeIT.removedFile`, `FilePurgeJobIT` |
+| 2.11 | ✅ | `ExpenseChangeIT.approvedLocked`, `ExpenseFilesIT.cancelledStillReadable` |
+| 2.12 | ✅ | `FileStorageFaultIT`, `ExpenseFilesIT.whenTheStorageIsDown`, `ExpenseScreen.test`, phone |
+| 2.13 | ✅ | `ExpenseFilesIT.tooManyUploads`, `FileStorageServiceIT.pendingLimit` |
+| 3.1 | ✅ | `ExpenseListIT`, `ExpensesListScreen.test`, phone |
+| 3.2 | ✅ | `ExpenseListIT.filtersAndCountedTotal`, `ExpensesListScreen.test`, phone; e2e |
+| 3.3 | ✅ | `ExpenseListIT.search`, `ExpensesListScreen.test`, phone |
+| 3.4 | ✅ | `ExpenseListIT.details`, `ExpenseScreen.test`, phone |
+| 3.5 | ✅ | `ExpensesListScreen.test`, phone |
+| 3.6 | ✅ | `menu.test`, phone "no access" |
+| 3.7 | ✅ | `ExpenseTimingIT` (10,000 expenses) |
+| 4.1 | ✅ | `ExpenseChangeIT`, `ExpenseFormScreen.test`; e2e |
+| 4.2 | ✅ | `ExpenseChangeIT.recordedOnWaitsAgain`, `ExpenseSettingsIT.onKeepsRecorded` |
+| 4.3 | ✅ | `ExpenseChangeIT.senderOnly`, `ExpenseApprovalIT.offKeepsWaiting`; e2e (rejected, corrected, sent again) |
+| 4.4 | ✅ | `ExpenseChangeIT.approvedLocked`, `ExpenseScreen.test` |
+| 4.5 | ✅ | `ExpenseCancelIT`, `ExpenseScreen.test`; e2e |
+| 4.6 | ✅ | `ExpenseCancelIT.cancelledIsFinal`, `ExpenseApprovalIT.notWaiting` |
+| 4.7 | ✅ | `ExpenseConcurrencyIT`, `ExpenseApprovalConcurrencyIT.approveAgainstTheChangeOfTheSender`, `.approveAgainstCancel` (ten rounds each), `ExpenseScreen.test` |
+| 4.8 | ✅ | `ExpenseSummaryIT.dateMoves` |
+| 4.9 | ✅ | `ExpenseChangeIT.tooOld`, `ExpenseScreen.test` |
+| 5.1 | ✅ | `ExpenseSettingsIT.offByDefault` |
+| 5.2 | ✅ | `ExpenseSettingsIT.aSocietyAdminSwitchesIt`, `.aTreasurerOnlySeesIt`, `ExpenseSettingsScreen.test`; e2e |
+| 5.3 | ✅ | `ExpenseSettingsIT.needsTwo`, `ExpenseSettingsScreen.test` |
+| 5.4 | ✅ | `ExpenseSettingsIT.onKeepsRecorded`; e2e |
+| 5.5 | ✅ | `ExpenseApprovalIT.offKeepsWaiting`, `ExpenseSettingsIT.offNeedsNobodyElse` |
+| 6.1 | ✅ | `ExpenseApprovalIT.approve`, `ExpenseScreen.test`, phone; e2e |
+| 6.2 | ✅ | `ExpenseApprovalIT.ownRefused`, `.theOneWhoChangedItIsTheSender`, `ExpenseApprovalConcurrencyIT.theSenderNeverWins`, `ExpenseScreen.test`, phone; e2e |
+| 6.3 | ✅ | `ExpenseApprovalIT.reject`, `.aReasonThatIsNone` (one letter padded with spaces), `ExpenseScreen.test`, phone; e2e |
+| 6.4 | ✅ | `ExpenseApprovalIT.staleVersion`, `.aChangedFileIsANewVersion`, `ExpenseScreen.test` "sends the version behind the open dialog", phone |
+| 6.5 | ✅ | `ExpenseApprovalConcurrencyIT.twoApprovers`, `.approveAgainstReject`, `ExpenseScreen.test`, phone |
+| 6.6 | ✅ | `ExpenseApprovalIT.deactivatedCaller`, `ExpenseApprovalConcurrencyIT.theRoleIsCheckedAgainAfterTheLock` |
+| 6.7 | ✅ | `ExpenseApprovalIT.notWaiting` |
+| 6.8 | ✅ | `ExpenseApprovalIT.waitingForMe`, `ExpensesListScreen.test`, phone; e2e |
+| 6.9 | ✅ | `ExpenseChangeIT.approvedLocked`, `ExpenseApprovalIT.approvedIsOnlyCancelled` |
+| 7.1 | ✅ | `ExpenseSummaryIT.december`, `ExpenseSummaryScreen.test`; e2e |
+| 7.2 | ✅ | `ExpenseSummaryIT.waitingApart`, `ExpenseSummaryScreen.test` |
+| 7.3 | ✅ | `ExpenseSummaryIT.financialYear`, `ExpenseSummaryScreen.test` |
+| 7.4 | ✅ | `ExpenseSummaryIT.december`, `ExpensesListScreen.test`; e2e |
+| 7.5 | ✅ | `ExpenseSummaryIT.exactSum` |
+| 7.6 | ✅ | `ExpenseSummaryIT.monthAndYearEdges` |
+| 7.7 | ✅ | `ExpenseSummaryScreen.test` |
+| 7.8 | ✅ | `ExpenseSummaryIT.alwaysCurrent` |
+| 8.1 | ✅ | `ExpenseNotificationsIT.approvalNeeded`, `.noSecondOnChange`; e2e (inbox) |
+| 8.2 | ✅ | `ExpenseNotificationsIT.decided`, `.theSenderIsNotToldWhenHeMayNotSeeExpenses`; e2e |
+| 8.3 | ✅ | `ExpenseNotificationsIT.open`, `notifications.test` (shared); e2e |
+| 8.4 | ✅ | `ExpenseNotificationsIT.sameSaveOnce` |
+| 8.5 | ✅ | `ExpenseNotificationsIT.noneWhenRecorded` and the check that nobody else got anything in the other tests |
+| 8.6 | ✅ | `ExpenseNotificationsIT.everyLanguage`, `.plainText`, `ExpenseWordingParityTest`, `I18nTranslationsTest` |
+| 8.7 | ✅ | `ExpenseNotificationsIT.settingsAndLog`, `deliveryReason.test` (names in the log) |
+| 9.1 | ✅ | `RlsInventoryIT`, `PlatformTablesRlsIT` |
+| 9.2 | ✅ | `ExpenseIsolationIT` (approve and reject too), `ExpenseSettingsIT.anotherSocietyIsUntouched` |
+| 9.3 | ✅ | `ExpenseFilesIT.aFileIsUsedOnceByItsUploader`, `FileStorageIsolationIT` |
+| 9.4 | ✅ | `ExpensePermissionMatrixIT`: six roles, every endpoint of the module |
+| 9.5 | ✅ | `ExpenseAuditIT` (approve, reject and the setting too) |
+| 9.6 | ✅ | `ExpenseLogIT` (decisions and processed messages too) |
+| 9.7 | ✅ | `ExpenseCreateIT.manyFileIdsFast`, `RequestBodyLimitIT` |
+| 9.8 | ✅ | `StartupSettingsGuardTest`, `StorageStartupCheckIT` |
+| 9.9 | ✅ | `translations.test`, `keys.test`, `I18nTranslationsTest`; e2e: no raw key on any screen |
+| 9.10 | ✅ | 12.3, 12.4 |
+
+76 of 77 ✅, 1 ⚠️ (1.9). This table replaces the partial ones in 8, 10.6 and 11.5. All tasks T-A0 to T-END: ✅, section 1.
+
+**Self-check list:** 1. Every viewer: Sender, second Admin, second Treasurer, a person with both roles, a deactivated one, one who lost the role; Owner, Tenant, Family, Committee member and another society get 403 or 404 and no message (`ExpensePermissionMatrixIT`, `ExpenseIsolationIT`, `ExpenseNotificationsIT`). The reason of a rejection is in no inbox text, push or e-mail. 2. Traps: 2 (BR-4 through the endpoint: `ownRefused`), 13 (versions), the rest in 8, 10.6 and 11.5. 3. Deviations: none gives anybody more access. 4. Inputs: reason of one letter in spaces, control characters, 201 characters, missing version. 5. Screens: S-45 to S-49 at 1280 and 390 px in en, hi, mr, in `screenshots-dev/`; the phone app only in Jest. 6. Nothing weakened: 12.4. 7. Clean push: 12.3.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (slice C and T-END) |
+| **Next agent** | `tester` |
 | **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
 | **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slices A and B are committed and pushed, CI 51403626327 is green on the last code push |
-| **Command** | `/next-step F-007` (→ developer, T-C1 to T-C4 and T-END) |
-| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` sections 6, 10.4 and 11.3 |
+| **Ready to start?** | ✅ Yes: all tasks are committed and pushed, `03-dev-notes.md` is complete, status Dev done, CI 51419185738 is green on the last code push `9f3e7cd` |
+| **Command** | `/next-step F-007` (→ tester) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` 12.4 |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **slice C (T-C1 to T-C4: approval and notifications) and T-END**.
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 3, 5.3, 6, 8, 9 closely) → `03-dev-notes.md` (first 10.4, 10.5, 11.3 and 11.4) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
+> Use the **tester** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 3, 5.3, 8, 9) → `03-dev-notes.md` (first section 12) → the latest note in `HANDOFF.md` (developer → tester).
 > 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
-> 3. Check before starting: the working tree is clean, `a968b09` (T-B8) is on the branch and CI is green on it. If any is false, stop and report BLOCKED.
-> 4. Your task: build T-C1 to T-C4 and T-END of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch.
-> 5. Focus on: US-5, US-6, US-8, the open parts of AC-1.1, 4.2, 4.3 and 9.9. Reuse: `ExpenseStatusPolicy`, `ExpenseLock`, `CancelBillsDialog` with `reasonSchema` for the rejection, `ConfirmDialog`, `useListState` with `base`, `expenseReasonSchema`, `COUNTED_FILTER`. Watch out: nobody decides on what he sent (BR-4); approve and reject send the version that was seen (AC-6.4); run `pnpm api:sync` after the new endpoints; `csp.ts` unchanged.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
+> 3. Check before starting: the working tree is clean, `9f3e7cd` (T-END) is on the branch, CI is green on it, status is Dev done. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 77 acceptance criteria independently → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: nobody decides on what he sent (BR-4), the version that was seen (AC-6.4), two people at once (AC-4.7, 6.5), status after a change when the setting is On (AC-4.2, 4.3), who gets which message (US-8), files (US-2), exact sums (US-7). Reuse: `ExpenseApiSupport`, `NotificationTestSupport`, `TestPhotos`, `web/e2e/expenses.spec.ts`. Watch out: use your own stack on other ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025); run the front-end suites one after the other, not next to the backend timing classes; AC-1.9 disagrees with BR-16 for a vendor beginning with `<` or `=`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

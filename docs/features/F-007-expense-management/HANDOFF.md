@@ -247,3 +247,49 @@
 > 4. Your task: build T-C1 to T-C4 and T-END of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-5, US-6, US-8, the open parts of AC-1.1, 4.2, 4.3 and 9.9. Reuse: `ExpenseStatusPolicy`, `ExpenseLock`, `CancelBillsDialog` with `reasonSchema` for the rejection, `ConfirmDialog`, `useListState` with `base`, `expenseReasonSchema`, `COUNTED_FILTER`. Watch out: nobody decides on what he sent (BR-4); approve and reject send the version that was seen (AC-6.4); run `pnpm api:sync` after the new endpoints; `csp.ts` unchanged.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
+
+---
+## 2026-12-24 01:09 — developer → tester
+**Feature:** F-007 Expense management  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-007-expense-management`  **Last code commit:** `9f3e7cd F-007: dev — T-END browser flow of expenses, screenshots, registry`  **Pushed:** yes
+
+### What I did
+- T-C1 `ae94dd5` (setting, S-49), T-C2 `dc898c5` (approve, reject), T-C3 `ec04e3a` (messages), T-C4 `40138b5` (web and phone), T-END `9f3e7cd` (browser flow, 68 screenshots, registry).
+- Tests green: backend 2,206 of 2,207 (1 old skipped) and 10 timing, shared 661, web 409, mobile 246, `expenses.spec.ts`; CI 51419185738.
+
+### Self-verification
+- Input items covered: 21 / 21 tasks; 76 / 77 ACs ✅ (`03-dev-notes.md` 12.5).
+- ⚠️ AC-1.9: a vendor that begins with `<` or `=` is refused, because BR-16 asks for a letter or digit.
+- Plan check: in scope, dependency F-003 done, branch right, status Dev done.
+
+### Instructions for tester
+1. Read: `03-dev-notes.md` section 12 first; 12.2 says how to run it and who can log in.
+2. Do: test the 77 ACs on your own stack; check the deviations in 12.4 against the requirements.
+3. Reuse: `ExpenseApiSupport`, `NotificationTestSupport`, `TestPhotos`, `web/e2e/expenses.spec.ts`.
+4. Watch out for, least sure first: the phone screens (Jest only, never on a device); messages when an expense is rejected and sent again quickly (12.4, limitations); a page that reads again behind an open dialog; real camera photos.
+
+### Open questions / blockers
+- None blocking.
+- AC-1.9 against BR-16 → for business-analyst.
+- V21 and V22 have more `IS NOT NULL` than `design-sql/` → for architect and manager, for review.
+- B-041 built by T-B8, to confirm; on Android the shared copy may be deleted too early (DC-9, DC-12); until T-B8 "Download receipt" very likely failed on a real phone → for manager.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: all tasks are committed and pushed, `03-dev-notes.md` is complete, status Dev done, CI 51419185738 is green on the last code push `9f3e7cd` |
+| **Command** | `/next-step F-007` (→ tester) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` 12.4 |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 3, 5.3, 8, 9) → `03-dev-notes.md` (first section 12) → the latest note in `HANDOFF.md` (developer → tester).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean, `9f3e7cd` (T-END) is on the branch, CI is green on it, status is Dev done. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 77 acceptance criteria independently → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: nobody decides on what he sent (BR-4), the version that was seen (AC-6.4), two people at once (AC-4.7, 6.5), status after a change when the setting is On (AC-4.2, 4.3), who gets which message (US-8), files (US-2), exact sums (US-7). Reuse: `ExpenseApiSupport`, `NotificationTestSupport`, `TestPhotos`, `web/e2e/expenses.spec.ts`. Watch out: use your own stack on other ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025); run the front-end suites one after the other, not next to the backend timing classes; AC-1.9 disagrees with BR-16 for a vendor beginning with `<` or `=`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
