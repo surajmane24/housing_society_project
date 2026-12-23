@@ -108,3 +108,49 @@
 > 4. Your task: build slice A (T-A0 to T-A6), then slice B, then slice C and T-END of design 9.1, one commit per task with its named tests green → deliver the code and `03-dev-notes.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-9 (77 ACs, table in design 12). Reuse: `AdvisoryLock`, `CallerCheck`, `RequestKeys`, `AuditLog`, `SearchText`, `FileResponses`, `ListPage`, `FileUpload`, `NotificationService`, `RlsInventoryIT`, `AbstractPermissionMatrixIT`. Watch out: the fifteen traps of design 9.4, first AC-4.2 (status after a change), BR-4, GIF through ImageIO, no transaction around decode or storage calls, no `@NotNull` on list elements, `csp.ts` unchanged, tests never use the storage on port 9000.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 21:23 — developer → developer (slice B)
+**Feature:** F-007 Expense management  **Stage result:** DONE WITH ISSUES (slice A built and tested; T-A4 to T-A6 committed by the main session on 2026-12-23 after the product owner approved it)
+**Plan status set to:** In development
+**Branch:** `feature/F-007-expense-management`  **Last commit:** `0750346 F-007: dev — T-A3 kind by content, picture cleaning, file policy`  **Pushed:** yes up to `0750346`; the rest no (the permission system refused the commit and push)
+
+### What I did
+- Slice A, 7 of 7 tasks built: the generic file store `com.hsp.common.storage`, V21, purge job, start checks, build rules, README, registry.
+- Full backend suite on the working tree: 2,039 tests, 0 failed, 1 skipped (old, F-002 BUG-5). Format and lint green.
+- Proved the untried points of the architect: SDK inside Spring Boot, SeaweedFS under Testcontainers and in CI, Exif 5 and 7 with independent samples (`03-dev-notes.md` section 5).
+- Found a gap in the design's V21: three CHECKs let NULL in; corrected in the migration (deviation 1).
+
+### Self-verification
+- Input items covered: 7 / 7 tasks; of the ACs AC-9.8 completely, 11 more in their server part (`03-dev-notes.md` section 8).
+- Plan check: in scope, dependencies done, branch right, status In development.
+- Not done: the commits of T-A4 to T-A6 and the `PlatformTablesRlsIT` fix; a green CI run.
+
+### Instructions for developer (slice B)
+1. Read: `03-dev-notes.md` sections 6 and 7, then design 2.2, 3, 5.2 to 5.4, 9.
+2. Do: T-B1 to T-B8. Declare `@Bean RequestBodyLimit` for `/api/v1/expenses/**` and `/api/v1/expense-settings` (16 KB).
+3. Reuse: `FileStorageService` (`upload` and `read` outside a transaction, `attach` inside the one of the save, after `ExpenseLock`), `FileStorageSupport`, `TestPhotos`, `FaultyObjectStore`.
+4. Watch out for: the file error codes and backend texts exist already, the shared texts do not; `RATE_LIMITED` speaks of login codes, so the upload screen needs its own text; V22 may have the same NULL gap in its CHECKs.
+
+### Open questions / blockers
+- Commit and push of slice A → for user.
+- Deviation 1 (V21 differs from `design-sql/V21__file_storage.sql`) and deviation 2 (no transaction around storage calls in the job) → for manager and architect, for review.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner**, then `developer` (slice B) |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when CI is green on the last push: slice A is committed (`be0cc29` T-A1 fix, `897ec31` T-A4, `2b46611` T-A5, `ba7e86f` T-A6) |
+| **Command** | after that: `/next-step F-007` (→ developer, slice B) |
+| **Waiting on you** | Nothing: the commit and push were approved on 2026-12-23. Q1 to Q19 and the deviations: for review, not blocking |
+
+**Copy-paste prompt (use it when slice A is pushed and CI is green):**
+> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **slice B only: T-B1 to T-B8**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 2.2, 3, 5.2 to 5.4, 9 closely) → `03-dev-notes.md` (sections 6 and 7) → `design-sql/V22__expenses.sql` → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean, T-A6 is committed, CI is green on it, and V22 is still free on `origin/housing_society_1`. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-B1 to T-B8 of design 9.1, one commit per task with its named tests green → deliver the code and slice B in `03-dev-notes.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-1 to US-4, US-7, US-9. Reuse: `FileStorageService`, `FilePolicy`, `RequestBodyLimit`, `RequestKeys`, `FileResponses`, `FinancialYear`, `AdvisoryLock`, `CallerCheck`, `AuditLog`, `TestPhotos`, `FaultyObjectStore`. Watch out: AC-4.2 (status after a change), check V22 for CHECKs that become NULL, add every new `hsp_rls` function to `PlatformTablesRlsIT`, no `@NotNull` on list elements, `csp.ts` unchanged.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
