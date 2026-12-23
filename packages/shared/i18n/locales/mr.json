@@ -1582,6 +1582,7 @@
   },
   "notificationType": {
     "BILL_ISSUED": "नवे बिल",
+    "CHARGE_ISSUED": "नवे शुल्क",
     "PAYMENT_RECORDED": "भरणा मिळाला",
     "PAYMENT_REVERSED": "भरणा उलटवला",
     "DUES_REMINDER": "थकबाकी स्मरण",

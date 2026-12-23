@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Issues a planned one-time charge (F-006 C-1): the charge row, its bills with numbers and dues, and the audit row, in the caller's transaction
+ * Issues a planned one-time charge (F-006 C-1): the charge row, its bills with numbers and dues, one notification request per bill, and the audit row, in the caller's transaction
  * while the billing lock is held. It knows nothing of HTTP or previews, so a later feature (a facility booking) can charge one flat with it.
  */
 @Service
@@ -35,9 +35,11 @@ public class OneTimeChargeIssuer {
     private final SocietyService societies;
     private final AuditLog audit;
     private final Clock clock;
+    private final BillingNotifications notifications;
 
     public OneTimeChargeIssuer(OneTimeChargeRepository charges, ChargeService engine, BillingLock lock, BillingSettingsRepository settings, SocietyService societies,
-            AuditLog audit, Clock clock) {
+            AuditLog audit, Clock clock, BillingNotifications notifications) {
+        this.notifications = notifications;
         this.charges = charges;
         this.engine = engine;
         this.lock = lock;
@@ -74,6 +76,7 @@ public class OneTimeChargeIssuer {
         BillingSettings s = settings.findFirstBy().orElse(null);
         engine.issue(IssueOrigin.charge(c.getId()), new IssueRequest(BillKind.ONE_TIME, null, plan.chargeDate(), plan.dueDate(), s == null ? null : s.getBillNote(),
                 societies.areaBasisOf(SocietyContext.require()), plan.drafts(), BillingPlanner.ruleOf(s), new ChargeText(command.title(), command.category(), command.description())));
+        notifications.chargeIssued(c.getId(), c.getTitle(), c.getDueDate());
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("title", c.getTitle());
         d.put("category", c.getCategory().name());

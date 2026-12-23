@@ -1582,6 +1582,7 @@
   },
   "notificationType": {
     "BILL_ISSUED": "नया बिल",
+    "CHARGE_ISSUED": "नया शुल्क",
     "PAYMENT_RECORDED": "भुगतान मिला",
     "PAYMENT_REVERSED": "भुगतान उलटा गया",
     "DUES_REMINDER": "बकाया अनुस्मारक",

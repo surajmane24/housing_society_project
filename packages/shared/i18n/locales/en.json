@@ -1582,6 +1582,7 @@
   },
   "notificationType": {
     "BILL_ISSUED": "New bill",
+    "CHARGE_ISSUED": "New charge",
     "PAYMENT_RECORDED": "Payment received",
     "PAYMENT_REVERSED": "Payment reversed",
     "DUES_REMINDER": "Dues reminder",
