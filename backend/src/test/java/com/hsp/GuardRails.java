@@ -89,6 +89,8 @@ final class GuardRails {
             "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"),
             // F-010 (D-12, design 8.2): the automatic Dues reminders work inside each society with them On in turn
             "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
+            // F-007 (ADR-017, design 5.1.6): the purge job works inside each society with files to delete in turn
+            "com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs"),
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
             "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
@@ -127,6 +129,8 @@ final class GuardRails {
             // F-010 (design 4.2): the societies with notification work, and the retention
             Map.entry("com.hsp.notification.store.NotificationStore.societiesWithWork", Set.of("com.hsp.notification.service.NotificationWorker")),
             Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-007 (ADR-012 X-10): the societies with files to delete
+            Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
             Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 
@@ -409,6 +413,30 @@ final class GuardRails {
     /** F-010 (design 5.1): the notification module never uses billing (no cycle; billing contributes its types and SPIs as beans). */
     static final ArchRule NOTIFICATION_DOES_NOT_USE_BILLING = noClasses()
             .that().resideInAPackage("com.hsp.notification..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.billing..")
+            .allowEmptyShould(true);
+
+    /** F-007 (ADR-017 rule 1): only the file store talks to S3. A feature uses {@code FileStorageService}. */
+    static final ArchRule S3_SDK_ONLY_IN_STORAGE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.storage.internal..")
+            .should().dependOnClassesThat().resideInAPackage("software.amazon.awssdk..")
+            .allowEmptyShould(true);
+
+    /** F-007 (design 5.1.3): a picture of a stranger is decoded in one place, which looks at its size first and chooses the reader itself. */
+    static final ArchRule IMAGEIO_ONLY_IN_STORAGE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.storage.internal..")
+            .should().dependOnClassesThat().resideInAnyPackage("javax.imageio..", "java.awt..")
+            .allowEmptyShould(true);
+
+    /** F-007 (design 5.1): nobody goes past the checks of {@code FileStorageService}. */
+    static final ArchRule STORAGE_INTERNALS_STAY_INSIDE = noClasses()
+            .that().resideOutsideOfPackage("com.hsp.common.storage..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.common.storage.internal..")
+            .allowEmptyShould(true);
+
+    /** F-007 (D-1): expenses are the society's own money, billing is the residents'; what both need is in {@code com.hsp.common}. */
+    static final ArchRule EXPENSE_DOES_NOT_USE_BILLING = noClasses()
+            .that().resideInAPackage("com.hsp.expense..")
             .should().dependOnClassesThat().resideInAPackage("com.hsp.billing..")
             .allowEmptyShould(true);
 
