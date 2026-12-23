@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { sql } from './db';
-import { expect, test, knownMailIds, newLoginCode, shot } from './support';
+import { API, expect, test, knownMailIds, newLoginCode, shot } from './support';
 
 /**
  * Fix round of slice A (FR-1, FR-2, FR-8): the code screen with its hint, too many wrong codes from one connection, and
@@ -16,25 +16,28 @@ function resetLimits() {
 
 /** Sends `count` wrong codes from this browser, five on each of several numbers (a number allows five tries). */
 async function wrongCodesFromBrowser(page: Page, count: number) {
-  await page.evaluate(async (total) => {
-    const post = (path: string, body: unknown) =>
-      // eslint-disable-next-line no-restricted-globals -- a browser test sends the raw calls on purpose, from the page itself
-      fetch(`http://localhost:8080/api/v1/auth/${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-    let sent = 0;
-    for (let n = 301; sent < total; n++) {
-      const asked = await post('otp', { mobile: `9000000${n}` });
-      const { codeRequestId } = (await asked.json()) as { codeRequestId: string };
-      for (let i = 0; i < 5 && sent < total; i++, sent++) {
-        const r = await post('login', { codeRequestId, mobile: `9000000${n}`, code: '000000', client: 'WEB' });
-        // the chance that 000000 is the real code is one in a million; 400 = wrong code counted
-        if (r.status !== 400) throw new Error(`unexpected status ${r.status} for a wrong code`);
+  await page.evaluate(
+    async ({ total, api }) => {
+      const post = (path: string, body: unknown) =>
+        // eslint-disable-next-line no-restricted-globals -- a browser test sends the raw calls on purpose, from the page itself
+        fetch(`${api}/api/v1/auth/${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      let sent = 0;
+      for (let n = 301; sent < total; n++) {
+        const asked = await post('otp', { mobile: `9000000${n}` });
+        const { codeRequestId } = (await asked.json()) as { codeRequestId: string };
+        for (let i = 0; i < 5 && sent < total; i++, sent++) {
+          const r = await post('login', { codeRequestId, mobile: `9000000${n}`, code: '000000', client: 'WEB' });
+          // the chance that 000000 is the real code is one in a million; 400 = wrong code counted
+          if (r.status !== 400) throw new Error(`unexpected status ${r.status} for a wrong code`);
+        }
       }
-    }
-  }, count);
+    },
+    { total: count, api: API },
+  );
 }
 
 test.describe.configure({ mode: 'serial' });

@@ -2,7 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { sql } from './db';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, ADMIN, RESIDENT, knownMailIds, logInWithCode, newLoginCode } from './support';
+import { expect, test, ADMIN, API, WEB, RESIDENT, knownMailIds, logInWithCode, newLoginCode } from './support';
 
 /**
  * Tester additions (F-002 slice A): things the developer's browser tests do not cover. Written by the tester, run after
@@ -21,9 +21,9 @@ function resetAdminInvited() {
 /** Five codes for a number in the last hour (each older than 60 s), so that the sixth request meets the limit of BR-6. */
 async function fillHourLimit(request: APIRequestContext, mobile: string) {
   for (let i = 0; i < 5; i++) {
-    const r = await request.post('http://localhost:8080/api/v1/auth/otp', {
+    const r = await request.post(`${API}/api/v1/auth/otp`, {
       data: { mobile },
-      headers: { Origin: 'http://localhost:3000' },
+      headers: { Origin: WEB },
     });
     expect(r.status()).toBe(202);
     sql(
@@ -208,7 +208,7 @@ test('E-9: the login page of a logged-in person goes to the home screen', async 
   await page.goto('/login');
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/login?next=https://evil.example/');
-  await expect(page).toHaveURL(/localhost:3000\/$/);
+  await expect(page).toHaveURL(`${WEB}/`);
 });
 
 test('AC-8.6: at 390 px no screen scrolls sideways (login, code, home, profile, no access, status)', async ({

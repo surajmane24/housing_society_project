@@ -213,6 +213,18 @@
 | Table `one_time_charge` (RLS) | One decision to charge an amount once; status and sums are read from its bills | V20 | F-006 T-1 |
 | `ChargesApi`, `OneTimeSupport` | Test helpers: forms, preview, issue; one-time bills in a society with a clock | `backend/src/test/.../billing` | F-006 T-2 |
 
+## F-006 one-time charges (shared, web, mobile)
+| Name | What it does | Where | Added by |
+|---|---|---|---|
+| `billLabel`, `billHeading` | What a bill is for: its month, or the title of a one-time charge ("December 2026" / "Lift repair"), and the heading of a bill. Use them wherever a bill is shown; never format `billingMonth` directly | `packages/shared/format/bills.ts` | F-006 T-7 |
+| `dueLabel` (extended) | Knows `billKind` and `title`, so open dues, allocations and receipts show "2026-27/000512 · Lift repair" | `packages/shared/format/dues.ts` | F-006 T-7 |
+| `useCharges`, `useCharge`, `useChargeDefaults`, `usePreviewCharge`, `useIssueCharge`, `useCancelCharge`; `chargeFieldErrors`, `chargeFieldText`, `describeCancelChargeError` | API calls and hooks of one-time charges; field errors by field without the prefix `charge.` | `packages/shared/api/charges.ts`, `api/hooks/charges.ts` | F-006 T-7 |
+| `checkCharge`, `chargeBody`, `cancelChargeSchema`, `cancelTypedSchema` | Form rules (same as `OneTimeChargeRules`), request body; "reason and a text typed as shown" for any cancel of several things (`cancelMonthSchema` is built on it) | `packages/shared/validation/charges.ts`, `billing.ts` | F-006 T-7 |
+| `CancelBillsDialog` (extended) | `typed={{ label, schema }}` replaces `typedLabel`: month of the bills or number of live bills | `web/src/components/billing` | F-006 T-8 |
+| `OneTimeChargesScreen`, `OneTimeChargeFormScreen`, `ChargePreviewPanel`, `OneTimeChargeScreen`, `ChargeStatusBadge` | S-42, S-43 (form, preview, result with one request key), S-44 | `web/src/components/billing` | F-006 T-8 |
+| `BillsListScreen` `initialChargeId`, `SearchFilter` `maxLength` | Bills of one charge with a removable chip; longest search text (default 100) | `web/src/components/billing`, `components/list` | F-006 T-8 |
+| `logIn`, `setLanguage`, `checkScreen`, `WEB` | e2e: another person in a new window; language of a person; no raw key, no sideways scrolling and screenshots at 1280 and 390 px; the address under test (use `WEB` and `API`, never a fixed port) | `web/e2e/support.ts` | F-006 T-10 |
+
 ## F-010 notification service (slice A: core and inbox)
 | Component | What it does / how to reuse | Location | Added in |
 |---|---|---|---|

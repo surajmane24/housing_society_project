@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { sql } from './db';
 import path from 'node:path';
-import { expect, test, ADMIN, API, RESIDENT, SCREENSHOTS, knownMailIds, logInWithCode, shot } from './support';
+import { WEB, expect, test, ADMIN, API, RESIDENT, SCREENSHOTS, knownMailIds, logInWithCode, shot } from './support';
 
 const STATE_DIR = path.resolve(import.meta.dirname, '../.e2e-state');
 mkdirSync(STATE_DIR, { recursive: true });
@@ -176,7 +176,7 @@ test('AC-2.4: log out, the Back button shows nothing personal, the other tab lea
   await expect(one.locator('body')).not.toContainText(ADMIN.name);
   // the cookie of the ended session is refused by the API
   const refused = await request.post(`${API}/api/v1/auth/refresh`, {
-    headers: { Origin: 'http://localhost:3000', Cookie: await readRefreshCookie() },
+    headers: { Origin: WEB, Cookie: await readRefreshCookie() },
   });
   expect(refused.status()).toBe(401);
   await context.close();

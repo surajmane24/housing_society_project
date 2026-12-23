@@ -11,6 +11,6 @@ UPDATE society_member
  WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000101');
 -- F-005: no payments, dues or credits left over (children first: allocations, then what they point to)
 DELETE FROM money_allocation; DELETE FROM flat_credit; DELETE FROM flat_due; DELETE FROM payment; DELETE FROM opening_balance; DELETE FROM opening_balance_setup;
--- F-004: no bills, runs, heads or settings left over from an earlier run (children first); billing.spec.ts removes its own flats
-DELETE FROM bill_line; DELETE FROM bill; DELETE FROM bill_run_skip; DELETE FROM bill_run; DELETE FROM bill_sequence;
+-- F-004, F-006: no bills, one-time charges, runs, heads or settings left over from an earlier run (children first); billing.spec.ts removes its own flats
+DELETE FROM bill_line; DELETE FROM bill; DELETE FROM one_time_charge; DELETE FROM bill_run_skip; DELETE FROM bill_run; DELETE FROM bill_sequence;
 DELETE FROM charge_head_flat; DELETE FROM charge_rate; DELETE FROM charge_head; DELETE FROM billing_settings;

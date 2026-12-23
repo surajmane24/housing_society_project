@@ -156,3 +156,51 @@ Newest note at the bottom.
 > 4. Your task: build T-7 shared → T-8 web → T-9 mobile → T-10 end tasks, one commit per task, with the tests of design section 12 → complete `03-dev-notes.md` (58-row table, screens, end-to-end results) and set the plan status to Dev done, committed and pushed on the feature branch.
 > 5. Focus on: the ⚠️ rows of `03-dev-notes.md` section 8. Reuse: the generated types in `packages/shared/api/schema.d.ts`, `FlatPicker`, `ListPage`, `CancelBillsDialog`, `dueLabel`, `newRequestKey()`. Watch out: a one-time bill has a title and no month (never print an empty month); field errors of the issue call start with `charge.`; the money format key is `validation.money`; keep the request key after `BILLING_BUSY` or a lost connection; `web/e2e/reset.sql` must delete `one_time_charge` after `bill`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
+
+---
+## 2026-12-23 11:58 — developer → tester
+**Feature:** F-006 Extra / one-time charges  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `F-006: dev — T-10 …`, then the CI result in the notes  **Pushed:** yes
+
+### What I did
+- T-7 shared (`7a546f4`), T-8 web (`493861e`), T-9 mobile (`f4c9c13`), T-10 end tasks. The backend (T-1 to T-6) did not change.
+- New web screens: list (S-42), form with preview and result (S-43), details with "Cancel whole charge" (S-44). One-time bills show their title in bills, My bills, My dues, payments and receipts, on web and phone.
+- Tests: shared 530, web 345, mobile 226, browser 103, all passed. Screenshots in `screenshots-dev/` (en, hi, mr; 1280 and 390 px).
+
+### Self-verification
+- 58 of 58 ACs with evidence (`03-dev-notes.md` section 8); T-1 to T-10 done.
+- Mobile was not seen on a device or emulator (unit tests and export only).
+
+### Instructions for tester
+1. Read: `01-requirements.md` → `03-dev-notes.md` (4 to 8) → `02-design.md` (3, 9, 12).
+2. Do: test the 58 ACs; look hardest at who sees what, the request key of the form, and cancelling with payments.
+3. Reuse: `ChargesApi`, `OneTimeSupport`, `one-time-charges.spec.ts`, `seed-billing.sql`, `logIn`, `setLanguage`, `checkScreen`.
+4. Watch out for: own database and ports (`E2E_API_URL`, `E2E_WEB_URL`, `E2E_MAILPIT_URL`, `E2E_DATABASE`, `E2E_DB_CONTAINER`); use `API` and `WEB` in browser tests, never a fixed address; timing tests alone; `reset.sql` deletes `one_time_charge` after `bill`.
+
+### Open questions / blockers
+- None blocks. Q5 and Q6 are built on their defaults → for user.
+- AC-7.8: the settings screen lists categories, not types, so the new type shows by name only in the log (`03-dev-notes.md` 6.1 item 13) → for tester, manager.
+- My first browser run sent a few login-code requests for the invented number 9000000206 to the owner's local backend on 8080 (`03-dev-notes.md` section 7) → for user.
+- A tenant can see the number of an earlier one-time bill in a late-fee breakdown, as for monthly bills today → for security-tester.
+- Hindi and Marathi texts are drafts → for user.
+- Plan check: F-006 in scope ✅, deps ✅, branch ✅, status → Dev done.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-006 Extra / one-time charges, folder `docs/features/F-006-extra-charges/` |
+| **Branch** | `feature/F-006-extra-charges` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-1 to T-10 done, `03-dev-notes.md` complete, status Dev done, pushed, CI green |
+| **Command** | `/next-step F-006` |
+| **Waiting on you** | Nothing blocks. Q1 to Q13 are built on their defaults; look first at Q5 (late fee on unpaid one-time bills) and Q6 (tenants see one-time bills from move-in) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-006 Extra / one-time charges** (`docs/features/F-006-extra-charges/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `03-dev-notes.md` (sections 4 to 8) → `02-design.md` (sections 3, 9 and 12) → the latest note in `HANDOFF.md` (developer → tester, 2026-12-23 11:58).
+> 2. Work on branch `feature/F-006-extra-charges` (`git switch feature/F-006-extra-charges`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-1 to T-10 done and the plan status of F-006 is Dev done. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 58 acceptance criteria on backend, web and mobile → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: who sees what (owner with and without a date, tenant, family member, former owner), the request key of the form after "Billing is busy", a lost connection and an unexpected server error, cancel of one bill and of a whole charge with payments, late fee on the next monthly bill, Hindi and Marathi texts. Reuse: `ChargesApi`, `OneTimeSupport`, `web/e2e/one-time-charges.spec.ts`, `seed-billing.sql`, `logIn`, `checkScreen`. Watch out: use your own database and ports; the owner's local backend may run on 8080; in browser tests use `API` and `WEB`, never a fixed address; run timing tests alone.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
