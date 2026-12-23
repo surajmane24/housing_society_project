@@ -37,3 +37,50 @@ Facts checked on 2026-12-23 in throw-away containers (design 0.3): SeaweedFS 4.5
 - Files larger than 10 MB, video, virus scanning, encryption by HSP itself and keys from the platform (instead of static keys) are not covered; each needs an amendment here. Encryption at rest and backup of the bucket are operator settings at the first deployment (B-004).
 - "Deleted within 24 hours" depends on the storage being reachable; the row shows what is still waiting, and the job logs it.
 - New build rules: the SDK and `javax.imageio` / `java.awt` only inside `com.hsp.common.storage.internal`; nobody outside the component uses `internal`.
+
+## Amended 2026-12-24 (F-008 design, architect)
+Design: `docs/features/F-008-notices-news/02-design.md` (D-4, D-8, sections 0.3 and 5.2). Two things change; everything else of the decision stands.
+
+### A. Pictures: a budget of samples, a limit of scans, a time limit (B-056, F-007/SEC-1)
+**What was wrong.** Rule 6 limited a picture by width × height only. The JDK keeps the coefficients of a JPEG with several scans in memory outside the Java heap, **2 bytes for each sample** of each colour component, and it draws the whole picture once for every scan. So a full-detail (4:4:4) picture needed twice the memory of the 4:2:0 picture that was measured, and a file with 1,000 scans kept a picture place for 43 seconds. The sentence "about 300 MB outside the heap in the worst case (two large progressive JPEGs)" under Consequences was not true for such pictures.
+
+**Decision.** In `com.hsp.common.storage.internal`, for every `FilePolicy` (the limits protect the server, so a feature cannot raise them):
+1. **Budget: at most 75,000,000 samples.** Read from the bytes before a decoder is called: for a JPEG the frame header (for each component its width × height after its sampling factors; a full-detail picture is width × height × components), for a PNG `IHDR` (width × height × channels, twice for 16 bits). Above the budget: refused as "picture too large". `maxPixels` of the policy (at most 50 megapixels) and the 20,000-pixel side stay.
+2. **At most 50 scans** in a JPEG (a usual progressive JPEG has 10), counted in the bytes before decoding. More: refused as "cannot be read".
+3. **Only the last progressive pass is decoded** (`ImageReadParam.setSourceProgressivePasses`). The picture is the same; the time no longer grows with the number of scans.
+4. **Time limit: 6 seconds of decoding**, enforced by a read progress listener on the decoding thread that calls `ImageReader.abort()`. (The JDK reader refuses `abort()` from another thread.) An aborted picture is refused. With the wait for a place (5 seconds, unchanged) no picture holds a place longer than 10 seconds.
+5. **`hsp.storage.image.max-concurrent` stays 2.**
+
+**Figures (tried by the architect on 2026-12-24 with JDK 21 alone, in a container, `memory.peak` of the cgroup, `-Xmx300m`):** the heaviest picture the budget allows (50 megapixels, 4:2:0, progressive, 75 million samples): **222 MB** for the whole Java process with one picture, **429 MB** with two at the same moment; about **150 MB outside the heap per picture** and about 50 MB inside it. Decoding all 10 passes of a 24-megapixel picture took 1.69 s, the last pass alone 0.22 s. The same rule (2 bytes a sample) explains both figures of F-007/SEC-1 (145 MB and 330 MB).
+
+**So for an operator:** leave **300 MB beside the heap** with the default of two pictures at a time (150 MB with `HSP_STORAGE_IMAGE_MAX_CONCURRENT=1`). The interim advice of B-056 ("`HSP_STORAGE_IMAGE_MAX_CONCURRENT=1` and 400 MB") ends when this change is merged.
+
+**Measured on the server:** _the developer writes the figures of F-008 T-2 here (a container with exactly heap + 300 MB, two pictures of 75 million samples at the same moment), and the same figures into README "File storage", the comment in `application.yml` and the comment in `ImageCleaner` (F-008 AC-1.7). If two pictures need more than 300 MB, the default becomes 1 in that commit._
+
+**What is refused now that was accepted before:** a full-detail (4:4:4) picture above 25 megapixels, a 4:2:2 picture above 37.5 megapixels, an RGBA PNG above 18.75 megapixels, a JPEG with more than 50 scans. The web app makes every photo smaller before it is sent (2,000 pixels), so a person does not meet these limits; an app that uploads straight from a phone camera (F-009) must shrink first.
+
+| Alternative | Why not |
+|---|---|
+| Width × height × number of components, without the sampling factors | Refuses the common 50-megapixel 4:2:0 photo that needs no more memory than before |
+| `max-concurrent` 1 by default and no budget | Halves the upload speed for everybody and still allows 330 MB for one picture |
+| Decode in a second process with a memory limit | The right answer for much larger files; a new moving part for pictures that a header check can bound |
+| A watchdog thread that stops the decode | Not possible: the JDK JPEG reader is locked to its thread and native code cannot be interrupted |
+| A picture library with its own limits | Rule 6 and the alternatives above stand: the JDK does what is needed |
+
+### B. PDFs are now downloaded by residents (F-008 Q7)
+The alternative "Parsing PDFs … while PDFs are only downloaded by committee roles; revisit when residents can upload PDFs or when a scan service is added" was written for F-007. From F-008 on **every resident can download a PDF that a Society Admin or Committee member attached to a notice**. Residents still upload nothing.
+
+**Decision: rule 6 stays. A PDF is stored as it came, is not parsed, not changed and not scanned, and is only ever downloaded.** No content check is added:
+- a search of the bytes for `/JavaScript`, `/OpenAction`, `/Launch`, `/EmbeddedFile` or `/Encrypt` is passed by a compressed object stream or a name written with `#` escapes, refuses honest PDFs (many set an opening view), and would be read as "HSP checked this file";
+- parsing or re-writing every PDF puts a large parser on untrusted input on the server and still cleans nothing reliably; turning pages into pictures breaks text, search and accessibility.
+
+**The guards are around the file** (F-008 design D-4): only the permission `NOTICES_MANAGE` can upload; the row `stored_file` keeps the uploader, the notice and the SHA-256 for ever, also after the object is purged, and the audit log names who created, changed and published; every answer is a download (rule 7), never shown inside an HSP page; the form warns the manager and the notice tells the resident that HSP does not check files for viruses; a manager can take a file away from a notice in every status, and it is then unreadable at once and deleted within 24 hours (rule 9).
+
+**Risk that stays (accepted by default, product owner to review, F-008 Q7):** a careless manager or a misused committee account can spread a harmful PDF to every resident under the society's name. Pictures do not have this risk (rule 6: only pixels survive).
+
+**What a virus scan needs** (not built; about one story; recommended before the first real society):
+1. an SPI `FileScanner` in `com.hsp.common.storage` (`scan(bytes, kind)` → clean, infected, not available), called in `FileStorageService.upload` after the content check and before the store; infected = refused with a new `FileRefusal` reason; scanner not available = 503 for PDFs (fail closed), pictures go on (they are re-made);
+2. two columns on `stored_file` (`scanned_at`, `scan_result`) and a job that scans stored PDFs again when the signatures change, found by `sha256`, and removes an infected one (`REMOVED`, rule 9) with a message to the society's managers;
+3. a scan service to operate (for the usual open-source daemon: its own container, daily signature updates, about 1.2 GB of memory), its address in the settings and in `StartupSettingsGuard`;
+4. an amendment of this ADR and of the README.
+Residents uploading PDFs (not planned in any feature) must not be built before that.
