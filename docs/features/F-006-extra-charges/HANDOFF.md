@@ -161,7 +161,7 @@ Newest note at the bottom.
 ## 2026-12-23 11:58 — developer → tester
 **Feature:** F-006 Extra / one-time charges  **Stage result:** DONE
 **Plan status set to:** Dev done
-**Branch:** `feature/F-006-extra-charges`  **Last commit:** `F-006: dev — T-10 …`, then the CI result in the notes  **Pushed:** yes
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `7932019 F-006: dev — T-10 …` (CI run `51266180312` green), then the documents commit with this result  **Pushed:** yes
 
 ### What I did
 - T-7 shared (`7a546f4`), T-8 web (`493861e`), T-9 mobile (`f4c9c13`), T-10 end tasks. The backend (T-1 to T-6) did not change.

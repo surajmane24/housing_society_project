@@ -68,7 +68,7 @@ The backend rows are from the first run (T-1 to T-6); no backend file changed si
 
 Failures on the way, all solved: 7 mobile tests ran into their 15 s limit while three suites ran at the same time, all 226 pass when run alone; one new web test had a missing import; the first full browser run was stopped with 4 failed tests, because older specs used fixed ports (section 7). After the full browser run the notification log step was added to `one-time-charges.spec.ts` and that spec was run again: passed.
 
-CI of the backend part: run `51233311868` on `3546bac`, all green. The push of T-7 (`7a546f4`, run `51258436075`) was red: one unused variable in a new test; fixed in T-8. CI-RESULT-PENDING
+CI of the backend part: run `51233311868` on `3546bac`, all green. The push of T-7 (`7a546f4`, run `51258436075`) was red: one unused variable in a new test; fixed in T-8. All code of T-1 to T-10: run `51266180312` on `7932019`, backend, frontend and e2e green.
 
 ## 6. Deviations from the design and old tests changed
 ### 6.1 Deviations
