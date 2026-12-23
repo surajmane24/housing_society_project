@@ -1,0 +1,378 @@
+{
+  "_note": "Read by the Java test ExpenseRulesTest and the TypeScript test expenses.test.ts: one set of values, the same answers (F-007 AC-1.4 to 1.6, 4.5). `key` is the message key of the refusal, null when the value is accepted; every other field of the form is right.",
+  "today": "2026-12-23",
+  "cases": [
+    {
+      "field": "expenseDate",
+      "value": "2026-12-23",
+      "key": null,
+      "note": "today"
+    },
+    {
+      "field": "expenseDate",
+      "value": "2025-12-23",
+      "key": null,
+      "note": "365 days ago"
+    },
+    {
+      "field": "expenseDate",
+      "value": "2025-12-22",
+      "key": "validation.dateRange",
+      "note": "366 days ago"
+    },
+    {
+      "field": "expenseDate",
+      "value": "2026-12-24",
+      "key": "validation.dateRange",
+      "note": "tomorrow"
+    },
+    {
+      "field": "category",
+      "value": "WATER",
+      "key": null,
+      "note": "a category"
+    },
+    {
+      "field": "category",
+      "value": "water",
+      "key": "validation.invalid",
+      "note": "not the exact word"
+    },
+    {
+      "field": "category",
+      "value": "FOOD",
+      "key": "validation.invalid",
+      "note": "unknown"
+    },
+    {
+      "field": "amount",
+      "value": "0.01",
+      "key": null,
+      "note": "amount 0.01"
+    },
+    {
+      "field": "amount",
+      "value": "0.1",
+      "key": null,
+      "note": "amount 0.1"
+    },
+    {
+      "field": "amount",
+      "value": "1",
+      "key": null,
+      "note": "amount 1"
+    },
+    {
+      "field": "amount",
+      "value": "12500.00",
+      "key": null,
+      "note": "amount 12500.00"
+    },
+    {
+      "field": "amount",
+      "value": "99999999.99",
+      "key": null,
+      "note": "amount 99999999.99"
+    },
+    {
+      "field": "amount",
+      "value": "0",
+      "key": "validation.amountRange",
+      "note": "amount 0"
+    },
+    {
+      "field": "amount",
+      "value": "0.00",
+      "key": "validation.amountRange",
+      "note": "amount 0.00"
+    },
+    {
+      "field": "amount",
+      "value": "-1",
+      "key": "validation.amountRange",
+      "note": "amount -1"
+    },
+    {
+      "field": "amount",
+      "value": "0.001",
+      "key": "validation.amountRange",
+      "note": "amount 0.001"
+    },
+    {
+      "field": "amount",
+      "value": "1.230",
+      "key": "validation.amountRange",
+      "note": "amount 1.230"
+    },
+    {
+      "field": "amount",
+      "value": "100000000",
+      "key": "validation.amountRange",
+      "note": "amount 100000000"
+    },
+    {
+      "field": "amount",
+      "value": "99999999.991",
+      "key": "validation.amountRange",
+      "note": "amount 99999999.991"
+    },
+    {
+      "field": "vendor",
+      "value": "AB",
+      "key": null,
+      "note": "two characters"
+    },
+    {
+      "field": "vendor",
+      "value": "A",
+      "key": "validation.size",
+      "note": "one character"
+    },
+    {
+      "field": "vendor",
+      "value": "  A  ",
+      "key": "validation.size",
+      "note": "one character after trimming"
+    },
+    {
+      "field": "vendor",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "key": null,
+      "note": "100"
+    },
+    {
+      "field": "vendor",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "key": "validation.size",
+      "note": "101"
+    },
+    {
+      "field": "vendor",
+      "value": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ",
+      "key": null,
+      "note": "100 after trimming"
+    },
+    {
+      "field": "vendor",
+      "value": "A😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "key": null,
+      "note": "an emoji is one character"
+    },
+    {
+      "field": "vendor",
+      "value": "A😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "key": "validation.size",
+      "note": "101 with emoji"
+    },
+    {
+      "field": "vendor",
+      "value": "   ",
+      "key": "validation.required",
+      "note": "only spaces"
+    },
+    {
+      "field": "vendor",
+      "value": "\u2003\u3000",
+      "key": "validation.required",
+      "note": "only wide spaces"
+    },
+    {
+      "field": "vendor",
+      "value": "\u00a0",
+      "key": "validation.text",
+      "note": "a no-break space is no space to trim"
+    },
+    {
+      "field": "vendor",
+      "value": "\u00a0Tanker",
+      "key": "validation.text",
+      "note": "starts with a no-break space"
+    },
+    {
+      "field": "vendor",
+      "value": "Tanker\u00a0",
+      "key": null,
+      "note": "ends with a no-break space"
+    },
+    {
+      "field": "vendor",
+      "value": "A\u00a0",
+      "key": null,
+      "note": "a no-break space counts"
+    },
+    {
+      "field": "vendor",
+      "value": "Tanker\t",
+      "key": "validation.text",
+      "note": "tab at the end"
+    },
+    {
+      "field": "vendor",
+      "value": "\nTanker",
+      "key": "validation.text",
+      "note": "line break at the start"
+    },
+    {
+      "field": "vendor",
+      "value": "Tan\u200bker",
+      "key": "validation.text",
+      "note": "zero-width space"
+    },
+    {
+      "field": "vendor",
+      "value": "\ufeffTanker",
+      "key": "validation.text",
+      "note": "byte order mark"
+    },
+    {
+      "field": "vendor",
+      "value": "=1+1",
+      "key": "validation.text",
+      "note": "formula"
+    },
+    {
+      "field": "vendor",
+      "value": "@home",
+      "key": "validation.text",
+      "note": "formula sign"
+    },
+    {
+      "field": "vendor",
+      "value": "<b>x</b>",
+      "key": "validation.text",
+      "note": "starts with a sign"
+    },
+    {
+      "field": "vendor",
+      "value": "A <script>alert(1)</script>",
+      "key": null,
+      "note": "HTML is only text"
+    },
+    {
+      "field": "vendor",
+      "value": "शर्मा इलेक्ट्रिकल्स",
+      "key": null,
+      "note": "Devanagari"
+    },
+    {
+      "field": "vendor",
+      "value": "3M",
+      "key": null,
+      "note": "digit first"
+    },
+    {
+      "field": "description",
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "key": null,
+      "note": "200 emoji"
+    },
+    {
+      "field": "description",
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "key": "validation.size",
+      "note": "201 emoji"
+    },
+    {
+      "field": "description",
+      "value": "=1+1",
+      "key": null,
+      "note": "a formula is only text"
+    },
+    {
+      "field": "description",
+      "value": "a\nb",
+      "key": "validation.text",
+      "note": "line break"
+    },
+    {
+      "field": "description",
+      "value": "   ",
+      "key": null,
+      "note": "empty"
+    },
+    {
+      "field": "billNumber",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "key": null,
+      "note": "30"
+    },
+    {
+      "field": "billNumber",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "key": "validation.size",
+      "note": "31"
+    },
+    {
+      "field": "paymentMode",
+      "value": "UPI",
+      "key": null,
+      "note": "a mode"
+    },
+    {
+      "field": "paymentMode",
+      "value": "CARD",
+      "key": "validation.invalid",
+      "note": "unknown"
+    },
+    {
+      "field": "paymentReference",
+      "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "key": null,
+      "note": "35"
+    },
+    {
+      "field": "paymentReference",
+      "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "key": "validation.size",
+      "note": "36"
+    },
+    {
+      "field": "paymentReference",
+      "value": "a\u202eb",
+      "key": "validation.text",
+      "note": "direction override"
+    }
+  ],
+  "reasons": [
+    {
+      "value": "  typed twice ",
+      "key": null
+    },
+    {
+      "value": "     ",
+      "key": "validation.required"
+    },
+    {
+      "value": "four",
+      "key": "validation.size"
+    },
+    {
+      "value": "  four   ",
+      "key": "validation.size"
+    },
+    {
+      "value": "😀😀😀",
+      "key": "validation.size"
+    },
+    {
+      "value": "😀😀😀😀😀",
+      "key": null
+    },
+    {
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "key": null
+    },
+    {
+      "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "key": "validation.size"
+    },
+    {
+      "value": "typed\ntwice",
+      "key": "validation.text"
+    },
+    {
+      "value": "typed twice\t",
+      "key": "validation.text"
+    }
+  ]
+}

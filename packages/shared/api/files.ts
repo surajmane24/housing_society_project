@@ -32,9 +32,12 @@ export function importFileProblem(file: { name: string; size: number }): 'notXls
   return null;
 }
 
-const multipart = (fields: Record<string, string | Blob>) => (): FormData => {
+/** The body of an upload. With `fileName` every file is sent under that name, so the name on the person's device never leaves it (F-007 AC-2.5). */
+export const multipart = (fields: Record<string, string | Blob>, fileName?: string) => (): FormData => {
   const form = new FormData();
-  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  for (const [key, value] of Object.entries(fields))
+    if (fileName && typeof value !== 'string') form.append(key, value, fileName);
+    else form.append(key, value);
   return form;
 };
 

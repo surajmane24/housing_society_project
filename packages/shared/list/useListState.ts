@@ -17,10 +17,16 @@ export interface ListState<F extends Record<string, string>> {
  */
 export function useListState<F extends Record<string, string>>(
   initial: F,
-  options: { defaultSort?: string; size?: number } = {},
+  options: {
+    defaultSort?: string;
+    size?: number;
+    /** The filters of the list as it opens from the menu, when `initial` comes from a link: "Clear filters" goes back to these. */
+    base?: F;
+  } = {},
 ) {
   const [state, setState] = useState<ListState<F>>({ filters: initial, page: 0, sort: options.defaultSort });
   const size = options.size ?? PAGE_SIZE_DEFAULT;
+  const base = options.base;
 
   const setFilter = useCallback(<K extends keyof F>(name: K, value: F[K]) => {
     setState((s) => ({ ...s, filters: { ...s.filters, [name]: value }, page: 0 }));
@@ -28,8 +34,8 @@ export function useListState<F extends Record<string, string>>(
   const setPage = useCallback((page: number) => setState((s) => ({ ...s, page: Math.max(0, page) })), []);
   const setSort = useCallback((sort: string | undefined) => setState((s) => ({ ...s, sort, page: 0 })), []);
   const reset = useCallback(
-    () => setState({ filters: initial, page: 0, sort: options.defaultSort }),
-    [initial, options.defaultSort],
+    () => setState({ filters: base ?? initial, page: 0, sort: options.defaultSort }),
+    [base, initial, options.defaultSort],
   );
 
   const query = useMemo(
@@ -41,7 +47,7 @@ export function useListState<F extends Record<string, string>>(
     }),
     [state, size],
   );
-  const hasFilters = Object.values(state.filters).some((v) => v.trim() !== '');
+  const hasFilters = Object.entries(state.filters).some(([name, v]) => v.trim() !== (base?.[name] ?? ''));
   return { ...state, size, query, hasFilters, setFilter, setPage, setSort, reset };
 }
 

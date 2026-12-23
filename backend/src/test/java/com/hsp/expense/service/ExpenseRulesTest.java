@@ -11,6 +11,8 @@ import com.hsp.expense.dto.ExpenseForm;
 import com.hsp.expense.entity.ExpenseCategory;
 import com.hsp.expense.entity.ExpensePaymentMode;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** F-007 AC-1.4 to AC-1.6 and the reason of AC-4.5, at their limits. */
 class ExpenseRulesTest {
@@ -161,6 +165,28 @@ class ExpenseRulesTest {
         reasonRefused(null, "validation.required");
         reasonRefused("r".repeat(201), "validation.size");
         reasonRefused("typed\ntwice", "validation.text");
+    }
+
+    /** The web form refuses exactly what the server refuses: {@code expenses.test.ts} reads the same file. */
+    @Test
+    void theFormOfTheWebHasTheSameRules() throws Exception {
+        JsonNode data = JsonMapper.builder().build().readTree(Files.readString(Path.of("../packages/shared/test-fixtures/expense-rules.json")));
+        LocalDate today = LocalDate.parse(data.get("today").asString());
+        for (JsonNode c : data.get("cases").values()) {
+            String field = c.get("field").asString();
+            String value = c.get("value").asString();
+            ExpenseForm f = form("expenseDate".equals(field) ? LocalDate.parse(value) : today, "category".equals(field) ? value : "WATER", "vendor".equals(field) ? value : "Tanker",
+                    "amount".equals(field) ? value : "1", "description".equals(field) ? value : null, "billNumber".equals(field) ? value : null,
+                    "paymentMode".equals(field) ? value : null, "paymentReference".equals(field) ? value : null, null);
+            assertThat(problems(f, today)).as(field + ": " + c.get("note").asString()).isEqualTo(c.get("key").isNull() ? List.of() : List.of(field + ":" + c.get("key").asString()));
+        }
+        for (JsonNode r : data.get("reasons").values()) {
+            if (r.get("key").isNull()) {
+                assertThat(ExpenseRules.requireReason(r.get("value").asString())).isNotBlank();
+            } else {
+                reasonRefused(r.get("value").asString(), r.get("key").asString());
+            }
+        }
     }
 
     /** Design 7.3: whatever is logged by accident says nothing about the expense. */

@@ -103,3 +103,16 @@ describe('notification log entry (F-010 AC-13.3)', () => {
     );
   });
 });
+
+describe('expenses entry (F-007 AC-9.5)', () => {
+  it('needs EXPENSES_VIEW, stands after Billing and shows on the web and the phone', () => {
+    const paths = visibleMenu(['BILLS_VIEW', 'EXPENSES_VIEW'], { platform: 'web' }).map((i) => i.path);
+    expect(paths.indexOf('/expenses')).toBe(paths.indexOf('/bills') + 1);
+    expect(visibleMenu(['EXPENSES_VIEW'], { platform: 'mobile' }).map((i) => i.path)).toContain('/expenses');
+    expect(
+      visibleMenu(['BILLS_VIEW', 'FLATS_VIEW', 'PEOPLE_VIEW', 'MY_DUES', 'MY_BILLS'], { hasFlat: true }).map(
+        (i) => i.path,
+      ),
+    ).not.toContain('/expenses');
+  });
+});

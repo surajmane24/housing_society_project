@@ -1,0 +1,156 @@
+import { formatDateOnly } from '../format/date';
+import { formatInr } from '../format/money';
+import {
+  COUNTED_STATUSES,
+  EXPENSE_FILE_LIMITS,
+  EXPENSE_LIMITS,
+  expenseDateLimits,
+  expenseSearch,
+} from '../validation/expenses';
+import type { HspClient } from './client';
+import { ApiError, describeError, type Translate } from './errors';
+import { download, multipart, type DownloadedFile } from './files';
+import type { components } from './schema';
+
+type S = components['schemas'];
+export type ExpenseInput = S['ExpenseForm'];
+export type ExpenseListItem = S['ExpenseListItem'];
+export type ExpensePage = S['ExpensePage'];
+export type ExpenseDetails = S['ExpenseDetails'];
+export type ExpenseFile = S['ExpenseFileView'];
+export type ExpenseSummary = S['ExpenseSummary'];
+export type UploadedExpenseFile = S['UploadedExpenseFile'];
+
+/** Expenses of the society for Admin and Treasurer (F-007). Every call goes through the shared client. */
+
+function need<T>(data: T | undefined): T {
+  if (data === undefined || data === null) throw new Error('Empty response');
+  return data;
+}
+
+/** The value of the status filter for "Recorded or Approved": what the summary counts (AC-7.4). */
+export const COUNTED_FILTER = 'COUNTED';
+
+export interface ExpenseFilters {
+  page?: number;
+  size?: number;
+  sort?: string;
+  /** `yyyy-MM`; empty: all months. */
+  month?: string;
+  category?: string;
+  /** One status, or `COUNTED_FILTER`. */
+  status?: string;
+  /** As typed; not sent while it is too short (`expenseSearch`). */
+  search?: string;
+}
+
+export async function listExpenses(client: HspClient, filters: ExpenseFilters = {}): Promise<ExpensePage> {
+  const { status, search, ...rest } = filters;
+  const query = Object.fromEntries(
+    Object.entries({
+      ...rest,
+      status: status === COUNTED_FILTER ? COUNTED_STATUSES : status,
+      search: expenseSearch(search ?? '') ?? '',
+    }).filter(([, v]) => v !== undefined && v !== ''),
+  );
+  const { data } = await client.GET('/api/v1/expenses', { params: { query: query as never } });
+  return need(data);
+}
+
+export async function getExpense(client: HspClient, id: string): Promise<ExpenseDetails> {
+  const { data } = await client.GET('/api/v1/expenses/{id}', { params: { path: { id } } });
+  return need(data);
+}
+
+/** Enters an expense once: the same `key` with the same content gives the same expense (AC-1.7). */
+export async function createExpense(client: HspClient, key: string, form: ExpenseInput): Promise<ExpenseDetails> {
+  const { data } = await client.POST('/api/v1/expenses', {
+    params: { header: { 'Idempotency-Key': key } },
+    body: form,
+  });
+  return need(data);
+}
+
+/** `version` is the one the person saw: a change by somebody else in between is refused (AC-4.7). */
+export async function changeExpense(
+  client: HspClient,
+  id: string,
+  version: number,
+  form: ExpenseInput,
+): Promise<ExpenseDetails> {
+  const { data } = await client.PUT('/api/v1/expenses/{id}', { params: { path: { id } }, body: { ...form, version } });
+  return need(data);
+}
+
+export async function cancelExpense(
+  client: HspClient,
+  id: string,
+  input: S['ExpenseCancelRequest'],
+): Promise<ExpenseDetails> {
+  const { data } = await client.POST('/api/v1/expenses/{id}/cancel', { params: { path: { id } }, body: input });
+  return need(data);
+}
+
+export async function getExpenseSummary(client: HspClient, month: string): Promise<ExpenseSummary> {
+  const { data } = await client.GET('/api/v1/expense-summary', { params: { query: { month } } });
+  return need(data);
+}
+
+/** Sends one bill file; it belongs to nothing until an expense is saved with its id. Its name stays on the device (AC-2.5). */
+export async function uploadExpenseFile(client: HspClient, file: Blob): Promise<UploadedExpenseFile> {
+  const { data } = await client.POST('/api/v1/expense-files', {
+    body: { file: '' } as never,
+    bodySerializer: multipart({ file }, 'file'),
+  });
+  return need(data);
+}
+
+/** Takes back an own upload that no expense uses. */
+export async function discardExpenseFile(client: HspClient, fileId: string): Promise<void> {
+  await client.DELETE('/api/v1/expense-files/{fileId}', { params: { path: { fileId } } });
+}
+
+/** A bill file of an expense, under the name the server made for it. */
+export async function downloadExpenseFile(client: HspClient, id: string, fileId: string): Promise<DownloadedFile> {
+  const { data, response } = await client.GET('/api/v1/expenses/{id}/files/{fileId}', {
+    params: { path: { id, fileId } },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'expense-file');
+}
+
+/** The text of an error of an expense. "Changed by someone else" has its own words here (AC-4.7). */
+export function describeExpenseError(error: unknown, t: Translate): string {
+  if (error instanceof ApiError && error.code === 'CONCURRENT_MODIFICATION') return t('expenses.changedMeanwhile');
+  return describeError(error, t);
+}
+
+/** The field errors of a refused save as `{ field: messageKey }`, the same shape as `checkExpense`. */
+export function expenseFieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError)) return {};
+  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.messageKey]));
+}
+
+/** The text of a message key of the expense form, with the limits it names. */
+export function expenseFieldText(key: string, t: Translate, today: string): string {
+  if (key === 'validation.dateRange') {
+    const { min, max } = expenseDateLimits(today);
+    return t(key, { min: formatDateOnly(min), max: formatDateOnly(max) });
+  }
+  if (key === 'validation.amountRange')
+    return t(key, { min: formatInr(EXPENSE_LIMITS.amountMin), max: formatInr(EXPENSE_LIMITS.amountMax) });
+  if (key === 'validation.fileCount') return t('files.problem.TOO_MANY', { max: EXPENSE_FILE_LIMITS.maxFiles });
+  return t(key, { defaultValue: t('validation.invalid') });
+}
+
+/**
+ * Why this person cannot change the expense, as an error code with a text; null when he can. The server says only that he cannot
+ * (`allowed.change`), in the order status, age, Sender.
+ */
+export function changeRefusal(expense: ExpenseDetails, today: string): string | null {
+  if (expense.allowed.change) return null;
+  if (expense.status === 'APPROVED') return 'EXPENSE_APPROVED_LOCKED';
+  if (expense.status === 'CANCELLED') return 'EXPENSE_CANCELLED';
+  if (expense.expenseDate < expenseDateLimits(today).min) return 'EXPENSE_TOO_OLD';
+  return 'EXPENSE_SENDER_ONLY';
+}
