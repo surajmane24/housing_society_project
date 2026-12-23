@@ -141,6 +141,10 @@ export interface BillFilters {
   month?: string;
   wingId?: string;
   flatId?: string;
+  /** `MONTHLY` or `ONE_TIME` (empty: both). */
+  kind?: string;
+  /** Only the bills of this one-time charge (F-006). */
+  chargeId?: string;
   /** `ISSUED` or `CANCELLED` (empty: all). */
   status?: string;
   /** `UNPAID`, `PARTLY_PAID` or `PAID` (empty: all). */
@@ -193,8 +197,8 @@ export async function getMyBill(client: HspClient, id: string): Promise<BillDeta
 }
 
 /**
- * The text of a failed billing call: a failed run says why (`billing.failure.<code>`, with the flat that broke it); every other
- * error goes through {@link describeError}.
+ * The text of a failed billing call: a failed run says why (`billing.failure.<code>`, with the flat that broke it), a one-time charge
+ * that could not be issued says so and why; every other error goes through {@link describeError}.
  */
 export function describeBillingError(error: unknown, t: Translate): string {
   if (error instanceof ApiError && error.code === 'BILL_RUN_FAILED' && typeof error.details.failureCode === 'string') {
@@ -202,6 +206,14 @@ export function describeBillingError(error: unknown, t: Translate): string {
       flat: String(error.details.flatLabel ?? ''),
       defaultValue: describeError(error, t),
     });
+  }
+  if (error instanceof ApiError && error.code === 'CHARGE_ISSUE_FAILED' && error.details.failureCode) {
+    return [
+      describeError(error, t),
+      t(`billing.failure.${String(error.details.failureCode)}`, { defaultValue: '' }) as string,
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
   return describeError(error, t);
 }

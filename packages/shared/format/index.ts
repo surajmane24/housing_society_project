@@ -5,6 +5,7 @@ export * from './area';
 export * from './flats';
 export * from './month';
 export * from './billing';
+export * from './bills';
 export * from './dues';
 export * from './reminderText';
 export * from './notifications';

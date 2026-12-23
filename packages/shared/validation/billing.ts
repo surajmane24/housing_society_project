@@ -172,13 +172,14 @@ export const cancelReasonSchema = z.object({
     .refine(isSafeText, { error: 'validation.text' }),
 });
 
-/** Cancel all bills of a month: the reason, and the month typed as shown (`label`, e.g. "December 2026"), ignoring case and spaces at the ends (AC-11.3). */
-export const cancelMonthSchema = (label: string) =>
+/** Cancel several bills at once: the reason, and `label` typed as shown, ignoring case and spaces at the ends. `message` is the key for a wrong text. */
+export const cancelTypedSchema = (label: string, message: string) =>
   cancelReasonSchema.extend({
-    typed: z
-      .string()
-      .refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: 'validation.confirmMonth' }),
+    typed: z.string().refine((v) => v.trim().toLowerCase() === label.trim().toLowerCase(), { error: message }),
   });
+
+/** Cancel all bills of a month: the month is typed as shown, e.g. "December 2026" (AC-11.3). */
+export const cancelMonthSchema = (label: string) => cancelTypedSchema(label, 'validation.confirmMonth');
 
 /** The messages (translation keys) of one opening-balance row as typed: dues or advance, never both; at most 9,999,999.99 with two decimals (AC-8.x). */
 export function checkOpeningRow(v: { owes?: string; advance?: string }): {

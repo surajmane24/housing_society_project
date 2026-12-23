@@ -23,6 +23,7 @@ export function useAfterMoneyChange() {
     void queryClient.invalidateQueries({ queryKey: accountsKey });
     void queryClient.invalidateQueries({ queryKey: ['billing', 'bills'] });
     void queryClient.invalidateQueries({ queryKey: ['billing', 'my-bills'] });
+    void queryClient.invalidateQueries({ queryKey: ['billing', 'charges'] });
   };
 }
 
