@@ -17,14 +17,15 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The ledger under random use (F-005 design 9.5, AC-9.x, BR-4, BR-5): 200 flats, three monthly bills with late fees, and for every flat a
- * random sequence of payments (also dated in the past), reversals, late-fee waivers and opening-balance changes. After every single step the
+ * random sequence of payments (also dated in the past), reversals, late-fee waivers and opening-balance changes, and (F-006 AC-3.4) one-time
+ * charges and their cancellations. After every single step the
  * balance rule is worked out from the documents and compared with the ledger, and no flat has an advance and an open due together.
  * The seed is printed; run again with {@code -Dledger.seed=...} to repeat a failing sequence.
  */
 class LedgerRandomIT extends TimeTravelSupport {
 
     static final int FLATS = 200;
-    static final int OPS_PER_ROUND = 160;
+    static final int OPS_PER_ROUND = 220; // F-006: 160 as before, plus the share of the two new steps
 
     final Map<String, List<String>> livePayments = new HashMap<>();
     int refs;
@@ -62,6 +63,10 @@ class LedgerRandomIT extends TimeTravelSupport {
         assertThat(owner.queryForObject("select count(*) from bill where society_id = ? and late_fee_total > 0", Integer.class, admin.society().getId())).isGreaterThan(20);
         assertThat(owner.queryForObject("select count(*) from late_fee_waiver where society_id = ?", Integer.class, admin.society().getId())).isGreaterThan(0);
         assertThat(owner.queryForObject("select count(*) from payment where society_id = ? and status = 'REVERSED'", Integer.class, admin.society().getId())).isGreaterThan(0);
+        // F-006: one-time bills lived and were cancelled, and at least one was late and is in the breakdown of a monthly bill
+        assertThat(owner.queryForObject("select count(*) from bill where society_id = ? and kind = 'ONE_TIME' and status = 'ISSUED'", Integer.class, admin.society().getId())).isGreaterThan(20);
+        assertThat(owner.queryForObject("select count(*) from bill where society_id = ? and kind = 'ONE_TIME' and status = 'CANCELLED'", Integer.class, admin.society().getId())).isGreaterThan(5);
+        assertThat(owner.queryForObject("select count(*) from bill_late_fee l join bill b on b.id = l.late_bill_id where b.society_id = ? and b.kind = 'ONE_TIME'", Integer.class, admin.society().getId())).isGreaterThan(0);
         assertThat(owner.queryForObject("select count(*) from money_allocation where society_id = ? and release_reason = 'OPENING_CHANGED'", Integer.class, admin.society().getId())).isGreaterThanOrEqualTo(0);
     }
 
@@ -69,7 +74,7 @@ class LedgerRandomIT extends TimeTravelSupport {
         day(today);
         for (int i = 0; i < OPS_PER_ROUND; i++) {
             String flat = flats.get(rnd.nextInt(FLATS));
-            int op = rnd.nextInt(100);
+            int op = rnd.nextInt(137);
             if (op < 55) {
                 LocalDate on = today.minusDays(rnd.nextInt(40));
                 if (on.isBefore(LocalDate.of(2026, 11, 30))) {
@@ -88,12 +93,35 @@ class LedgerRandomIT extends TimeTravelSupport {
                 if (!withFee.isEmpty()) {
                     waive(withFee.get(rnd.nextInt(withFee.size())));
                 }
-            } else {
+            } else if (op < 100) {
                 changeOpening(rnd, flat);
+            } else if (op < 122) {
+                issueCharge(rnd, flat, today);
+            } else {
+                cancelOneTime(rnd);
             }
             ledger.checkBalanceRule(UUID.fromString(flat));
         }
         checkAll(ledger);
+    }
+
+    /** A one-time charge for this flat and up to two others. */
+    void issueCharge(Random rnd, String flat, LocalDate today) throws Exception {
+        java.util.Set<String> chosen = new java.util.LinkedHashSet<>(List.of(flat));
+        for (int i = rnd.nextInt(3); i > 0; i--) {
+            chosen.add(flats.get(rnd.nextInt(FLATS)));
+        }
+        new ChargesApi(mvc).issue(admin, ChargesApi.fixed("Random charge", money(rnd, 50, 5000), today.plusDays(rnd.nextInt(20)), chosen.toArray(String[]::new)));
+    }
+
+    /** A live one-time bill of the society is cancelled; refused only when a payment paid it directly (AC-5.2). */
+    void cancelOneTime(Random rnd) throws Exception {
+        List<String> live = owner.queryForList("select id::text from bill where society_id = ? and kind = 'ONE_TIME' and status = 'ISSUED' order by bill_number", String.class, admin.society().getId());
+        if (!live.isEmpty()) {
+            String bill = live.get(rnd.nextInt(live.size()));
+            var r = api.post(admin, "/api/v1/bills/" + bill + "/cancel", "{\"reason\":\"Random cancel\",\"version\":0}").andReturn().getResponse();
+            assertThat(r.getStatus() == 200 || (r.getStatus() == 409 && r.getContentAsString().contains("BILL_HAS_PAYMENT"))).as(r.getContentAsString()).isTrue();
+        }
     }
 
     void waive(String billId) throws Exception {

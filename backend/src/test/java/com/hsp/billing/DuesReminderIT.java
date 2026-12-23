@@ -171,6 +171,38 @@ class DuesReminderIT extends ResidentWorldSupport {
         send(admin, UUID.randomUUID().toString()).andExpect(status().isOk()).andExpect(jsonPath("$.recipients").value(1));
     }
 
+    /** F-006 AC-3.7: a one-time bill counts like any bill, by hand (amount and oldest date) and in the automatic reminders (due soon, overdue). */
+    @Test
+    void countsOneTimeBill() throws Exception {
+        society("RG", 1, "1000.00", LocalDate.of(2026, 11, 30), YearMonth.of(2026, 12), OFF);
+        flat = flats.get(0);
+        Member o = BillsApiSupport.person(login, admin, "Om Owner", Role.OWNER);
+        BillsApiSupport.addOwner(api, admin, flat, o);
+        day(LocalDate.of(2026, 12, 1));
+        ChargesApi charges = new ChargesApi(mvc);
+        String charge = charges.issueId(admin, ChargesApi.fixed("Lift repair", "250.00", LocalDate.of(2026, 12, 10)));
+        assertThat(JsonPath.<Object>read(preview(), "$.totalDues").toString()).isEqualTo("250.00");
+        run(YearMonth.of(2026, 12)); // due 16-Dec
+        String p = preview();
+        assertThat(JsonPath.<Object>read(p, "$.totalDues").toString()).isEqualTo("1250.00");
+        assertThat(JsonPath.<String>read(p, "$.textEn")).contains("₹1,250.00").contains("The oldest unpaid due date is 10-Dec-2026.");
+        // the job: due soon three days before the due date of the one-time bill, overdue the day after it
+        owner.update("insert into society_notification_settings (id, society_id, created_at, created_by, updated_at, updated_by, auto_dues_reminders, due_soon_days, overdue_repeat_days)"
+                + " values (?, ?, now(), 'test', now(), 'test', true, 3, 7)", UUID.randomUUID(), admin.society().getId());
+        String bill = owner.queryForObject("select id::text from bill where one_time_charge_id = ?::uuid", String.class, charge);
+        day(LocalDate.of(2026, 12, 7));
+        assertThat(job.runOnce().get(admin.society().getId())).isEqualTo(1);
+        assertThat(nts.request(admin.society().getId(), "DUES_DUE_SOON", "bill:" + bill)).isNotEmpty();
+        nts.process(admin.society().getId());
+        assertThat(nts.inboxOf(o.getId()).stream().filter(i -> "DUES_DUE_SOON".equals(i.get("type"))).map(i -> (String) i.get("body")).toList()).containsExactly("₹250.00 for RG-1 is due on 10-Dec-2026");
+        day(LocalDate.of(2026, 12, 11));
+        assertThat(job.runOnce().get(admin.society().getId())).isEqualTo(1);
+        nts.process(admin.society().getId());
+        assertThat(nts.inboxOf(o.getId()).stream().filter(i -> "DUES_OVERDUE".equals(i.get("type"))).map(i -> (String) i.get("body")).toList()).singleElement().asString().contains("₹1,250.00").contains("Of this, ₹250.00 is overdue.");
+    }
+
+    @Autowired com.hsp.billing.service.DuesReminderJob job;
+
     @Test
     void aMissingOrBadFormKeyIsRefused() throws Exception {
         residentWorld("RF");
