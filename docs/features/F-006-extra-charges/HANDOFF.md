@@ -110,3 +110,49 @@ Newest note at the bottom.
 > 4. Your task: build T-1 to T-10 in order, one commit per task, web and mobile, with the tests of section 12 → deliver the code and `03-dev-notes.md` (58-row AC table, deviations, changed old tests), committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-8 (58 ACs). Reuse: `ChargeService.issue` (new `IssueOrigin`), `NumberSeries`, `DuesLedger`, `BillingLock`, `BillCancelService`, `ChargeCalculator`, `FlatBillingFacts` (read only), `BillingVisibility` (unchanged), `DocumentService`, `BillingNotificationTypes`, `FlatPicker`, `ListPage`, `CancelBillsDialog`. Watch out: a one-time bill has no bill run and no billing month (never write either); pass the late-fee rule in the `IssueRequest`; a fine is never a `PENALTY` line; lock first, then the repeat check, then the preview token; exactly one of `BILL_ISSUED` / `CHARGE_ISSUED` per bill; no change in `com.hsp.flat` or `com.hsp.notification`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 10:47 — developer → developer
+**Feature:** F-006 Extra / one-time charges  **Stage result:** DONE for the backend part (T-1 to T-6); T-7 to T-10 open
+**Plan status set to:** In development
+**Branch:** `feature/F-006-extra-charges`  **Last commit:** `3546bac F-006: dev — T-6 CHARGE_ISSUED notification for one-time bills` (code), then this documents commit  **Pushed:** yes
+
+### What I did
+- T-1 to T-6, one commit each: V20, one-time bills in `ChargeService`, preview, issue, lists, details, cancel (E1 to E6), one-time bills in dues, payments, resident views and PDFs, `CHARGE_ISSUED`.
+- Backend run: 674 unit and 1,134 integration tests, 0 failed, 1 old skip. CI: run `51233311868` on `3546bac` (all code of T-1 to T-6): backend, frontend and e2e (102 browser tests) green.
+- Speed with 2,000 flats: preview 3.6 s, issue 7.8 to 8.0 s, notification requests 7.0 % of the issue, 2,400 inbox items in 5.6 s
+- `openapi.json`, `schema.d.ts`, the notification type and its label in shared are current. Nothing changed in web, mobile, `com.hsp.flat` or `com.hsp.notification`.
+
+### Self-verification
+- 58 ACs: 35 complete, 23 proven in the backend and waiting for a screen or shared part (`03-dev-notes.md` section 8).
+- Not done: T-7, T-8, T-9, T-10.
+
+### Instructions for developer
+1. Read: `03-dev-notes.md` (6, 7, 8) → `02-design.md` (6, 9, 12) → `01-requirements.md`.
+2. Do: T-7 shared → T-8 web → T-9 mobile → T-10 end tasks (merge `origin/housing_society_1`, browser test and seed, `reset.sql`, screenshots, registry, README note, complete the dev notes, status Dev done).
+3. Reuse: generated types, `FlatPicker`, `ListPage`, `CancelBillsDialog`, `dueLabel`, `newRequestKey()`.
+4. Watch out for: `billingMonth` is null and `title` is set for a one-time bill; field errors of the issue call start with `charge.`; use `validation.money`, there is no `validation.decimals`; the page type of E4 is `PageResponseOneTimeChargeListItem`; keep the request key after `BILLING_BUSY`; the five `errors.<CODE>` texts are still missing in the shared locale files.
+
+### Open questions / blockers
+- None blocks. Q5 and Q6 are built on their defaults → for user.
+- A tenant can see the number of an earlier one-time bill in a late-fee breakdown, as for monthly bills today (`03-dev-notes.md` section 7) → for security-tester.
+- Plan check: F-006 in scope ✅, deps ✅, branch ✅, status → In development.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-006 Extra / one-time charges, folder `docs/features/F-006-extra-charges/` |
+| **Branch** | `feature/F-006-extra-charges` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: the backend (T-1 to T-6) is built, tested and pushed; `openapi.json` and `schema.d.ts` are current; `03-dev-notes.md` exists; no blocking question |
+| **Command** | `/next-step F-006` |
+| **Waiting on you** | Nothing blocks. Q1 to Q13 are built on their defaults; look first at Q5 (late fee on unpaid one-time bills) and Q6 (tenants see one-time bills from move-in) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-006 Extra / one-time charges** (`docs/features/F-006-extra-charges/`), **T-7 to T-10 only**.
+> 1. Read first: `CLAUDE.md` → `docs/features/F-006-extra-charges/03-dev-notes.md` (sections 6, 7 and 8 first) → `02-design.md` (sections 6, 9 and 12) → `01-requirements.md` → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, 2026-12-23).
+> 2. Work on branch `feature/F-006-extra-charges` (`git switch feature/F-006-extra-charges`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-1 to T-6 done and the plan status of F-006 is In development. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-7 shared → T-8 web → T-9 mobile → T-10 end tasks, one commit per task, with the tests of design section 12 → complete `03-dev-notes.md` (58-row table, screens, end-to-end results) and set the plan status to Dev done, committed and pushed on the feature branch.
+> 5. Focus on: the ⚠️ rows of `03-dev-notes.md` section 8. Reuse: the generated types in `packages/shared/api/schema.d.ts`, `FlatPicker`, `ListPage`, `CancelBillsDialog`, `dueLabel`, `newRequestKey()`. Watch out: a one-time bill has a title and no month (never print an empty month); field errors of the issue call start with `charge.`; the money format key is `validation.money`; keep the request key after `BILLING_BUSY` or a lost connection; `web/e2e/reset.sql` must delete `one_time_charge` after `bill`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).

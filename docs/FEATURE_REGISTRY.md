@@ -200,6 +200,19 @@
 | `isSettledInFull`, `AllocationList` / `AllocationRows` "(in full)" / "(₹x left)" | The wording of the payment preview | `packages/shared/format/dues.ts`, `web|mobile/src/components/payments` | F-005 AC-3.2 |
 | `ListScreen` `sortOptions` + `nextSort` on the phone dues list | Sort buttons (flat, total dues, overdue, days) | `mobile/src/components/payments/DuesListScreen.tsx` | F-005 AC-9.1 |
 
+## F-006 one-time charges (backend)
+| Item | What it is for | Where | Added by |
+|---|---|---|---|
+| `ChargeService.issue(IssueOrigin, …)`, `ChargeText` | Bills of a bill run or of a one-time charge through the same writer; `IssueOrigin.charge(id)` = no run and no month, one `ONE_TIME_CHARGE` line, title, category and description copied on the bill. Its guards refuse a mixed shape | `com.hsp.billing.service` | F-006 T-1 (ADR-013) |
+| `OneTimeChargePlanner`, `OneTimeChargeIssuer` | Plan (flats, amounts, preview token) and issue (charge, bills, dues, notifications, audit) without HTTP, so a later feature (F-015 booking) can charge one flat. Caller holds the billing lock and the transaction | `com.hsp.billing.service` | F-006 T-2 |
+| `RequestKeys` | Reads an `Idempotency-Key` header (UUID) and makes the SHA-256 of a request; used by payments and one-time charges | `com.hsp.billing.service` | F-006 T-2 |
+| `BillCancelService.cancelAll`, `cancelCharge` | Cancel many bills in one action or none (month, whole charge): policies once with all bills, one audit row per bill, ledger once | `com.hsp.billing.service` | F-006 T-5 |
+| `SearchText.contains` | The LIKE pattern of a search box with `%`, `_` and `\` taken literally; use it in every new list | `com.hsp.common.text` | F-006 T-4 |
+| `GET /api/v1/bills?kind=…&chargeId=…`, `BillKind.ONE_TIME` | Bills of one kind or of one charge; lists are ordered by bill date, newest first | `com.hsp.billing` | F-006 T-4 |
+| `CHARGE_ISSUED`, `BillingNotifications.chargeIssued` | One notification per one-time bill to the owners and tenants who may see it | `com.hsp.billing.service` | F-006 T-6 |
+| Table `one_time_charge` (RLS) | One decision to charge an amount once; status and sums are read from its bills | V20 | F-006 T-1 |
+| `ChargesApi`, `OneTimeSupport` | Test helpers: forms, preview, issue; one-time bills in a society with a clock | `backend/src/test/.../billing` | F-006 T-2 |
+
 ## F-010 notification service (slice A: core and inbox)
 | Component | What it does / how to reuse | Location | Added in |
 |---|---|---|---|
