@@ -154,3 +154,49 @@
 > 4. Your task: build T-B1 to T-B8 of design 9.1, one commit per task with its named tests green → deliver the code and slice B in `03-dev-notes.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-4, US-7, US-9. Reuse: `FileStorageService`, `FilePolicy`, `RequestBodyLimit`, `RequestKeys`, `FileResponses`, `FinancialYear`, `AdvisoryLock`, `CallerCheck`, `AuditLog`, `TestPhotos`, `FaultyObjectStore`. Watch out: AC-4.2 (status after a change), check V22 for CHECKs that become NULL, add every new `hsp_rls` function to `PlatformTablesRlsIT`, no `@NotNull` on list elements, `csp.ts` unchanged.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-23 22:42 — developer → developer (T-B6 to T-B8)
+**Feature:** F-007 Expense management  **Stage result:** DONE (backend of slice B; the screens follow)
+**Plan status set to:** In development
+**Branch:** `feature/F-007-expense-management`  **Last code commit:** `7eeddc7 F-007: dev — T-B5 permission matrix, isolation, audit and log content of expenses`  **Pushed:** yes
+
+### What I did
+- T-B1 to T-B5, one commit each: V22, `com.hsp.expense` with E1 to E5, E8, E11 to E13, four permissions, six audit actions, eight error codes in three languages, generated contract (`openapi.json`, `schema.d.ts`).
+- Full backend suite: 2,165 tests, 0 failed, 1 skipped (old, F-002). Format, lint and types green. CI 51386764196 green in all three jobs.
+- Found the NULL gap of V21 in V22 too: two CHECKs let in a rejected or cancelled expense without a reason; corrected in the migration.
+
+### Self-verification
+- Input items covered: 5 / 5 tasks; AC table with evidence in `03-dev-notes.md` 10.6.
+- Plan check: in scope, dependencies done, branch right, status In development.
+- Not done: every screen (T-B6 to T-B8), slice C, T-END.
+
+### Instructions for developer (T-B6 to T-B8)
+1. Read: `03-dev-notes.md` section 10, first 10.4 and 10.5; design 3, 6, 9.4.
+2. Do: T-B6 (shared), T-B7 (web), T-B8 (mobile), one commit each.
+3. Reuse: the generated types; `FileUpload`, `saveDownload`, `newRequestKey`, `CancelBillsDialog`, `ListPage`, `ListScreen`.
+4. Watch out for: no approval line, banner or decision buttons before slice C (E9 and `waitingForMe` do not exist); code points for lengths; own texts for `RATE_LIMITED`, `FILE_TOO_LARGE` and each `reason` of `FILE_REFUSED` at the upload; the 8 new error codes need shared texts; `csp.ts` unchanged, no `blob:` address.
+
+### Open questions / blockers
+- None blocking.
+- AC-1.9 against BR-16: a vendor such as `=1+1` or `<script>…` is refused (BR-16), description and bill number take it → for business-analyst, for review.
+- V22 differs from `design-sql/V22__expenses.sql` by two `IS NOT NULL` → for architect and manager, for review.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice B, screens) |
+| **Feature** | F-007 Expense management, folder `docs/features/F-007-expense-management/` |
+| **Branch** | `feature/F-007-expense-management` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: T-B1 to T-B5 are committed and pushed, CI 51386764196 is green on the last code push |
+| **Command** | `/next-step F-007` (→ developer, T-B6 to T-B8) |
+| **Waiting on you** | Nothing blocks. For review: Q1 to Q19 (requirements 10) and the deviations in `03-dev-notes.md` sections 6 and 10.4 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-007 Expense management** (`docs/features/F-007-expense-management/`), **rest of slice B only: T-B6 to T-B8 (shared, web, mobile)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (all; sections 3, 6, 9 closely) → `03-dev-notes.md` (section 10, first 10.4 and 10.5) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer).
+> 2. Work on branch `feature/F-007-expense-management` (`git switch feature/F-007-expense-management`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean, `7eeddc7` (T-B5) is on the branch and CI is green on it. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-B6, T-B7 and T-B8 of design 9.1, one commit per task with its named tests green → deliver the code and an extended `03-dev-notes.md`, committed and pushed on the feature branch. Slice C (T-C1 to T-C4) and T-END follow in later runs.
+> 5. Focus on: US-1 to US-4 and US-7 on the screens, AC-3.6, AC-9.9, B-041. Reuse: `ListPage`, `ListScreen`, `DetailsList`, `CancelBillsDialog`, `saveDownload`, `newRequestKey`, `FileUpload`, the generated types in `packages/shared/api/schema.d.ts`. Watch out: `web/src/lib/csp.ts` must not change and no `blob:` address; E9 (approval setting) and `waitingForMe`, `allowed.decide`, `waitingFor` do not exist before slice C; lengths are counted in code points; the texts of `RATE_LIMITED` and `FILE_TOO_LARGE` need their own words on the upload.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
