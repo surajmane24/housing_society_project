@@ -373,21 +373,125 @@ Every target is met; the 45 s of B-047 is far away. The notification timing clas
 6. Nothing weakened; no target changed.
 7. Clean push: 11.6.
 
+---
+
+# 12. Slice 3 (T-14 to T-18): web and phone, without files
+
+**Date:** 2026-12-24. No file upload or download of a notice exists on any layer; `fileIds` is not sent. No backend file was changed.
+
+## 12.1 Task checklist
+- [x] T-14 shared api, hooks, menu, labels, texts: `b03617a`
+- [x] T-15 web S-50 and S-51: `3874885`
+- [x] T-16 web S-52 and S-53: `927789b`
+- [x] T-17 web S-54 and the read line: `db77ba4`
+- [x] T-18 phone S-50, S-51, S-52, push forward: `ddce71d`
+
+## 12.2 Files
+- **Shared, new:** `api/notices.ts`, `api/hooks/notices.ts`, `format/notices.ts`. **Changed:** `api/errors.ts` (`fieldErrorKeys`, taken out of `api/expenses.ts`), `auth/menu.ts`, `format/notifications.ts` (`NOTICE` → `/notices/<id>`), `constants/index.ts`, `validation/notices.ts` (`noticeSearch`, `checkNotice`), `i18n/locales/{en,hi,mr}.json`.
+- **Web, new:** `components/notices/*`, `components/form/TickField.tsx`, five pages under `app/(app)/notices`. **Changed:** `ListPage` (`renderRows` instead of `columns`), `DateField` (`max`), `app/layout.tsx` (`formatDetection`).
+- **Phone, new:** `components/notices/*`, three routes under `app/(app)/notices`. **Changed:** `lib/push.ts`, `InboxItemScreen` (`fromPush`), `notifications/[id].tsx`, `_layout.tsx`.
+
+## 12.3 Reuse
+- Reused: `validation/notices.ts`, `ListPage` / `ListScreen`, `DataTable`, `FilterBar`, `CancelBillsDialog` (`reasonSchema`), `ConfirmDialog`, `DetailsList`, `RequirePermission`, `useListState`, `newRequestKey`.
+- New reusable (registry updated: yes): `fieldErrorKeys`, `TickField`, `ListPage renderRows`, `DateField max`, the notice api, hooks and components, `FeedList` with one card per `type` (F-011).
+
+## 12.4 How to run
+```
+(cd packages/shared && pnpm exec vitest run api/notices.test.ts api/hooks/notices.test.tsx format/notices.test.ts validation/notices.test.ts)
+(cd web && pnpm exec vitest run src/components/notices)
+(cd mobile && pnpm exec jest src/components/notices src/components/notifications src/navigation src/lib/push.test.ts)
+```
+By hand: log in as Asha Patil (Society Admin) and write a notice under "Notices". People with flats: `web/e2e/seed-billing.sql` (Bela Joshi, +91 90000 00702, owner of two flats). Ravi Kulkarni (+91 90000 00102) has a role but no flat: he sees the "not linked" text.
+
+## 12.5 Deviations and choices (and why)
+1. **A push goes on to its target only for a notice** (design 6.4 says for every target). For bills and payments F-010 AC-7.3 asks for the Inbox item to open, so those stay there.
+2. **The upload and download helpers named in design 6.2 are not built.** They come with T-19 (gate G-1).
+3. **The publish question has a second sentence:** "You can correct the notice later, but no second message is sent." AC-4.1 has only the first; the task of this slice asked for it. The number does not count the publisher (Q21) and is asked fresh each time.
+4. **At the Urgent limit the person reads the limit text instead of the question.** The server decides again at the publish.
+5. **Publishing a changed draft takes up to three requests** (save, publish, pin), because the publish request has no pin. If a later one fails, the form says how far it got. A new notice is one request, all or nothing. A draft that nobody touched is published without a save, so nobody appears as "last changed by".
+6. **S-51 has the tick "Publish as Urgent" next to "Publish" of a draft.** "Pin" follows after publishing.
+7. **S-54 shows the title only when the person comes from the notice.** Asking the server for it would record a reading.
+8. **The line "The committee can see that you opened this notice." is always there** (design 6.3), so also on a draft, where nothing is recorded.
+9. **A refusal of the server wins over what was read before:** a withdrawn notice leaves the page with the next request.
+10. **Hindi and Marathi texts are drafts** for the product owner to read.
+
+## 12.6 Build and test results
+| Suite | Where | Result |
+|---|---|---|
+| packages/shared | local, on `ddce71d` | 60 files, 846 tests, all green |
+| web | local, on `ddce71d` | 71 files, 493 tests, all green |
+| mobile | local, on `ddce71d` | 38 files, 271 tests, all green |
+| typecheck, lint, format check | local | green |
+| Production build of the web app | local, in a separate copy | green |
+| CI, run `51532747647` on `ddce71d` (last code push) | GitHub | backend 1,025 + 1,572 = 2,597 (1 old skip), shared 846, web 493, mobile 271, Playwright 107: all green |
+
+The CI runs of T-14 to T-17 were cancelled by the next push. The backend suite and the old Playwright tests ran in CI only.
+
+The number of files run equals the number of test files in the repository (60, 71, 38).
+
+**Browser check** (own copy, own ports and containers, Chrome, not in the repository): one script writes, publishes, pins, reads, changes and withdraws a notice, and opens S-50 to S-54 at 390 px and 1280 px in en, hi and mr, with a long Marathi title and hostile text: nothing scrolls sideways, no raw text key, no console error, no policy violation. The `Content-Security-Policy` of `/notices` equals the one of `/expenses` (nonce aside). I looked at the pictures of all 390 px screens and at a part of the 1280 px ones. T-22 writes the lasting `notices.spec.ts` and collects the screenshots.
+
+**Failures on the way, all explained:** typecheck of `api/notices.ts`, TS2367 (a needless comparison, removed); `NoticeFormScreen.test.tsx` "sends the same key again …", `notice-failure` not found (the stand-in server answered between the two clicks of the double click, so a second try was sent; it now takes 100 ms, the assertion is unchanged); the browser script, "Expected substring: Read by 1 of, Received: Read by 2 of 5 people" (wrong expectation: the committee member is a reader too, BR-4). `PeopleScreen.test.tsx` and `lint-rule.test.ts` did not fail.
+
+**Existing tests changed because behaviour changed by design:** `mobile/src/lib/push.test.ts`, five expectations: the target of a push is now `/notifications/<id>?open=1` (R-6, design 9.2). In `InboxItemScreen.test.tsx` the stand-in router got `replace`. All other changes to old test files are additions.
+
+## 12.7 Known limitations and open questions
+1. **The phone screens were tested with Jest only, never on a device or emulator.** DC-13 stays open and is not passed.
+2. Notification settings and log show the new labels through the shared keys (unit tests); those two screens were not opened in the browser for this slice.
+3. The defaults in `web/e2e/support.ts`, `db.ts` and `playwright.config.ts` still point at the ports and the container of the product owner's own stack; CI needs them. Whoever runs the browser tests locally has to set all `E2E_*` variables.
+4. **Still open from slice 2, for the Manager:** 11.7, point 1 (held push of a person who stays Active but is no longer a reader).
+
+## 12.8 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| AC-2.1 | ⚠️ | `NoticeFormScreen.test.tsx`; the files part is T-20 |
+| AC-2.2 to 2.8 (web) | ✅ | `NoticeFormScreen.test.tsx`, `NoticeScreen.test.tsx` (delete), `NoticesFeedScreen.test.tsx` (2.8) |
+| AC-4.1 to 4.7 (web) | ✅ | `NoticeScreen.test.tsx` "publishing a draft from its page", `NoticeFormScreen.test.tsx`; browser |
+| AC-5.1 to 5.3, 5.7 (web) | ✅ | `NoticeScreen.test.tsx` (pin, unpin, limit; "Change" of an expired one); order and going live again: server, slice 1 |
+| AC-6.1 to 6.5, 6.8 (web) | ✅ | `NoticeScreen.test.tsx`, `NoticeFormScreen.test.tsx`; browser |
+| AC-6.6, 10.5, 10.9 | ✅ | `NoticeScreen.test.tsx` (web, mobile), `InboxItemScreen.test.tsx`; browser |
+| AC-7.1, 7.2, 7.4, 7.5 | ✅ | `AllNoticesScreen.test.tsx`, `NoticeLists.test.tsx` |
+| AC-7.3 | ⚠️ | `NoticeScreen.test.tsx` (web, mobile); files are T-20, T-21 |
+| AC-8.1 to 8.4, 8.7 | ✅ | `NoticesFeedScreen.test.tsx`, `NoticeLists.test.tsx`, hook test (New goes away); browser |
+| AC-8.8 | ⚠️ | Checked in the browser for this slice; the kept screenshots are T-22 |
+| AC-9.1 | ⚠️ | `NoticeScreen.test.tsx` (web, mobile); pictures and downloads are T-20, T-21 |
+| AC-9.2 | ✅ | `NoticeScreen.test.tsx`, `noHtmlInNotices.test.ts` (web, mobile); browser |
+| AC-9.3, 9.5 | ✅ | `NoticeScreen.test.tsx` (web, mobile) |
+| AC-9.4 | ✅ | Hook test, `NoticeReadsScreen.test.tsx` (S-54 asks for no notice) |
+| AC-9.6 to 9.9 | ❌ not in this slice | T-19 to T-21 |
+| AC-9.10, 12.4 | ✅ | `InboxItemScreen.test.tsx`, `push.test.ts`, `navigation.test.tsx` (phone, also after the login); browser (web: Inbox "Open", and the login page keeps the address) |
+| AC-10.4 | ✅ | feed, notice and all-kinds tests (web, mobile); browser |
+| AC-11.1 to 11.3, 11.6, 11.7 | ✅ | `NoticeReadsScreen.test.tsx`, `NoticeScreen.test.tsx`, `AllNoticesScreen.test.tsx`, mobile `NoticeScreen.test.tsx` |
+| AC-12.3 | ✅ labels | `menu.test.ts`, `deliveryReason.test.ts`, key tests; 12.7, point 2 |
+| AC-13.7 | ✅ | Key and placeholder tests in three languages; browser |
+| AC-13.8 | ✅ | Policy compared in the browser; `proxy.ts` and `next.config.ts` unchanged |
+| AC-13.9 | ✅ | 12.6, last paragraph |
+| T-14 to T-18 | ✅ | 12.1 |
+
+**Self-check list**
+1. Every viewer: manager, Treasurer, owner, person without a flat, manager without `NOTICE_READS_VIEW`; the other kinds of person are the server matrix (slice 2).
+2. Traps: 1 (no file code), text never HTML and never a link, no receipt from S-54.
+3. Deviations: 12.5; none widens who sees what.
+4. Inputs: control characters, wide spaces, emoji, line breaks, markup, a day in the past.
+5. Screens: 12.6, browser check. The phone screens were not seen (12.7, point 1).
+6. Nothing weakened: 12.6, last paragraph.
+7. Clean push: 12.6.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (slice 3, T-14 to T-18) |
+| **Next agent** | `manager` (gate G-1, before slice 4) |
 | **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
 | **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slice 2 (T-10 to T-13) is built, tested and pushed; CI 51526849707 green on the last code push |
+| **Ready to start?** | ✅ Yes: slices 0 to 3 (T-1 to T-18) are built, tested and pushed; the result of gate G-1 is in `05-security-report.md`; CI 51532747647 green on the last code push |
 | **Command** | `/next-step F-008` |
-| **Waiting on you** | Nothing blocks slice 3. To read: the Hindi and Marathi message texts ("नया नोटिस", "नवीन नोटीस", …) and the log label "No longer available". Q1 to Q25 have their defaults applied for your review. For the architect or Manager: the held push of a person who is still Active but no longer a reader (`03-dev-notes.md` 11.7, point 1). Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
+| **Waiting on you** | Nothing blocks the Manager. For you to read: the Hindi and Marathi texts of the notice screens (drafts). Q1 to Q25 have their defaults applied for your review |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 3 only: T-14 to T-18** (web and phone, without files).
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-2, US-4 to US-9, US-11, AC-12.3, 12.4, 13.7, 13.8, the screens S-50 to S-54) → `02-design.md` (section 6, slice 3 in section 9, 9.1, 10.5) → `03-dev-notes.md` sections 10 and 11 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 2 to slice 3).
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **decision before slice 4 only, no sign-off of the feature.**
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (section "G-1") → `02-design.md` (section 9, slice 4, and 9.1) → `03-dev-notes.md` (11.7 and section 12) → the latest note in `HANDOFF.md` (developer → manager, slice 3).
 > 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
-> 3. Check before starting: section 11 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
-> 4. Your task: build T-14 to T-18, one commit per task with its tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
-> 5. Focus on: the shared api, hooks, constants, menu and labels first (T-14), then the screens; the read-receipt line only for who has `NOTICE_READS_VIEW`; `NOTICES_NOT_LINKED` as its own state; a notice that is no longer available; every screen at 390 px and 1280 px in en, hi and mr. Reuse: `validation/notices.ts`, the F-007 list and form screens. Watch out: notice text is never put in as HTML, the feed of a manager has live notices only, no file upload or download of a notice before T-19 (slice 4 waits for the Manager on G-1).
-> 6. Finish with `plan-check`, `handoff` (developer → security tester or developer for slice 4, as the Manager decides on G-1) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 12 of `03-dev-notes.md` exists, `05-security-report.md` holds the G-1 result PASS, and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: (a) accept or refuse gate G-1; (b) rate and plan SEC-G1-1 (memory of the server under continuous uploads) and SEC-G1-2 (5,000 opening balances hold the billing lock for about 224 s); (c) decide on the held push of a person who stays Active but is no longer a reader (`03-dev-notes.md` 11.7, point 1): accept, or send to the architect. Write the decisions into `docs/PROJECT_PLAN.md` and `HANDOFF.md`, committed and pushed on the feature branch.
+> 5. Focus on: whether SEC-G1-1 is fixed before, in or after slice 4 (the security tester asks for it before F-009 and before any server that others can reach). Watch out: without your acceptance no task from T-19 on may start.
+> 6. Finish with `plan-check`, `handoff` (manager → developer for slice 4, T-19 to T-22, if G-1 is accepted) and your own ▶ START NEXT AGENT block.

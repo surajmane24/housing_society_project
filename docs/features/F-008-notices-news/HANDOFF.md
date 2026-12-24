@@ -288,3 +288,49 @@
 > 4. Your task: build T-14 to T-18, one commit per task with its tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
 > 5. Focus on: the shared api, hooks, constants, menu and labels first (T-14), then the screens; the read-receipt line only for who has `NOTICE_READS_VIEW`; `NOTICES_NOT_LINKED` as its own state; a notice that is no longer available; every screen at 390 px and 1280 px in en, hi and mr. Reuse: `validation/notices.ts`, the F-007 list and form screens. Watch out: notice text is never put in as HTML, the feed of a manager has live notices only, no file upload or download of a notice before T-19 (slice 4 waits for the Manager on G-1).
 > 6. Finish with `plan-check`, `handoff` (developer → security tester or developer for slice 4, as the Manager decides on G-1) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-24 12:53 — developer → manager (slice 3 → gate G-1, before slice 4)
+**Feature:** F-008 Notices & news  **Stage result:** DONE (slice 3 of 4)
+**Plan status set to:** In development
+**Branch:** `feature/F-008-notices-news`  **Last code commit:** `ddce71d F-008: dev — T-18 phone: the feed, one notice and all notices, the read line, and a push leads to its notice`  **Pushed:** yes
+
+### What I did
+- T-14 to T-18 (`b03617a`, `3874885`, `927789b`, `db77ba4`, `ddce71d`): shared calls, hooks and texts; web S-50 to S-54; phone S-50 to S-52; "Open" and a push lead to the notice. No file code, no backend change.
+- Tests, local: 846 shared, 493 web, 271 mobile, all green. CI `51532747647` green on `ddce71d` (backend, frontend, e2e).
+- Every web screen was opened in Chrome on an own copy at 390 px and 1280 px in en, hi and mr. The phone screens were tested with Jest only.
+
+### Self-verification
+- Table in `03-dev-notes.md` 12.8. Partial, because files come with slice 4: AC-2.1, 7.3, 9.1; AC-8.8 (kept screenshots, T-22). Not in this slice: AC-9.6 to 9.9.
+- Deviations: 12.5. The one that differs from the design: a push goes on to its target only for a notice; bills and payments keep F-010 AC-7.3.
+
+### Instructions for manager
+1. Read: `05-security-report.md` section "G-1"; `03-dev-notes.md` 11.7 and section 12.
+2. Do: accept or refuse G-1; rate and plan SEC-G1-1 and SEC-G1-2; decide on the held push (below). Slice 4 (T-19 to T-22) starts only after that.
+3. Reuse: nothing to build.
+4. Watch out for: the feature is not finished. Tester and security tester still have to check it after slice 4.
+
+### Open questions / blockers
+- G-1, SEC-G1-1, SEC-G1-2 → for the manager. **They block slice 4.**
+- A held push of a person who stays Active but is no longer a reader is still sent (`03-dev-notes.md` 11.7, point 1) → for the manager or architect. Does not block.
+- Hindi and Marathi screen texts are drafts → for the product owner to read. Does not block.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (gate G-1, before slice 4) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices 0 to 3 (T-1 to T-18) are built, tested and pushed; the result of gate G-1 is in `05-security-report.md`; CI 51532747647 green on the last code push |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks the Manager. For you to read: the Hindi and Marathi texts of the notice screens (drafts). Q1 to Q25 have their defaults applied for your review |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **decision before slice 4 only, no sign-off of the feature.**
+> 1. Read first: `CLAUDE.md` → `05-security-report.md` (section "G-1") → `02-design.md` (section 9, slice 4, and 9.1) → `03-dev-notes.md` (11.7 and section 12) → the latest note in `HANDOFF.md` (developer → manager, slice 3).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: section 12 of `03-dev-notes.md` exists, `05-security-report.md` holds the G-1 result PASS, and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: (a) accept or refuse gate G-1; (b) rate and plan SEC-G1-1 (memory of the server under continuous uploads) and SEC-G1-2 (5,000 opening balances hold the billing lock for about 224 s); (c) decide on the held push of a person who stays Active but is no longer a reader (`03-dev-notes.md` 11.7, point 1): accept, or send to the architect. Write the decisions into `docs/PROJECT_PLAN.md` and `HANDOFF.md`, committed and pushed on the feature branch.
+> 5. Focus on: whether SEC-G1-1 is fixed before, in or after slice 4 (the security tester asks for it before F-009 and before any server that others can reach). Watch out: without your acceptance no task from T-19 on may start.
+> 6. Finish with `plan-check`, `handoff` (manager → developer for slice 4, T-19 to T-22, if G-1 is accepted) and your own ▶ START NEXT AGENT block.
