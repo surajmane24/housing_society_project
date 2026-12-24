@@ -2,6 +2,7 @@ package com.hsp.expense.controller;
 
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.web.FileResponses;
+import com.hsp.common.web.UploadBytes;
 import com.hsp.expense.dto.UploadedExpenseFile;
 import com.hsp.expense.service.ExpenseFiles;
 import com.hsp.expense.service.ExpenseFiles.Download;
@@ -42,7 +43,7 @@ public class ExpenseFileController {
     @PreAuthorize("hasAuthority('EXPENSES_MANAGE')")
     @ResponseStatus(HttpStatus.CREATED)
     public UploadedExpenseFile upload(@RequestParam("file") MultipartFile file) throws IOException {
-        return UploadedExpenseFile.of(files.upload(CurrentUser.require(), file.getBytes()));
+        return UploadedExpenseFile.of(files.upload(CurrentUser.require(), UploadBytes.read(file)));
     }
 
     @DeleteMapping("/expense-files/{fileId}")

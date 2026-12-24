@@ -106,6 +106,9 @@ class GuardRailRulesTest {
     static final ArchRule storageInternalsStayInside = GuardRails.STORAGE_INTERNALS_STAY_INSIDE;
 
     @ArchTest
+    static final ArchRule uploadsAreReadOnlyByUploadBytes = GuardRails.UPLOADS_ARE_READ_ONLY_BY_UPLOAD_BYTES;
+
+    @ArchTest
     static final ArchRule expenseDoesNotUseBilling = GuardRails.EXPENSE_DOES_NOT_USE_BILLING;
 
     @ArchTest

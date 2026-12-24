@@ -99,6 +99,9 @@ final class GuardRails {
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
+    /** B-061: the only class that reads an uploaded file. */
+    static final String UPLOAD_READER = "com.hsp.common.web.UploadBytes";
+
     private static final String BINDER = "com.hsp.common.tenancy.DatabaseSocietyBinder";
     private static final String ACCESS_DIRECTORY = "com.hsp.people.store.AccessDirectory";
     private static final String SOCIETY_STORE = "com.hsp.society.store.SocietyStore";
@@ -432,6 +435,15 @@ final class GuardRails {
     static final ArchRule STORAGE_INTERNALS_STAY_INSIDE = noClasses()
             .that().resideOutsideOfPackage("com.hsp.common.storage..")
             .should().dependOnClassesThat().resideInAPackage("com.hsp.common.storage.internal..")
+            .allowEmptyShould(true);
+
+    /** B-061: an upload is read in small pieces, in one place; the whole-file calls leave a buffer as large as the file in every request thread. */
+    static final ArchRule UPLOADS_ARE_READ_ONLY_BY_UPLOAD_BYTES = noClasses()
+            .that().doNotHaveFullyQualifiedName(UPLOAD_READER)
+            .should().accessTargetWhere(DescribedPredicate.describe("the target reads an uploaded file",
+                    (JavaAccess<?> access) -> (access.getTargetOwner().isAssignableTo("org.springframework.web.multipart.MultipartFile")
+                            || access.getTargetOwner().isAssignableTo("jakarta.servlet.http.Part"))
+                            && Set.of("getBytes", "getInputStream", "getResource", "transferTo", "write").contains(access.getTarget().getName())))
             .allowEmptyShould(true);
 
     /** F-007 (D-1): expenses are the society's own money, billing is the residents'; what both need is in {@code com.hsp.common}. */
@@ -1022,6 +1034,7 @@ final class GuardRails {
         all.addAll(PLATFORM_ENTITIES);
         all.addAll(PLATFORM_REPOSITORIES.values());
         all.addAll(NOTICE_STATE_ALLOWED);
+        all.add(UPLOAD_READER);
         return all;
     }
 }

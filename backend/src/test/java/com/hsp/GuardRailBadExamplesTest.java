@@ -110,6 +110,14 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.IMAGEIO_ONLY_IN_STORAGE, "BadStorageUser.decode");
     }
 
+    /** B-061: the whole-file calls, a method reference and the servlet's own part. */
+    @Test
+    void f008_anUploadReadPastTheHelperIsRefused() {
+        for (String way : new String[] {"whole", "stream", "copy", "reference", "part"}) {
+            fails(GuardRails.UPLOADS_ARE_READ_ONLY_BY_UPLOAD_BYTES, "BadUploadReader." + way);
+        }
+    }
+
     /** F-007 (D-1). */
     @Test
     void f007_expenseUsingBillingIsRefused() {
