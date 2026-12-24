@@ -198,3 +198,48 @@
 > 2. Gate G-1 PASS: B-056, B-051, B-058 are closed. Build slices 1–3 (no file is stored). **Slice 4 (stored notice files) must not start until the Manager accepts the gate and SEC-G1-1 is planned.**
 > 3. Branch `feature/F-008-notices-news`; commit per task; never commit to `housing_society_1`.
 > 4. Carry-forward for the Manager (do not fix in product code now): **SEC-G1-1** (Medium → High for F-009): README heap+900 MB OOMs under sustained concurrent committee uploads; fix with `MALLOC_ARENA_MAX`/sizing before F-009 and any reachable server. **SEC-G1-2** (Medium, out of gate): 5,000 opening balances ~224 s under the billing lock.
+
+---
+
+## 2026-12-24 10:38 — developer → developer (slice 1 → slice 2)
+**Feature:** F-008 Notices & news  **Stage result:** DONE (slice 1 of 4; slice 0 was before)
+**Plan status set to:** In development
+**Branch:** `feature/F-008-notices-news`  **Last code commit:** `2c4098b F-008: dev — T-9 one visibility rule, feed, one notice with its read receipt, numbers before publishing`  **Pushed:** yes
+
+### What I did
+- T-5 to T-9, one commit each (`c929e77`, `5d56b81`, `aad86d4`, `52ed8af`, `2c4098b`): migration V23, text rules, drafts, publish, Urgent limit, pin, last day, change, withdraw, the visibility rule, feed, one notice with its read receipt, numbers before publishing. Endpoints N1 to N10.
+- `NoticeVisibility` (one person) and `NoticeReaders` (many people) agree for 15 kinds of person (`NoticeReadersIT`).
+- Two new build rules: only five classes read the status or the last day of a notice; no class of the module names a role.
+- 2,506 backend tests local, 2,499 in CI, 819 shared, 248 mobile: all green (one shared test failed once and passed in two later runs, see 10.5); CI `51510114295` green (backend, frontend, e2e).
+
+### Self-verification
+- Table in `03-dev-notes.md` 10.8. Partial because a later task is needed: AC-2.6, 5.9, 9.1, 10.9 (files, T-19); AC-4.1, 4.4, 9.4 (message, Inbox, T-11); AC-7.1 ("Read by", T-12). Open: AC-6.6, 10.8, 10.11 and the timing ACs.
+- Nine small deviations, 10.6; none widens who sees what.
+
+### Instructions for developer (slice 2)
+1. Read: `02-design.md` 2.2, 5.3, 8, 9 (T-10 to T-13, traps 13 to 16), 10.3, 10.4; `03-dev-notes.md` section 10.
+2. Do: T-10 (F-010 gate and `markRead`), T-11 (types, Templates, audience, source access; the call in `NoticeCommandService` at both places that publish: `publish` and `create`; `markRead` in `NoticeQueryService.open`), T-12 (`summary`, `list`, `readCounts`, `read` in `NoticeListItem`), T-13 (matrix, timing, log test).
+3. Reuse: `NoticeVisibility.maySee` for "Open", `NoticeReaders.among` for the audience, `Reader.roles` and `.flats` for the rows of the receipts, `NoticeApiSupport`.
+4. Watch out for: `NoticeQueryService.open` is a write transaction, its other methods are read-only; `NoticeReadService.record` must stay without a write for a repeat; every endpoint needs `gen:api` and `openapi.json` in the same commit; the guard rail `NOTICE_STATE_ALLOWED` stops a new class that reads the status (ask `NoticeVisibility.isLive`); a token in a test lives 10 minutes, so use `again(...)` after moving the clock.
+
+### Open questions / blockers
+- None for slice 2. SEC-G1-1 and SEC-G1-2 → for the Manager (not touched). Slice 4 waits for the Manager's acceptance of G-1.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 2, T-10 to T-13) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 1 (T-5 to T-9) is built, tested and pushed; CI 51510114295 green |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks slice 2. Q1 to Q25 have their defaults applied for your review; the 9 new error texts in Hindi and Marathi are drafts for you to read. Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 2 only: T-10 to T-13** (messages and read receipts on the server).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-11, US-12, AC-10.11, AC-13.x) → `02-design.md` (2.2, 5.3, 8, slice 2 in section 9, traps 13 to 16, 10.3, 10.4) → `03-dev-notes.md` section 10 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 1 to slice 2).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: section 10 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: build T-10 to T-13, one commit per task with its named tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
+> 5. Focus on: `NotificationSourceGate` and `markRead` in F-010 without changing any existing notification test; the request in the publish transaction, once per notice; the audience through `NoticeReaders.among` minus the publisher; receipts for managers only; the matrix of 10.3 and the timing of N-1. Reuse: `NoticeVisibility.maySee`, `NoticeReaders`, `NoticeReadService`, `NoticeApiSupport`, `ExpenseNotificationTypes` as the example. Watch out: no `.flat(...)` or `.priority(...)` on the request, the Category is not relation-bound, both claim queries of `NotificationStore` need the new columns, no notice file code before T-19, no role named in `com.hsp.notice` (guard rail).
+> 6. Finish with `plan-check`, `handoff` (developer → developer for slice 3, T-14 to T-18) and your own ▶ START NEXT AGENT block.

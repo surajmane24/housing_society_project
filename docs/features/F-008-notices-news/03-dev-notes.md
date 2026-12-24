@@ -1,5 +1,5 @@
 # F-008 Notices & news: Developer notes
-**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 only (US-1: T-1 to T-4). No notice code and no notice file code exists yet.
+**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 (US-1: T-1 to T-4), sections 1 to 8, and slice 1 (T-5 to T-9: notices on the server), section 10. No notice file code, no message and no screen exists yet.
 
 **Read first:** section 6, deviation 1. The design's "decode only the last pass" would have stored every progressive photo as a blurred picture. It was left out, and ADR-017 is corrected.
 
@@ -155,21 +155,123 @@ Largest valid lists, still accepted: 5,000 flats of a charge head 6.6 s; one-tim
 ## 9. Rework log (if sent back)
 None.
 
+---
+
+# 10. Slice 1: notices on the server, without files (T-5 to T-9)
+
+## 10.1 Task checklist
+- [x] T-5 migration V23, entities, permissions, audit actions, error codes: `c929e77`
+- [x] T-6 text rules on server and in the shared code, body limit: `5d56b81`
+- [x] T-7 drafts, "save once", audit, list of all notices: `aad86d4`
+- [x] T-8 publish, Urgent limit, pin, last day, change, withdraw: `52ed8af`
+- [x] T-9 visibility rule, feed, one notice, read receipt, numbers before publishing: `2c4098b`
+
+## 10.2 Files
+- **Backend, new:** package `com.hsp.notice` (controller, dto, entity, repository, service); `V23__notices.sql`, the same file as `design-sql/`.
+- **Backend, changed:** `Permission`, `RolePermissions`, `AuditAction`, `ErrorCode`, `ConstraintErrors`, `TextRules` (three new methods), `messages*.properties`.
+- **Shared:** `validation/notices.ts`, `validation/text.ts`, `constants`, texts of 9 error codes in en, hi and mr, `test-fixtures/text-spaces.json` and `notice-rules.json`, `openapi.json` and generated types.
+- **Mobile:** one test (`src/lib/textRules.test.ts`). **Web:** nothing.
+- **Endpoints now there:** N1 to N10 of design 3.1. Not yet: files (N11 to N14, T-19) and the committee's view of the receipts (N15, N16, T-12).
+
+## 10.3 Reuse
+- Reused: `AdvisoryLock`, `CallerCheck`, `RequestKeys`, `AuditLog`, `SearchText`, `PageQuery` / `PageResponse`, `BusinessTime`, `DateText`, `RequestBodyLimit`, `@NoNullElements`, `ResidentAccessService.summaries`, `NotificationContacts`, `ResidenceLookup`, and the module `com.hsp.expense` as the model.
+- New reusable components (registry updated: yes): `NoticeVisibility`, `NoticeReaders`, `NoticeRepository.LIVE`, `TextRules.strip` / `.length` / `.lines` with `stripSpaces` / `textLength` / `normaliseLineBreaks`, the notice schemas, `NoticeApiSupport`.
+
+## 10.4 How to run and test locally
+```
+cd backend
+./mvnw -Dtest='Notice*Test,TextRulesTest,GuardRail*Test,RequestListRulesTest,RolePermissionsTest' -Dit.test='Notice*IT,RlsInventoryIT,HealthAndFlywayIT' -Dsurefire.failIfNoSpecifiedTests=false verify
+cd ../packages/shared && pnpm exec vitest run validation
+```
+No seed data: every test makes its own society. By hand: log in as Society Admin or Committee member, `POST /api/v1/notices` with header `Idempotency-Key`.
+
+## 10.5 Build and test results
+| Suite | Run | Passed | Failed |
+|---|---|---|---|
+| Backend, local, whole suite (three parts in parallel, the 7 timing classes alone afterwards) | 2,506 | 2,505, 1 old skip | 0 |
+| Backend, CI | 1,025 + 1,474 = 2,499 | all, 1 old skip | 0 |
+| packages/shared, first run | 57 files, 819 | 818 | 1: `lint-rule.test.ts` "flags fetch…"; the message was not kept, so the cause is not proven |
+| packages/shared, that file alone and then the whole suite again | 2, then 819 | all | 0 |
+| mobile | 35 files, 248 | 248 | 0 |
+| web, CI only (no web file changed) | 65 files | all | 0 |
+| Playwright, CI only | 107 | 107 | 0 |
+| Contract (`gen:api` without a difference), typecheck, lint, format check | | green | |
+
+All backend test classes of the repository ran (names compared with the reports; the three left over are two abstract classes and an annotation). The local and the CI number differ because two classes of the same name ran in two local parts, and CI runs two classes both as unit and as integration test.
+
+**CI:** run `51510114295` on `2c4098b` (last code push): backend, frontend and e2e green. The runs of the pushes of T-7 and T-8 were cancelled by the next push.
+
+## 10.6 Deviations from the design (and why)
+1. **`NoticeVisibility` asks `ResidenceLookup.currentFlatLabels`, not `FlatRecipients.currentFlatIds`,** the same question as `NoticeReaders`. One source for one person and for many cannot drift apart. The meaning is the same: a link without a move-out date.
+2. **`NoticeViews` may read the status too** (design 5.5 names four classes). It only shows the state and the possible actions to a manager who has already been let in. Written down in the guard rail `NOTICE_STATE_ALLOWED`.
+3. **An extra guard rail `NOTICE_NAMES_NO_ROLE`:** no class of the module uses a constant of `Role`.
+4. **A list of files that is too long answers `validation.fileCount`** ("at most {max} files"), as expenses do; design 3.3 says `validation.size`, whose text speaks of characters.
+5. **The reason in the audit row goes through `TextRules.neutralise`, not `replaceUnsafe`,** which would turn the joiner of a Marathi word into "?". The reason was already checked, so nothing unsafe can be in it.
+6. **Pin a pinned notice, or unpin one that is not pinned: 200, nothing changes, no audit row.** The design does not name the case.
+7. **A withdrawn or expired notice cannot be unpinned (`NOTICE_NOT_LIVE`).** A withdrawal clears the pin; an expired pin does not count.
+8. **`NoticeVisibility` and `NoticeReaders` came with T-8,** because the audit row of a publish holds the number of readers. Their endpoints and tests are in T-9.
+9. **`NoticeListItem` has no `read` yet** (T-12), and `addFiles` / `removeFiles` are always false until T-19.
+
+## 10.7 Known limitations
+1. **No message is sent yet** (T-11). Publishing on this state of the branch tells nobody, and a reader's Inbox item is not marked Read.
+2. A person whose move-in date is in the future counts as current, as everywhere in HSP. The product refuses such dates; only a direct change of the database makes one. Both rules agree on it.
+3. Two managers can still both see a free place in "Urgent" (N10). The limit itself is checked under the lock, so the slower one is refused with the time of the next one.
+4. Not measured yet: 6,000 readers and 2,000 notices (AC-4.9, 7.6, 8.9; T-13). `NoticeLogIT` and the full matrix are T-13 too; the text forms of all records hide the title, the text and the reason already.
+
+## 10.8 Self-verification
+Server side only; the screens are T-14 to T-18.
+| ID | Status | Evidence |
+|---|---|---|
+| AC-2.2, 2.3, 2.4, 2.5, 2.7, 2.8 | ✅ server | `NoticeDraftIT`; `NoticeRulesTest` and `notices.test.ts` on the same file; `NoticeConcurrencyIT.twoSavesOfOneForm` |
+| AC-2.6 | ⚠️ | `NoticeDraftIT.aDraftIsDeleted`; its files come with T-19 |
+| AC-4.2, 4.3, 4.6, 4.7, 4.8, 4.10 | ✅ server | `NoticePublishIT`, `NoticeConcurrencyIT.twoUrgentNoticesForOnePlace`, `.tenAtOnce`, `.theRoleIsCheckedAgainAfterTheLock` |
+| AC-4.1, 4.4 | ⚠️ | Published once, also by two at once; the message is T-11 |
+| AC-4.9, 7.6, 8.9 | open | T-13 |
+| AC-5.1 to 5.8 | ✅ server | `NoticePinExpiryIT`, `NoticeStateTest` (last nanosecond before midnight IST, fixed clock), `NoticeConcurrencyIT.twoPinsForOnePlace`, `NoticeFeedIT.theOrder` |
+| AC-5.9 | ⚠️ | The notice itself: `NoticeDetailsIT.theLastDayEndsAtMidnightInIndia`; the file is T-19 |
+| AC-6.1 to 6.5, 6.7, 6.8 | ✅ server | `NoticeChangeWithdrawIT`, `NoticeConcurrencyIT.aChangeAndAWithdrawal` |
+| AC-6.6 | open | T-11 |
+| AC-7.1 | ⚠️ | `NoticeListIT`; "Read by" is T-12 |
+| AC-7.2, 7.3, 7.5 | ✅ server | `NoticeListIT`, `NoticeDetailsIT.aManagerOpensEveryStatus`, `NoticeDraftIT.onlyManagersWrite` |
+| AC-8.1 to 8.3, 8.5 to 8.7 | ✅ server | `NoticeFeedIT` (pictures and PDFs are 0 until T-19) |
+| AC-9.1, 9.3, 9.4 | ⚠️ | `NoticeDetailsIT`; files T-19, Inbox item T-11 |
+| AC-10.1 to 10.7, 10.10 | ✅ without files | `NoticeReadersIT.bothRulesAgree`, `NoticeFeedIT.whoIsNotLinkedGetsOneAnswer`, `NoticeDetailsIT`, `NoticeIsolationIT` |
+| AC-10.9 | ⚠️ | The address of a notice; the address of a file is T-19 |
+| AC-10.8, 10.11 | open | T-19, T-13 |
+| AC-11.7, 11.8 | ✅ | `NoticeDetailsIT.aManagerOpensEveryStatus`, `.nobodyElseFindsWhatIsNotLive`, `.twoDevicesMakeOneReceipt` |
+| AC-13.1 | ✅ | `RlsInventoryIT`, `NoticeSchemaIT` |
+| AC-13.3 | ✅ for slice 1 | The audit asserts in `NoticeDraftIT`, `NoticePublishIT`, `NoticeChangeWithdrawIT`; no row for an opening |
+| AC-13.5, 13.6 | ✅ for slice 1 | `NoticeDraftIT.aListOfFilesIsRefusedByItsSizeAlone`, `.aBodyThatIsTooLargeIsNotRead`, `RequestListRulesTest` |
+| AC-13.7 | ✅ error texts | `I18nTranslationsTest` and the key tests of the shared package |
+| AC-13.9 | ✅ | List below |
+| T-5 to T-9 | ✅ | 10.1 |
+
+**Old tests changed on purpose** (each only got new lines; nothing removed or loosened): `RlsInventoryIT` (2 tables), `HealthAndFlywayIT` (version 23, 2 tables), `RolePermissionsTest` (4 permissions per role), `TextRulesTest` and `text.test.ts` (new cases), `GuardRails`, `GuardRailRulesTest`, `GuardRailBadExamplesTest` (2 new rules).
+
+**Self-check list**
+1. Every viewer: 15 kinds of person, one by one, in the feed, the search, the details and the two rules (`NoticeReadersIT`). A reader's answer is compared field by field (`NoticeDetailsIT.whatAReaderGets`, also as Treasurer).
+2. Traps of design 9.1: 1 no file code; 7 a repeat opening writes nothing; 8 the feed of a manager; 9 the status before the version; 10 the clock; 11 and 12 the text rules; 16 no NULL gap (`NoticeSchemaIT` tries each shape with each value missing). 13 to 15 are slice 2.
+3. Deviations: none widens who sees what.
+4. Inputs: HTML, Markdown, `=1+1`, SQL, control and format characters, 25 kinds of space, emoji at the limits, `%`, `_`, `\` and NUL in the search.
+5. Screens: none in this slice.
+6. Nothing weakened.
+7. Clean push: see 10.5.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `security-tester` |
+| **Next agent** | `developer` (slice 2, T-10 to T-13) |
 | **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
 | **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slice 0 (T-1 to T-4) is built, tested and pushed, `03-dev-notes.md` exists, CI 51469561731 green. This run is **gate G-1 only** (AC-1.18) |
+| **Ready to start?** | ✅ Yes: slice 1 (T-5 to T-9) is built, tested and pushed; CI 51510114295 green |
 | **Command** | `/next-step F-008` |
-| **Waiting on you** | Nothing blocks. Q1 to Q25 have their defaults applied for your review |
+| **Waiting on you** | Nothing blocks slice 2. Q1 to Q25 have their defaults applied for your review; the 9 new error texts in Hindi and Marathi are drafts for you to read. Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
 
 **Copy-paste prompt:**
-> Use the **security-tester** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **gate G-1 only: the re-check of slice 0 (AC-1.18)**.
-> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` (sections 5 to 7) → `02-design.md` (7.5 "G-1", 5.1, 5.2) → `01-requirements.md` (US-1) → `docs/decisions/ADR-017-file-storage.md` (amendment A) → F-007 and F-006 `05-security-report.md` (section 2.1 of each) → the latest note in `HANDOFF.md` (developer → security-tester, 2026-12-24 05:57).
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 2 only: T-10 to T-13** (messages and read receipts on the server).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-11, US-12, AC-10.11, AC-13.x) → `02-design.md` (2.2, 5.3, 8, slice 2 in section 9, traps 13 to 16, 10.3, 10.4) → `03-dev-notes.md` section 10 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 1 to slice 2).
 > 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
-> 3. Check before starting: `03-dev-notes.md` exists and the plan note of F-008 says "slice 0 built, waiting for the security re-check G-1". If any is false, stop and report BLOCKED.
-> 4. Your task: re-check B-056, B-051 and B-058 on a running server → deliver `05-security-report.md`, section "G-1", with PASS or FAIL, committed and pushed on the feature branch.
-> 5. Focus on: the five points of G-1. Reuse: `TestPhotos`, `HeavyListRequestIT`, `web/e2e/expenses-tester.spec.ts`. Watch out: the container gets heap + 900 MB (README), with the heap filled first; a third picture normally waits and gets 201, 503 only after 5 seconds; 50 scans end by the time limit after about 6.2 seconds; look for files where `ImageHeader` and the JDK decoder disagree; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`), nor `backend/target` or `web/.next`.
-> 6. PASS → next is the developer with slice 1. FAIL → back to the developer with the finding IDs, then G-1 again. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 10 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: build T-10 to T-13, one commit per task with its named tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
+> 5. Focus on: `NotificationSourceGate` and `markRead` in F-010 without changing any existing notification test; the request in the publish transaction, once per notice; the audience through `NoticeReaders.among` minus the publisher; receipts for managers only; the matrix of 10.3 and the timing of N-1. Reuse: `NoticeVisibility.maySee`, `NoticeReaders`, `NoticeReadService`, `NoticeApiSupport`, `ExpenseNotificationTypes` as the example. Watch out: no `.flat(...)` or `.priority(...)` on the request, the Category is not relation-bound, both claim queries of `NotificationStore` need the new columns, no notice file code before T-19, no role named in `com.hsp.notice` (guard rail).
+> 6. Finish with `plan-check`, `handoff` (developer → developer for slice 3, T-14 to T-18) and your own ▶ START NEXT AGENT block.
