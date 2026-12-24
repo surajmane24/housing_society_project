@@ -22,10 +22,6 @@ public interface FlatLinkRepository extends HspRepository<FlatLink, UUID> {
     @Query("select l.relation from FlatLink l where l.member.id = :memberId and l.movedOutOn is null")
     List<LinkRelation> currentRelationsOf(UUID memberId);
 
-    /** Member id, wing code and flat number of the current links of some people: the labels of their flats. */
-    @Query("select l.member.id, w.code, f.number from FlatLink l join l.flat f join f.wing w where l.member.id in :memberIds and l.movedOutOn is null")
-    List<Object[]> currentLabelsOf(Collection<UUID> memberIds);
-
     /** Current links of a flat. */
     @Query("select l from FlatLink l where l.flat.id = :flatId and l.movedOutOn is null")
     List<FlatLink> findCurrentOfFlat(UUID flatId);

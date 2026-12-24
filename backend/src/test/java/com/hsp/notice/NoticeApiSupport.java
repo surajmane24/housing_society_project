@@ -149,6 +149,11 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     /** A new flat of the society, written straight into the database. */
     protected UUID flat(LoggedIn of) {
+        return newFlat(of);
+    }
+
+    static UUID newFlat(LoggedIn of) {
+        JdbcTemplate db = OwnerJdbc.template();
         UUID wing = UUID.randomUUID();
         UUID flat = UUID.randomUUID();
         db.update("insert into wing (id, society_id, " + AUDIT + ", code) values (?, ?, " + NOW + ", ?)", wing, of.society().getId(), "W" + wing.toString().substring(0, 6));
@@ -159,10 +164,15 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     /** A current link of the person to the flat; the role of the person stays as it is. */
     protected void link(LoggedIn who, UUID flat, String relation, LocalDate movedIn) {
+        newLink(who, flat, relation, "TENANT".equals(relation) && movedIn == null ? today() : movedIn);
+    }
+
+    static void newLink(LoggedIn who, UUID flat, String relation, LocalDate movedIn) {
+        JdbcTemplate db = OwnerJdbc.template();
         boolean tenant = "TENANT".equals(relation);
         UUID tenancy = tenant ? UUID.randomUUID() : null;
         if (tenant) {
-            db.update("insert into tenancy (id, society_id, " + AUDIT + ", flat_id, moved_in_on) values (?, ?, " + NOW + ", ?, ?)", tenancy, who.society().getId(), flat, movedIn == null ? today() : movedIn);
+            db.update("insert into tenancy (id, society_id, " + AUDIT + ", flat_id, moved_in_on) values (?, ?, " + NOW + ", ?, ?)", tenancy, who.society().getId(), flat, movedIn);
         }
         db.update("insert into flat_link (id, society_id, " + AUDIT + ", flat_id, member_id, tenancy_id, relation, household, family_relation, moved_in_on) values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, ?)",
                 UUID.randomUUID(), who.society().getId(), flat, who.member().getId(), tenancy, relation, tenant ? "TENANT" : "OWNER", "FAMILY".equals(relation) ? "SPOUSE" : null, movedIn);
