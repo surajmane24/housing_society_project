@@ -334,3 +334,81 @@
 > 4. Your task: (a) accept or refuse gate G-1; (b) rate and plan SEC-G1-1 (memory of the server under continuous uploads) and SEC-G1-2 (5,000 opening balances hold the billing lock for about 224 s); (c) decide on the held push of a person who stays Active but is no longer a reader (`03-dev-notes.md` 11.7, point 1): accept, or send to the architect. Write the decisions into `docs/PROJECT_PLAN.md` and `HANDOFF.md`, committed and pushed on the feature branch.
 > 5. Focus on: whether SEC-G1-1 is fixed before, in or after slice 4 (the security tester asks for it before F-009 and before any server that others can reach). Watch out: without your acceptance no task from T-19 on may start.
 > 6. Finish with `plan-check`, `handoff` (manager → developer for slice 4, T-19 to T-22, if G-1 is accepted) and your own ▶ START NEXT AGENT block.
+
+
+---
+## 2026-12-24 12:57 — manager → developer (gate G-1 accepted, slice 4 may start)
+**Feature:** F-008 Notices & news  **Stage result:** DONE (decision before slice 4; this is not the sign-off of the feature)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `1546412 F-008: dev — slice 3 notes, plan, registry and handoff to manager (gate G-1)`  **Pushed:** yes, with this note
+
+### Decisions
+| # | Subject | Decision | Reason |
+|---|---|---|---|
+| 1 | Gate G-1 (AC-1.18) | **Accepted.** B-051 and B-056 closed; B-058 closed for expenses (notice form: T-20) | The report covers all five points of design 7.5 on a running server; B-058 by code and green tests only, which is enough for a rule of the form. Read in the code: 75 million samples, 50 scans, 6 s, half pictures refused, size of the decoder compared with the header. The storage, request-guard and upload-form code has not changed since the tested build `76d288b` |
+| 2 | SEC-G1-1, memory under continuous uploads | **Medium, B-061, task T-23 of slice 4, before T-19.** High once residents can upload | Slice 4 opens a second way to upload and lets every Committee member use it; today only Society Admin and Treasurer can (`RolePermissions`). AC-1.4 and AC-1.7 hold for a burst only and count as partial until T-23 is done |
+| 3 | SEC-G1-2, 5,000 opening balances | **Medium, B-062, Phase 1 phase-end fix round.** Not part of slice 4 | Two trusted roles, one society, all or nothing, no wrong figure. Before the first real society enters its balances |
+| 4 | New: refused pictures do not count towards 60 uploads an hour | **Medium, B-063, first developer task of F-009.** Not part of slice 4 | Read in `FileStorageService.upload`, not tried on a server: the row is written after the picture was worked on. The report's statement that one account is stopped at 60 holds for accepted pictures only |
+| 5 | Held push to a person who is no longer a reader (`03-dev-notes.md` 11.7 point 1) | **Accepted for F-008, Low, B-064** (design question of F-009) | The title is in the person's Inbox already, "Open" is refused, who moves out gets nothing, and AC-12.8 does not ask for it |
+| 6 | Deviations of slice 0 (`03-dev-notes.md` section 6, points 1 to 9) | **Accepted.** All passes are decoded: confirmed by the security tester, ADR-017 already says so. Heap + 900 MB: accepted as a burst figure only, see T-23. Very detailed or slow large photos are refused: accepted, the web app makes photos smaller first; F-009 must do that on the phone | Design 5.2 point 3 is replaced by ADR-017 amendment A point 3. No architect run is needed |
+| 7 | Deviations of slice 3 (`03-dev-notes.md` 12.5, points 1 to 10) | **Accepted.** Point 1: a tapped push goes on only for a notice. Point 2 is the work of slice 4. The texts of point 10 stay drafts | Point 1: F-010 AC-7.3 (bills and payments open the Inbox item) is an agreed requirement and wins over the wording of design 6.4. A later feature that wants the forward asks for it in its own requirements |
+| 8 | Backlog | DC-13 added to B-007; virus scan planned as B-065 | F-008 requirements section 3; Q7 |
+
+The deviations of slices 1 and 2 (`03-dev-notes.md` 10.6, 11.5) are judged at the final review.
+
+### Self-verification
+- 6 of 6 questions of the task decided. By reading only: no test was run again and no server was started.
+- The security report does not say how long the run with `MALLOC_ARENA_MAX=2` took, nor its highest memory. That is why T-23 has a load test of its own.
+- CI of the docs-only commit `1546412` was still running when this was decided; the last code push `ddce71d` is green (51532747647).
+
+### Instructions for developer (slice 4: T-23 first, then T-19 to T-22)
+1. Read: `05-security-report.md` 2.1, `02-design.md` sections 9 (slice 4), 9.1 and 5.2, `03-dev-notes.md` 5.1.
+2. **T-23 (new, first; commit `F-008: dev — T-23 ...`). No notice file code before it is pushed.**
+   - a. **Setting:** `MALLOC_ARENA_MAX=2` as an environment variable of the server process. It cannot be set in `application.yml`; the repository has no container file, so the README is the place.
+   - b. **Warning at the start:** in the strict profiles on Linux, one WARN line when `MALLOC_ARENA_MAX` is missing or above 2. A warning, not a refusal. One unit test.
+   - c. **Load test,** in own containers and on own ports, as in T-2 (`eclipse-temurin:21-jre`, `-Xmx512m -Xms512m -XX:+AlwaysPreTouch`, limit 1,412 MB, `max-concurrent` 2):
+      - Load: 6 upload threads without a pause next to about 200 GET threads. Mix: 4:2:0 and 4:4:4 pictures at the budget, ordinary phone photos, and pictures with 50 scans that are refused.
+      - The limits of 60 uploads an hour and of unattached files must not end the load. In your own database use enough accounts, or make the rows of `stored_file` older. Do not change the limits in the code.
+      - Run A, without the variable: the server should be stopped. This proves that the load is strong enough. If it survives 15 minutes, say so and make the load stronger.
+      - Run B, with `MALLOC_ARENA_MAX=2`: 15 minutes and at least 1,000 pictures decoded.
+      - **Pass mark for run B:** `oom_kill` is 0 in `memory.events`; the highest `anon` value of `memory.stat` (sampled every 5 s) stays at or below 90 % of the limit (1,270 MB); the highest value of the last 5 minutes is at most 30 MB above that of minutes 5 to 10.
+   - d. **If run B fails,** in this order, with run B again after each step: default of `max-concurrent` 1; then a larger memory figure (steps of 150 MB). This note allows both. If heap + 1,200 MB with one picture at a time still fails: stop and report to the Manager.
+   - e. **Correct the documents:** README "File storage" (the variable, the memory that passed, "heap + 900 MB was measured for a burst only"), the comments in `application.yml` and `ImageCleaner`, and ADR-017 amendment A as a **dated remark** under "Measured on the server". Keep the old figures and mark them as burst figures. This note is the Manager's approval of that remark (golden rule 7); the decision of the ADR does not change.
+   - f. **Write down** in `03-dev-notes.md`, new section 13: both runs with duration, pictures decoded, highest `anon`, `memory.peak`, `oom_kill`; AC-1.4 and AC-1.7 again with this evidence.
+3. **T-19 to T-22** as in design section 9, one commit per task. T-22 also covers AC-8.8 and the kept screenshots.
+4. Reuse: `FileStorageService`, `useFileUploads` with `confirmSave`, `FileUploadList`, `AuthImage`, `DownloadButton`, `saveOrShareFile`, `FaultyObjectStore`, `TestPhotos`.
+5. Watch out for:
+   - `NoticeFiles.download` runs without a transaction; `NoticeVisibility.find` comes first (design 9.1 point 6).
+   - An expense bill must not be readable through a notice address, nor the reverse. A file of a draft, an expired or a withdrawn notice follows the notice.
+   - The texts about PDFs (AC-3.10, AC-9.6) are required while B-065 is open.
+   - Do not build B-062, B-063, B-064 or B-065 in this slice.
+   - Never touch the product owner's programs (ports 8080, 3000, 5432, 9000, 1025, 8025; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`; `backend/target`, `web/.next`).
+6. Afterwards: status "Dev done", handoff to the **tester**. The security tester's final run repeats run B and tries B-063 on a server.
+
+### Open questions / blockers
+None blocks slice 4. For the product owner, all still open, nothing approved:
+- **Q7:** are PDFs without a virus scan acceptable until B-065 is built? Default: yes, with warnings, uploaded by managers only.
+- **Q1 to Q6 and Q8 to Q25** of F-008: defaults applied, to be reviewed (first Q13, Q12, Q3, Q11, Q2).
+- **B-052** and **B-060:** decisions from F-006 and F-007.
+- The Hindi and Marathi texts of the notice screens are drafts, to be read.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → In development (unchanged)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 4: T-23 first, then T-19 to T-22) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-1 accepted by the Manager on 2026-12-24; T-1 to T-18 are pushed |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks. Open for you: Q7 (PDFs without a virus scan), the review of the other defaults Q1 to Q25, B-052, B-060, and the Hindi and Marathi texts of the notice screens |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 4: T-23 first, then T-19 to T-22.**
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-24 12:57) → `05-security-report.md` (2.1) → `02-design.md` (sections 9 slice 4, 9.1, 5.2) → `03-dev-notes.md` (5.1, 11, 12).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: the Manager's note says that G-1 is accepted, the working tree is clean, and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: T-23 (B-061: `MALLOC_ARENA_MAX=2`, a warning at the start, the 15-minute load test with its pass mark, the corrected README, comments and ADR-017 remark), pushed before any notice file code; then T-19 to T-22 (files of notices on server, web and phone, browser test, screenshots, registry) → `03-dev-notes.md` section 13, one commit per task, pushed on the feature branch.
+> 5. Focus on: US-3, AC-1.4, 1.7, 1.16, 2.6, 5.9, 8.8, 9.1, 9.6 to 9.9, 10.8, 10.9, 13.7 to 13.9. Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `DownloadButton`, `TestPhotos`, `FaultyObjectStore`. Watch out: ask `NoticeVisibility` before every file read; do not build B-062 to B-065; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025).
+> 6. Finish with `plan-check`, `handoff` (developer → tester) and your own ▶ START NEXT AGENT block.
