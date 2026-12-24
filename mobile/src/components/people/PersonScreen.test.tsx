@@ -102,6 +102,8 @@ describe('person on the phone (S-7)', () => {
     await fireEvent.press(await screen.findByTestId('person-renew'));
     await confirmQuestion(alertSpy);
     await waitFor(() => expect(s.count(`POST /api/v1/people/${ID}/invite/renew`)).toBe(1));
+    // the button is also there before the answer: wait for it, or the old version is sent
+    await waitFor(() => expect(screen.getByTestId('person-status').props.children).toBe('Invited'));
     await fireEvent.press(await screen.findByTestId('person-cancel-invite'));
     await confirmQuestion(alertSpy);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/people'));
