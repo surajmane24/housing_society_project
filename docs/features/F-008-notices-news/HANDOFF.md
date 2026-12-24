@@ -243,3 +243,48 @@
 > 4. Your task: build T-10 to T-13, one commit per task with its named tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
 > 5. Focus on: `NotificationSourceGate` and `markRead` in F-010 without changing any existing notification test; the request in the publish transaction, once per notice; the audience through `NoticeReaders.among` minus the publisher; receipts for managers only; the matrix of 10.3 and the timing of N-1. Reuse: `NoticeVisibility.maySee`, `NoticeReaders`, `NoticeReadService`, `NoticeApiSupport`, `ExpenseNotificationTypes` as the example. Watch out: no `.flat(...)` or `.priority(...)` on the request, the Category is not relation-bound, both claim queries of `NotificationStore` need the new columns, no notice file code before T-19, no role named in `com.hsp.notice` (guard rail).
 > 6. Finish with `plan-check`, `handoff` (developer → developer for slice 3, T-14 to T-18) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-24 12:09 — developer → developer (slice 2 → slice 3)
+**Feature:** F-008 Notices & news  **Stage result:** DONE (slice 2 of 4)
+**Plan status set to:** In development
+**Branch:** `feature/F-008-notices-news`  **Last code commit:** `8f56f12 F-008: dev — T-13 timing test: own mobile numbers, no collision with other tests in one database`  **Pushed:** yes
+
+### What I did
+- T-10 to T-13 (`c5a59ff`, `e40db21`, `de33cf5`, `634bb06`, `8f56f12`): Source gate and `markRead` in F-010, one message to every reader but the publisher, read receipts for the committee (N15, N16, `read` in N3), matrix of 16 kinds of person × 4 states, permission matrix, log test, timing.
+- Timing: every target met on CI; Inbox items for 6,001 people in 2.3 s. "All notices" first took 5.3 s; one old join in `FlatResidenceLookup` was the cause and was split into two queries.
+- Tests: 2,593 + 11 backend local, 2,597 in CI, 819 shared, 248 mobile, 426 web, 107 browser: green. CI `51526849707` green; the run before was red because of test data (`03-dev-notes.md` 11.6).
+
+### Self-verification
+- Table in `03-dev-notes.md` 11.8. Partial: AC-10.11 (file door, T-19), AC-12.3 and 12.4 (labels and the way to the screen, T-14).
+
+### Instructions for developer (slice 3)
+1. Read: `02-design.md` section 6, section 9 (T-14 to T-18), 9.1, 10.5; `03-dev-notes.md` sections 10 and 11.
+2. Do: T-14 to T-18 in order, one commit per task.
+3. Reuse: `validation/notices.ts` and `notice-rules.json`, the texts of the nine error codes, the F-007 list and form screens. The contract in `packages/shared/api` is already up to date with N1 to N10, N15 and N16.
+4. Watch out for: the Category `NOTICES`, the types `NOTICE_PUBLISHED` and `NOTICE_URGENT` and the Source kind `NOTICE` have no labels or target in the shared code yet; `read` in the list and `readAt` in a receipt row come as `null`, not as a missing key; a resident role without a flat gets 403 `NOTICES_NOT_LINKED` at every address and needs an own state; the Treasurer is a reader, not a manager; in a receipt row "Committee" is any role that is not a resident role.
+
+### Open questions / blockers
+- A held push of a person who stays Active but is no longer a reader is still sent; the gate asks per Source, not per person (`03-dev-notes.md` 11.7, point 1) → for the architect or Manager. Does not block slice 3.
+- Hindi and Marathi message texts → for the product owner to read.
+- SEC-G1-1, SEC-G1-2 and the acceptance of G-1 → for the Manager, before slice 4.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 3, T-14 to T-18) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 2 (T-10 to T-13) is built, tested and pushed; CI 51526849707 green on the last code push |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks slice 3. To read: the Hindi and Marathi message texts ("नया नोटिस", "नवीन नोटीस", …) and the log label "No longer available". Q1 to Q25 have their defaults applied for your review. For the architect or Manager: the held push of a person who is still Active but no longer a reader (`03-dev-notes.md` 11.7, point 1). Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 3 only: T-14 to T-18** (web and phone, without files).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-2, US-4 to US-9, US-11, AC-12.3, 12.4, 13.7, 13.8, the screens S-50 to S-54) → `02-design.md` (section 6, slice 3 in section 9, 9.1, 10.5) → `03-dev-notes.md` sections 10 and 11 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 2 to slice 3).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: section 11 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: build T-14 to T-18, one commit per task with its tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
+> 5. Focus on: the shared api, hooks, constants, menu and labels first (T-14), then the screens; the read-receipt line only for who has `NOTICE_READS_VIEW`; `NOTICES_NOT_LINKED` as its own state; a notice that is no longer available; every screen at 390 px and 1280 px in en, hi and mr. Reuse: `validation/notices.ts`, the F-007 list and form screens. Watch out: notice text is never put in as HTML, the feed of a manager has live notices only, no file upload or download of a notice before T-19 (slice 4 waits for the Manager on G-1).
+> 6. Finish with `plan-check`, `handoff` (developer → security tester or developer for slice 4, as the Manager decides on G-1) and your own ▶ START NEXT AGENT block.

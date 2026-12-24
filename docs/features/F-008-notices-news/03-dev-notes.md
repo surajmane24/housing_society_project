@@ -1,5 +1,5 @@
 # F-008 Notices & news: Developer notes
-**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 (US-1: T-1 to T-4), sections 1 to 8, and slice 1 (T-5 to T-9: notices on the server), section 10. No notice file code, no message and no screen exists yet.
+**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 (US-1: T-1 to T-4), sections 1 to 8, and slice 1 (T-5 to T-9: notices on the server), section 10, and slice 2 (T-10 to T-13: messages and read receipts on the server), section 11. No notice file code and no screen exists yet.
 
 **Read first:** section 6, deviation 1. The design's "decode only the last pass" would have stored every progressive photo as a blurred picture. It was left out, and ADR-017 is corrected.
 
@@ -257,21 +257,137 @@ Server side only; the screens are T-14 to T-18.
 6. Nothing weakened.
 7. Clean push: see 10.5.
 
+---
+
+# 11. Slice 2: messages and read receipts on the server (T-10 to T-13)
+**Date:** 2026-12-24 · Server only, no screen. **Read first:** 11.5 (what happens when a gate fails) and 11.7, point 1 (open question).
+
+## 11.1 Task checklist
+- [x] T-10 Source gate and `markRead` in the notification module: `c5a59ff`
+- [x] T-11 one message to every reader when a notice is published: `e40db21`
+- [x] T-12 read receipts for the committee: `de33cf5`
+- [x] T-13 matrix, permissions, log, timing: `634bb06`, `8f56f12` (test data)
+
+## 11.2 Files
+- **Backend, new, `com.hsp.notification`:** `api/NotificationSourceGate`, `delivery/SourceChecks`.
+- **Backend, changed, `com.hsp.notification`** (only what design 2.2 lists): `DeliveryReason` (`SOURCE_CLOSED`), `NotificationReadState` and `InboxService` (`markRead`), `InboxItemRepository` (`markReadOfSource`), `NotificationStore` (`ClaimedDelivery` with the Source; one shared select serves both claim queries), `DeliveryWorker`, `NotificationDispatcher`.
+- **Backend, new, `com.hsp.notice`:** `NoticeNotificationTypes`, `NoticeNotifications`, `NoticeNotificationAudience`, `NoticeSourceAccess`, `NoticeReadController` (N15, N16) and its five DTOs.
+- **Backend, changed, `com.hsp.notice`:** `NoticeCommandService` (the message, in `create` and `publish`), `NoticeQueryService`, `NoticeReadService`, `NoticeReadRepository`, `NoticeViews`, `NoticeListItem.read`, `AllNoticesController`.
+- **Backend, changed, other modules:** `FlatResidenceLookup`, `FlatLinkRepository` (11.5, point 6); `notifications*.properties`.
+- **Shared:** the label `deliveryReason.SOURCE_CLOSED` in en, hi and mr; `openapi.json` and generated types.
+- **Migrations, web, mobile:** none.
+- **Tests, new:** `SourceGateIT`, `InboxSourceReadIT` (with `TestSourceGate`, `SourceTestSupport`), `NoticeNotificationIT`, `NoticeReadReceiptIT`, `NoticeVisibilityMatrixIT`, `NoticePermissionMatrixIT`, `NoticeTimingIT`, `NoticeLogIT`.
+
+## 11.3 Reuse
+- Reused: `NoticeReaders.among`, `NoticeVisibility`, `NotificationTestSupport`, `RecordingPushSender`, `PushTest`, `AbstractPermissionMatrixIT`, `SearchText`, `PageQuery`; `ExpenseNotificationTypes` as the model.
+- New reusable (registry updated: yes): `NotificationSourceGate`, `NotificationReadState.markRead`, `NoticeReadService`, `AbstractPermissionMatrixIT.prepare`.
+
+## 11.4 How to run
+```
+cd backend
+./mvnw -Dtest='GuardRail*Test,LinkChecksTest' -Dit.test='Notice*IT,SourceGateIT,InboxSourceReadIT,InboxIT,QuietHoursIT,PushDeliveryIT' -Dsurefire.failIfNoSpecifiedTests=false verify
+```
+Run `NoticeTimingIT` alone when the figures matter.
+
+## 11.5 Deviations and choices (and why)
+1. **A gate that throws or gives no answer** (the design does not say): only the Deliveries of that Source kind wait; the rest of the batch goes out. The worker counts it as a temporary failure (`PROVIDER_ERROR`): Queued again after 1, 5 and 30 minutes, then Failed. The dispatcher, which never queues again, sets it to Failed. Nothing is sent without an answer. A kind without a gate behaves as before; two gates for one kind stop the start of the server.
+2. **A notice that was withdrawn or expired before the worker made the messages gives nobody a message,** so no Inbox item for it either.
+3. **`markReadOfSource` does not raise the version of the Inbox item,** so a person who has the inbox open gets no conflict.
+4. **The relation in a receipt row comes from the roles.** Every role that is not a resident role shows as "Committee", so the Treasurer does too.
+5. **Hindi and Marathi say "नोटिस" / "नोटीस",** because "सूचना" already means a notification in the app. Drafts for the product owner.
+6. **`FlatResidenceLookup.currentFlatLabels` reads links and flats in two queries, not one join** (F-003 code, outside the slice). First measurement of T-13: "all notices" took 5,305 ms, over the 3,000 ms of AC-7.6. Cause: this join alone took 4.1 s for 6,000 people while the tables had no statistics (58 ms after `ANALYZE`), the same cause as F-010 BUG-7. After the change: 926 ms. The target is unchanged. People, profile and the visibility rule use the same method.
+7. **The matrix has 16 kinds of person instead of 11:** also a login that is still valid after moving out, a manager who lost the role and has no flat, and the other society as manager and as owner.
+
+## 11.6 Build and test results
+| Suite | Run | Result |
+|---|---|---|
+| Backend, local, whole suite without the timing classes (three parts in parallel) | 1,573 + 505 + 515 = 2,593 | 0 failed, 1 old skip |
+| Backend, local, the 8 timing classes alone | 11 | 10 green, `NoticeTimingIT` failed on its test data (below); green after the fix together with four classes that use fixed numbers or RLS (25 tests) |
+| Backend, CI | 1,025 + 1,572 = 2,597 | 0 failed, 1 old skip |
+| packages/shared, local and CI | 57 files, 819 | all green |
+| mobile and web, CI only (no file changed there) | 35 files, 248; 65 files, 426 | all green |
+| Playwright, CI only | 107 | all green |
+| Contract against a fresh export, typecheck, lint, format check | | green |
+
+All backend test classes ran (names compared with the reports; the three left over are two abstract classes and an annotation). The three big parts were not repeated after the fix of the test data: only that one test file had changed. CI ran everything together on the final state.
+
+**CI:** run `51526849707` on `8f56f12` (last code push): backend, frontend, e2e green. The run before, `51521476405` on `634bb06`, was **red**: 1 error, `NoticeTimingIT`, "duplicate key … ux_person_mobile". Cause: the test loaded people with mobile numbers of `MoneyTypesTesterIT`, and CI runs all classes in one database. The first correction hit `NotificationTimingTesterIT`; the numbers are now 7_4xx to 7_6xx. No product code was involved. The runs of T-10 to T-12 were cancelled by the next push.
+
+**Timing** (`NoticeTimingIT`: 2,000 flats, 6,000 residents and 2 more readers, 2,000 live notices of 5,000 characters, 120,000 receipts; milliseconds):
+| What | Target | Local, alone | CI |
+|---|---|---|---|
+| Feed, first page | 3,000 | 57 | 28 |
+| Feed, last page of 100 | 3,000 | 85 | 37 |
+| Feed, unread only | 3,000 | 52 | 35 |
+| Feed, search in the text | 3,000 | 101 | 93 |
+| All notices, first page (5,305 before 11.5, point 6) | 3,000 | 926 | 492 |
+| All notices, search | 3,000 | 613 | 471 |
+| One notice, first opening | 3,000 | 132 | 42 |
+| Read receipts, line | 3,000 | 368 | 298 |
+| Read receipts, first page | 3,000 | 350 | 293 |
+| Read receipts, search and filter | 3,000 | 298 | 179 |
+| Numbers before publishing | 3,000 | 265 | 199 |
+| Publish | 3,000 | 930 | 347 |
+| Inbox items of all 6,001 after the publish | 60,000 | 3,844 | 2,320 |
+| All pushes gone (F-010 target, 15 minutes) | 900,000 | 39,089 | 8,707 |
+
+Every target is met; the 45 s of B-047 is far away. The notification timing classes stayed inside their limits with the new check (Inbox for 6,000 people 6.0 to 7.2 s local).
+
+**Failures on the way, all explained:** `NoticeNotificationIT` 2 (wrong field name and wrong SQL in the test); `NoticeReadReceiptIT` 3 (the test expected a missing key, the API sends `null` as everywhere); `NoticeLogIT` 1 (push token in the test too short); `NoticeTimingIT` 1 (real: 11.5, point 6) and the number collision above.
+
+## 11.7 Known limitations and open questions
+1. **For the architect or Manager: a held push of a person who stays Active but is no longer a reader is still sent** (for example, a Committee member without a flat who loses the role between 23:30 and 07:00). The gate of design 2.2 asks per Source, not per person. The push holds the title only, the Inbox item made at the publish holds it already, and "Open" says "no longer available". Who moves out through the product is deactivated and gets nothing (`whoMovesOutWhileThePushIsHeldGetsNone`). Closing it needs a change of F-010 beyond 2.2.
+2. A notice opened before the worker made its Inbox item leaves that item unread until the next opening.
+3. The notification settings show the e-mail switch of F-010 for "Notices" too, although no notice e-mail exists.
+4. The names of the Category and of the two types for the screens come with T-14.
+5. An Inbox item keeps its title after a withdrawal (E-5, as required).
+
+## 11.8 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| AC-4.1, 4.4 (message) | ✅ server | `NoticeNotificationIT.everyReaderButThePublisher`, `.onlyOnceForEver` |
+| AC-6.6 | ✅ server | `NoticeNotificationIT.openFromTheInbox`, `.aWaitingPushOfANoticeThatIsOverIsNotSent` |
+| AC-7.1 | ✅ server | `NoticeReadReceiptIT.theColumnInTheListOfAllNotices` |
+| AC-9.4 | ✅ server | `NoticeNotificationIT.openingTheNoticeReadsTheInboxItem`, `InboxSourceReadIT` |
+| AC-4.9, 7.6, 8.9, 11.9, 12.10 | ✅ local and CI | `NoticeTimingIT`, figures above |
+| AC-10.11 | ⚠️ | `NoticeVisibilityMatrixIT`, 16 × 4 cells, five doors; the file door is T-19 |
+| AC-11.1 to 11.5 | ✅ server | `NoticeReadReceiptIT.peopleAndFlats`, `.beforeTheLastUpdate`, `.peopleWhoComeAndGoAndTheEndOfTheNotice` |
+| AC-11.6 | ✅ server | `NoticeReadReceiptIT.nothingAboutOthersForAnybodyElse`, `NoticePermissionMatrixIT` |
+| AC-11.10 | ✅ | `NoticeLogIT`; no export exists |
+| AC-12.1, 12.2, 12.5 to 12.7, 12.9 | ✅ | `NoticeNotificationIT`: `.everyReaderButThePublisher`, `.atNightUrgentGoesAndNormalWaits`, `.onlyOnceForEver`, `.nothingWithoutAPublish`, `.peopleWhoComeAndGo`, `.languagesAndTheTitleAsItIs` |
+| AC-12.3 | ⚠️ | Server: `NoticeNotificationIT.settingsAndLog`; the labels are T-14 |
+| AC-12.4 | ⚠️ | Server: `.openFromTheInbox`; the way to the screen is T-14 |
+| AC-12.8 | ✅ | `SourceGateIT`, `NoticeNotificationIT.aWaitingPushOfANoticeThatIsOverIsNotSent` |
+| AC-13.2 | ✅ server, without files | `NoticePermissionMatrixIT`: six roles, all 13 endpoints |
+| AC-13.4 | ✅ without files | `NoticeLogIT` |
+| AC-13.7 | ✅ Templates, label | `TemplateCatalogueTest`, the key tests of the shared package |
+| AC-13.9 | ✅ | No old test case was changed. Two test base classes got additions: `AbstractPermissionMatrixIT.prepare` (does nothing by default), `NoticeApiSupport` (two static helpers) |
+| T-10 to T-13 | ✅ | 11.1 |
+
+**Self-check list**
+1. Every viewer: the matrix above, over HTTP; receipts as Treasurer, Owner, Tenant, Family member.
+2. Traps: 13 (`everyReaderButThePublisher`, "Not linked"), 14 (nothing set; at night and with the switch Off), 15 (11.2), 7 and 8 (still green).
+3. Deviations: none widens who sees what; 11.7, point 1 is a limit of the design, reported.
+4. Inputs: `NoticeReadReceiptIT.wrongParameters`; titles with joiners and markup in the message.
+5. Screens: none.
+6. Nothing weakened; no target changed.
+7. Clean push: 11.6.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (slice 2, T-10 to T-13) |
+| **Next agent** | `developer` (slice 3, T-14 to T-18) |
 | **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
 | **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slice 1 (T-5 to T-9) is built, tested and pushed; CI 51510114295 green |
+| **Ready to start?** | ✅ Yes: slice 2 (T-10 to T-13) is built, tested and pushed; CI 51526849707 green on the last code push |
 | **Command** | `/next-step F-008` |
-| **Waiting on you** | Nothing blocks slice 2. Q1 to Q25 have their defaults applied for your review; the 9 new error texts in Hindi and Marathi are drafts for you to read. Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
+| **Waiting on you** | Nothing blocks slice 3. To read: the Hindi and Marathi message texts ("नया नोटिस", "नवीन नोटीस", …) and the log label "No longer available". Q1 to Q25 have their defaults applied for your review. For the architect or Manager: the held push of a person who is still Active but no longer a reader (`03-dev-notes.md` 11.7, point 1). Before slice 4: the Manager accepts gate G-1 and plans SEC-G1-1 |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 2 only: T-10 to T-13** (messages and read receipts on the server).
-> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-11, US-12, AC-10.11, AC-13.x) → `02-design.md` (2.2, 5.3, 8, slice 2 in section 9, traps 13 to 16, 10.3, 10.4) → `03-dev-notes.md` section 10 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 1 to slice 2).
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 3 only: T-14 to T-18** (web and phone, without files).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-2, US-4 to US-9, US-11, AC-12.3, 12.4, 13.7, 13.8, the screens S-50 to S-54) → `02-design.md` (section 6, slice 3 in section 9, 9.1, 10.5) → `03-dev-notes.md` sections 10 and 11 → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (developer → developer, slice 2 to slice 3).
 > 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
-> 3. Check before starting: section 10 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
-> 4. Your task: build T-10 to T-13, one commit per task with its named tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
-> 5. Focus on: `NotificationSourceGate` and `markRead` in F-010 without changing any existing notification test; the request in the publish transaction, once per notice; the audience through `NoticeReaders.among` minus the publisher; receipts for managers only; the matrix of 10.3 and the timing of N-1. Reuse: `NoticeVisibility.maySee`, `NoticeReaders`, `NoticeReadService`, `NoticeApiSupport`, `ExpenseNotificationTypes` as the example. Watch out: no `.flat(...)` or `.priority(...)` on the request, the Category is not relation-bound, both claim queries of `NotificationStore` need the new columns, no notice file code before T-19, no role named in `com.hsp.notice` (guard rail).
-> 6. Finish with `plan-check`, `handoff` (developer → developer for slice 3, T-14 to T-18) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 11 of `03-dev-notes.md` exists and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: build T-14 to T-18, one commit per task with its tests green, pushed on the feature branch; extend `03-dev-notes.md`, the registry and the plan row.
+> 5. Focus on: the shared api, hooks, constants, menu and labels first (T-14), then the screens; the read-receipt line only for who has `NOTICE_READS_VIEW`; `NOTICES_NOT_LINKED` as its own state; a notice that is no longer available; every screen at 390 px and 1280 px in en, hi and mr. Reuse: `validation/notices.ts`, the F-007 list and form screens. Watch out: notice text is never put in as HTML, the feed of a manager has live notices only, no file upload or download of a notice before T-19 (slice 4 waits for the Manager on G-1).
+> 6. Finish with `plan-check`, `handoff` (developer → security tester or developer for slice 4, as the Manager decides on G-1) and your own ▶ START NEXT AGENT block.
