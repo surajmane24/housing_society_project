@@ -110,3 +110,55 @@
 > 4. Your task: build slice 0 (US-1: B-056 in T-1 and T-2, B-051 in T-3, B-058 in T-4) → deliver the code with its tests, `03-dev-notes.md` (AC-1.1 to AC-1.17 with evidence, the measured memory figures, the request classes checked, the old tests turned round), one commit per task, pushed on the feature branch.
 > 5. Focus on: AC-1.1 to AC-1.17. Reuse: `ImageCleaner`, `JpegSegments`, `TestPhotos`, `FileStorageServiceIT`, `RequestBodyLimitFilter` (as a model for the problem answer), `GlobalExceptionHandler` field errors, `useFileUploads`, `FileUploadList`, `ExpenseFormScreen`. Watch out: a list of 40,000 `{}` is as slow as 40,000 `null`, so the size check must run before Bean Validation (`RequestListGuard`), and `HeadFlatsUpdate` with 5,000 valid flats must still pass; `ImageReader.abort()` works only from the listener on the decoding thread, and an aborted read returns a half picture without an exception; count the scans from the first real start of scan; write the measured memory into ADR-017, README, `application.yml` and `ImageCleaner` with the same figures; for the measurement use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`), and never `backend/target` or `web/.next`. **Do not start any notice code and no notice file code in this run.**
 > 6. Finish with `plan-check` (status stays "Design done" with the note "slice 0 built, waiting for the security re-check G-1"), `handoff` (developer → security-tester for the re-check G-1 of design 7.5, AC-1.18) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 05:57 — developer → security-tester
+**Feature:** F-008 Notices & news  **Stage result:** DONE (slice 0 only)
+**Plan status set to:** Design done, with the note "slice 0 built, waiting for the security re-check G-1"
+**Branch:** `feature/F-008-notices-news`  **Last commit:** last code commit `0487c91`, then this documents commit  **Pushed:** yes
+
+### What I did
+- T-1 (B-056): `ImageHeader` reads samples and scans before a decoder is called: at most 75 million samples, 50 scans, 6 seconds.
+- T-2 (B-056): measured on the real server. Heaviest picture 142 MB, two 284 to 290 MB outside the heap; default stays 2. A server needs **heap + 900 MB**: with heap + 300 MB it was stopped. ADR-017, README, `application.yml` and `ImageCleaner` say the same.
+- T-3 (B-051): `RequestListGuard` before validation, `@NoNullElements`, a build rule over 62 request classes. 40,000 empty elements: 400 in 13 to 74 ms (before 109 s).
+- T-4 (B-058): "Save" saves nothing while a file in the list was not uploaded; the rule is in the shared upload piece.
+- Tests: 2,307 backend (1 old skip), 661 shared, 426 web, 246 mobile, 107 browser tests; CI `51469561731` green on `0487c91`.
+
+### Self-verification
+- 16 of 17 ACs done with evidence (`03-dev-notes.md` section 8). AC-1.16 ⚠️: the notice form does not exist yet (T-20). AC-1.18 is your gate.
+- Nine deviations from the design, `03-dev-notes.md` section 6. The most important: the design's "last pass only" gave a blurred picture and was not built.
+
+### Instructions for security-tester
+1. Read: `03-dev-notes.md` (5.1, 5.2, 6, 7) → `02-design.md` 7.5 "G-1" → ADR-017 amendment A.
+2. Do: the five points of G-1 on your own containers and ports; write `05-security-report.md`, section "G-1", with PASS or FAIL.
+3. Reuse: `TestPhotos` (`fullDetailHuge`, `manyScans`, `tinyJpeg`, `interlacedPng`), `HeavyListRequestIT`, `web/e2e/expenses-tester.spec.ts`.
+4. Watch out for:
+   - The README memory is now heap + 900 MB, for example 1,412 MB with `-Xmx512m`. Fill the heap first (`-Xms512m -XX:+AlwaysPreTouch`), or heap growth is counted as picture memory.
+   - A third picture usually gets **201 after about 4.5 seconds**, not 503: the first two are done before its 5 seconds of waiting end. 503 needs slower ones (50 scans).
+   - A 4:2:0 picture just under the budget with 50 scans is **refused after about 6.2 seconds**. That is the time limit; AC-1.3 allows it.
+   - A person may hold only a limited number of files without an expense: 409 after about 18 uploads is not a fault.
+   - Least sure: whether `ImageHeader` can still be made to disagree with the decoder. 600,000 random files found one gap, which is closed; look there first. Also a progressive photo of 50 megapixels on a slow server (3.0 s here, limit 6 s).
+
+### Open questions / blockers
+- Confirm that all passes are decoded, and the memory of heap + 900 MB (design 5.2 points 3 and 6) → architect. Does not block G-1.
+- 5,000 opening balances in one request take 224 s (F-005 code, Society Admin or Treasurer only; not changed) → manager, to rate and plan.
+- Q1 to Q25: defaults applied, to review → product owner. None blocks.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 0 (T-1 to T-4) is built, tested and pushed, `03-dev-notes.md` exists, CI 51469561731 green. This run is **gate G-1 only** (AC-1.18) |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks. Q1 to Q25 have their defaults applied for your review |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **gate G-1 only: the re-check of slice 0 (AC-1.18)**.
+> 1. Read first: `CLAUDE.md` → `03-dev-notes.md` (sections 5 to 7) → `02-design.md` (7.5 "G-1", 5.1, 5.2) → `01-requirements.md` (US-1) → `docs/decisions/ADR-017-file-storage.md` (amendment A) → F-007 and F-006 `05-security-report.md` (section 2.1 of each) → the latest note in `HANDOFF.md` (developer → security-tester, 2026-12-24 05:57).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` exists and the plan note of F-008 says "slice 0 built, waiting for the security re-check G-1". If any is false, stop and report BLOCKED.
+> 4. Your task: re-check B-056, B-051 and B-058 on a running server → deliver `05-security-report.md`, section "G-1", with PASS or FAIL, committed and pushed on the feature branch.
+> 5. Focus on: the five points of G-1. Reuse: `TestPhotos`, `HeavyListRequestIT`, `web/e2e/expenses-tester.spec.ts`. Watch out: the container gets heap + 900 MB (README), with the heap filled first; a third picture normally waits and gets 201, 503 only after 5 seconds; 50 scans end by the time limit after about 6.2 seconds; look for files where `ImageHeader` and the JDK decoder disagree; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`), nor `backend/target` or `web/.next`.
+> 6. PASS → next is the developer with slice 1. FAIL → back to the developer with the finding IDs, then G-1 again. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
