@@ -477,21 +477,66 @@ The number of files run equals the number of test files in the repository (60, 7
 6. Nothing weakened: 12.6, last paragraph.
 7. Clean push: 12.6.
 
+# 13. Slice 4: T-23 stopped at the Manager's stop rule (T-19 to T-22 not started in the repository)
+
+**Result: T-23 is NOT done.** Heap + 1,200 MB with one picture at a time still fails the pass mark, so the work stopped as `HANDOFF.md` (2026-12-24 12:57, item 2d) says. No code, no setting, no README and no ADR was changed; only these notes, the handoff and the plan. The cause is known now, and it is another one than B-061 assumed.
+
+## 13.1 The load test
+Own containers and ports, server jar of `a69e05a`, `eclipse-temurin:21-jre`, `-Xmx512m -Xms512m -XX:+AlwaysPreTouch`, 6 processors, 6 upload threads without a pause, 200 reading threads (10 s of every minute without a pause, otherwise 1 to 2.5 s between two requests; 200 threads without any pause slowed the decoder so much that most heavy pictures met the 6 s limit). Mix of 20 uploads: 4 at the budget 4:2:0, 4 at the budget 4:4:4, 11 phone photos, 1 with 50 scans. `anon` sampled every 5 s; 1 MB = 1,048,576 bytes. The upload address was the one of expenses.
+
+| Step | `MALLOC_ARENA_MAX` | Pictures at once | Limit (90 %) | Time under load | Accepted | Highest `anon` | `memory.peak` | Result |
+|---|---|---|---|---|---|---|---|---|
+| Run A | not set | 2 | 1,412 (1,270) | about 40 s | 21 | 1,376 | 1,403 | **stopped, out of memory** (exit 137), as expected |
+| Run B | 2 | 2 | 1,412 (1,270) | about 90 s | 69 | 1,399 | 1,412 | **stopped, out of memory** (exit 137) |
+| Fallback 1 | 2 | 1 | 1,412 (1,270) | 145 s | 81 | 1,357 | 1,386 | failed: over the mark; ended by me |
+| Fallback 2 | 2 | 1 | 1,562 (1,406) | 241 s | 121 | 1,430 | 1,459 | failed: over the mark; ended by me |
+| Fallback 3, the last one allowed | 2 | 1 | 1,712 (1,541) | 802 s | 327 | **1,643** | 1,673 | **failed: over the mark**; `oom_kill` 0; 42 uploads got HTTP 500 (see 13.2); ended by me |
+
+Highest and peak in MB. No step reached 15 minutes or 1,000 pictures, because each had failed before.
+
+## 13.2 The cause
+After about 8 minutes of fallback 3 uploads began to fail with HTTP 500: `java.lang.OutOfMemoryError: Cannot reserve 3470237 bytes of direct buffer memory (allocated: 517246188, limit: 518979584)`. The stack trace names the place: `MultipartFile.getBytes()` in `ExpenseFileController.upload` → `ChannelInputStream.readAllBytes` → `sun.nio.ch.Util.getTemporaryDirectBuffer`.
+
+- `getBytes()` reads the temporary file of the upload in one piece. Java makes a buffer of the size of the file outside the heap for that and **keeps it for the thread**. The server has up to 200 request threads and a file may have 5 MB, so this grows with every new thread that handles an upload, until Java's own limit (here 495 MB, about as much as the heap).
+- So the memory did not grow because of the pictures being decoded, nor mainly because of the C library. Fewer pictures at a time cannot help, and `MALLOC_ARENA_MAX=2` helps only partly.
+- **Two effects:** the server needs up to about one heap more than README says, and after enough uploads by many threads (here after 8 minutes) **uploads fail with HTTP 500 again and again until a restart**.
+- The same call stands in `FlatImportController` (three times, Excel import of flats). F-007 code; nothing of F-008 adds to it yet.
+
+## 13.3 Trial of a correction (only in my own copy, not in the repository)
+One change in `ExpenseFileController`: the upload is read in pieces of 8 KB into one array of its size. Settings of the original run B: **1,412 MB, two pictures at a time, `MALLOC_ARENA_MAX=2`.**
+
+| Time under load | Accepted | Highest `anon` | Highest of minutes 5 to 10 / of the last 5 minutes | `memory.peak` | `oom_kill` | HTTP 500 |
+|---|---|---|---|---|---|---|
+| 1,427 s | 1,006 | 1,334 MB | 1,287 / 1,334 MB | 1,367 MB | 0 | 0 |
+
+The server survived the whole time and far more pictures than in any other step, and the steep growth is gone. **It still misses two of the three marks:** the highest value is 64 MB over 1,270 MB, and the last 5 minutes are 47 MB above minutes 5 to 10 (allowed: 30). So this is not a passed run B either; between minute 5 and the end the highest value of each 2 minutes went up and down between 1,286 and 1,334 MB. Whether a slow growth is left cannot be said from one run. 1,334 MB would be within 90 % of a limit of 1,562 MB (heap + 1,050 MB; mark 1,406): calculated, not run.
+Not tried: the correction without `MALLOC_ARENA_MAX`, the correction at 1,562 MB, the Java setting `-Djdk.nio.maxCachedBufferSize`, the notice upload address.
+
+## 13.4 Acceptance criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.4 | ❌ | Holds for a burst only (5.1). With continuous uploads a container of the README size is stopped after 40 to 90 s, with and without `MALLOC_ARENA_MAX=2` (13.1) |
+| AC-1.7 | ⚠️ | The four places still agree with each other, but the figure in them (heap + 900 MB) is a burst figure. Not corrected: which figure and which settings are right depends on the decision |
+| T-19 to T-22: AC-1.16 (notice form), US-3, AC-8.8, 9.6 to 9.9, 10.8, 13.8 and the file parts of AC-2.6, 5.9, 9.1, 10.9, 10.11, 13.7, 13.9 | ❌ | Not in the repository. The check of all 129 criteria follows with the end of slice 4 |
+
+## 13.5 What was not run
+No unit, integration, front-end or browser test and no CI run belongs to this section: no code changed. T-19 to T-21 and the browser test are written as a draft outside the repository (a patch in the temporary folder of the session, may be deleted at any time). **The draft has never been compiled or run**, so it counts as nothing done.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `manager` (gate G-1, before slice 4) |
+| **Next agent** | `manager` (decision on T-23, then `developer`) |
 | **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
 | **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slices 0 to 3 (T-1 to T-18) are built, tested and pushed; the result of gate G-1 is in `05-security-report.md`; CI 51532747647 green on the last code push |
+| **Ready to start?** | ✅ Yes, for the decision: `03-dev-notes.md` section 13 holds the figures and the cause. ❌ Not for the tester: slice 4 is not built |
 | **Command** | `/next-step F-008` |
-| **Waiting on you** | Nothing blocks the Manager. For you to read: the Hindi and Marathi texts of the notice screens (drafts). Q1 to Q25 have their defaults applied for your review |
+| **Waiting on you** | Nothing blocks the Manager. Open for you as before: Q7 (PDFs without a virus scan), the defaults Q1 to Q25, B-052, B-060, and the Hindi and Marathi texts |
 
 **Copy-paste prompt:**
-> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **decision before slice 4 only, no sign-off of the feature.**
-> 1. Read first: `CLAUDE.md` → `05-security-report.md` (section "G-1") → `02-design.md` (section 9, slice 4, and 9.1) → `03-dev-notes.md` (11.7 and section 12) → the latest note in `HANDOFF.md` (developer → manager, slice 3).
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`): **decision on T-23 (B-061), no sign-off.**
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (developer → manager, 2026-12-24 14:09) → `03-dev-notes.md` section 13 → your own note of 2026-12-24 12:57 (item 2).
 > 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
-> 3. Check before starting: section 12 of `03-dev-notes.md` exists, `05-security-report.md` holds the G-1 result PASS, and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
-> 4. Your task: (a) accept or refuse gate G-1; (b) rate and plan SEC-G1-1 (memory of the server under continuous uploads) and SEC-G1-2 (5,000 opening balances hold the billing lock for about 224 s); (c) decide on the held push of a person who stays Active but is no longer a reader (`03-dev-notes.md` 11.7, point 1): accept, or send to the architect. Write the decisions into `docs/PROJECT_PLAN.md` and `HANDOFF.md`, committed and pushed on the feature branch.
-> 5. Focus on: whether SEC-G1-1 is fixed before, in or after slice 4 (the security tester asks for it before F-009 and before any server that others can reach). Watch out: without your acceptance no task from T-19 on may start.
-> 6. Finish with `plan-check`, `handoff` (manager → developer for slice 4, T-19 to T-22, if G-1 is accepted) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 13 of `03-dev-notes.md` exists and the plan status of F-008 is "Blocked". If any is false, stop and report BLOCKED.
+> 4. Your task: choose the correction for the memory of uploads (options A to C in the note), the memory figure to prove, the default of `max-concurrent` and the pass mark; say whether the HTTP 500 after many uploads changes the rating of B-061. Write it into `docs/PROJECT_PLAN.md` and `HANDOFF.md`.
+> 5. Focus on: AC-1.4, AC-1.7, B-061. Watch out: the last figure allowed so far (heap + 1,200 MB, one picture) failed; the trial of the correction was made in a copy only and missed the height and the growth mark at 1,412 MB.
+> 6. Finish with `plan-check`, `handoff` (manager → developer: T-23 again, then T-19 to T-22) and your own ▶ START NEXT AGENT block.

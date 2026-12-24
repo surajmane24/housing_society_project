@@ -412,3 +412,55 @@ Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-23 (B-061: `MALLOC_ARENA_MAX=2`, a warning at the start, the 15-minute load test with its pass mark, the corrected README, comments and ADR-017 remark), pushed before any notice file code; then T-19 to T-22 (files of notices on server, web and phone, browser test, screenshots, registry) → `03-dev-notes.md` section 13, one commit per task, pushed on the feature branch.
 > 5. Focus on: US-3, AC-1.4, 1.7, 1.16, 2.6, 5.9, 8.8, 9.1, 9.6 to 9.9, 10.8, 10.9, 13.7 to 13.9. Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `DownloadButton`, `TestPhotos`, `FaultyObjectStore`. Watch out: ask `NoticeVisibility` before every file read; do not build B-062 to B-065; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025).
 > 6. Finish with `plan-check`, `handoff` (developer → tester) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 14:09 — developer → manager (T-23 stopped, decision needed)
+**Feature:** F-008 Notices & news  **Stage result:** BLOCKED (stop rule of the note of 2026-12-24 12:57, item 2d)
+**Plan status set to:** Blocked
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `a69e05a F-008: manager — gate G-1 accepted, slice 4 may start with T-23, backlog B-061 to B-065`  **Pushed:** yes, with this note
+
+### What I did
+- Load test of T-23 in own containers. Run A (without the variable) was stopped after about 40 s, as expected. **Run B with `MALLOC_ARENA_MAX=2` was stopped after about 90 s.**
+- All three fallback steps with one picture at a time failed the mark of 90 %: 1,357 MB of 1,412; 1,430 MB of 1,562; **1,643 MB of 1,712 (heap + 1,200 MB)**.
+- Found the cause: `MultipartFile.getBytes()` leaves a buffer as large as the file, outside the heap, in every request thread (up to 200). In the last step 42 uploads then failed with HTTP 500 (`Cannot reserve ... bytes of direct buffer memory`).
+- Tried a correction in my own copy only (reading in pieces of 8 KB) at 1,412 MB with two pictures at a time: 1427 s, 1006 accepted pictures, `oom_kill` 0, no HTTP 500, highest `anon` 1334 MB. Much better, but **not a pass**: 64 MB over the mark of 1,270, and 47 MB growth at the end (allowed: 30).
+- Changed nothing but documents. T-19 to T-22 are not in the repository.
+
+### Self-verification
+- T-23: 0 of 6 parts delivered (a, b, e wait for the decision; c, d run and failed; f is section 13). T-19 to T-22: 0 of 4.
+- AC-1.4 ❌, AC-1.7 ⚠️ (`03-dev-notes.md` 13.4).
+- The figures come from one run for each step, and the trial changed one class of the server.
+
+### Instructions for manager
+1. Read: `03-dev-notes.md` section 13.
+2. Decide:
+   - **A (recommended):** correct the code. One shared helper reads every upload in small pieces, used by the bill upload, the flat import (3 places) and later the notice upload, with a test; keep `MALLOC_ARENA_MAX=2` with the warning and `max-concurrent` 2; README heap + 1,050 MB. Then run B again, 15 minutes and 1,000 pictures, at 1,562 MB (mark 1,406). The trial suggests that the height passes there; the growth mark (30 MB) was missed by 17 MB, so please also say whether 30 MB stays or a longer run decides. Not run at that size.
+   - **B:** no code, but the Java setting `-Djdk.nio.maxCachedBufferSize=262144` for the operator. Not tried; whoever forgets it has the fault again.
+   - **C:** only more memory: about heap + 1,350 MB for one picture at a time (calculated from 1,643 MB). Uploads still fail with HTTP 500 after some hundred files. Not recommended.
+   - Whether the HTTP 500 changes the rating of B-061 (Medium). The expense upload of F-007 has the fault today.
+3. Watch out for: B-061, README and ADR-017 name the C library as the cause; that is only a part of it. The remark in ADR-017 must say so. The fix touches `com.hsp.flat` (Excel import), so its tests belong to the run.
+
+### Open questions / blockers
+- Which correction and which memory figure for T-23? → manager. T-19 waits for it.
+- Unchanged for the product owner, nothing approved: Q7, Q1 to Q6 and Q8 to Q25, B-052, B-060, Hindi and Marathi texts.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → Blocked
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (decision on T-23, then `developer`) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, for the decision: `03-dev-notes.md` section 13 holds the figures and the cause. ❌ Not for the tester: slice 4 is not built |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks the Manager. Open for you as before: Q7 (PDFs without a virus scan), the defaults Q1 to Q25, B-052, B-060, and the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`): **decision on T-23 (B-061), no sign-off.**
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (developer → manager, 2026-12-24 14:09) → `03-dev-notes.md` section 13 → your own note of 2026-12-24 12:57 (item 2).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: section 13 of `03-dev-notes.md` exists and the plan status of F-008 is "Blocked". If any is false, stop and report BLOCKED.
+> 4. Your task: choose the correction for the memory of uploads (options A to C in the note), the memory figure to prove, the default of `max-concurrent` and the pass mark; say whether the HTTP 500 after many uploads changes the rating of B-061. Write it into `docs/PROJECT_PLAN.md` and `HANDOFF.md`.
+> 5. Focus on: AC-1.4, AC-1.7, B-061. Watch out: the last figure allowed so far (heap + 1,200 MB, one picture) failed; the trial of the correction was made in a copy only and missed the height and the growth mark at 1,412 MB.
+> 6. Finish with `plan-check`, `handoff` (manager → developer: T-23 again, then T-19 to T-22) and your own ▶ START NEXT AGENT block.
