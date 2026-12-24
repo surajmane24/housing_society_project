@@ -65,6 +65,10 @@ export function useNotice(client: HspClient, id: string) {
   });
 }
 
+/** The notice as this person read it last, or undefined. It asks the server for nothing: a request would be a reading of the notice (AC-9.4). */
+export const useSeenNotice = (client: HspClient, id: string): NoticeDetails | undefined =>
+  useQuery({ queryKey: oneKey(id), queryFn: () => getNotice(client, id), enabled: false }).data;
+
 export function useAllNotices(client: HspClient, filters: AllNoticesFilters) {
   const query = searchable(filters);
   return useQuery({

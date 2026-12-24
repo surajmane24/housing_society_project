@@ -1,6 +1,7 @@
 'use client';
 
-import { useAllNotices, type NoticeListItem } from '@hsp/shared/api';
+import { useAllNotices, useMe, type NoticeListItem } from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
 import { NOTICE_STATES } from '@hsp/shared/constants';
 import { formatDate, formatDateOnly } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
@@ -21,7 +22,9 @@ const INITIAL = { search: '', status: '', category: '' };
 export function AllNoticesScreen() {
   const { t } = useTranslation();
   const list = useListState(INITIAL, { defaultSort: 'publishedAt,desc' });
-  const notices = useAllNotices(useHspClient(), list.query);
+  const client = useHspClient();
+  const me = useMe(client).data;
+  const notices = useAllNotices(client, list.query);
   const label = (field: string) => t(`notices.fields.${field}`);
 
   const columns: Column<NoticeListItem>[] = [
@@ -75,6 +78,17 @@ export function AllNoticesScreen() {
       align: 'right',
       cell: (n) => n.files,
     },
+    ...(me && hasPermission(me.permissions, 'NOTICE_READS_VIEW')
+      ? [
+          {
+            key: 'read',
+            header: label('read'),
+            stackOnSmall: true,
+            stackLabel: true,
+            cell: (n: NoticeListItem) => (n.read ? t('notices.list.readCount', { ...n.read }) : '–'),
+          },
+        ]
+      : []),
   ];
 
   return (

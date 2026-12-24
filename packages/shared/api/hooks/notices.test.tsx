@@ -14,6 +14,7 @@ import {
   useNoticeReads,
   useNoticeReadSummary,
   useSaveNotice,
+  useSeenNotice,
 } from './notices';
 
 const item = (id: string) => ({ id, type: 'NOTICE', title: id, isNew: true });
@@ -52,6 +53,16 @@ describe('notice hooks (F-008)', () => {
     const one = renderHook(() => useNotice(client, 'n1'), { wrapper });
     await waitFor(() => expect(one.result.current.data?.title).toBe('n1'));
     await waitFor(() => expect(feed.result.current.data?.items.map((n) => n.isNew)).toEqual([false, true]));
+  });
+
+  it('the notice that was read last is there without another request, which would be a reading (AC-9.4)', async () => {
+    const { client, wrapper, calls } = setup();
+    const seen = renderHook(() => useSeenNotice(client, 'n1'), { wrapper });
+    expect(seen.result.current).toBeUndefined();
+    expect(calls()).toEqual([]);
+    renderHook(() => useNotice(client, 'n1'), { wrapper });
+    await waitFor(() => expect(seen.result.current?.title).toBe('n1'));
+    expect(calls()).toEqual(['GET /api/v1/notices/n1']);
   });
 
   it('a search text that is too short asks for nothing new', async () => {

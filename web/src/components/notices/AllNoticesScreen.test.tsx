@@ -51,10 +51,19 @@ describe('all notices (S-52; F-008 US-7)', () => {
     for (const text of ['UrgentPinned', 'Water and electricity', 'Published', '24-Dec-2026', '26-Dec-2026'])
       expect(first).toHaveTextContent(text);
     expect(within(first!).getAllByRole('cell')[5]).toHaveTextContent('2');
+    await waitFor(() => expect(within(first!).getAllByRole('cell')[6]).toHaveTextContent('132 of 410'));
+    expect(within(second!).getAllByRole('cell')[6]).toHaveTextContent('–');
     for (const text of ['<i>AGM</i> agenda', 'Meetings', 'Draft', 'Not published', '–'])
       expect(second).toHaveTextContent(text);
     expect(document.querySelector('i')).toBeNull();
     expect(screen.getByRole('link', { name: 'New notice' })).toHaveAttribute('href', '/notices/new');
+  });
+
+  it('has no numbers of readers for a person who may not see them (AC-11.6)', async () => {
+    const me = { ...manager, permissions: manager.permissions.filter((p) => p !== 'NOTICE_READS_VIEW') };
+    renderApp(<AllNoticesScreen />, { fetch: server(() => json(page([item({ read: null as never })])), me).fetch });
+    await screen.findByRole('link', { name: 'Water supply shut on 26 December' });
+    expect(screen.queryByRole('columnheader', { name: 'Read' })).toBeNull();
   });
 
   it('filters by status and category, sorts by the published time and searches (AC-7.2)', async () => {

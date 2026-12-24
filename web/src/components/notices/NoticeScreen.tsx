@@ -13,6 +13,7 @@ import {
   type NoticeDetails,
   type NoticeManageView,
 } from '@hsp/shared/api';
+import { hasPermission } from '@hsp/shared/auth';
 import { formatDateOnly, formatDateTime, todayIst } from '@hsp/shared/format';
 import { withdrawReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
@@ -28,6 +29,7 @@ import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { NoticeMarks, NoticeStateBadge } from './NoticeBadges';
+import { NoticeReadLine } from './NoticeReadLine';
 import { NoticeText, NoticeTitle } from './NoticeText';
 import { isRefused, NoticeUnavailable } from './NoticeUnavailable';
 import { usePublishQuestion } from './usePublishQuestion';
@@ -82,6 +84,9 @@ export function NoticeScreen({ id }: { id: string }) {
 
 function ManagerPart({ notice, manage }: { notice: NoticeDetails; manage: NoticeManageView }) {
   const { t } = useTranslation();
+  const me = useMe(useHspClient()).data;
+  // a draft has no read receipts (AC-11.7)
+  const seesReads = Boolean(me && hasPermission(me.permissions, 'NOTICE_READS_VIEW')) && manage.state !== 'DRAFT';
   return (
     <Card data-testid="notice-managers">
       <CardContent className="flex flex-col gap-4">
@@ -103,6 +108,14 @@ function ManagerPart({ notice, manage }: { notice: NoticeDetails; manage: Notice
             ...noticeHistoryRows(notice, t).map((r) => ({ ...r, testId: `notice-${r.key}` })),
           ]}
         />
+        {seesReads && (
+          <div className="flex flex-wrap items-center gap-3">
+            <NoticeReadLine id={notice.id} />
+            <Link href={`/notices/${notice.id}/reads`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              {t('notices.reads.open')}
+            </Link>
+          </div>
+        )}
         <Actions notice={notice} manage={manage} />
       </CardContent>
     </Card>

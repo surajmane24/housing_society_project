@@ -101,10 +101,43 @@ describe('one notice for a manager (AC-7.3)', () => {
     expect(screen.queryByRole('link', { name: 'Change' })).toBeNull();
   });
 
+  const SUMMARY = `GET ${NOTICE_URL}/reads/summary`;
+  const summary = () => json({ readers: 410, read: 132, readBeforeUpdate: 14, flats: 120, flatsRead: 96 });
+
+  it.each(['PUBLISHED', 'EXPIRED', 'WITHDRAWN'] as const)(
+    '%s: says how many people and flats have read it, with the way to the list (AC-11.1, 11.3)',
+    async (state) => {
+      open(server(() => json(notice({ manage: manage(state) })), { [SUMMARY]: summary }));
+      expect(await screen.findByTestId('read-line')).toHaveTextContent(
+        'Read by 132 of 410 people · 96 of 120 flats (14 of them before the last update)',
+      );
+      expect(screen.getByRole('link', { name: 'Read receipts' })).toHaveAttribute(
+        'href',
+        `/notices/${NOTICE_ID}/reads`,
+      );
+    },
+  );
+
+  it.each([
+    ['a draft', draft(), manager],
+    [
+      'a person without NOTICE_READS_VIEW',
+      notice({ manage: manage('PUBLISHED') }),
+      { ...manager, permissions: manager.permissions.filter((p) => p !== 'NOTICE_READS_VIEW') },
+    ],
+  ])('%s: no numbers, and none are asked for (AC-11.6, 11.7)', async (_what, n, me) => {
+    const s = server(() => json(n), { [SUMMARY]: summary }, me);
+    open(s);
+    await screen.findByTestId('notice-managers');
+    await screen.findByText(/Green Meadows Society/);
+    expect(screen.queryByRole('link', { name: 'Read receipts' })).toBeNull();
+    expect(s.count(SUMMARY)).toBe(0);
+  });
+
   it.each([
     ['DRAFT', ['Publish', 'Change', 'Delete draft']],
-    ['PUBLISHED', ['Change', 'Pin', 'Withdraw']],
-    ['EXPIRED', ['Change', 'Withdraw']],
+    ['PUBLISHED', ['Change', 'Pin', 'Read receipts', 'Withdraw']],
+    ['EXPIRED', ['Change', 'Read receipts', 'Withdraw']],
   ] as const)('%s offers %j', async (state, names) => {
     open(server(() => json(state === 'DRAFT' ? draft() : notice({ manage: manage(state) }))));
     const block = within(await screen.findByTestId('notice-managers'));
