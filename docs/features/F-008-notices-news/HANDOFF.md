@@ -561,3 +561,53 @@ Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-23a (one helper that reads uploads in pieces of 8 KB, used in 4 places, a test with a real file, a build rule, the warning at the start), pushed with green CI; then T-23b (load test at 1,562 MB, 60 minutes, marks P1 to P5) next to T-19 to T-22; then T-23c (README, comments, ADR-017 remark) → `03-dev-notes.md` section 13 onwards, one commit per task, pushed on the feature branch.
 > 5. Focus on: AC-1.4, 1.7, 1.16, 2.6, US-3, 5.9, 8.8, 9.1, 9.6 to 9.9, 10.8, 10.9, 10.11, 13.7 to 13.9. Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `DownloadButton`, `TestPhotos`, `FaultyObjectStore`. Watch out: follow the fallback F1 and F2 and the stop rule S1 to S5 of the note; ask `NoticeVisibility` before every file read; do not build B-062 to B-065; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025).
 > 6. Hand over to the tester only when the load test has passed. Finish with `plan-check`, `handoff` (developer → tester) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 23:58 — developer → tester
+**Feature:** F-008 Notices & news  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `39c8954 F-008: dev — T-23c memory of the server` (last code push, CI 51638752772 green)  **Pushed:** yes, with this note
+
+### What I did
+- **T-23a to T-23c (B-061):** every upload is read in pieces of 8 KB by `UploadBytes.read`, with a build rule and a start warning; load test passed at heap + 1,050 MB; README, ADR-017 and two comments corrected.
+- **Load test, run B:** 60 minutes, 3,059 pictures, highest `anon` 1,352 MB (mark 1,406), growth +8.7 MB (mark 15), `oom_kill` 0, no HTTP 500, no `OutOfMemoryError`. **Control run without `MALLOC_ARENA_MAX`: stopped, out of memory, after about 40 seconds.** So the variable must be set.
+- **T-19 to T-22:** files of notices on server (N11 to N14), web and phone; `web/e2e/notices.spec.ts`; 58 screenshots in `screenshots-dev/`; registry.
+- **One fault of slice 3 found by the browser test and corrected (`968ed1a`):** right after publishing, the read line showed 0 instead of 1 reader.
+- CI: 2,639 backend tests run (1 old one skipped), 1,632 front-end, 108 browser tests, all green.
+
+### Self-verification
+- 128 of 129 acceptance criteria done, **AC-9.7 partial**: the phone was not tried on a device (DC-13). Table: `03-dev-notes.md` 14.8, self-check list 14.9.
+- Load test: the first start broke because the computer went to sleep, the second had an incomplete server log; neither is counted. 14.2.
+
+### Instructions for tester
+1. Read: `03-dev-notes.md` section 14, then 10 to 12; `02-design.md` sections 10 and 12.
+2. Do: all 129 criteria; first those of slice 4 (US-3, AC-1.16, 2.6, 5.9, 8.8, 9.1, 9.6 to 9.9, 10.8, 10.9, 10.11, 13.7, 13.8).
+3. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT` (16 kinds of person), `TestPhotos`, `FaultyObjectStore`, `web/e2e/support.ts`. How to run: 14.6 and `web/README.md`; the browser test makes its own people (9000000801 to 803).
+4. Watch out for, least sure first: (a) the real storage being down while a person is on the web page: the browser test replaces that answer, only the server test uses a failing storage; (b) two managers who change the files of one notice at the same moment; (c) the phone, only tested with Jest; (d) the phone test `PeopleScreen.test.tsx` failed once on a busy computer and passed twice after that.
+5. **For the security tester later:** repeat run B with uploads to **both** addresses, expenses and notices; my load used the expense address only. Set `MALLOC_ARENA_MAX=2` and keep the complete server log (Docker's default log driver throws old lines away).
+
+### Open questions / blockers
+- **For the Manager:** a server without `MALLOC_ARENA_MAX=2` only writes a warning, although it can be stopped within a minute. Is a warning enough, or should a strict profile refuse to start? Not decided by me.
+- **For the Manager:** please confirm the small addition `FileStorageService.countsByKind` (14.4). P3 has 54 MB of air left.
+- **For the product owner,** nothing approved, defaults built: Q7 (PDFs without a virus scan), Q1 to Q6 and Q8 to Q25, B-052, B-060, the Hindi and Marathi texts.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → Dev done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: all 23 tasks built, load test passed, CI 51638752772 green on the last code push, plan status "Dev done" |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks the tester. Open, defaults are built: Q7 (PDFs without a virus scan), Q1 to Q6 and Q8 to Q25, B-052, B-060, the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 10 and 12) → `03-dev-notes.md` (section 14, then 10 to 12) → the latest note in `HANDOFF.md` (developer → tester, 2026-12-24 23:58).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: section 14 of `03-dev-notes.md` exists, the plan status of F-008 is "Dev done" and the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 129 acceptance criteria on server, web and phone → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-3, AC-1.16, 9.1 to 9.9, 10.1 to 10.11, 11.1. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `TestPhotos`, `FaultyObjectStore`, `web/e2e/support.ts`. Watch out: use your own containers and ports, never 8080, 3000, 5432, 9000, 1025, 8025; set all `E2E_*` variables; the phone cannot be tried on a device (DC-13); do not test B-062 to B-065 as defects.
+> 6. Finish with `plan-check`, `handoff` (tester → security-tester) and your own ▶ START NEXT AGENT block.

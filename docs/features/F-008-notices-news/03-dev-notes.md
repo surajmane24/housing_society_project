@@ -1,5 +1,5 @@
 # F-008 Notices & news: Developer notes
-**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 (US-1: T-1 to T-4), sections 1 to 8, and slice 1 (T-5 to T-9: notices on the server), section 10, and slice 2 (T-10 to T-13: messages and read receipts on the server), section 11. No notice file code and no screen exists yet.
+**Author:** developer · **Date:** 2026-12-24 · **Round:** 1 · **Covers:** slice 0 (US-1: T-1 to T-4), sections 1 to 8, and slice 1 (T-5 to T-9: notices on the server), section 10, and slice 2 (T-10 to T-13: messages and read receipts on the server), section 11. Slice 3 (T-14 to T-18: web and phone) is section 12, the stopped load test section 13, **slice 4 (T-19 to T-23: files of notices, load test passed) section 14, with the check of all 129 acceptance criteria in 14.8**.
 
 **Read first:** section 6, deviation 1. The design's "decode only the last pass" would have stored every progressive photo as a blurred picture. It was left out, and ADR-017 is corrected.
 
@@ -522,21 +522,208 @@ Not tried: the correction without `MALLOC_ARENA_MAX`, the correction at 1,562 MB
 ## 13.5 What was not run
 No unit, integration, front-end or browser test and no CI run belongs to this section: no code changed. T-19 to T-21 and the browser test are written as a draft outside the repository (a patch in the temporary folder of the session, may be deleted at any time). **The draft has never been compiled or run**, so it counts as nothing done.
 
+---
+
+# 14. Slice 4 (T-23a to T-23c, T-19 to T-22): uploads in pieces, load test, files of notices
+
+**Date:** 2026-12-24. Decision of the Manager for T-23: `HANDOFF.md`, 2026-12-24 14:13. It replaces the fallback of section 13.
+
+## 14.1 Task checklist
+- [x] T-23a helper `UploadBytes.read`, build rule, start warning: `a3a7042`
+- [x] T-19 server: files of notices: `3b0f40f`
+- [x] T-20 web: `b8c1112`
+- [x] T-21 phone: `a12a29d`
+- [x] Correction of T-15, found by the browser test: `968ed1a` (14.4)
+- [x] T-22 browser test, screenshots, registry: `cc5c2f7`
+- [x] T-23b load test (14.2) and T-23c README, comments, ADR-017 remark: `39c8954`
+
+**Files.** Server, new: `common/web/UploadBytes`, `common/storage/internal/MallocArenaCheck`, `notice/controller/NoticeFileController`, `notice/service/NoticeFiles`, `notice/dto/UploadedNoticeFile`; changed: `FileStorageService` (`countsByKind`), `ExpenseFileController`, `FlatImportController`, `NoticeCommandService`, `NoticeQueryService`, `NoticeViews`, `NoticeAudit`, `NoticeForm`, `NoticeChange`. Shared: `api/notices.ts`, `api/hooks/notices.ts`, `validation/files.ts`, contract. Web, new: `files/StoredFile`, `notices/NoticeFilesList`, `e2e/notices.spec.ts`; changed: `NoticeFormScreen`, `NoticeScreen`, `ExpenseFormScreen`, `ExpenseScreen`. Phone, new: `files/StoredFile`; changed: `NoticeScreen`, `ExpenseScreen`. No migration, no new library.
+
+**Reused:** `FileStorageService`, `FilePolicy`, `useFileUploads` with `confirmSave`, `FileUploadList`, `AuthImage`, `DownloadButton`, `ConfirmDialog`, `TestPhotos`, `FaultyObjectStore`. **New reusable, in the registry:** `UploadBytes.read`, `MallocArenaCheck`, `countsByKind`, `NoticeFiles`, `StoredFile` (web, phone), `DOCUMENT_FILE_LIMITS`, `acceptOf`, e2e `picture` and `PDF`.
+
+## 14.2 Load test (T-23b)
+Jar built from the pushed `a3a7042` (T-23a). Same tool, mix, processors and Java settings as 13.1; own containers and ports; limit **1,562 MB**, two pictures at a time, 6 upload threads without a pause, 200 reading threads. Upload address: expenses. `anon` every 5 s; 1 MB = 1,048,576 bytes. No build and no test ran next to the second and third start and the control run.
+
+| Run | `MALLOC_ARENA_MAX` | Under load | Accepted | Highest `anon` | `memory.peak` | `oom_kill` | HTTP 500 | Result |
+|---|---|---|---|---|---|---|---|---|
+| B, first start | 2 | about 50 min | about 2,300 | 1,344 | 1,374 | 0 | 0 | **Does not count:** the computer went to sleep (battery empty) at 15:28. Repeated, as the Manager's note says |
+| B, second start | 2 | 60 min | 3,144 | 1,328 | 1,376 | 0 | 0 | All figures inside the marks, **but not counted as the pass:** Docker had thrown away the server log of the first 37 minutes, so "no `OutOfMemoryError` in the log" (P2) was shown for the last 24 minutes only |
+| **B, third start** | 2 | **60 min** (3,609 s) | **3,059** | **1,352** | **1,389** | **0** | **0** | **PASS, all five marks,** complete log |
+| Control | not set | about 40 s | 26 | 1,474 | 1,524 | stopped | 0 | Not a mark. **Stopped, out of memory** (exit 137, `OOMKilled` true). So README says the variable **must** be set |
+
+**Medians of `anon` in windows of 10 minutes (MB)**
+
+| Run | 0–10 | 10–20 | 20–30 | 30–40 | 40–50 | 50–60 |
+|---|---|---|---|---|---|---|
+| B, first start | 1,160 | 1,165 | 1,166 | 1,167 | 1,201 | – |
+| B, second start | 1,229 | 1,205 | 1,231 | 1,208 | 1,209 | 1,185 |
+| **B, third start** | 1,203 | 1,211 | 1,222 | 1,233 | 1,208 | 1,230 |
+
+**The marks, third start**
+
+| Mark | Required | Measured | |
+|---|---|---|---|
+| P1 | `oom_kill` 0, not restarted | 0, restarts 0 | ✅ |
+| P2 | no HTTP 500, no `OutOfMemoryError` in the log | 0 of about 769,000 answers; 0 lines. The log is complete: 703 answers "busy" (503) counted by the client, 703 in the log | ✅ |
+| P3 | highest `anon` at most 1,406 | 1,352 (54 MB below) | ✅ |
+| P4 | median 50–60 at most 15 MB above 20–30 | +8.7 | ✅ |
+| P5 | 60 minutes and 2,000 pictures | 60 minutes and 3,059 | ✅ |
+
+- **The cause is gone:** Java's direct memory after the third start was **1.6 MB** (after the second 0.1 MB); in 13.2 it was 493 MB. Read after the load with a helper container (JDK, same process space), no change of the product. Highest number of server threads: 234.
+- The other answers are intended: 503 when both picture places stay busy for 5 seconds, 422 for the picture with 50 scans and for heavy pictures that meet the limit of 6 seconds on the busy machine.
+- **Both corrections are needed.** The control run had the corrected upload code and was still stopped; 13.1 had the variable without the correction and was stopped too. The server can only warn about the missing variable (T-23a). **For the Manager:** whether a strict profile should refuse to start instead.
+- P3 has little air: 54 MB. **Not measured:** uploads to the notice address (same helper, same service; the security tester's final run uses both addresses), another heap than 512 MB, more than two pictures at a time, a run of more than 60 minutes.
+- Load in total for T-23 so far: about 3.6 hours of the 6 hours allowed.
+
+## 14.3 Test results
+**Full runs at the end of the slice.** Local runs used my own copies of the repository, never `backend/target` or `web/.next`.
+
+| Suite | Where | Result |
+|---|---|---|
+| Backend, every class | CI 51638752772 | 1,052 + 1,587 = **2,639 run, 0 failed, 1 skipped** (the old `PeopleTesterIT` BUG-5 test of F-003) |
+| Backend, the same classes | local, 3 parts at the same time, the 8 timing classes alone afterwards | 1,569 + 528 + 538 + 11 = 2,646 run, 0 failed, the same 1 skipped |
+| `packages/shared` | local and CI | 60 files, 850 green |
+| Web | local and CI | 71 files, 509 green |
+| Phone | local and CI | 38 files, 273 green |
+| Lint, types, formatting | local and CI | green |
+| Browser tests, all | CI 51638752772 | **108 green** |
+| `notices.spec.ts`, `expenses.spec.ts`, `expenses-tester.spec.ts` | local, own server, database, storage, mail and ports | 1 + 1 + 2 green |
+
+**There are 2,633 different backend tests in 333 classes; all ran on CI and locally.** The two sums differ because some ran twice: on CI `TestNotificationIT` and `TesterSec4IT` (6 tests; their names begin with "Test", so the unit step takes them too), locally the two classes named `SecuritySliceBIT` (13 tests; the name stood in two parts). Classes and files run were compared with the repository by name: none is missing. CI of the code pushes: 51551803683 (`a3a7042`), 51612175488 (`3b0f40f`), 51615797976 (`cc5c2f7`), **51638752772 (`39c8954`, the last code push)**, all green; 51615391193 (`968ed1a`) was cancelled by the next push.
+
+**Timing of notices on CI** (6,000 readers, 2,000 notices): feed 37 ms, last page 57 ms, search 100 ms, "All notices" 665 ms, first opening 82 ms, read line 563 ms, list of readers 555 ms, publish 531 ms, Inbox items for everybody 4.1 s (limit 60 s), all pushes 15.2 s.
+
+**Failures seen on the way, with their messages**
+| Where | Message | Cause |
+|---|---|---|
+| Phone suite, first full run: `PeopleScreen.test.tsx`, "a name of 100 characters without a space can shrink and wrap …" | "Unable to find an element with text: Subramaniam…" (the class took 50 s) | Passed alone (9 of 9) and in the second full run (273 of 273). Not a screen of this feature and not changed. Probably the busy computer: not proven |
+| Backend part 2, first start | "Could not find a valid Docker environment. Please see logs and check configuration" for all 81 classes | Docker did not answer at that moment. The whole part was run again: green |
+| `NoticeFilesIT.abandonedUploads`, `.aFileIsTakenAwayInEveryStatus`, first version | "p_pending_before must be at least one hour ago" | The clock of the test stood in the future; the test was wrong, corrected before the commit |
+| `notices.spec.ts` | 'Expected pattern: /^Read by 1 of \d+ people …/ Received string: "Read by 0 of 4 people · 0 of 1 flats"' | **A real fault of slice 3**, corrected in `968ed1a` (14.4) |
+| `notices.spec.ts` | "Expected substring: "Updated" … element(s) not found" | The test's Marathi title had 125 characters, the limit is 120. The test was wrong |
+
+## 14.4 Deviations and choices (and why)
+| Subject | What and why |
+|---|---|
+| Rule for uploads | The rule is in `GuardRails` with its bad example in `GuardRailBadExamplesTest`, where the other rules of this kind are, not in `ArchitectureRulesTest`. It also covers the servlet `Part`, method references and `write`. `UploadBytesTest` was seen failing with `readAllBytes()`: "Expecting actual: 125829120L to be less than: 2097152L" |
+| `FileStorageService.countsByKind` | A small addition to the storage API: the feed shows pictures and PDFs apart (AC-8.1) and one query for a page is needed. `countsOf` now uses it. **For the Manager to confirm** |
+| `fileIds` missing in a change | Takes away all files, the same meaning as in `ExpenseChange`. The web app always sends the list |
+| Read line showed 0 instead of 1 right after publishing (`968ed1a`) | Fault of slice 3, found by the browser test: the numbers were asked for before the own reading was recorded, and that late answer stayed. `useNotice` now stops that request before it asks again; a new hook test failed before and passes now |
+| Storage down in the browser test | The server side is proven in `NoticeFilesIT.whenTheStorageIsDown` with a storage that fails. `notices.spec.ts` replaces the answer in the browser with a 503, because stopping the storage would disturb the other tests of the same run |
+| `useDownloadExpenseFile` removed | No screen used it any more after `StoredFile`. Two texts moved from `expenses.form` to `files`, because both forms show them |
+| Screenshots | In `screenshots-dev/`, 58 pictures, made by `notices.spec.ts`. File names: `f008-<screen>-<language>-<width>.png` |
+
+## 14.5 Old tests changed by design (none deleted, skipped or loosened)
+| Test | Change and reason |
+|---|---|
+| `NoticeDraftIT` | Expected that no file id at all is accepted (`@Size(max = 0)` until T-19). Now up to 5; one unknown id is 404 instead of a size error; more cases for lists that are too long |
+| `NoticePermissionMatrixIT` | Four more endpoints (N11 to N14); the check that a refusal writes nothing now covers `stored_file` too |
+| `NoticeVisibilityMatrixIT` | One more door: both files of each notice, for all 16 kinds of person |
+| `NoticeLogIT` | Also looks for file name, file content and storage address |
+| `NoticeDetailsIT`, `NoticePinExpiryIT` | Only `timeInIndia` moved to `NoticeApiSupport` |
+| `NoticeFormScreen.test.tsx`, `NoticeScreen.test.tsx` | "There is no files part yet" became the tests of the files part; bodies now hold `fileIds` |
+| `expenses.spec.ts` | `picture` and `PDF` moved to `support.ts`; same steps and checks |
+
+## 14.6 How to run
+```
+(cd backend && ./mvnw -q -Dtest='UploadBytesTest,MallocArenaCheckTest,GuardRail*Test' -Dit.test='Notice*IT,FileStorageServiceIT,RlsInventoryIT' -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false verify)
+pnpm --filter @hsp/web test && pnpm --filter @hsp/mobile test
+(cd web && pnpm exec playwright test e2e/notices.spec.ts)   # own database and addresses: web/README.md, all E2E_* variables
+```
+Test people of the browser test, made by the test itself: Kiran Desai 9000000801 (Committee member), Neha Rane 9000000802 (Owner), Omar Shaikh 9000000803 (Tenant).
+
+## 14.7 Known limitations and open questions
+- **The phone was not tried on a device** (DC-13): pictures, share sheet and PDF viewer are proven with Jest only.
+- Hindi and Marathi texts are drafts for the product owner.
+- PDFs are not scanned for viruses (Q7, B-065). Q1 to Q6 and Q8 to Q25, B-052 and B-060 are unanswered; the defaults are built.
+- B-062 to B-065 are not built, as told. Until B-063 is built, a refused picture does not count towards the 60 uploads an hour; a notice upload has the same gap as an expense upload.
+
+## 14.8 Self-verification: all 129 acceptance criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-1.1, 1.2, 1.3, 1.5, 1.6 | ✅ | Section 8: `ImageCleanerTest`, `ImageHeaderTest`, `FileStorageServiceIT` |
+| AC-1.4 | ✅ | 14.2: 60 minutes of uploads without a pause at the memory of the README (1,562 MB): all five marks passed, highest 1,352 MB. The burst figures of 5.1 stay |
+| AC-1.7 | ✅ | ADR-017, README "File storage", `application.yml`, `ImageCleaner`: the same figure, heap + 1,050 MB with `MALLOC_ARENA_MAX=2` (14.2) |
+| AC-1.8 to 1.12 | ✅ | Section 8: `HeavyListRequestIT`, `OneTimeSecurityTesterIT`, `RequestListRulesTest` |
+| AC-1.13 to 1.15, 1.17 | ✅ | Section 8: `ExpenseFormScreen.test.tsx`, `useFileUploads.test.ts`, `expenses-tester.spec.ts` |
+| AC-1.16 | ✅ | Both forms ask `confirmSave`: section 8 and `NoticeFormScreen.test.tsx` "does nothing without the chosen file"; `notices.spec.ts` |
+| AC-1.18 | ✅ | Gate G-1: `05-security-report.md` 2.1, accepted by the Manager in `a69e05a` |
+| AC-2.1 | ✅ | `NoticeFormScreen.test.tsx` "opens empty …", now with the files part |
+| AC-2.2 to 2.5, 2.7, 2.8 | ✅ | 10.8, 12.8: `NoticeDraftIT`, `NoticeRulesTest`, `NoticeFormScreen.test.tsx` |
+| AC-2.6 | ✅ | `NoticeDraftIT.aDraftIsDeleted`, `NoticeFilesIT.aDeletedDraftLosesItsFiles` (also gone from the storage) |
+| AC-3.1 | ✅ | `NoticeFilesIT.fiveFilesOfThreeKinds`; `NoticeFormScreen.test.tsx` "uploads at once …", "a change keeps the files …"; `notices.spec.ts` |
+| AC-3.2 | ✅ | `NoticeFilesIT.refusedByContent` (HTML, SVG, GIF, HEIC, program, empty, too large, both pictures of B-056), sixth file in `.fiveFilesOfThreeKinds` |
+| AC-3.3 | ✅ | `notices.spec.ts`: 3,000 × 2,000 arrives as 2,000 × 1,333; the rules in `FileUpload.test.tsx` |
+| AC-3.4 | ✅ | `NoticeFilesIT.noMetadataNoName`; `notices.test.ts` "never sends the name" |
+| AC-3.5 | ✅ | `NoticeFilesIT.onlyManagersUpload`, `NoticePermissionMatrixIT` |
+| AC-3.6 | ✅ | `NoticeFilesIT.foreignFileIds` (six kinds of wrong id) |
+| AC-3.7 | ✅ | `NoticeFilesIT.aFileIsTakenAwayInEveryStatus` (unreadable at once, gone from the storage after the job); `NoticeScreen.test.tsx` |
+| AC-3.8 | ✅ | `NoticeFormScreen.test.tsx` "does nothing without the chosen file" (4 cases) |
+| AC-3.9 | ✅ | `NoticeFilesIT.whenTheStorageIsDown`; `NoticeScreen.test.tsx` (web, mobile); `notices.spec.ts` with the answer replaced in the browser (14.4) |
+| AC-3.10 | ✅ | `NoticeFormScreen.test.tsx` "warns about a PDF"; `notices.spec.ts` |
+| AC-3.11 | ✅ | `NoticeFilesIT.abandonedUploads` |
+| AC-4.1 to 4.8, 4.10 | ✅ | 10.8, 11.8, 12.8: `NoticePublishIT`, `NoticeConcurrencyIT`, `NoticeNotificationIT`, screen tests |
+| AC-4.9 | ✅ | `NoticeTimingIT` (14.3) |
+| AC-5.1 to 5.8 | ✅ | 10.8, 12.8: `NoticePinExpiryIT`, `NoticeStateTest`, `NoticeConcurrencyIT`, `NoticeScreen.test.tsx` |
+| AC-5.9 | ✅ | `NoticeDetailsIT.theLastDayEndsAtMidnightInIndia`, `NoticeFilesIT.aKeptAddressGivesNothing` (23:58 and 00:01) |
+| AC-6.1, 6.2, 6.7 | ✅ | `NoticeChangeWithdrawIT`; files: `NoticeFilesIT.aChangeOfTheFilesIsAContentChange` |
+| AC-6.3 to 6.6, 6.8 | ✅ | 10.8, 11.8, 12.8: `NoticeChangeWithdrawIT`, `NoticeConcurrencyIT`, `NoticeNotificationIT.openFromTheInbox` |
+| AC-7.1 to 7.5 | ✅ | 10.8, 11.8, 12.8; the number of files: `NoticeFilesIT.fiveFilesOfThreeKinds`; files of a withdrawn notice: `.aKeptAddressGivesNothing`, `NoticeScreen.test.tsx` |
+| AC-7.6, 8.9 | ✅ | `NoticeTimingIT` (14.3) |
+| AC-8.1 to 8.7 | ✅ | 10.8, 12.8: `NoticeFeedIT`, screen tests; the counts of pictures and PDFs: `NoticeFilesIT.fiveFilesOfThreeKinds` |
+| AC-8.8 | ✅ | `notices.spec.ts`: S-50 to S-54 at 390 and 1280 px in en, hi, mr with a long Marathi title; pictures in `screenshots-dev/` |
+| AC-9.1 | ✅ | `NoticeScreen.test.tsx` (web, mobile), `notices.spec.ts` |
+| AC-9.2 to 9.5 | ✅ | 10.8, 11.8, 12.8; `notices.spec.ts` (text as typed, no element in it) |
+| AC-9.6 | ✅ | `NoticeScreen.test.tsx` (web, mobile): the PDF line, no address, frame or link of a file; `notices.spec.ts` |
+| AC-9.7 | ⚠️ | Jest only: enlarge, share sheet, storage down. Not tried on a device: DC-13 stays open |
+| AC-9.8 | ✅ | `NoticeFilesIT.downloadHeaders`; `notices.spec.ts` (only the web app and the API are asked) |
+| AC-9.9 | ✅ | `NoticeFilesIT.whenTheStorageIsDown` (text and receipt), screen tests |
+| AC-9.10 | ✅ | 12.8 |
+| AC-10.1 to 10.7, 10.10, 10.11 | ✅ | `NoticeVisibilityMatrixIT`: 16 kinds of person × 4 states, now with both files; `NoticeIsolationIT`, `NoticeReadersIT` |
+| AC-10.8 | ✅ | `NoticeFilesIT.aFileOnlyThroughItsOwnNotice` (bill through a notice and the reverse, other notice, other society, own waiting upload) |
+| AC-10.9 | ✅ | `NoticeFilesIT.aKeptAddressGivesNothing` (expired, withdrawn, moved out), `.aFileIsTakenAwayInEveryStatus`; `notices.spec.ts` |
+| AC-11.1 to 11.8 | ✅ | 10.8, 11.8, 12.8: `NoticeReadReceiptIT`, `NoticeConcurrencyIT`, `NoticeReadsScreen.test.tsx` |
+| AC-11.9 | ✅ | `NoticeTimingIT` (14.3) |
+| AC-11.10 | ✅ | `NoticeLogIT`; no export exists |
+| AC-12.1 to 12.9 | ✅ | 11.8, 12.8: `NoticeNotificationIT`, `SourceGateIT`, `TemplateCatalogueTest`, label tests |
+| AC-12.10 | ✅ | `NoticeTimingIT` (14.3) |
+| AC-13.1 | ✅ | `RlsInventoryIT`, `NoticeSchemaIT` |
+| AC-13.2 | ✅ | `NoticePermissionMatrixIT`: six roles, all 17 endpoints |
+| AC-13.3 | ✅ | The audit asserts of each action; files: `NoticeFilesIT` (added, removed, file removed, without a name) |
+| AC-13.4 | ✅ | `NoticeLogIT`, now with file name, content and storage address |
+| AC-13.5, 13.6 | ✅ | `NoticeDraftIT.aListOfFilesIsRefusedByItsSizeAlone`, `.aBodyThatIsTooLargeIsNotRead`, `RequestListRulesTest` |
+| AC-13.7 | ✅ | Key and placeholder tests in three languages; `notices.spec.ts` finds no raw key. Hindi and Marathi are drafts |
+| AC-13.8 | ✅ | `notices.spec.ts`: the policy of `/notices` equals the one of `/expenses`; `proxy.ts` and `next.config.ts` unchanged |
+| AC-13.9 | ✅ | 14.3, 14.5 |
+
+**128 of 129 done, 1 partial (AC-9.7: the phone was not tried on a device), 0 not done.** "10.8", "11.8" and "12.8" are the self-verification tables of the earlier slices, where each criterion has its own row; section 8 is the one of slice 0. Checked by a script: the table names each of the 129 criteria once, and every test it names is in the repository.
+
+## 14.9 Self-check list
+| # | Check | Result |
+|---|---|---|
+| 1 | Every viewer | ✅ `NoticeVisibilityMatrixIT`: 16 kinds of person × Draft, Published, Expired, Withdrawn, through feed, search, details, both files; former resident and other society too. Push and Inbox hold the title only (`NoticeNotificationIT`); no PDF export or e-mail with content exists |
+| 2 | Trap list of the design | ✅ The tests of 14.8; the ones of this slice: old address, bill through a notice, file of another notice, failed upload on "Save", file of a deleted draft |
+| 3 | Deviations against the permissions | ✅ 14.4: none widens who sees or does something |
+| 4 | Inputs | ✅ HTML, SVG, GIF, HEIC, program, empty and too large files with a false type; 6 files; foreign, repeated and unknown ids; hostile title and text (`NoticeRulesTest`). No amounts in this feature |
+| 5 | Screens | ✅ S-50 to S-54 at 390 and 1280 px in en, hi, mr (`screenshots-dev/`). Looked at by me: the nine narrow pictures in Hindi and Marathi and one wide in English; all others only passed the automatic check for sideways scrolling and raw text keys |
+| 6 | Nothing weakened | ✅ 14.5 |
+| 7 | Clean push | ✅ `pnpm format:check` and `pnpm lint` green; CI 51638752772 green on the last code push (`39c8954`). After it only documents changed |
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `manager` (decision on T-23, then `developer`) |
+| **Next agent** | `tester` |
 | **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
 | **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes, for the decision: `03-dev-notes.md` section 13 holds the figures and the cause. ❌ Not for the tester: slice 4 is not built |
+| **Ready to start?** | ✅ Yes: all 23 tasks built, load test passed, CI 51638752772 green on the last code push, plan status "Dev done" |
 | **Command** | `/next-step F-008` |
-| **Waiting on you** | Nothing blocks the Manager. Open for you as before: Q7 (PDFs without a virus scan), the defaults Q1 to Q25, B-052, B-060, and the Hindi and Marathi texts |
+| **Waiting on you** | Nothing blocks the tester. Open, defaults are built: Q7 (PDFs without a virus scan), Q1 to Q6 and Q8 to Q25, B-052, B-060, the Hindi and Marathi texts |
 
 **Copy-paste prompt:**
-> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`): **decision on T-23 (B-061), no sign-off.**
-> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (developer → manager, 2026-12-24 14:09) → `03-dev-notes.md` section 13 → your own note of 2026-12-24 12:57 (item 2).
+> Use the **tester** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 10 and 12) → `03-dev-notes.md` (section 14, then 10 to 12) → the latest note in `HANDOFF.md` (developer → tester, 2026-12-24 23:58).
 > 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
-> 3. Check before starting: section 13 of `03-dev-notes.md` exists and the plan status of F-008 is "Blocked". If any is false, stop and report BLOCKED.
-> 4. Your task: choose the correction for the memory of uploads (options A to C in the note), the memory figure to prove, the default of `max-concurrent` and the pass mark; say whether the HTTP 500 after many uploads changes the rating of B-061. Write it into `docs/PROJECT_PLAN.md` and `HANDOFF.md`.
-> 5. Focus on: AC-1.4, AC-1.7, B-061. Watch out: the last figure allowed so far (heap + 1,200 MB, one picture) failed; the trial of the correction was made in a copy only and missed the height and the growth mark at 1,412 MB.
-> 6. Finish with `plan-check`, `handoff` (manager → developer: T-23 again, then T-19 to T-22) and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: section 14 of `03-dev-notes.md` exists, the plan status of F-008 is "Dev done" and the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 129 acceptance criteria on server, web and phone → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-3, AC-1.16, 9.1 to 9.9, 10.1 to 10.11, 11.1. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `TestPhotos`, `FaultyObjectStore`, `web/e2e/support.ts`. Watch out: use your own containers and ports, never 8080, 3000, 5432, 9000, 1025, 8025; set all `E2E_*` variables; the phone cannot be tried on a device (DC-13); do not test B-062 to B-065 as defects.
+> 6. Finish with `plan-check`, `handoff` (tester → security-tester) and your own ▶ START NEXT AGENT block.
