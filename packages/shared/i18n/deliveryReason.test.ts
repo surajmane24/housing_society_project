@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import spec from '../api/openapi.json';
-import { NOTIFICATION_TYPES } from '../constants';
+import { NOTICE_CATEGORIES, NOTICE_STATES, NOTIFICATION_CATEGORIES, NOTIFICATION_TYPES } from '../constants';
 import en from './locales/en.json';
 import hi from './locales/hi.json';
 import mr from './locales/mr.json';
@@ -44,4 +44,17 @@ describe('Delivery reasons (design 3.5; F-010 SEC-7 NO_LONGER_LINKED)', () => {
   ])('every Notification type has a %s label (F-007 AC-8.7)', (_lang, texts) => {
     for (const type of NOTIFICATION_TYPES) expect(texts.notificationType[type], type).toBeTruthy();
   });
+
+  it.each([
+    ['en', en],
+    ['hi', hi],
+    ['mr', mr],
+  ])(
+    'every notification Category, notice category and notice state has a %s label (F-008 AC-12.3, 13.7)',
+    (_lang, texts) => {
+      for (const c of NOTIFICATION_CATEGORIES) expect(texts.notificationCategory[c], c).toBeTruthy();
+      for (const c of NOTICE_CATEGORIES) expect(texts.noticeCategory[c], c).toBeTruthy();
+      for (const s of NOTICE_STATES) expect(texts.noticeState[s], s).toBeTruthy();
+    },
+  );
 });

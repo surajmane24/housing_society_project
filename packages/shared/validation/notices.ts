@@ -86,3 +86,24 @@ export const noticeSearchSchema = z
     const message = text === '' ? null : textProblem(text, NOTICE_LIMITS.searchMin, NOTICE_LIMITS.searchMax, false);
     if (message) ctx.addIssue({ code: 'custom', message });
   });
+
+/** The search text to send: the text when it can be searched for, `''` for an empty box, null while it is too short or cannot be used (AC-7.2, 8.2). */
+export function noticeSearch(text: string): string | null {
+  const parsed = noticeSearchSchema.safeParse(text);
+  return parsed.success ? parsed.data : null;
+}
+
+/** The form checked: the clean values to send, or every wrong field with its message key (AC-2.3). */
+export function checkNotice(
+  form: NoticeFormValues,
+  today: string,
+  savedDay = '',
+):
+  | { value: z.output<ReturnType<typeof noticeFormSchema>>; errors: null }
+  | { value: null; errors: Record<string, string> } {
+  const parsed = noticeFormSchema(today, savedDay).safeParse(form);
+  if (parsed.success) return { value: parsed.data, errors: null };
+  const errors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+  return { value: null, errors };
+}

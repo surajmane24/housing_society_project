@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NOTICE_CATEGORIES } from '../constants';
 import {
+  checkNotice,
   noticeDayLimits,
   noticeFormSchema,
+  noticeSearch,
   noticeSearchSchema,
   withdrawReasonSchema,
   type NoticeFormValues,
@@ -92,5 +94,28 @@ describe('withdrawReasonSchema (AC-6.4) and noticeSearchSchema (AC-7.2)', () => 
   });
   it('the search text is sent without the spaces at its ends', () => {
     expect(noticeSearchSchema.parse('\u00a0100% \u3000')).toBe('100%');
+  });
+});
+
+describe('noticeSearch and checkNotice, what the screens use', () => {
+  it('gives the text to send, an empty text for no search, null while it cannot be searched for', () => {
+    expect(noticeSearch(' water\u3000')).toBe('water');
+    expect(noticeSearch('  ')).toBe('');
+    expect(noticeSearch('w')).toBeNull();
+    expect(noticeSearch('wa\u200bter')).toBeNull();
+  });
+
+  it('gives the clean values, or every wrong field at once (AC-2.3)', () => {
+    expect(checkNotice({ ...good, title: ' <b>Hi</b> ', text: 'a\r\nb', showUntil: '' }, data.today)).toEqual({
+      value: { ...good, title: '<b>Hi</b>', text: 'a\nb', showUntil: '' },
+      errors: null,
+    });
+    expect(checkNotice({ title: 'ab', category: '', text: '', showUntil: '2020-01-01' }, data.today).errors).toEqual({
+      title: 'validation.size',
+      category: 'validation.required',
+      text: 'validation.required',
+      showUntil: 'validation.dateRange',
+    });
+    expect(checkNotice({ ...good, showUntil: '2020-01-01' }, data.today, '2020-01-01').errors).toBeNull();
   });
 });

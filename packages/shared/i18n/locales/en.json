@@ -89,7 +89,8 @@
     "myDues": "My dues",
     "notifications": "Notifications",
     "notificationLog": "Notification log",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "notices": "Notices"
   },
   "profile": {
     "title": "My profile",
@@ -1630,7 +1631,8 @@
   "notificationCategory": {
     "ACCOUNT": "Account",
     "COMMITTEE_ALERTS": "Committee alerts",
-    "BILLS_PAYMENTS": "Bills and payments"
+    "BILLS_PAYMENTS": "Bills and payments",
+    "NOTICES": "Notices"
   },
   "reminderSettings": {
     "title": "Reminders and notifications",
@@ -1729,7 +1731,9 @@
     "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
     "TEST_NOTIFICATION": "Test message",
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
-    "EXPENSE_DECIDED": "Expense approved or rejected"
+    "EXPENSE_DECIDED": "Expense approved or rejected",
+    "NOTICE_PUBLISHED": "New notice",
+    "NOTICE_URGENT": "Urgent notice"
   },
   "notificationLog": {
     "title": "Notification log",
@@ -1924,6 +1928,146 @@
       "APPROVED": "This expense is already approved",
       "REJECTED": "This expense is already rejected",
       "CANCELLED": "This expense is already cancelled"
+    }
+  },
+  "noticeCategory": {
+    "GENERAL": "General",
+    "MAINTENANCE_REPAIRS": "Maintenance and repairs",
+    "WATER_ELECTRICITY": "Water and electricity",
+    "SECURITY_SAFETY": "Security and safety",
+    "MEETINGS": "Meetings",
+    "EVENTS_FESTIVALS": "Events and festivals",
+    "RULES_REMINDERS": "Rules and reminders",
+    "NEWS": "News",
+    "OTHER": "Other"
+  },
+  "noticeState": {
+    "DRAFT": "Draft",
+    "PUBLISHED": "Published",
+    "EXPIRED": "Expired",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "notices": {
+    "title": "Notices",
+    "all": "All notices",
+    "new": "New notice",
+    "change": "Change notice",
+    "back": "Back to notices",
+    "changedBySomeoneElse": "This notice was changed by someone else. Please open it again.",
+    "notAvailable": "This is no longer available",
+    "mark": {
+      "URGENT": "Urgent",
+      "PINNED": "Pinned",
+      "NEW": "New"
+    },
+    "files": {
+      "picture": "1 picture",
+      "pictures": "{{count}} pictures",
+      "pdf": "1 PDF",
+      "pdfs": "{{count}} PDFs"
+    },
+    "fields": {
+      "title": "Title",
+      "category": "Category",
+      "text": "Text",
+      "status": "Status",
+      "publishedAt": "Published",
+      "showUntil": "Show until",
+      "files": "Files",
+      "read": "Read"
+    },
+    "list": {
+      "loadFailed": "The notices could not be loaded.",
+      "empty": "No notices yet",
+      "noMatch": "No notice fits these filters.",
+      "unreadOnly": "Unread only",
+      "search": "Search",
+      "searchPlaceholder": "Title or text",
+      "searchHint": "Type 2 to 100 characters to search.",
+      "open": "Open the notice: {{title}}",
+      "notPublished": "Not published",
+      "readCount": "{{read}} of {{readers}}"
+    },
+    "details": {
+      "from": "From the committee of {{society}}",
+      "updated": "Updated {{time}}",
+      "seen": "The committee can see that you opened this notice.",
+      "managers": "For the committee only",
+      "created": "Created by",
+      "published": "Published by",
+      "changed": "Last changed by",
+      "withdrawn": "Withdrawn by",
+      "withdrawReason": "Reason of the withdrawal"
+    },
+    "action": {
+      "change": "Change",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "publish": "Publish",
+      "goBack": "Go back",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this notice?",
+      "withdrawText": "Residents cannot see it any more from now on, and it cannot be shown again. Messages that already arrived cannot be taken back. Only the committee sees your reason.",
+      "reason": "Reason (5 to 200 characters)",
+      "delete": "Delete draft",
+      "deleteTitle": "Delete this draft?",
+      "deleteText": "It cannot be brought back."
+    },
+    "publish": {
+      "title": "Publish this notice?",
+      "text": "This notice will be shown to {{count}} people of {{society}}, and they get a message.",
+      "textOne": "This notice will be shown to 1 person of {{society}}, who gets a message.",
+      "urgentText": "Urgent: {{count}} people get a push message at once, also at night and also when they switched off push messages for notices.",
+      "urgentTextOne": "Urgent: 1 person gets a push message at once, also at night and also when push messages for notices are switched off.",
+      "once": "You can correct the notice later, but no second message is sent.",
+      "urgent": "Publish as Urgent",
+      "pin": "Pin to the top",
+      "notPinned": "The notice is published, but it is not pinned.",
+      "savedNotPublished": "Your changes are saved, but the notice is not published."
+    },
+    "form": {
+      "choose": "Choose",
+      "optional": "{{field}} (optional)",
+      "counter": "{{count}} / {{max}}",
+      "size": "Enter {{min}} to {{max}} characters",
+      "showUntilHint": "The last day on which residents see the notice. Empty: no end.",
+      "onlyWhenPublished": "These two are used when you publish. A draft does not keep them.",
+      "everybody": "Everybody in the society can read a published notice. Do not write phone numbers, dues of named flats or other personal data.",
+      "noMessage": "Everybody sees the change at once. No message is sent.",
+      "saveDraft": "Save as draft",
+      "saving": "Saving…",
+      "openSaved": "Open the saved notice",
+      "openAgain": "Open the notice again",
+      "fixErrors": "Please correct the marked fields."
+    },
+    "reads": {
+      "open": "Read receipts",
+      "line": "Read by {{read}} of {{readers}} people · {{flatsRead}} of {{flats}} flats",
+      "beforeUpdate": "({{count}} of them before the last update)",
+      "back": "Back to the notice",
+      "loadFailed": "The read receipts could not be loaded.",
+      "empty": "Nobody can read notices yet.",
+      "noMatch": "Nobody fits these filters.",
+      "name": "Name",
+      "flat": "Flat",
+      "relation": "Relation",
+      "read": "Read",
+      "readAt": "Read {{time}}",
+      "readAtBeforeUpdate": "Read {{time}}, before the last update",
+      "notRead": "Not read",
+      "show": "Show",
+      "filter": {
+        "READ": "Read",
+        "NOT_READ": "Not read",
+        "READ_BEFORE_UPDATE": "Read before the last update"
+      },
+      "searchPlaceholder": "Name or flat",
+      "relations": {
+        "OWNER": "Owner",
+        "TENANT": "Tenant",
+        "FAMILY_MEMBER": "Family member",
+        "COMMITTEE": "Committee"
+      }
     }
   }
 }

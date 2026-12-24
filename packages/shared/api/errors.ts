@@ -112,6 +112,12 @@ export function describeError(error: unknown, t: Translate): string {
   return t('errors.UNKNOWN_ERROR');
 }
 
+/** The field errors of a refused save as `{ field: messageKey }`, for a form that makes the texts itself. */
+export function fieldErrorKeys(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError)) return {};
+  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.messageKey]));
+}
+
 /**
  * The field errors of a failed call as `{ field: text }`, for showing them next to the form fields (AC-7.5). The text is
  * the translation of the message key when there is one, else the text of the server. Empty when it is not a field error.

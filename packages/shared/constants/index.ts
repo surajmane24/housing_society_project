@@ -8,7 +8,7 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
-export const NOTIFICATION_CATEGORIES = ['ACCOUNT', 'COMMITTEE_ALERTS', 'BILLS_PAYMENTS'] as const;
+export const NOTIFICATION_CATEGORIES = ['ACCOUNT', 'COMMITTEE_ALERTS', 'BILLS_PAYMENTS', 'NOTICES'] as const;
 export type NotificationCategoryCode = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** F-010: the Notification types that exist in Phase 1 (labels `notificationType.<CODE>`); the log filter lists them. A feature with a new type adds it here. */
@@ -23,6 +23,8 @@ export const NOTIFICATION_TYPES = [
   'BILL_RUN_FAILED',
   'EXPENSE_APPROVAL_NEEDED',
   'EXPENSE_DECIDED',
+  'NOTICE_PUBLISHED',
+  'NOTICE_URGENT',
   'EMAIL_CONFIRMATION_CODE',
   'TEST_NOTIFICATION',
 ] as const;
@@ -45,3 +47,7 @@ export const NOTICE_CATEGORIES = [
   'OTHER',
 ] as const;
 export type NoticeCategoryName = (typeof NOTICE_CATEGORIES)[number];
+
+/** F-008: what the committee sees as the status of a notice (backend `NoticeState`, labels `noticeState.<CODE>`). */
+export const NOTICE_STATES = ['DRAFT', 'PUBLISHED', 'EXPIRED', 'WITHDRAWN'] as const;
+export type NoticeStateName = (typeof NOTICE_STATES)[number];
