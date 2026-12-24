@@ -2,6 +2,8 @@ package com.hsp.notice.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.storage.AttachResult;
+import com.hsp.common.storage.StoredFileInfo;
 import com.hsp.common.text.TextRules;
 import com.hsp.notice.entity.Notice;
 import java.util.LinkedHashMap;
@@ -11,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The audit rows of notices (BR-18, design 7.4). A row never holds the title, the text or a file name: a changed field is only named. The one
- * free text is the reason of a withdrawal. The numbers of files are 0 until T-19.
+ * free text is the reason of a withdrawal.
  */
 @Component
 public class NoticeAudit {
@@ -23,22 +25,22 @@ public class NoticeAudit {
         this.audit = audit;
     }
 
-    void created(Notice n) {
-        write(AuditAction.NOTICE_CREATED, n, details("category", n.getCategory().name(), "files", 0));
+    void created(Notice n, int files) {
+        write(AuditAction.NOTICE_CREATED, n, details("category", n.getCategory().name(), "files", files));
     }
 
-    void draftDeleted(Notice n) {
-        write(AuditAction.NOTICE_DRAFT_DELETED, n, details("filesRemoved", 0));
+    void draftDeleted(Notice n, int filesRemoved) {
+        write(AuditAction.NOTICE_DRAFT_DELETED, n, details("filesRemoved", filesRemoved));
     }
 
     /** @param fields the names of the changed fields */
-    void changed(Notice n, List<String> fields) {
-        write(AuditAction.NOTICE_CHANGED, n, details("fields", fields, "filesAdded", 0, "filesRemoved", 0));
+    void changed(Notice n, List<String> fields, AttachResult files) {
+        write(AuditAction.NOTICE_CHANGED, n, details("fields", fields, "filesAdded", files.added(), "filesRemoved", files.removed()));
     }
 
     /** @param readers how many people can read it at this moment, the publisher too */
-    void published(Notice n, int readers) {
-        write(AuditAction.NOTICE_PUBLISHED, n, details("urgent", n.isUrgent(), "files", 0, "readers", readers));
+    void published(Notice n, int files, int readers) {
+        write(AuditAction.NOTICE_PUBLISHED, n, details("urgent", n.isUrgent(), "files", files, "readers", readers));
     }
 
     void pinned(Notice n) {
@@ -51,6 +53,10 @@ public class NoticeAudit {
 
     void withdrawn(Notice n) {
         write(AuditAction.NOTICE_WITHDRAWN, n, Map.of("reason", TextRules.neutralise(n.getWithdrawReason(), false).text()));
+    }
+
+    void fileRemoved(Notice n, StoredFileInfo file) {
+        write(AuditAction.NOTICE_FILE_REMOVED, n, details("kind", file.kind().name(), "position", file.position()));
     }
 
     private static Map<String, Object> details(Object... pairs) {

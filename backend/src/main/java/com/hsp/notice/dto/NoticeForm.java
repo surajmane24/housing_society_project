@@ -13,7 +13,7 @@ import java.util.UUID;
  * elements (AC-13.5, B-051). Every other rule is in {@code NoticeRules}, so the person sees all field errors at once (AC-2.3); that is also why
  * the category arrives as text.
  *
- * @param fileIds until T-19 a notice has no files, so the list must be empty
+ * @param fileIds the wanted files of the notice, uploaded before, at most {@link #MAX_FILES}
  * @param publish true = save and publish in one step (AC-4.2); absent or false = save a draft
  * @param urgent  read only with {@code publish}
  * @param pinned  read only with {@code publish}: a draft does not remember it (R-8)
@@ -28,8 +28,8 @@ public record NoticeForm(
         @Schema(description = "Only with publish") Boolean urgent,
         @Schema(description = "Only with publish") Boolean pinned) {
 
-    /** T-19 makes it 5. */
-    public static final int MAX_FILES = 0;
+    /** BR-9. */
+    public static final int MAX_FILES = 5;
 
     public boolean wantsPublish() {
         return Boolean.TRUE.equals(publish);

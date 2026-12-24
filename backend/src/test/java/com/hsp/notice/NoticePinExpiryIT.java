@@ -6,18 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
-import com.hsp.common.time.BusinessTime;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
 /** F-008 US-5 on the server: pin, unpin and the last day. */
 class NoticePinExpiryIT extends NoticeApiSupport {
-
-    private void timeInIndia(LocalDate day, String time) {
-        clock.advance(Duration.between(clock.instant(), day.atTime(LocalTime.parse(time)).atZone(BusinessTime.ASIA_KOLKATA).toInstant()));
-    }
 
     /** AC-5.1 to 5.4. */
     @Test

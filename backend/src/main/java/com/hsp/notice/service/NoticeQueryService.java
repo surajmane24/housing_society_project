@@ -42,17 +42,19 @@ public class NoticeQueryService {
     private final NoticeReadService reads;
     private final NotificationReadState inbox;
     private final NoticeCommandService commands;
+    private final NoticeFiles files;
     private final NoticeViews views;
     private final Clock clock;
 
     NoticeQueryService(NoticeRepository notices, NoticeVisibility visibility, NoticeReaders readers, NoticeReadService reads, NotificationReadState inbox, NoticeCommandService commands,
-            NoticeViews views, Clock clock) {
+            NoticeFiles files, NoticeViews views, Clock clock) {
         this.notices = notices;
         this.visibility = visibility;
         this.readers = readers;
         this.reads = reads;
         this.inbox = inbox;
         this.commands = commands;
+        this.files = files;
         this.views = views;
         this.clock = clock;
     }
@@ -65,8 +67,9 @@ public class NoticeQueryService {
      */
     public PageResponse<NoticeFeedItem> feed(CurrentUser caller, NoticeCategory category, boolean unreadOnly, String q, PageQuery page) {
         visibility.reader(caller);
-        return PageResponse.of(notices.feed(caller.memberId(), BusinessTime.today(clock), categories(category), pattern(q), unreadOnly, PageRequest.of(page.page(), page.size())),
-                row -> views.feedItem(row.notice(), row.readId() == null));
+        var found = notices.feed(caller.memberId(), BusinessTime.today(clock), categories(category), pattern(q), unreadOnly, PageRequest.of(page.page(), page.size()));
+        Map<UUID, NoticeFiles.Counts> counts = files.counts(found.getContent().stream().map(row -> row.notice().getId()).toList());
+        return PageResponse.of(found, row -> views.feedItem(row.notice(), row.readId() == null, counts.get(row.notice().getId())));
     }
 
     /**
@@ -110,7 +113,8 @@ public class NoticeQueryService {
                 asked != null && asked.isAscending(), PageRequest.of(page.page(), page.size()));
         Map<UUID, NoticeReadCount> read = caller.can(Permission.NOTICE_READS_VIEW)
                 ? reads.readCounts(found.getContent().stream().filter(n -> n.getPublishedAt() != null).map(Notice::getId).toList()) : Map.of();
-        return PageResponse.of(found, n -> views.listItem(n, read.get(n.getId())));
+        Map<UUID, NoticeFiles.Counts> counts = files.counts(found.getContent().stream().map(Notice::getId).toList());
+        return PageResponse.of(found, n -> views.listItem(n, counts.get(n.getId()).all(), read.get(n.getId())));
     }
 
     private static Set<NoticeCategory> categories(NoticeCategory category) {

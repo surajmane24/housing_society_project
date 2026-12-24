@@ -11,6 +11,7 @@ import java.util.UUID;
 
 /**
  * A change of a notice: the whole form as it shall be, and the version the person saw (AC-2.5). The rules are those of {@link NoticeForm}.
+ * {@code fileIds} are all files the notice shall have: one that is missing is taken away, an absent list takes away all.
  * There is no Urgent mark, pin or status here: the mark is fixed at publishing (AC-4.7), the others have their own actions.
  */
 public record NoticeChange(

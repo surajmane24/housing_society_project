@@ -3337,7 +3337,7 @@
               "format" : "uuid",
               "type" : "string"
             },
-            "maxItems" : 0,
+            "maxItems" : 5,
             "minItems" : 0,
             "type" : "array"
           },
@@ -3497,7 +3497,7 @@
               "format" : "uuid",
               "type" : "string"
             },
-            "maxItems" : 0,
+            "maxItems" : 5,
             "minItems" : 0,
             "type" : "array"
           },
@@ -5962,6 +5962,34 @@
         "required" : [ "id", "kind", "sizeBytes" ],
         "type" : "object"
       },
+      "UploadedNoticeFile" : {
+        "properties" : {
+          "height" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "JPEG", "PNG", "PDF" ],
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "kind", "sizeBytes" ],
+        "type" : "object"
+      },
       "VersionOnly" : {
         "properties" : {
           "version" : {
@@ -7338,7 +7366,7 @@
     },
     "/api/v1/expense-files" : {
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -7372,7 +7400,7 @@
     },
     "/api/v1/expense-files/{fileId}" : {
       "delete" : {
-        "operationId" : "discard",
+        "operationId" : "discard_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "fileId",
@@ -7715,7 +7743,7 @@
     },
     "/api/v1/expenses/{id}/files/{fileId}" : {
       "get" : {
-        "operationId" : "download",
+        "operationId" : "download_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9652,6 +9680,60 @@
         "tags" : [ "my-dues-controller" ]
       }
     },
+    "/api/v1/notice-files" : {
+      "post" : {
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadedNoticeFile"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      }
+    },
+    "/api/v1/notice-files/{fileId}" : {
+      "delete" : {
+        "operationId" : "discard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      }
+    },
     "/api/v1/notices" : {
       "get" : {
         "operationId" : "feed",
@@ -9863,6 +9945,76 @@
           }
         },
         "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/files/{fileId}" : {
+      "delete" : {
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      },
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
       }
     },
     "/api/v1/notices/{id}/pin" : {

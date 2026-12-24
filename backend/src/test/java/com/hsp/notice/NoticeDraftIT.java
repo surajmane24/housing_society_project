@@ -32,7 +32,7 @@ class NoticeDraftIT extends NoticeApiSupport {
                 .andExpect(jsonPath("$.manage.createdAt").exists()).andExpect(jsonPath("$.manage.publishedBy").doesNotExist())
                 .andExpect(jsonPath("$.manage.actions.change").value(true)).andExpect(jsonPath("$.manage.actions.publish").value(true)).andExpect(jsonPath("$.manage.actions.delete").value(true))
                 .andExpect(jsonPath("$.manage.actions.pin").value(false)).andExpect(jsonPath("$.manage.actions.unpin").value(false)).andExpect(jsonPath("$.manage.actions.withdraw").value(false))
-                .andExpect(jsonPath("$.manage.actions.addFiles").value(false)).andExpect(jsonPath("$.manage.actions.removeFiles").value(false)), "$.id");
+                .andExpect(jsonPath("$.manage.actions.addFiles").value(true)).andExpect(jsonPath("$.manage.actions.removeFiles").value(false)), "$.id");
         assertThat(row(id)).containsEntry("status", "DRAFT").containsEntry("created_by_member_id", a.member().getId());
         assertThat(audit(a)).singleElement().satisfies(r -> {
             assertThat(r).containsEntry("action", "NOTICE_CREATED").containsEntry("target_type", "NOTICE").containsEntry("target_id", id).containsEntry("actor", a.person().getId().toString());
@@ -146,14 +146,15 @@ class NoticeDraftIT extends NoticeApiSupport {
         assertThat(actions(a)).containsExactly("NOTICE_CREATED", "NOTICE_DRAFT_DELETED");
     }
 
-    /** AC-13.5, 13.6: no files before T-19; the list is counted before anything else, whatever is in it. */
+    /** AC-13.5, 13.6: the list is counted before anything else, whatever is in it. */
     @Test
     void aListOfFilesIsRefusedByItsSizeAlone() throws Exception {
         LoggedIn a = manager();
-        invalid(create(a, form("fileIds", List.of(UUID.randomUUID().toString()))), "fileIds");
         invalid(create(a, form("title", "ab", "fileIds", Collections.nCopies(6, UUID.randomUUID().toString()))), "fileIds");
         create(a, form("fileIds", null)).andExpect(status().isCreated());
-        invalid(change(a, draft(a), 0, "fileIds", List.of(UUID.randomUUID().toString())), "fileIds");
+        invalid(change(a, draft(a), 0, "title", "ab", "fileIds", Collections.nCopies(6, UUID.randomUUID().toString())), "fileIds");
+        invalid(create(a, form("fileIds", Collections.nCopies(2, UUID.randomUUID().toString()))), "fileIds"); // twice the same
+        invalid(create(a, form("fileIds", Collections.singletonList(null))), "fileIds");
     }
 
     /** AC-13.5: 64 KB. A body of 5,000 emoji as escapes is let in, a larger one is not read. */

@@ -181,6 +181,24 @@ class FileStorageServiceIT extends FileStorageSupport {
         assertThat(SocietyContext.runAs(a.society().getId(), () -> storage.countsOf("EXPENSE", List.of()))).isEmpty();
     }
 
+    /** F-008 T-19: pictures and PDFs apart, also here only the files that a record has now. */
+    @Test
+    void countsByKindForAListPage() {
+        LoggedIn a = treasurer();
+        OwnerRef mixed = expense();
+        OwnerRef none = expense();
+        UUID gone = pdf(a);
+        UUID picture = upload(a, TestPhotos.png(5, 5)).id();
+        UUID one = pdf(a);
+        UUID two = pdf(a);
+        attach(a, mixed, gone, picture, one, two);
+        attach(a, mixed, picture, one, two);
+        assertThat(SocietyContext.runAs(a.society().getId(), () -> storage.countsByKind("EXPENSE", List.of(mixed.id(), none.id(), mixed.id()))))
+                .containsOnly(java.util.Map.entry(mixed.id(), java.util.Map.of(FileKind.PNG, 1, FileKind.PDF, 2)), java.util.Map.entry(none.id(), java.util.Map.of()));
+        assertThat(SocietyContext.runAs(a.society().getId(), () -> storage.countsByKind("NOTICE", List.of(mixed.id())))).containsEntry(mixed.id(), java.util.Map.of());
+        assertThat(SocietyContext.runAs(a.society().getId(), () -> storage.countsByKind("EXPENSE", List.of()))).isEmpty();
+    }
+
     // ---- taking back
 
     @Test

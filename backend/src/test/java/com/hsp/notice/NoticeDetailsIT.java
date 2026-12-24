@@ -6,12 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
-import com.hsp.common.time.BusinessTime;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,10 +17,6 @@ import org.junit.jupiter.api.Test;
 
 /** F-008 US-9, US-10 and the receipt of US-11 on the server: one notice (N2), and the numbers before publishing (N10). */
 class NoticeDetailsIT extends NoticeApiSupport {
-
-    private void timeInIndia(LocalDate day, String time) {
-        clock.advance(Duration.between(clock.instant(), day.atTime(LocalTime.parse(time)).atZone(BusinessTime.ASIA_KOLKATA).toInstant()));
-    }
 
     /** AC-9.1, 9.3, 10.5, 11.6: a reader gets no status, last day, name or count; also not the Treasurer. */
     @Test

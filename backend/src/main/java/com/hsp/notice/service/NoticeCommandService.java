@@ -5,6 +5,8 @@ import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
+import com.hsp.common.storage.AttachResult;
+import com.hsp.common.storage.StoredFileInfo;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.DateText;
 import com.hsp.common.web.RequestKeys;
@@ -24,7 +26,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +47,9 @@ public class NoticeCommandService {
     static final int MAX_URGENT = 3;
     static final Duration URGENT_WINDOW = Duration.ofHours(24);
 
+    /** A change of one of these fields of a published notice shows "Updated" (AC-6.2). */
+    private static final Set<String> CONTENT = Set.of("title", "text", "files");
+
     /** The notice, and whether this call saved it (201) or the same form had been saved before (200). */
     public record Created(NoticeDetails notice, boolean created) {}
 
@@ -50,17 +57,19 @@ public class NoticeCommandService {
     private final CallerCheck callers;
     private final NoticeRepository notices;
     private final NoticeReaders readers;
+    private final NoticeFiles files;
     private final NoticeViews views;
     private final NoticeAudit audit;
     private final NoticeNotifications messages;
     private final Clock clock;
 
-    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeViews views, NoticeAudit audit,
-            NoticeNotifications messages, Clock clock) {
+    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeFiles files, NoticeViews views,
+            NoticeAudit audit, NoticeNotifications messages, Clock clock) {
         this.lock = lock;
         this.callers = callers;
         this.notices = notices;
         this.readers = readers;
+        this.files = files;
         this.views = views;
         this.audit = audit;
         this.messages = messages;
@@ -74,7 +83,7 @@ public class NoticeCommandService {
         begin(caller);
         UUID member = caller.memberId();
         NoticeContent c = NoticeRules.clean(form.title(), form.category(), form.text(), form.showUntil());
-        String hash = RequestKeys.sha256(c.title(), c.category(), c.text(), c.showUntil(), form.wantsPublish(), form.wantsUrgent(), form.wantsPin(), member);
+        String hash = RequestKeys.sha256(c.title(), c.category(), c.text(), c.showUntil(), form.wantsPublish(), form.wantsUrgent(), form.wantsPin(), ids(form.fileIds()), member);
         Notice known = notices.findByRequestKey(key).orElse(null);
         if (known != null) {
             if (known.getRequestHash().equals(hash)) {
@@ -93,10 +102,11 @@ public class NoticeCommandService {
                 n.pin(now);
             }
         }
-        n = notices.saveAndFlush(n);
-        audit.created(n);
+        n = notices.saveAndFlush(n); // the files need its id
+        int attached = files.attach(n, form.fileIds(), member).added();
+        audit.created(n, attached);
         if (form.wantsPublish()) {
-            audit.published(n, readers.count());
+            audit.published(n, attached, readers.count());
             if (form.wantsPin()) {
                 audit.pinned(n);
             }
@@ -121,14 +131,18 @@ public class NoticeCommandService {
         }
         NoticeContent c = NoticeRules.clean(request.title(), request.category(), request.text(), request.showUntil());
         NoticeRules.require(NoticeRules.validate(c, today, !Objects.equals(c.showUntil(), n.getShowUntil())));
+        AttachResult attached = files.attach(n, request.fileIds(), caller.memberId());
         List<String> fields = changedFields(n, c);
+        if (attached.changed()) {
+            fields.add("files");
+        }
         setFields(n, c);
-        n.changed(before != NoticeState.DRAFT && (fields.contains("title") || fields.contains("text")), caller.memberId(), now());
+        n.changed(before != NoticeState.DRAFT && fields.stream().anyMatch(CONTENT::contains), caller.memberId(), now());
         if (before == NoticeState.EXPIRED && n.stateOn(today) == NoticeState.PUBLISHED) {
             n.unpin(); // AC-5.8: it is live again but not pinned again, so there are never more than 3
         }
         notices.saveAndFlush(n);
-        audit.changed(n, fields);
+        audit.changed(n, fields, attached);
         return views.details(n, true);
     }
 
@@ -141,8 +155,27 @@ public class NoticeCommandService {
         if (n.getStatus() != NoticeStatus.DRAFT) {
             throw refused(ErrorCode.NOTICE_NOT_DRAFT, n);
         }
+        int removed = files.attach(n, List.of(), caller.memberId()).removed();
         notices.delete(n);
-        audit.draftDeleted(n);
+        audit.draftDeleted(n, removed);
+    }
+
+    /**
+     * AC-3.7: takes one file away, in every status, also of a withdrawn notice. Nobody can read it from now on, and {@code FilePurgeJob} deletes it.
+     * What people may still read counts as changed (AC-6.2); the version always goes up.
+     */
+    @Transactional
+    public void removeFile(CurrentUser caller, UUID id, UUID fileId, Long version) {
+        begin(caller);
+        Notice n = load(id);
+        List<StoredFileInfo> attached = files.of(n);
+        StoredFileInfo gone = attached.stream().filter(f -> f.id().equals(fileId)).findFirst()
+                .orElseThrow(() -> new HspException(ErrorCode.FILE_NOT_FOUND, "Notice " + id + " has no such file"));
+        n.requireVersion(version);
+        files.attach(n, attached.stream().map(StoredFileInfo::id).filter(f -> !f.equals(fileId)).toList(), caller.memberId());
+        n.changed(n.getStatus() == NoticeStatus.PUBLISHED, caller.memberId(), now());
+        notices.saveAndFlush(n);
+        audit.fileRemoved(n, gone);
     }
 
     @Transactional
@@ -157,7 +190,7 @@ public class NoticeCommandService {
         NoticeRules.require(NoticeRules.validate(new NoticeContent(n.getTitle(), n.getCategory(), false, n.getBody(), n.getShowUntil()), BusinessTime.today(clock), true));
         makePublic(n, urgent, caller.memberId(), now());
         notices.saveAndFlush(n);
-        audit.published(n, readers.count());
+        audit.published(n, files.of(n).size(), readers.count());
         messages.published(n);
         return views.details(n, true);
     }
@@ -261,6 +294,10 @@ public class NoticeCommandService {
 
     private static void setFields(Notice n, NoticeContent c) {
         n.setFields(c.title(), c.category(), c.text(), c.showUntil());
+    }
+
+    private static String ids(List<UUID> fileIds) {
+        return fileIds == null ? "" : fileIds.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     private static List<String> changedFields(Notice n, NoticeContent c) {

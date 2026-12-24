@@ -3,6 +3,7 @@ package com.hsp.notice;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,15 +11,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.FaultyObjectStore;
 import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPhotos;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.people.entity.MemberStatus;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,8 +38,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -43,18 +50,21 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     protected static final String API = "/api/v1/notices";
     protected static final String ALL = "/api/v1/all-notices";
+    protected static final String FILES = "/api/v1/notice-files";
     private static final String AUDIT = "created_at, created_by, updated_at, updated_by";
     private static final String NOW = "now(), 'test', now(), 'test'";
 
     @Autowired protected MockMvc mvc;
     @Autowired protected TestLogin login;
     @Autowired protected MutableClock clock;
+    @Autowired protected FaultyObjectStore store;
     protected final JdbcTemplate db = OwnerJdbc.template();
     private final JsonMapper json = JsonMapper.builder().build();
 
     @AfterEach
-    void theRealTimeAgain() {
+    void theRealTimeAndAWorkingStoreAgain() {
         clock.reset();
+        store.repair();
     }
 
     /** A Committee member of a new society: a manager of notices. */
@@ -72,6 +82,11 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
     protected LoggedIn again(LoggedIn who) {
         LoggedIn in = login.login(who.member(), "WEB");
         return new LoggedIn(who.society(), in.person(), in.member(), in.sessionId(), in.bearer());
+    }
+
+    /** Moves the clock; a token lives 10 minutes, so {@link #again} is needed after a larger step. */
+    protected void timeInIndia(LocalDate day, String time) {
+        clock.advance(Duration.between(clock.instant(), day.atTime(LocalTime.parse(time)).atZone(BusinessTime.ASIA_KOLKATA).toInstant()));
     }
 
     protected LocalDate today() {
@@ -96,7 +111,7 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
         return json.writeValueAsString(value);
     }
 
-    protected ResultActions send(LoggedIn who, MockHttpServletRequestBuilder request) throws Exception {
+    protected ResultActions send(LoggedIn who, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
         return mvc.perform(who == null ? request : request.header("Authorization", who.bearer()));
     }
 
@@ -192,6 +207,35 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     protected ResultActions open(LoggedIn who, String id) throws Exception {
         return fetch(who, API + "/" + id);
+    }
+
+    protected ResultActions upload(LoggedIn who, String name, String type, byte[] bytes) throws Exception {
+        return send(who, multipart(FILES).file(new MockMultipartFile("file", name, type, bytes)));
+    }
+
+    /** Uploads a small PDF, each time another one, and gives its id. */
+    protected String pdf(LoggedIn who) throws Exception {
+        return read(upload(who, "circular.pdf", "application/pdf", TestPhotos.pdf(UUID.randomUUID().toString())).andExpect(status().isCreated()), "$.id");
+    }
+
+    protected String picture(LoggedIn who) throws Exception {
+        return read(upload(who, "tank.jpg", "image/jpeg", TestPhotos.jpeg(40, 30)).andExpect(status().isCreated()), "$.id");
+    }
+
+    protected ResultActions discard(LoggedIn who, String fileId) throws Exception {
+        return send(who, delete(FILES + "/" + fileId));
+    }
+
+    protected ResultActions download(LoggedIn who, String notice, String fileId) throws Exception {
+        return fetch(who, API + "/" + notice + "/files/" + fileId);
+    }
+
+    protected ResultActions removeFile(LoggedIn who, String notice, String fileId, long version) throws Exception {
+        return send(who, delete(API + "/" + notice + "/files/" + fileId).param("version", String.valueOf(version)));
+    }
+
+    protected String fileStatus(String fileId) {
+        return db.queryForObject("select status from stored_file where id = ?::uuid", String.class, fileId);
     }
 
     protected List<Map<String, Object>> receipts(String id) {

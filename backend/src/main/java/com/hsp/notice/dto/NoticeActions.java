@@ -2,7 +2,7 @@ package com.hsp.notice.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** What a manager may do with the notice now; the server checks again when it is done. {@code addFiles} and {@code removeFiles} are false until T-19. */
+/** What a manager may do with the notice now; the server checks again when it is done. A file can be taken away in every status (AC-3.7). */
 public record NoticeActions(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean change,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean publish,

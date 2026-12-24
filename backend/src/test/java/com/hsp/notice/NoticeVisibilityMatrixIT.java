@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * F-008 AC-10.11 (design 10.3): every kind of person against every state of a notice, through every door: the feed, its search, the details, the mark
- * "New" and "Open" of the Inbox. The files of a notice follow with T-19.
+ * "New", "Open" of the Inbox and every file.
  */
 class NoticeVisibilityMatrixIT extends NoticeApiSupport {
 
@@ -127,10 +127,11 @@ class NoticeVisibilityMatrixIT extends NoticeApiSupport {
     void everyDoorGivesTheSameAnswer(Person p, State state) throws Exception {
         LoggedIn a = manager();
         String title = "Notice Zeta";
+        List<String> files = List.of(picture(a), pdf(a));
         String id = switch (state) {
-            case DRAFT -> draft(a, "title", title);
-            case PUBLISHED, WITHDRAWN -> published(a, "title", title);
-            case EXPIRED -> published(a, "title", title, "showUntil", today().toString());
+            case DRAFT -> draft(a, "title", title, "fileIds", files);
+            case PUBLISHED, WITHDRAWN -> published(a, "title", title, "fileIds", files);
+            case EXPIRED -> published(a, "title", title, "fileIds", files, "showUntil", today().toString());
         };
         LoggedIn who = before(p, a);
         if (state == State.WITHDRAWN) {
@@ -162,6 +163,16 @@ class NoticeVisibilityMatrixIT extends NoticeApiSupport {
             answer(inbox, 200);
             assertThat(NoticeApiSupport.<Boolean>read(inbox, "$.source.available")).as("Open").isEqualTo(details);
         }
+        for (String file : files) {
+            ResultActions got = answer(download(who, id, file), detailsStatus);
+            if (detailsStatus == 403) {
+                refused(got, 403, "NOTICES_NOT_LINKED");
+            } else if (detailsStatus == 404) {
+                // the words of an unknown notice: nothing says that there is a file
+                refused(got, 404, "NOT_FOUND");
+            }
+        }
+        assertThat(receipts(id)).as("a file is not a reading").isEmpty();
         ResultActions opened = answer(open(who, id), detailsStatus);
         String body = opened.andReturn().getResponse().getContentAsString();
         assertThat(body.contains(title)).as("details").isEqualTo(details);
