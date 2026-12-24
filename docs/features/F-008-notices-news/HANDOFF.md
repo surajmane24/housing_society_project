@@ -162,3 +162,39 @@
 > 4. Your task: re-check B-056, B-051 and B-058 on a running server → deliver `05-security-report.md`, section "G-1", with PASS or FAIL, committed and pushed on the feature branch.
 > 5. Focus on: the five points of G-1. Reuse: `TestPhotos`, `HeavyListRequestIT`, `web/e2e/expenses-tester.spec.ts`. Watch out: the container gets heap + 900 MB (README), with the heap filled first; a third picture normally waits and gets 201, 503 only after 5 seconds; 50 scans end by the time limit after about 6.2 seconds; look for files where `ImageHeader` and the JDK decoder disagree; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025; `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`), nor `backend/target` or `web/.next`.
 > 6. PASS → next is the developer with slice 1. FAIL → back to the developer with the finding IDs, then G-1 again. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-24 — security-tester → developer (gate G-1)
+
+**Gate G-1 (re-check of slice 0, AC-1.18): PASS.** Overall `05-security-report.md` verdict: **PASS WITH RISKS** (0 Critical/High, 2 Medium carried forward, neither blocks — ADR-008).
+
+### What I did (on a running server, my own copy and containers; the product owner's 8080/3000/5432/9000/1025/8025 and `backend/target`/`web/.next` were never touched; my containers removed afterwards)
+- **B-056 → PASS.** F-007/SEC-1 crafted attacks refused on the live server in 40–50 ms, +0 MB (178-byte 50 MP 4:4:4 → 422 TOO_MANY_PIXELS; 10 KB 1,000-scan → 422 UNREADABLE). ~1.23 M randomly-mutated JPEGs fuzzed against both `ImageHeader` and the real JDK decoder → zero disagreements (no extra passes, no larger-than-header decode); ~90 hand-built edge files (multi-frame, marks w/o length, DRI+restart/5 MB padding, appended pictures/film, Exif/JFIF/JFXX thumbnails, ICC of every colour space, Adobe transforms, 12-bit, 4-component, CMYK, DNL h=0, PNG 4-GB bombs, 16-bit/interlaced, cut/corrupt) all refused fast or decoded bounded (≤160 MB, ≤6.3 s); an over-time decode is refused, never stored. Ordinary 12–50 MP photos (4:2:0/4:2:2/4:4:4, baseline/progressive, turned, PNG rgb/rgba/palette/grey/16-bit/interlaced) still pass, metadata stripped. Memory AC-1.4 burst passes (2 heaviest → +290 MB, container not stopped); third picture 201/503 and 50-scan refusal at 6.2 s as documented; single-account flood capped at 60/h.
+- **B-051 → PASS.** All 7 named requests + expense refuse 40,000 `null` and 40,000 `{}` in 12–130 ms (400 VALIDATION_FAILED, one error at the list); anonymous → 401; 5,000 valid bounded; `RequestListRulesTest` (62 classes) + `HeavyListRequestIT` green (122-test IT run, 0 failures).
+- **B-058 → PASS.** Server side: `FileStorageService.attach` → `FILE_NOT_FOUND` + transaction rollback for a never-uploaded/discarded id (code + green `HeavyListRequestIT` EXPENSE case); UI via CI-green `expenses-tester.spec.ts`/`expenses.spec.ts`.
+
+### Carry-forward findings (for the Manager; NOT to fix in slice-0 product code now)
+- **SEC-G1-1 (Medium → High for F-009):** README "heap + 900 MB" is a burst figure, not a sustained-load ceiling. The README-sized container (1,412 MB) was **OOM-killed (exit 137)** by 2 committee accounts uploading continuously (~66–79 s; RSS drifts 1,022→1,420 MB via glibc per-thread malloc arenas). `MALLOC_ARENA_MAX=2` holds rest RSS at ~896 MB and stops the OOM. Availability only, semi-trusted role, recoverable → Medium now; **High for F-009** (resident uploads). Fix (MALLOC_ARENA_MAX / sizing / max-concurrent=1) **before F-009 and before any internet-reachable server**; correct the README/ADR-017 sizing claim.
+- **SEC-G1-2 (Medium, out of gate):** `PUT /opening-balances` with 5,000 real amounts ≈ 224 s inside one transaction holding the society billing lock (F-005 code, unchanged) → `BILLING_BUSY` for every other billing write meanwhile; `PAYMENTS_MANAGE` only, one society, no corruption. For the Manager to plan.
+
+### For the developer (slice 1, T-5 to T-9)
+- Gate PASS → build slices 1–3 (no file is stored). **Do not start slice 4 (stored notice files) until the Manager accepts the gate and plans SEC-G1-1.**
+- CI green on HEAD `76d288b` (run 51473084940) and on code push `0487c91` (run 51469561731). Tree clean, in sync with origin.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 1, T-5 to T-9) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-1 PASS; `05-security-report.md` written, committed, pushed; CI green on HEAD |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks slice 1. Before slice 4 and before F-009: Manager accepts G-1 and plans SEC-G1-1 (MALLOC_ARENA_MAX / README sizing). SEC-G1-2 for the Manager (out of gate). |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 1 (T-5 to T-9)**.
+> 1. Read first: `03-dev-notes.md`, `02-design.md` (slice 1 tasks, section 9), `05-security-report.md` ("G-1": gate PASS; carry-forward SEC-G1-1 and SEC-G1-2), the latest `HANDOFF.md` note.
+> 2. Gate G-1 PASS: B-056, B-051, B-058 are closed. Build slices 1–3 (no file is stored). **Slice 4 (stored notice files) must not start until the Manager accepts the gate and SEC-G1-1 is planned.**
+> 3. Branch `feature/F-008-notices-news`; commit per task; never commit to `housing_society_1`.
+> 4. Carry-forward for the Manager (do not fix in product code now): **SEC-G1-1** (Medium → High for F-009): README heap+900 MB OOMs under sustained concurrent committee uploads; fix with `MALLOC_ARENA_MAX`/sizing before F-009 and any reachable server. **SEC-G1-2** (Medium, out of gate): 5,000 opening balances ~224 s under the billing lock.
