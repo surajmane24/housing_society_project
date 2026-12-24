@@ -38,6 +38,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/all-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -287,7 +303,7 @@ export interface paths {
         };
         get: operations["list_6"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -304,7 +320,7 @@ export interface paths {
         get: operations["get_9"];
         put: operations["update_5"];
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -511,7 +527,7 @@ export interface paths {
         };
         get: operations["list_5"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -526,7 +542,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["change"];
+        put: operations["change_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -735,7 +751,7 @@ export interface paths {
         };
         get: operations["list_4"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -960,7 +976,7 @@ export interface paths {
         get: operations["get_6"];
         put: operations["update_4"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1345,6 +1361,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change"];
+        post?: never;
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3224,6 +3272,129 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        NoticeActions: {
+            addFiles: boolean;
+            change: boolean;
+            delete: boolean;
+            pin: boolean;
+            publish: boolean;
+            removeFiles: boolean;
+            unpin: boolean;
+            withdraw: boolean;
+        };
+        NoticeChange: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            fileIds?: string[];
+            /**
+             * Format: date
+             * @description The last day the notice is shown, in India
+             */
+            showUntil?: string;
+            text: string;
+            title: string;
+            /** Format: int64 */
+            version: number;
+        };
+        NoticeDetails: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            files: components["schemas"]["NoticeFileView"][];
+            /** Format: uuid */
+            id: string;
+            manage?: components["schemas"]["NoticeManageView"];
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            text: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            urgent: boolean;
+        };
+        NoticeFileView: {
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JPEG" | "PNG" | "PDF";
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            width?: number;
+        };
+        NoticeForm: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            fileIds?: string[];
+            /** @description Only with publish */
+            pinned?: boolean;
+            /** @description Publish at once; absent = save a draft */
+            publish?: boolean;
+            /**
+             * Format: date
+             * @description The last day the notice is shown, in India
+             */
+            showUntil?: string;
+            text: string;
+            title: string;
+            /** @description Only with publish */
+            urgent?: boolean;
+        };
+        NoticeListItem: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            /**
+             * Format: int32
+             * @description How many files
+             */
+            files: number;
+            /** Format: uuid */
+            id: string;
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** Format: date */
+            showUntil?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+            title: string;
+            urgent: boolean;
+        };
+        NoticeManageView: {
+            actions: components["schemas"]["NoticeActions"];
+            /** Format: date-time */
+            changedAt?: string;
+            changedBy?: components["schemas"]["NoticePersonRef"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["NoticePersonRef"];
+            publishedBy?: components["schemas"]["NoticePersonRef"];
+            /** Format: date */
+            showUntil?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+            /** Format: int64 */
+            version: number;
+            withdrawReason?: string;
+            /** Format: date-time */
+            withdrawnAt?: string;
+            withdrawnBy?: components["schemas"]["NoticePersonRef"];
+        };
+        NoticePersonRef: {
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
         NotificationChannelStatus: {
             /** @enum {string} */
             email: "SET_UP" | "NOT_SET_UP";
@@ -3513,6 +3684,15 @@ export interface components {
         };
         PageResponseLinkView: {
             items: components["schemas"]["LinkView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeListItem: {
+            items: components["schemas"]["NoticeListItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4260,6 +4440,36 @@ export interface operations {
             };
         };
     };
+    list_15: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                status?: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+                category?: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeListItem"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -4693,7 +4903,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4765,7 +4975,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query: {
                 version: number;
@@ -5162,7 +5372,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: {
@@ -5210,7 +5420,7 @@ export interface operations {
             };
         };
     };
-    change: {
+    change_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5593,7 +5803,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6008,7 +6218,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query: {
                 version: number;
@@ -6648,6 +6858,80 @@ export interface operations {
                 content: {
                     "*/*": string;
                 };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

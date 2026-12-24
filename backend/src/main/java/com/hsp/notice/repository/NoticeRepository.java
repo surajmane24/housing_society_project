@@ -2,14 +2,19 @@ package com.hsp.notice.repository;
 
 import com.hsp.common.entity.HspRepository;
 import com.hsp.notice.entity.Notice;
+import com.hsp.notice.entity.NoticeCategory;
+import com.hsp.notice.entity.NoticeStatus;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The notices of the society of the request. */
+/** The notices of the society of the request. Every filter parameter is always given: no filter is every value, and {@code %} for the search. */
 @Transactional(readOnly = true)
 public interface NoticeRepository extends HspRepository<Notice, UUID> {
 
@@ -19,9 +24,18 @@ public interface NoticeRepository extends HspRepository<Notice, UUID> {
      */
     String LIVE = "(n.status = com.hsp.notice.entity.NoticeStatus.PUBLISHED and (n.showUntil is null or n.showUntil >= :today))";
 
+    /** The category and the search in title and text (AC-7.2, AC-8.6); the pattern comes from {@code SearchText.contains}. */
+    String FILTER = " n.category in :categories and (lower(n.title) like :search escape '\\' or lower(n.body) like :search escape '\\')";
+
+    /** The state filter of the committee's list: the stored statuses, and for the published ones whether live and expired ones are wanted. */
+    String STATE = " n.status in :statuses and (n.status <> com.hsp.notice.entity.NoticeStatus.PUBLISHED or (:live = true and " + LIVE + ") or (:expired = true and not " + LIVE + "))";
+
     Optional<Notice> findByRequestKey(UUID requestKey);
 
-    /** BR-11: a pin counts only while the notice is live. */
-    @Query("select count(n) from Notice n where n.pinnedAt is not null and " + LIVE)
-    long countPinned(@Param("today") LocalDate today);
+    /** AC-7.1, 7.4: by the time of publishing; a draft by its last change. */
+    @Query(value = "select n from Notice n where" + STATE + " and" + FILTER
+            + " order by case when :oldestFirst = true then coalesce(n.publishedAt, n.updatedAt) end asc, coalesce(n.publishedAt, n.updatedAt) desc, n.id",
+            countQuery = "select count(n) from Notice n where" + STATE + " and" + FILTER)
+    Page<Notice> findAll(@Param("statuses") Collection<NoticeStatus> statuses, @Param("live") boolean live, @Param("expired") boolean expired, @Param("today") LocalDate today,
+            @Param("categories") Collection<NoticeCategory> categories, @Param("search") String search, @Param("oldestFirst") boolean oldestFirst, Pageable page);
 }

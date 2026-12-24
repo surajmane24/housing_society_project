@@ -3278,6 +3278,296 @@
         "required" : [ "effectiveFrom", "version" ],
         "type" : "object"
       },
+      "NoticeActions" : {
+        "properties" : {
+          "addFiles" : {
+            "type" : "boolean"
+          },
+          "change" : {
+            "type" : "boolean"
+          },
+          "delete" : {
+            "type" : "boolean"
+          },
+          "pin" : {
+            "type" : "boolean"
+          },
+          "publish" : {
+            "type" : "boolean"
+          },
+          "removeFiles" : {
+            "type" : "boolean"
+          },
+          "unpin" : {
+            "type" : "boolean"
+          },
+          "withdraw" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "addFiles", "change", "delete", "pin", "publish", "removeFiles", "unpin", "withdraw" ],
+        "type" : "object"
+      },
+      "NoticeChange" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "fileIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 0,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "showUntil" : {
+            "description" : "The last day the notice is shown, in India",
+            "format" : "date",
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 5000,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "text", "title", "version" ],
+        "type" : "object"
+      },
+      "NoticeDetails" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeFileView"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "manage" : {
+            "$ref" : "#/components/schemas/NoticeManageView"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "files", "id", "pinned", "text", "title", "urgent" ],
+        "type" : "object"
+      },
+      "NoticeFileView" : {
+        "properties" : {
+          "height" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "JPEG", "PNG", "PDF" ],
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sizeBytes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "kind", "position", "sizeBytes" ],
+        "type" : "object"
+      },
+      "NoticeForm" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "fileIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 0,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "pinned" : {
+            "description" : "Only with publish",
+            "type" : "boolean"
+          },
+          "publish" : {
+            "description" : "Publish at once; absent = save a draft",
+            "type" : "boolean"
+          },
+          "showUntil" : {
+            "description" : "The last day the notice is shown, in India",
+            "format" : "date",
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 5000,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "urgent" : {
+            "description" : "Only with publish",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "text", "title" ],
+        "type" : "object"
+      },
+      "NoticeListItem" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "files" : {
+            "description" : "How many files",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "showUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "files", "id", "pinned", "state", "title", "urgent" ],
+        "type" : "object"
+      },
+      "NoticeManageView" : {
+        "properties" : {
+          "actions" : {
+            "$ref" : "#/components/schemas/NoticeActions"
+          },
+          "changedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "changedBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "publishedBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "showUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withdrawReason" : {
+            "type" : "string"
+          },
+          "withdrawnAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "withdrawnBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          }
+        },
+        "required" : [ "actions", "createdAt", "createdBy", "state", "version" ],
+        "type" : "object"
+      },
+      "NoticePersonRef" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "name" ],
+        "type" : "object"
+      },
       "NotificationChannelStatus" : {
         "properties" : {
           "email" : {
@@ -3915,6 +4205,30 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseNoticeListItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeListItem"
             },
             "type" : "array"
           },
@@ -5615,6 +5929,79 @@
         "tags" : [ "Actuator" ]
       }
     },
+    "/api/v1/all-notices" : {
+      "get" : {
+        "operationId" : "list_15",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNoticeListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "all-notices-controller" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -6243,7 +6630,7 @@
         "tags" : [ "charge-head-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -6271,7 +6658,7 @@
     },
     "/api/v1/charge-heads/{id}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6927,7 +7314,7 @@
         "tags" : [ "expense-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
@@ -6988,7 +7375,7 @@
         "tags" : [ "expense-controller" ]
       },
       "put" : {
-        "operationId" : "change",
+        "operationId" : "change_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7553,7 +7940,7 @@
         "tags" : [ "flat-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8135,7 +8522,7 @@
     },
     "/api/v1/flats/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9034,6 +9421,105 @@
           }
         },
         "tags" : [ "my-dues-controller" ]
+      }
+    },
+    "/api/v1/notices" : {
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
       }
     },
     "/api/v1/notification-settings" : {

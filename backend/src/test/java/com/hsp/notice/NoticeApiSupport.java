@@ -1,0 +1,195 @@
+package com.hsp.notice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.MutableClock;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.people.entity.MemberStatus;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.json.JsonMapper;
+
+/** What the notice tests share: people, forms as maps (change one value, keep the rest), and the calls of design section 3. */
+abstract class NoticeApiSupport extends AbstractIntegrationTest {
+
+    protected static final String API = "/api/v1/notices";
+    protected static final String ALL = "/api/v1/all-notices";
+
+    @Autowired protected MockMvc mvc;
+    @Autowired protected TestLogin login;
+    @Autowired protected MutableClock clock;
+    protected final JdbcTemplate db = OwnerJdbc.template();
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @AfterEach
+    void theRealTimeAgain() {
+        clock.reset();
+    }
+
+    /** A Committee member of a new society: a manager of notices. */
+    protected LoggedIn manager() {
+        return login.active(Set.of(Role.COMMITTEE_MEMBER));
+    }
+
+    /** Another person of the same society. A resident has no flat link yet: {@link #link}. */
+    protected LoggedIn person(LoggedIn of, String name, Role... roles) {
+        LoggedIn in = login.login(login.member(of.society(), TestLogin.randomMobile(), name, Set.of(roles), MemberStatus.ACTIVE), "WEB");
+        return new LoggedIn(of.society(), in.person(), in.member(), in.sessionId(), in.bearer());
+    }
+
+    /** The same person with a new token: a token lives 10 minutes, so this is needed after the clock moved. */
+    protected LoggedIn again(LoggedIn who) {
+        LoggedIn in = login.login(who.member(), "WEB");
+        return new LoggedIn(who.society(), in.person(), in.member(), in.sessionId(), in.bearer());
+    }
+
+    protected LocalDate today() {
+        return BusinessTime.today(clock);
+    }
+
+    /** A valid form of a draft; {@code changes} are name, value, name, value (null = absent). */
+    protected Map<String, Object> form(Object... changes) {
+        Map<String, Object> f = new HashMap<>(Map.of("title", "Water supply off", "category", "WATER_ELECTRICITY", "text", "No water on Sunday\nfrom 10 to 12.", "fileIds", List.of(),
+                "publish", false, "urgent", false, "pinned", false));
+        for (int i = 0; i < changes.length; i += 2) {
+            if (changes[i + 1] == null) {
+                f.remove((String) changes[i]);
+            } else {
+                f.put((String) changes[i], changes[i + 1]);
+            }
+        }
+        return f;
+    }
+
+    protected String body(Map<String, Object> value) {
+        return json.writeValueAsString(value);
+    }
+
+    protected ResultActions send(LoggedIn who, MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(who == null ? request : request.header("Authorization", who.bearer()));
+    }
+
+    protected ResultActions postTo(LoggedIn who, String path, Map<String, Object> body) throws Exception {
+        return send(who, post(path).contentType(MediaType.APPLICATION_JSON).content(body(body)));
+    }
+
+    protected ResultActions create(LoggedIn who, String key, Map<String, Object> form) throws Exception {
+        return send(who, post(API).header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON).content(body(form)));
+    }
+
+    protected ResultActions create(LoggedIn who, Map<String, Object> form) throws Exception {
+        return create(who, UUID.randomUUID().toString(), form);
+    }
+
+    /** Saves a valid draft and gives its id. */
+    protected String draft(LoggedIn who, Object... changes) throws Exception {
+        return read(create(who, form(changes)).andExpect(status().isCreated()), "$.id");
+    }
+
+    protected ResultActions change(LoggedIn who, String id, long version, Object... changes) throws Exception {
+        Map<String, Object> f = form(changes);
+        f.keySet().removeAll(Set.of("publish", "urgent", "pinned"));
+        f.put("version", version);
+        return send(who, put(API + "/" + id).contentType(MediaType.APPLICATION_JSON).content(body(f)));
+    }
+
+    protected ResultActions remove(LoggedIn who, String id, long version) throws Exception {
+        return send(who, delete(API + "/" + id).param("version", String.valueOf(version)));
+    }
+
+    /** {@code query} are name, value, name, value: encoded, so {@code %} arrives as {@code %}. */
+    protected ResultActions fetch(LoggedIn who, String path, String... query) throws Exception {
+        MockHttpServletRequestBuilder request = get(path);
+        for (int i = 0; i < query.length; i += 2) {
+            request.param(query[i], query[i + 1]);
+        }
+        return send(who, request);
+    }
+
+    protected List<String> titles(LoggedIn who, String path, String... query) throws Exception {
+        return read(fetch(who, path, query).andExpect(status().isOk()), "$.items[*].title");
+    }
+
+    protected static <T> T read(ResultActions answer, String path) throws Exception {
+        return JsonPath.read(answer.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8), path);
+    }
+
+    protected static ResultActions refused(ResultActions answer, int status, String code) throws Exception {
+        return answer.andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
+    }
+
+    /** 400 with exactly these fields. */
+    protected static void invalid(ResultActions answer, String... fields) throws Exception {
+        refused(answer, 400, "VALIDATION_FAILED");
+        List<String> found = read(answer, "$.fieldErrors[*].field");
+        assertThat(found).containsExactlyInAnyOrder(fields);
+    }
+
+    protected Map<String, Object> row(String id) {
+        return db.queryForMap("select * from notice where id = ?::uuid", id);
+    }
+
+    protected int count(String table, LoggedIn of) {
+        return db.queryForObject("select count(*) from " + table + " where society_id = ?", Integer.class, of.society().getId());
+    }
+
+    /** The audit rows of the society about notices, oldest first: action, target_type, target_id, actor, detail. */
+    protected List<Map<String, Object>> audit(LoggedIn of) {
+        return db.queryForList("select action, target_type, target_id::text as target_id, actor, detail::text as detail from audit_log where society_id = ? and action like 'NOTICE%'"
+                + " order by occurred_at, id", of.society().getId());
+    }
+
+    protected List<Object> actions(LoggedIn of) {
+        return audit(of).stream().map(r -> r.get("action")).toList();
+    }
+
+    /** Both calls at the same moment. */
+    protected static <T> List<T> both(Callable<T> a, Callable<T> b) throws Exception {
+        return together(List.of(a, b));
+    }
+
+    protected static <T> List<T> together(List<Callable<T>> calls) throws Exception {
+        try (ExecutorService pool = Executors.newFixedThreadPool(calls.size())) {
+            CountDownLatch go = new CountDownLatch(1);
+            List<Future<T>> started = calls.stream().map(c -> pool.submit(() -> {
+                go.await();
+                return c.call();
+            })).toList();
+            go.countDown();
+            List<T> out = new java.util.ArrayList<>();
+            for (Future<T> f : started) {
+                out.add(f.get());
+            }
+            return out;
+        }
+    }
+}
