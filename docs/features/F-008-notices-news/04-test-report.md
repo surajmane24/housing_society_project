@@ -5,7 +5,7 @@
 **129 criteria: 125 pass, 3 partial (AC-1.13, 3.8, 9.7), 0 fail, 1 not tested by me (AC-1.4, the load test).** Defects: 0 Critical, 0 Major, 3 Minor. Nothing blocks (ADR-008).
 
 ## 1. AC coverage
-"Own" and "Browser test 1 to 4" are the tests of section 3; "Live" are requests I sent to my own running server. Every other named test is one of the developer: I read it, found that it proves the criterion, and ran it again. "TC-…-1" is the row itself.
+"Own" and "Browser test 1 to 4" are the tests of section 3; "Live" are requests I sent to my own running server. Every other named test is an existing one, and ran green in this round. I read the notice tests of server, web and phone and found that they prove their criteria; of the older shared tests (pictures, long lists, notifications, texts) I read the changes or the names, not every line. "TC-…-1" is the row itself.
 
 | AC | Test cases | Type | Result | Evidence |
 |---|---|---|---|---|
@@ -165,8 +165,8 @@ BUG-1 and BUG-2 have no test of mine: a test that expects the fault would have t
 | Web | My computer: 71 files | 509 | 0 |
 | Phone (Jest) | My computer, while the backend parts ran: 38 files | 267 | 6 (below) |
 | Phone (Jest) | My computer again, nothing else running: 38 files, 64 s | 273 | 0 |
-| Browser | My own server, web app, database and storage: the 4 tests of `notices-tester.spec.ts` | 4 | 0 |
-| Browser, all 112 tests | CI 51649156387 only, **not run by me locally** (computer on battery). It holds `notices.spec.ts`, the expense uploads (`expenses*.spec.ts`) and the Excel import (`import*.spec.ts`) | 112 | 0 |
+| Browser | My own server, web app, database and storage: the 4 tests of `notices-tester.spec.ts`, then `notices.spec.ts`, `expenses-tester.spec.ts` and `import.spec.ts` (5 tests) | 9 | 0 |
+| Browser, all 112 tests | CI 51649156387 only: **the other 103 were not run on my computer** (it was on battery, 10 % left) | 112 | 0 |
 | CI 51649156387 (`d30d37f`) | Backend 2,648 tests, front end 1,632, browser 112 | all others | 1, in my own new test |
 | CI 51651309795 (`d73acfd`, last push with tests) | Everything | green | 0 |
 
@@ -184,7 +184,7 @@ I compared the classes that ran with the files in the repository: none is missin
 
 ## 5. Notes / observations
 - **Phone:** tested with Jest only. Not tried on a device (DC-13): full-screen picture, share sheet, PDF viewer, a real push tap.
-- **Automatic only on the web:** the empty and failed states of the lists (AC-7.4, 8.4) and every screenshot except the three I looked at (refused upload and Urgent limit in English, "no longer available" in Marathi, all at 390 px); the others passed the check for sideways scrolling and raw text keys.
+- **Automatic only on the web:** the empty and failed states of the lists (AC-7.4, 8.4) and every screenshot except the nine I looked at (refused upload, Urgent limit and "no longer available"; S-50 to S-54 once each at 390 px in Hindi or Marathi; the feed at 1280 px in English); the others passed the check for sideways scrolling and raw text keys.
 - **Not tested:** the load test (AC-1.4) and the memory of a running server for AC-1.1; that the tests of B-056 fail on the old code (AC-1.6) is taken from the notes and gate G-1; real pushes to phones; B-062 to B-065, known and planned.
 - **Storage really stopped (hint a of the developer):** done with my own container; the server came back by itself after the start.
 - **A save does not need the storage** once its files have arrived: with the storage stopped, a draft with an uploaded file is saved (201). This follows design R-4 and loses nothing.
