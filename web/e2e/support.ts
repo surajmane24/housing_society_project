@@ -161,3 +161,27 @@ export async function checkScreen(page: Page, name: string, rawKey: RegExp, dir:
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 }
+
+/** A JPEG made in the browser: grey, the left half dark, so a turn can be seen. */
+export async function picture(page: Page, width: number, height: number): Promise<Buffer> {
+  const base64 = await page.evaluate(
+    ([w, h]) => {
+      const c = document.createElement('canvas');
+      c.width = w!;
+      c.height = h!;
+      const x = c.getContext('2d')!;
+      x.fillStyle = '#eee';
+      x.fillRect(0, 0, w!, h!);
+      x.fillStyle = '#111';
+      x.fillRect(0, 0, w! / 2, h!);
+      return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+    },
+    [width, height],
+  );
+  return Buffer.from(base64, 'base64');
+}
+
+/** A small PDF. */
+export const PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
