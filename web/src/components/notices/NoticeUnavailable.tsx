@@ -1,14 +1,10 @@
 'use client';
 
-import { ApiError, describeNoticeError, isNoticeGone, isNotLinked } from '@hsp/shared/api';
+import { describeNoticeError, isNoticeGone, isNotLinked } from '@hsp/shared/api';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
 import { buttonVariants } from '@/components/ui/button';
-
-/** The server refused the notice: what was read before must not stay on the page (AC-10.9). A broken connection is not a refusal. */
-export const isRefused = (error: unknown): boolean =>
-  error instanceof ApiError && error.status >= 400 && error.status < 500;
 
 /** AC-10.4: a person whom the committee has not linked to a flat (yet, or not any more). Not an error. */
 export function NoticesNotLinked() {

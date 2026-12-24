@@ -1,7 +1,6 @@
 'use client';
 
-import type { NoticeFeedItem } from '@hsp/shared/api';
-import { formatDate, noticeFileCounts } from '@hsp/shared/format';
+import { noticeFeedFacts, type NoticeFeedItem } from '@hsp/shared/api';
 import Link from 'next/link';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,11 +11,6 @@ import { NoticeTitle } from './NoticeText';
 /** One notice in the feed (AC-8.1): the start of the text stands in a text node, like the whole text on its page. */
 function NoticeFeedCard({ item }: { item: NoticeFeedItem }) {
   const { t } = useTranslation();
-  const facts = [
-    t(`noticeCategory.${item.category}`),
-    formatDate(item.publishedAt),
-    ...noticeFileCounts(item.pictures, item.pdfs, t),
-  ];
   return (
     <Card>
       <CardContent className="flex flex-col gap-2" data-testid="notice-card">
@@ -26,7 +20,7 @@ function NoticeFeedCard({ item }: { item: NoticeFeedItem }) {
             <NoticeTitle title={item.title} />
           </Link>
         </h2>
-        <p className="text-muted-foreground text-sm">{facts.join(' · ')}</p>
+        <p className="text-muted-foreground text-sm">{noticeFeedFacts(item, t)}</p>
         <p className="text-sm [overflow-wrap:anywhere]">{item.textStart}</p>
       </CardContent>
     </Card>

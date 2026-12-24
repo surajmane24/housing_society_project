@@ -10,8 +10,11 @@ import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-/** S-35 on the phone: one notification; opening marks it read once (AC-4.3); "Open" only while the Source is available (AC-4.6). */
-export function InboxItemScreen({ id }: { id: string }) {
+/**
+ * S-35 on the phone: one notification; opening marks it read once (AC-4.3); "Open" only while the Source is available (AC-4.6). After a tap on a push
+ * (`fromPush`) an available notice opens at once (F-008 AC-9.10); every other kind stays on the item (F-010 AC-7.3).
+ */
+export function InboxItemScreen({ id, fromPush = false }: { id: string; fromPush?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const client = useHspClient();
@@ -19,12 +22,21 @@ export function InboxItemScreen({ id }: { id: string }) {
   const markRead = useMarkRead(client);
   const marked = useRef(false);
   const item = query.data;
+  const target = item ? notificationTarget(item.source) : null;
+  const goOn = fromPush && item?.source?.kind === 'NOTICE' ? target : null;
   useEffect(() => {
     if (item && !item.read && !marked.current) {
       marked.current = true;
       markRead.mutate(item.id);
     }
   }, [item, markRead]);
+  const wentOn = useRef(false);
+  useEffect(() => {
+    if (goOn && !wentOn.current) {
+      wentOn.current = true;
+      router.replace(goOn as Href);
+    }
+  }, [goOn, router]);
 
   if (query.isPending) {
     return (
@@ -44,7 +56,6 @@ export function InboxItemScreen({ id }: { id: string }) {
       </AppScreen>
     );
   }
-  const target = notificationTarget(item.source);
   return (
     <AppScreen>
       <Text style={styles.title}>{item.title}</Text>

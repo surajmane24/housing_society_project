@@ -1,4 +1,5 @@
-import { formatDateOnly, formatDateTime } from '../format/date';
+import { formatDate, formatDateOnly, formatDateTime } from '../format/date';
+import { noticeFileCounts } from '../format/notices';
 import { NOTICE_LIMITS, noticeDayLimits, noticeSearch } from '../validation/notices';
 import type { HspClient } from './client';
 import { ApiError, describeError, type Translate } from './errors';
@@ -159,6 +160,10 @@ export const isNotLinked = (error: unknown): boolean =>
 /** The notice does not exist for this person: withdrawn, expired, a draft, or never there; the server does not say which (AC-10.5). */
 export const isNoticeGone = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
 
+/** The server refused the notice: what was read before must not stay on the page (AC-10.9). A broken connection is not a refusal. */
+export const isRefused = (error: unknown): boolean =>
+  error instanceof ApiError && error.status >= 400 && error.status < 500;
+
 /** The text of an error of a notice: "changed by someone else" (AC-2.5) and the time of the next Urgent notice (AC-4.6) as a person reads it. */
 export function describeNoticeError(error: unknown, t: Translate): string {
   if (error instanceof ApiError && error.code === 'CONCURRENT_MODIFICATION') return t('notices.changedBySomeoneElse');
@@ -184,6 +189,22 @@ export function noticeFieldText(field: string, key: string, t: Translate, today:
   if (key === 'validation.size' && LENGTHS[field]) return t('notices.form.size', LENGTHS[field]);
   return t(key, { defaultValue: t('validation.invalid') });
 }
+
+/** "From the committee of <society> · 24-Dec-2026, 6:40 PM · Updated …" under the title (AC-9.3, 9.4). */
+export const noticeLine = (n: NoticeDetails, society: string, t: Translate): string =>
+  [
+    t('notices.details.from', { society }),
+    n.publishedAt ? formatDateTime(n.publishedAt) : t('notices.list.notPublished'),
+    ...(n.updatedAt ? [t('notices.details.updated', { time: formatDateTime(n.updatedAt) })] : []),
+  ].join(' · ');
+
+/** Category, day and number of files of a notice in the feed (AC-8.1). */
+export const noticeFeedFacts = (item: NoticeFeedItem, t: Translate): string =>
+  [
+    t(`noticeCategory.${item.category}`),
+    formatDate(item.publishedAt),
+    ...noticeFileCounts(item.pictures, item.pdfs, t),
+  ].join(' · ');
 
 /** Who did what and when, for the committee (AC-7.3); only the steps that happened. */
 export function noticeHistoryRows(n: NoticeDetails, t: Translate): { key: string; label: string; value: string }[] {

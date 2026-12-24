@@ -1,6 +1,6 @@
 'use client';
 
-import { NOTICE_READ_FILTERS, useNoticeReads, useSeenNotice, type NoticeReadRow } from '@hsp/shared/api';
+import { isRefused, NOTICE_READ_FILTERS, useNoticeReads, useSeenNotice, type NoticeReadRow } from '@hsp/shared/api';
 import { formatDateTime } from '@hsp/shared/format';
 import { useListState } from '@hsp/shared/list';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { NoticeSearchFilter } from './NoticeFilters';
 import { NoticeReadLine } from './NoticeReadLine';
 import { NoticeTitle } from './NoticeText';
-import { isRefused, NoticeUnavailable } from './NoticeUnavailable';
+import { NoticeUnavailable } from './NoticeUnavailable';
 
 const INITIAL = { search: '', show: '' };
 

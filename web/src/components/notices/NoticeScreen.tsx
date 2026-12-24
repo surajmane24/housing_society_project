@@ -4,6 +4,8 @@ import {
   ApiError,
   describeNoticeError,
   fieldErrorKeys,
+  isRefused,
+  noticeLine,
   noticeFieldText,
   noticeHistoryRows,
   useDeleteNotice,
@@ -14,7 +16,7 @@ import {
   type NoticeManageView,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDateOnly, formatDateTime, todayIst } from '@hsp/shared/format';
+import { formatDateOnly, todayIst } from '@hsp/shared/format';
 import { withdrawReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -31,7 +33,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { NoticeMarks, NoticeStateBadge } from './NoticeBadges';
 import { NoticeReadLine } from './NoticeReadLine';
 import { NoticeText, NoticeTitle } from './NoticeText';
-import { isRefused, NoticeUnavailable } from './NoticeUnavailable';
+import { NoticeUnavailable } from './NoticeUnavailable';
 import { usePublishQuestion } from './usePublishQuestion';
 
 /**
@@ -48,11 +50,6 @@ export function NoticeScreen({ id }: { id: string }) {
   // a refusal wins over what was read before: a withdrawn notice leaves the page
   if (!query.data || isRefused(query.error)) return <NoticeUnavailable error={query.error} />;
   const n = query.data;
-  const line = [
-    t('notices.details.from', { society }),
-    n.publishedAt ? formatDateTime(n.publishedAt) : t('notices.list.notPublished'),
-    ...(n.updatedAt ? [t('notices.details.updated', { time: formatDateTime(n.updatedAt) })] : []),
-  ].join(' · ');
 
   return (
     <article className="flex flex-col gap-4">
@@ -66,7 +63,7 @@ export function NoticeScreen({ id }: { id: string }) {
         <NoticeTitle title={n.title} />
       </h1>
       <p className="text-muted-foreground text-sm" data-testid="notice-line">
-        {line}
+        {noticeLine(n, society, t)}
       </p>
       <Card>
         <CardContent>

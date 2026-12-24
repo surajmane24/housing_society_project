@@ -4,6 +4,7 @@ import {
   ApiError,
   describeNoticeError,
   fieldErrorKeys,
+  isRefused,
   newRequestKey,
   noticeFieldText,
   useNotice,
@@ -38,7 +39,7 @@ import { TickField } from '@/components/form/TickField';
 import { DateField } from '@/components/households/DateField';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { isRefused, NoticeUnavailable } from './NoticeUnavailable';
+import { NoticeUnavailable } from './NoticeUnavailable';
 import { usePublishQuestion } from './usePublishQuestion';
 
 /** S-53: write a notice, or change the one with this `id` (F-008 US-2, US-4, US-6). Files come with T-20. */
