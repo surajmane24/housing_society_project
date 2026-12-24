@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '@/test/renderApp';
 import { fakeServer, json, problem } from '@/test/server';
 import { NoticeScreen } from './NoticeScreen';
@@ -6,6 +6,9 @@ import { HOSTILE, manage, manager, notice, NOTICE_ID, owner } from './noticeTest
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
+const mockShare = jest.fn<Promise<boolean>, unknown[]>(() => Promise.resolve(true));
+jest.mock('@/lib/saveOrShareFile', () => ({ saveOrShareFile: (...a: unknown[]) => mockShare(...a) }));
 
 const ONE = `GET /api/v1/notices/${NOTICE_ID}`;
 const SUMMARY = `${ONE}/reads/summary`;
@@ -92,5 +95,44 @@ describe('one notice on the phone (S-51; F-008 US-9)', () => {
     );
     expect(await screen.findByText(/cannot be reached/)).toBeTruthy();
     expect(screen.queryByTestId('notice-gone')).toBeNull();
+  });
+});
+
+describe('files of a notice on the phone (AC-9.1, 9.6, 9.7, 9.9)', () => {
+  const files = [
+    { id: 'f1', kind: 'PNG', position: 1, sizeBytes: 10, width: 4, height: 2 },
+    { id: 'f2', kind: 'PDF', position: 2, sizeBytes: 10 },
+  ] as never;
+  const withFiles = (answer: (name: string) => Response) =>
+    fakeServer({
+      'GET /api/v1/me': () => json(owner),
+      [ONE]: () => json(notice({ files })),
+      [`${ONE}/files/f1`]: () => answer('notice-1.png'),
+      [`${ONE}/files/f2`]: () => answer('notice-2.pdf'),
+    });
+  const bytes = (name: string) =>
+    new Response(new Blob(['hi']), { headers: { 'content-disposition': `attachment; filename="${name}"` } });
+
+  it('shows the picture, enlarges it, and gives a PDF to the share sheet with the warning next to it', async () => {
+    const s = withFiles(bytes);
+    await open(s);
+    await fireEvent.press(await screen.findByLabelText('Enlarge Picture 1 of the notice'));
+    expect(screen.getByTestId('picture-full').props.source).toEqual({ uri: 'data:image/png;base64,aGk=' });
+    await fireEvent.press(screen.getByTestId('picture-close'));
+    expect(screen.getAllByText('Attached by the committee. HSP does not check files for viruses.')).toHaveLength(1);
+    expect(s.count(`${ONE}/files/f2`)).toBe(0);
+    await fireEvent.press(screen.getByTestId('download-file-2'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
+    expect(mockShare.mock.calls[0]).toEqual([expect.objectContaining({ fileName: 'notice-2.pdf' }), 'PDF']);
+  });
+
+  it('with the storage down the text is there and the files say so', async () => {
+    await open(withFiles(() => problem(503, 'FILE_STORAGE_UNAVAILABLE')));
+    expect(await screen.findByText('This file cannot be shown right now')).toBeTruthy();
+    expect(screen.getByTestId('notice-text')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('download-file-2'));
+    expect((await screen.findByTestId('download-file-2-error')).props.children).toBe(
+      'This file cannot be shown right now',
+    );
   });
 });

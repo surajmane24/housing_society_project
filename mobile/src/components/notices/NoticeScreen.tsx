@@ -1,5 +1,6 @@
 import {
   describeNoticeError,
+  downloadNoticeFile,
   isRefused,
   noticeHistoryRows,
   noticeLine,
@@ -10,10 +11,11 @@ import {
   type NoticeManageView,
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { formatDateOnly, readLine } from '@hsp/shared/format';
+import { formatDateOnly, isPicture, readLine } from '@hsp/shared/format';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { StoredFile } from '@/components/files/StoredFile';
 import { Button } from '@/components/form/Button';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -25,7 +27,7 @@ import { NoticeUnavailable } from './NoticeUnavailable';
 
 /**
  * S-51 on the phone: one notice (F-008 US-9); for a manager also its status, its history and the read line. Opening it is the read receipt.
- * Changing, publishing, pinning, withdrawing and the names of the readers are on the web (Q17).
+ * Changing, publishing, pinning, withdrawing, taking a file away and the names of the readers are on the web (Q17).
  */
 export function NoticeScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -55,6 +57,23 @@ export function NoticeScreen({ id }: { id: string }) {
       <View style={styles.card}>
         <NoticeText text={n.text} />
       </View>
+      {n.files.length > 0 ? (
+        <Text style={styles.heading} accessibilityRole="header">
+          {t('notices.fields.files')}
+        </Text>
+      ) : null}
+      {n.files.map((file, index) => (
+        <StoredFile
+          key={file.id}
+          ownerId={id}
+          file={file}
+          number={index + 1}
+          alt={t('notices.files.alt', { number: index + 1 })}
+          load={() => downloadNoticeFile(client, id, file.id)}
+        >
+          {isPicture(file.kind) ? null : <Text style={styles.muted}>{t('notices.files.pdfNote')}</Text>}
+        </StoredFile>
+      ))}
       <Text style={styles.muted}>{t('notices.details.seen')}</Text>
       {n.manage ? <ManagerPart notice={n} manage={n.manage} /> : null}
       <Button variant="link" label={t('notices.back')} onPress={() => router.push('/notices')} />
