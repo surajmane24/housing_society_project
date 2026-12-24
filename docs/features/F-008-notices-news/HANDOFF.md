@@ -611,3 +611,48 @@ Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: test all 129 acceptance criteria on server, web and phone → deliver `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-3, AC-1.16, 9.1 to 9.9, 10.1 to 10.11, 11.1. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `TestPhotos`, `FaultyObjectStore`, `web/e2e/support.ts`. Watch out: use your own containers and ports, never 8080, 3000, 5432, 9000, 1025, 8025; set all `E2E_*` variables; the phone cannot be tried on a device (DC-13); do not test B-062 to B-065 as defects.
 > 6. Finish with `plan-check`, `handoff` (tester → security-tester) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-25 01:02 — tester → security-tester
+**Feature:** F-008 Notices & news  **Stage result:** ✅ PASS WITH MINOR ISSUES  **Plan status:** Testing done
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `d73acfd` (last push with tests, CI 51651309795 green)  **Pushed:** yes, with this note
+
+### What I did
+- Tested all 129 criteria against `01-requirements.md`: own server and browser tests, requests to my own running server, all suites once. Report: `04-test-report.md`.
+- Added `NoticeTesterIT` (9 tests) and `web/e2e/notices-tester.spec.ts` (4 tests; people 9000000851 to 855).
+- Read every changed old test: none was loosened.
+
+### Self-verification
+- 125 pass, 3 partial (AC-1.13, 3.8, 9.7), 0 fail, 1 not tested by me (AC-1.4). 0 Critical, 0 Major, 3 Minor.
+
+### Instructions for security-tester
+1. Read: `04-test-report.md` (sections 2 and 5), `05-security-report.md` (G-1), `02-design.md` 0.5, 7 and 10.
+2. Do: the security test of the whole feature and the load test of T-23b with uploads to **both** addresses, expenses and notices, with `MALLOC_ARENA_MAX=2`. That also closes AC-1.4.
+3. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `NoticeTesterIT`; the `t23` folder of the scratchpad was not touched.
+4. Watch out for: Windows refuses ports 58927 to 59026; a browser run sets the administrator back to "invited" (then every request is 403 until the welcome step); BUG-3 writes a full stack trace to the log for each such request, on every list.
+
+### Open questions / blockers
+- **For the Manager:** when are BUG-1 to BUG-3 fixed? BUG-1 is small, in one shared place, and is the rest of B-058. The two questions of the developer (server without `MALLOC_ARENA_MAX=2`; `countsByKind`) are still open.
+- **For the product owner:** nothing new and nothing approved. Defaults built: Q1 to Q25, B-052, B-060, the Hindi and Marathi texts.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → Testing done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: 0 Critical and 0 Major defects, plan status "Testing done", CI 51651309795 green |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks. Open, defaults are built: Q1 to Q25, B-052, B-060, the Hindi and Marathi texts. The Manager decides when BUG-1 to BUG-3 (Minor) are fixed |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 0.5, 7, 10) → `03-dev-notes.md` (section 14) → `04-test-report.md` → `05-security-report.md` (gate G-1) → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-25).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: `04-test-report.md` exists with the verdict "PASS WITH MINOR ISSUES", the plan status of F-008 is "Testing done", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: the security test of the whole feature, and the load test of T-23b again (AC-1.4) → extend `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: who can read notices and files (US-10), files of notices against expense bills, PDF downloads, read receipts, notice text as stored script, the 60-minute load test at the memory of the README. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `NoticeTesterIT`, the `t23` folder of the scratchpad. Watch out: own containers and ports, never 8080, 3000, 5432, 9000, 1025, 8025 (Windows also refuses 58927 to 59026); set all `E2E_*` variables; B-062 to B-065 and BUG-1 to BUG-3 are known.
+> 6. Finish with `plan-check`, `handoff` (security-tester → manager) and your own ▶ START NEXT AGENT block.
