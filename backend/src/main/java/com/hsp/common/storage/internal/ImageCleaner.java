@@ -62,7 +62,10 @@ public class ImageCleaner {
         ImageIO.setUseCache(false); // no temporary file of a private picture on the disk of the server
     }
 
-    /** A progressive JPEG of 50 megapixels takes about 145 MB outside the heap, so only a few pictures are worked on at the same time. */
+    /**
+     * Only a few pictures are worked on at the same time: the heaviest one that {@link #MAX_SAMPLES} allows takes about 145 MB outside the
+     * heap, the default of two about 290 MB (measured, ADR-017 amendment A). The server then needs heap + 900 MB (README "File storage").
+     */
     private final Semaphore places;
     private final Duration decodeLimit;
 

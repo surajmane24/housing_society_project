@@ -86,8 +86,9 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
   keys need `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:GetBucketVersioning`. The server checks the
   bucket at every start and stops when it is missing, refused, public or versioned. When the storage does not answer at all, the
   server starts and only files are "not available".
-- **Memory:** a 50-megapixel progressive JPEG needs about 145 MB outside the Java heap, so leave about 300 MB beside the heap with the
-  default of two at a time.
+- **Memory:** give the server **the Java heap + 900 MB**, for example a container of 1,412 MB with `-Xmx512m`. The heaviest picture that is
+  accepted needs about 145 MB outside the heap, the default of two at a time about 290 MB; Java itself needs up to 600 MB beside the heap.
+  With only 300 MB beside the heap the server is stopped when two such pictures arrive (measured: ADR-017, amendment A).
 - **Java:** the server needs a full JRE with the module `java.desktop` (for pictures); a "minimal" image without it does not work.
 - **Backup:** the database has only the list of files; back up the bucket too. Files deleted in HSP must also leave the backups.
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
