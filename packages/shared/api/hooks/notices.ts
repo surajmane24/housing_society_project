@@ -59,6 +59,8 @@ export function useNotice(client: HspClient, id: string) {
         { queryKey: feedKey },
         (page) => page && { ...page, items: page.items.map((n) => (n.id === id ? { ...n, isNew: false } : n)) },
       );
+      // a first answer that is still on its way does not know this reading, and an invalidation alone would keep it
+      await queryClient.cancelQueries({ queryKey: readsKey(id) });
       for (const queryKey of [feedKey, allKey, readsKey(id), inboxKey])
         void queryClient.invalidateQueries({ queryKey });
       return notice;

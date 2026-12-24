@@ -110,6 +110,27 @@ describe('notice hooks (F-008)', () => {
     },
   );
 
+  it('numbers that were asked for before the own reading was recorded are asked for again (AC-11.1)', async () => {
+    let recorded = 0;
+    let summaries = 0;
+    const fetch = vi.fn(async (r: Request) => {
+      if (!r.url.endsWith('/summary')) {
+        recorded = 1;
+        return Response.json({ id: 'n1', title: 'n1' });
+      }
+      const read = recorded;
+      // the first answer is slower than the notice
+      if (++summaries === 1) await new Promise((resolve) => setTimeout(resolve, 50));
+      return Response.json({ readers: 5, read, readBeforeUpdate: 0 });
+    });
+    const client = createHspClient({ baseUrl: 'http://x', fetch: fetch as unknown as typeof globalThis.fetch });
+    const { wrapper } = setup();
+    const both = renderHook(() => ({ line: useNoticeReadSummary(client, 'n1'), one: useNotice(client, 'n1') }), {
+      wrapper,
+    });
+    await waitFor(() => expect(both.result.current.line.data?.read).toBe(1));
+  });
+
   it('a deleted draft is not asked for again', async () => {
     const { client, wrapper, calls } = setup();
     renderHook(() => useNotice(client, 'n1'), { wrapper });
