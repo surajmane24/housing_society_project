@@ -54,8 +54,8 @@ class NoticeTimingIT extends NoticeApiSupport {
         int k = 0;
         for (String relation : new String[] {"OWNER", "TENANT", "FAMILY"}) {
             boolean tenant = "TENANT".equals(relation);
-            // 6_4xx to 6_6xx: outside the numbers of the other tests
-            long mobile = 6_400_000_000L + 100_000_000L * k++;
+            // 7_4xx to 7_6xx: the other tests load 6_1xx to 6_8xx, 7_1xx, 7_2xx and 9_1xx, and UniqueMobiles gives 8_xxx
+            long mobile = 7_400_000_000L + 100_000_000L * k++;
             db.update("with p as (insert into person (id, " + audit + ", name, mobile) select gen_random_uuid(), " + now + ", ? || ' Person ' || i, '+91' || (? + i) from generate_series(1, ?) i"
                     + " returning id) insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
                     + ", id, array[?]::varchar[], 'ACTIVE', now(), true from p", relation, mobile, FLATS, society, "FAMILY".equals(relation) ? "FAMILY_MEMBER" : relation);
