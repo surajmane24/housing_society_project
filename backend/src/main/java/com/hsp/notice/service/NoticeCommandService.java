@@ -6,6 +6,7 @@ import com.hsp.common.error.NotFoundException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.time.BusinessTime;
+import com.hsp.common.time.DateText;
 import com.hsp.common.web.RequestKeys;
 import com.hsp.notice.dto.NoticeChange;
 import com.hsp.notice.dto.NoticeDetails;
@@ -16,6 +17,7 @@ import com.hsp.notice.entity.NoticeStatus;
 import com.hsp.notice.repository.NoticeRepository;
 import com.hsp.people.service.CallerCheck;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +41,7 @@ public class NoticeCommandService {
     static final int MAX_PINNED = 3;
     /** BR-9: Urgent notices of a society in {@link #URGENT_WINDOW}. */
     static final int MAX_URGENT = 3;
+    static final Duration URGENT_WINDOW = Duration.ofHours(24);
 
     /** The notice, and whether this call saved it (201) or the same form had been saved before (200). */
     public record Created(NoticeDetails notice, boolean created) {}
@@ -45,14 +49,16 @@ public class NoticeCommandService {
     private final NoticeLock lock;
     private final CallerCheck callers;
     private final NoticeRepository notices;
+    private final NoticeReaders readers;
     private final NoticeViews views;
     private final NoticeAudit audit;
     private final Clock clock;
 
-    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeViews views, NoticeAudit audit, Clock clock) {
+    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeViews views, NoticeAudit audit, Clock clock) {
         this.lock = lock;
         this.callers = callers;
         this.notices = notices;
+        this.readers = readers;
         this.views = views;
         this.audit = audit;
         this.clock = clock;
@@ -76,8 +82,22 @@ public class NoticeCommandService {
         NoticeRules.require(NoticeRules.validate(c, BusinessTime.today(clock), true));
         Notice n = new Notice(member, key, hash);
         setFields(n, c);
+        Instant now = now();
+        if (form.wantsPublish()) {
+            makePublic(n, form.wantsUrgent(), member, now);
+            if (form.wantsPin()) {
+                requirePinFree();
+                n.pin(now);
+            }
+        }
         n = notices.saveAndFlush(n);
         audit.created(n);
+        if (form.wantsPublish()) {
+            audit.published(n, readers.count());
+            if (form.wantsPin()) {
+                audit.pinned(n);
+            }
+        }
         return new Created(views.details(n, true), true);
     }
 
@@ -119,6 +139,105 @@ public class NoticeCommandService {
         }
         notices.delete(n);
         audit.draftDeleted(n);
+    }
+
+    @Transactional
+    public NoticeDetails publish(CurrentUser caller, UUID id, Long version, boolean urgent) {
+        begin(caller);
+        Notice n = load(id);
+        if (n.getStatus() != NoticeStatus.DRAFT) {
+            throw refused(ErrorCode.NOTICE_ALREADY_PUBLISHED, n);
+        }
+        n.requireVersion(version);
+        // AC-4.3: the day may have passed since the draft was saved
+        NoticeRules.require(NoticeRules.validate(new NoticeContent(n.getTitle(), n.getCategory(), false, n.getBody(), n.getShowUntil()), BusinessTime.today(clock), true));
+        makePublic(n, urgent, caller.memberId(), now());
+        notices.saveAndFlush(n);
+        audit.published(n, readers.count());
+        return views.details(n, true);
+    }
+
+    /** AC-5.1 to 5.4: at most 3 pinned notices that are live. A pinned notice stays as it is. */
+    @Transactional
+    public NoticeDetails pin(CurrentUser caller, UUID id, Long version) {
+        Notice n = toPin(caller, id, version);
+        if (n.getPinnedAt() == null) {
+            requirePinFree();
+            n.pin(now());
+            notices.saveAndFlush(n);
+            audit.pinned(n);
+        }
+        return views.details(n, true);
+    }
+
+    @Transactional
+    public NoticeDetails unpin(CurrentUser caller, UUID id, Long version) {
+        Notice n = toPin(caller, id, version);
+        if (n.getPinnedAt() != null) {
+            n.unpin();
+            notices.saveAndFlush(n);
+            audit.unpinned(n);
+        }
+        return views.details(n, true);
+    }
+
+    /** AC-6.4, 6.5: final. */
+    @Transactional
+    public NoticeDetails withdraw(CurrentUser caller, UUID id, Long version, String reason) {
+        begin(caller);
+        Notice n = load(id);
+        n.requireVersion(version);
+        if (n.getStatus() == NoticeStatus.DRAFT) {
+            throw refused(ErrorCode.NOTICE_NOT_PUBLISHED, n);
+        }
+        if (n.getStatus() == NoticeStatus.WITHDRAWN) {
+            throw refused(ErrorCode.NOTICE_WITHDRAWN, n);
+        }
+        n.withdraw(NoticeRules.requireReason(reason), caller.memberId(), now());
+        notices.saveAndFlush(n);
+        audit.withdrawn(n);
+        return views.details(n, true);
+    }
+
+    /** N10: how many more Urgent notices are possible now, and when the next one is. */
+    @Transactional(readOnly = true)
+    public UrgentRoom urgentRoom() {
+        return urgentRoom(now());
+    }
+
+    /** @param nextAt null while {@code left} is more than 0 */
+    public record UrgentRoom(int left, Instant nextAt) {}
+
+    /** A withdrawn Urgent notice counts too: its push went out (Q25). */
+    private UrgentRoom urgentRoom(Instant now) {
+        List<Instant> newest = notices.urgentAfter(now.minus(URGENT_WINDOW), Limit.of(MAX_URGENT));
+        return newest.size() < MAX_URGENT ? new UrgentRoom(MAX_URGENT - newest.size(), null) : new UrgentRoom(0, newest.get(MAX_URGENT - 1).plus(URGENT_WINDOW));
+    }
+
+    private void makePublic(Notice n, boolean urgent, UUID memberId, Instant now) {
+        if (urgent) {
+            UrgentRoom room = urgentRoom(now);
+            if (room.left() == 0) {
+                throw new HspException(ErrorCode.NOTICE_URGENT_LIMIT, "The limit of Urgent notices is reached", List.of(), DateText.dateTime(room.nextAt())).with("retryAt", room.nextAt().toString());
+            }
+        }
+        n.publish(urgent, memberId, now);
+    }
+
+    private Notice toPin(CurrentUser caller, UUID id, Long version) {
+        begin(caller);
+        Notice n = load(id);
+        n.requireVersion(version);
+        if (n.stateOn(BusinessTime.today(clock)) != NoticeState.PUBLISHED) {
+            throw refused(ErrorCode.NOTICE_NOT_LIVE, n);
+        }
+        return n;
+    }
+
+    private void requirePinFree() {
+        if (notices.countPinned(BusinessTime.today(clock)) >= MAX_PINNED) {
+            throw new HspException(ErrorCode.NOTICE_PIN_LIMIT, "The limit of pinned notices is reached");
+        }
     }
 
     /** The lock first, then the caller as the person is now (AC-4.8). */

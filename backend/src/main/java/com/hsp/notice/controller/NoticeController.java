@@ -4,6 +4,9 @@ import com.hsp.common.security.CurrentUser;
 import com.hsp.notice.dto.NoticeChange;
 import com.hsp.notice.dto.NoticeDetails;
 import com.hsp.notice.dto.NoticeForm;
+import com.hsp.notice.dto.NoticePublishRequest;
+import com.hsp.notice.dto.NoticeVersionRequest;
+import com.hsp.notice.dto.NoticeWithdrawRequest;
 import com.hsp.notice.service.NoticeCommandService;
 import com.hsp.notice.service.NoticeCommandService.Created;
 import jakarta.validation.Valid;
@@ -54,5 +57,29 @@ public class NoticeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id, @RequestParam Long version) {
         commands.delete(CurrentUser.require(), id, version);
+    }
+
+    @PostMapping("/{id}/publish")
+    @PreAuthorize("hasAuthority('NOTICES_MANAGE')")
+    public NoticeDetails publish(@PathVariable UUID id, @Valid @RequestBody NoticePublishRequest request) {
+        return commands.publish(CurrentUser.require(), id, request.version(), Boolean.TRUE.equals(request.urgent()));
+    }
+
+    @PostMapping("/{id}/pin")
+    @PreAuthorize("hasAuthority('NOTICES_MANAGE')")
+    public NoticeDetails pin(@PathVariable UUID id, @Valid @RequestBody NoticeVersionRequest request) {
+        return commands.pin(CurrentUser.require(), id, request.version());
+    }
+
+    @PostMapping("/{id}/unpin")
+    @PreAuthorize("hasAuthority('NOTICES_MANAGE')")
+    public NoticeDetails unpin(@PathVariable UUID id, @Valid @RequestBody NoticeVersionRequest request) {
+        return commands.unpin(CurrentUser.require(), id, request.version());
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @PreAuthorize("hasAuthority('NOTICES_MANAGE')")
+    public NoticeDetails withdraw(@PathVariable UUID id, @Valid @RequestBody NoticeWithdrawRequest request) {
+        return commands.withdraw(CurrentUser.require(), id, request.version(), request.reason());
     }
 }

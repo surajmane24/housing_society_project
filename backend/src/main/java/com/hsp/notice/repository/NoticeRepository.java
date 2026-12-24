@@ -4,10 +4,13 @@ import com.hsp.common.entity.HspRepository;
 import com.hsp.notice.entity.Notice;
 import com.hsp.notice.entity.NoticeCategory;
 import com.hsp.notice.entity.NoticeStatus;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -38,4 +41,12 @@ public interface NoticeRepository extends HspRepository<Notice, UUID> {
             countQuery = "select count(n) from Notice n where" + STATE + " and" + FILTER)
     Page<Notice> findAll(@Param("statuses") Collection<NoticeStatus> statuses, @Param("live") boolean live, @Param("expired") boolean expired, @Param("today") LocalDate today,
             @Param("categories") Collection<NoticeCategory> categories, @Param("search") String search, @Param("oldestFirst") boolean oldestFirst, Pageable page);
+
+    /** BR-11: a pin counts only while the notice is live. */
+    @Query("select count(n) from Notice n where n.pinnedAt is not null and " + LIVE)
+    long countPinned(@Param("today") LocalDate today);
+
+    /** BR-9: when the newest Urgent notices were published, the newest first; withdrawn and expired ones too. */
+    @Query("select n.publishedAt from Notice n where n.urgent = true and n.publishedAt > :since order by n.publishedAt desc, n.id")
+    List<Instant> urgentAfter(@Param("since") Instant since, Limit limit);
 }

@@ -2,6 +2,7 @@ package com.hsp.notice.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.text.TextRules;
 import com.hsp.notice.entity.Notice;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +34,23 @@ public class NoticeAudit {
     /** @param fields the names of the changed fields */
     void changed(Notice n, List<String> fields) {
         write(AuditAction.NOTICE_CHANGED, n, details("fields", fields, "filesAdded", 0, "filesRemoved", 0));
+    }
+
+    /** @param readers how many people can read it at this moment, the publisher too */
+    void published(Notice n, int readers) {
+        write(AuditAction.NOTICE_PUBLISHED, n, details("urgent", n.isUrgent(), "files", 0, "readers", readers));
+    }
+
+    void pinned(Notice n) {
+        write(AuditAction.NOTICE_PINNED, n, Map.of());
+    }
+
+    void unpinned(Notice n) {
+        write(AuditAction.NOTICE_UNPINNED, n, Map.of());
+    }
+
+    void withdrawn(Notice n) {
+        write(AuditAction.NOTICE_WITHDRAWN, n, Map.of("reason", TextRules.neutralise(n.getWithdrawReason(), false).text()));
     }
 
     private static Map<String, Object> details(Object... pairs) {

@@ -122,6 +122,29 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
         return send(who, put(API + "/" + id).contentType(MediaType.APPLICATION_JSON).content(body(f)));
     }
 
+    /** Saves and publishes a valid notice in one step (version 0) and gives its id. */
+    protected String published(LoggedIn who, Object... changes) throws Exception {
+        Map<String, Object> f = form(changes);
+        f.put("publish", true);
+        return read(create(who, f).andExpect(status().isCreated()), "$.id");
+    }
+
+    protected ResultActions publish(LoggedIn who, String id, long version, boolean urgent) throws Exception {
+        return postTo(who, API + "/" + id + "/publish", Map.of("version", version, "urgent", urgent));
+    }
+
+    protected ResultActions pin(LoggedIn who, String id, long version) throws Exception {
+        return postTo(who, API + "/" + id + "/pin", Map.of("version", version));
+    }
+
+    protected ResultActions unpin(LoggedIn who, String id, long version) throws Exception {
+        return postTo(who, API + "/" + id + "/unpin", Map.of("version", version));
+    }
+
+    protected ResultActions withdraw(LoggedIn who, String id, long version, String reason) throws Exception {
+        return postTo(who, API + "/" + id + "/withdraw", Map.of("version", version, "reason", reason));
+    }
+
     protected ResultActions remove(LoggedIn who, String id, long version) throws Exception {
         return send(who, delete(API + "/" + id).param("version", String.valueOf(version)));
     }

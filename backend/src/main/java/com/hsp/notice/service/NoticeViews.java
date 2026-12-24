@@ -11,7 +11,9 @@ import com.hsp.notice.entity.NoticeState;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,8 +56,13 @@ class NoticeViews {
         Set<UUID> people = Stream.of(n.getCreatedByMemberId(), n.getPublishedByMemberId(), n.getChangedByMemberId(), n.getWithdrawnByMemberId()).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Map<UUID, MemberSummary> names = access.summaries(people, false);
-        return new NoticeManageView(n.getVersion(), n.stateOn(today), n.getShowUntil(), person(names, n.getCreatedByMemberId()), n.getCreatedAt(), person(names, n.getPublishedByMemberId()),
+        return new NoticeManageView(n.getVersion(), n.stateOn(today), n.getShowUntil(), person(names, n.getCreatedByMemberId()), asStored(n.getCreatedAt()), person(names, n.getPublishedByMemberId()),
                 person(names, n.getChangedByMemberId()), n.getChangedAt(), person(names, n.getWithdrawnByMemberId()), n.getWithdrawnAt(), n.getWithdrawReason(), actions(n, today));
+    }
+
+    /** The time of creation comes from the auditing, finer than the database keeps it: rounded like the driver does, so the first answer equals every later one. */
+    private static Instant asStored(Instant at) {
+        return at.plusNanos(500).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static NoticeActions actions(Notice n, LocalDate today) {
