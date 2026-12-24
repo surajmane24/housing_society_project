@@ -440,6 +440,24 @@ final class GuardRails {
             .should().dependOnClassesThat().resideInAPackage("com.hsp.billing..")
             .allowEmptyShould(true);
 
+    /** F-008 (C-1, design 5.5): the classes that may look at the status or the last day of a notice. {@code NoticeViews} only shows the state to a manager. */
+    static final Set<String> NOTICE_STATE_ALLOWED = Set.of("com.hsp.notice.entity.Notice", "com.hsp.notice.service.NoticeVisibility", "com.hsp.notice.service.NoticeReaders",
+            "com.hsp.notice.service.NoticeCommandService", "com.hsp.notice.service.NoticeViews");
+
+    static final ArchRule NOTICE_STATE_ONLY_IN_THE_APPROVED_LIST = noClasses()
+            .that(DescribedPredicate.describe("are not in NOTICE_STATE_ALLOWED", (JavaClass c) -> !NOTICE_STATE_ALLOWED.contains(c.getName())))
+            .should().callCodeUnitWhere(DescribedPredicate.describe("the target reads the status or the last day of a Notice",
+                    (JavaCodeUnitAccess<?> call) -> call.getTargetOwner().getName().equals("com.hsp.notice.entity.Notice")
+                            && Set.of("getStatus", "getShowUntil", "stateOn", "isPinnedOn").contains(call.getTarget().getName())))
+            .allowEmptyShould(true);
+
+    /** F-008 (C-1): permissions decide about notices; a role is never named, so a new role needs one line in {@code RolePermissions} and none here. */
+    static final ArchRule NOTICE_NAMES_NO_ROLE = noClasses()
+            .that().resideInAPackage("com.hsp.notice..")
+            .should().accessFieldWhere(DescribedPredicate.describe("the target is a constant of Role",
+                    (com.tngtech.archunit.core.domain.JavaFieldAccess access) -> access.getTargetOwner().getName().equals("com.hsp.common.security.Role")))
+            .allowEmptyShould(true);
+
     // ---- Conditions ----
 
     private static boolean allowedClass(JavaClass c, List<String> allowed) {
@@ -1003,6 +1021,7 @@ final class GuardRails {
         all.addAll(SOCIETY_CONTEXT_ALLOWED.keySet());
         all.addAll(PLATFORM_ENTITIES);
         all.addAll(PLATFORM_REPOSITORIES.values());
+        all.addAll(NOTICE_STATE_ALLOWED);
         return all;
     }
 }

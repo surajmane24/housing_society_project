@@ -43,6 +43,8 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     protected static final String API = "/api/v1/notices";
     protected static final String ALL = "/api/v1/all-notices";
+    private static final String AUDIT = "created_at, created_by, updated_at, updated_by";
+    private static final String NOW = "now(), 'test', now(), 'test'";
 
     @Autowired protected MockMvc mvc;
     @Autowired protected TestLogin login;
@@ -143,6 +145,47 @@ abstract class NoticeApiSupport extends AbstractIntegrationTest {
 
     protected ResultActions withdraw(LoggedIn who, String id, long version, String reason) throws Exception {
         return postTo(who, API + "/" + id + "/withdraw", Map.of("version", version, "reason", reason));
+    }
+
+    /** A new flat of the society, written straight into the database. */
+    protected UUID flat(LoggedIn of) {
+        UUID wing = UUID.randomUUID();
+        UUID flat = UUID.randomUUID();
+        db.update("insert into wing (id, society_id, " + AUDIT + ", code) values (?, ?, " + NOW + ", ?)", wing, of.society().getId(), "W" + wing.toString().substring(0, 6));
+        db.update("insert into flat (id, society_id, " + AUDIT + ", wing_id, number, floor, type, use, area, owner_lives_here) values (?, ?, " + NOW
+                + ", ?, '1', 1, 'TWO_BHK', 'RESIDENTIAL', 850.00, true)", flat, of.society().getId(), wing);
+        return flat;
+    }
+
+    /** A current link of the person to the flat; the role of the person stays as it is. */
+    protected void link(LoggedIn who, UUID flat, String relation, LocalDate movedIn) {
+        boolean tenant = "TENANT".equals(relation);
+        UUID tenancy = tenant ? UUID.randomUUID() : null;
+        if (tenant) {
+            db.update("insert into tenancy (id, society_id, " + AUDIT + ", flat_id, moved_in_on) values (?, ?, " + NOW + ", ?, ?)", tenancy, who.society().getId(), flat, movedIn == null ? today() : movedIn);
+        }
+        db.update("insert into flat_link (id, society_id, " + AUDIT + ", flat_id, member_id, tenancy_id, relation, household, family_relation, moved_in_on) values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), who.society().getId(), flat, who.member().getId(), tenancy, relation, tenant ? "TENANT" : "OWNER", "FAMILY".equals(relation) ? "SPOUSE" : null, movedIn);
+    }
+
+    /** The person moved out of this flat; the role stays, so only the link can refuse them. */
+    protected void moveOut(LoggedIn who, UUID flat) {
+        assertThat(db.update("update flat_link set moved_out_on = coalesce(moved_in_on, current_date), end_reason = 'MOVED_OUT' where member_id = ? and flat_id = ?", who.member().getId(), flat)).isEqualTo(1);
+    }
+
+    /** An owner with a current flat of their own. */
+    protected LoggedIn owner(LoggedIn of, String name) {
+        LoggedIn o = person(of, name, Role.OWNER);
+        link(o, flat(of), "OWNER", null);
+        return o;
+    }
+
+    protected ResultActions open(LoggedIn who, String id) throws Exception {
+        return fetch(who, API + "/" + id);
+    }
+
+    protected List<Map<String, Object>> receipts(String id) {
+        return db.queryForList("select * from notice_read where notice_id = ?::uuid order by first_read_at", id);
     }
 
     protected ResultActions remove(LoggedIn who, String id, long version) throws Exception {

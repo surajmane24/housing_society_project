@@ -1373,9 +1373,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["feed"];
         put?: never;
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audience"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1389,7 +1405,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["open"];
         put: operations["change"];
         post?: never;
         delete: operations["delete_1"];
@@ -3346,6 +3362,14 @@ export interface components {
             unpin: boolean;
             withdraw: boolean;
         };
+        NoticeAudience: {
+            /** Format: int32 */
+            recipients: number;
+            /** Format: int32 */
+            urgentLeft: number;
+            /** Format: date-time */
+            urgentNextAt?: string;
+        };
         NoticeChange: {
             /** @enum {string} */
             category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
@@ -3374,6 +3398,31 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt?: string;
+            urgent: boolean;
+        };
+        NoticeFeedItem: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            /** Format: uuid */
+            id: string;
+            isNew: boolean;
+            /**
+             * Format: int32
+             * @description How many PDFs
+             */
+            pdfs: number;
+            /**
+             * Format: int32
+             * @description How many pictures
+             */
+            pictures: number;
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt: string;
+            textStart: string;
+            title: string;
+            /** @enum {string} */
+            type: "NOTICE";
             urgent: boolean;
         };
         NoticeFileView: {
@@ -3763,6 +3812,15 @@ export interface components {
         };
         PageResponseLinkView: {
             items: components["schemas"]["LinkView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeFeedItem: {
+            items: components["schemas"]["NoticeFeedItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -6940,6 +6998,36 @@ export interface operations {
             };
         };
     };
+    feed: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                category?: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+                unreadOnly?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeFeedItem"];
+                };
+            };
+        };
+    };
     create_1: {
         parameters: {
             query?: never;
@@ -6954,6 +7042,48 @@ export interface operations {
                 "application/json": components["schemas"]["NoticeForm"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    audience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeAudience"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

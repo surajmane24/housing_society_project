@@ -1,14 +1,23 @@
 package com.hsp.notice.controller;
 
+import com.hsp.common.paging.PageQuery;
+import com.hsp.common.paging.PageResponse;
+import com.hsp.common.paging.PagingParameters;
+import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
+import com.hsp.notice.dto.NoticeAudience;
 import com.hsp.notice.dto.NoticeChange;
 import com.hsp.notice.dto.NoticeDetails;
+import com.hsp.notice.dto.NoticeFeedItem;
 import com.hsp.notice.dto.NoticeForm;
 import com.hsp.notice.dto.NoticePublishRequest;
 import com.hsp.notice.dto.NoticeVersionRequest;
 import com.hsp.notice.dto.NoticeWithdrawRequest;
+import com.hsp.notice.entity.NoticeCategory;
 import com.hsp.notice.service.NoticeCommandService;
 import com.hsp.notice.service.NoticeCommandService.Created;
+import com.hsp.notice.service.NoticeQueryService;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -16,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -26,16 +36,39 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Notices (F-008 design 3.1): the writes of the committee. Who sees what is not decided here. */
+/** Notices (F-008 design 3.1): the writes of the committee, the feed and one notice for every reader. Who sees what is not decided here. */
 @RestController
 @Validated
 @RequestMapping("/api/v1/notices")
 public class NoticeController {
 
+    private final NoticeQueryService queries;
     private final NoticeCommandService commands;
 
-    public NoticeController(NoticeCommandService commands) {
+    public NoticeController(NoticeQueryService queries, NoticeCommandService commands) {
+        this.queries = queries;
         this.commands = commands;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('NOTICES_VIEW')")
+    @PagingParameters
+    public PageResponse<NoticeFeedItem> feed(@RequestParam(required = false) NoticeCategory category, @RequestParam(defaultValue = "false") boolean unreadOnly,
+            @RequestParam(required = false) String q, @Parameter(hidden = true) @SortableFields({}) PageQuery page) {
+        return queries.feed(CurrentUser.require(), category, unreadOnly, q, page);
+    }
+
+    /** Also records that the caller has read a live notice (R-3). */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('NOTICES_VIEW')")
+    public NoticeDetails open(@PathVariable UUID id) {
+        return queries.open(CurrentUser.require(), id);
+    }
+
+    @GetMapping("/audience")
+    @PreAuthorize("hasAuthority('NOTICES_MANAGE')")
+    public NoticeAudience audience() {
+        return queries.audience(CurrentUser.require());
     }
 
     @PostMapping

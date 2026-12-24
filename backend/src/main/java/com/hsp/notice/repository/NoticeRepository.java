@@ -33,6 +33,12 @@ public interface NoticeRepository extends HspRepository<Notice, UUID> {
     /** The state filter of the committee's list: the stored statuses, and for the published ones whether live and expired ones are wanted. */
     String STATE = " n.status in :statuses and (n.status <> com.hsp.notice.entity.NoticeStatus.PUBLISHED or (:live = true and " + LIVE + ") or (:expired = true and not " + LIVE + "))";
 
+    /** The feed (AC-8.1, 8.3): live notices only, whoever asks; {@code r} is the caller's own read receipt. */
+    String FEED = " from Notice n left join NoticeRead r on r.noticeId = n.id and r.memberId = :me where " + LIVE + " and" + FILTER + " and (:unreadOnly = false or r.id is null)";
+
+    /** @param readId null while the person has not opened the notice */
+    record FeedRow(Notice notice, UUID readId) {}
+
     Optional<Notice> findByRequestKey(UUID requestKey);
 
     /** AC-7.1, 7.4: by the time of publishing; a draft by its last change. */
@@ -49,4 +55,9 @@ public interface NoticeRepository extends HspRepository<Notice, UUID> {
     /** BR-9: when the newest Urgent notices were published, the newest first; withdrawn and expired ones too. */
     @Query("select n.publishedAt from Notice n where n.urgent = true and n.publishedAt > :since order by n.publishedAt desc, n.id")
     List<Instant> urgentAfter(@Param("since") Instant since, Limit limit);
+
+    @Query(value = "select new com.hsp.notice.repository.NoticeRepository$FeedRow(n, r.id)" + FEED
+            + " order by case when n.pinnedAt is null then 1 else 0 end, n.pinnedAt desc, n.publishedAt desc, n.id", countQuery = "select count(n)" + FEED)
+    Page<FeedRow> feed(@Param("me") UUID me, @Param("today") LocalDate today, @Param("categories") Collection<NoticeCategory> categories, @Param("search") String search,
+            @Param("unreadOnly") boolean unreadOnly, Pageable page);
 }

@@ -1,8 +1,10 @@
 package com.hsp.notice.service;
 
+import com.hsp.common.text.TextRules;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.notice.dto.NoticeActions;
 import com.hsp.notice.dto.NoticeDetails;
+import com.hsp.notice.dto.NoticeFeedItem;
 import com.hsp.notice.dto.NoticeListItem;
 import com.hsp.notice.dto.NoticeManageView;
 import com.hsp.notice.dto.NoticePersonRef;
@@ -31,6 +33,7 @@ import org.springframework.stereotype.Component;
 class NoticeViews {
 
     private static final String UNKNOWN = "Unknown";
+    private static final int FEED_TEXT = 200;
 
     private final ResidentAccessService access;
     private final Clock clock;
@@ -45,6 +48,14 @@ class NoticeViews {
         LocalDate today = BusinessTime.today(clock);
         return new NoticeDetails(n.getId(), n.getTitle(), n.getCategory(), n.getBody(), n.getPublishedAt(), n.getContentChangedAt(), n.isUrgent(), n.isPinnedOn(today), List.of(),
                 manager ? manage(n, today) : null);
+    }
+
+    /** AC-8.1. The start of the text is cut between two characters, never inside an emoji. */
+    NoticeFeedItem feedItem(Notice n, boolean isNew) {
+        String text = n.getBody();
+        String start = TextRules.length(text) > FEED_TEXT ? text.substring(0, text.offsetByCodePoints(0, FEED_TEXT)) : text;
+        return new NoticeFeedItem(NoticeFeedItem.Type.NOTICE, n.getId(), n.getTitle(), n.getCategory(), n.getPublishedAt(), start.replace('\n', ' '), n.isUrgent(),
+                n.isPinnedOn(BusinessTime.today(clock)), isNew, 0, 0);
     }
 
     NoticeListItem listItem(Notice n) {
