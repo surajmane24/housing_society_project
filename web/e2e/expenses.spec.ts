@@ -136,6 +136,10 @@ test('a bill with photos and a PDF, list, summary, change, cancel, and the appro
   ]);
   await expect(page.getByText('Only JPEG, PNG or PDF files are accepted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled({ timeout: 30_000 });
+  // F-008 AC-1.13, 1.14 (B-058): nothing is saved while the refused file is in the list
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('This file was not uploaded. Remove it or choose it again.')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove bill.jpg' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('expense-status')).toHaveText('Recorded');
   const first = page.url();
