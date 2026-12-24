@@ -464,3 +464,100 @@ Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: choose the correction for the memory of uploads (options A to C in the note), the memory figure to prove, the default of `max-concurrent` and the pass mark; say whether the HTTP 500 after many uploads changes the rating of B-061. Write it into `docs/PROJECT_PLAN.md` and `HANDOFF.md`.
 > 5. Focus on: AC-1.4, AC-1.7, B-061. Watch out: the last figure allowed so far (heap + 1,200 MB, one picture) failed; the trial of the correction was made in a copy only and missed the height and the growth mark at 1,412 MB.
 > 6. Finish with `plan-check`, `handoff` (manager → developer: T-23 again, then T-19 to T-22) and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-24 14:13 — manager → developer (decision on T-23, B-061; rework loop 1 of this stage)
+**Feature:** F-008 Notices & news  **Stage result:** DONE (decision only; this is not the sign-off of the feature)
+**Plan status set to:** In development
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `53a0ddf F-008: dev — T-23 stopped: load test failed up to heap + 1,200 MB, cause found, decision of the manager needed`  **Pushed:** yes, with this note
+
+Stopping was right. This note replaces item 2 (T-23) of the instructions of 2026-12-24 12:57; its other items stay.
+
+### Decisions
+| # | Subject | Decision | Reason |
+|---|---|---|---|
+| 1 | Correction | **Option A.** One shared helper reads every upload in pieces of 8 KB, and a build rule forbids the whole-file calls anywhere else. `MALLOC_ARENA_MAX=2` and its warning stay. **Option B is not required**; it is a fallback step only. Option C is refused | A removes the cause for every operator. The build rule is the second barrier: it cannot be forgotten, a Java setting can. B was never tried, and with A and B together a run would not show which of them works. C leaves the HTTP 500 in place |
+| 2 | Memory to prove | **Heap + 1,050 MB: 1,562 MB with `-Xmx512m`** | Highest value of the trial: 1,334 MB, that is 72 MB below 90 % of 1,562 (1,406). At 1,412 MB the trial missed the mark |
+| 3 | `max-concurrent` | **Stays 2** | One picture at a time did not help (fallback 1: 1,357 MB at 1,412). With the correction, two at a time survived 1,006 pictures |
+| 4 | Height mark | **Stays 90 % of the limit** | It protects the distance to the stop. At 1,562 MB the 10 % are 156 MB, about one more of the heaviest pictures (145 MB). The figure goes up, the mark does not go down |
+| 5 | Growth mark | **Replaced:** medians of 10-minute windows in a run of 60 minutes, not two highest values of 5 minutes | The mark must find a steady leak. In the trial the highest values of each 2 minutes went up and down by 48 MB (1,286 to 1,334), so a limit of 30 MB between two single highest values measures chance. A median of about 120 samples does not depend on one peak. The new mark allows 15 MB in 30 minutes; the old one allowed 30 MB in about 15 |
+| 6 | Rating of B-061 with the HTTP 500 | **Stays Medium. High once residents can upload (F-009) or before any server other people can reach.** F-007 is not opened again | Seen only under continuous load, after about 8 minutes with 6 uploads and 200 readers at once. Only Society Admin and Treasurer (`EXPENSES_MANAGE`) can cause it, no data is lost or wrong, a restart repairs it, and no server is in use |
+| 7 | Does it block F-008? | **By its rating no (ADR-008). By F-008's own criteria yes:** no handoff to the tester and no sign-off before the load test has passed | AC-1.4 and AC-1.7 are not met without it, and slice 4 opens a second upload address |
+| 8 | T-19 to T-22 | **May start as soon as T-23a (code) is pushed and its CI run is green.** They do not wait for the long run | They use the public face of `FileStorageService` and the helper, which the load test does not change. Nothing is deployed, so a failed run costs time, not safety |
+| 9 | F-009 and B-004 | F-009 needs no other figure, but new conditions; B-004 takes the figure that passed | The memory is bounded by the number of pictures at a time and the size of a file, not by the role. Both rows in the plan are changed |
+
+### Self-verification
+- 6 of 6 questions of the task decided. By reading only: I ran no load test and no server.
+- Read in the code: `getBytes()` in `ExpenseFileController` line 45 and `FlatImportController` lines 47, 54, 60; no other whole-file read of an upload in `backend/src/main/java`.
+- **Not proven:** that 1,562 MB passes. It is calculated from one trial of 24 minutes in which one class was changed.
+
+### Instructions for developer
+**T-23a, code (first; commit `F-008: dev — T-23a ...`)**
+1. One helper in `com.hsp.common.web` (name is yours, for example `UploadBytes.read(MultipartFile)`), used in the four places above and later by the notice upload. It opens the stream, reads with `read(buffer, offset, length)` and a length of at most 8,192, and closes the stream. **Do not use `readAllBytes`, `readNBytes` or `transferTo` inside it:** they may read in one large piece again. Handle a file that is shorter or longer than its announced size. The size limits and error answers stay as they are.
+2. Unit test with a **real file on disk** (`MockMultipartFile` is in memory and cannot show the fault): 5 MB read by at least 20 threads that stay alive; the `direct` pool of `BufferPoolMXBean` grows by less than 2 MB in total. Show once that the test fails with `readAllBytes()`, and write that down.
+3. Rule in `ArchitectureRulesTest`: nobody except the helper calls `MultipartFile.getBytes`, `getInputStream`, `getResource` or `transferTo`; with a bad example, as for the other rules.
+4. The WARN line at the start for `MALLOC_ARENA_MAX` (strict profiles, Linux, missing or above 2), with one unit test.
+5. Run the tests of upload, expenses and flat import (`com.hsp.flat`, including the hostile files). Registry entry for the helper.
+6. Push and wait for a green CI run. Then T-19 may start.
+
+**T-23b, load test (jar of T-23a, copied to your own folder)**
+7. Same load tool, mix, processors and Java settings as `03-dev-notes.md` 13.1, own containers and ports. Limit **1,562 MB**, `MALLOC_ARENA_MAX=2`, two pictures at a time, 60 minutes under load. `anon` every 5 s. Also record the number of server threads and, if you can read it without changing the product, the direct memory of Java.
+8. You may write code for T-19 to T-22 meanwhile. Avoid full builds and browser tests during the run: they slow the load. Mark P5 decides whether the run counts.
+
+| Mark | Run B passes when **all** are true |
+|---|---|
+| P1 | `oom_kill` is 0 and the container was not restarted |
+| P2 | no HTTP 500 at all, and no `OutOfMemoryError` in the log |
+| P3 | highest `anon` of the whole run at most **90 % of the limit** (1,406 MB at 1,562) |
+| P4 | median `anon` of minutes 50 to 60 at most **15 MB** above the median of minutes 20 to 30 |
+| P5 | at least 60 minutes under load and at least **2,000** accepted pictures (the trial made 1,006 in 24 minutes). Fewer: go on up to 90 minutes |
+
+9. **P4 between 15 and 40 MB = undecided, not failed.** Let the same run go on to 120 minutes. It passes when the median of minutes 110 to 120 is at most 20 MB above that of minutes 50 to 60, and P1 to P3 still hold.
+10. **Control run, not a mark:** the same without `MALLOC_ARENA_MAX`, at most 20 minutes. It only decides the words in the README: "must be set" (stopped, or over 90 %) or "should be set".
+
+**Fallback, in this order. No question to the Manager is needed inside it.**
+
+| Case | Do |
+|---|---|
+| F1: only P3 is missed | Take the smallest limit whose 90 % holds the highest value: **1,712 MB** (1,541) or **1,862 MB** (1,676). Confirm it there with 30 minutes and P1 to P3 |
+| F2: P1, P2 or P4 is missed | **Measure first what grows:** direct memory, heap, threads, or the C library (a test image with the full JDK and `NativeMemoryTracking` is allowed for this). Then **one** correction that fits the measurement, and a new full run B |
+| Corrections allowed in F2 | another place that reads or writes a whole file in one piece: use pieces there too; direct memory without such a place: `-Djdk.nio.maxCachedBufferSize=262144`; C library: `MALLOC_ARENA_MAX=1`. A setting that was needed goes into README and into the warning at the start, if the server can see it |
+
+**Stop rule. T-23b stops and goes to the Manager when one of these is true:**
+- S1: what grows cannot be named **with a measurement**. No further trying of settings.
+- S2: two corrections under F2 did not lead to a pass.
+- S3: more than 1,862 MB (heap + 1,350) would be needed.
+- S4: the correction would change the public face of `FileStorageService`, the picture limits, `max-concurrent`, an API or the database, or need a new library or a second process.
+- S5: more than 6 hours of load in total.
+
+A stop does not throw away T-19 to T-22: finish and push the task in hand, then write the handoff to the Manager. A run that broke for an outside reason (computer asleep, Docker restarted) does not count as a failure; write it down and repeat it.
+
+**T-23c, documents (after the pass; before the handoff to the tester)**
+11. README "File storage", the comments in `application.yml` and `ImageCleaner`, and a dated remark in ADR-017 amendment A under "Measured on the server": the figure that passed, the settings, and **the real cause** (whole-file reading of uploads; the C library is only a part). Old figures stay, marked as burst figures. This note is the Manager's approval of the remark (golden rule 7).
+12. `03-dev-notes.md` 13: all runs with duration, accepted pictures, highest `anon`, medians of all 10-minute windows, `memory.peak`, `oom_kill`, HTTP 500; AC-1.4 and AC-1.7 again.
+
+**T-19 to T-22:** as in the note of 2026-12-24 12:57, items 3 to 5. The draft patch outside the repository counts as nothing done until it is built and tested. Afterwards: status "Dev done" and handoff to the **tester**, only when T-23b has passed and T-23c is pushed. The security tester's final run repeats run B with uploads to **both** addresses (expenses and notices).
+
+### Open questions / blockers
+None blocks. For the product owner, all still open, nothing approved: Q7 (PDFs without a virus scan), Q1 to Q6 and Q8 to Q25, B-052, B-060, and the Hindi and Marathi texts.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 4: T-23a, then T-23b next to T-19 to T-22, then T-23c) |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: the correction, the figure, the marks and the fallback are decided (this note); status "In development" |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks. Open for you as before: Q7 (PDFs without a virus scan), the defaults Q1 to Q25, B-052, B-060, and the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`), **slice 4: T-23 again, then T-19 to T-22.**
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (manager → developer, 2026-12-24 14:13) → the manager note of 2026-12-24 12:57 (items 3 to 5) → `03-dev-notes.md` section 13 → `02-design.md` (sections 9 slice 4, 9.1, 5.2).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: the working tree is clean and the plan status of F-008 is "In development". If any is false, stop and report BLOCKED.
+> 4. Your task: T-23a (one helper that reads uploads in pieces of 8 KB, used in 4 places, a test with a real file, a build rule, the warning at the start), pushed with green CI; then T-23b (load test at 1,562 MB, 60 minutes, marks P1 to P5) next to T-19 to T-22; then T-23c (README, comments, ADR-017 remark) → `03-dev-notes.md` section 13 onwards, one commit per task, pushed on the feature branch.
+> 5. Focus on: AC-1.4, 1.7, 1.16, 2.6, US-3, 5.9, 8.8, 9.1, 9.6 to 9.9, 10.8, 10.9, 10.11, 13.7 to 13.9. Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `DownloadButton`, `TestPhotos`, `FaultyObjectStore`. Watch out: follow the fallback F1 and F2 and the stop rule S1 to S5 of the note; ask `NoticeVisibility` before every file read; do not build B-062 to B-065; use your own containers and ports, never the product owner's (8080, 3000, 5432, 9000, 1025, 8025).
+> 6. Hand over to the tester only when the load test has passed. Finish with `plan-check`, `handoff` (developer → tester) and your own ▶ START NEXT AGENT block.
