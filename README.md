@@ -190,6 +190,8 @@ The worker takes them within a few seconds. Requests that are `DONE` keep no Val
 
 **A money message whose person left the flat** (Bills & payments: bill issued, payment recorded or reversed, dues reminders): a push or e-mail that is still waiting (queued, held in quiet hours until 07:00, or waiting for a retry) is not sent when its person no longer holds a link to that flat with the relation it was made for (for example the owner sold the flat, or is now a tenant of it). The log shows it as "Skipped (No longer linked to the flat)", reason `NO_LONGER_LINKED`. Nothing to do: the inbox already hides such an item. Other messages (notices, account, committee alerts) are not affected.
 
+**A message about something that was taken back** (a notice that was withdrawn, or whose last day is over): a push that is still waiting is not sent. The log shows it as "Skipped (No longer available)", reason `SOURCE_CLOSED`. Nothing to do. If the check itself fails, the log of the server says "The Source gate of ... failed", the message is tried again after 1, 5 and 30 minutes and then ends as Failed; messages about other things go out as always.
+
 **Automatic dues reminders** (`DuesReminderJob`) run every day at 10:00 India time for each society that switched them on (Billing settings, "Reminders"). Change the time with `hsp.billing.dues-reminder-cron` (Spring cron, zone Asia/Kolkata, default `0 0 10 * * *`); `hsp.billing.dues-reminder-enabled=false` switches the job off on a server. A second run on the same day sends nothing again (request keys per flat and day, per bill).
 
 ## Database migrations

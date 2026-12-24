@@ -1707,6 +1707,7 @@
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
+    "SOURCE_CLOSED": "No longer available",
     "DEVICE_NOT_REGISTERED": "Device not registered",
     "ADDRESS_REFUSED": "Address refused",
     "PROVIDER_ERROR": "The provider reported an error",

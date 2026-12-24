@@ -15,6 +15,8 @@ public enum DeliveryReason {
      * that flat with one of the stored audience relations (the same rule as the inbox, R-6a). The person may still be Active.
      */
     NO_LONGER_LINKED,
+    /** F-008: the owning feature closed the Source while the Delivery waited, for example a withdrawn notice ({@link NotificationSourceGate}). */
+    SOURCE_CLOSED,
     DEVICE_NOT_REGISTERED,
     ADDRESS_REFUSED,
     PROVIDER_ERROR,

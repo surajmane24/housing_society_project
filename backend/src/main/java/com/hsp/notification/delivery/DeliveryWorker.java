@@ -64,6 +64,7 @@ public class DeliveryWorker {
     private final ThreadPoolExecutor pool;
     private PushChecks pushChecks;
     private LinkChecks linkChecks;
+    private SourceChecks sourceChecks;
 
     public DeliveryWorker(NotificationStore store, ChannelSenders senders, NotificationContacts contacts, NotificationProperties properties,
             PlatformTransactionManager transactions, Clock clock) {
@@ -132,6 +133,7 @@ public class DeliveryWorker {
         Map<UUID, ContactFacts> facts = readTx.execute(s -> contacts.contacts(claimed.stream().map(ClaimedDelivery::memberId).distinct().toList()));
         Map<ClaimedDelivery, SendTask> calls = new LinkedHashMap<>();
         LinkChecks.Round linkRound = linkChecks.round(claimed);
+        SourceChecks.Round sourceRound = sourceChecks.round(claimed);
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
@@ -143,6 +145,16 @@ public class DeliveryWorker {
             if (linkRound.noLongerLinked(c)) {
                 // SEC-7 (T-END): a money Notification of a flat whose link ended or whose relation changed since it was made (R-6a)
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NO_LONGER_LINKED, Finish.SKIPPED, null, actor);
+                continue;
+            }
+            // F-008 AC-12.8: the Source was closed while the Delivery waited; when its gate failed, a later round asks again
+            SourceChecks.Answer source = sourceRound.of(c);
+            if (source == SourceChecks.Answer.CLOSED) {
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.SOURCE_CLOSED, Finish.SKIPPED, null, actor);
+                continue;
+            }
+            if (source == SourceChecks.Answer.UNKNOWN) {
+                record(c, leaseUntil, SendResult.temporary(DeliveryReason.PROVIDER_ERROR), actor);
                 continue;
             }
             // T-C4 (design 5.4 step 2, push part): a held push whose item was read, and the Normal pushes per hour
@@ -350,6 +362,17 @@ public class DeliveryWorker {
     @org.springframework.beans.factory.annotation.Autowired
     void setLinkChecks(LinkChecks linkChecks) {
         this.linkChecks = linkChecks;
+    }
+
+    /** F-008: set by Spring, the same way as the push checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSourceChecks(SourceChecks sourceChecks) {
+        this.sourceChecks = sourceChecks;
+    }
+
+    /** The Source checks, also for the dispatcher. */
+    SourceChecks.Round sourceRound(List<ClaimedDelivery> claimed) {
+        return sourceChecks.round(claimed);
     }
 
     /** The link checks of SEC-7, also for the dispatcher (one batch of its claimed Deliveries). */

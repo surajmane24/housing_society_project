@@ -1707,6 +1707,7 @@
     "DAILY_EMAIL_LIMIT": "रोज़ की ई-मेल सीमा पूरी हो गई",
     "PERSON_NOT_ACTIVE": "व्यक्ति अब सक्रिय नहीं है",
     "NO_LONGER_LINKED": "अब फ़्लैट से जुड़े नहीं",
+    "SOURCE_CLOSED": "अब उपलब्ध नहीं",
     "DEVICE_NOT_REGISTERED": "डिवाइस पंजीकृत नहीं है",
     "ADDRESS_REFUSED": "पता स्वीकार नहीं हुआ",
     "PROVIDER_ERROR": "प्रदाता ने त्रुटि बताई",
