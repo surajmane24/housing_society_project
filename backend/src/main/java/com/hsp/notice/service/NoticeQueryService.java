@@ -15,6 +15,8 @@ import com.hsp.notice.entity.NoticeCategory;
 import com.hsp.notice.entity.NoticeState;
 import com.hsp.notice.entity.NoticeStatus;
 import com.hsp.notice.repository.NoticeRepository;
+import com.hsp.notification.api.NotificationReadState;
+import com.hsp.notification.api.Source;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -35,16 +37,18 @@ public class NoticeQueryService {
     private final NoticeVisibility visibility;
     private final NoticeReaders readers;
     private final NoticeReadService reads;
+    private final NotificationReadState inbox;
     private final NoticeCommandService commands;
     private final NoticeViews views;
     private final Clock clock;
 
-    NoticeQueryService(NoticeRepository notices, NoticeVisibility visibility, NoticeReaders readers, NoticeReadService reads, NoticeCommandService commands, NoticeViews views,
-            Clock clock) {
+    NoticeQueryService(NoticeRepository notices, NoticeVisibility visibility, NoticeReaders readers, NoticeReadService reads, NotificationReadState inbox, NoticeCommandService commands,
+            NoticeViews views, Clock clock) {
         this.notices = notices;
         this.visibility = visibility;
         this.readers = readers;
         this.reads = reads;
+        this.inbox = inbox;
         this.commands = commands;
         this.views = views;
         this.clock = clock;
@@ -64,7 +68,8 @@ public class NoticeQueryService {
 
     /**
      * US-9: one notice. Opening a live one <b>is</b> the read receipt (AC-9.4, R-3), so this writes: once per person, and once more after a
-     * change of the content. A manager who opens a draft, an expired or a withdrawn notice leaves no receipt.
+     * change of the content. The person's Inbox item about it becomes Read too, so a push that is still held is not sent. A manager who opens a draft,
+     * an expired or a withdrawn notice leaves no receipt.
      */
     @Transactional
     public NoticeDetails open(CurrentUser caller, UUID id) {
@@ -73,6 +78,7 @@ public class NoticeQueryService {
         Notice n = visibility.find(caller, id);
         if (visibility.isLive(n)) {
             reads.record(n, caller.memberId(), now);
+            inbox.markRead(caller.memberId(), Source.of(NoticeNotificationTypes.SOURCE_KIND, id));
         }
         return views.details(n, caller.can(Permission.NOTICES_MANAGE));
     }

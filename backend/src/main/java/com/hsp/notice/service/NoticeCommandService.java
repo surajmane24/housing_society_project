@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Every write of a notice (F-008 design 5.3): one transaction whose FIRST statement is {@link NoticeLock}, so nothing is read before it. Then:
- * is the caller still allowed, the notice, the version the person saw, the state, the form, the limits, the save, the audit row. All or
+ * is the caller still allowed, the notice, the version the person saw, the state, the form, the limits, the save, the audit row, the message. All or
  * nothing (BR-21). Only {@link #publish} looks at the status before the version, so the slower of two managers reads "already published".
  */
 @Service
@@ -52,15 +52,18 @@ public class NoticeCommandService {
     private final NoticeReaders readers;
     private final NoticeViews views;
     private final NoticeAudit audit;
+    private final NoticeNotifications messages;
     private final Clock clock;
 
-    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeViews views, NoticeAudit audit, Clock clock) {
+    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeViews views, NoticeAudit audit,
+            NoticeNotifications messages, Clock clock) {
         this.lock = lock;
         this.callers = callers;
         this.notices = notices;
         this.readers = readers;
         this.views = views;
         this.audit = audit;
+        this.messages = messages;
         this.clock = clock;
     }
 
@@ -97,6 +100,7 @@ public class NoticeCommandService {
             if (form.wantsPin()) {
                 audit.pinned(n);
             }
+            messages.published(n);
         }
         return new Created(views.details(n, true), true);
     }
@@ -154,6 +158,7 @@ public class NoticeCommandService {
         makePublic(n, urgent, caller.memberId(), now());
         notices.saveAndFlush(n);
         audit.published(n, readers.count());
+        messages.published(n);
         return views.details(n, true);
     }
 
