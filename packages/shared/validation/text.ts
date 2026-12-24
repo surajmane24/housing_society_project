@@ -32,6 +32,41 @@ export function isSafeText(text: string, options: { allowLineBreaks?: boolean } 
   return true;
 }
 
+/**
+ * Every kind of space: the 25 code points with the Unicode property White_Space, as an explicit list, so that the server, the browsers and the
+ * engine of the phone app agree. All of them are one UTF-16 unit. The twin of `TextRules.isSpace`.
+ */
+const isSpace = (c: number): boolean =>
+  (c >= 0x09 && c <= 0x0d) ||
+  c === 0x20 ||
+  c === 0x85 ||
+  c === 0xa0 ||
+  c === 0x1680 ||
+  (c >= 0x2000 && c <= 0x200a) ||
+  c === 0x2028 ||
+  c === 0x2029 ||
+  c === 0x202f ||
+  c === 0x205f ||
+  c === 0x3000;
+
+/**
+ * The text without the spaces at both ends, every kind of space, exactly as the server does it (`TextRules.strip`, proved by
+ * `test-fixtures/text-spaces.json`). Not `trim()`: that differs from the server (U+0085, U+FEFF), and the length rules would too (B-057).
+ */
+export function stripSpaces(text: string): string {
+  let from = 0;
+  let to = text.length;
+  while (from < to && isSpace(text.charCodeAt(from))) from++;
+  while (to > from && isSpace(text.charCodeAt(to - 1))) to--;
+  return text.slice(from, to);
+}
+
+/** How many characters a person sees as typed (code points, as the server and the database count): an emoji is one (B-050). */
+export const textLength = (text: string): number => Array.from(text).length;
+
+/** Every line break as U+000A, as the server stores it. Before the length is counted. */
+export const normaliseLineBreaks = (text: string): string => text.replace(/\r\n?/g, '\n');
+
 /** True when the first character is a letter or a digit (BR-15). */
 export function startsWithLetterOrDigit(text: string): boolean {
   return /^[\p{L}\p{Nd}]/u.test(text);

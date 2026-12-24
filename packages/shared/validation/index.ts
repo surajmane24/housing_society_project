@@ -10,5 +10,6 @@ export * from './charges';
 export * from './payments';
 export * from './files';
 export * from './expenses';
+export * from './notices';
 export * from './emailConfirmation';
 export * from './notificationSettings';

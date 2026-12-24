@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nameSchema } from './mobile';
-import { isSafeText, startsWithLetterOrDigit } from './text';
+import { isSafeText, normaliseLineBreaks, startsWithLetterOrDigit, stripSpaces, textLength } from './text';
 
 // The same file as the Java test TextRulesTest: one set of texts, the same answers (O-S1, AC-1.10)
 const data = JSON.parse(readFileSync(new URL('../test-fixtures/safe-text.json', import.meta.url), 'utf8')) as {
@@ -50,5 +50,34 @@ describe('nameSchema with the text rules', () => {
     }
     expect(nameSchema.safeParse('आशा पाटील').success).toBe(true);
     expect(nameSchema.safeParse('  Asha Patil ').success).toBe(true);
+  });
+});
+
+describe('spaces, length and line breaks (F-008 trap 12, shared test data with the backend)', () => {
+  const spaces = JSON.parse(readFileSync(new URL('../test-fixtures/text-spaces.json', import.meta.url), 'utf8')) as {
+    spaces: string[];
+    notSpaces: string[];
+    strip: { input: string; output: string; note: string }[];
+    length: { input: string; length: number }[];
+    lines: { input: string; output: string }[];
+  };
+  const char = (name: string) => String.fromCodePoint(parseInt(name.slice(2), 16));
+
+  it.each(spaces.spaces)('%s is a space', (name) => {
+    const s = char(name);
+    expect(stripSpaces(`${s}${s}a${s}b${s}`)).toBe(`a${s}b`);
+    expect(stripSpaces(s)).toBe('');
+  });
+  it.each(spaces.notSpaces)('%s is no space', (name) => {
+    expect(stripSpaces(`${char(name)}x${char(name)}`)).toBe(`${char(name)}x${char(name)}`);
+  });
+  it.each(spaces.strip)('strips: $note', ({ input, output }) => {
+    expect(stripSpaces(input)).toBe(output);
+  });
+  it.each(spaces.length)('counts %j', ({ input, length }) => {
+    expect(textLength(input)).toBe(length);
+  });
+  it.each(spaces.lines)('line breaks of %j', ({ input, output }) => {
+    expect(normaliseLineBreaks(input)).toBe(output);
   });
 });

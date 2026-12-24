@@ -31,3 +31,17 @@ export type NotificationTypeCode = (typeof NOTIFICATION_TYPES)[number];
 /** F-010: the Delivery statuses of the log filter (labels `deliveryStatus.<CODE>`). */
 export const DELIVERY_STATUSES = ['QUEUED', 'HELD', 'SENT', 'FAILED', 'SKIPPED'] as const;
 export type DeliveryStatusCode = (typeof DELIVERY_STATUSES)[number];
+
+/** F-008: the fixed list of notice categories in the order of BR-7 (backend `NoticeCategory`, labels `noticeCategory.<CODE>`). */
+export const NOTICE_CATEGORIES = [
+  'GENERAL',
+  'MAINTENANCE_REPAIRS',
+  'WATER_ELECTRICITY',
+  'SECURITY_SAFETY',
+  'MEETINGS',
+  'EVENTS_FESTIVALS',
+  'RULES_REMINDERS',
+  'NEWS',
+  'OTHER',
+] as const;
+export type NoticeCategoryName = (typeof NOTICE_CATEGORIES)[number];
