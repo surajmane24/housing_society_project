@@ -10,13 +10,11 @@ import {
   expenseHistoryRows,
   useCancelExpense,
   useDecideExpense,
-  useDownloadExpenseFile,
   useExpense,
   type ExpenseDetails,
-  type ExpenseFile,
   type ExpenseRow,
 } from '@hsp/shared/api';
-import { formatInr, isPicture, todayIst } from '@hsp/shared/format';
+import { formatInr, todayIst } from '@hsp/shared/format';
 import { expenseReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -24,13 +22,12 @@ import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { ExpenseStatusBadge } from '@/components/expenses/ExpenseStatusBadge';
-import { AuthImage } from '@/components/files/AuthImage';
+import { StoredFile } from '@/components/files/StoredFile';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { saveDownload } from '@/lib/saveDownload';
 
 /**
  * S-47: one expense with its files and history; "Approve", "Reject", "Change" and "Cancel expense" when the server allows them (F-007 AC-2.6, 3.4,
@@ -186,6 +183,7 @@ function Decision({ expense }: { expense: ExpenseDetails }) {
 
 function BillFiles({ expense }: { expense: ExpenseDetails }) {
   const { t } = useTranslation();
+  const client = useHspClient();
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 pt-6">
@@ -195,42 +193,17 @@ function BillFiles({ expense }: { expense: ExpenseDetails }) {
         ) : (
           <ul className="flex flex-col gap-6">
             {expense.files.map((file, index) => (
-              <BillFile key={file.id} expenseId={expense.id} file={file} number={index + 1} />
+              <StoredFile
+                key={file.id}
+                ownerId={expense.id}
+                file={file}
+                number={index + 1}
+                load={() => downloadExpenseFile(client, expense.id, file.id)}
+              />
             ))}
           </ul>
         )}
       </CardContent>
     </Card>
-  );
-}
-
-/** A picture is shown on the page; a PDF is only downloaded, never shown inside HSP (AC-2.6). */
-function BillFile({ expenseId, file, number }: { expenseId: string; file: ExpenseFile; number: number }) {
-  const { t } = useTranslation();
-  const client = useHspClient();
-  const download = useDownloadExpenseFile(client, expenseId);
-  const name = t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
-  return (
-    <li className="flex flex-col items-start gap-2" data-testid={`file-${number}`}>
-      <p className="font-medium">{name}</p>
-      {isPicture(file.kind) && (
-        <AuthImage
-          fileKey={[expenseId, file.id]}
-          kind={file.kind}
-          alt={name}
-          load={() => downloadExpenseFile(client, expenseId, file.id)}
-        />
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={download.isPending}
-        aria-label={t('files.downloadNamed', { name })}
-        onClick={() => download.mutate(file.id, { onSuccess: saveDownload })}
-      >
-        {t('files.download')}
-      </Button>
-      {download.isError && <FormAlert>{t('files.notShown')}</FormAlert>}
-    </li>
   );
 }

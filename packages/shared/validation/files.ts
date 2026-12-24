@@ -11,6 +11,19 @@ export interface FileLimits {
   maxSide: number;
 }
 
+/** Up to five pictures or PDFs of at most 5 MB each: the bills of an expense and the files of a notice (the same policy as on the server). */
+export const DOCUMENT_FILE_LIMITS: FileLimits = {
+  kinds: ['JPEG', 'PNG', 'PDF'],
+  maxBytes: 5 * 1024 * 1024,
+  maxFiles: 5,
+  maxPixels: 50_000_000,
+  maxSide: 2000,
+};
+
+/** The `accept` of a file chooser for these limits. */
+export const acceptOf = (limits: FileLimits): string =>
+  limits.kinds.map((kind) => (kind === 'PDF' ? 'application/pdf' : `image/${kind.toLowerCase()}`)).join(',');
+
 /** So many bytes of the start and of the end of a file say what it is. */
 export const FILE_HEAD_BYTES = 8;
 export const FILE_TAIL_BYTES = 1024;

@@ -8,6 +8,8 @@ import {
   createNotice,
   deleteNotice,
   describeNoticeError,
+  discardNoticeFile,
+  downloadNoticeFile,
   getNotice,
   getNoticeAudience,
   getNoticeReadSummary,
@@ -18,6 +20,8 @@ import {
   listNoticeReads,
   noticeFieldText,
   noticeHistoryRows,
+  removeNoticeFile,
+  uploadNoticeFile,
   type NoticeDetails,
 } from './notices';
 
@@ -95,6 +99,40 @@ describe('notices API (F-008)', () => {
   });
 });
 
+describe('files of a notice (N11 to N14)', () => {
+  it('an upload never sends the name of the file on the device (AC-3.4)', async () => {
+    const forms: FormData[] = [];
+    const fetch = vi.fn(async (r: Request) => {
+      forms.push(await r.formData());
+      return Response.json({ id: 'f1', kind: 'PDF', sizeBytes: 1 }, { status: 201 });
+    });
+    const client = createHspClient({ baseUrl: 'http://x', fetch: fetch as unknown as typeof globalThis.fetch });
+    expect(await uploadNoticeFile(client, new File(['x'], 'Flat 302 legal notice.pdf'))).toMatchObject({ id: 'f1' });
+    expect((forms[0]!.get('file') as File).name).toBe('file');
+    expect(new URL(fetch.mock.calls[0]![0].url).pathname).toBe('/api/v1/notice-files');
+  });
+
+  it('takes an upload back, takes a file off a notice with the version, and downloads under the name of the server', async () => {
+    const { client, seen } = setup();
+    await discardNoticeFile(client, 'f1');
+    await removeNoticeFile(client, 'n1', 'f1', 3);
+    expect(seen.map((s) => s.call)).toEqual([
+      'DELETE /api/v1/notice-files/f1',
+      'DELETE /api/v1/notices/n1/files/f1?version=3',
+    ]);
+    const fetch = vi.fn<(r: Request) => Promise<Response>>(async () => {
+      return new Response('abc', { headers: { 'content-disposition': 'attachment; filename="notice-1.pdf"' } });
+    });
+    const file = await downloadNoticeFile(
+      createHspClient({ baseUrl: 'http://x', fetch: fetch as unknown as typeof globalThis.fetch }),
+      'n1',
+      'f1',
+    );
+    expect([file.fileName, file.blob.size]).toEqual(['notice-1.pdf', 3]);
+    expect(new URL(fetch.mock.calls[0]![0].url).pathname).toBe('/api/v1/notices/n1/files/f1');
+  });
+});
+
 describe('errors of notices', () => {
   it('has own words for "changed by someone else" and the time of the next Urgent notice in India', () => {
     expect(describeNoticeError(error(409, 'CONCURRENT_MODIFICATION'), t)).toBe(
@@ -127,6 +165,9 @@ describe('errors of notices', () => {
       'Choose a date from 24-Dec-2026 to 24-Dec-2027',
     );
     expect(noticeFieldText('category', 'validation.required', t, '2026-12-24')).toBe('This field is required');
+    expect(noticeFieldText('fileIds', 'validation.fileCount', t, '2026-12-24')).toBe(
+      'At most 5 files can be attached.',
+    );
     expect(noticeFieldText('category', 'validation.unknown', t, '2026-12-24')).toBe('This value is not valid');
   });
 

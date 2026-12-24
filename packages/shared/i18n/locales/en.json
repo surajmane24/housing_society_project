@@ -1797,7 +1797,9 @@
     "zoom": "Zoom in",
     "loading": "Loading the picture…",
     "notShown": "This file cannot be shown right now",
-    "notShared": "The file could not be shared from this phone."
+    "notShared": "The file could not be shared from this phone.",
+    "chooseHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
+    "wait": "Wait until the files are uploaded."
   },
   "expenses": {
     "title": "Expenses",
@@ -1861,8 +1863,6 @@
       "amount": "Amount (₹)",
       "vendorHint": "Do not type phone numbers, PAN or bank details here.",
       "files": "Bill files",
-      "filesHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
-      "waitForFiles": "Wait until the files are uploaded.",
       "saving": "Saving…",
       "openSaved": "Open the saved expense",
       "openAgain": "Open the expense again",
@@ -1964,7 +1964,13 @@
       "picture": "1 picture",
       "pictures": "{{count}} pictures",
       "pdf": "1 PDF",
-      "pdfs": "{{count}} PDFs"
+      "pdfs": "{{count}} PDFs",
+      "alt": "Picture {{number}} of the notice",
+      "pdfWarning": "HSP does not check PDF files for viruses. Attach only files you made yourself or trust. Every resident can download this file.",
+      "pdfNote": "Attached by the committee. HSP does not check files for viruses.",
+      "remove": "Remove file",
+      "removeTitle": "Remove {{name}} from this notice?",
+      "removeText": "Nobody can open the file any more from now on, and it is deleted within 24 hours. A copy that somebody has already downloaded cannot be taken back."
     },
     "fields": {
       "title": "Title",

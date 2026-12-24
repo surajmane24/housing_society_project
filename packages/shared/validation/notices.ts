@@ -1,4 +1,5 @@
 import { NOTICE_CATEGORIES } from '../constants';
+import { DOCUMENT_FILE_LIMITS, type FileLimits } from './files';
 import { isSafeText, normaliseLineBreaks, stripSpaces, textLength } from './text';
 import { z } from './zod';
 
@@ -14,6 +15,9 @@ export const NOTICE_LIMITS = {
   searchMax: 100,
   maxDaysAhead: 365,
 } as const;
+
+/** BR-9, the backend `NoticeFiles.FILES`. */
+export const NOTICE_FILE_LIMITS: FileLimits = DOCUMENT_FILE_LIMITS;
 
 function textProblem(text: string, min: number, max: number, allowLineBreaks: boolean): string | null {
   if (text === '') return 'validation.required';

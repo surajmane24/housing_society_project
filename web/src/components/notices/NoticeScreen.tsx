@@ -31,6 +31,7 @@ import { DetailsList } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { NoticeMarks, NoticeStateBadge } from './NoticeBadges';
+import { NoticeFilesList } from './NoticeFilesList';
 import { NoticeReadLine } from './NoticeReadLine';
 import { NoticeText, NoticeTitle } from './NoticeText';
 import { NoticeUnavailable } from './NoticeUnavailable';
@@ -70,6 +71,7 @@ export function NoticeScreen({ id }: { id: string }) {
           <NoticeText text={n.text} />
         </CardContent>
       </Card>
+      <NoticeFilesList notice={n} />
       <p className="text-muted-foreground text-sm">{t('notices.details.seen')}</p>
       {n.manage && <ManagerPart notice={n} manage={n.manage} />}
       <Link href="/notices" className={buttonVariants({ variant: 'outline', className: 'self-start' })}>

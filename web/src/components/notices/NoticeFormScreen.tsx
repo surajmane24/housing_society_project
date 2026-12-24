@@ -3,10 +3,12 @@
 import {
   ApiError,
   describeNoticeError,
+  discardNoticeFile,
   fieldErrorKeys,
   isRefused,
   newRequestKey,
   noticeFieldText,
+  uploadNoticeFile,
   useNotice,
   useNoticeAction,
   useSaveNotice,
@@ -17,8 +19,10 @@ import {
 import { NOTICE_CATEGORIES } from '@hsp/shared/constants';
 import { todayIst } from '@hsp/shared/format';
 import {
+  acceptOf,
   checkNotice,
   normaliseLineBreaks,
+  NOTICE_FILE_LIMITS,
   NOTICE_LIMITS,
   noticeDayLimits,
   stripSpaces,
@@ -30,6 +34,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { FileUploadList } from '@/components/files/FileUploadList';
+import { useFileUploads } from '@/components/files/useFileUploads';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
@@ -42,7 +48,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { NoticeUnavailable } from './NoticeUnavailable';
 import { usePublishQuestion } from './usePublishQuestion';
 
-/** S-53: write a notice, or change the one with this `id` (F-008 US-2, US-4, US-6). Files come with T-20. */
+/** S-53: write a notice, or change the one with this `id` (F-008 US-2, US-3, US-4, US-6). */
 export function NoticeFormScreen({ id }: { id?: string }) {
   const { t } = useTranslation();
   return (
@@ -84,8 +90,10 @@ const valuesOf = (n: Managed | undefined): NoticeFormValues => ({
   showUntil: n?.manage.showUntil ?? '',
 });
 
-const same = (a: NoticeFormValues, b: NoticeFormValues) =>
+const sameValues = (a: NoticeFormValues, b: NoticeFormValues) =>
   a.title === b.title && a.category === b.category && a.text === b.text && a.showUntil === b.showUntil;
+
+const sameFiles = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 /** What went wrong, and how far a press on "Publish" got before it: a draft is saved, published and pinned in steps. */
 interface Failure {
@@ -95,7 +103,7 @@ interface Failure {
 
 /**
  * One request key per opened form, kept for every try, so a lost answer or a double click never makes a second notice (AC-2.7, 4.4). After a refusal
- * the values stay.
+ * the values and the files stay.
  */
 function NoticeForm({ notice }: { notice?: Managed }) {
   const { t } = useTranslation();
@@ -105,7 +113,11 @@ function NoticeForm({ notice }: { notice?: Managed }) {
   const act = useNoticeAction(client);
   const [key] = useState(() => newRequestKey());
   /** What the server has: moves on when a draft was saved but could not be published. */
-  const [saved, setSaved] = useState(() => ({ version: notice?.manage.version ?? 0, values: valuesOf(notice) }));
+  const [saved, setSaved] = useState(() => ({
+    version: notice?.manage.version ?? 0,
+    values: valuesOf(notice),
+    fileIds: (notice?.files ?? []).map((f) => f.id),
+  }));
   const [form, setForm] = useState(saved.values);
   const [urgent, setUrgent] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -113,25 +125,34 @@ function NoticeForm({ notice }: { notice?: Managed }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   // "done": the next page is on its way, or the notice is published and this form is over
   const [step, setStep] = useState<'open' | 'busy' | 'done'>('open');
+  const files = useFileUploads({
+    limits: NOTICE_FILE_LIMITS,
+    initial: notice?.files ?? [],
+    upload: (file) => uploadNoticeFile(client, file),
+    discard: (fileId) => discardNoticeFile(client, fileId),
+  });
   const today = todayIst();
   const isDraft = !notice || notice.manage.state === 'DRAFT';
 
+  const forget = (field: string) =>
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([name]) => name !== field)));
   const set = (field: keyof NoticeFormValues, value: string) => {
     setForm((f) => ({ ...f, [field]: value }));
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([name]) => name !== field)));
+    forget(field);
   };
 
   const publishNow = (asUrgent: boolean) => void send(true, asUrgent);
   const question = usePublishQuestion(publishNow);
   const locked = step !== 'open' || question.isAsking;
 
-  /** The values to send, or null with an error at every wrong field. A day that nobody touched is checked only when the notice is published (R-9). */
+  /** The values to send, or null with an error at every wrong field and at every file that was not uploaded (AC-3.8). A day that nobody touched is checked only when the notice is published (R-9). */
   const checked = (publish: boolean) => {
+    const filesReady = files.confirmSave();
     const { value, errors: found } = checkNotice(form, today, publish ? '' : saved.values.showUntil);
     setErrors(found ?? {});
     setFailure(null);
     question.forgetProblem();
-    return value;
+    return filesReady ? value : null;
   };
 
   const send = async (publish: boolean, asUrgent = false) => {
@@ -139,7 +160,10 @@ function NoticeForm({ notice }: { notice?: Managed }) {
     if (!value) return;
     const { showUntil, ...rest } = value;
     // the schema has checked the category
-    const body = { ...rest, ...(showUntil ? { showUntil } : {}) } as Omit<NoticeChangeInput, 'version'>;
+    const body = { ...rest, ...(showUntil ? { showUntil } : {}), fileIds: files.fileIds } as Omit<
+      NoticeChangeInput,
+      'version'
+    >;
     let after: Failure['after'] = 'nothing';
     setStep('busy');
     try {
@@ -152,9 +176,9 @@ function NoticeForm({ notice }: { notice?: Managed }) {
         id = notice.id;
         let version = saved.version;
         // publishing a draft that nobody touched does not count as a change of it
-        if (!publish || !same(value, saved.values)) {
+        if (!publish || !sameValues(value, saved.values) || !sameFiles(files.fileIds, saved.fileIds)) {
           version = (await save.mutateAsync({ id, change: { ...body, version } })).manage?.version ?? version;
-          setSaved({ version, values: value });
+          setSaved({ version, values: value, fileIds: files.fileIds });
           after = 'saved';
         }
         if (publish) {
@@ -184,7 +208,7 @@ function NoticeForm({ notice }: { notice?: Managed }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!locked) void send(false);
+        if (!locked && !files.busy) void send(false);
       }}
     >
       <fieldset disabled={locked} className="contents">
@@ -237,6 +261,34 @@ function NoticeForm({ notice }: { notice?: Managed }) {
               />
               <p className="text-muted-foreground text-sm">{t('notices.form.showUntilHint')}</p>
             </div>
+            <div className="flex flex-col gap-3 sm:order-last sm:col-span-2">
+              <FileUploadList
+                label={t('notices.form.optional', { field: label('files') })}
+                hint={t('files.chooseHint', {
+                  max: NOTICE_FILE_LIMITS.maxFiles,
+                  size: NOTICE_FILE_LIMITS.maxBytes / 1024 / 1024,
+                })}
+                accept={acceptOf(NOTICE_FILE_LIMITS)}
+                limits={NOTICE_FILE_LIMITS}
+                items={files.items}
+                saveRefused={files.saveRefused}
+                error={errorAt('fileIds')}
+                disabled={locked}
+                onAdd={(added) => {
+                  forget('fileIds');
+                  files.add(added);
+                }}
+                onRemove={(item) => {
+                  forget('fileIds');
+                  files.remove(item);
+                }}
+              />
+              {files.items.some((i) => i.kind === 'PDF' && !i.problem) && (
+                <p className="text-sm font-medium" data-testid="pdf-warning">
+                  {t('notices.files.pdfWarning')}
+                </p>
+              )}
+            </div>
             {isDraft && (
               <div className="flex flex-col gap-2 sm:pt-5">
                 <TickField id="notice-pin" label={t('notices.publish.pin')} checked={pinned} onChange={setPinned} />
@@ -253,7 +305,7 @@ function NoticeForm({ notice }: { notice?: Managed }) {
         </Card>
         <p className="text-sm font-medium">{t('notices.form.everybody')}</p>
         {!isDraft && <p className="text-muted-foreground text-sm">{t('notices.form.noMessage')}</p>}
-        {hasFieldErrors && <FormAlert>{t('notices.form.fixErrors')}</FormAlert>}
+        {(hasFieldErrors || files.saveRefused) && <FormAlert>{t('notices.form.fixErrors')}</FormAlert>}
         {(question.problem || (failure && (!hasFieldErrors || failure.after !== 'nothing'))) && (
           <FormAlert>
             <div data-testid="notice-failure">
@@ -264,14 +316,19 @@ function NoticeForm({ notice }: { notice?: Managed }) {
           </FormAlert>
         )}
       </fieldset>
+      {files.busy && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {t('files.wait')}
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant={isDraft ? 'outline' : 'default'} disabled={locked}>
+        <Button type="submit" variant={isDraft ? 'outline' : 'default'} disabled={locked || files.busy}>
           {step === 'busy' ? t('notices.form.saving') : isDraft ? t('notices.form.saveDraft') : t('common.save')}
         </Button>
         {isDraft && (
           <Button
             type="button"
-            disabled={locked}
+            disabled={locked || files.busy}
             onClick={() => {
               if (checked(true)) void question.ask(urgent);
             }}

@@ -12,6 +12,7 @@ import {
   listAllNotices,
   listNoticeFeed,
   listNoticeReads,
+  removeNoticeFile,
   type AllNoticesFilters,
   type NoticeAction,
   type NoticeChangeInput,
@@ -117,6 +118,15 @@ export const useSaveNotice = (client: HspClient) =>
 /** Publish, pin, unpin or withdraw. */
 export const useNoticeAction = (client: HspClient) =>
   useNoticeWrite(({ id, ...action }: NoticeAction & { id: string }) => actOnNotice(client, id, action));
+
+/** "Remove file". It is finished when the notice was read again, so the next removal has the new version. */
+export function useRemoveNoticeFile(client: HspClient, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { fileId: string; version: number }) => removeNoticeFile(client, id, v.fileId, v.version),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: noticesKey }),
+  });
+}
 
 /** After a deletion the notice itself is not asked for again: its page is about to close. */
 export function useDeleteNotice(client: HspClient) {

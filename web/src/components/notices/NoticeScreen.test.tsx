@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { saveDownload } from '@/lib/saveDownload';
 import { fakeServer, json, problem, renderApp, router } from '@/test/renderApp';
 import { NoticeScreen } from './NoticeScreen';
-import { draft, HOSTILE, manage, manager, notice, NOTICE_ID, NOTICE_URL, owner } from './noticeTestData';
+import { draft, FILES, HOSTILE, manage, manager, notice, NOTICE_ID, NOTICE_URL, owner } from './noticeTestData';
+
+vi.mock('@/lib/saveDownload', () => ({ saveDownload: vi.fn() }));
 
 type Routes = Record<string, (r: Request) => Response | Promise<Response>>;
 const server = (n: () => Response, routes: Routes = {}, me: object = manager) =>
@@ -293,5 +296,94 @@ describe('publishing a draft from its page', () => {
     await waitFor(() =>
       expect(screen.getByTestId('notice-failure')).toHaveTextContent('This notice is already published.'),
     );
+  });
+});
+
+describe('files of a notice (AC-9.1, 9.6, 9.9, 3.7)', () => {
+  const ONE = `GET ${NOTICE_URL}/files/f1`;
+  const TWO = `GET ${NOTICE_URL}/files/f2`;
+  const bytes = (name: string) => () =>
+    new Response('hi', { headers: { 'content-disposition': `attachment; filename="${name}"` } });
+  const NOT_SHOWN = 'This file cannot be shown right now';
+  const REMOVE = `DELETE ${NOTICE_URL}/files/f2`;
+  const removable = (state: 'PUBLISHED' | 'WITHDRAWN', version = 4) => {
+    const m = manage(state, { version });
+    return { ...m, actions: { ...m.actions, removeFiles: true } };
+  };
+
+  it('a reader sees the picture, a PDF only as a download with the warning, and no "Remove file"', async () => {
+    const s = server(
+      () => json(notice({ files: FILES })),
+      { [ONE]: bytes('notice-2026-12-24-1.jpg'), [TWO]: bytes('notice-2026-12-24-2.pdf') },
+      owner,
+    );
+    open(s);
+    expect(await screen.findByRole('img', { name: 'Picture 1 of the notice' })).toHaveAttribute(
+      'src',
+      'data:image/jpeg;base64,aGk=',
+    );
+    const second = within(screen.getByTestId('file-2'));
+    expect(second.queryByRole('img')).toBeNull();
+    const warning = 'Attached by the committee. HSP does not check files for viruses.';
+    expect(second.getByText(warning)).toBeInTheDocument();
+    expect(screen.getAllByText(warning)).toHaveLength(1);
+    expect(s.count(TWO)).toBe(0);
+    await userEvent.click(second.getByRole('button', { name: 'Download PDF 2' }));
+    await waitFor(() =>
+      expect(vi.mocked(saveDownload).mock.calls[0]?.[0]).toMatchObject({ fileName: 'notice-2026-12-24-2.pdf' }),
+    );
+    expect(screen.queryByText('Remove file')).toBeNull();
+    expect(document.querySelector('a[href*="files"], iframe, embed, object')).toBeNull();
+  });
+
+  it('a notice without files has no place for them', async () => {
+    open(server(() => json(notice()), {}, owner));
+    await screen.findByTestId('notice-text');
+    expect(screen.queryByTestId('notice-files')).toBeNull();
+  });
+
+  it('with the storage down the text is there and the files say so', async () => {
+    const down = () => problem(503, 'FILE_STORAGE_UNAVAILABLE');
+    open(server(() => json(notice({ files: FILES })), { [ONE]: down, [TWO]: down }, owner));
+    expect(await within(await screen.findByTestId('file-1')).findByText(NOT_SHOWN)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF 2' }));
+    expect(await within(screen.getByTestId('file-2')).findByText(NOT_SHOWN)).toBeInTheDocument();
+    expect(screen.getByTestId('notice-text')).toBeInTheDocument();
+  });
+
+  it.each(['PUBLISHED', 'WITHDRAWN'] as const)(
+    '%s: a manager takes a file away after a question, with the version he saw',
+    async (state) => {
+      let n = notice({ files: FILES, manage: removable(state) });
+      const s = server(() => json(n), {
+        [ONE]: bytes('a.jpg'),
+        [REMOVE]: () => {
+          n = notice({ files: FILES.slice(0, 1), manage: removable(state, 5) });
+          return new Response(null, { status: 204 });
+        },
+      });
+      open(s);
+      await userEvent.click(await button('Remove file: PDF 2'));
+      const dialog = within(await screen.findByRole('alertdialog'));
+      expect(dialog.getByText('Remove PDF 2 from this notice?')).toBeInTheDocument();
+      expect(dialog.getByText(/deleted within 24 hours/)).toBeInTheDocument();
+      expect(s.count(REMOVE)).toBe(0);
+      await userEvent.click(dialog.getByRole('button', { name: 'Remove file' }));
+      await waitFor(() => expect(screen.queryByTestId('file-2')).toBeNull());
+      const url = (s.fetch as unknown as { mock: { calls: [Request][] } }).mock.calls
+        .map(([r]) => r)
+        .find((r) => r.method === 'DELETE')!.url;
+      expect(url).toContain('version=4');
+      expect(screen.getByTestId('file-1')).toBeInTheDocument();
+    },
+  );
+
+  it('says when somebody else was faster', async () => {
+    const n = () => json(notice({ files: FILES, manage: removable('PUBLISHED') }));
+    open(server(n, { [ONE]: bytes('a.jpg'), [REMOVE]: () => problem(409, 'CONCURRENT_MODIFICATION') }));
+    await userEvent.click(await button('Remove file: PDF 2'));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove file' }));
+    expect(await within(screen.getByTestId('notice-files')).findByRole('alert')).toHaveTextContent(/someone else/i);
+    expect(screen.getByTestId('file-2')).toBeInTheDocument();
   });
 });

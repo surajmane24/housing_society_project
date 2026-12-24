@@ -1,7 +1,8 @@
 import { formatDate, formatDateOnly, formatDateTime } from '../format/date';
 import { noticeFileCounts } from '../format/notices';
-import { NOTICE_LIMITS, noticeDayLimits, noticeSearch } from '../validation/notices';
+import { NOTICE_FILE_LIMITS, NOTICE_LIMITS, noticeDayLimits, noticeSearch } from '../validation/notices';
 import type { HspClient } from './client';
+import { download, multipart, type DownloadedFile } from './files';
 import { ApiError, describeError, type Translate } from './errors';
 import type { components } from './schema';
 
@@ -14,12 +15,14 @@ export type NoticeListItem = S['NoticeListItem'];
 export type NoticeListPage = S['PageResponseNoticeListItem'];
 export type NoticeDetails = S['NoticeDetails'];
 export type NoticeManageView = S['NoticeManageView'];
+export type NoticeFile = S['NoticeFileView'];
+export type UploadedNoticeFile = S['UploadedNoticeFile'];
 export type NoticeAudience = S['NoticeAudience'];
 export type NoticeReadSummary = S['NoticeReadSummary'];
 export type NoticeReadRow = S['NoticeReadRow'];
 export type NoticeReadPage = S['PageResponseNoticeReadRow'];
 
-/** Notices (F-008), without files: those come with T-19. Every call goes through the shared client; the server decides who sees what. */
+/** Notices (F-008). Every call goes through the shared client; the server decides who sees what. */
 
 function need<T>(data: T | undefined): T {
   if (data === undefined || data === null) throw new Error('Empty response');
@@ -117,6 +120,36 @@ export async function actOnNotice(client: HspClient, id: string, a: NoticeAction
   }
 }
 
+/** N11: sends one file; it belongs to nothing until a notice is saved with its id. Its name stays on the device (AC-3.4). */
+export async function uploadNoticeFile(client: HspClient, file: Blob): Promise<UploadedNoticeFile> {
+  const { data } = await client.POST('/api/v1/notice-files', {
+    body: { file: '' } as never,
+    bodySerializer: multipart({ file }, 'file'),
+  });
+  return need(data);
+}
+
+/** N12: takes back an upload that is on no notice yet. */
+export async function discardNoticeFile(client: HspClient, fileId: string): Promise<void> {
+  await client.DELETE('/api/v1/notice-files/{fileId}', { params: { path: { fileId } } });
+}
+
+/** N13: a file of a notice, under the name the server made for it. */
+export async function downloadNoticeFile(client: HspClient, id: string, fileId: string): Promise<DownloadedFile> {
+  const { data, response } = await client.GET('/api/v1/notices/{id}/files/{fileId}', {
+    params: { path: { id, fileId } },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'notice-file');
+}
+
+/** N14: takes a file away in every status; nobody can open it from that moment (AC-3.7). */
+export async function removeNoticeFile(client: HspClient, id: string, fileId: string, version: number): Promise<void> {
+  await client.DELETE('/api/v1/notices/{id}/files/{fileId}', {
+    params: { path: { id, fileId }, query: { version } },
+  });
+}
+
 /** N10: how many people get the message (everybody but the publisher, Q21) and how many Urgent notices are left now. */
 export async function getNoticeAudience(client: HspClient): Promise<NoticeAudience> {
   const { data } = await client.GET('/api/v1/notices/audience');
@@ -186,6 +219,7 @@ export function noticeFieldText(field: string, key: string, t: Translate, today:
     const { min, max } = noticeDayLimits(today);
     return t(key, { min: formatDateOnly(min), max: formatDateOnly(max) });
   }
+  if (key === 'validation.fileCount') return t('files.problem.TOO_MANY', { max: NOTICE_FILE_LIMITS.maxFiles });
   if (key === 'validation.size' && LENGTHS[field]) return t('notices.form.size', LENGTHS[field]);
   return t(key, { defaultValue: t('validation.invalid') });
 }

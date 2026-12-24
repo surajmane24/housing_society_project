@@ -35,6 +35,12 @@ export const feedItem = (over: Partial<NoticeFeedItem> = {}): NoticeFeedItem => 
 
 export const page = (items: unknown[], totalItems = items.length) => ({ items, page: 0, size: 20, totalItems });
 
+/** A picture and a PDF of a notice. */
+export const FILES = [
+  { id: 'f1', kind: 'JPEG', position: 1, sizeBytes: 10, width: 4, height: 3 },
+  { id: 'f2', kind: 'PDF', position: 2, sizeBytes: 10 },
+] as NoticeDetails['files'];
+
 /** What a reader gets: the server sends `null` for what is absent. */
 export const notice = (over: Partial<NoticeDetails> = {}): NoticeDetails =>
   ({
@@ -78,9 +84,9 @@ export const manage = (state: NoticeManageView['state'], over: Partial<NoticeMan
     withdrawnAt: null,
     withdrawReason: null,
     actions: {
-      DRAFT: { ...NONE, change: true, publish: true, delete: true },
-      PUBLISHED: { ...NONE, change: true, pin: true, withdraw: true },
-      EXPIRED: { ...NONE, change: true, withdraw: true },
+      DRAFT: { ...NONE, addFiles: true, change: true, publish: true, delete: true },
+      PUBLISHED: { ...NONE, addFiles: true, change: true, pin: true, withdraw: true },
+      EXPIRED: { ...NONE, addFiles: true, change: true, withdraw: true },
       WITHDRAWN: NONE,
     }[state],
     ...over,

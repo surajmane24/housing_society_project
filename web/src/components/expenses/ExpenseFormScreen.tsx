@@ -16,6 +16,7 @@ import {
 } from '@hsp/shared/api';
 import { todayIst } from '@hsp/shared/format';
 import {
+  acceptOf,
   checkExpense,
   EXPENSE_CATEGORIES,
   EXPENSE_FILE_LIMITS,
@@ -206,8 +207,8 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
             <div className="sm:col-span-2">
               <FileUploadList
                 label={t('expenses.form.files')}
-                hint={t('expenses.form.filesHint', { max: EXPENSE_FILE_LIMITS.maxFiles, size: 5 })}
-                accept="image/jpeg,image/png,application/pdf"
+                hint={t('files.chooseHint', { max: EXPENSE_FILE_LIMITS.maxFiles, size: 5 })}
+                accept={acceptOf(EXPENSE_FILE_LIMITS)}
                 limits={EXPENSE_FILE_LIMITS}
                 items={files.items}
                 saveRefused={files.saveRefused}
@@ -238,7 +239,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
         )}
         {files.busy && (
           <p role="status" className="text-muted-foreground text-sm">
-            {t('expenses.form.waitForFiles')}
+            {t('files.wait')}
           </p>
         )}
         {waits && (
