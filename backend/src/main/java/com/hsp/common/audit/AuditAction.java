@@ -79,5 +79,18 @@ public enum AuditAction {
     /** F-007: with the reason. */
     EXPENSE_CANCELLED,
     /** F-007: "approval by a second person" switched; from and to. */
-    EXPENSE_SETTINGS_CHANGED
+    EXPENSE_SETTINGS_CHANGED,
+    /** F-008 (BR-18): a notice saved for the first time (category, number of files; never the title, the text or a file name, as below). */
+    NOTICE_CREATED,
+    NOTICE_DRAFT_DELETED,
+    /** F-008: with urgent, number of files, number of readers. */
+    NOTICE_PUBLISHED,
+    /** F-008: the names of the changed fields, files added and removed. */
+    NOTICE_CHANGED,
+    NOTICE_PINNED,
+    NOTICE_UNPINNED,
+    /** F-008: with the reason. */
+    NOTICE_WITHDRAWN,
+    /** F-008: one file taken away (kind, position). */
+    NOTICE_FILE_REMOVED
 }

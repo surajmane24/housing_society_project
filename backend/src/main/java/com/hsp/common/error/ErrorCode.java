@@ -110,6 +110,22 @@ public enum ErrorCode {
     EXPENSE_OWN_APPROVAL(HttpStatus.CONFLICT),
     /** F-007: the approval cannot be switched on with fewer than two Active Admins or Treasurers. */
     APPROVAL_NEEDS_TWO(HttpStatus.CONFLICT),
+    /** F-008 (AC-10.3, 10.4): the person has no current flat link and no committee role; one answer on every notice address. */
+    NOTICES_NOT_LINKED(HttpStatus.FORBIDDEN),
+    NOTICE_ALREADY_PUBLISHED(HttpStatus.CONFLICT),
+    /** F-008: the same form key came again with other content or from another person; property {@code noticeId}. */
+    NOTICE_ALREADY_SAVED(HttpStatus.CONFLICT),
+    /** F-008: a withdrawn notice is final. */
+    NOTICE_WITHDRAWN(HttpStatus.CONFLICT),
+    /** F-008: only a draft can be deleted. */
+    NOTICE_NOT_DRAFT(HttpStatus.CONFLICT),
+    /** F-008: a draft cannot be withdrawn and has no read receipts. */
+    NOTICE_NOT_PUBLISHED(HttpStatus.CONFLICT),
+    /** F-008: only a notice that residents can see can be pinned. */
+    NOTICE_NOT_LIVE(HttpStatus.CONFLICT),
+    NOTICE_PIN_LIMIT(HttpStatus.CONFLICT),
+    /** F-008: 3 Urgent notices in the last 24 hours; property {@code retryAt}. */
+    NOTICE_URGENT_LIMIT(HttpStatus.CONFLICT),
     /** F-010: the person has no e-mail address to confirm (N8). */
     EMAIL_MISSING(HttpStatus.CONFLICT),
     EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),

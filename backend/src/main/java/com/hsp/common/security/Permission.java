@@ -60,5 +60,13 @@ public enum Permission {
     /** F-007: approve or reject an expense that somebody else sent (BR-4). */
     EXPENSES_APPROVE,
     /** F-007: switch the approval by a second person on or off. */
-    EXPENSE_SETTINGS_MANAGE
+    EXPENSE_SETTINGS_MANAGE,
+    /** F-008: the feed, a live notice and its files, for a person with a current flat link or {@link #NOTICES_VIEW_WITHOUT_FLAT}. */
+    NOTICES_VIEW,
+    /** F-008 (BR-4): reads notices also without a current flat link. */
+    NOTICES_VIEW_WITHOUT_FLAT,
+    /** F-008: write, publish, pin, change and withdraw notices, upload their files, see notices of every status. */
+    NOTICES_MANAGE,
+    /** F-008 (BR-15): who has read a notice, with names and counts. */
+    NOTICE_READS_VIEW
 }

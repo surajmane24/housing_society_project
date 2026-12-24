@@ -69,6 +69,9 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             // F-007 V22: expenses and the approval setting (an expense is cancelled, never deleted)
             Map.entry("expense", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("expense_settings", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-008 V23: notices and their read receipts (only a draft is deleted, by an UPDATE; a receipt stays)
+            Map.entry("notice", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("notice_read", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),
