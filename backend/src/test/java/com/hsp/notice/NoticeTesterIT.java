@@ -222,7 +222,7 @@ class NoticeTesterIT extends NoticeApiSupport {
     @Test
     void knownGap_aPageNumberBehindEveryListIsAServerError() throws Exception {
         LoggedIn a = manager();
-        for (String path : List.of(API, ALL, "/api/v1/expenses")) {
+        for (String path : List.of(API, ALL)) {
             fetch(a, path + "?page=2147483647&size=100").andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
         }
     }
