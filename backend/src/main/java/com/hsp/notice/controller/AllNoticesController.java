@@ -4,6 +4,7 @@ import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
+import com.hsp.common.security.CurrentUser;
 import com.hsp.notice.dto.NoticeListItem;
 import com.hsp.notice.entity.NoticeCategory;
 import com.hsp.notice.entity.NoticeState;
@@ -33,6 +34,6 @@ public class AllNoticesController {
     @PagingParameters
     public PageResponse<NoticeListItem> list(@RequestParam(required = false) NoticeState status, @RequestParam(required = false) NoticeCategory category,
             @RequestParam(required = false) String q, @Parameter(hidden = true) @SortableFields("publishedAt") PageQuery page) {
-        return queries.all(status, category, q, page);
+        return queries.all(CurrentUser.require(), status, category, q, page);
     }
 }

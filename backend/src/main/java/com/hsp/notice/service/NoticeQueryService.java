@@ -10,6 +10,7 @@ import com.hsp.notice.dto.NoticeAudience;
 import com.hsp.notice.dto.NoticeDetails;
 import com.hsp.notice.dto.NoticeFeedItem;
 import com.hsp.notice.dto.NoticeListItem;
+import com.hsp.notice.dto.NoticeReadCount;
 import com.hsp.notice.entity.Notice;
 import com.hsp.notice.entity.NoticeCategory;
 import com.hsp.notice.entity.NoticeState;
@@ -21,8 +22,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -91,20 +94,23 @@ public class NoticeQueryService {
     }
 
     /**
-     * US-7.
+     * US-7, with "Read by x of y" for a caller who may see read receipts (AC-7.1).
      *
      * @param state absent = all
      * @param q     2 to 100 characters in title or text, in any case; blank = absent
      */
-    public PageResponse<NoticeListItem> all(NoticeState state, NoticeCategory category, String q, PageQuery page) {
+    public PageResponse<NoticeListItem> all(CurrentUser caller, NoticeState state, NoticeCategory category, String q, PageQuery page) {
         Set<NoticeStatus> statuses = state == null ? EnumSet.allOf(NoticeStatus.class) : EnumSet.of(switch (state) {
             case DRAFT -> NoticeStatus.DRAFT;
             case PUBLISHED, EXPIRED -> NoticeStatus.PUBLISHED;
             case WITHDRAWN -> NoticeStatus.WITHDRAWN;
         });
         Sort.Order asked = page.sort().getOrderFor("publishedAt");
-        return PageResponse.of(notices.findAll(statuses, state != NoticeState.EXPIRED, state != NoticeState.PUBLISHED, BusinessTime.today(clock), categories(category), pattern(q),
-                asked != null && asked.isAscending(), PageRequest.of(page.page(), page.size())), views::listItem);
+        Page<Notice> found = notices.findAll(statuses, state != NoticeState.EXPIRED, state != NoticeState.PUBLISHED, BusinessTime.today(clock), categories(category), pattern(q),
+                asked != null && asked.isAscending(), PageRequest.of(page.page(), page.size()));
+        Map<UUID, NoticeReadCount> read = caller.can(Permission.NOTICE_READS_VIEW)
+                ? reads.readCounts(found.getContent().stream().filter(n -> n.getPublishedAt() != null).map(Notice::getId).toList()) : Map.of();
+        return PageResponse.of(found, n -> views.listItem(n, read.get(n.getId())));
     }
 
     private static Set<NoticeCategory> categories(NoticeCategory category) {

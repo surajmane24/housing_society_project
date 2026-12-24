@@ -8,6 +8,7 @@ import com.hsp.notice.dto.NoticeFeedItem;
 import com.hsp.notice.dto.NoticeListItem;
 import com.hsp.notice.dto.NoticeManageView;
 import com.hsp.notice.dto.NoticePersonRef;
+import com.hsp.notice.dto.NoticeReadCount;
 import com.hsp.notice.entity.Notice;
 import com.hsp.notice.entity.NoticeState;
 import com.hsp.people.service.ResidentAccessService;
@@ -58,9 +59,10 @@ class NoticeViews {
                 n.isPinnedOn(BusinessTime.today(clock)), isNew, 0, 0);
     }
 
-    NoticeListItem listItem(Notice n) {
+    /** @param read null for a draft, and when the caller may not see it */
+    NoticeListItem listItem(Notice n, NoticeReadCount read) {
         LocalDate today = BusinessTime.today(clock);
-        return new NoticeListItem(n.getId(), n.getTitle(), n.getCategory(), n.stateOn(today), n.isUrgent(), n.isPinnedOn(today), n.getPublishedAt(), n.getShowUntil(), 0);
+        return new NoticeListItem(n.getId(), n.getTitle(), n.getCategory(), n.stateOn(today), n.isUrgent(), n.isPinnedOn(today), n.getPublishedAt(), n.getShowUntil(), 0, read);
     }
 
     private NoticeManageView manage(Notice n, LocalDate today) {

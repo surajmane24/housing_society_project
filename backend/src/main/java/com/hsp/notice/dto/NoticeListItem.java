@@ -17,7 +17,8 @@ public record NoticeListItem(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean pinned,
         Instant publishedAt,
         LocalDate showUntil,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "How many files") int files) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "How many files") int files,
+        @Schema(description = "Absent for a draft and for a caller who may not see read receipts") NoticeReadCount read) {
 
     /** No title: this may end up in a log (design 5.4). */
     @Override

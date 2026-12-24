@@ -3554,6 +3554,10 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "read" : {
+            "$ref" : "#/components/schemas/NoticeReadCount",
+            "description" : "Absent for a draft and for a caller who may not see read receipts"
+          },
           "showUntil" : {
             "format" : "date",
             "type" : "string"
@@ -3645,6 +3649,79 @@
           }
         },
         "required" : [ "version" ],
+        "type" : "object"
+      },
+      "NoticeReadCount" : {
+        "properties" : {
+          "read" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readers" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "read", "readers" ],
+        "type" : "object"
+      },
+      "NoticeReadRow" : {
+        "properties" : {
+          "beforeLastUpdate" : {
+            "type" : "boolean"
+          },
+          "flats" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "readAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "relations" : {
+            "items" : {
+              "enum" : [ "OWNER", "TENANT", "FAMILY_MEMBER", "COMMITTEE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "beforeLastUpdate", "flats", "memberId", "name", "relations" ],
+        "type" : "object"
+      },
+      "NoticeReadSummary" : {
+        "properties" : {
+          "flats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsRead" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "read" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readBeforeUpdate" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readers" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flats", "flatsRead", "read", "readBeforeUpdate", "readers" ],
         "type" : "object"
       },
       "NoticeVersionRequest" : {
@@ -4357,6 +4434,30 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/NoticeListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseNoticeReadRow" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeReadRow"
             },
             "type" : "array"
           },
@@ -9836,6 +9937,107 @@
           }
         },
         "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/reads" : {
+      "get" : {
+        "operationId" : "readReceipts",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "show",
+          "required" : false,
+          "schema" : {
+            "default" : "ALL",
+            "enum" : [ "ALL", "READ", "NOT_READ", "READ_BEFORE_UPDATE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNoticeReadRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-read-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/reads/summary" : {
+      "get" : {
+        "operationId" : "readReceiptSummary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeReadSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-read-controller" ]
       }
     },
     "/api/v1/notices/{id}/unpin" : {

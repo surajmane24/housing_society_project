@@ -1446,6 +1446,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notices/{id}/reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/reads/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readReceiptSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notices/{id}/unpin": {
         parameters: {
             query?: never;
@@ -3476,6 +3508,8 @@ export interface components {
             pinned: boolean;
             /** Format: date-time */
             publishedAt?: string;
+            /** @description Absent for a draft and for a caller who may not see read receipts */
+            read?: components["schemas"]["NoticeReadCount"];
             /** Format: date */
             showUntil?: string;
             /** @enum {string} */
@@ -3513,6 +3547,34 @@ export interface components {
             urgent?: boolean;
             /** Format: int64 */
             version: number;
+        };
+        NoticeReadCount: {
+            /** Format: int32 */
+            read: number;
+            /** Format: int32 */
+            readers: number;
+        };
+        NoticeReadRow: {
+            beforeLastUpdate: boolean;
+            flats: string[];
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+            /** Format: date-time */
+            readAt?: string;
+            relations: ("OWNER" | "TENANT" | "FAMILY_MEMBER" | "COMMITTEE")[];
+        };
+        NoticeReadSummary: {
+            /** Format: int32 */
+            flats: number;
+            /** Format: int32 */
+            flatsRead: number;
+            /** Format: int32 */
+            read: number;
+            /** Format: int32 */
+            readBeforeUpdate: number;
+            /** Format: int32 */
+            readers: number;
         };
         NoticeVersionRequest: {
             /** Format: int64 */
@@ -3830,6 +3892,15 @@ export interface components {
         };
         PageResponseNoticeListItem: {
             items: components["schemas"]["NoticeListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeReadRow: {
+            items: components["schemas"]["NoticeReadRow"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -7192,6 +7263,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    readReceipts: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                show?: "ALL" | "READ" | "NOT_READ" | "READ_BEFORE_UPDATE";
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeReadRow"];
+                };
+            };
+        };
+    };
+    readReceiptSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeReadSummary"];
                 };
             };
         };
