@@ -193,7 +193,8 @@ class ComplaintHeldPushIT extends ComplaintMessageSupport {
         String id = raised(raiser);
         done(admin, id, "assignee", "memberId", meera.member().getId());
         done(admin, id, "start");
-        time(2 + (8 - today().plusDays(2).getDayOfWeek().getValue()) % 7, "12:00"); // a Monday
+        // a Monday at least 3 days ahead: "Solve by" of a lift is 20:00 two days after the raising, so on a Saturday the next Monday is too early
+        time(3 + (8 - today().plusDays(3).getDayOfWeek().getValue()) % 7, "12:00");
         job.run(admin.society().getId());
         process(admin);
         phones.reset();
