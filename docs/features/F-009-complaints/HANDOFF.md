@@ -802,3 +802,73 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: AC-17.1, 17.2, 17.3 and 17.5 take over decisions 1 to 3 of the note (marks word for word, dated, old marks readable as replaced); correct AC-1.1 (files above 5 MB); confirm or correct AC-4.1, AC-10.10, Q31, Q32 → `01-requirements.md`, committed and pushed on the feature branch.
 > 5. Watch out: do not change a figure of the marks; the run of 25/26 December stays "not passed"; README and ADR-017 are not changed now; Q1 to Q32 are not approved by the product owner; nothing was tried on a real phone; no code and no load run.
 > 6. Finish with `plan-check` (status "Rework – Developer"), `handoff` and your own ▶ START NEXT AGENT block (next: **developer**, with "Instructions for developer" of the note: B-071, then the tool, then the run).
+
+---
+## 2026-12-26 (after 03:26; time not recorded: the agent has no clock) — business-analyst → developer (F-009, US-17 changed as the Manager decided; four points of the architect reviewed)
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE (documents only; **this is not a sign-off and no run has passed**)
+**Plan status set to:** Rework – Developer
+**Branch:** `feature/F-009-complaints`  **Last commit before this note:** `f3dd592`  **Pushed:** **no. The business analyst has no shell: the three files below are changed in the working tree and are not committed.** The coordinator checks, commits (`F-009: requirements — US-17 as the Manager decided, AC-1.1 wording, review of AC-4.1, AC-10.10, Q31, Q32`) and pushes them.
+
+### What I did (`01-requirements.md`, now version 2)
+| Point | Result | Code has to change? |
+|---|---|---|
+| **AC-17.1** | The figure to prove is heap + 1,200 MB: container 1,712 MB, `-Xmx512m -Xms512m`, `MALLOC_ARENA_MAX=2`, 6 processors, `max-concurrent` 2, the same load, 7,200 s, B-071 in the code, one new full run. README, `application.yml`, ADR-017 and B-004 follow only after a pass | No product code. The tool: Manager's instruction 2 |
+| **AC-17.2** | P1, P2, P3 (1,540.8 MB of 1,712), P5, **G1**, **G2** and the four lines under the table, **copied word for word** from decision 1. The old six marks stay in their own table as "Replaced", with "the run of 25/26 December did not pass them" and its figures | The tool (`win.py`): Manager's instruction 2 |
+| **AC-17.3** | Adds: slope, standard error and "slope + 2 × standard error"; both 5 % values and their difference; P4 and P6 for information; the smaps files every 10 minutes | The tool (`run.sh`): Manager's instruction 2 |
+| **AC-17.5** | After a miss: decision 3 (no second full run; one measuring run of at most 60 minutes when G1, G2, P1 or P2 is missed; stop at once when only P3 is missed; F1 and F2 replaced for this run, S1 to S5 stay). A run broken from outside is repeated once. After a pass the documents take heap + 1,200 MB | No |
+| AC-17.4 | Unchanged | No |
+| **AC-1.1** | Wording corrected: the 60 tries are files that reached the file store; a file above 5 MB is refused by the web server before that and is not counted | **No.** It describes the code as it is (`max-file-size: 5MB`, `max-request-size: 6MB` in `application.yml`) |
+| **AC-4.1** | **Confirmed.** "Complaints" was a slip of version 1: AC-2.2, AC-2.8, AC-4.5, AC-4.7, section 4a and S-55 all said "My complaints" | No |
+| **AC-10.10** | **Confirmed** (400 at the raiser's address, 403 at the handlers'). The business rule is "a resident never writes or reads an internal note, a refused try stores nothing"; both answers keep it, and the number is not a business rule. I added "a raiser **who is not a handler**": Q19 lets a handler handle his own complaint, so he writes notes as a handler | No (see "not verified" below) |
+| **Q31** | **Confirmed** as the default | No |
+| **Q32** | **Confirmed** as the safe default (web only). AC-7.3 and AC-8.4 now say "web" themselves, because the opening line of section 3 makes every AC valid for the phone unless it or section 6 says otherwise. Two things are written at Q32 for the product owner: a "Resolve" by mistake on the phone is taken back on the web only (a resident who answers "not solved" first uses one of his 2 answers); "Work given to" is the one more likely wanted on the phone | No. If the product owner wants it: two panels on the phone, about half a day, no server work |
+
+Also: a "changes of version 2" list at the top of the file; a "State on 2026-12-26" paragraph under US-17; a remark at Q18 that points to Q32; a line above the old START NEXT AGENT block of the file (it is the one of version 1). **Still 17 stories and 175 ACs.**
+
+### Self-verification
+- Task of the Manager (instructions for business-analyst 1 to 4): 1 ✅ (four criteria, each dated, "Manager 2026-12-26", old text readable), 2 ✅, 3 ✅ (four points, each with a reason), 4 ✅ (Q1 to Q32 unchanged as defaults; status and this note).
+- **No figure of a mark was changed.** I compared the table of AC-17.2 and its definitions with decision 1 line by line while writing; nobody else has compared them yet. **The coordinator or the developer should compare them once more before the tool is changed; where the two differ, the Manager's note wins.**
+- The run of 25/26 December is "not passed" in every place I wrote. README, ADR-017, `application.yml`, B-004: not touched.
+- **Not verified by me:** (1) that the phone really shows "Work given to" as text and offers no "Reopen": taken from design 0.8 A-8 and the developer's note, I did not read the phone code. (2) That a handler who raised the complaint can write an **internal note** on it: `ComplaintEntryIT.aHandlerWhoIsTheRaiser` shows a reply as handler, I saw no test with a note. (3) Which answer and message a file above 5 MB gets: I read the two settings only. (4) Nothing was tried on a real phone or an emulator (DC-14). I started no server, no test and no load.
+- I changed no code and no file outside the three named below.
+
+### Files changed (working tree, not committed)
+1. `docs/features/F-009-complaints/01-requirements.md`
+2. `docs/features/F-009-complaints/HANDOFF.md` (this note)
+3. `docs/PROJECT_PLAN.md` (row F-009 only: status and one sentence at the front of its notes)
+
+### Instructions for developer
+The Manager's "Instructions for developer" of 2026-12-26 03:26 (above) hold unchanged, in this order. My review added no task.
+1. **B-071** (`F-009: dev — B-071 ...`): V26 (existing receipts: "seen" when they are not before the last change, otherwise one version behind), entity, read service, summary, filter and list. A new test that **forces** the order (change has its time, reader opens, change commits) and is red without the fix; the old test unchanged, run at least 20 times. All tests of `com.hsp.notice`, then CI green. Not allowed: locking notices when they are read, an edit of V23, a looser or skipped test.
+2. **Tool** (`tools/load-test/`): `win.py` with G1, G2 and P4/P6 as information; smaps every 10 minutes in `run.sh`; `LOAD_MEMORY` 1712; `watch.py` and README of the tool. **Check `win.py` on the old `B.mem`:** slope −0.4, G1 value **+7.9**, G2 **+3.8**, P4 −18.0, P6 +44.2. If it gives something else, stop. Commit and push **before** the run.
+3. Rehearsal (at most 10 minutes), then the **one** run of AC-17.1. Record by AC-17.3 in a new section of `03-dev-notes.md` (66 and 67 stay as they are), raw files into a new folder next to `keep\`.
+4. **Passed:** README (File storage, Complaints, release note), the comments in `application.yml`, a dated remark in ADR-017, the note of B-004: heap + 1,200 MB with date and highest value. Then "Dev done" and handoff to the tester. **Missed:** AC-17.5, README unchanged, handoff to the Manager.
+5. From my review, nothing to build. Two small things for the table of the 175 criteria: AC-1.1 was "partly" because of the files above 5 MB; with the corrected wording it can be marked again against the new text (your evidence, not mine). AC-10.10: if no test shows a handler writing an internal note on a complaint he raised himself, say so; do not change code for it without asking.
+
+### For the tester, later
+AC-10.10: the raiser who is not a handler gets 400 at his own address and 403 at the handlers'; a handler who raised the complaint writes notes as a handler. AC-7.3 and AC-8.4: changing "Work given to" and "Reopen" are web only; on the phone their absence is correct (Q32). AC-1.1: a file above 5 MB is not a counted try.
+
+### Open questions / blockers
+- **Developer:** nothing blocks, once these three files are committed and pushed.
+- **Product owner:** nothing blocks. **Q1 to Q32 have their defaults applied; none is approved.** New for your review: the two remarks at Q32 (mistaken "Resolve" on the phone; "Work given to" on the phone). The Hindi and Marathi texts are drafts (Q22).
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅ (as given at the start; I cannot run git), status → Rework – Developer
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ❌ Not yet: `01-requirements.md`, `HANDOFF.md` and `docs/PROJECT_PLAN.md` are changed but **not committed**. ✅ Yes as soon as the coordinator has committed and pushed them and the tree is clean. ❌ No for the tester until a run has passed (AC-17.5) |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved. New at Q32: two remarks about the phone |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`): **B-071, then the load tool, then the one 120-minute run** (rework after the Manager's decision of 2026-12-26).
+> 1. Read first: `CLAUDE.md` → the two latest notes in `HANDOFF.md` (manager, 2026-12-26 03:26, all five decisions and "Instructions for developer"; business-analyst → developer, 2026-12-26) → `01-requirements.md` US-17 (AC-17.1 to AC-17.5) and AC-1.1 → `03-dev-notes.md` sections 65 to 71 → F-008 `HANDOFF.md` note of 2026-12-24 14:13 (S1 to S5) → the code of `com.hsp.notice` (`NoticeCommandService.change`, `NoticeQueryService.open`) and `tools/load-test/`.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-009 is "Rework – Developer", the tree is clean, the business analyst's changes are committed, `01-requirements.md` is version 2 and its AC-17.2 has the marks G1 and G2 with the same words and figures as decision 1 of the Manager's note (if they differ, the Manager's note wins: stop and report). If any is false, stop and report BLOCKED.
+> 4. Your task, in this order, each committed and pushed: (a) **B-071**: migration V26, compare content versions instead of times, a new test that forces the order and is red without the fix, the old test unchanged and run at least 20 times, all tests of `com.hsp.notice`, CI green; (b) **the tool**: `win.py` with G1 and G2 (P4 and P6 as information), smaps every 10 minutes in `run.sh`, `LOAD_MEMORY` 1712, `watch.py`, README of the tool; `win.py` on the old `B.mem` must give slope −0.4, G1 +7.9, G2 +3.8, P4 −18.0, P6 +44.2, otherwise stop; (c) a rehearsal of at most 10 minutes, then **one** full run by AC-17.1 → a new section in `03-dev-notes.md` by AC-17.3, raw files in a new folder next to `keep\`.
+> 5. Focus on: AC-17.1 to AC-17.5. Watch out: do not change a mark or a figure; the run of 25/26 December stays "not passed" and sections 66 and 67 stay as they are; no second full run and no other setting after a miss (AC-17.5: one measuring run of at most 60 minutes only when G1, G2, P1 or P2 is missed; stop at once when only P3 is missed); no Java native memory tracking in the counted run; README, `application.yml`, ADR-017 and B-004 change only after a pass (then heap + 1,200 MB with date and highest value); not allowed for B-071: locking notices when they are read, an edit of V23, a looser or skipped test; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (passed: status "Dev done", next **tester**; missed: next **manager**).
