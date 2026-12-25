@@ -1,5 +1,5 @@
 # F-009 Complaints / helpdesk: Developer notes
-**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19) and slice 2 (T-10a to T-15; sections 20 to 28). Slices 3 to 7 follow; no upload address for complaints exists yet.
+**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) and slice 3 (T-16 to T-18; sections 29 to 37). Slices 4 to 7 follow.
 
 ## 1. Task checklist (slice 0)
 | Task | Commit | Result |
@@ -439,3 +439,125 @@ cd backend && ./mvnw -Dtest='Complaint*Test,ResidentViewShapeTest,GuardRail*Test
 cd backend && ./mvnw -Dtest=NoSuch -Dit.test=ComplaintTimingIT -Dsurefire.failIfNoSpecifiedTests=false verify   # alone
 ```
 `ComplaintApiSupport`: `done` and `act` are steps of a handler, `answered` and `answer` steps of the raiser, each with the right number.
+
+---
+# Slice 3: photos on the server (T-16 to T-18)
+
+## 29. Task checklist (slice 3)
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-16 upload address, photos of a complaint, downloads | `ff6f428` | ✅ |
+| [x] T-17 photos of comments and notes, 15 per complaint, taking a photo away | `022e041` | ✅ |
+| [x] T-18 photo columns of the table, photos of other records, photos nobody used | `548e431` (tests only) | ✅ |
+
+**What works (API only):** residents with a flat and handlers upload JPEG and PNG for a complaint (`POST /complaint-photos`), take an upload back, send up to 3 photos with a complaint and up to 2 with a comment, reply or note (15 in all), open them through the complaint, and take their own away while the complaint is not closed. Handlers take away any photo with a reason. Not there: messages, retention after 12 months (T-22), screens.
+
+## 30. Files changed (slice 3)
+- **Migration:** none. `V25__complaints.sql` is not touched.
+- **Backend, new:** `ComplaintPhotos`, `ComplaintPhotoController`, `UploadedComplaintPhoto`.
+- **Backend, changed:** the three forms and `ComplaintRemovalForm`; `Complaint`, `ComplaintPhoto`, `ComplaintPhotoRepository`, `ComplaintStore.addPhoto`; the services for raising, entries and removals; both views; `ComplaintVisibility.requireMayUpload`; `ComplaintRules`, `ComplaintAudit`; `FileStorageService.filesOf` for several owners with `StoredFileRepository.attachedToAny`.
+- **Shared:** `openapi.json`, `schema.d.ts` generated again. **Web, mobile:** nothing.
+
+## 31. Reuse (slice 3)
+- Reused: `FileStorageService` (`upload`, `discard`, `attach`, `read`, with the tries, the turns and the cleaning of slice 0), `UploadBytes.read`, `FileResponses`, `ComplaintSteps.open`, `ComplaintVisibility`, `ComplaintRemovalService`, `FilePurgeJob`. There is no second upload path; `ArchitectureRulesTest` lists every upload address.
+- New in the registry: `ComplaintPhotos`, `ComplaintPhotoController`, `filesOf` for several owners.
+
+## 32. Existing tests that were changed (slice 3)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `ArchitectureRulesTest` | a rule more: every upload address by name, each reads with `UploadBytes` | AC-1.18 |
+| `GuardRails`, `GuardRailBadExamplesTest`, `ResidentBadViews` | the resident view may not touch the audience, uploader or removal of a photo, nor the lists with the photos of notes; a bad example more | AC-4.4 |
+| `AbstractPermissionMatrixIT` | an address can be open to any of several permissions; the old form stays | upload and take back are for two permissions |
+| `ComplaintPermissionMatrixIT` | 5 addresses added | T-16, T-17 |
+| `ComplaintApiShapeTest` | photo controller added, at least 14 answers instead of 13, a test more for the permission of each photo address | T-16, T-17 |
+| `ComplaintBodyLimitIT` | the longest texts now with 3 photos | the body grew |
+| `ComplaintHiddenStepsIT` | a test more: notes with photos, and taking them away, in four statuses | AC-4.4, AC-5.11 |
+| `ComplaintAuditIT` | the comment has 1 photo and the note 2 (before: 0), so the expected number in the row is 1 and 2; photos taken away added | T-17 |
+| `ComplaintLogIT`, `ComplaintIsolationIT` | uploads, refusals, storage down; photo addresses and table `complaint_photo` for another society | T-16, T-18 |
+| `ComplaintVisibilityTableIT` | three photos per complaint at both addresses, for each person and status | AC-5.14 |
+| `ComplaintApiSupport` | helpers for photos; the storage is repaired after each test | shared by the new tests |
+
+## 33. Build and test results (slice 3)
+"Local" is my own copy of the working tree at `548e431` with its own containers (front-end: the repository folder, without coverage).
+
+| Suite | Local | CI 51780845797, `548e431` |
+|---|---|---|
+| Unit | 1,360, 0 failures | 1,366, 0 failures (6 more: two classes named `Test...` run there in both phases) |
+| Integration without timing, in three parts | 1,776 different tests, 0 failures, 1 skipped (the known one) | together with timing 1,788, 0 failures, 1 skipped |
+| Timing, 9 classes alone | 12, 0 failures | see above |
+| Shared; web; phone (two workers) | 850; 514; 273, 0 failures | the same |
+| Playwright | not run | 113, 0 failures |
+| `typecheck`, `lint` | clean | clean, also `format:check` |
+
+No test class of the repository was left out: compared by name, and the numbers of CI and local agree. **CI runs:** 51778879811 (`ff6f428`, T-16) green; 51780845797 (`548e431`, T-17 and T-18 in one push) green.
+
+**Timing** (`ComplaintTimingIT`, local, 50,000 complaints without photos): highest value 554 ms (first search), limit 3,000 ms. Lists do not read photos.
+
+**Mistakes put in on purpose** (in my own copy, six at once): `publicPhoto` without the filter for notes; the raiser may take away photos of others; upload without the check who may; room for 16; taking away moves "last update"; photos not in the request hash. Each was noticed by at least one test (11 failures in 6 classes). In this run `thePhotoOfANoteDoesNotExistForTheRaiser` got 503 instead of 404, so it also proves that the storage is not asked for a photo the raiser may not open.
+
+**Honest about test-first:** the tests of T-16 and T-17 were written before the code but not run red against the missing code. The mistakes above are the proof that they notice something. T-18 has tests only.
+
+**Failures seen while building:** `GuardRailRulesTest.preAuthorizeIsExactlyAPermission` (1 of 158, first run of T-16): "Rule 'classes should use @PreAuthorize only as hasAuthority('<a Permission>')' was violated (2 times): com.hsp.complaint.controller.ComplaintPhotoController has @PreAuthorize("hasAnyAuthority('COMPLAINTS_OWN', 'COMPLAINTS_MANAGE')"), which is not hasAuthority of a Permission". Solved by point 1 of section 34, the rule is unchanged. Every other run was green at the first try.
+
+## 34. Deviations from the design (slice 3)
+1. **Upload and take back carry `hasAuthority('PROFILE_OWN')`, not `hasAnyAuthority(...)`.** The design and the build rule of ADR-007 (exactly one permission) contradict each other. Every login has `PROFILE_OWN`; the service then refuses who has neither `COMPLAINTS_OWN` nor `COMPLAINTS_MANAGE` (403 `FORBIDDEN`) and, for an upload, who has no flat and is no handler (403 `COMPLAINTS_NOT_LINKED`), before the file is looked at. Who may upload is as designed: `ComplaintPermissionMatrixIT` role by role, `ComplaintPhotoUploadIT.whoMayUpload`. **For the architect:** keep it, give the upload a permission of its own, or allow `hasAnyAuthority` in ADR-007.
+2. **The row of a photo is inserted by SQL** in `ComplaintStore`: its id must be that of the stored file, and `BaseEntity` always makes its own. The class was on the direct SQL list of ADR-007 already; the text there names only the counter.
+3. **All photo addresses are in one `ComplaintPhotoController`,** not in the two controllers of the families, because a build test wants only `Handler*` or `Resident*` answers there.
+4. **A PNG is downloaded as `.png`;** the example of the design has `.jpg`. A photo of an entry is called `complaint-C-<number>-comment-<place>`, also that of a note (handlers only).
+5. **More than 3 (or 2) ids, or an empty id, are answered alone,** before the other errors of the form, as in notices.
+6. **"This complaint already has 15 photos."** is also the answer when 14 are there and 2 are sent.
+
+None widens who sees what.
+
+## 35. Known limitations and open questions (slice 3)
+- **Accepted rest R-8, now also for photos:** the photos of notes count towards the 15 (Q27 default). A raiser who is refused although he sees fewer than 15 can conclude that notes with photos exist. No answer holds a number.
+- What a handler or the raiser already downloaded cannot be taken back (E-15).
+- **For the architect:** point 1 of section 34, and the sentence about `ComplaintStore` in ADR-007.
+- Q1 to Q30 have their defaults applied; none is approved.
+- Timing: response times of "note photo" and "unknown id" were not measured. Both run the same single query and stop before the storage.
+- Not tried: a running server with a browser or phone, photos of a real camera (DC-14), the 120-minute load test (US-17, before the handoff to the tester).
+
+## 36. Self-verification (slice 3)
+"Server" means: the screens follow in slices 5 and 6.
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-16, T-17, T-18 | ✅ | section 29; all tests named in design 9 exist and pass |
+| AC-1.18 | ✅ | `ArchitectureRulesTest` (upload rule) |
+| AC-1.1, AC-1.2 at the new address | ✅ server | `ComplaintPhotoUploadIT.the61stTryInAnHour` (59 refused and 1 good, then 429; another resident and a handler upload), `tenAtTheSameMoment` |
+| AC-3.1 | ✅ server | `ComplaintPhotoAttachIT.threePhotosInTheOrderOfTheForm`, `wrongLists` |
+| AC-3.2, AC-3.3 | ✅ server | `ComplaintPhotoUploadIT.refusedByContent` |
+| AC-3.8 | ✅ server | `ComplaintPhotoDownloadIT.noLocationNoCameraNoNameAndUpright`, `ComplaintLogIT` |
+| AC-3.10 | ✅ | `ComplaintPhotoAttachIT.everyWrongIdIsNotFound`, `onePhotoForTwoComplaints`, `ComplaintEntryPhotoIT.wrongIds` |
+| AC-3.11 | ✅ server | `ComplaintPhotoStorageDownIT` |
+| AC-3.12 | ✅ | `ComplaintPendingPhotosIT` |
+| AC-3.13 | ✅ | `ComplaintPhotoUploadIT.whoMayUpload`, `ComplaintPermissionMatrixIT` |
+| AC-3.14 | ✅ server | `ComplaintPhotoDownloadIT.headersAndTheMadeName` |
+| AC-4.4 (photos) | ✅ server | `ComplaintHiddenStepsIT.thePhotosOfANoteAreNotNoticed` (byte for byte), build rules |
+| AC-5.10 (photos) | ✅ | `ComplaintIsolationIT` |
+| AC-5.11 | ✅ | `ComplaintPhotoCrossIT`, `ComplaintEntryPhotoIT.thePhotoOfANoteDoesNotExistForTheRaiser` |
+| AC-5.12 | ✅ | `ComplaintPhotoRemovalIT.afterTheAccessEnded`, `theRaiserTakesHisOwnAwayWithoutAReason` |
+| AC-5.14 | ⚠️ "Open" in slice 4 | `ComplaintVisibilityTableIT` |
+| AC-10.2 | ✅ server | `ComplaintEntryPhotoIT.twoPhotosForACommentAndForANote`, `theSixteenthPhoto`, `theLastPlacesAtTheSameMoment` |
+| AC-11.1, AC-11.3 | ✅ server | `ComplaintPhotoRemovalIT.aHandlerTakesAnyAwayWithAReason`, `theRaiserTakesHisOwnAwayWithoutAReason`, `theOwnPhotoOfAHandler`, `whatAHandlerCannotTakeAway` |
+| AC-11.4 | ✅ server | `ComplaintAuditIT`, `ComplaintLogIT` |
+| AC-11.5 | ✅ | `ComplaintPhotoRemovalIT.whatTheRaiserCannotTakeAway` |
+| AC-11.6 | ✅ (no messages exist yet) | `ComplaintPhotoRemovalIT` compares the whole row |
+| AC-15.3 | ✅ | `ComplaintEntryPhotoIT`, `ComplaintPendingPhotosIT`, `ComplaintEntryIT` |
+
+**Self-check list**
+1. Every viewer: the people of `ComplaintVisibilityTableIT`, against flat and common area in four statuses, each with a photo of the complaint, of a comment and of a note, at both addresses. JSON and downloads; there is no message yet.
+2. Traps: 10 (`attach` inside the save, `upload` never; the entry exists first) `ComplaintPhotoAttachIT`, `ComplaintEntryPhotoIT`; 19 `ComplaintPhotoRemovalIT.once`; 20 `ComplaintHiddenStepsIT`.
+3. Deviations against permissions: section 34, none widens anything.
+4. Inputs: wrong kinds of file, empty and too large files, empty, double and too many ids, too short and too long reasons.
+5. Screens: none changed.
+6. Nothing weakened: section 32.
+7. Clean push: section 33.
+
+## 37. How to run and test (slice 3)
+```
+cd backend && ./mvnw -Dtest='ArchitectureRulesTest,GuardRail*Test,Complaint*Test,ResidentViewShapeTest' -Dit.test='Complaint*IT,!ComplaintTimingIT' -Dsurefire.failIfNoSpecifiedTests=false verify
+```
+`ComplaintApiSupport`: `photo(who)` uploads one and gives its id, `attachedPhoto` puts one on a complaint in any state, `download`, `fileStatus`, `store.failOn(...)` for a storage that does not answer.
