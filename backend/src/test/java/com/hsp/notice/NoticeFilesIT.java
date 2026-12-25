@@ -89,7 +89,7 @@ class NoticeFilesIT extends NoticeApiSupport {
         LoggedIn o = owner(a, "Asha Rao");
         String photo = read(upload(a, "IMG_1.jpg", "image/jpeg", TestPhotos.phoneJpeg(TestPhotos.picture(400, 300, BufferedImage.TYPE_INT_RGB), 6)).andExpect(status().isCreated()), "$.id");
         ResultActions sent = upload(a, "Flat 302 legal notice.pdf", "application/pdf", TestPhotos.pdf("one")).andExpect(status().isCreated());
-        assertThat(sent.andReturn().getResponse().getContentAsString()).doesNotContain("302");
+        assertThat(List.of(sent.andReturn().getResponse().getContentAsString())).noneMatch(NoticeFilesIT::holdsAName);
         String pdf = read(sent, "$.id");
         String id = published(a, "fileIds", List.of(photo, pdf));
         byte[] back = download(o, id, photo).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/jpeg"))
@@ -99,11 +99,17 @@ class NoticeFilesIT extends NoticeApiSupport {
         assertThat(List.of(upright.getWidth(), upright.getHeight())).containsExactly(300, 400);
         download(o, id, pdf).andExpect(status().isOk()).andExpect(header().string("Content-Type", "application/pdf"))
                 .andExpect(header().string("Content-Disposition", containsString("notice-" + day + "-2.pdf")));
-        assertThat(db.queryForList("select row_to_json(f)::text from stored_file f where society_id = ?", String.class, a.society().getId())).noneMatch(r -> r.contains("302"));
+        assertThat(db.queryForList("select row_to_json(f)::text from stored_file f where society_id = ?", String.class, a.society().getId())).hasSize(2).noneMatch(NoticeFilesIT::holdsAName);
         // a draft has no day of publishing yet: the day it was written
         String draft = draft(a, "fileIds", List.of(pdf(a)));
         String file = read(open(a, draft), "$.files[0].id");
         download(a, draft, file).andExpect(header().string("Content-Disposition", containsString("notice-" + day + "-1.pdf")));
+    }
+
+    /** Any part of the two file names that cannot stand in an id, a hash or a time by chance; "302" alone can. */
+    private static boolean holdsAName(String text) {
+        String t = text.toLowerCase(java.util.Locale.ROOT);
+        return java.util.stream.Stream.of("flat 302", "flat", "302 legal", "legal", "notice.pdf", "img_1", "img", ".jpg", ".pdf").anyMatch(t::contains);
     }
 
     /** AC-9.8. */

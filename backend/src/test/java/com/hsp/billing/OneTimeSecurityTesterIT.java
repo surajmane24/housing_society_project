@@ -241,7 +241,9 @@ class OneTimeSecurityTesterIT extends OneTimeSupport {
         assertThat(get(t, "/api/v1/my-bills/" + hidden).getStatus()).isEqualTo(404);
         String seen = get(t, "/api/v1/my-bills/" + feb).getContentAsString();
         String pdf = PdfText.of(get(t, "/api/v1/my-bills/" + feb + "/pdf").getContentAsByteArray());
-        assertThat(seen + pdf).doesNotContain("Secret").doesNotContain("FINE").doesNotContain("10000").doesNotContain("10,000");
+        // without the ids and times, in which "10000" can stand by chance
+        String words = (seen + pdf).replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+", "");
+        assertThat(words).doesNotContain("Secret").doesNotContain("FINE").doesNotContain("10000").doesNotContain("10,000");
         // SEC-2: number, id, days and fee of the hidden bill are there; with the rate on his own bill they give its due date and its amount
         assertThat((String) JsonPath.read(seen, "$.lateFeeItems[0].billNumber")).isEqualTo(number);
         assertThat((String) JsonPath.read(seen, "$.lateFeeItems[0].lateBillId")).isEqualTo(hidden);

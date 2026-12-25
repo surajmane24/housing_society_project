@@ -230,7 +230,7 @@ class NotificationRequestRulesIT extends AbstractIntegrationTest {
                 + "and request_key = 'obs2:done'", w.society);
         assertThat(done).containsEntry("status", "DONE").containsEntry("vals", "{}");
         assertThat(owner.queryForObject("select row_to_json(r)::text from notification_request r where society_id = ? and request_key = 'obs2:done'",
-                String.class, w.society)).doesNotContain("12345", "OBS-FLAT");
+                String.class, w.society)).doesNotContain("12345.67", "12,345", "OBS-FLAT"); // "12345" alone can stand in an id, a hash or a time
         assertThat(nts.inboxOf(m.getId()).get(0).get("body").toString()).as("the text lives in the Notification").contains("12,345.67");
         assertThat(owner.queryForMap("select status from notification_request where society_id = ? and request_key = 'obs2:failed'", w.society))
                 .containsEntry("status", "FAILED");
