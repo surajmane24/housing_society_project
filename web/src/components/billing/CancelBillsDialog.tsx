@@ -43,6 +43,7 @@ export function CancelBillsDialog({
   reasonSchema,
   reasonLabel,
   reasonHint,
+  initialReason = '',
   reasonError,
   multiline,
   stopAfter,
@@ -66,6 +67,8 @@ export function CancelBillsDialog({
   /** Another label for the reason. */
   reasonLabel?: string;
   reasonHint?: string;
+  /** A text that is there already and is changed here. */
+  initialReason?: string;
   /** The text of a message key at the reason, when it names limits; the plain translation when not given. */
   reasonError?: (messageKey: string) => string;
   /** The text may have several lines (F-009, a resolution note). */
@@ -78,7 +81,8 @@ export function CancelBillsDialog({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState('');
+  const [written, setReason] = useState<string | null>(null);
+  const reason = written ?? initialReason;
   const [typed, setTyped] = useState('');
   const [errors, setErrors] = useState<{ reason?: string; typed?: string }>({});
   const [failure, setFailure] = useState<unknown>(null);
@@ -105,7 +109,7 @@ export function CancelBillsDialog({
       await onConfirm(parsed.data.reason);
       setOpen(false);
       onOpenChange?.(false);
-      setReason('');
+      setReason(null);
       setTyped('');
     } catch (error) {
       setFailure(error);

@@ -53,7 +53,7 @@ export function EntryForm({
   const fields = fieldErrorKeys(failure);
   const textKey = problem ?? fields.text;
 
-  if (closed && text === '' && photos.items.length === 0) return null;
+  if (closed && !children && text === '' && photos.items.length === 0) return null;
 
   const send = async () => {
     const photosReady = photos.confirmSave();

@@ -106,8 +106,10 @@ describe('raise a complaint (S-56; F-009 US-2)', () => {
     put('Place in the common area', ' B wing lift, 3rd floor ');
     await send();
     await waitFor(() => expect(router.push).toHaveBeenCalled());
-    const { flatId: _flat, ...rest } = FILLED;
-    expect(bodies(s)).toEqual([{ ...rest, about: 'COMMON_AREA', place: 'B wing lift, 3rd floor' }]);
+    const { category, title, description, photoIds } = FILLED;
+    expect(bodies(s)).toEqual([
+      { category, title, description, photoIds, about: 'COMMON_AREA', place: 'B wing lift, 3rd floor' },
+    ]);
   });
 
   it('a place typed before "My flat" was chosen is not sent', async () => {

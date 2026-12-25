@@ -14,10 +14,21 @@ import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { Button } from '@/components/ui/button';
 
 /** After these the same press would be refused again: the person has to look at the complaint first. */
-const mustLookAgain = (error: unknown) => isComplaintChanged(error) || isComplaintAlreadySaved(error);
+export const mustLookAgain = (error: unknown) => isComplaintChanged(error) || isComplaintAlreadySaved(error);
 
 /** Why a step was refused, with the status as it is now and "your text is still here" when somebody else was faster (AC-8.7). */
-export function StepRefused({ error, number, statusText }: { error: unknown; number: number; statusText: string }) {
+export function StepRefused({
+  error,
+  number,
+  statusText,
+  typed = true,
+}: {
+  error: unknown;
+  number: number;
+  statusText: string;
+  /** The dialog has something the person filled in. */
+  typed?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <>
@@ -25,7 +36,10 @@ export function StepRefused({ error, number, statusText }: { error: unknown; num
       {isComplaintChanged(error) && (
         <>
           <p>{t('complaints.changedNow', { status: statusText })}</p>
-          <p>{t('complaints.changedKept')}</p>
+          <p>
+            {typed && `${t('complaints.changedKept')} `}
+            {t('complaints.changedLook')}
+          </p>
         </>
       )}
     </>
@@ -56,6 +70,7 @@ export function StepDialog({
   reasonLabel,
   reasonHint,
   rule,
+  initial,
   confirmLabel,
   keepLabel,
   number,
@@ -73,6 +88,8 @@ export function StepDialog({
   reasonLabel: string;
   reasonHint?: string;
   rule: ComplaintText;
+  /** The text as it is now, when the step changes one. */
+  initial?: string;
   confirmLabel: string;
   keepLabel?: string;
   /** The number of the complaint. */
@@ -105,6 +122,7 @@ export function StepDialog({
       keepLabel={keepLabel ?? t('complaints.answer.goBack')}
       reasonLabel={reasonLabel}
       {...(reasonHint ? { reasonHint } : {})}
+      {...(initial ? { initialReason: initial } : {})}
       reasonSchema={schema}
       reasonError={(key) => complaintTextError(rule, key, t)}
       multiline={COMPLAINT_TEXTS[rule].lineBreaks}

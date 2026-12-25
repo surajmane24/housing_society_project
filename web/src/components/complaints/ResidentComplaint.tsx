@@ -28,12 +28,12 @@ import { ComplaintTimeline, type TimelineLine } from './ComplaintTimeline';
 import { RaiserSteps } from './RaiserSteps';
 
 /** Loads the own complaint through the address of the raiser. Everything below takes only the resident type, so nothing internal can reach it (AC-4.4). */
-export function ResidentComplaint({ id }: { id: string }) {
+export function ResidentComplaint({ id, backTo = '/my-complaints' }: { id: string; backTo?: string }) {
   const { t } = useTranslation();
   const query = useMyComplaint(useHspClient(), id);
   if (query.isPending) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   // a refusal wins over what was read before: after a move-out the complaint leaves the page (AC-5.5)
-  if (isRefused(query.error)) return <ComplaintGone backTo="/my-complaints" />;
+  if (isRefused(query.error)) return <ComplaintGone backTo={backTo} />;
   if (!query.data) return <ComplaintNotLoaded error={query.error} onRetry={() => void query.refetch()} />;
   return <ResidentView complaint={query.data} />;
 }

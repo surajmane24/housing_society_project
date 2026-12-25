@@ -20,6 +20,16 @@ describe('permissions in the screens (AC-3.2)', () => {
     expect(await screen.findByText('people list')).toBeInTheDocument();
   });
 
+  it('a page for several kinds of people needs one of its permissions (F-009)', async () => {
+    const either = <RequirePermission permission={['COMPLAINTS_OWN', 'PEOPLE_VIEW']}>one complaint</RequirePermission>;
+    const { unmount } = renderApp(either, { fetch: fakeServer({ 'GET /api/v1/me': () => json(ME) }).fetch });
+    expect(await screen.findByText('one complaint')).toBeInTheDocument();
+    unmount();
+    renderApp(either, { fetch: fakeServer({ 'GET /api/v1/me': () => json(resident) }).fetch });
+    expect(await screen.findByText('You do not have access')).toBeInTheDocument();
+    expect(screen.queryByText('one complaint')).not.toBeInTheDocument();
+  });
+
   it('the menu of a resident has no People; the menu of an admin has', async () => {
     const asResident = renderApp(<AppShell>x</AppShell>, {
       fetch: fakeServer({ 'GET /api/v1/me': () => json(resident) }).fetch,

@@ -89,18 +89,16 @@ export function RatingGiven({ rating, action }: { rating: ComplaintRating; actio
 }
 
 /** Instead of a complaint the person may not see, whatever the reason is (AC-5.12). */
-export function ComplaintGone({ backTo }: { backTo: string | null }) {
+export function ComplaintGone({ backTo }: { backTo: string }) {
   const { t } = useTranslation();
   return (
     <section className="flex flex-col items-start gap-4">
       <h1 className="text-2xl font-semibold" data-testid="complaint-gone">
         {t('complaints.notAvailable')}
       </h1>
-      {backTo && (
-        <Link href={backTo} className={buttonVariants({ variant: 'outline' })}>
-          {t(backTo === '/complaints' ? 'complaints.backToAll' : 'complaints.backToMine')}
-        </Link>
-      )}
+      <Link href={backTo} className={buttonVariants({ variant: 'outline' })}>
+        {t(backTo === '/complaints' ? 'complaints.backToAll' : 'complaints.backToMine')}
+      </Link>
     </section>
   );
 }

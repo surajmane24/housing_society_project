@@ -43,7 +43,6 @@ export function RaiserSteps({ complaint: c, actions }: { complaint: RaiserFacts;
           {...about}
           allowed={actions.confirm}
           optional
-          primary
           label={t('complaints.answer.yes')}
           title={t('complaints.answer.yesTitle')}
           text={t('complaints.answer.yesText')}
@@ -80,7 +79,6 @@ export function RaiserSteps({ complaint: c, actions }: { complaint: RaiserFacts;
         <RatingDialog
           {...about}
           allowed={actions.rate}
-          primary
           label={t('complaints.rating.rate')}
           title={t('complaints.rating.rateTitle')}
           text={t('complaints.rating.rateText')}
