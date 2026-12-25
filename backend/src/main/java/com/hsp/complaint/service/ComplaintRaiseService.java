@@ -50,10 +50,11 @@ public class ComplaintRaiseService {
     private final ComplaintPhotos photos;
     private final ResidentComplaintViews views;
     private final ComplaintAudit audit;
+    private final ComplaintNotifications notifications;
     private final Clock clock;
 
     ComplaintRaiseService(ComplaintVisibility visibility, ComplaintLock lock, CallerCheck callers, ComplaintRepository complaints, ComplaintEntryRepository entries, ComplaintStore store,
-            ComplaintPhotos photos, ResidentComplaintViews views, ComplaintAudit audit, Clock clock) {
+            ComplaintPhotos photos, ResidentComplaintViews views, ComplaintAudit audit, ComplaintNotifications notifications, Clock clock) {
         this.visibility = visibility;
         this.lock = lock;
         this.callers = callers;
@@ -63,6 +64,7 @@ public class ComplaintRaiseService {
         this.photos = photos;
         this.views = views;
         this.audit = audit;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -97,6 +99,7 @@ public class ComplaintRaiseService {
         entries.saveAndFlush(ComplaintEntry.raised(saved));
         photos.attach(saved, null, photoIds, me, now);
         audit.raised(saved, photoIds.size());
+        notifications.raised(saved);
         return new Raised(views.view(saved, me), true);
     }
 

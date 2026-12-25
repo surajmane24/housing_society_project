@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * The table of AC-5.14 (design 10.3), person by person: each against a complaint about a flat and one about a common area, each in the four statuses, at every
- * address that gives a complaint or one of its photos. "Open" of the Inbox joins with slice 4.
+ * address that gives a complaint or one of its photos, and at "Open" of an Inbox item about it (AC-14.10).
  */
 class ComplaintVisibilityTableIT extends ComplaintApiSupport {
 
@@ -102,6 +102,21 @@ class ComplaintVisibilityTableIT extends ComplaintApiSupport {
         if (r.handling() != Handling.EVERYTHING) {
             assertThat(content(all) + content(opened)).as(as).doesNotContain(NOTE, COMMENT, TITLE);
         }
+        ResultActions item = fetch(r.person(), "/api/v1/me/inbox-items/" + (r.person() == null ? UUID.randomUUID() : inboxItem(r.person(), id)));
+        if (r.handling() == Handling.NOBODY) {
+            assertThat(status(item)).as(as).isEqualTo(401);
+        } else {
+            assertThat(ComplaintVisibilityTableIT.<Boolean>read(item, "$.source.available")).as("%s, Open of the Inbox", as).isEqualTo(own == Own.SEES || r.handling() == Handling.EVERYTHING);
+        }
+    }
+
+    /** As if he had been told about it while he could see it. */
+    private UUID inboxItem(LoggedIn who, UUID complaint) {
+        UUID id = UUID.randomUUID();
+        db.update("insert into inbox_item (id, society_id, created_at, created_by, updated_at, updated_by, recipient_member_id, type, category, source_kind, source_id, title, body)"
+                + " values (?, ?, now(), 'test', now(), 'test', ?, 'COMPLAINT_STATUS_CHANGED', 'COMPLAINTS', 'COMPLAINT', ?, 'Complaint', 'Open the complaint to read it.')", id,
+                who.society().getId(), who.member().getId(), complaint);
+        return id;
     }
 
     private List<UUID> complaints(LoggedIn handler, LoggedIn raiser, UUID flat) throws Exception {

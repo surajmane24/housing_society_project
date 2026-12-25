@@ -8,6 +8,7 @@ import com.hsp.people.service.NotificationContacts.ContactFacts;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -22,13 +23,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ComplaintHandlers {
 
-    private static final Set<Role> ROLES = Arrays.stream(Role.values()).filter(r -> RolePermissions.of(r).contains(Permission.COMPLAINTS_MANAGE)).collect(Collectors.toUnmodifiableSet());
+    /** The roles that give it, for the Recipient rule of a message. */
+    static final Set<Role> ROLES = Arrays.stream(Role.values()).filter(r -> RolePermissions.of(r).contains(Permission.COMPLAINTS_MANAGE)).collect(Collectors.toUnmodifiableSet());
 
     private final NotificationContacts contacts;
 
     public ComplaintHandlers(NotificationContacts contacts) {
         this.contacts = contacts;
     }
+
+    /**
+     * The handlers of this moment, by id.
+     *
+     * @param admins the Society Admins among them, who are told about everything that is past its target (AC-13.10, AC-13.11)
+     */
+    record Team(Set<UUID> all, Set<UUID> admins) {}
 
     /** AC-7.4: can be made the assignee now. */
     @Transactional(readOnly = true)
@@ -43,5 +52,12 @@ public class ComplaintHandlers {
         contacts.membersWithRoles(ROLES).stream().sorted(Comparator.comparing(ContactFacts::name, String.CASE_INSENSITIVE_ORDER).thenComparing(ContactFacts::memberId))
                 .forEach(m -> out.put(m.memberId(), m.name()));
         return out;
+    }
+
+    @Transactional(readOnly = true)
+    Team team() {
+        List<ContactFacts> now = contacts.membersWithRoles(ROLES);
+        return new Team(now.stream().map(ContactFacts::memberId).collect(Collectors.toUnmodifiableSet()),
+                now.stream().filter(m -> m.roles().contains(Role.SOCIETY_ADMIN)).map(ContactFacts::memberId).collect(Collectors.toUnmodifiableSet()));
     }
 }

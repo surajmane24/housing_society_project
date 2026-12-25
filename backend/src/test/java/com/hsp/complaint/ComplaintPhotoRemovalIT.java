@@ -116,6 +116,7 @@ class ComplaintPhotoRemovalIT extends ComplaintApiSupport {
     @Test
     void aHandlerTakesAnyAwayWithAReason() throws Exception {
         String reply = written(handler, "REPLY", "Repaired like this");
+        long messages = db.queryForObject("select count(*) from notification_request where society_id = ?", Long.class, handler.society().getId()); // about the raising and the reply (US-14)
         for (String status : STATUSES) {
             db.update("update complaint set status = ?, resolved_at = case when ? in ('RESOLVED', 'CLOSED') then now() end, closed_at = case when ? = 'CLOSED' then now() end,"
                     + " closed_how = case when ? = 'CLOSED' then 'CONFIRMED' end where id = ?::uuid", status, status, status, status, id);
@@ -145,7 +146,7 @@ class ComplaintPhotoRemovalIT extends ComplaintApiSupport {
         assertThat(his()).doesNotContain(REASON, "PHOTO_REMOVED", "COMMITTEE\",\"reason");
         assertThat(ComplaintPhotoRemovalIT.<List<String>>read(fetch(raiser, MINE + "/" + id), "$.photos[*].state")).containsExactly("REMOVED", "REMOVED");
         assertThat(audit()).extracting(r -> r.get("detail")).containsExactly(Map.of("by", "COMMITTEE", "reason", REASON), Map.of("by", "AUTHOR", "reason", REASON), Map.of("by", "COMMITTEE", "reason", REASON));
-        assertThat(db.queryForObject("select count(*) from notification_request where society_id = ?", Long.class, handler.society().getId())).as("no message (AC-11.6)").isZero();
+        assertThat(db.queryForObject("select count(*) from notification_request where society_id = ?", Long.class, handler.society().getId())).as("no message (AC-11.6)").isEqualTo(messages);
     }
 
     /** AC-11.3 for a handler: his own without a reason, but not of a closed complaint; there a reason is needed, as for any photo. */

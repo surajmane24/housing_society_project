@@ -13,6 +13,8 @@ import com.hsp.complaint.dto.ResidentComplaintListItem;
 import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.service.ComplaintVisibility.View;
+import com.hsp.notification.api.NotificationReadState;
+import com.hsp.notification.api.Source;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,15 +37,17 @@ public class ComplaintQueryService {
     private final ComplaintSpecifications specifications;
     private final ComplaintFigures figures;
     private final ComplaintHandlers handlers;
+    private final NotificationReadState inbox;
 
     ComplaintQueryService(ComplaintVisibility visibility, ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews, ComplaintSpecifications specifications, ComplaintFigures figures,
-            ComplaintHandlers handlers) {
+            ComplaintHandlers handlers, NotificationReadState inbox) {
         this.visibility = visibility;
         this.residentViews = residentViews;
         this.handlerViews = handlerViews;
         this.specifications = specifications;
         this.figures = figures;
         this.handlers = handlers;
+        this.inbox = inbox;
     }
 
     /** AC-4.1, AC-4.2, AC-4.6: always newest raised first. */
@@ -55,8 +59,11 @@ public class ComplaintQueryService {
     }
 
     /** AC-4.3: the resident view, also for a handler who raised it himself. */
+    @Transactional
     public ResidentComplaintView openMine(CurrentUser caller, UUID id) {
-        return residentViews.view(visibility.find(caller, id, View.RAISER), caller.memberId());
+        Complaint c = visibility.find(caller, id, View.RAISER);
+        markRead(caller, c);
+        return residentViews.view(c, caller.memberId());
     }
 
     /** AC-6.1 to AC-6.3: newest first unless another order is asked for. */
@@ -67,9 +74,16 @@ public class ComplaintQueryService {
     }
 
     /** AC-6.5. */
+    @Transactional
     public HandlerComplaintView open(CurrentUser caller, UUID id) {
         Complaint c = visibility.find(caller, id, View.HANDLER);
+        markRead(caller, c);
         return handlerViews.view(c, visibility.isRaiser(caller, c), caller.memberId());
+    }
+
+    /** AC-4.8, R-13: his own Inbox items about it are Read, so a push that is still held is not sent. That is all these two reads write. */
+    private void markRead(CurrentUser caller, Complaint c) {
+        inbox.markRead(caller.memberId(), Source.of(ComplaintNotificationTypes.COMPLAINT, c.getId()));
     }
 
     /** AC-6.4. */

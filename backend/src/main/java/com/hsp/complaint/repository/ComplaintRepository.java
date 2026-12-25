@@ -57,6 +57,11 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID>, Jpa
             + " from Complaint c where c.status <> com.hsp.complaint.entity.ComplaintStatus.CLOSED")
     Counts countNotClosed(@Param("handlers") Collection<UUID> handlers, @Param("now") Instant now);
 
+    /** Open or In progress and past "Solve by", by assignee; the row without one, and one of a person who is no handler any more, count for the society only. */
+    @Query("select c.assigneeMemberId as assignee, count(c) as count from Complaint c where c.status in (com.hsp.complaint.entity.ComplaintStatus.OPEN,"
+            + " com.hsp.complaint.entity.ComplaintStatus.IN_PROGRESS) and c.solveBy < :now group by c.assigneeMemberId")
+    List<OfAssignee> countPastTargetByAssignee(@Param("now") Instant now);
+
     @Query("select count(c) as count, sum(c.ratingStars) as stars from Complaint c where c.ratingStars is not null and c.ratedAt >= :from")
     Ratings ratingsSince(@Param("from") Instant from);
 
@@ -71,6 +76,13 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID>, Jpa
         long getPastTarget();
 
         long getUnassigned();
+    }
+
+    interface OfAssignee {
+        /** Null: nobody. */
+        UUID getAssignee();
+
+        long getCount();
     }
 
     interface Ratings {

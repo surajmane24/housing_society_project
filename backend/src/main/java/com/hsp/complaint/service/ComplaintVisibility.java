@@ -19,10 +19,12 @@ import com.hsp.people.service.NotificationContacts.ContactFacts;
 import com.hsp.people.service.ResidenceLookup;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -199,18 +201,41 @@ public class ComplaintVisibility {
 
     // ---- people who are not the caller ----
 
-    /** The same rule for these members, as they are now; who may not see the complaint is absent. Two reads for any number of people. */
+    /** Whom a message to the raiser goes to. Whether he may still see the complaint is another question: {@link #viewsOf}. */
+    static UUID raiserOf(Complaint c) {
+        return c.getRaisedByMemberId();
+    }
+
+    /** One complaint and the people who are asked about. */
+    record Asked(Complaint complaint, Set<UUID> memberIds) {}
+
+    /** The same rule for these members, as they are now; who may not see the complaint is absent. */
     @Transactional(readOnly = true)
     public Map<UUID, View> viewsOf(Collection<UUID> memberIds, Complaint complaint) {
-        Set<UUID> flat = complaint.getAbout() == ComplaintAbout.FLAT ? Set.of(complaint.getFlatId()) : Set.of();
-        Set<FlatMember> linked = flats.currentRelationsBetween(flat, memberIds).keySet();
-        Set<UUID> anywhere = flat.isEmpty() ? residences.currentFlatLabels(memberIds).keySet() : Set.of();
-        Map<UUID, View> out = new HashMap<>();
-        for (ContactFacts member : contacts.contacts(memberIds).values()) {
-            UUID id = member.memberId();
-            boolean inFlat = flat.stream().anyMatch(f -> linked.contains(new FlatMember(f, id)));
-            viewOf(new PersonFacts(id, member.isActive(), RolePermissions.of(member.roles()), inFlat ? flat : Set.of(), inFlat || anywhere.contains(id)), complaint)
-                    .ifPresent(view -> out.put(id, view));
+        return viewsOf(List.of(new Asked(complaint, Set.copyOf(memberIds)))).get(complaint.getId());
+    }
+
+    /** For several complaints, by complaint and member. Three reads for any number of complaints and people. */
+    @Transactional(readOnly = true)
+    Map<UUID, Map<UUID, View>> viewsOf(Collection<Asked> asked) {
+        Set<UUID> inFlats = asked.stream().filter(a -> a.complaint().getAbout() == ComplaintAbout.FLAT).map(a -> a.complaint().getFlatId()).collect(Collectors.toSet());
+        Set<UUID> people = asked.stream().flatMap(a -> a.memberIds().stream()).collect(Collectors.toSet());
+        Set<UUID> ofCommonAreas = asked.stream().filter(a -> a.complaint().getAbout() == ComplaintAbout.COMMON_AREA).flatMap(a -> a.memberIds().stream()).collect(Collectors.toSet());
+        Set<FlatMember> linked = flats.currentRelationsBetween(inFlats, people).keySet();
+        Set<UUID> anywhere = ofCommonAreas.isEmpty() ? Set.of() : residences.currentFlatLabels(ofCommonAreas).keySet();
+        Map<UUID, ContactFacts> members = contacts.contacts(people);
+        Map<UUID, Map<UUID, View>> out = new HashMap<>();
+        for (Asked a : asked) {
+            Complaint c = a.complaint();
+            Map<UUID, View> views = out.computeIfAbsent(c.getId(), k -> new HashMap<>());
+            for (UUID id : a.memberIds()) {
+                ContactFacts member = members.get(id);
+                if (member != null) {
+                    boolean inFlat = c.getAbout() == ComplaintAbout.FLAT && linked.contains(new FlatMember(c.getFlatId(), id));
+                    boolean hasFlat = inFlat || c.getAbout() == ComplaintAbout.COMMON_AREA && anywhere.contains(id);
+                    viewOf(new PersonFacts(id, member.isActive(), RolePermissions.of(member.roles()), inFlat ? Set.of(c.getFlatId()) : Set.of(), hasFlat), c).ifPresent(view -> views.put(id, view));
+                }
+            }
         }
         return out;
     }

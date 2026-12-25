@@ -12,6 +12,7 @@ import com.hsp.complaint.dto.HandlerComplaintView;
 import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintCategory;
+import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.EntryKind;
 import com.hsp.complaint.service.ComplaintRules.Text;
 import com.hsp.complaint.service.ComplaintStatusPolicy.Action;
@@ -39,13 +40,15 @@ public class ComplaintHandlerService {
     private final ComplaintHandlers handlers;
     private final HandlerComplaintViews views;
     private final ComplaintAudit audit;
+    private final ComplaintNotifications notifications;
 
-    ComplaintHandlerService(ComplaintSteps steps, ComplaintVisibility visibility, ComplaintHandlers handlers, HandlerComplaintViews views, ComplaintAudit audit) {
+    ComplaintHandlerService(ComplaintSteps steps, ComplaintVisibility visibility, ComplaintHandlers handlers, HandlerComplaintViews views, ComplaintAudit audit, ComplaintNotifications notifications) {
         this.steps = steps;
         this.visibility = visibility;
         this.handlers = handlers;
         this.views = views;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /** AC-7.1, AC-7.2. The status stays. */
@@ -61,8 +64,12 @@ public class ComplaintHandlerService {
                 return;
             }
             c.assign(to, caller.memberId(), s.now());
-            steps.save(s, to == null ? s.entry(EntryKind.UNASSIGNED) : s.entry(EntryKind.ASSIGNED).assignee(to));
+            ComplaintEntry e = to == null ? s.entry(EntryKind.UNASSIGNED) : s.entry(EntryKind.ASSIGNED).assignee(to);
+            steps.save(s, e);
             audit.assigned(c);
+            if (to != null) {
+                notifications.assigned(c, e);
+            }
         });
     }
 
@@ -86,8 +93,10 @@ public class ComplaintHandlerService {
     public HandlerComplaintView start(CurrentUser caller, UUID id, String key, ComplaintStepForm form) {
         return step(caller, id, Action.START, form.stateVersion(), Request.of(key, "START", id, caller), s -> {
             s.complaint().start(s.now());
-            steps.save(s, s.entry(EntryKind.STARTED));
+            ComplaintEntry e = s.entry(EntryKind.STARTED);
+            steps.save(s, e);
             audit.started(s.complaint());
+            notifications.statusChanged(s.complaint(), e);
         });
     }
 
@@ -99,8 +108,10 @@ public class ComplaintHandlerService {
             Complaint c = s.complaint();
             boolean met = !s.now().isAfter(c.getSolveBy());
             c.resolve(s.now());
-            steps.save(s, s.entry(EntryKind.RESOLVED).text(note).target(c.getSolveBy(), met));
+            ComplaintEntry e = s.entry(EntryKind.RESOLVED).text(note).target(c.getSolveBy(), met);
+            steps.save(s, e);
             audit.resolved(c, met);
+            notifications.statusChanged(c, e);
         });
     }
 
@@ -111,8 +122,10 @@ public class ComplaintHandlerService {
         return step(caller, id, Action.REOPEN, form.stateVersion(), Request.of(key, "REOPEN", id, caller, reason), s -> {
             Complaint c = s.complaint();
             c.reopen(ActorSide.HANDLER, s.now(), ComplaintTargetTimes.solveBy(s.now(), ComplaintTargets.rule(c.getCategory()).solveDays()));
-            steps.save(s, s.entry(EntryKind.REOPENED_BY_HANDLER).text(reason).target(c.getSolveBy(), null));
+            ComplaintEntry e = s.entry(EntryKind.REOPENED_BY_HANDLER).text(reason).target(c.getSolveBy(), null);
+            steps.save(s, e);
             audit.reopened(c, ActorSide.HANDLER);
+            notifications.statusChanged(c, e);
         });
     }
 

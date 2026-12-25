@@ -8,7 +8,13 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
-export const NOTIFICATION_CATEGORIES = ['ACCOUNT', 'COMMITTEE_ALERTS', 'BILLS_PAYMENTS', 'NOTICES'] as const;
+export const NOTIFICATION_CATEGORIES = [
+  'ACCOUNT',
+  'COMMITTEE_ALERTS',
+  'BILLS_PAYMENTS',
+  'NOTICES',
+  'COMPLAINTS',
+] as const;
 export type NotificationCategoryCode = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** F-010: the Notification types that exist in Phase 1 (labels `notificationType.<CODE>`); the log filter lists them. A feature with a new type adds it here. */
@@ -25,6 +31,12 @@ export const NOTIFICATION_TYPES = [
   'EXPENSE_DECIDED',
   'NOTICE_PUBLISHED',
   'NOTICE_URGENT',
+  'COMPLAINT_RAISED',
+  'COMPLAINT_ASSIGNED',
+  'COMPLAINT_STATUS_CHANGED',
+  'COMPLAINT_COMMENT_ADDED',
+  'COMPLAINT_SLA_DUE',
+  'COMPLAINT_OVERDUE_SUMMARY',
   'EMAIL_CONFIRMATION_CODE',
   'TEST_NOTIFICATION',
 ] as const;

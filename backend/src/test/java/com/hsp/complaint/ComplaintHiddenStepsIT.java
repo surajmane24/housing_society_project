@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.notification.NotificationTestSupport;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
@@ -20,6 +22,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * field that a hidden step moves fails here too.
  */
 class ComplaintHiddenStepsIT extends ComplaintApiSupport {
+
+    @Autowired NotificationTestSupport nts;
 
     LoggedIn handler;
     LoggedIn second;
@@ -143,6 +147,21 @@ class ComplaintHiddenStepsIT extends ComplaintApiSupport {
         answered(raiser, id, "confirm");
         note();
         assertThat(everythingHeReads()).doesNotContain("maintenance", "NOTE", "noteCount", "commentCount");
+    }
+
+    /** AC-14.7: they make no message for him, and the messages for the handlers are not in his inbox. */
+    @Test
+    void hiddenStepsAreNotInHisInbox() throws Exception {
+        done(handler, id, "start");
+        nts.process(raiser.society().getId());
+        fetch(raiser, MINE + "/" + id).andExpect(status().isOk()); // he opened it, so his item is Read
+        String before = content(fetch(raiser, "/api/v1/me/inbox-items").andExpect(status().isOk()));
+        assertThat(ComplaintHiddenStepsIT.<List<String>>read(fetch(raiser, "/api/v1/me/inbox-items"), "$.items[*].title")).hasSize(1);
+        hiddenSteps();
+        hidden("assignee", "memberId", second.member().getId());
+        nts.process(raiser.society().getId());
+        assertThat(content(fetch(raiser, "/api/v1/me/inbox-items"))).isEqualTo(before);
+        assertThat(nts.inboxOf(second.member().getId())).as("the assignee was told").extracting(i -> i.get("type")).contains("COMPLAINT_ASSIGNED");
     }
 
     /** A reply is his, so it is noticed. */

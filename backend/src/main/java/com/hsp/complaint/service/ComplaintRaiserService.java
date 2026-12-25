@@ -12,6 +12,7 @@ import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.ClosedHow;
 import com.hsp.complaint.entity.Complaint;
+import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.EntryKind;
 import com.hsp.complaint.service.ComplaintRules.Rating;
 import com.hsp.complaint.service.ComplaintRules.Text;
@@ -37,12 +38,14 @@ public class ComplaintRaiserService {
     private final ComplaintVisibility visibility;
     private final ResidentComplaintViews views;
     private final ComplaintAudit audit;
+    private final ComplaintNotifications notifications;
 
-    ComplaintRaiserService(ComplaintSteps steps, ComplaintVisibility visibility, ResidentComplaintViews views, ComplaintAudit audit) {
+    ComplaintRaiserService(ComplaintSteps steps, ComplaintVisibility visibility, ResidentComplaintViews views, ComplaintAudit audit, ComplaintNotifications notifications) {
         this.steps = steps;
         this.visibility = visibility;
         this.views = views;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /** AC-9.2, with the rating in the same step or without. */
@@ -77,8 +80,10 @@ public class ComplaintRaiserService {
                 throw new HspException(ErrorCode.COMPLAINT_REOPEN_LIMIT, "The raiser reopened it as often as he may", List.of(), ComplaintNumbers.text(c.getNumber()));
             }
             c.reopen(ActorSide.RAISER, s.now(), ComplaintTargetTimes.solveBy(s.now(), ComplaintTargets.rule(c.getCategory()).solveDays()));
-            steps.save(s, s.entry(EntryKind.REOPENED_BY_RAISER).text(reason).target(c.getSolveBy(), null));
+            ComplaintEntry e = s.entry(EntryKind.REOPENED_BY_RAISER).text(reason).target(c.getSolveBy(), null);
+            steps.save(s, e);
             audit.reopened(c, ActorSide.RAISER);
+            notifications.statusChanged(c, e);
         });
     }
 
@@ -89,8 +94,10 @@ public class ComplaintRaiserService {
         String reason = ComplaintRules.requireForRaiser(form.statusVersion(), Text.WITHDRAW_REASON, "reason", form.reason());
         return step(caller, id, Action.WITHDRAW, form.statusVersion(), Request.of(key, "WITHDRAW", id, caller, reason), s -> {
             s.complaint().close(ClosedHow.WITHDRAWN, s.now());
-            steps.save(s, s.entry(EntryKind.WITHDRAWN).text(reason));
+            ComplaintEntry e = s.entry(EntryKind.WITHDRAWN).text(reason);
+            steps.save(s, e);
             audit.withdrawn(s.complaint());
+            notifications.statusChanged(s.complaint(), e);
         });
     }
 

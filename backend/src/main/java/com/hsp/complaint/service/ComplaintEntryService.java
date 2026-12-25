@@ -50,9 +50,10 @@ public class ComplaintEntryService {
     private final ResidentComplaintViews residentViews;
     private final HandlerComplaintViews handlerViews;
     private final ComplaintAudit audit;
+    private final ComplaintNotifications notifications;
 
     ComplaintEntryService(ComplaintSteps steps, ComplaintLock lock, ComplaintVisibility visibility, ComplaintEntryRepository entries, ComplaintPhotos photos,
-            ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews, ComplaintAudit audit) {
+            ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews, ComplaintAudit audit, ComplaintNotifications notifications) {
         this.steps = steps;
         this.lock = lock;
         this.visibility = visibility;
@@ -61,6 +62,7 @@ public class ComplaintEntryService {
         this.residentViews = residentViews;
         this.handlerViews = handlerViews;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /** R4: always a comment, also of a handler who raised the complaint. */
@@ -109,6 +111,9 @@ public class ComplaintEntryService {
         steps.save(s, entry);
         photos.attach(c, entry, photoIds, caller.memberId(), s.now());
         audit.written(c, kind, photoIds.size());
+        if (kind == EntryKind.COMMENT) {
+            notifications.commented(c, entry); // a note makes no message (AC-14.5)
+        }
         return s;
     }
 

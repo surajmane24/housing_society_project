@@ -1632,7 +1632,8 @@
     "ACCOUNT": "खाते",
     "COMMITTEE_ALERTS": "समिती सूचना",
     "BILLS_PAYMENTS": "बिले आणि देयके",
-    "NOTICES": "नोटिसा"
+    "NOTICES": "नोटिसा",
+    "COMPLAINTS": "तक्रारी"
   },
   "reminderSettings": {
     "title": "स्मरणे आणि सूचना",
@@ -1733,7 +1734,13 @@
     "EXPENSE_APPROVAL_NEEDED": "खर्च मंजुरीच्या प्रतीक्षेत",
     "EXPENSE_DECIDED": "खर्च मंजूर किंवा नामंजूर",
     "NOTICE_PUBLISHED": "नवीन नोटीस",
-    "NOTICE_URGENT": "तातडीची नोटीस"
+    "NOTICE_URGENT": "तातडीची नोटीस",
+    "COMPLAINT_RAISED": "नवीन तक्रार",
+    "COMPLAINT_ASSIGNED": "तुमच्याकडे सोपवलेली तक्रार",
+    "COMPLAINT_STATUS_CHANGED": "तक्रारीची नवीन स्थिती",
+    "COMPLAINT_COMMENT_ADDED": "तक्रारीवर नवीन टिप्पणी",
+    "COMPLAINT_SLA_DUE": "तक्रारीचे स्मरणपत्र",
+    "COMPLAINT_OVERDUE_SUMMARY": "उशीर झालेल्या तक्रारींची साप्ताहिक यादी"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

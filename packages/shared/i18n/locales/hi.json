@@ -1632,7 +1632,8 @@
     "ACCOUNT": "खाता",
     "COMMITTEE_ALERTS": "समिति अलर्ट",
     "BILLS_PAYMENTS": "बिल और भुगतान",
-    "NOTICES": "नोटिस"
+    "NOTICES": "नोटिस",
+    "COMPLAINTS": "शिकायतें"
   },
   "reminderSettings": {
     "title": "अनुस्मारक और सूचनाएँ",
@@ -1733,7 +1734,13 @@
     "EXPENSE_APPROVAL_NEEDED": "खर्च मंज़ूरी की प्रतीक्षा में",
     "EXPENSE_DECIDED": "खर्च मंज़ूर या नामंज़ूर",
     "NOTICE_PUBLISHED": "नया नोटिस",
-    "NOTICE_URGENT": "अत्यावश्यक नोटिस"
+    "NOTICE_URGENT": "अत्यावश्यक नोटिस",
+    "COMPLAINT_RAISED": "नई शिकायत",
+    "COMPLAINT_ASSIGNED": "आपको सौंपी गई शिकायत",
+    "COMPLAINT_STATUS_CHANGED": "शिकायत की नई स्थिति",
+    "COMPLAINT_COMMENT_ADDED": "शिकायत पर नई टिप्पणी",
+    "COMPLAINT_SLA_DUE": "शिकायत का रिमाइंडर",
+    "COMPLAINT_OVERDUE_SUMMARY": "विलंबित शिकायतों की साप्ताहिक सूची"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

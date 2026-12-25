@@ -1632,7 +1632,8 @@
     "ACCOUNT": "Account",
     "COMMITTEE_ALERTS": "Committee alerts",
     "BILLS_PAYMENTS": "Bills and payments",
-    "NOTICES": "Notices"
+    "NOTICES": "Notices",
+    "COMPLAINTS": "Complaints"
   },
   "reminderSettings": {
     "title": "Reminders and notifications",
@@ -1733,7 +1734,13 @@
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
     "EXPENSE_DECIDED": "Expense approved or rejected",
     "NOTICE_PUBLISHED": "New notice",
-    "NOTICE_URGENT": "Urgent notice"
+    "NOTICE_URGENT": "Urgent notice",
+    "COMPLAINT_RAISED": "New complaint",
+    "COMPLAINT_ASSIGNED": "Complaint assigned to you",
+    "COMPLAINT_STATUS_CHANGED": "News of a complaint",
+    "COMPLAINT_COMMENT_ADDED": "New comment on a complaint",
+    "COMPLAINT_SLA_DUE": "Reminder about a complaint",
+    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints"
   },
   "notificationLog": {
     "title": "Notification log",
