@@ -105,4 +105,12 @@ class ComplaintTargetTimesTest {
             }
         }
     }
+
+    /** AC-15.5, Q29: closed on this day in India, then the photos are there on the first day and gone on the second. */
+    @ParameterizedTest(name = "closed {0}: gone on {1}")
+    @CsvSource({"2026-12-25T00:00, 2027-12-25", "2026-12-25T23:59, 2027-12-25", "2027-02-28T12:00, 2028-02-28", "2028-02-28T12:00, 2029-02-28", "2028-02-29T23:59, 2029-02-28", "2028-03-01T00:00, 2029-03-01"})
+    void photosAreKept12Months(String closed, java.time.LocalDate gone) {
+        assertThat(india(closed)).isBefore(ComplaintTargetTimes.photosGoneIfClosedBefore(india(gone + "T00:00")))
+                .isAfterOrEqualTo(ComplaintTargetTimes.photosGoneIfClosedBefore(india(gone.minusDays(1) + "T23:59")));
+    }
 }

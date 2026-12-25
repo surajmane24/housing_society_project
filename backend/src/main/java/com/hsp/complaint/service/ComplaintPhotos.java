@@ -160,6 +160,24 @@ public class ComplaintPhotos {
     }
 
     /**
+     * AC-15.5: all that are still there, those of comments and notes too, as in {@link #takeAway}; their places say why.
+     *
+     * @return how many
+     */
+    int expire(Complaint c, Instant at) {
+        Map<Optional<UUID>, List<ComplaintPhoto>> there = photos.toDelete(c.getId()).stream()
+                .collect(Collectors.groupingBy(p -> Optional.ofNullable(p.getEntryId())));
+        there.forEach((entry, rows) -> {
+            storage.attach(entry.isEmpty() ? OF_A_COMPLAINT : OF_AN_ENTRY, owner(c, entry.orElse(null)), List.of(), null); // nothing new is attached, so there is no uploader
+            rows.forEach(p -> {
+                p.remove(RemovedHow.RETENTION, at);
+                c.removePhoto();
+            });
+        });
+        return there.values().stream().mapToInt(List::size).sum();
+    }
+
+    /**
      * What a view shows of these rows. The caller of this method has read them for his view; sizes are asked for the records of these rows only, so the work
      * for the raiser does not depend on photos he cannot see.
      */

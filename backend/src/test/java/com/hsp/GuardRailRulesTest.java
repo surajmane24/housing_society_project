@@ -121,6 +121,9 @@ class GuardRailRulesTest {
     static final ArchRule complaintFullTimelineOnlyForHandlers = GuardRails.COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS;
 
     @ArchTest
+    static final ArchRule complaintPhotosToDeleteForNoView = GuardRails.COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW;
+
+    @ArchTest
     static final ArchRule complaintResidentViewKnowsNothingInternal = GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL;
 
     @ArchTest

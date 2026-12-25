@@ -21,6 +21,10 @@ public interface ComplaintPhotoRepository extends HspRepository<ComplaintPhoto, 
     @Query("select p from ComplaintPhoto p where p.complaintId = :complaint order by p.position, p.id")
     List<ComplaintPhoto> allPhotos(@Param("complaint") UUID complaint);
 
+    /** What is still there, of notes too: for the deletion after 12 months only, never for a view (guard rail {@code COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW}). */
+    @Query("select p from ComplaintPhoto p where p.complaintId = :complaint and p.removedAt is null order by p.position, p.id")
+    List<ComplaintPhoto> toDelete(@Param("complaint") UUID complaint);
+
     /** One photo in the view of the raiser: that of an internal note is not found by the same read as an id that never existed. */
     @Query("select p from ComplaintPhoto p where p.id = :id and p.complaintId = :complaint and p.audience = com.hsp.complaint.entity.EntryAudience.ALL")
     Optional<ComplaintPhoto> publicPhoto(@Param("complaint") UUID complaint, @Param("id") UUID id);

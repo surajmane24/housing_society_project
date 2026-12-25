@@ -45,16 +45,18 @@ class ComplaintClockWork {
     private final ComplaintEntryRepository entries;
     private final ComplaintAudit audit;
     private final ComplaintNotifications notifications;
+    private final ComplaintPhotos photos;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    ComplaintClockWork(ComplaintStore store, ComplaintRepository complaints, ComplaintEntryRepository entries, ComplaintAudit audit, ComplaintNotifications notifications, TransactionTemplate tx,
-            Clock clock) {
+    ComplaintClockWork(ComplaintStore store, ComplaintRepository complaints, ComplaintEntryRepository entries, ComplaintAudit audit, ComplaintNotifications notifications, ComplaintPhotos photos,
+            TransactionTemplate tx, Clock clock) {
         this.store = store;
         this.complaints = complaints;
         this.entries = entries;
         this.audit = audit;
         this.notifications = notifications;
+        this.photos = photos;
         this.tx = tx;
         this.clock = clock;
     }
@@ -67,6 +69,7 @@ class ComplaintClockWork {
             parts.put("reminders " + kind, batches -> remind(kind, batches));
         }
         parts.put("weekly summaries", batches -> weeklySummary());
+        parts.put("photos after 12 months", this::deletePhotos);
         return parts;
     }
 
@@ -102,6 +105,17 @@ class ComplaintClockWork {
             Set<UUID> first = store.addReminders(kind, due.stream().map(Due::complaint).toList(), now);
             notifications.remind(kind, due.stream().filter(d -> first.contains(d.complaint())).toList());
         });
+    }
+
+    /** AC-15.5: one complaint per transaction, for each has files to let go. The bytes go with {@code FilePurgeJob}; no message, and the raiser sees the places only. */
+    private int deletePhotos(Batches batches) {
+        Instant now = now();
+        Instant closedBefore = ComplaintTargetTimes.photosGoneIfClosedBefore(now);
+        return batches.each(1, (after, limit) -> store.lockWithPhotosClosedBefore(closedBefore, after, limit), Function.identity(), ids -> complaints.findAllById(ids).forEach(c -> {
+            int count = photos.expire(c, now);
+            entries.saveAndFlush(ComplaintEntry.by(c, EntryKind.PHOTOS_EXPIRED, now, null, ActorSide.SYSTEM).removedPhotos(count));
+            audit.photosExpired(c, count);
+        }));
     }
 
     /** AC-13.11: on Monday from 10:00 on, about what was past its target at 10:00; every later run asks for the same message, which is one. */

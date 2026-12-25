@@ -148,6 +148,12 @@ public class ComplaintEntry extends BaseEntity {
         return this;
     }
 
+    /** AC-15.5: how many photos HSP deleted. */
+    public ComplaintEntry removedPhotos(int count) {
+        removedCount = (short) count;
+        return this;
+    }
+
     /** For good (D-11); who, and why, is an entry of its own. */
     public void removeText(Instant at) {
         text = null;

@@ -81,6 +81,13 @@ public class ComplaintStore {
                 .param("moment", Timestamp.from(moment)).param("after", after).param("limit", limit).query(UUID.class).list();
     }
 
+    /** Closed before this moment, with photos that are still there. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<UUID> lockWithPhotosClosedBefore(Instant moment, UUID after, int limit) {
+        return jdbc.sql("select id from complaint where status = 'CLOSED' and photo_count > 0 and closed_at < :moment and id > :after order by id limit :limit for update skip locked")
+                .param("moment", Timestamp.from(moment)).param("after", after).param("limit", limit).query(UUID.class).list();
+    }
+
     /** "Answer by" is over, nobody answered, and it was never said before: once per complaint, whatever its category was then (AC-13.8). */
     @Transactional(propagation = Propagation.MANDATORY)
     public List<Due> lockUnanswered(Instant now, UUID after, int limit) {

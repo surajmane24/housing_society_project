@@ -89,6 +89,11 @@ class ComplaintAudit {
         write(AuditAction.COMPLAINT_PHOTO_REMOVED, c, reason == null ? Map.of("by", how.name()) : Map.of("by", how.name(), "reason", TextRules.replaceUnsafe(reason)));
     }
 
+    /** AC-15.5: how many, and nothing about them. */
+    void photosExpired(Complaint c, int photos) {
+        write(AuditAction.COMPLAINT_PHOTOS_EXPIRED, c, Map.of("photos", photos));
+    }
+
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {
         audit.record(action, c.getSocietyId(), new AuditLog.Target(TARGET, c.getId()), detail);
     }

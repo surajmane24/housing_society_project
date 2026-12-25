@@ -493,6 +493,12 @@ final class GuardRails {
                     .or(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("allPhotos"))))
             .allowEmptyShould(true);
 
+    /** F-009 (AC-15.5): the read for the deletion holds the photos of notes too, so no view may use it. */
+    static final ArchRule COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW = noClasses()
+            .that(DescribedPredicate.describe("are not ComplaintPhotos", (JavaClass c) -> !c.getName().equals("com.hsp.complaint.service.ComplaintPhotos")))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("toDelete")))
+            .allowEmptyShould(true);
+
     /** F-009 (AC-4.4): the class that builds the answer of the raiser cannot even read what he must not see. */
     static final ArchRule COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL = noClasses()
             .that().haveSimpleNameStartingWith("Resident").and().resideInAPackage("com.hsp.complaint.service..")

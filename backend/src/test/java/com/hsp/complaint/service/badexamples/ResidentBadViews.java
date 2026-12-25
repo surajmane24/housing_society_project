@@ -26,7 +26,7 @@ public class ResidentBadViews {
     public static final class ResidentBadPhotos {
 
         public Object photos(ComplaintPhotoRepository photos, UUID complaint, UUID photo) {
-            return photos.allPhotos(complaint).isEmpty() ? null : photos.anyPhoto(complaint, photo);
+            return photos.allPhotos(complaint).isEmpty() || photos.toDelete(complaint).isEmpty() ? null : photos.anyPhoto(complaint, photo);
         }
     }
 }

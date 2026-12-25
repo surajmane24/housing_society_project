@@ -3,6 +3,7 @@ package com.hsp.complaint.service;
 import com.hsp.common.time.BusinessTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -13,6 +14,7 @@ public final class ComplaintTargetTimes {
     private static final LocalTime OPENS = LocalTime.of(8, 0);
     private static final LocalTime CLOSES = LocalTime.of(20, 0);
     private static final LocalTime REMINDER = LocalTime.of(10, 0);
+    private static final int PHOTO_MONTHS = 12;
 
     private ComplaintTargetTimes() {}
 
@@ -49,5 +51,15 @@ public final class ComplaintTargetTimes {
     public static Instant dueTomorrowBefore(Instant now) {
         ZonedDateTime at = now.atZone(BusinessTime.ASIA_KOLKATA);
         return at.toLocalDate().plusDays(at.toLocalTime().isBefore(REMINDER) ? 1 : 2).atStartOfDay(BusinessTime.ASIA_KOLKATA).toInstant();
+    }
+
+    /** AC-15.5, Q29: the photos go on the day 12 calendar months after the day of closing in India, so now they are gone for what was closed before this moment. */
+    public static Instant photosGoneIfClosedBefore(Instant now) {
+        LocalDate today = now.atZone(BusinessTime.ASIA_KOLKATA).toLocalDate();
+        LocalDate kept = today.minusMonths(PHOTO_MONTHS).plusDays(1);
+        while (!kept.plusMonths(PHOTO_MONTHS).isAfter(today)) {
+            kept = kept.plusDays(1); // 29 February ends on 28 February of the next year, together with the day before it
+        }
+        return kept.atStartOfDay(BusinessTime.ASIA_KOLKATA).toInstant();
     }
 }

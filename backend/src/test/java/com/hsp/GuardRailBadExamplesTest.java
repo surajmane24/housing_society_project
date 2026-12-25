@@ -145,6 +145,7 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL, "Complaint.getStateVersion()");
         fails(GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL, "ComplaintPhotoRepository.anyPhoto(");
         fails(GuardRails.COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS, "ComplaintPhotoRepository.allPhotos(");
+        fails(GuardRails.COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW, "ComplaintPhotoRepository.toDelete(");
         fails(GuardRails.COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST, "ResidentBadViews");
     }
 
