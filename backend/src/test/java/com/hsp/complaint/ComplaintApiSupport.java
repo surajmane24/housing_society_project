@@ -153,6 +153,16 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
         return fetch(who, family + "/" + complaint + "/photos/" + photo);
     }
 
+    /** A photo that is there: really stored, and attached by hand, so that it can belong to a complaint in any state. {@code entry} null: a photo of the complaint itself. */
+    protected UUID attachedPhoto(LoggedIn who, UUID complaint, UUID entry, String audience) throws Exception {
+        UUID id = UUID.fromString(photo(who));
+        db.update("update stored_file set status = 'ATTACHED', owner_type = ?, owner_id = ?, position = 1, attached_at = now() where id = ?", entry == null ? "COMPLAINT" : "COMPLAINT_ENTRY",
+                entry == null ? complaint : entry, id);
+        insert("complaint_photo", with(with(audited(who, "complaint_id", complaint, "audience", audience, "position", 1, "kind", "JPEG", "uploaded_by_member_id", who.member().getId()), "id", id), "entry_id", entry));
+        db.update("update complaint set photo_count = photo_count + 1 where id = ?", complaint);
+        return id;
+    }
+
     protected String fileStatus(Object photo) {
         return db.queryForObject("select status from stored_file where id = ?::uuid", String.class, photo.toString());
     }

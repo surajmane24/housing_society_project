@@ -5,20 +5,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * The table of AC-5.14 (design 10.3), person by person: each against a complaint about a flat and one about a common area, each in the four statuses, at every
- * address that gives a complaint. The photos (R9, H12) join with slice 3, "Open" of the Inbox with slice 4.
+ * address that gives a complaint or one of its photos. "Open" of the Inbox joins with slice 4.
  */
 class ComplaintVisibilityTableIT extends ComplaintApiSupport {
 
     private static final String TITLE = "Zebra crossing";
     private static final String COMMENT = "A comment for both";
     private static final String NOTE = "A note for the committee";
+
+    /** Of each complaint: its own photo, that of a comment and that of a note. */
+    private final Map<UUID, Map<String, UUID>> photos = new HashMap<>();
 
     /** What the resident addresses answer for one complaint. */
     private enum Own {
@@ -82,19 +87,32 @@ class ComplaintVisibilityTableIT extends ComplaintApiSupport {
             }
             case NOBODY -> assertThat(List.of(status(all), status(opened))).as(as).containsOnly(401);
         }
+        for (Map.Entry<String, UUID> photo : photos.get(id).entrySet()) {
+            boolean ofANote = photo.getKey().equals("note");
+            assertThat(status(download(r.person(), MINE, id, photo.getValue()))).as("%s, the photo of the %s", as, photo.getKey()).isEqualTo(own == Own.SEES && ofANote ? 404 : own.one);
+            assertThat(content(one).contains(photo.getValue().toString())).as("%s, the photo of the %s in the details", as, photo.getKey()).isEqualTo(own == Own.SEES && !ofANote);
+            assertThat(status(download(r.person(), ALL, id, photo.getValue()))).as("%s, the photo of the %s for handlers", as, photo.getKey()).isEqualTo(switch (r.handling()) {
+                case EVERYTHING -> 200;
+                case REFUSED -> 403;
+                case NOT_FOUND -> 404;
+                case NOBODY -> 401;
+            });
+            assertThat(content(opened).contains(photo.getValue().toString())).as("%s, the photo of the %s in the view of handlers", as, photo.getKey()).isEqualTo(r.handling() == Handling.EVERYTHING);
+        }
         if (r.handling() != Handling.EVERYTHING) {
             assertThat(content(all) + content(opened)).as(as).doesNotContain(NOTE, COMMENT, TITLE);
         }
     }
 
-    private List<UUID> complaints(LoggedIn handler, LoggedIn raiser, UUID flat) {
+    private List<UUID> complaints(LoggedIn handler, LoggedIn raiser, UUID flat) throws Exception {
         List<UUID> out = new ArrayList<>();
         for (String status : STATUSES) {
             UUID id = complaint(raiser, flat, state(status));
             db.update("update complaint set title = ?, comment_count = 1, note_count = 1 where id = ?", TITLE, id);
             entry(raiser, id, "RAISED", "RAISER");
-            entry(handler, id, "COMMENT", "HANDLER", "text", COMMENT);
-            entry(handler, id, "NOTE", "HANDLER", "text", NOTE);
+            UUID comment = entry(handler, id, "COMMENT", "HANDLER", "text", COMMENT);
+            UUID note = entry(handler, id, "NOTE", "HANDLER", "text", NOTE);
+            photos.put(id, Map.of("complaint", attachedPhoto(raiser, id, null, "ALL"), "comment", attachedPhoto(handler, id, comment, "ALL"), "note", attachedPhoto(handler, id, note, "HANDLERS")));
             out.add(id);
         }
         return out;
