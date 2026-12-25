@@ -3,18 +3,16 @@
 import {
   complaintTextError,
   describeComplaintError,
-  isComplaintAlreadySaved,
   isComplaintChanged,
-  newRequestKey,
+  mustLookAgain,
+  useSeenVersion,
+  type Seen,
 } from '@hsp/shared/api';
 import { COMPLAINT_TEXTS, complaintReasonSchema, type ComplaintText } from '@hsp/shared/validation';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CancelBillsDialog } from '@/components/billing/CancelBillsDialog';
 import { Button } from '@/components/ui/button';
-
-/** After these the same press would be refused again: the person has to look at the complaint first. */
-export const mustLookAgain = (error: unknown) => isComplaintChanged(error) || isComplaintAlreadySaved(error);
 
 /** Why a step was refused, with the status as it is now and "your text is still here" when somebody else was faster (AC-8.7). */
 export function StepRefused({
@@ -44,15 +42,6 @@ export function StepRefused({
       )}
     </>
   );
-}
-
-/**
- * What a step was opened with: the version the person saw and one request key for every try, so nothing is done to a complaint that he has not seen and
- * a second press does nothing twice (AC-8.7, AC-8.9). Taken again each time the question is opened.
- */
-export function useSeenVersion(version: number) {
-  const [seen, setSeen] = useState({ version, key: '' });
-  return { seen, look: () => setSeen({ version, key: newRequestKey() }) };
 }
 
 /**
@@ -98,7 +87,7 @@ export function StepDialog({
   statusText: string;
   /** `statusVersion` for the raiser, `stateVersion` for a handler. */
   version: number;
-  onSend: (text: string, seen: { version: number; key: string }) => Promise<unknown>;
+  onSend: (text: string, seen: Seen) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);

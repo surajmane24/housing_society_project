@@ -13,6 +13,8 @@ export function StoredFile({
   file,
   number,
   alt,
+  name: given,
+  notShownText,
   load,
   children,
 }: {
@@ -23,11 +25,15 @@ export function StoredFile({
   number: number;
   /** What a screen reader says for the picture, when "Picture n" is not enough. */
   alt?: string;
+  /** What the file is called, instead of "Picture n". */
+  name?: string;
+  /** Other words for "cannot be shown right now". */
+  notShownText?: string;
   load: () => Promise<DownloadedFile>;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const name = t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
+  const name = given ?? t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
   return (
     <View style={styles.file} testID={`file-${number}`}>
       <Text style={styles.name}>{name}</Text>
@@ -39,6 +45,7 @@ export function StoredFile({
           alt={alt ?? name}
           width={file.width}
           height={file.height}
+          notShownText={notShownText}
         />
       ) : null}
       <DownloadButton
@@ -46,7 +53,7 @@ export function StoredFile({
         kind={file.kind}
         label={t('files.downloadNamed', { name })}
         load={load}
-        describe={() => t('files.notShown')}
+        describe={() => notShownText ?? t('files.notShown')}
       />
       {children}
     </View>

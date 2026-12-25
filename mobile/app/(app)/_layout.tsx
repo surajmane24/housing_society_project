@@ -76,6 +76,9 @@ export default function AppLayout() {
         <Stack.Screen name="notices/index" />
         <Stack.Screen name="notices/all" />
         <Stack.Screen name="notices/[id]" />
+        <Stack.Screen name="my-complaints/index" />
+        <Stack.Screen name="my-complaints/new" />
+        <Stack.Screen name="complaints/[id]" />
         <Stack.Screen name="expenses/index" />
         <Stack.Screen name="expenses/[id]" />
         <Stack.Screen name="dues/index" />

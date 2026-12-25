@@ -20,6 +20,7 @@ export function AuthImage({
   alt,
   width,
   height,
+  notShownText,
 }: {
   fileKey: readonly string[];
   kind: PictureKind;
@@ -28,6 +29,8 @@ export function AuthImage({
   /** The size of the picture in pixels, for its shape. */
   width?: number | undefined;
   height?: number | undefined;
+  /** Other words for "cannot be shown right now". */
+  notShownText?: string | undefined;
 }) {
   const { t } = useTranslation();
   const picture = useFilePicture(fileKey, kind, load);
@@ -44,7 +47,7 @@ export function AuthImage({
   if (!picture.data)
     return (
       <Text style={styles.error} accessibilityRole="alert">
-        {t('files.notShown')}
+        {notShownText ?? t('files.notShown')}
       </Text>
     );
 

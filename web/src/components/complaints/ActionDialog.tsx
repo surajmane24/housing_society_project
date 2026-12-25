@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useComplaintStep, type Seen } from '@hsp/shared/api';
+import type { ReactNode } from 'react';
 import { FormAlert } from '@/components/form/FormAlert';
 import {
   AlertDialog,
@@ -12,12 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { mustLookAgain, StepRefused, useSeenVersion } from './StepDialog';
-
-export interface Seen {
-  version: number;
-  key: string;
-}
+import { StepRefused } from './StepDialog';
 
 /**
  * A step on a complaint that is not only one text: choices, stars, or only a question. The twin of `StepDialog` with the same rules: there while the
@@ -56,37 +52,17 @@ export function ActionDialog({
   buttons: { label: string; send: (seen: Seen) => Promise<unknown> | null }[];
   onOpen?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const { seen, look } = useSeenVersion(version);
-  const [failure, setFailure] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const step = useComplaintStep(version);
+  const { open, failure } = step;
   if (!allowed && !open) return null;
-
-  const press = async (send: (seen: Seen) => Promise<unknown> | null) => {
-    setFailure(null);
-    const sending = send(seen);
-    if (!sending) return;
-    setBusy(true);
-    try {
-      await sending;
-      setOpen(false);
-    } catch (error) {
-      setFailure(error);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        setOpen(next);
-        if (next) {
-          setFailure(null);
-          look();
-          onOpen?.();
-        }
+        if (!next) return step.close();
+        step.start();
+        onOpen?.();
       }}
     >
       <AlertDialogTrigger asChild>
@@ -113,8 +89,8 @@ export function ActionDialog({
             <Button
               key={b.label}
               variant={i === buttons.length - 1 ? 'default' : 'outline'}
-              disabled={busy || mustLookAgain(failure)}
-              onClick={() => void press(b.send)}
+              disabled={step.blocked}
+              onClick={() => void step.press(b.send)}
             >
               {b.label}
             </Button>

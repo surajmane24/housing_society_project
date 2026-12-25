@@ -9,9 +9,12 @@ import {
 } from '@hsp/shared/api';
 import {
   answerTarget,
+  assigneeText,
   complaintAbout,
   complaintStatusText,
   formatDateTime,
+  handlerEntryFacts,
+  handlerEntryText,
   solveTarget,
   targetText,
 } from '@hsp/shared/format';
@@ -97,9 +100,9 @@ export function HandlerView({ complaint: c }: { complaint: HandlerComplaint }) {
       id: e.id,
       at: e.at,
       by: e.actor?.name ?? t('complaints.by.SYSTEM'),
-      what: historyText(e, t),
+      what: handlerEntryText(e, t),
       internal: isNote,
-      facts: facts(e, t),
+      facts: handlerEntryFacts(e, t),
       text: e.text,
       textRemovedAt: e.textRemovedAt,
       photos: <ComplaintPhotosList photos={e.photos} of={isNote ? 'ofNote' : 'ofComment'} source={photos} />,
@@ -137,14 +140,7 @@ export function HandlerView({ complaint: c }: { complaint: HandlerComplaint }) {
       label: t('complaints.fields.assignee'),
       value: (
         <>
-          <PlainLine
-            text={
-              c.assignee?.name ??
-              (c.wasAssignedTo
-                ? t('complaints.handler.unassignedWas', { name: c.wasAssignedTo })
-                : t('complaints.handler.unassigned'))
-            }
-          />
+          <PlainLine text={assigneeText(c, t)} />
           {c.assignedBy && c.assignedAt && (
             <span className="block text-sm font-normal">
               {`${t('complaints.fields.assigned')}: ${t('complaints.handler.assignedBy', { name: c.assignedBy.name, time: formatDateTime(c.assignedAt) })}`}
@@ -226,40 +222,3 @@ const REMOVABLE: Partial<Record<HandlerEntry['kind'], NonNullable<HandlerEntry['
   REOPENED_BY_HANDLER: 'REASON',
   WITHDRAWN: 'REASON',
 };
-
-type T = ReturnType<typeof useTranslation>['t'];
-
-function historyText(e: HandlerEntry, t: T): string {
-  switch (e.kind) {
-    case 'ASSIGNED':
-      return t('complaints.history.ASSIGNED', { name: e.assignee?.name ?? '–' });
-    case 'CATEGORY_CHANGED':
-      return e.oldCategory && e.newCategory
-        ? t('complaints.history.categoryFromTo', {
-            from: t(`complaintCategory.${e.oldCategory}`),
-            to: t(`complaintCategory.${e.newCategory}`),
-          })
-        : t('complaints.history.CATEGORY_CHANGED');
-    case 'TEXT_REMOVED':
-      return t('complaints.history.TEXT_REMOVED', {
-        what: e.removedKind ? t(`complaints.what.${e.removedKind}`) : '–',
-      });
-    case 'PHOTOS_EXPIRED':
-      return t('complaints.history.PHOTOS_EXPIRED', { photos: e.removedCount ?? 0 });
-    default:
-      return t(`complaints.history.${e.kind}`);
-  }
-}
-
-function facts(e: HandlerEntry, t: T): string[] {
-  const reopened = e.kind === 'REOPENED_BY_RAISER' || e.kind === 'REOPENED_BY_HANDLER';
-  return [
-    ...(e.kind === 'RESOLVED' && typeof e.targetMet === 'boolean'
-      ? [t(e.targetMet ? 'complaints.history.inTime' : 'complaints.history.late')]
-      : []),
-    ...(reopened && e.solveBy ? [t('complaints.history.newSolveBy', { time: formatDateTime(e.solveBy) })] : []),
-    ...(e.reason ? [t('complaints.history.reason', { reason: e.reason })] : []),
-    // a note says so itself
-    ...(e.audience === 'HANDLERS' && e.kind !== 'NOTE' ? [t('complaints.handler.onlyCommittee')] : []),
-  ];
-}

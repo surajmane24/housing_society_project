@@ -2,7 +2,14 @@
 
 import { useComplaintHandlers, useComplaints, type HandlerComplaintItem } from '@hsp/shared/api';
 import { COMPLAINT_CATEGORIES, COMPLAINT_RATING_FILTERS, COMPLAINT_STATUSES } from '@hsp/shared/constants';
-import { complaintAbout, complaintNumber, complaintStatusText, formatDate, formatDateTime } from '@hsp/shared/format';
+import {
+  assigneeText,
+  complaintAbout,
+  complaintNumber,
+  complaintStatusText,
+  formatDate,
+  formatDateTime,
+} from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -96,14 +103,7 @@ export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boole
       // wide enough for "Unassigned", which would else be cut inside the word
       cell: (c) => (
         <span className="sm:block sm:min-w-20">
-          <PlainLine
-            text={
-              c.assignee?.name ??
-              (c.wasAssignedTo
-                ? t('complaints.handler.unassignedWas', { name: c.wasAssignedTo })
-                : t('complaints.handler.unassigned'))
-            }
-          />
+          <PlainLine text={assigneeText(c, t)} />
         </span>
       ),
     },

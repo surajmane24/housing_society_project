@@ -74,3 +74,49 @@ export function ratingAverageText(
     ratings: f.ratingCount,
   }) as string;
 }
+
+type Entry = S['HandlerEntry'];
+
+/** Who looks after a complaint, for handlers: the name, "Unassigned", or "Unassigned (was …)" (AC-7.5). */
+export const assigneeText = (c: Pick<S['HandlerComplaintView'], 'assignee' | 'wasAssignedTo'>, t: Translate): string =>
+  c.assignee?.name ??
+  ((c.wasAssignedTo
+    ? t('complaints.handler.unassignedWas', { name: c.wasAssignedTo })
+    : t('complaints.handler.unassigned')) as string);
+
+/** What happened, in the history that handlers read (AC-6.5). */
+export function handlerEntryText(e: Entry, t: Translate): string {
+  const text = (key: string, values = {}) => t(`complaints.history.${key}`, values) as string;
+  switch (e.kind) {
+    case 'ASSIGNED':
+      return text('ASSIGNED', { name: e.assignee?.name ?? '–' });
+    case 'CATEGORY_CHANGED':
+      return e.oldCategory && e.newCategory
+        ? text('categoryFromTo', {
+            from: t(`complaintCategory.${e.oldCategory}`),
+            to: t(`complaintCategory.${e.newCategory}`),
+          })
+        : text('CATEGORY_CHANGED');
+    case 'TEXT_REMOVED':
+      return text('TEXT_REMOVED', { what: e.removedKind ? t(`complaints.what.${e.removedKind}`) : '–' });
+    case 'PHOTOS_EXPIRED':
+      return text('PHOTOS_EXPIRED', { photos: e.removedCount ?? 0 });
+    default:
+      return text(e.kind);
+  }
+}
+
+/** What HSP says about it: in time or late, the new target, the reason of a removal, and that only the committee sees it. */
+export function handlerEntryFacts(e: Entry, t: Translate): string[] {
+  const text = (key: string, values = {}) => t(`complaints.${key}`, values) as string;
+  const reopened = e.kind === 'REOPENED_BY_RAISER' || e.kind === 'REOPENED_BY_HANDLER';
+  return [
+    ...(e.kind === 'RESOLVED' && typeof e.targetMet === 'boolean'
+      ? [text(e.targetMet ? 'history.inTime' : 'history.late')]
+      : []),
+    ...(reopened && e.solveBy ? [text('history.newSolveBy', { time: formatDateTime(e.solveBy) })] : []),
+    ...(e.reason ? [text('history.reason', { reason: e.reason })] : []),
+    // a note says so itself
+    ...(e.audience === 'HANDLERS' && e.kind !== 'NOTE' ? [text('handler.onlyCommittee')] : []),
+  ];
+}

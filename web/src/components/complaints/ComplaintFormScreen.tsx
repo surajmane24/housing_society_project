@@ -3,28 +3,21 @@
 import {
   complaintFieldText,
   describeComplaintError,
-  fieldErrorKeys,
-  isComplaintAlreadySaved,
   isComplaintsNotLinked,
-  newRequestKey,
+  useComplaintForm,
   useMe,
   useMyFlats,
-  useRaiseComplaint,
-  type ComplaintInput,
 } from '@hsp/shared/api';
 import { COMPLAINT_CATEGORIES } from '@hsp/shared/constants';
 import {
-  checkComplaint,
   COMPLAINT_TEXTS,
   normaliseLineBreaks,
   PHOTO_FILE_LIMITS,
   stripSpaces,
   textLength,
-  type ComplaintFormValues,
 } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -36,8 +29,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ComplaintsNotLinked } from './ComplaintParts';
 import { PhotoUpload, useComplaintPhotos } from './PhotoUpload';
-
-const EMPTY: ComplaintFormValues = { category: '', about: '', flatId: '', place: '', title: '', description: '' };
 
 /** S-56: raise a complaint (US-2, US-3). The form opens when the flats of the person are known. */
 export function ComplaintFormScreen() {
@@ -57,51 +48,15 @@ export function ComplaintFormScreen() {
   return <ComplaintForm flats={flats.data.map(({ flatId, label }) => ({ flatId, label }))} />;
 }
 
-/** One request key per opened form, kept for every try, so a double press or a lost answer never makes a second complaint (AC-2.6). */
 function ComplaintForm({ flats }: { flats: { flatId: string; label: string }[] }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const router = useRouter();
   const society = useMe(client).data?.society.name ?? '';
-  const raise = useRaiseComplaint(client);
-  const [key, setKey] = useState(newRequestKey);
-  const [form, setForm] = useState<ComplaintFormValues>(() => ({
-    ...EMPTY,
-    // with one flat it is already chosen (AC-2.3)
-    flatId: flats.length === 1 ? flats[0]!.flatId : '',
-  }));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [failure, setFailure] = useState<unknown>(null);
   const photos = useComplaintPhotos(PHOTO_FILE_LIMITS);
-  // also after success: the next page is on its way
-  const locked = raise.isPending || raise.isSuccess;
-
-  const forget = (field: string) =>
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([name]) => name !== field)));
-  const set = (field: keyof ComplaintFormValues, value: string) => {
-    setForm((f) => ({ ...f, [field]: value }));
-    forget(field);
-  };
-
-  const send = async () => {
-    const photosReady = photos.confirmSave();
-    // what does not belong to "About" is not sent, but stays in the form
-    const { value, errors: found } = checkComplaint({
-      ...form,
-      ...(form.about === 'FLAT' ? { place: '' } : { flatId: '' }),
-    });
-    setErrors(found);
-    setFailure(null);
-    if (!value || !photosReady) return;
-    try {
-      const saved = await raise.mutateAsync({ key, form: { ...value, photoIds: photos.fileIds } as ComplaintInput });
-      router.push(`/complaints/${saved.id}`);
-    } catch (error) {
-      setErrors(fieldErrorKeys(error));
-      setFailure(error);
-      if (isComplaintAlreadySaved(error)) setKey(newRequestKey());
-    }
-  };
+  const { form, set, errors, forget, failure, locked, send } = useComplaintForm(client, flats, photos, ({ id }) =>
+    router.push(`/complaints/${id}`),
+  );
 
   const errorAt = (field: string) => (errors[field] ? complaintFieldText(field, errors[field], t) : undefined);
   const label = (field: string) => t(`complaints.fields.${field}`);
@@ -153,11 +108,7 @@ function ComplaintForm({ flats }: { flats: { flatId: string; label: string }[] }
                     className="size-4"
                     value={about}
                     checked={form.about === about}
-                    onChange={() => {
-                      set('about', about);
-                      forget('flatId');
-                      forget('place');
-                    }}
+                    onChange={() => set('about', about)}
                   />
                   {t(about === 'FLAT' ? 'complaints.myFlat' : 'complaints.commonArea')}
                 </label>

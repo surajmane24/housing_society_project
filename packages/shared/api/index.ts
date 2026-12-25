@@ -23,6 +23,7 @@ export * from './notices';
 export * from './hooks/notices';
 export * from './complaints';
 export * from './hooks/complaints';
+export * from './hooks/complaintForms';
 export * from './payments';
 export * from './hooks/payments';
 export * from './requestKey';

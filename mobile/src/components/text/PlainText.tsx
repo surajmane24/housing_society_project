@@ -20,7 +20,9 @@ export function PlainLine({ text, large = false, testID }: { text: string; large
       {text}
     </Text>
   ) : (
-    <Text style={styles.line}>{text}</Text>
+    <Text style={styles.line} testID={testID}>
+      {text}
+    </Text>
   );
 }
 

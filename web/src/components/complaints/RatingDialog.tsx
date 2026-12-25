@@ -1,12 +1,12 @@
 'use client';
 
-import { complaintTextError, type ComplaintRatingInput } from '@hsp/shared/api';
+import { complaintTextError, type ComplaintRatingInput, type Seen } from '@hsp/shared/api';
 import { checkRating } from '@hsp/shared/validation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StarRating } from '@/components/form/StarRating';
 import { TextAreaField } from '@/components/form/TextAreaField';
-import { ActionDialog, type Seen } from './ActionDialog';
+import { ActionDialog } from './ActionDialog';
 
 /** Stars and a few words: together with "Yes, it is solved", where they may be left out (AC-9.2), or alone within the 30 days after it (AC-12.3). */
 export function RatingDialog({

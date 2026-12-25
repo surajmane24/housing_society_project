@@ -1,14 +1,8 @@
 'use client';
 
-import {
-  complaintTextError,
-  describeComplaintError,
-  fieldErrorKeys,
-  isComplaintAlreadySaved,
-  newRequestKey,
-} from '@hsp/shared/api';
-import { checkComplaintText, COMMENT_PHOTO_LIMITS } from '@hsp/shared/validation';
-import { useState, type ReactNode } from 'react';
+import { complaintTextError, describeComplaintError, useComplaintEntry } from '@hsp/shared/api';
+import { COMMENT_PHOTO_LIMITS } from '@hsp/shared/validation';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextAreaField } from '@/components/form/TextAreaField';
@@ -44,33 +38,9 @@ export function EntryForm({
   onSend: (entry: { key: string; text: string; photoIds: string[] }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
-  const [key, setKey] = useState(newRequestKey);
-  const [text, setText] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-  const [failure, setFailure] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
   const photos = useComplaintPhotos(COMMENT_PHOTO_LIMITS);
-  const fields = fieldErrorKeys(failure);
-  const textKey = problem ?? fields.text;
-
+  const { text, textKey, photosKey, failure, busy, ...entry } = useComplaintEntry(photos, onSend);
   if (closed && !children && text === '' && photos.items.length === 0) return null;
-
-  const send = async () => {
-    const photosReady = photos.confirmSave();
-    const { value, error } = checkComplaintText('comment', text);
-    setProblem(error);
-    setFailure(null);
-    if (value === null || !photosReady) return;
-    setBusy(true);
-    try {
-      await onSend({ key, text: value, photoIds: photos.fileIds });
-    } catch (refused) {
-      setFailure(refused);
-      // the first try was saved with another text after all: this text is a new one
-      if (isComplaintAlreadySaved(refused)) setKey(newRequestKey());
-      setBusy(false);
-    }
-  };
 
   return (
     <form
@@ -78,7 +48,7 @@ export function EntryForm({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && !photos.busy && !closed) void send();
+        if (!busy && !photos.busy && !closed) void entry.send();
       }}
     >
       <h2 className="text-lg font-semibold">{title}</h2>
@@ -92,20 +62,15 @@ export function EntryForm({
         value={text}
         disabled={busy}
         error={textKey && complaintTextError('comment', textKey, t)}
-        onChange={(e) => {
-          setText(e.target.value);
-          setProblem(null);
-        }}
+        onChange={(e) => entry.setText(e.target.value)}
       />
       <PhotoUpload
         photos={photos}
         disabled={busy}
-        error={fields.photoIds && t(fields.photoIds, { defaultValue: t('validation.invalid') })}
+        error={photosKey && t(photosKey, { defaultValue: t('validation.invalid') })}
       />
       {closed && <FormAlert>{t('errors.COMPLAINT_CLOSED')}</FormAlert>}
-      {failure !== null && !closed && Object.keys(fields).length === 0 && (
-        <FormAlert>{describeComplaintError(failure, t)}</FormAlert>
-      )}
+      {failure !== null && !closed && <FormAlert>{describeComplaintError(failure, t)}</FormAlert>}
       <Button type="submit" className="self-start" disabled={busy || photos.busy || closed}>
         {button}
       </Button>

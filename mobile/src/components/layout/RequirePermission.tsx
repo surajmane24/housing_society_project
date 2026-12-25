@@ -8,11 +8,18 @@ import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
 /** A screen for people with one permission; anybody else who gets there sees "You do not have access" (AC-3.2). */
-export function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+export function RequirePermission({
+  permission,
+  children,
+}: {
+  /** One, or several of which one is enough. */
+  permission: string | string[];
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const me = useMe(useHspClient()).data;
   if (!me) return null;
-  if (hasPermission(me.permissions, permission)) return <>{children}</>;
+  if ([permission].flat().some((p) => hasPermission(me.permissions, p))) return <>{children}</>;
   return (
     <AppScreen>
       <Text style={styles.title} testID="forbidden">

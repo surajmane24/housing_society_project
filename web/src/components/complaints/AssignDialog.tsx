@@ -1,6 +1,6 @@
 'use client';
 
-import { useComplaintHandlers, useHandlerStep, useMe, type HandlerComplaint } from '@hsp/shared/api';
+import { useComplaintHandlers, useHandlerStep, useMe, type HandlerComplaint, type Seen } from '@hsp/shared/api';
 import { complaintStatusText } from '@hsp/shared/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { useHspClient } from '@/app/providers';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
-import { ActionDialog, type Seen } from './ActionDialog';
+import { ActionDialog } from './ActionDialog';
 
 /** Who looks after a complaint (US-7): one of the people the server names now, "Assign to me", or nobody. */
 export function AssignDialog({ complaint: c }: { complaint: HandlerComplaint }) {
