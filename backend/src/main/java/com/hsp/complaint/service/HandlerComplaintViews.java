@@ -13,6 +13,8 @@ import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.ComplaintStatus;
 import com.hsp.complaint.repository.ComplaintEntryRepository;
+import com.hsp.complaint.repository.ComplaintPhotoRepository;
+import com.hsp.complaint.service.ComplaintPhotos.Places;
 import com.hsp.complaint.service.ComplaintStatusPolicy.Action;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.service.FlatRecipients;
@@ -39,13 +41,18 @@ class HandlerComplaintViews {
     private static final String UNKNOWN = "Unknown";
 
     private final ComplaintEntryRepository entries;
+    private final ComplaintPhotoRepository photoRows;
+    private final ComplaintPhotos photos;
     private final ComplaintHandlers handlers;
     private final NotificationContacts contacts;
     private final FlatRecipients flats;
     private final Clock clock;
 
-    HandlerComplaintViews(ComplaintEntryRepository entries, ComplaintHandlers handlers, NotificationContacts contacts, FlatRecipients flats, Clock clock) {
+    HandlerComplaintViews(ComplaintEntryRepository entries, ComplaintPhotoRepository photoRows, ComplaintPhotos photos, ComplaintHandlers handlers, NotificationContacts contacts,
+            FlatRecipients flats, Clock clock) {
         this.entries = entries;
+        this.photoRows = photoRows;
+        this.photos = photos;
         this.handlers = handlers;
         this.contacts = contacts;
         this.flats = flats;
@@ -63,8 +70,12 @@ class HandlerComplaintViews {
                 c.getCommentCount(), c.getRatingStars())).toList();
     }
 
-    /** @param isRaiser the caller raised it himself and may do the steps of the raiser */
-    HandlerComplaintView view(Complaint c, boolean isRaiser) {
+    /**
+     * @param isRaiser the caller raised it himself and may do the steps of the raiser
+     * @param me       who asks: only for "this photo is mine"
+     */
+    HandlerComplaintView view(Complaint c, boolean isRaiser, UUID me) {
+        Places places = photos.places(photoRows.allPhotos(c.getId()), me);
         List<ComplaintEntry> timeline = entries.fullTimeline(c.getId());
         Set<UUID> now = handlers.current().keySet();
         Names names = names(Stream.concat(Stream.of(c.getRaisedByMemberId(), c.getAssigneeMemberId(), c.getAssignedByMemberId()),
@@ -73,9 +84,9 @@ class HandlerComplaintViews {
         Instant at = clock.instant();
         return new HandlerComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), label(labels(c), c), c.getPlace(), c.getTitle(), c.getTitleRemovedAt(),
                 c.getDescription(), c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), c.getStateVersion(), ResidentComplaintViews.statusVersion(c),
-                ResidentComplaintViews.reopenedTimes(c), ResidentComplaintViews.confirmUntil(c), List.of(), ResidentComplaintViews.rating(c), raiser(c, names), assignee(c, now, names),
+                ResidentComplaintViews.reopenedTimes(c), ResidentComplaintViews.confirmUntil(c), places.ofComplaint(), ResidentComplaintViews.rating(c), raiser(c, names), assignee(c, now, names),
                 wasAssignedTo(c, now, names), assigned ? names.person(c.getAssignedByMemberId()) : null, assigned ? c.getAssignedAt() : null, c.getWorkGivenTo(), c.getAnswerBy(), c.getFirstAnswerAt(),
-                answerMet(c, at), c.getSolveBy(), pastTarget(c, at), isRaiser, c.getCommentCount(), c.getNoteCount(), timeline.stream().map(e -> entry(e, names)).toList(), actions(c.getStatus()),
+                answerMet(c, at), c.getSolveBy(), pastTarget(c, at), isRaiser, c.getCommentCount(), c.getNoteCount(), timeline.stream().map(e -> entry(e, names, places)).toList(), actions(c.getStatus()),
                 isRaiser ? ResidentComplaintViews.actions(c, at) : null);
     }
 
@@ -124,9 +135,9 @@ class HandlerComplaintViews {
         return c.getAssigneeMemberId() == null || handlers.contains(c.getAssigneeMemberId()) ? null : names.of(c.getAssigneeMemberId());
     }
 
-    private static HandlerEntry entry(ComplaintEntry e, Names names) {
+    private static HandlerEntry entry(ComplaintEntry e, Names names, Places places) {
         return new HandlerEntry(e.getId(), e.getKind(), e.getAudience(), e.getHappenedAt(), names.person(e.getActorMemberId()), e.getText(), e.getTextRemovedAt(), e.getRound(), e.getOldCategory(),
-                e.getNewCategory(), names.person(e.getAssigneeMemberId()), e.getSolveBy(), e.getTargetMet(), e.getRemovedKind(), e.getRefEntryId(), e.getReason(), e.getRemovedCount(), List.of());
+                e.getNewCategory(), names.person(e.getAssigneeMemberId()), e.getSolveBy(), e.getTargetMet(), e.getRemovedKind(), e.getRefEntryId(), e.getReason(), e.getRemovedCount(), places.of(e.getId()));
     }
 
     private static HandlerActions actions(ComplaintStatus status) {

@@ -1154,6 +1154,15 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "photoIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array"
+          },
           "place" : {
             "maxLength" : 80,
             "type" : "string"
@@ -6873,6 +6882,28 @@
         "required" : [ "name", "roles", "version" ],
         "type" : "object"
       },
+      "UploadedComplaintPhoto" : {
+        "properties" : {
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "JPEG", "PNG" ],
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "height", "id", "kind", "width" ],
+        "type" : "object"
+      },
       "UploadedExpenseFile" : {
         "properties" : {
           "height" : {
@@ -8156,6 +8187,60 @@
         "tags" : [ "charge-head-controller" ]
       }
     },
+    "/api/v1/complaint-photos" : {
+      "post" : {
+        "operationId" : "uploadPhoto",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadedComplaintPhoto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "complaint-photo-controller" ]
+      }
+    },
+    "/api/v1/complaint-photos/{fileId}" : {
+      "delete" : {
+        "operationId" : "discardPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "complaint-photo-controller" ]
+      }
+    },
     "/api/v1/complaints" : {
       "get" : {
         "operationId" : "all",
@@ -8474,6 +8559,42 @@
           }
         },
         "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/photos/{photoId}" : {
+      "get" : {
+        "operationId" : "photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-photo-controller" ]
       }
     },
     "/api/v1/complaints/{id}/removals" : {
@@ -11155,6 +11276,42 @@
           }
         },
         "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/photos/{photoId}" : {
+      "get" : {
+        "operationId" : "photoOfMine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-photo-controller" ]
       }
     },
     "/api/v1/my-complaints/{id}/rating" : {

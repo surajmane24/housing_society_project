@@ -44,6 +44,11 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
     List<Row> attachedTo(String ownerType, UUID ownerId);
 
     @Query("""
+            select new com.hsp.common.storage.internal.StoredFileRepository$Row(f.id, f.kind, f.sizeBytes, f.width, f.height, f.position)
+              from StoredFile f where f.ownerType = :ownerType and f.ownerId in :ownerIds and f.status = FileStatus.ATTACHED""")
+    List<Row> attachedToAny(String ownerType, Collection<UUID> ownerIds);
+
+    @Query("""
             select new com.hsp.common.storage.internal.StoredFileRepository$Count(f.ownerId, f.kind, count(f))
               from StoredFile f where f.ownerType = :ownerType and f.ownerId in :ownerIds and f.status = FileStatus.ATTACHED group by f.ownerId, f.kind""")
     List<Count> countAttached(String ownerType, Collection<UUID> ownerIds);

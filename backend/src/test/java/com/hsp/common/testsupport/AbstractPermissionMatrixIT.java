@@ -29,8 +29,13 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
     @Autowired protected MockMvc mvc;
     @Autowired protected TestLogin login;
 
-    /** One protected action: its name, the permission that allows it, and a request for a made-up target id. */
-    public record Action(String name, Permission needed, Function<UUID, ? extends AbstractMockHttpServletRequestBuilder<?>> request) {}
+    /** One protected action: its name, the permissions of which any one allows it, and a request for a made-up target id. */
+    public record Action(String name, Set<Permission> anyOf, Function<UUID, ? extends AbstractMockHttpServletRequestBuilder<?>> request) {
+
+        public Action(String name, Permission needed, Function<UUID, ? extends AbstractMockHttpServletRequestBuilder<?>> request) {
+            this(name, Set.of(needed), request);
+        }
+    }
 
     protected abstract List<Action> actions();
 
@@ -48,7 +53,7 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
         int cells = 0;
         for (Action a : actions()) {
             int code = mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", in.bearer())).andReturn().getResponse().getStatus();
-            if (allowed.contains(a.needed())) {
+            if (a.anyOf().stream().anyMatch(allowed::contains)) {
                 assertThat(code).as("%s may do %s", roles, a.name()).isNotIn(401, 403);
             } else {
                 assertThat(code).as("%s may not do %s", roles, a.name()).isEqualTo(403);
@@ -85,7 +90,7 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
         LoggedIn invited = login.login(login.member(society, Set.of(Role.SOCIETY_ADMIN), com.hsp.people.entity.MemberStatus.INVITED), "WEB");
         for (Action a : actions()) {
             int code = mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", invited.bearer())).andReturn().getResponse().getStatus();
-            if (a.needed() == Permission.PROFILE_OWN) {
+            if (a.anyOf().contains(Permission.PROFILE_OWN)) {
                 assertThat(code).as(a.name()).isNotIn(401, 403);
             } else {
                 assertThat(code).as(a.name()).isEqualTo(403);

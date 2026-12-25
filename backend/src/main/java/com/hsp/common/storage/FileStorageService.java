@@ -162,6 +162,12 @@ public class FileStorageService {
         return files.attachedTo(owner.type(), owner.id()).stream().map(StoredFileRepository.Row::info).toList();
     }
 
+    /** The files of several records of one type, in one read and in no order; for a screen that shows them all. */
+    @Transactional(readOnly = true)
+    public List<StoredFileInfo> filesOf(String ownerType, Collection<UUID> ownerIds) {
+        return ownerIds.isEmpty() ? List.of() : files.attachedToAny(ownerType, ownerIds).stream().map(StoredFileRepository.Row::info).toList();
+    }
+
     /** How many files each of these records has (one query for a page of a list); 0 for a record without files. */
     @Transactional(readOnly = true)
     public Map<UUID, Integer> countsOf(String ownerType, Collection<UUID> ownerIds) {

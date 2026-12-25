@@ -71,7 +71,7 @@ public class ComplaintRemovalService {
             steps.save(s, s.entry(EntryKind.TEXT_REMOVED).removed(kind, form.targetId(), reason));
             audit.textRemoved(c, kind, reason);
         }
-        return views.view(c, visibility.isRaiser(caller, c));
+        return views.view(c, visibility.isRaiser(caller, c), caller.memberId());
     }
 
     private static RemovedKind removeFromComplaint(Complaint c, Target target, Instant at) {

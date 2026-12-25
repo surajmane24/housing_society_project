@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -171,6 +172,17 @@ public final class ComplaintRules {
         String text = clean(raw);
         checkClean(v, rule, field, text);
         return text;
+    }
+
+    /** Never null. How many, and empty elements, are checked with the form; whether they are his photos, when they are attached (AC-3.10). */
+    static List<UUID> photoIds(List<FieldViolation> v, List<UUID> ids) {
+        if (ids == null) {
+            return List.of();
+        }
+        if (Set.copyOf(ids).size() != ids.size()) {
+            v.add(new FieldViolation("photoIds", "validation.duplicate"));
+        }
+        return ids;
     }
 
     /** One of the values by its name, or an error at {@code field}. */

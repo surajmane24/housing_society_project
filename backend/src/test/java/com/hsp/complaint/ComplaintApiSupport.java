@@ -1,14 +1,18 @@
 package com.hsp.complaint;
 
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.FaultyObjectStore;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.ResidentApiSupport;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPhotos;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -27,7 +31,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
@@ -38,8 +45,16 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
 
     protected static final String MINE = "/api/v1/my-complaints";
     protected static final String ALL = "/api/v1/complaints";
+    protected static final String PHOTOS = "/api/v1/complaint-photos";
     private static final Set<String> PUTS = Set.of("assignee", "work-given-to", "category");
     protected static final List<String> STATUSES = List.of("OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED");
+
+    @Autowired protected FaultyObjectStore store;
+
+    @AfterEach
+    void aWorkingStoreAgain() {
+        store.repair();
+    }
 
     /** A Committee member of a new society, without a flat. */
     protected LoggedIn handler() {
@@ -116,6 +131,30 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
             }
             return answer.get(20, TimeUnit.SECONDS);
         }
+    }
+
+    // ---- photos
+
+    protected ResultActions upload(LoggedIn who, byte[] bytes) throws Exception {
+        return send(who, multipart(PHOTOS).file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", bytes)));
+    }
+
+    /** Uploads a small photo and gives its id. */
+    protected String photo(LoggedIn who) throws Exception {
+        return read(upload(who, TestPhotos.jpeg(40, 30)).andExpect(status().isCreated()), "$.id");
+    }
+
+    protected ResultActions discard(LoggedIn who, Object photo) throws Exception {
+        return send(who, delete(PHOTOS + "/" + photo));
+    }
+
+    /** @param family {@link #MINE} or {@link #ALL} */
+    protected ResultActions download(LoggedIn who, String family, Object complaint, Object photo) throws Exception {
+        return fetch(who, family + "/" + complaint + "/photos/" + photo);
+    }
+
+    protected String fileStatus(Object photo) {
+        return db.queryForObject("select status from stored_file where id = ?::uuid", String.class, photo.toString());
     }
 
     protected long stateVersion(Object id) {

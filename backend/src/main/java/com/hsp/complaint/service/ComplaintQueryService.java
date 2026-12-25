@@ -56,7 +56,7 @@ public class ComplaintQueryService {
 
     /** AC-4.3: the resident view, also for a handler who raised it himself. */
     public ResidentComplaintView openMine(CurrentUser caller, UUID id) {
-        return residentViews.view(visibility.find(caller, id, View.RAISER));
+        return residentViews.view(visibility.find(caller, id, View.RAISER), caller.memberId());
     }
 
     /** AC-6.1 to AC-6.3: newest first unless another order is asked for. */
@@ -69,7 +69,7 @@ public class ComplaintQueryService {
     /** AC-6.5. */
     public HandlerComplaintView open(CurrentUser caller, UUID id) {
         Complaint c = visibility.find(caller, id, View.HANDLER);
-        return handlerViews.view(c, visibility.isRaiser(caller, c));
+        return handlerViews.view(c, visibility.isRaiser(caller, c), caller.memberId());
     }
 
     /** AC-6.4. */

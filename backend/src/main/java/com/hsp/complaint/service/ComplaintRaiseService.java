@@ -1,6 +1,7 @@
 package com.hsp.complaint.service;
 
 import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
@@ -46,18 +47,20 @@ public class ComplaintRaiseService {
     private final ComplaintRepository complaints;
     private final ComplaintEntryRepository entries;
     private final ComplaintStore store;
+    private final ComplaintPhotos photos;
     private final ResidentComplaintViews views;
     private final ComplaintAudit audit;
     private final Clock clock;
 
     ComplaintRaiseService(ComplaintVisibility visibility, ComplaintLock lock, CallerCheck callers, ComplaintRepository complaints, ComplaintEntryRepository entries, ComplaintStore store,
-            ResidentComplaintViews views, ComplaintAudit audit, Clock clock) {
+            ComplaintPhotos photos, ResidentComplaintViews views, ComplaintAudit audit, Clock clock) {
         this.visibility = visibility;
         this.lock = lock;
         this.callers = callers;
         this.complaints = complaints;
         this.entries = entries;
         this.store = store;
+        this.photos = photos;
         this.views = views;
         this.audit = audit;
         this.clock = clock;
@@ -68,14 +71,16 @@ public class ComplaintRaiseService {
         visibility.requireResident(caller); // a person without a flat learns nothing about the form
         UUID key = RequestKeys.parse(idempotencyKey);
         ComplaintContent c = ComplaintRules.clean(form.category(), form.about(), form.flatId(), form.place(), form.title(), form.description());
-        ComplaintRules.require(ComplaintRules.validate(c));
+        List<FieldViolation> v = ComplaintRules.validate(c);
+        List<UUID> photoIds = ComplaintRules.photoIds(v, form.photoIds());
+        ComplaintRules.require(v);
 
         UUID me = caller.memberId();
         lock.person(me);
-        String hash = RequestKeys.sha256(c.category(), c.about(), c.flatId(), c.place(), c.title(), c.description(), me);
+        String hash = RequestKeys.sha256(c.category(), c.about(), c.flatId(), c.place(), c.title(), c.description(), photoIds, me);
         Optional<Complaint> known = complaints.findByRequestKey(key);
         if (known.isPresent()) {
-            return new Raised(views.view(sameForm(caller, known.get(), hash)), false);
+            return new Raised(views.view(sameForm(caller, known.get(), hash), me), false);
         }
 
         callers.requireStillAllowed(caller, Permission.COMPLAINTS_OWN);
@@ -90,8 +95,9 @@ public class ComplaintRaiseService {
         Complaint saved = complaints.saveAndFlush(new Complaint(store.nextNumber(), c.category(), c.about(), c.flatId(), c.place(), c.title(), c.description(), me, now,
                 ComplaintTargetTimes.answerBy(now, target.answerHours()), ComplaintTargetTimes.solveBy(now, target.solveDays()), key, hash));
         entries.saveAndFlush(ComplaintEntry.raised(saved));
-        audit.raised(saved, 0);
-        return new Raised(views.view(saved), true);
+        photos.attach(saved, photoIds, me, now);
+        audit.raised(saved, photoIds.size());
+        return new Raised(views.view(saved, me), true);
     }
 
     /** AC-2.6. The hash holds the person, so the key of somebody else is always "another form". */

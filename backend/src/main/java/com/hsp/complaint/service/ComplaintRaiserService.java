@@ -114,7 +114,7 @@ public class ComplaintRaiserService {
             steps.save(s, s.entry(EntryKind.RATED));
             audit.rated(c);
         }
-        return views.view(c);
+        return views.view(c, caller.memberId());
     }
 
     private ResidentComplaintView step(CurrentUser caller, UUID id, Action action, long statusVersion, Request request, Consumer<Opened> change) {
@@ -124,6 +124,6 @@ public class ComplaintRaiserService {
             ComplaintSteps.requirePossible(action, s);
             change.accept(s);
         }
-        return views.view(s.complaint());
+        return views.view(s.complaint(), caller.memberId());
     }
 }

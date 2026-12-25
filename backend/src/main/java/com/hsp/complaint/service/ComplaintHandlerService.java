@@ -145,6 +145,6 @@ public class ComplaintHandlerService {
             ComplaintSteps.requirePossible(action, s);
             change.accept(s);
         }
-        return views.view(s.complaint(), visibility.isRaiser(caller, s.complaint()));
+        return views.view(s.complaint(), visibility.isRaiser(caller, s.complaint()), caller.memberId());
     }
 }

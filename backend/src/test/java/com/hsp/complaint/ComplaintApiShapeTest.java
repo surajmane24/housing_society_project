@@ -4,7 +4,9 @@ import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.complaint.controller.ComplaintController;
+import com.hsp.complaint.controller.ComplaintPhotoController;
 import com.hsp.complaint.controller.MyComplaintController;
+import com.hsp.complaint.dto.UploadedComplaintPhoto;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
@@ -29,8 +31,9 @@ class ComplaintApiShapeTest {
     void noAnswerHasAMobileNumberOrAnEmailAddress() {
         Set<Class<?>> answers = new LinkedHashSet<>(ComplaintTypes.answersOf(MyComplaintController.class));
         answers.addAll(ComplaintTypes.answersOf(ComplaintController.class));
+        answers.addAll(ComplaintTypes.answersOf(ComplaintPhotoController.class));
         Set<Class<?>> types = ComplaintTypes.recordsBehind(answers);
-        assertThat(types).hasSizeGreaterThanOrEqualTo(13);
+        assertThat(types).hasSizeGreaterThanOrEqualTo(14);
         for (Class<?> type : types) {
             assertThat(type.getPackageName()).as("a type of another module may hold anything: " + type).isEqualTo("com.hsp.complaint.dto");
             assertThat(Arrays.stream(type.getRecordComponents()).map(c -> c.getName().toLowerCase(Locale.ROOT))).as(type.getSimpleName())
@@ -55,6 +58,20 @@ class ComplaintApiShapeTest {
         assertThat(found).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(entry("confirm", "statusVersion"), entry("notSolved", "statusVersion"), entry("withdraw", "statusVersion"),
                 entry("assign", "stateVersion"), entry("giveWorkTo", "stateVersion"), entry("start", "stateVersion"), entry("resolve", "stateVersion"), entry("reopen", "stateVersion"),
                 entry("changeCategory", "stateVersion"), entry("raise", ""), entry("rate", ""), entry("comment", ""), entry("noteOrReply", ""), entry("remove", "")));
+    }
+
+    /** The photos share one controller, so the permission belongs to the address: each family its own, the upload both. An answer is the bytes or an own upload, never a view. */
+    @Test
+    void thePermissionOfEachPhotoAddress() {
+        Map<String, String> found = new TreeMap<>();
+        for (Method endpoint : ComplaintTypes.endpoints(ComplaintPhotoController.class)) {
+            RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(endpoint, RequestMapping.class);
+            found.put(mapping.method()[0] + " " + mapping.path()[0], endpoint.getAnnotation(PreAuthorize.class).value());
+        }
+        String either = "hasAuthority('PROFILE_OWN')"; // everybody with a login; the service asks for one of the two permissions, and the matrix proves it
+        assertThat(found).containsExactlyInAnyOrderEntriesOf(Map.of("POST /complaint-photos", either, "DELETE /complaint-photos/{fileId}", either,
+                "GET /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')", "GET /complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_MANAGE')"));
+        assertThat(ComplaintTypes.answersOf(ComplaintPhotoController.class)).containsExactlyInAnyOrder(byte[].class, UploadedComplaintPhoto.class);
     }
 
     /** Nothing that was written is changed later, and there is no export. */

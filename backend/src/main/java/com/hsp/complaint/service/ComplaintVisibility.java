@@ -31,8 +31,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * <b>The one rule who sees which complaint</b> (F-009 C-1, US-5, BR-4). Every door asks here, at every request: both lists, the details, every step, and
- * later each photo, "Open" of the Inbox and the choice of who gets a message. Nothing is remembered between requests: the permissions are those the
+ * <b>The one rule who sees which complaint</b> (F-009 C-1, US-5, BR-4). Every door asks here, at every request: both lists, the details, every step,
+ * each photo, and later "Open" of the Inbox and the choice of who gets a message. Nothing is remembered between requests: the permissions are those the
  * database gives for this request (ADR-006) and the flats are read now, so an ended link or a lost role counts at once.
  *
  * <p>Nobody else of the raiser's flat sees his complaint: not a co-owner, not the owner of a rented flat, not the family (AC-5.3).
@@ -106,6 +106,27 @@ public class ComplaintVisibility {
     @Transactional(readOnly = true)
     public Set<UUID> requireResident(CurrentUser caller) {
         return resident(caller).currentFlats();
+    }
+
+    /**
+     * May send photos to HSP (AC-3.13): whoever may raise a complaint, and every handler.
+     *
+     * @throws ForbiddenException neither permission
+     * @throws HspException       {@code COMPLAINTS_NOT_LINKED}: a resident without a current flat
+     */
+    @Transactional(readOnly = true)
+    public void requireMayUpload(CurrentUser caller) {
+        requireEitherPermission(caller);
+        if (!isHandler(callerFacts(caller))) {
+            resident(caller);
+        }
+    }
+
+    /** For the two addresses that both families use; the others name their permission at the endpoint. */
+    void requireEitherPermission(CurrentUser caller) {
+        if (!caller.can(Permission.COMPLAINTS_OWN) && !caller.can(Permission.COMPLAINTS_MANAGE)) {
+            throw new ForbiddenException("The caller has nothing to do with complaints");
+        }
     }
 
     /** @throws NotFoundException the one answer for an unknown complaint, one of another society, and one the caller may not see in this view */

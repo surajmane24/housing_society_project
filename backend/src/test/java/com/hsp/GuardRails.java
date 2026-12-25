@@ -63,7 +63,7 @@ final class GuardRails {
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
             "com.hsp.common.storage.internal.StoredFileStore",
-            // F-009 (V25): the complaint counter is no entity; from slice 4 on also the clock
+            // F-009 (V25): the complaint counter is no entity, and a photo has the id of its stored file; from slice 4 on also the clock
             "com.hsp.complaint.store.ComplaintStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
@@ -495,7 +495,9 @@ final class GuardRails {
             .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getStateVersion", "getAssigneeMemberId", "getAssignedByMemberId", "getAssignedAt", "getWorkGivenTo", "getAnswerBy",
                     "getFirstAnswerAt", "getSolveFrom", "getSolveBy", "getCommentCount", "getNoteCount", "getPhotoCount"))
                     .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getActorMemberId", "getOldCategory", "getNewCategory", "getAssigneeMemberId", "getSolveBy", "getTargetMet",
-                            "getRemovedKind", "getRefEntryId", "getReason", "getRemovedCount"))))
+                            "getRemovedKind", "getRefEntryId", "getReason", "getRemovedCount")))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintPhoto", Set.of("getAudience", "getUploadedByMemberId", "getRemovedHow")))
+                    .or(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("allPhotos", "anyPhoto"))))
             .orShould().dependOnClassesThat().haveSimpleNameStartingWith("Handler")
             .orShould().dependOnClassesThat().haveSimpleName("ComplaintHandlers")
             .orShould().dependOnClassesThat().haveSimpleName("NotificationContacts")

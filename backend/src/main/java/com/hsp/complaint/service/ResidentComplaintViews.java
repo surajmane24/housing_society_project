@@ -10,6 +10,8 @@ import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.ComplaintStatus;
 import com.hsp.complaint.repository.ComplaintEntryRepository;
+import com.hsp.complaint.repository.ComplaintPhotoRepository;
+import com.hsp.complaint.service.ComplaintPhotos.Places;
 import com.hsp.complaint.service.ComplaintStatusPolicy.Action;
 import com.hsp.flat.service.FlatRecipients;
 import java.time.Clock;
@@ -21,18 +23,22 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds what the raiser gets (AC-4.3), from {@code publicTimeline} only. What he must not see (AC-4.4) is never read here, so it cannot slip out: guard rail
+ * Builds what the raiser gets (AC-4.3), from {@code publicTimeline} and {@code publicPhotos} only. What he must not see (AC-4.4) is never read here, so it cannot slip out: guard rail
  * {@code COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL}. Somebody of the committee is always "Committee", never a name.
  */
 @Component
 class ResidentComplaintViews {
 
     private final ComplaintEntryRepository entries;
+    private final ComplaintPhotoRepository photoRows;
+    private final ComplaintPhotos photos;
     private final FlatRecipients flats;
     private final Clock clock;
 
-    ResidentComplaintViews(ComplaintEntryRepository entries, FlatRecipients flats, Clock clock) {
+    ResidentComplaintViews(ComplaintEntryRepository entries, ComplaintPhotoRepository photoRows, ComplaintPhotos photos, FlatRecipients flats, Clock clock) {
         this.entries = entries;
+        this.photoRows = photoRows;
+        this.photos = photos;
         this.flats = flats;
         this.clock = clock;
     }
@@ -44,16 +50,18 @@ class ResidentComplaintViews {
                 c.getClosedHow(), c.getRaisedAt(), c.getLastPublicAt())).toList();
     }
 
-    ResidentComplaintView view(Complaint c) {
+    /** @param me who asks: only for "this photo is mine" */
+    ResidentComplaintView view(Complaint c, UUID me) {
         String flatLabel = c.getFlatId() == null ? null : flats.labels(List.of(c.getFlatId())).get(c.getFlatId());
-        List<ResidentEntry> timeline = entries.publicTimeline(c.getId()).stream().map(ResidentComplaintViews::entry).toList();
+        Places places = photos.places(photoRows.publicPhotos(c.getId()), me);
+        List<ResidentEntry> timeline = entries.publicTimeline(c.getId()).stream().map(e -> entry(e, places)).toList();
         return new ResidentComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), flatLabel, c.getPlace(), c.getTitle(), c.getTitleRemovedAt(), c.getDescription(),
-                c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), statusVersion(c), reopenedTimes(c), confirmUntil(c), List.of(),
-                timeline, rating(c), actions(c, clock.instant()));
+                c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), statusVersion(c), reopenedTimes(c), confirmUntil(c),
+                places.ofComplaint(), timeline, rating(c), actions(c, clock.instant()));
     }
 
-    private static ResidentEntry entry(ComplaintEntry e) {
-        return new ResidentEntry(e.getId(), ResidentEntry.Kind.valueOf(e.getKind().name()), e.getHappenedAt(), by(e.getActorSide()), e.getText(), e.getTextRemovedAt(), List.of());
+    private static ResidentEntry entry(ComplaintEntry e, Places places) {
+        return new ResidentEntry(e.getId(), ResidentEntry.Kind.valueOf(e.getKind().name()), e.getHappenedAt(), by(e.getActorSide()), e.getText(), e.getTextRemovedAt(), places.of(e.getId()));
     }
 
     private static ResidentEntry.By by(ActorSide side) {

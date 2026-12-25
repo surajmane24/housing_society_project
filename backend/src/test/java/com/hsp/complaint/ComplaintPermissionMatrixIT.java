@@ -1,7 +1,9 @@
 package com.hsp.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -9,11 +11,14 @@ import com.hsp.common.security.Permission;
 import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
 import com.hsp.common.testsupport.ResidentApiSupport;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPhotos;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -32,6 +37,7 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
     protected List<Action> actions() {
         String mine = ComplaintApiSupport.MINE;
         String all = ComplaintApiSupport.ALL;
+        Set<Permission> either = Set.of(Permission.COMPLAINTS_OWN, Permission.COMPLAINTS_MANAGE);
         return List.of(
                 new Action("my complaints", Permission.COMPLAINTS_OWN, id -> get(mine)),
                 new Action("raise", Permission.COMPLAINTS_OWN, id -> json(post(mine).header("Idempotency-Key", id.toString()),
@@ -53,7 +59,11 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("category", Permission.COMPLAINTS_MANAGE, id -> step(put(all + "/" + id + "/category"), "{\"stateVersion\":0,\"category\":\"OTHER\"}")),
                 new Action("note or reply", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/entries"), "{\"text\":\"Ask the plumber\"}")),
                 new Action("figures", Permission.COMPLAINTS_MANAGE, id -> get(all + "/figures")),
-                new Action("take a text away", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/removals"), "{\"target\":\"TITLE\",\"reason\":\"It names a neighbour\"}")));
+                new Action("take a text away", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/removals"), "{\"target\":\"TITLE\",\"reason\":\"It names a neighbour\"}")),
+                new Action("upload a photo", either, id -> multipart(ComplaintApiSupport.PHOTOS).file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", TestPhotos.jpeg(40, 30)))),
+                new Action("take an upload back", either, id -> delete(ComplaintApiSupport.PHOTOS + "/" + id)),
+                new Action("open a photo of mine", Permission.COMPLAINTS_OWN, id -> get(mine + "/" + id + "/photos/" + id)),
+                new Action("open a photo", Permission.COMPLAINTS_MANAGE, id -> get(all + "/" + id + "/photos/" + id)));
     }
 
     private static MockHttpServletRequestBuilder step(MockHttpServletRequestBuilder request, String body) {

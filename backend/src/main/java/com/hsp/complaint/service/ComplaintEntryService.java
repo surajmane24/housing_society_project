@@ -69,7 +69,7 @@ public class ComplaintEntryService {
         String text = ComplaintRules.check(v, Text.COMMENT, "text", form.text());
         ComplaintRules.require(v);
         Opened s = write(caller, id, View.RAISER, EntryKind.COMMENT, text, Request.of(key, "COMMENT", id, caller, text));
-        return new Written<>(residentViews.view(s.complaint()), !s.repeated());
+        return new Written<>(residentViews.view(s.complaint(), caller.memberId()), !s.repeated());
     }
 
     /** H11: a note unless the form says "reply". */
@@ -80,7 +80,7 @@ public class ComplaintEntryService {
         String text = ComplaintRules.check(v, Text.COMMENT, "text", form.text());
         ComplaintRules.require(v);
         Opened s = write(caller, id, View.HANDLER, reply ? EntryKind.COMMENT : EntryKind.NOTE, text, Request.of(key, reply ? "REPLY" : "NOTE", id, caller, text));
-        return new Written<>(handlerViews.view(s.complaint(), visibility.isRaiser(caller, s.complaint())), !s.repeated());
+        return new Written<>(handlerViews.view(s.complaint(), visibility.isRaiser(caller, s.complaint()), caller.memberId()), !s.repeated());
     }
 
     private Opened write(CurrentUser caller, UUID id, View view, EntryKind kind, String text, Request request) {

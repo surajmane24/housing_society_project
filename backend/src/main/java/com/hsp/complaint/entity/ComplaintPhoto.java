@@ -11,7 +11,10 @@ import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.SQLRestriction;
 
-/** Which stored file belongs to which complaint, comment or note, and what became of it (requirements 5.3, V25). Attaching comes with the upload address. */
+/**
+ * Which stored file belongs to which complaint, comment or note, and what became of it (requirements 5.3, V25). The id is the
+ * id of the stored file, so the row is written by {@code ComplaintStore.addPhoto} and never by saving an entity, which would make an id of its own.
+ */
 @Entity
 @Table(name = "complaint_photo")
 @SQLRestriction("deleted_at IS NULL")
