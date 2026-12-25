@@ -608,3 +608,74 @@ Plan check: F-009 in scope ✅, branch `feature/F-009-complaints` ✅, status st
 > 4. Your task: T-32 with its 10-minute rehearsal, T-33 (120 minutes, marks P1 to P6, fallback F1 and F2, stop rules S1 to S5), T-34 (README, release note, registry, AC table with evidence, DC-14 list with the memory check of ADR-017 E, option names `maxWidth` and `maxHeight`), committed and pushed, CI green. No code change comes from the design review.
 > 5. Focus on: three upload addresses, the last one as residents; every value of AC-17.3 in the run record; own containers and ports only. Watch out: the README memory figure changes only after a passed run; nothing on a real phone was tested, say so; give the tester the list "For the tester" of design 0.8.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: **tester**).
+
+---
+
+## 2026-12-26 02:43 — developer → manager (F-009, slice 7: the 120-minute load test did not pass, stop rule S1)
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** BLOCKED (one mark of the load test missed; everything else of slice 7 is done)
+**Plan status set to:** Blocked
+**Branch:** `feature/F-009-complaints`  **Last code commit:** `f2a1c33` (a test); after it documents only  **Pushed:** yes
+
+### What I did
+- **T-32 `b08ed87`:** the load tool uploads to three addresses, complaints as 50 residents with a flat; 10-minute rehearsal: 408 pictures, no HTTP 500, 0 % 429.
+- **T-33 `631ff67`: the full run, 25-Dec 23:23 to 26-Dec 01:23 IST, 120 minutes on mains power.** 5,260 pictures (1,768 / 1,740 / 1,752), no HTTP 500, no 429, not stopped.
+
+  | Mark | Limit | Measured | |
+  |---|---|---|---|
+  | P1, P2 | no stop, no HTTP 500, no `OutOfMemoryError` | 0, 0, 0 | ✅ |
+  | P3 | highest 1,405.8 MB | 1,402.4 MB | ✅ by 3.4 MB |
+  | P4 | +15 MB | −18.0 MB | ✅ |
+  | P5 | 120 minutes, 2,000 pictures | 7,200 s, 5,260 | ✅ |
+  | **P6** | **+20 MB** | **+44.2 MB** | ❌ |
+- **I looked for what grows and found nothing:** trend −0.4 MB an hour from minute 20, lowest values flat, direct memory 1.6 MB, threads flat. So S1: no second run, no other setting, the mark not touched, the figure of README unchanged.
+- **T-34 `f2a1c33`, `6f200e2`:** README, release note, registry, table of all 175 criteria, DC-14 list. The complete backend and all front-end suites ran after the load run.
+
+### Self-verification
+- 175 criteria: **169 met, 4 partly** (AC-1.1 files above 5 MB; AC-3.5 and 3.6 no phone; AC-17.5), **2 not met** (AC-17.2 this run; AC-1.20 is the security tester's part). Table with evidence: `03-dev-notes.md` section 69.
+- One test failed in the local run and was corrected: it failed on every Saturday (section 68). No product fault.
+- CI 51847131024 green on `6f200e2` (1,376 and 1,846 backend, 913 / 622 / 397 front-end, 115 browser tests, 0 failures, 1 skipped).
+- **Nothing was tried on a real phone or an emulator** (DC-14, list in section 70).
+
+### Instructions for manager
+1. Read: `03-dev-notes.md` sections 66 and 67; F-008 `06-manager-review.md` 4.3.
+2. Decide, before any new run:
+   - **P6:** how growth is judged. The samples lie in groups about 50 to 100 MB apart, so the median of a window can jump. By drawing windows by chance from this run, P6 is missed in about one of five runs and by 44 MB in 3 to 6 of 100. So the miss proves no leak, and the run does not prove that there is none.
+   - **P3 and the figure of README:** 3.4 MB of air. F1 would give 1,712 MB (heap + 1,200).
+   - Which run then has to pass. 2 hours 12 minutes of the 6 hours of S5 are used.
+3. Points of the feature for you, none blocks by itself (`03-dev-notes.md` section 71):
+   - `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` (F-008) failed by chance a second time, CI 51821633208. Not changed. It needs a rating.
+   - AC-1.1: files above 5 MB are refused before HSP code and are not counted as tries.
+   - ADR-007 has a named exception for the two upload addresses of complaints (A-4).
+   - The shared name search of the people module was changed in slice 2.
+   - AC-4.1, AC-10.10, Q31 and Q32 came from the architect; the business analyst did not see them.
+   - Low points of design 0.8: "1 complaints …"; only the log warns when a complaint fails in every run; a comment around a change of the assignee.
+   - DC-14 is to be added to B-007, with the memory check of ADR-017 E.
+4. Watch out for: the raw files are in a temporary folder of this computer, `C:\Users\suraj.mane\AppData\Local\Temp\claude\s\990314158383\scratchpad\f9s7\keep\`. They stay until you have signed off.
+
+### For the tester, later
+AC-10.10 is 400 at the address of the raiser and 403 at that of the handlers. AC-13.8 is once per complaint. A complaint is past its target one moment after it. The Monday summary needs something past at 10:00. On the phone a handler has no "Reopen" and cannot change "Work given to" (AC-7.3, AC-8.4: web). The menu item reads "My complaints". The upload addresses show `PROFILE_OWN` in the API description; who may upload is design 7.2.
+
+### Open questions / blockers
+- **Manager:** item 2 above. It blocks the handoff to the tester (AC-17.5).
+- **Product owner:** nothing blocks. Q1 to Q32 have their defaults applied; **none is approved**. The Hindi and Marathi texts are drafts (Q22).
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status → Blocked
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (**not** the tester: AC-17.5) |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes for the manager: the record of the run and the measurements are in `03-dev-notes.md` 66 and 67, status "Blocked". ❌ No for the tester: waiting on the manager's decision and a passed run |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`): **decision on T-33, the 120-minute load test** (no sign-off).
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (developer → manager, 2026-12-26) → `03-dev-notes.md` sections 65 to 71 → `01-requirements.md` US-17 → F-008 `06-manager-review.md` 4.3 and the F-008 `HANDOFF.md` note of 2026-12-24 14:13 (F1, F2, S1 to S5).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-009 is "Blocked", `03-dev-notes.md` has section 66, the raw files named there exist. If any is false, stop and report.
+> 4. Your task: decide how growth is judged (P6 missed by 24.2 MB, no growth found), whether heap + 1,050 MB stays the figure to prove (P3 met by 3.4 MB only), and which run has to pass → a note in `HANDOFF.md` and the plan, committed and pushed on the feature branch.
+> 5. Focus on: the rule is fixed before the next run starts and holds for it whatever comes out; F-009 does not go to the tester before a run has passed (AC-17.5). Also rate `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` and the points of section 71. Watch out: README, ADR-017 and B-004 were not changed; Q1 to Q32 are not approved.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer for the run, or whoever your decision names).
