@@ -81,7 +81,7 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 | `S3_BUCKET`                        | name of the bucket; the operator makes it, the server never does       |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY`   | keys that can only use this bucket (the secret at least 16 characters) |
 | `HSP_STORAGE_IMAGE_MAX_CONCURRENT` | pictures worked on at the same time, 1 to 8 (default 2)                |
-| `MALLOC_ARENA_MAX`                 | `2`; read by the C library of Linux, not by HSP (see Memory)           |
+| `MALLOC_ARENA_MAX`                 | `2`; on Linux the server refuses to start without it (see Memory)      |
 
 - **The bucket:** private (no public policy), **without versioning** (old versions would outlive a delete), encryption at rest on. The
   keys need `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:GetBucketVersioning`. The server checks the
@@ -89,7 +89,8 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
   server starts and only files are "not available".
 - **Memory:** give the server **the Java heap + 1,050 MB**, for example a container of 1,562 MB with `-Xmx512m`, and **set the
   environment variable `MALLOC_ARENA_MAX=2`** for the server process on Linux. It **must** be set: without it the same server was stopped
-  (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server warns at the start when it is missing.
+  (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server
+  **refuses to start** on Linux when it is missing, not a number or above 2 (the operator commands `setup` and `change-mobile` run without it).
   Measured with uploads without a pause for 60 minutes, two pictures at a time: highest use 1,352 MB of 1,562. The heaviest picture that
   is accepted needs about 145 MB outside the heap, two about 290 MB. The older figure of heap + 900 MB holds for a short burst only
   (ADR-017, amendment A). Another heap size or more than two pictures at a time was not measured.
