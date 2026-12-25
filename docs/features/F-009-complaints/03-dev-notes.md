@@ -815,3 +815,128 @@ pnpm --filter @hsp/web test src/components/complaints
 E2E_...=... pnpm --filter @hsp/web e2e complaints     # a running stack is needed, web/README.md; set every E2E_* value
 ```
 People of the browser tests (made and removed by them): Meera and Sanjay Joshi (owners of CW-101), Deepa Nair (Committee member), Farid Khan (Committee member and owner of CW-102), mobiles 9000000901 to 904.
+
+---
+# Slice 6 (T-28 to T-31): the phone app
+
+## 56. Task checklist (slice 6)
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-28 camera and gallery, making small, upload, deleting the copies | `b031890` | ✅ |
+| [x] T-29 screens of the resident | `e2fbfba`; name of one test `eed09f5` | ✅ |
+| [x] T-30 screens of the committee | `fc6ce14` | ✅ |
+| [x] T-31 tap on a push, permissions, settings, Maestro file | `9bd11b1` | ✅ built; the Maestro flow was **not run** (DC-14) |
+
+## 57. Files (slice 6)
+- **Phone, photos:** `src/lib/pickPhoto.ts`, `shrinkPhoto.ts`, `photoCache.ts`; `src/components/files/usePhotoUploads.ts`, `PhotoUploadList.tsx`; `app.config.ts` (texts of the permissions, no microphone), `app/_layout.tsx` (cleaning at start and logout).
+- **Phone, screens:** `src/components/complaints/`, `form/StarRating.tsx`; routes `my-complaints`, `my-complaints/new`, `complaints`, `complaints/[id]`. Options added to `StoredFile`, `AuthImage`, `Button`, `TextField`, `RequirePermission`, `confirm.ts` (`chooseAction`), `PlainLine` (`testID` now also on a small line). `InboxItemScreen` goes on to a complaint after a push.
+- **Shared:** `api/hooks/complaintForms.ts` (the logic of the forms and steps, taken out of the web screens), `api/files.ts` and `api/complaints.ts` (`PhoneFile`), `format/complaints.ts` (`handlerEntryText`, `handlerEntryFacts`, `assigneeText`), `constants` (`COMPLAINT_FIGURE_FILTERS`), eight texts `files.phone.*` in en, hi, mr.
+- **Web:** the complaint components now use the shared logic; behaviour unchanged, all 103 tests of the folder pass unchanged.
+- **Tests:** `mobile/src/test/phonePhotos.ts` (stand-ins), `alerts.ts`; `packages/shared/test-data/complaints.ts` (test data of both apps); `mobile/.maestro/complaints.yaml`.
+- **Server, API description, migrations:** no change.
+
+**New packages** (through `npx expo install`, the versions of SDK 58):
+| Package | Version | Licence |
+|---|---|---|
+| `expo-image-picker` | 58.0.10 (`~58.0.10`) | MIT |
+| `expo-image-manipulator` | 58.0.16 (`~58.0.16`) | MIT |
+| `expo-image-loader` (comes with both) | 58.0.3 | MIT |
+
+**Option names used (AC-3.15)**, read in the Expo pages of SDK 58 and in the native code of these versions: picker `mediaTypes: ['images']`, `allowsMultipleSelection: false`, `allowsEditing: false`, `base64: false`, `exif: false`, `quality: 1`; manipulator `ImageManipulator.manipulate(uri, { maxWidth, maxHeight })`, `renderAsync()`, `saveAsync({ format: SaveFormat.JPEG, compress: 0.8, then 0.6 })`, `release()`.
+
+## 58. Reuse (slice 6)
+Reused: `ListScreen`, `SearchFilter`, `ChoiceFilter`, `ChoiceField`, `TextField`, `FormAlert`, `DetailsList`, `StoredFile`, `AuthImage`, `PlainText`, `RequirePermission`, `useListState`, `pushTarget`, `notificationTarget`, all shared calls, hooks, rules and texts of T-24. Instead of a second copy of the form logic on the phone, the web logic was moved to `packages/shared`. New in the registry: yes.
+
+## 59. Existing tests that were changed (slice 6)
+None was removed, skipped or loosened.
+| Test | Change | Reason |
+|---|---|---|
+| `mobile/src/lib/noOtherStorage.test.ts` | the list of files that may use the file system is now `photoCache.ts` and `saveOrShareFile.ts`, with the same checks for both; new: `photoCache` may not write, copy or move, and nothing uses the gallery library | design 6.4 asks for it |
+| `mobile/src/navigation/navigation.test.tsx` | the login part of the notice test became a helper, used by the complaint test too; same assertions | no copy of the login |
+| `web/.../AllComplaintsScreen.test.tsx`, `packages/shared/format/notificationTarget.test.ts` | only the name: AC-13.11 (weekly summary) instead of AC-13.4 (first answer) | wrong number from slice 5 |
+| `web/.../complaintTestData.ts` | the data moved to `packages/shared/test-data` | used by both apps |
+| `mobile/src/test/server.ts` (helper) | does not read a multipart body as JSON | uploads |
+Added cases: `InboxItemScreen.test.tsx`, `NotificationSettingsSection.test.tsx`.
+
+## 60. Build and test results (slice 6)
+| Suite | Local | CI 51818025408, `eed09f5` |
+|---|---|---|
+| Shared (65 files) | 913, 0 failures | green |
+| Web (80 files) | 622, 0 failures | green |
+| Phone (50 suites, two workers) | 397, 0 failures | green |
+| `typecheck`, `lint`, `format:check` | clean | clean |
+| Bundle for Android and iOS (`expo export`) | both made, 4.9 MB each | green |
+| Playwright | not run locally | whole suite 115, 0 failures |
+| Backend | not run, nothing changed there | 1,846, 0 failures, 1 skipped |
+
+The CI runs of 81b06b0 (documents of slice 5), `b031890`, `e2fbfba`, `fc6ce14` and `9bd11b1` were cancelled by the next push; none of them has a finished run of its own.
+
+**Failures seen while building:**
+- `files.multipart.test.ts`, 2 tests: the body held `[object Object]`. The test used the `FormData` of Node; with the one of React Native and the writer of `expo/fetch` it passes. It showed a real trap, see section 61 point 1.
+- `MyComplaintsScreen.test.tsx`: "Found multiple elements with text: Water supply and plumbing · A-302"; `navigation.test.tsx`: expected "Complaints", received "My complaints". Both expectations were mine and wrong.
+- Every run of the phone suite with several files prints "A worker process has failed to exit gracefully". The tests pass; the message is known since F-001 (BUG-1, Minor).
+
+## 61. Deviations and decisions (slice 6)
+1. **The photo is sent as bytes, not as an address of a file.** Expo 58 replaces `fetch`; its form writer refuses the old part `{ uri, name, type }` ("Unsupported FormDataPart implementation"). The part is `PhoneFile` (`name`, `type`, `bytes()`), named `photo.jpg`, `image/jpeg`.
+2. **The limit of 2,000 pixels is given when the picture is read** (`maxWidth`, `maxHeight`), not as a `resize` afterwards. According to the native code a smaller picture is never enlarged and a 50 megapixel photo is never whole in the memory. The phone therefore does not refuse 50 megapixels itself.
+3. **After a failed upload the small copy stays until "Try again"**, removal, leaving the form, logout or the next start. It has no location and no camera data. When the server refused the photo for good, the copy is deleted at once and "Try again" opens the camera or the gallery again, in the same place of the list.
+4. **A failed photo keeps its place in the limit.** With three in the list "Add photo" is replaced by "At most 3 files can be attached."
+5. **The small preview is a separate tiny picture in memory,** because the copy is deleted.
+6. `sweep()` of the design is part of `forgetAllPhotos()`; leaving a form deletes the copies of that form, logout and start delete all. The settings are in `app.config.ts`; this repository has no `app.json`.
+7. **A question before a step is a panel in the page**, as the approval of an expense, not a window over it.
+8. **"Reopen" and changing "Work given to" are not on the phone.** Section 6 of the requirements and design 6.4 list assign, start, resolve, reply and note, but do not name these two as web only either. The phone shows "Work given to" as text. For the architect.
+9. **The status filter of "All complaints" takes one status on the phone.** AC-6.2 asks for "one or several" on the web only.
+10. **After a tap on the push of the weekly summary the item stays open** and "Open" leads to the late complaints. Only a complaint opens at once (AC-4.8).
+
+None widens who sees what. No change of scope, stack or contract.
+
+## 62. Known limitations and open questions (slice 6)
+- **No real phone and no emulator was used (DC-14).** The camera, the gallery, the permission windows, HEIC, 50 megapixels, turned photos, the memory of the phone, the real push and the look of the screens are **not** checked. The tests use stand-ins that follow the documentation. Nobody has seen these screens yet; the web had three layout flaws that no test found.
+- When Android closes the app while the camera is open, the form and the photo are lost.
+- The texts of the permission windows (`app.config.ts`) are English only. The new Hindi and Marathi texts are drafts (Q22, B-024).
+- Not tried: a real screen reader. Roles, names and states are in the tests.
+- Q1 to Q30 have their defaults applied; none is approved.
+
+## 63. Self-verification (slice 6)
+"✅" means proven by automated tests, as the requirements say for the phone; the device part is DC-14.
+
+| ID | Status | Evidence (`mobile/src`) |
+|---|---|---|
+| T-28 to T-31 | ✅ | section 56; every test named in design 9 exists and passes; the Maestro file is written, not run |
+| AC-2.1 to 2.8, 15.1, 15.6 | ✅ phone | `ComplaintFormScreen.test.tsx`, `MyComplaintsScreen.test.tsx` |
+| AC-2.5, 16.7 | ✅ phone | `ComplaintScreen.*.test.tsx` (hostile text as typed), `noHtmlInComplaints.test.ts` |
+| AC-3.1, 3.2, 3.4, 3.9, 3.11 | ✅ phone | `ComplaintFormScreen.test.tsx`, `usePhotoUploads.test.ts` |
+| AC-3.5 | ✅ stand-in | `pickPhoto.test.ts`, `ComplaintFormScreen.test.tsx` (refused: explained, the complaint is sent) |
+| AC-3.6 | ⚠️ stand-in only | `shrinkPhoto.test.ts`, `usePhotoUploads.test.ts`, `files.multipart.test.ts`; real 12 and 50 megapixel and HEIC photos: DC-14 |
+| AC-3.7 | ✅ stand-in | `photoCache.test.ts`, `usePhotoUploads.test.ts`, `noOtherStorage.test.ts` |
+| AC-3.15 (option names) | ✅ | section 57 |
+| AC-4.1, 4.2, 4.5, 4.6 | ✅ phone | `MyComplaintsScreen.test.tsx` |
+| AC-4.3, 4.4, 5.5, 5.9, 5.12 | ✅ phone | `ComplaintScreen.resident.test.tsx`, `ComplaintScreen.handler.test.tsx` |
+| AC-4.8 | ✅ phone | `pushTarget.test.ts`, `InboxItemScreen.test.tsx`, `navigation.test.tsx` (logged out first) |
+| AC-6.1, 6.2 (phone filters), 6.3, 6.4, 6.7, 13.11 (opening) | ✅ phone | `AllComplaintsScreen.test.tsx` |
+| AC-6.5, 6.6, 7.5, 13.1 | ✅ phone | `ComplaintScreen.handler.test.tsx` |
+| AC-6.8 | ✅ phone | `navigation.test.tsx` (without the permission no screen and no request), `menu.test.ts` |
+| AC-7.1, 8.1, 8.2, 8.7 | ✅ phone | `ComplaintScreen.handler.test.tsx` |
+| AC-7.3, 8.4 | ⚠️ web only | section 61 point 8 |
+| AC-9.1 to 9.4, 12.1 to 12.3 | ✅ phone | `ComplaintScreen.resident.test.tsx` |
+| AC-10.1 to 10.4, 10.6 | ✅ phone | `ComplaintScreen.resident.test.tsx`, `ComplaintScreen.handler.test.tsx` |
+| AC-11.1, 11.2, 15.5 (places), 11.3 | ✅ phone | both `ComplaintScreen` tests |
+| AC-14.1 | ✅ phone | `NotificationSettingsSection.test.tsx` |
+
+**Self-check list**
+1. Every viewer: raiser, person without a flat, person whose access ended, handler, handler who raised it, handler who lost the role, person without a permission. Owner, tenant, family member, former resident and other flat are rules of the server (slices 1 to 3); the screens do not know the relation.
+2. Trap 16 (`statusVersion` / `stateVersion`): both `ComplaintScreen` tests; also a handler who raised it.
+3. Deviations against permissions: section 61, none widens anything.
+4. Inputs: shared rules (`complaints.schema.test.ts`), and wrong and hostile texts in the screen tests.
+5. Screens at 390 px and in three languages: **not looked at**, there is no device (DC-14). The texts exist in all three languages (key-parity test).
+6. Nothing weakened: section 59.
+7. Clean push: section 60.
+
+## 64. How to run and test (slice 6)
+```
+pnpm --filter @hsp/mobile exec jest -w 2 src/components/complaints src/components/files src/lib src/navigation
+pnpm --filter @hsp/mobile export                 # the bundle CI builds
+pnpm --filter @hsp/mobile start                  # needs a phone or an emulator
+maestro test -e MOBILE=... -e CODE=... mobile/.maestro/complaints.yaml     # DC-14, not run yet
+```
+Both new packages have native code: a development build made before `b031890` has to be built again.

@@ -497,3 +497,54 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-28, T-29, T-30, T-31, one commit per task → code, the tests named in design 9, and the slice 6 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: every photo goes through the manipulator and never the picker's own file is sent; the copies are deleted in all four situations; a refused camera permission does not stop the form; the resident screen takes the resident type only; "Internal note" is chosen at the start. Reuse: `ListScreen`, `ChoiceFilter`, `StoredFile`, `PlainText`, the phone screens of notices as the pattern. Watch out: only `expo-image-picker` and `expo-image-manipulator` are new; no category change and no removal of texts on the phone; a real phone is DC-14 and is not tested.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 7).
+
+## 2026-12-25 22:45 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE for slice 6 (T-28 to T-31); nothing was tried on a real phone (DC-14)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-009-complaints`  **Last code commit:** `eed09f5`; after it documents only  **Pushed:** yes
+
+### What I did
+- T-28 `b031890`, T-29 `e2fbfba`, T-30 `fc6ce14`, T-31 `9bd11b1`, name of one test `eed09f5`.
+- Phone, resident: list, raise with camera or gallery, one complaint with comment, confirm, "not solved", withdraw, rate, take an own photo back. Committee: all complaints with numbers and four filters, assign, start, resolve, reply, internal note. Both menu entries open a screen. A tap on the push of a complaint opens it, also after a login.
+- New packages: `expo-image-picker` 58.0.10, `expo-image-manipulator` 58.0.16 (MIT). No change of the server, the API or a migration.
+- CI 51818025408 green on `eed09f5`.
+
+### Self-verification
+- Per AC with evidence: `03-dev-notes.md` section 63. ⚠️ AC-3.6 only with stand-ins; AC-7.3 and AC-8.4 on the web only (section 61 point 8).
+
+### Instructions for developer (slice 7)
+1. Read: `02-design.md` 9 slice 7 (T-32 to T-34) and D-15; `01-requirements.md` US-17; `tools/load-test/README.md`; the F-008 handoff note of 2026-12-24 14:13 and F-008 `06-manager-review.md` 4.3; `03-dev-notes.md` 56 to 64.
+2. Do: T-32 (third address, 10-minute rehearsal), T-33 (the 120-minute run), T-34 (close, handoff to the tester).
+3. Watch out for:
+   - **T-33 needs about two hours on mains power** with enough free memory. The computer was on battery earlier this evening and had about 3 GB free.
+   - Own containers and ports only; the product owner's programs and folders are never touched.
+   - The README memory figure is changed only by a passed run.
+   - T-34: DC-14 list for B-007 (section 62), AC-3.15 option names (section 57), README, release note.
+   - Phone builds made before `b031890` have to be built again (native code).
+
+### Open questions / blockers
+- **Architect:** are "Reopen" and changing "Work given to" web only? Section 6 of the requirements names them in neither list. Also open: the older points of slices 3 to 5.
+- **Business analyst / product owner:** AC-4.1 "Complaints" against "My complaints" (section 52 point 1).
+- **Manager:** rating of the rare fault `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` (F-008); it did not appear in this slice.
+- **Product owner:** Q1 to Q30 have their defaults applied, none is approved. The Hindi and Marathi texts are drafts (Q22).
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 6 is built and pushed, CI 51818025408 green on `eed09f5`, status "In development". T-33 only with the computer on mains power |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Please keep the computer plugged in for the 120-minute run. Q1 to Q30 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 7 only (T-32 to T-34, load run and close)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-17, section 3a DC-14) → `02-design.md` (D-15, 9 slice 7) → F-008 `06-manager-review.md` 4.3 and the F-008 handoff note of 2026-12-24 14:13 → `tools/load-test/` → `03-dev-notes.md` (sections 56 to 64) → the latest note in `HANDOFF.md`.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: the four phone routes under `mobile/app/(app)/my-complaints` and `mobile/app/(app)/complaints` exist, the plan status of F-009 is "In development", the tree is clean, the computer is on mains power. If any is false, stop and report BLOCKED.
+> 4. Your task: T-32 with its 10-minute rehearsal, T-33 (120 minutes, marks P1 to P6, fallback F1 and F2, stop rules S1 to S5), T-34 (README, release note, registry, AC table with evidence, DC-14 list), committed and pushed, CI green.
+> 5. Focus on: three upload addresses, the last one as residents; every value of AC-17.3 in the run record; own containers and ports only. Watch out: the README memory figure changes only after a passed run; nothing on a real phone was tested, say so.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: **tester**).
