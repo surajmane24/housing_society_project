@@ -7,6 +7,7 @@ import com.hsp.common.error.NotFoundException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.security.RolePermissions;
+import com.hsp.common.text.SearchText;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintStatus;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -125,10 +127,10 @@ public class ComplaintVisibility {
         return visible(locked, me, view);
     }
 
-    /** The caller's own complaints that he may see, newest first. */
+    /** The caller's own complaints that he may see, newest first. @param search null: no search */
     @Transactional(readOnly = true)
-    public Page<Complaint> mine(CurrentUser caller, Pageable page) {
-        return complaints.mine(caller.memberId(), requireResident(caller), page);
+    public Page<Complaint> mine(CurrentUser caller, Set<ComplaintStatus> statuses, String search, Pageable page) {
+        return complaints.mine(caller.memberId(), requireResident(caller), statuses, search == null ? "%" : SearchText.contains(search), page);
     }
 
     /** For the limit of AC-15.2: a complaint he cannot see any more, about a flat he left, does not count (design 0.7, A-2, Q30). */
@@ -137,13 +139,13 @@ public class ComplaintVisibility {
         return complaints.countMineNotIn(caller.memberId(), requireResident(caller), ComplaintStatus.CLOSED);
     }
 
-    /** Every complaint of the society; the address asks for {@code COMPLAINTS_MANAGE}. */
+    /** The complaints of the society that fit; the address asks for {@code COMPLAINTS_MANAGE}. */
     @Transactional(readOnly = true)
-    public Page<Complaint> all(CurrentUser caller, Pageable page) {
+    public Page<Complaint> all(CurrentUser caller, Specification<Complaint> wanted, Pageable page) {
         if (!isHandler(callerFacts(caller))) {
             throw new ForbiddenException("The caller is no handler");
         }
-        return complaints.newestFirst(page);
+        return complaints.findAll(wanted, page);
     }
 
     /** A handler can be the raiser too; then he may also do the steps of the raiser (AC-9.8, R-7). */

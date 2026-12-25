@@ -422,6 +422,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["figures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/complaints/handlers": {
         parameters: {
             query?: never;
@@ -496,6 +512,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["noteOrReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{id}/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1728,7 +1760,7 @@ export interface paths {
         get: operations["download"];
         put?: never;
         post?: never;
-        delete: operations["remove"];
+        delete: operations["remove_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2752,6 +2784,13 @@ export interface components {
             stars: number;
             text?: string;
         };
+        ComplaintRemovalForm: {
+            reason: string;
+            /** @enum {string} */
+            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT";
+            /** Format: uuid */
+            targetId?: string;
+        };
         ComplaintReopenForm: {
             reason: string;
             /** Format: int64 */
@@ -3292,6 +3331,22 @@ export interface components {
             resolve: boolean;
             start: boolean;
             workGivenTo: boolean;
+        };
+        HandlerComplaintFigures: {
+            /** Format: int64 */
+            inProgress: number;
+            /** Format: int64 */
+            open: number;
+            /** Format: int64 */
+            pastTarget: number;
+            /** Format: double */
+            ratingAverage?: number;
+            /** Format: int64 */
+            ratingCount: number;
+            /** Format: int64 */
+            resolved: number;
+            /** Format: int64 */
+            unassigned: number;
         };
         HandlerComplaintListItem: {
             /** @enum {string} */
@@ -6057,6 +6112,15 @@ export interface operations {
                 size?: number;
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
+                status?: ("OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED")[];
+                category?: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+                about?: "FLAT" | "COMMON_AREA";
+                assigned?: string;
+                pastTarget?: boolean;
+                from?: string;
+                to?: string;
+                rating?: "LOW" | "MID" | "HIGH" | "NONE";
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -6071,6 +6135,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseHandlerComplaintListItem"];
+                };
+            };
+        };
+    };
+    figures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandlerComplaintFigures"];
                 };
             };
         };
@@ -6187,6 +6271,34 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ComplaintEntryForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandlerComplaintView"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintRemovalForm"];
             };
         };
         responses: {
@@ -7848,6 +7960,8 @@ export interface operations {
                 size?: number;
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
+                show?: "NOT_CLOSED" | "CLOSED" | "ALL";
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -8457,7 +8571,7 @@ export interface operations {
             };
         };
     };
-    remove: {
+    remove_1: {
         parameters: {
             query: {
                 version: number;

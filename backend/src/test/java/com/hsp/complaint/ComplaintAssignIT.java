@@ -104,6 +104,9 @@ class ComplaintAssignIT extends ComplaintApiSupport {
             assertThat(view.get("assignee")).as(how).isNull();
             assertThat(view).containsEntry("wasAssignedTo", "Asha Patil");
             assertThat(ComplaintAssignIT.<List<String>>read(fetch(handler, ALL + "/" + one), "$.timeline[*].assignee.name")).as("the history still names him").containsExactly("Asha Patil");
+            assertThat(ComplaintAssignIT.<List<Object>>read(fetch(handler, ALL, "assigned", "NONE"), "$.items[*].id")).as("list and filter").contains(one.toString());
+            assertThat(ComplaintAssignIT.<List<Object>>read(fetch(handler, ALL, "assigned", member(gone)), "$.items[*].id")).isEmpty();
+            assertThat(ComplaintAssignIT.<Integer>read(fetch(handler, ALL + "/figures"), "$.unassigned")).as("and the number").isEqualTo(ComplaintAssignIT.<Integer>read(fetch(handler, ALL, "assigned", "NONE"), "$.totalItems"));
             view = read(done(handler, one, "assignee", "memberId", null), "$");
             assertThat(view.get("wasAssignedTo")).isNull();
             assertThat(kinds(one)).containsExactly("ASSIGNED", "UNASSIGNED");

@@ -3,17 +3,22 @@ package com.hsp.complaint.service;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
+import com.hsp.complaint.dto.HandlerComplaintFigures;
 import com.hsp.complaint.dto.HandlerComplaintListItem;
 import com.hsp.complaint.dto.HandlerComplaintView;
+import com.hsp.complaint.dto.HandlerListQuery;
 import com.hsp.complaint.dto.HandlerPerson;
+import com.hsp.complaint.dto.MyComplaintsShown;
 import com.hsp.complaint.dto.ResidentComplaintListItem;
 import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.service.ComplaintVisibility.View;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,19 +27,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ComplaintQueryService {
 
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "raisedAt");
+
     private final ComplaintVisibility visibility;
     private final ResidentComplaintViews residentViews;
     private final HandlerComplaintViews handlerViews;
+    private final ComplaintSpecifications specifications;
+    private final ComplaintFigures figures;
+    private final ComplaintHandlers handlers;
 
-    ComplaintQueryService(ComplaintVisibility visibility, ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews) {
+    ComplaintQueryService(ComplaintVisibility visibility, ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews, ComplaintSpecifications specifications, ComplaintFigures figures,
+            ComplaintHandlers handlers) {
         this.visibility = visibility;
         this.residentViews = residentViews;
         this.handlerViews = handlerViews;
+        this.specifications = specifications;
+        this.figures = figures;
+        this.handlers = handlers;
     }
 
-    /** AC-4.1, AC-4.6. */
-    public PageResponse<ResidentComplaintListItem> mine(CurrentUser caller, PageQuery page) {
-        Page<Complaint> found = visibility.mine(caller, PageRequest.of(page.page(), page.size()));
+    /** AC-4.1, AC-4.2, AC-4.6: always newest raised first. */
+    public PageResponse<ResidentComplaintListItem> mine(CurrentUser caller, MyComplaintsShown show, String q, PageQuery page) {
+        visibility.requireResident(caller);
+        String search = ComplaintRules.require(ComplaintRules.Text.SEARCH, "q", q);
+        Page<Complaint> found = visibility.mine(caller, show.statuses(), search, PageRequest.of(page.page(), page.size()));
         return answer(found, residentViews.listItems(found.getContent()));
     }
 
@@ -43,9 +59,10 @@ public class ComplaintQueryService {
         return residentViews.view(visibility.find(caller, id, View.RAISER));
     }
 
-    /** AC-6.1. */
-    public PageResponse<HandlerComplaintListItem> all(CurrentUser caller, PageQuery page) {
-        Page<Complaint> found = visibility.all(caller, PageRequest.of(page.page(), page.size()));
+    /** AC-6.1 to AC-6.3: newest first unless another order is asked for. */
+    public PageResponse<HandlerComplaintListItem> all(CurrentUser caller, HandlerListQuery query, PageQuery page) {
+        ComplaintListFilter filter = ComplaintListFilter.of(query);
+        Page<Complaint> found = visibility.all(caller, specifications.of(filter, caller.memberId()), page.toPageable(Map.of(), NEWEST_FIRST, "id"));
         return answer(found, handlerViews.listItems(found.getContent()));
     }
 
@@ -53,6 +70,11 @@ public class ComplaintQueryService {
     public HandlerComplaintView open(CurrentUser caller, UUID id) {
         Complaint c = visibility.find(caller, id, View.HANDLER);
         return handlerViews.view(c, visibility.isRaiser(caller, c));
+    }
+
+    /** AC-6.4. */
+    public HandlerComplaintFigures figures() {
+        return figures.now(handlers.current().keySet());
     }
 
     /** AC-7.1. */

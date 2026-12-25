@@ -67,6 +67,10 @@ public interface FlatRepository extends HspRepository<Flat, UUID> {
     @Query("select f.wing.id, count(f) from Flat f where f.wing.id in :wingIds group by f.wing.id")
     List<Object[]> countPerWing(Collection<UUID> wingIds);
 
+    /** F-009: {@code pattern} in lower case, its LIKE characters escaped; the label with and without the dash, as in {@link #search}. */
+    @Query("select f.id from Flat f join f.wing w where lower(concat(w.code, '-', f.number)) like :pattern escape '\\' or lower(concat(w.code, f.number)) like :pattern escape '\\'")
+    List<UUID> findIdsByLabelPattern(String pattern);
+
     /** F-010 BUG-7: the live flats among these ids (one table, by id). */
     @Query("select f.id from Flat f where f.id in :ids")
     List<UUID> findLiveIds(Collection<UUID> ids);

@@ -2,10 +2,12 @@ package com.hsp.complaint.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.text.TextRules;
 import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintCategory;
 import com.hsp.complaint.entity.EntryKind;
+import com.hsp.complaint.entity.RemovedKind;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -69,6 +71,11 @@ class ComplaintAudit {
 
     void written(Complaint c, EntryKind kind, int photos) {
         write(kind == EntryKind.NOTE ? AuditAction.COMPLAINT_NOTE_ADDED : AuditAction.COMPLAINT_COMMENT_ADDED, c, Map.of("photos", photos));
+    }
+
+    /** What kind of text, and the reason, which is the only free text here; never the text itself (AC-11.4). */
+    void textRemoved(Complaint c, RemovedKind kind, String reason) {
+        write(AuditAction.COMPLAINT_TEXT_REMOVED, c, Map.of("kind", kind.name(), "reason", TextRules.replaceUnsafe(reason)));
     }
 
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {

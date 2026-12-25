@@ -30,7 +30,8 @@ public final class ComplaintRules {
         WITHDRAW_REASON(0, 200, false),
         REMOVAL_REASON(5, 200, false),
         WORK_GIVEN_TO(0, 80, false),
-        RATING_TEXT(0, 500, true);
+        RATING_TEXT(0, 500, true),
+        SEARCH(2, 100, false);
 
         private final int min;
         private final int max;
@@ -154,9 +155,7 @@ public final class ComplaintRules {
 
     /** One of the 11, or an error at {@code category}. */
     static ComplaintCategory category(List<FieldViolation> v, String raw) {
-        ComplaintCategory known = oneOf(ComplaintCategory.values(), raw);
-        checkChoice(v, "category", known, given(raw));
-        return known;
+        return choice(v, "category", ComplaintCategory.values(), raw);
     }
 
     /** One of these, or null when it was left out: the caller knows what that means. */
@@ -174,6 +173,13 @@ public final class ComplaintRules {
         return text;
     }
 
+    /** One of the values by its name, or an error at {@code field}. */
+    static <E extends Enum<E>> E choice(List<FieldViolation> v, String field, E[] values, String raw) {
+        E known = oneOf(values, raw);
+        checkChoice(v, field, known, given(raw));
+        return known;
+    }
+
     static ValidationFailedException refused(String field, String messageKey) {
         return new ValidationFailedException("1 field(s) are invalid", List.of(new FieldViolation(field, messageKey)));
     }
@@ -186,7 +192,7 @@ public final class ComplaintRules {
 
     private static void checkClean(List<FieldViolation> v, Text rule, String field, String text) {
         if (text == null) {
-            if (rule.min > 0) {
+            if (rule.min > 0 && rule != Text.SEARCH) { // an empty search box is no search
                 v.add(new FieldViolation(field, "validation.required"));
             }
         } else if (!TextRules.isSafe(text, rule.lineBreaks)) {

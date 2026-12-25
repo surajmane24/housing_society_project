@@ -140,6 +140,10 @@ public class Complaint extends BaseEntity {
     @Column(name = "request_hash", nullable = false, updatable = false, length = 64)
     private String requestHash;
 
+    /** Made by the database from the title and the description, in lower case; for the search only (D-14). */
+    @Column(name = "search_text", insertable = false, updatable = false, columnDefinition = "text")
+    private String searchText;
+
     protected Complaint() {}
 
     /**
@@ -243,6 +247,23 @@ public class Complaint extends BaseEntity {
     /** Takes no moment: a note is nothing the raiser may notice (trap 18). */
     public void addNote() {
         noteCount++;
+    }
+
+    // ---- a text is taken away: for good, and nothing else changes (D-11, AC-11.6). The raiser sees when, but it is no news of his complaint.
+
+    public void removeTitle(Instant at) {
+        title = null;
+        titleRemovedAt = at;
+    }
+
+    public void removeDescription(Instant at) {
+        description = null;
+        descriptionRemovedAt = at;
+    }
+
+    public void removeRatingText(Instant at) {
+        ratingText = null;
+        ratingTextRemovedAt = at;
     }
 
     private void changeStatus(ComplaintStatus to, Instant at) {

@@ -1183,6 +1183,25 @@
         "required" : [ "stars" ],
         "type" : "object"
       },
+      "ComplaintRemovalForm" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "target" : {
+            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT" ],
+            "type" : "string"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "target" ],
+        "type" : "object"
+      },
       "ComplaintReopenForm" : {
         "properties" : {
           "reason" : {
@@ -2346,6 +2365,40 @@
           }
         },
         "required" : [ "assign", "changeCategory", "note", "remove", "reopen", "reply", "resolve", "start", "workGivenTo" ],
+        "type" : "object"
+      },
+      "HandlerComplaintFigures" : {
+        "properties" : {
+          "inProgress" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "open" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "pastTarget" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ratingAverage" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "ratingCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "resolved" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unassigned" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "inProgress", "open", "pastTarget", "ratingCount", "resolved", "unassigned" ],
         "type" : "object"
       },
       "HandlerComplaintListItem" : {
@@ -8137,6 +8190,78 @@
             },
             "type" : "array"
           }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "WATER_PLUMBING", "ELECTRICITY", "LIFT", "SECURITY_SAFETY", "CLEANING_GARBAGE", "PARKING", "COMMON_AMENITIES", "NOISE_NUISANCE", "PEST_CONTROL", "BUILDING_REPAIRS", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "about",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "FLAT", "COMMON_AREA" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "assigned",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pastTarget",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rating",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "LOW", "MID", "HIGH", "NONE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -8144,6 +8269,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PageResponseHandlerComplaintListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/figures" : {
+      "get" : {
+        "operationId" : "figures",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintFigures"
                 }
               }
             },
@@ -8313,6 +8456,50 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ComplaintEntryForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/removals" : {
+      "post" : {
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintRemovalForm"
               }
             }
           },
@@ -10745,6 +10932,22 @@
             },
             "type" : "array"
           }
+        }, {
+          "in" : "query",
+          "name" : "show",
+          "required" : false,
+          "schema" : {
+            "default" : "NOT_CLOSED",
+            "enum" : [ "NOT_CLOSED", "CLOSED", "ALL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -11572,7 +11775,7 @@
     },
     "/api/v1/notices/{id}/files/{fileId}" : {
       "delete" : {
-        "operationId" : "remove",
+        "operationId" : "remove_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

@@ -11,6 +11,7 @@ import com.hsp.complaint.dto.MyComplaintCommentForm;
 import com.hsp.complaint.dto.MyComplaintConfirmForm;
 import com.hsp.complaint.dto.MyComplaintNotSolvedForm;
 import com.hsp.complaint.dto.MyComplaintWithdrawForm;
+import com.hsp.complaint.dto.MyComplaintsShown;
 import com.hsp.complaint.dto.ResidentComplaintListItem;
 import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.service.ComplaintEntryService;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -59,8 +61,9 @@ public class MyComplaintController {
     @GetMapping
     @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
     @PagingParameters
-    public PageResponse<ResidentComplaintListItem> mine(@Parameter(hidden = true) @SortableFields({}) PageQuery page) {
-        return queries.mine(CurrentUser.require(), page);
+    public PageResponse<ResidentComplaintListItem> mine(@RequestParam(defaultValue = "NOT_CLOSED") MyComplaintsShown show, @RequestParam(required = false) String q,
+            @Parameter(hidden = true) @SortableFields({}) PageQuery page) {
+        return queries.mine(CurrentUser.require(), show, q, page);
     }
 
     /** 201 for a new complaint; 200 with the saved one when the same form comes again (AC-2.6). */

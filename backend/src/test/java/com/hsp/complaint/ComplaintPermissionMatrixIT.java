@@ -51,7 +51,9 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("resolve", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/resolve"), "{\"stateVersion\":0,\"note\":\"Repaired\"}")),
                 new Action("reopen", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/reopen"), "{\"stateVersion\":0,\"reason\":\"Wrong lift\"}")),
                 new Action("category", Permission.COMPLAINTS_MANAGE, id -> step(put(all + "/" + id + "/category"), "{\"stateVersion\":0,\"category\":\"OTHER\"}")),
-                new Action("note or reply", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/entries"), "{\"text\":\"Ask the plumber\"}")));
+                new Action("note or reply", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/entries"), "{\"text\":\"Ask the plumber\"}")),
+                new Action("figures", Permission.COMPLAINTS_MANAGE, id -> get(all + "/figures")),
+                new Action("take a text away", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/removals"), "{\"target\":\"TITLE\",\"reason\":\"It names a neighbour\"}")));
     }
 
     private static MockHttpServletRequestBuilder step(MockHttpServletRequestBuilder request, String body) {

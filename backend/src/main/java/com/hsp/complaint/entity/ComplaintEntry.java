@@ -140,6 +140,20 @@ public class ComplaintEntry extends BaseEntity {
         return this;
     }
 
+    /** @param entry the entry the text was in, null when it was in the complaint itself */
+    public ComplaintEntry removed(RemovedKind what, UUID entry, String why) {
+        removedKind = what;
+        refEntryId = entry;
+        reason = why;
+        return this;
+    }
+
+    /** For good (D-11); who, and why, is an entry of its own. */
+    public void removeText(Instant at) {
+        text = null;
+        textRemovedAt = at;
+    }
+
     public UUID getComplaintId() { return complaintId; }
     public EntryKind getKind() { return kind; }
     public EntryAudience getAudience() { return audience; }

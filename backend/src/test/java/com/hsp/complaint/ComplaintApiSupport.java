@@ -16,6 +16,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,11 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
 
     protected ResultActions raise(LoggedIn who, Map<String, Object> form) throws Exception {
         return raise(who, UUID.randomUUID(), form);
+    }
+
+    /** Days, ids and numbers as parameters too. */
+    protected ResultActions fetch(LoggedIn who, String path, Object... query) throws Exception {
+        return fetch(who, path, Arrays.stream(query).map(String::valueOf).toArray(String[]::new));
     }
 
     /** A step on a complaint, a comment, a removal: whatever is written under its address. */

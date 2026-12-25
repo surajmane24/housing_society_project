@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** The complaints of the society of the request. Whether the caller may see one is asked in {@code ComplaintVisibility}, which every read goes through. */
 @Transactional(readOnly = true)
-public interface ComplaintRepository extends HspRepository<Complaint, UUID> {
+public interface ComplaintRepository extends HspRepository<Complaint, UUID>, JpaSpecificationExecutor<Complaint> {
 
     /** What the raiser sees (AC-5.1, 5.5): he raised it, and it is about one of his current flats or a common area. The twin of {@code ComplaintVisibility.isRaiser}. */
     String MINE = "c.raisedByMemberId = :me and (c.about = com.hsp.complaint.entity.ComplaintAbout.COMMON_AREA or c.flatId in :flats)";
@@ -38,15 +39,44 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID> {
     @Query("select c.raisedAt from Complaint c where c.raisedByMemberId = :me and c.raisedAt > :after order by c.raisedAt desc")
     List<Instant> raisedAfter(@Param("me") UUID me, @Param("after") Instant after, Limit limit);
 
-    /** "My complaints", newest first. */
-    @Query("select c from Complaint c where " + MINE + " order by c.raisedAt desc, c.id")
-    Page<Complaint> mine(@Param("me") UUID me, @Param("flats") Collection<UUID> flats, Pageable page);
+    /** "My complaints" in one of these statuses, newest first and in no other order (design 0.7). {@code pattern}: lower case for LIKE; {@code %} finds every one. */
+    @Query("select c from Complaint c where " + MINE + " and c.status in :statuses and (:pattern = '%' or lower(c.title) like :pattern escape '\\'"
+            + " or concat('c-', cast(c.number as String)) like :pattern escape '\\') order by c.raisedAt desc, c.id")
+    Page<Complaint> mine(@Param("me") UUID me, @Param("flats") Collection<UUID> flats, @Param("statuses") Collection<ComplaintStatus> statuses, @Param("pattern") String pattern, Pageable page);
 
     /** How many of "My complaints" are not in this status (AC-15.2). */
     @Query("select count(c) from Complaint c where " + MINE + " and c.status <> :status")
     long countMineNotIn(@Param("me") UUID me, @Param("flats") Collection<UUID> flats, @Param("status") ComplaintStatus status);
 
-    /** Every complaint of the society, newest first: for handlers. */
-    @Query("select c from Complaint c order by c.raisedAt desc, c.id")
-    Page<Complaint> newestFirst(Pageable page);
+    /** @param handlers never empty */
+    @Query("select count(case when c.status = com.hsp.complaint.entity.ComplaintStatus.OPEN then 1 end) as open,"
+            + " count(case when c.status = com.hsp.complaint.entity.ComplaintStatus.IN_PROGRESS then 1 end) as inProgress,"
+            + " count(case when c.status = com.hsp.complaint.entity.ComplaintStatus.RESOLVED then 1 end) as resolved,"
+            + " count(case when c.status <> com.hsp.complaint.entity.ComplaintStatus.RESOLVED and c.solveBy < :now then 1 end) as pastTarget,"
+            + " count(case when c.assigneeMemberId is null or c.assigneeMemberId not in :handlers then 1 end) as unassigned"
+            + " from Complaint c where c.status <> com.hsp.complaint.entity.ComplaintStatus.CLOSED")
+    Counts countNotClosed(@Param("handlers") Collection<UUID> handlers, @Param("now") Instant now);
+
+    @Query("select count(c) as count, sum(c.ratingStars) as stars from Complaint c where c.ratingStars is not null and c.ratedAt >= :from")
+    Ratings ratingsSince(@Param("from") Instant from);
+
+    /** Of the complaints that are not closed. */
+    interface Counts {
+        long getOpen();
+
+        long getInProgress();
+
+        long getResolved();
+
+        long getPastTarget();
+
+        long getUnassigned();
+    }
+
+    interface Ratings {
+        long getCount();
+
+        /** All stars together; null without a rating. */
+        Long getStars();
+    }
 }
