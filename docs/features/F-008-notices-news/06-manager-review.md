@@ -168,23 +168,23 @@ A change after this sign-off is a change request.
 ## 7. Plan update
 Status set to **Done** · B-051, B-056, B-058, B-061 closed; B-054 raised and moved; B-063 confirmed; B-066 to B-070 added · F-009 entry conditions rewritten · Phase 1 phase-end checks extended, none marked as passed · risks updated · next feature: **F-009 Complaints / helpdesk**, after the pull request is merged. Its dependencies F-003 and F-010 are Done.
 
-Pull request: the pull request of F-008
+Pull request: https://github.com/surajmane24/housing_society_project/pull/26
 
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | **You, the product owner** (review and merge the pull request of F-008), then `business-analyst` for F-009 |
+| **Next agent** | **You, the product owner** (review and merge pull request #26), then `business-analyst` for F-009 |
 | **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` (the BA creates it) |
 | **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
-| **Ready to start?** | ❌ No: waiting on you to merge the pull request of F-008, so that F-009 starts from a main branch with notices, migration V23 and the corrected upload code |
+| **Ready to start?** | ❌ No: waiting on you to merge pull request #26, so that F-009 starts from a main branch with notices, migration V23 and the corrected upload code |
 | **Command** | After the merge: `/feature F-009` (→ business-analyst) |
-| **Waiting on you** | 1. Merge the pull request of F-008. 2. Review the defaults of F-008 (Q1 to Q25, first Q7: PDFs without a virus scan, then Q13, Q12, Q3, Q11, Q2), of F-007 (Q1 to Q19) and of F-006 (Q1 to Q13). 3. Decide B-052, B-060 and the number of normal notices in 24 hours (B-067, default 20). 4. Read the Hindi and Marathi drafts. Only point 1 blocks F-009; the others are needed before the Phase 1 sign-off |
+| **Waiting on you** | 1. Merge https://github.com/surajmane24/housing_society_project/pull/26. 2. Review the defaults of F-008 (Q1 to Q25, first Q7: PDFs without a virus scan, then Q13, Q12, Q3, Q11, Q2), of F-007 (Q1 to Q19) and of F-006 (Q1 to Q13). 3. Decide B-052, B-060 and the number of normal notices in 24 hours (B-067, default 20). 4. Read the Hindi and Marathi drafts. Only point 1 blocks F-009; the others are needed before the Phase 1 sign-off |
 
 **Copy-paste prompt (after the merge):**
 > Use the **business-analyst** agent for **F-009 Complaints / helpdesk** (Phase 1).
 > 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-009 with its entry conditions, backlog B-054, B-063 to B-068, B-070, Phase 1 phase-end checks) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/ADR-017-file-storage.md` → `docs/features/F-010-notification-service/01-requirements.md` (section 1a, row F-009) → `docs/features/F-008-notices-news/06-manager-review.md` → the latest note in `docs/features/F-008-notices-news/HANDOFF.md` (manager → product owner, 2026-12-25).
 > 2. Run `git fetch origin`, then `git switch -c feature/F-009-complaints origin/housing_society_1`. Never commit to `housing_society_1`.
-> 3. Check before starting: the pull request of F-008 is merged, F-008 is Done and F-009 is Not started in the plan, F-003 and F-010 are Done, the working tree is clean. If any is false, stop and report BLOCKED.
+> 3. Check before starting: pull request #26 is merged, F-008 is Done and F-009 is Not started in the plan, F-003 and F-010 are Done, the working tree is clean. If any is false, stop and report BLOCKED.
 > 4. Your task: write the requirements of F-009 → deliver `docs/features/F-009-complaints/01-requirements.md`, committed and pushed on the feature branch.
 > 5. Focus on: raising a complaint with a photo, status flow, comments, assignment, rating, SLA reminders; exactly who may see which complaint and its photos; and the carry-over as the first story, in this order: B-063 (refused pictures count), B-054 (page numbers), B-066 (refuse to start without `MALLOC_ARENA_MAX=2`), B-068 (failed files stay in the list), B-070 (README, load test tool). Reuse: `FileStorageService`, `useFileUploads`, `StoredFile`, `AuthImage`, `NotificationService`, `NotificationSourceGate`, `ListPage`, `ListScreen`. Watch out: residents upload for the first time, JPEG and PNG only, no PDF while B-065 is open; the phone has no photo chooser yet; the 120-minute load test before the tester is an acceptance criterion; give every open question a default.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
