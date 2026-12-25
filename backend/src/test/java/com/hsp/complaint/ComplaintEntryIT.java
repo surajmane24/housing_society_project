@@ -190,6 +190,22 @@ class ComplaintEntryIT extends ComplaintApiSupport {
         assertThat((Integer) row(two.get(0)).get("comment_count") + (Integer) row(two.get(1)).get("comment_count")).isEqualTo(20);
     }
 
+    /** AC-10.8 on ten complaints: only the lock of the person can stop the 21st, no two of these requests wait for the same complaint. */
+    @Test
+    void theTwentiethOnTenComplaintsAtTheSameMoment() throws Exception {
+        for (int i = 0; i < 19; i++) {
+            comment(raiser, id, "Hello?").andExpect(status().isCreated());
+        }
+        List<Callable<Integer>> calls = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            UUID c = complaint(raiser, null);
+            calls.add(() -> comment(raiser, c, "Hello?").andReturn().getResponse().getStatus());
+        }
+        List<Integer> found = together(calls);
+        assertThat(found).filteredOn(s -> s == 201).hasSize(1);
+        assertThat(found).filteredOn(s -> s == 429).hasSize(9);
+    }
+
     /** AC-10.9, A-3. */
     @Test
     void theSameRequestTwice() throws Exception {
