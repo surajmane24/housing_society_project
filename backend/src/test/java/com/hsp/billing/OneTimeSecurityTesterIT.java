@@ -173,10 +173,10 @@ class OneTimeSecurityTesterIT extends OneTimeSupport {
             assertThat(r.getContentAsString()).as(p).doesNotContain("select ").doesNotContain("org.").doesNotContain("SQL");
         }
         assertThat(wrong).as("server errors").isEmpty();
-        // SEC-4, recorded: the largest page number is a server error in this list as in the older ones; the answer shows nothing
+        // SEC-4 = B-054 (fixed in F-009, turned round): the largest page number was a server error, now it is refused; the answer shows nothing
         MockHttpServletResponse last = get(admin, u + "?page=2147483647");
-        assertThat(last.getStatus()).as("recorded").isEqualTo(500);
-        assertThat(last.getContentAsString()).contains("INTERNAL_ERROR").doesNotContain("Exception").doesNotContain("offset");
+        assertThat(last.getStatus()).isEqualTo(400);
+        assertThat(last.getContentAsString()).contains("VALIDATION_FAILED").contains("\"page\"").doesNotContain("Exception").doesNotContain("offset");
         assertThat((Integer) JsonPath.read(get(admin, u + "?search=%25").getContentAsString(), "$.totalItems")).isEqualTo(1);
         assertThat((Integer) JsonPath.read(get(admin, u + "?search=_").getContentAsString(), "$.totalItems")).isZero();
         assertThat(get(admin, u + "?sort=requestHash").getStatus()).isEqualTo(400);
