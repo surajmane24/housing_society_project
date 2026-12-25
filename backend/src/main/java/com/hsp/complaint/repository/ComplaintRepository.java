@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public interface ComplaintRepository extends HspRepository<Complaint, UUID> {
 
+    /** What the raiser sees (AC-5.1, 5.5): he raised it, and it is about one of his current flats or a common area. The twin of {@code ComplaintVisibility.isRaiser}. */
+    String MINE = "c.raisedByMemberId = :me and (c.about = com.hsp.complaint.entity.ComplaintAbout.COMMON_AREA or c.flatId in :flats)";
+
     /** With a row lock until the end of the transaction. Where the lock of the person is needed too, that one comes first, always (D-8). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Transactional(propagation = Propagation.MANDATORY)
@@ -35,14 +38,13 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID> {
     @Query("select c.raisedAt from Complaint c where c.raisedByMemberId = :me and c.raisedAt > :after order by c.raisedAt desc")
     List<Instant> raisedAfter(@Param("me") UUID me, @Param("after") Instant after, Limit limit);
 
-    /** AC-15.2. */
-    @Query("select count(c) from Complaint c where c.raisedByMemberId = :me and c.status <> :status")
-    long countOfRaiserNotIn(@Param("me") UUID me, @Param("status") ComplaintStatus status);
-
-    /** "My complaints", newest first: raised by this person, and about one of his current flats or a common area (AC-5.1, 5.5). */
-    @Query("select c from Complaint c where c.raisedByMemberId = :me and (c.about = com.hsp.complaint.entity.ComplaintAbout.COMMON_AREA or c.flatId in :flats)"
-            + " order by c.raisedAt desc, c.id")
+    /** "My complaints", newest first. */
+    @Query("select c from Complaint c where " + MINE + " order by c.raisedAt desc, c.id")
     Page<Complaint> mine(@Param("me") UUID me, @Param("flats") Collection<UUID> flats, Pageable page);
+
+    /** How many of "My complaints" are not in this status (AC-15.2). */
+    @Query("select count(c) from Complaint c where " + MINE + " and c.status <> :status")
+    long countMineNotIn(@Param("me") UUID me, @Param("flats") Collection<UUID> flats, @Param("status") ComplaintStatus status);
 
     /** Every complaint of the society, newest first: for handlers. */
     @Query("select c from Complaint c order by c.raisedAt desc, c.id")

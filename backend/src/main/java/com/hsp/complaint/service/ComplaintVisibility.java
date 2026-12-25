@@ -9,6 +9,7 @@ import com.hsp.common.security.Permission;
 import com.hsp.common.security.RolePermissions;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintAbout;
+import com.hsp.complaint.entity.ComplaintStatus;
 import com.hsp.complaint.repository.ComplaintRepository;
 import com.hsp.flat.service.FlatRecipients;
 import com.hsp.flat.service.FlatRecipients.FlatMember;
@@ -124,6 +125,12 @@ public class ComplaintVisibility {
     @Transactional(readOnly = true)
     public Page<Complaint> mine(CurrentUser caller, Pageable page) {
         return complaints.mine(caller.memberId(), requireResident(caller), page);
+    }
+
+    /** For the limit of AC-15.2: a complaint he cannot see any more, about a flat he left, does not count (design 0.7, A-2, Q30). */
+    @Transactional(readOnly = true)
+    public long countMineNotClosed(CurrentUser caller) {
+        return complaints.countMineNotIn(caller.memberId(), requireResident(caller), ComplaintStatus.CLOSED);
     }
 
     /** Every complaint of the society; the address asks for {@code COMPLAINTS_MANAGE}. */

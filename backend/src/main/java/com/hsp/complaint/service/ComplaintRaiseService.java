@@ -11,7 +11,6 @@ import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintEntry;
-import com.hsp.complaint.entity.ComplaintStatus;
 import com.hsp.complaint.repository.ComplaintEntryRepository;
 import com.hsp.complaint.repository.ComplaintRepository;
 import com.hsp.complaint.service.ComplaintVisibility.View;
@@ -85,7 +84,7 @@ public class ComplaintRaiseService {
             throw ComplaintRules.notYourFlat();
         }
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        requireRoom(me, now);
+        requireRoom(caller, now);
 
         ComplaintTargets.Rule target = ComplaintTargets.rule(c.category());
         Complaint saved = complaints.saveAndFlush(new Complaint(store.nextNumber(), c.category(), c.about(), c.flatId(), c.place(), c.title(), c.description(), me, now,
@@ -103,14 +102,14 @@ public class ComplaintRaiseService {
         return visibility.find(caller, known.getId(), View.RAISER);
     }
 
-    /** AC-15.1, AC-15.2. */
-    private void requireRoom(UUID me, Instant now) {
-        List<Instant> today = complaints.raisedAfter(me, now.minus(DAY), Limit.of(MAX_PER_DAY));
+    /** AC-15.1: every complaint he raised. AC-15.2: those he may see now. */
+    private void requireRoom(CurrentUser caller, Instant now) {
+        List<Instant> today = complaints.raisedAfter(caller.memberId(), now.minus(DAY), Limit.of(MAX_PER_DAY));
         if (today.size() == MAX_PER_DAY) {
             Instant nextAt = today.getLast().plus(DAY);
             throw new HspException(ErrorCode.COMPLAINT_DAILY_LIMIT, "The limit of complaints in 24 hours is reached", List.of(), DateText.dateTime(nextAt)).with("nextAt", nextAt.toString());
         }
-        if (complaints.countOfRaiserNotIn(me, ComplaintStatus.CLOSED) >= MAX_NOT_CLOSED) {
+        if (visibility.countMineNotClosed(caller) >= MAX_NOT_CLOSED) {
             throw new HspException(ErrorCode.COMPLAINT_OPEN_LIMIT, "The limit of complaints that are not closed is reached");
         }
     }

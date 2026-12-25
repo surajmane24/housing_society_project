@@ -70,6 +70,21 @@ class ComplaintReadIT extends ComplaintApiSupport {
         assertThat(Instant.parse(ComplaintReadIT.<String>read(fetch(raiser, MINE), "$.items[0].lastUpdateAt"))).as("the last thing he can see").isEqualTo(at.minusSeconds(100));
     }
 
+    /** Design 0.7, A-1: the number of the handler steps never leaves for the raiser; a handler gets both. */
+    @Test
+    void whichVersionWhoGets() throws Exception {
+        String id = read(raise(raiser, form(flat)).andExpect(status().isCreated()), "$.id");
+        db.update("update complaint set state_version = 7 where id = ?::uuid", id);
+        Map<String, Object> mine = read(fetch(raiser, MINE + "/" + id), "$");
+        assertThat(mine).containsEntry("statusVersion", 0).doesNotContainKey("stateVersion");
+        assertThat(ComplaintReadIT.<Map<String, Object>>read(fetch(handler, ALL + "/" + id), "$")).containsEntry("statusVersion", 0).containsEntry("stateVersion", 7);
+        UUID later = complaint(raiser, flat, "status", "IN_PROGRESS", "round", 3, "state_version", 9);
+        for (var who : List.of(fetch(raiser, MINE + "/" + later), fetch(handler, ALL + "/" + later))) {
+            assertThat(ComplaintReadIT.<Integer>read(who, "$.statusVersion")).as("2 x (round - 1) + 1").isEqualTo(5);
+        }
+        assertThat(text(raiser, MINE + "/" + later) + text(raiser, MINE)).doesNotContain("stateVersion");
+    }
+
     /** AC-6.5, AC-6.6. */
     @Test
     void theHandlerGetsEverythingWithNames() throws Exception {

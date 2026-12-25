@@ -2429,6 +2429,10 @@
             "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" ],
             "type" : "string"
           },
+          "statusVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "timeline" : {
             "items" : {
               "$ref" : "#/components/schemas/HandlerEntry"
@@ -2449,7 +2453,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "about", "actions", "answerBy", "category", "commentCount", "id", "isRaiser", "lastUpdateAt", "noteCount", "number", "pastTarget", "photos", "raisedAt", "raiser", "reopenedTimes", "solveBy", "stateVersion", "status", "timeline" ],
+        "required" : [ "about", "actions", "answerBy", "category", "commentCount", "id", "isRaiser", "lastUpdateAt", "noteCount", "number", "pastTarget", "photos", "raisedAt", "raiser", "reopenedTimes", "solveBy", "stateVersion", "status", "statusVersion", "timeline" ],
         "type" : "object"
       },
       "HandlerEntry" : {
@@ -5994,13 +5998,13 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "stateVersion" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
           "status" : {
             "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" ],
             "type" : "string"
+          },
+          "statusVersion" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "timeline" : {
             "items" : {
@@ -6016,7 +6020,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "about", "actions", "category", "id", "lastUpdateAt", "number", "photos", "raisedAt", "reopenedTimes", "stateVersion", "status", "timeline" ],
+        "required" : [ "about", "actions", "category", "id", "lastUpdateAt", "number", "photos", "raisedAt", "reopenedTimes", "status", "statusVersion", "timeline" ],
         "type" : "object"
       },
       "ResidentEntry" : {

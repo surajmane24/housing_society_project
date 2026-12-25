@@ -492,7 +492,7 @@ final class GuardRails {
     /** F-009 (AC-4.4): the class that builds the answer of the raiser cannot even read what he must not see. */
     static final ArchRule COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL = noClasses()
             .that().haveSimpleNameStartingWith("Resident").and().resideInAPackage("com.hsp.complaint.service..")
-            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getAssigneeMemberId", "getAssignedByMemberId", "getAssignedAt", "getWorkGivenTo", "getAnswerBy",
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getStateVersion", "getAssigneeMemberId", "getAssignedByMemberId", "getAssignedAt", "getWorkGivenTo", "getAnswerBy",
                     "getFirstAnswerAt", "getSolveFrom", "getSolveBy", "getCommentCount", "getNoteCount", "getPhotoCount"))
                     .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getActorMemberId", "getOldCategory", "getNewCategory", "getAssigneeMemberId", "getSolveBy", "getTargetMet",
                             "getRemovedKind", "getRefEntryId", "getReason", "getRemovedCount"))))

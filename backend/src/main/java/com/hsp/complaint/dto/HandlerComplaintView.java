@@ -9,7 +9,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** The handler view of one complaint (AC-6.5). {@code answerMet} is absent while the time still runs; {@code raiserActions} only when the caller raised it himself. */
+/** The handler view of one complaint (AC-6.5). {@code answerMet} is absent while the time still runs; {@code raiserActions} only when the caller raised it himself.
+ * {@code stateVersion} goes back with the steps of a handler, {@code statusVersion} with those of the raiser (design 0.7). */
 public record HandlerComplaintView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long number,
@@ -28,6 +29,7 @@ public record HandlerComplaintView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant raisedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant lastUpdateAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long stateVersion,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long statusVersion,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int reopenedTimes,
         Instant confirmUntil,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ResidentPhoto> photos,

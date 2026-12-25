@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** The resident view of one complaint (AC-4.3). What it must never hold: AC-4.4. Texts are plain text; the apps show them as text nodes. The complete list of fields is pinned by {@code ResidentViewShapeTest}. */
+/** The resident view of one complaint (AC-4.3). {@code statusVersion} goes back with a step of the raiser (design 0.7). What it must never hold: AC-4.4. Texts are plain text; the apps show them as text nodes. The complete list of fields is pinned by {@code ResidentViewShapeTest}. */
 public record ResidentComplaintView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long number,
@@ -27,7 +27,7 @@ public record ResidentComplaintView(
         Instant closedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant raisedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant lastUpdateAt,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long stateVersion,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long statusVersion,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int reopenedTimes,
         Instant confirmUntil,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<ResidentPhoto> photos,

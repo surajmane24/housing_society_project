@@ -3142,6 +3142,8 @@ export interface components {
             stateVersion: number;
             /** @enum {string} */
             status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            /** Format: int64 */
+            statusVersion: number;
             timeline: components["schemas"]["HandlerEntry"][];
             title?: string;
             /** Format: date-time */
@@ -4695,10 +4697,10 @@ export interface components {
             rating?: components["schemas"]["ResidentRating"];
             /** Format: int32 */
             reopenedTimes: number;
-            /** Format: int64 */
-            stateVersion: number;
             /** @enum {string} */
             status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            /** Format: int64 */
+            statusVersion: number;
             timeline: components["schemas"]["ResidentEntry"][];
             title?: string;
             /** Format: date-time */

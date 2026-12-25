@@ -76,6 +76,20 @@ public final class ComplaintStatusPolicy {
         return Optional.ofNullable(action.next);
     }
 
+    /**
+     * What the raiser sends back with a step of his (design 0.7, A-1): rises with every change of status and with nothing else, so it says no more than the status
+     * and "reopened n times" say, and no step he must not see can move it. True only while every reopening starts a new round.
+     */
+    public static long statusVersion(ComplaintStatus status, int round) {
+        int step = switch (status) {
+            case OPEN -> 0;
+            case IN_PROGRESS -> 1;
+            case RESOLVED -> 2;
+            case CLOSED -> 3;
+        };
+        return 2L * (round - 1) + step;
+    }
+
     /** The raiser may still say "not solved". */
     public static boolean mayReopen(ComplaintStatus status, int raiserReopenings) {
         return allowed(Action.NOT_SOLVED, status, RAISER) && raiserReopenings < MAX_RAISER_REOPENINGS;

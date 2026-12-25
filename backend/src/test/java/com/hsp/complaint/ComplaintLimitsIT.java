@@ -67,4 +67,34 @@ class ComplaintLimitsIT extends ComplaintApiSupport {
         db.update("update complaint set status = 'CLOSED', closed_how = 'WITHDRAWN', closed_at = now(), resolved_at = null where id = ?", one);
         raise(me, form(null)).andExpect(status().isCreated());
     }
+
+    /** Q30 (design 0.7, A-2): he can neither see nor withdraw them, so they must not hold him up, and a refusal would tell him that they are still open. */
+    @Test
+    void complaintsOfAFlatHeLeftDoNotCount() throws Exception {
+        UUID old = db.queryForObject("select flat_id from flat_link where member_id = ?", UUID.class, me.member().getId());
+        UUID now = flat(me);
+        link(me, now, "OWNER", null);
+        for (int i = 0; i < 10; i++) {
+            complaint(me, old);
+        }
+        db.update("update complaint set raised_at = ? where society_id = ?", Timestamp.from(now().minus(Duration.ofDays(3))), me.society().getId());
+        refused(raise(me, form(now)), 409, "COMPLAINT_OPEN_LIMIT");
+        moveOut(me, old);
+        raise(me, form(now)).andExpect(status().isCreated());
+        link(me, old, "TENANT", null);
+        refused(raise(me, form(now)), 409, "COMPLAINT_OPEN_LIMIT");
+    }
+
+    /** AC-15.1: the limit of a day is about what he sent, not about what he sees. */
+    @Test
+    void theFiveInADayCountEveryComplaint() throws Exception {
+        UUID old = db.queryForObject("select flat_id from flat_link where member_id = ?", UUID.class, me.member().getId());
+        UUID now = flat(me);
+        link(me, now, "OWNER", null);
+        for (int i = 0; i < 5; i++) {
+            raise(me, form(old)).andExpect(status().isCreated());
+        }
+        moveOut(me, old);
+        refused(raise(me, form(now)), 429, "COMPLAINT_DAILY_LIMIT");
+    }
 }

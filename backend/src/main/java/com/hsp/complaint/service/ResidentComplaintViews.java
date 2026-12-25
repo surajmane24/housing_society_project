@@ -48,7 +48,7 @@ class ResidentComplaintViews {
         String flatLabel = c.getFlatId() == null ? null : flats.labels(List.of(c.getFlatId())).get(c.getFlatId());
         List<ResidentEntry> timeline = entries.publicTimeline(c.getId()).stream().map(ResidentComplaintViews::entry).toList();
         return new ResidentComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), flatLabel, c.getPlace(), c.getTitle(), c.getTitleRemovedAt(), c.getDescription(),
-                c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), c.getStateVersion(), reopenedTimes(c), confirmUntil(c), List.of(),
+                c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), statusVersion(c), reopenedTimes(c), confirmUntil(c), List.of(),
                 timeline, rating(c), actions(c, clock.instant()));
     }
 
@@ -77,6 +77,10 @@ class ResidentComplaintViews {
 
     static ResidentRating rating(Complaint c) {
         return c.getRatedAt() == null ? null : new ResidentRating(c.getRatingStars(), c.getRatingText(), c.getRatingTextRemovedAt(), c.getRatedAt());
+    }
+
+    static long statusVersion(Complaint c) {
+        return ComplaintStatusPolicy.statusVersion(c.getStatus(), c.getRound());
     }
 
     /** Every reopening counts, of the raiser and of the committee (R-15). */

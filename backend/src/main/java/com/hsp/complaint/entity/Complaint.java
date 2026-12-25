@@ -20,7 +20,7 @@ import org.hibernate.annotations.SQLRestriction;
 @SQLRestriction("deleted_at IS NULL")
 public class Complaint extends BaseEntity {
 
-    /** What a client sends back with a step: raised by status, assignment, category and "Work given to" only (AC-8.7). */
+    /** For handler steps; never in a resident answer (design 0.7). Raised by status, assignment, category and "Work given to" only (AC-8.7). */
     @Column(name = "state_version", nullable = false)
     private long stateVersion;
 
