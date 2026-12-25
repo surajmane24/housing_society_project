@@ -173,7 +173,7 @@ describe('raise a complaint (S-56; F-009 US-2)', () => {
     expect(new Set(keys(s)).size).toBe(1);
   });
 
-  it('says when the next complaint is possible (AC-2.11)', async () => {
+  it('says when the next complaint is possible (AC-15.1)', async () => {
     await open({ [RAISE]: () => problem(409, 'COMPLAINT_DAILY_LIMIT', { nextAt: '2026-12-25T06:30:00Z' }) });
     fill();
     await send();
