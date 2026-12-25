@@ -190,7 +190,7 @@ describe('raise a complaint on the phone (S-56; F-009 US-2)', () => {
 });
 
 describe('photos of a complaint on the phone (F-009 US-3)', () => {
-  it('from the camera and from the gallery; nothing of them stays on the phone (AC-3.1, 3.5, 3.12)', async () => {
+  it('from the camera and from the gallery; nothing of them stays on the phone (AC-3.1, 3.5, 3.7)', async () => {
     const s = await open();
     await fill();
     await addPhoto();
