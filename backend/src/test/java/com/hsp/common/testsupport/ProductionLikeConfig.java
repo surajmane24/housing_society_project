@@ -35,5 +35,7 @@ import org.springframework.test.context.TestPropertySource;
     "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration",
     // F-010: this cached context shares the database with the test-profile classes; its notification worker would take their
     // requests (it does not know the test-only types) and fail them. The test-profile classes run the worker by hand.
-    "hsp.notification.worker-enabled=false", "hsp.notification.cleanup-enabled=false"})
+    "hsp.notification.worker-enabled=false", "hsp.notification.cleanup-enabled=false",
+    // F-009: the same for the complaint clock
+    "hsp.complaint.clock-enabled=false"})
 public @interface ProductionLikeConfig {}

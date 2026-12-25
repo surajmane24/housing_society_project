@@ -57,6 +57,10 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID>, Jpa
             + " from Complaint c where c.status <> com.hsp.complaint.entity.ComplaintStatus.CLOSED")
     Counts countNotClosed(@Param("handlers") Collection<UUID> handlers, @Param("now") Instant now);
 
+    /** Whether any complaint that is Open or In progress has a "Solve by" before this moment. */
+    @Query("select count(c) > 0 from Complaint c where c.status in (com.hsp.complaint.entity.ComplaintStatus.OPEN, com.hsp.complaint.entity.ComplaintStatus.IN_PROGRESS) and c.solveBy < :moment")
+    boolean existsPastTarget(@Param("moment") Instant moment);
+
     /** Open or In progress and past "Solve by", by assignee; the row without one, and one of a person who is no handler any more, count for the society only. */
     @Query("select c.assigneeMemberId as assignee, count(c) as count from Complaint c where c.status in (com.hsp.complaint.entity.ComplaintStatus.OPEN,"
             + " com.hsp.complaint.entity.ComplaintStatus.IN_PROGRESS) and c.solveBy < :now group by c.assigneeMemberId")

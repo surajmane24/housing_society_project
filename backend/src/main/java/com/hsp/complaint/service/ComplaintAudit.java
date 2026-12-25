@@ -61,6 +61,11 @@ class ComplaintAudit {
         write(AuditAction.COMPLAINT_CONFIRMED, c, null);
     }
 
+    /** Closed by HSP, 7 days after "Resolved". */
+    void autoClosed(Complaint c) {
+        write(AuditAction.COMPLAINT_AUTO_CLOSED, c, null);
+    }
+
     void withdrawn(Complaint c) {
         write(AuditAction.COMPLAINT_WITHDRAWN, c, null);
     }

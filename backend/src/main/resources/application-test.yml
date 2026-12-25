@@ -53,6 +53,9 @@ hsp:
     auto-run-enabled: false
     # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce
     dues-reminder-enabled: false
+  complaint:
+    # tests call ComplaintClockJob.runOnce() or run(society) themselves
+    clock-enabled: false
   notification:
     # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
     worker-enabled: false

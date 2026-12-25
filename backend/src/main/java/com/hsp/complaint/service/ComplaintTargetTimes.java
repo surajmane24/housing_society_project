@@ -44,4 +44,10 @@ public final class ComplaintTargetTimes {
     public static Instant dueTomorrowAt(Instant solveBy) {
         return solveBy.atZone(BusinessTime.ASIA_KOLKATA).minusDays(1).with(REMINDER).toInstant();
     }
+
+    /** The same rule from the other side, for a query: {@link #dueTomorrowAt} has come for every "Solve by" before this moment, and for no later one. */
+    public static Instant dueTomorrowBefore(Instant now) {
+        ZonedDateTime at = now.atZone(BusinessTime.ASIA_KOLKATA);
+        return at.toLocalDate().plusDays(at.toLocalTime().isBefore(REMINDER) ? 1 : 2).atStartOfDay(BusinessTime.ASIA_KOLKATA).toInstant();
+    }
 }

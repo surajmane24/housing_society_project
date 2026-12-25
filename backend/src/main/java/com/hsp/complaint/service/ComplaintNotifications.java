@@ -11,12 +11,12 @@ import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.EntryKind;
 import com.hsp.complaint.entity.ReminderKind;
 import com.hsp.complaint.service.ComplaintMessageKeys.Direction;
+import com.hsp.complaint.store.ComplaintStore.Due;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
 import com.hsp.notification.api.Source;
 import com.hsp.notification.api.Value;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -31,9 +31,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class ComplaintNotifications {
-
-    /** A complaint that is due for a reminder, as {@code ComplaintStore} found it. */
-    record Due(UUID complaint, long number, ComplaintCategory category, Instant target) {}
 
     private final NotificationService notifications;
     private final ComplaintHandlers handlers;

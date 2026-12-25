@@ -95,6 +95,8 @@ final class GuardRails {
             "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
             // F-007 (ADR-017, design 5.1.6): the purge job works inside each society with files to delete in turn
             "com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs"),
+            // F-009 (design 8.1): the clock of the complaints works inside each society with work in turn
+            "com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs"),
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
             "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
@@ -140,6 +142,8 @@ final class GuardRails {
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
             Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
+            Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
             Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 

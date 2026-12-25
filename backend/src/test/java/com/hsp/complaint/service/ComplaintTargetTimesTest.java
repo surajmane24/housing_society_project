@@ -93,4 +93,16 @@ class ComplaintTargetTimesTest {
     void theReminderOfTheDayBefore() {
         assertThat(ComplaintTargetTimes.dueTomorrowAt(india("2027-01-01T20:00"))).isEqualTo(india("2026-12-31T10:00"));
     }
+
+    /** The bound of the query and the rule for one complaint say the same, minute by minute around every edge. */
+    @Test
+    void theBoundOfTheQueryIsTheSameRule() {
+        for (int day = 0; day < 4; day++) {
+            Instant solveBy = ComplaintTargetTimes.solveBy(india("2026-12-29T12:00"), day);
+            for (int minute = 0; minute < 5 * 24 * 60; minute++) {
+                Instant now = india("2026-12-28T00:00").plusSeconds(minute * 60L);
+                assertThat(solveBy.isBefore(ComplaintTargetTimes.dueTomorrowBefore(now))).as("%s at %s", solveBy, now).isEqualTo(!ComplaintTargetTimes.dueTomorrowAt(solveBy).isAfter(now));
+            }
+        }
+    }
 }

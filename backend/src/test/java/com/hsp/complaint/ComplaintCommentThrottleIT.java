@@ -43,7 +43,7 @@ class ComplaintCommentThrottleIT extends ComplaintMessageSupport {
         }
         assertThat(comments(handler)).isEqualTo(1);
         assertThat(comments(raiser)).isEqualTo(1);
-        time("12:09:59");
+        time("12:08");
         comment(raiser, id, "Hello?");
         reply(handler, id, "Yes?");
         process(handler);
