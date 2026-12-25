@@ -89,3 +89,12 @@ export const MY_COMPLAINTS_SHOWN = ['NOT_CLOSED', 'CLOSED', 'ALL'] as const;
 
 /** F-009: the rating filter of "All complaints" (backend `HandlerListQuery.Rating`): 1 or 2 stars, 3, 4 or 5, not rated. */
 export const COMPLAINT_RATING_FILTERS = ['LOW', 'MID', 'HIGH', 'NONE'] as const;
+
+/** The filter of "All complaints" each number above the list stands for: the list then shows exactly that many (F-009 AC-6.4). */
+export const COMPLAINT_FIGURE_FILTERS = {
+  open: { status: 'OPEN' },
+  inProgress: { status: 'IN_PROGRESS' },
+  resolved: { status: 'RESOLVED' },
+  pastTarget: { pastTarget: 'true' },
+  unassigned: { assigned: 'NONE' },
+} as const;
