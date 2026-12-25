@@ -21,14 +21,26 @@ describe('nothing is written to ordinary storage (AC-2.8)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('only saveOrShareFile.ts uses the file system: it writes a downloaded PDF to the cache folder to share it (F-005), never a token', () => {
+  it('only two files use the file system, only in the cache folder, and both delete what they wrote; never a token', () => {
     const users = files.filter((f) => readFileSync(f, 'utf8').includes("'expo-file-system'"));
-    expect(users.map((f) => path.basename(f))).toEqual(['saveOrShareFile.ts']);
-    const source = readFileSync(users[0]!, 'utf8');
-    expect(source).toContain('Paths.cache');
-    expect(source).not.toContain('Paths.document');
-    // B-041: what was shared is deleted again
-    expect(source).toContain('target.delete()');
+    // F-005: a downloaded PDF to share it. F-009 AC-3.7: deletes the copies of photos and reads their bytes for the upload
+    expect(users.map((f) => path.basename(f)).sort()).toEqual(['photoCache.ts', 'saveOrShareFile.ts']);
+    for (const user of users) {
+      const source = readFileSync(user, 'utf8');
+      expect(source).toContain('Paths.cache');
+      expect(source).not.toContain('Paths.document');
+      // B-041: what was made is deleted again
+      expect(source).toMatch(/(target|file|folder)\.delete\(\)/);
+    }
+    const photos = readFileSync(
+      users.find((f) => f.endsWith('photoCache.ts'))!,
+      'utf8',
+    );
+    expect(photos).not.toMatch(/\.(write|create|copy|move)\(/);
+  });
+
+  it('a photo is never saved to the gallery of the phone (F-009 AC-3.7)', () => {
+    expect(files.filter((f) => /expo-media-library|CameraRoll/.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 
   it('expo-secure-store is imported in exactly one file', () => {

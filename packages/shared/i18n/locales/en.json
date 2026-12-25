@@ -1826,7 +1826,17 @@
     "notShown": "This file cannot be shown right now",
     "notShared": "The file could not be shared from this phone.",
     "chooseHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
-    "wait": "Wait until the files are uploaded."
+    "wait": "Wait until the files are uploaded.",
+    "phone": {
+      "add": "Add photo",
+      "take": "Take a photo",
+      "choose": "Choose from gallery",
+      "cameraWhy": "HSP uses the camera only while you take a photo for this form. Without it you can choose a photo from the gallery, or send the form without a photo.",
+      "cameraAsk": "To allow the camera, press \"Take a photo\" again.",
+      "cameraSettings": "To allow the camera, open the settings of the phone for this app and switch on the camera.",
+      "openSettings": "Open the settings",
+      "notOpened": "The camera or the gallery could not be opened. Please try again."
+    }
   },
   "expenses": {
     "title": "Expenses",

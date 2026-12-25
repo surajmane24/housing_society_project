@@ -3,7 +3,7 @@ import { complaintNumber } from '../format/complaints';
 import { COMPLAINT_TEXTS, complaintSearch, type ComplaintText } from '../validation/complaints';
 import type { HspClient } from './client';
 import { ApiError, describeError, type Translate } from './errors';
-import { download, multipart, type DownloadedFile } from './files';
+import { download, multipart, type DownloadedFile, type PhoneFile } from './files';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -262,7 +262,7 @@ export async function downloadComplaintPhoto(client: HspClient, id: string, phot
 // ---- photos that are on nothing yet ----
 
 /** U1: sends one photo; its name stays on the device (AC-3.8). */
-export async function uploadComplaintPhoto(client: HspClient, file: Blob): Promise<UploadedComplaintPhoto> {
+export async function uploadComplaintPhoto(client: HspClient, file: Blob | PhoneFile): Promise<UploadedComplaintPhoto> {
   const { data } = await client.POST('/api/v1/complaint-photos', {
     body: { file: '' } as never,
     bodySerializer: multipart({ file }, 'file'),

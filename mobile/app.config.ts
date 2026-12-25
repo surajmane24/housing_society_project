@@ -13,7 +13,23 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: { supportsTablet: true, bundleIdentifier: 'com.hsp.app' },
   android: { package: 'com.hsp.app', ...(googleServicesFile ? { googleServicesFile } : {}) },
-  plugins: ['expo-router', 'expo-localization', 'expo-secure-store', 'expo-sharing', 'expo-notifications'],
+  plugins: [
+    'expo-router',
+    'expo-localization',
+    'expo-secure-store',
+    'expo-sharing',
+    'expo-notifications',
+    // F-009 AC-3.5: asked only when "Take a photo" is pressed; the app never records sound
+    [
+      'expo-image-picker',
+      {
+        cameraPermission:
+          'HSP uses the camera only when you take a photo to attach to a form, for example to a complaint.',
+        photosPermission: 'HSP uses only the photo you choose to attach to a form, for example to a complaint.',
+        microphonePermission: false,
+      },
+    ],
+  ],
   experiments: { typedRoutes: true },
 };
 
