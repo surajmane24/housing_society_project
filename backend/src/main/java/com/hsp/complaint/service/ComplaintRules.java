@@ -1,0 +1,133 @@
+package com.hsp.complaint.service;
+
+import com.hsp.common.error.FieldViolation;
+import com.hsp.common.error.ValidationFailedException;
+import com.hsp.common.text.TextRules;
+import com.hsp.complaint.entity.ComplaintAbout;
+import com.hsp.complaint.entity.ComplaintCategory;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Pure checks of what people type about a complaint (F-009 design 3.3): cleaned first (every kind of space at both ends is gone, line breaks are U+000A), then
+ * checked, all field errors at once. Lengths are characters as a person sees them. The texts are plain text: HTML, Markdown and a leading {@code =} are kept as
+ * typed (AC-2.5), because nothing ever interprets them.
+ */
+public final class ComplaintRules {
+
+    /** Every free text of a complaint with its length (BR-7, BR-9); {@code min} 0: it may be left out. */
+    public enum Text {
+        TITLE(3, 120, false),
+        DESCRIPTION(10, 2000, true),
+        PLACE(0, 80, false),
+        COMMENT(1, 1000, true),
+        RESOLUTION_NOTE(5, 1000, true),
+        NOT_SOLVED_REASON(5, 500, false),
+        HANDLER_REOPEN_REASON(5, 200, false),
+        WITHDRAW_REASON(0, 200, false),
+        REMOVAL_REASON(5, 200, false),
+        WORK_GIVEN_TO(0, 80, false),
+        RATING_TEXT(0, 500, true);
+
+        private final int min;
+        private final int max;
+        private final boolean lineBreaks;
+
+        Text(int min, int max, boolean lineBreaks) {
+            this.min = min;
+            this.max = max;
+            this.lineBreaks = lineBreaks;
+        }
+    }
+
+    private static final String FLAT = "validation.complaint.flat";
+
+    private ComplaintRules() {}
+
+    static ComplaintContent clean(String category, String about, UUID flatId, String place, String title, String description) {
+        ComplaintCategory knownCategory = oneOf(ComplaintCategory.values(), category);
+        ComplaintAbout knownAbout = oneOf(ComplaintAbout.values(), about);
+        return new ComplaintContent(knownCategory, given(category) && knownCategory == null, knownAbout, given(about) && knownAbout == null, flatId, clean(place), clean(title),
+                clean(description));
+    }
+
+    /** Whether the flat is one of the person's own is asked later, behind the lock of the person. */
+    static List<FieldViolation> validate(ComplaintContent c) {
+        List<FieldViolation> v = new ArrayList<>();
+        checkChoice(v, "category", c.category(), c.unknownCategory());
+        checkChoice(v, "about", c.about(), c.unknownAbout());
+        if (c.about() == ComplaintAbout.FLAT && c.flatId() == null || c.about() == ComplaintAbout.COMMON_AREA && c.flatId() != null) {
+            v.add(new FieldViolation("flatId", FLAT));
+        }
+        if (c.about() == ComplaintAbout.FLAT && c.place() != null) {
+            v.add(new FieldViolation("place", "validation.invalid"));
+        } else {
+            check(v, Text.PLACE, "place", c.place());
+        }
+        check(v, Text.TITLE, "title", c.title());
+        check(v, Text.DESCRIPTION, "description", c.description());
+        return v;
+    }
+
+    /** The one answer for every flat the person has no current link to, whatever the reason (AC-2.7). */
+    static ValidationFailedException notYourFlat() {
+        return new ValidationFailedException("1 field(s) are invalid", List.of(new FieldViolation("flatId", FLAT)));
+    }
+
+    /**
+     * One text on its own, cleaned; null when it was left out and may be.
+     *
+     * @throws ValidationFailedException on {@code field}
+     */
+    static String require(Text rule, String field, String raw) {
+        String text = clean(raw);
+        List<FieldViolation> v = new ArrayList<>();
+        check(v, rule, field, text);
+        require(v);
+        return text;
+    }
+
+    static void require(List<FieldViolation> violations) {
+        if (!violations.isEmpty()) {
+            throw new ValidationFailedException(violations.size() + " field(s) are invalid", violations);
+        }
+    }
+
+    private static void check(List<FieldViolation> v, Text rule, String field, String text) {
+        if (text == null) {
+            if (rule.min > 0) {
+                v.add(new FieldViolation(field, "validation.required"));
+            }
+        } else if (!TextRules.isSafe(text, rule.lineBreaks)) {
+            v.add(new FieldViolation(field, "validation.text"));
+        } else if (TextRules.length(text) < rule.min || TextRules.length(text) > rule.max) {
+            v.add(FieldViolation.size(field, rule.min, rule.max));
+        }
+    }
+
+    private static void checkChoice(List<FieldViolation> v, String field, Object known, boolean unknown) {
+        if (known == null) {
+            v.add(new FieldViolation(field, unknown ? "validation.invalid" : "validation.required"));
+        }
+    }
+
+    /** Null when nothing is left. */
+    private static String clean(String raw) {
+        String text = TextRules.strip(TextRules.lines(raw));
+        return text == null || text.isEmpty() ? null : text;
+    }
+
+    private static boolean given(String choice) {
+        return choice != null && !choice.isEmpty();
+    }
+
+    private static <E extends Enum<E>> E oneOf(E[] values, String name) {
+        for (E value : values) {
+            if (value.name().equals(name)) {
+                return value;
+            }
+        }
+        return null;
+    }
+}
