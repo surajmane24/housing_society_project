@@ -444,3 +444,56 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-24, T-25, T-26, T-27, one commit per task → code, the tests named in design 9, and the slice 5 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: the resident screen takes the resident type only; buttons follow `actions`; every text of a person is shown as characters, never as HTML; 390 px and 1280 px in three languages. Reuse: `useFileUploads`, `ListPage`, `FileUploadList`, `AuthImage`, the notice screens as the pattern. Watch out: API calls only through `packages/shared/api`; the raiser sends `statusVersion`, a handler `stateVersion`; no phone screens (slice 6).
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 6).
+
+## 2026-12-25 21:35 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE for slice 5 (T-24 to T-27)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-009-complaints`  **Last code commit:** `931591a`; after it documents only  **Pushed:** yes
+
+### What I did
+- T-24 `7e24b40`, T-25 `7e1dd22`, T-26 `4c40723`, T-27 `14ec5b1`, name of one test `931591a`.
+- Works in the web app: a resident raises a complaint with photos, follows it, comments, confirms or says "not solved", withdraws, rates and takes own photos back; the committee has the list with numbers and filters, assigns, starts, resolves, reopens, changes the category, writes notes and replies, and takes texts and photos away. English, Hindi and Marathi, 390 and 1280 px.
+- No change of the server, the API or a migration.
+- CI 51808531388 green on `931591a`, with the whole browser suite.
+
+### Self-verification
+- Per AC with evidence: `03-dev-notes.md` section 54. Open by plan: every phone part (AC-3.5 to 3.7, slice 6).
+
+### Instructions for developer (slice 6)
+1. Read: `02-design.md` 6.4, 9 slice 6 and trap 16; ADR-017 amendment E; `03-dev-notes.md` 47 to 55.
+2. Do: T-28 to T-31, one commit per task. T-28 starts with reading the two Expo pages for the installed SDK.
+3. Already there for the phone: all calls, hooks, rules, texts and formats in `packages/shared`, `notificationTarget`, `PlainText` / `PlainLine` in `mobile/src/components/text`, and `noHtmlInComplaints.test.ts`.
+4. Watch out for:
+   - **The phone menu shows "My complaints" and "All complaints" already, without screens** (one shared menu). The routes must exist at the end of T-30.
+   - The raiser's calls are `actAsRaiser` with `statusVersion`, the handler's `actAsHandler` with `stateVersion`; the cache keys `my-complaints` and `complaints` stay apart.
+   - After "changed by someone else" the web dialog stays open with the text and is blocked until it is opened again; the new version is taken only then.
+   - After every sent text the handler's choice goes back to "Internal note". Only the chosen choice has the strong border.
+   - Look at the screens yourself: the three layout flaws of the web were found by no test.
+
+### Open questions / blockers
+- None blocks.
+- **Business analyst / product owner:** AC-4.1 calls the menu item "Complaints", design and web say "My complaints" (section 52, point 1).
+- **Architect, still open:** the three points of section 43, `ComplaintClockJob` in ADR-007, and from slice 3 the permission of the upload address and `ComplaintStore` in ADR-007.
+- **Manager, still open:** rating of the rare fault `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` (F-008). B-068 for complaints is in the web form now.
+- **Product owner:** Q1 to Q30 have their defaults applied, none is approved. The Hindi and Marathi texts are drafts (Q22).
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 5 is built and pushed, CI 51808531388 green on `931591a`, status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q30 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 6 only (T-28 to T-31, phone app)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-2 to US-10, US-12, US-16) → `02-design.md` (0.7, 6.2, 6.4, 9 slice 6, trap 16) → `docs/decisions/` ADR-017 amendment E → `03-dev-notes.md` (sections 47 to 55) → the latest note in `HANDOFF.md` (developer → developer, slice 5).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `packages/shared/api/complaints.ts` and `mobile/src/components/text/PlainText.tsx` exist, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: T-28, T-29, T-30, T-31, one commit per task → code, the tests named in design 9, and the slice 6 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: every photo goes through the manipulator and never the picker's own file is sent; the copies are deleted in all four situations; a refused camera permission does not stop the form; the resident screen takes the resident type only; "Internal note" is chosen at the start. Reuse: `ListScreen`, `ChoiceFilter`, `StoredFile`, `PlainText`, the phone screens of notices as the pattern. Watch out: only `expo-image-picker` and `expo-image-manipulator` are new; no category change and no removal of texts on the phone; a real phone is DC-14 and is not tested.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 7).

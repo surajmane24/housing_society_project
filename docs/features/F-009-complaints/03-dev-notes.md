@@ -1,5 +1,5 @@
 # F-009 Complaints / helpdesk: Developer notes
-**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37) and slice 4 (T-19 to T-23; sections 38 to 46). Slices 5 to 7 follow.
+**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37), slice 4 (T-19 to T-23; sections 38 to 46) and slice 5 (T-24 to T-27; sections 47 to 55). Slices 6 and 7 follow.
 
 ## 1. Task checklist (slice 0)
 | Task | Commit | Result |
@@ -706,3 +706,112 @@ None widens who sees what.
 cd backend && ./mvnw -Dtest='ArchitectureRulesTest,GuardRail*Test,Complaint*Test,I18nTranslationsTest' -Dit.test='Complaint*IT,SourceGate*IT,!ComplaintTimingIT' -Dsurefire.failIfNoSpecifiedTests=false verify
 ```
 The clock does not run in tests: `clockJob.run(society)`, or `runOnce()` for all. `ComplaintMessageSupport`: `withPhone`, `at(time)`, `process`, `inbox`, `pushes`, `canOpen`. The test clock goes on by itself, so stay a minute away from an edge.
+
+# Slice 5: shared code and web screens (T-24 to T-27)
+
+## 47. Task checklist (slice 5)
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-24 shared api, hooks, rules, texts, menu, `PlainText` | `7e24b40` | ✅ |
+| [x] T-25 web screens of the resident | `7e1dd22`; name of one test `931591a` | ✅ |
+| [x] T-26 web screens of the committee | `4c40723` | ✅ |
+| [x] T-27 browser tests, screenshots, three layout flaws they showed | `14ec5b1` | ✅ |
+
+## 48. Files (slice 5)
+- **Shared:** `api/complaints.ts`, `api/hooks/complaints.ts`, `validation/complaints.ts`, `validation/cleanText.ts` (taken out of `notices.ts`, same behaviour), `format/complaints.ts`, `format/notifications.ts`, `constants`, `auth/menu.ts`, `list/useListState.ts` (`setFilters`), `i18n/locales` (en, hi, mr).
+- **Web:** `src/components/complaints/`, `form/StarRating.tsx`, `text/PlainText.tsx`; pages `my-complaints`, `my-complaints/new`, `complaints`, `complaints/[id]`. Options added to `CancelBillsDialog`, `FileUploadList`, `StoredFile`, `AuthImage`, `RequirePermission`, `ui/alert-dialog.tsx`; `NoticeText` is a thin wrapper now.
+- **Phone:** `src/components/text/PlainText.tsx` and `NoticeText` only. No screen.
+- **Browser tests:** `web/e2e/complaint-world.ts`, `complaints.spec.ts`, `complaints.screens.spec.ts`.
+- **Server, API description, migrations:** no change. `gen:api` gives no difference.
+
+## 49. Reuse (slice 5)
+Reused: `ListPage`, `DataTable`, `FilterBar`, `useListState`, `useFileUploads`, `shrinkImage`, `FileUploadList`, `StoredFile`, `AuthImage`, `CancelBillsDialog`, `DetailsList`, `RequirePermission`, `FormField`, the notice screens as the pattern. New in the registry: yes, shared, web and phone.
+
+## 50. Existing tests that were changed (slice 5)
+None was removed, skipped or loosened. Only additions: cases in `packages/shared/auth/menu.test.ts` and one test in `web/src/components/layout/RequirePermission.test.tsx`.
+
+## 51. Build and test results (slice 5)
+| Suite | Local | CI 51808531388, `931591a` |
+|---|---|---|
+| Shared (65 files) | 913, 0 failures | green |
+| Web (80 files) | 622, 0 failures | green |
+| Phone (39 suites, two workers) | 274, 0 failures | green |
+| `typecheck`, `lint`, `format:check` | clean | clean |
+| Playwright | the two new specs only, own stack: 2, 0 failures | whole suite 115, 0 failures |
+| Backend | not run, nothing changed there | green in the second attempt |
+
+**CI needed a second attempt.** In the first attempt of run 51808531388 the job "backend" stopped before any test, in the dependency scan: `Could not transfer artifact org.cyclonedx:cyclonedx-maven-plugin:pom:2.9.1 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429` (the Maven repository refused the download). Only that job was run again; nothing was changed. The runs of `4c40723` and `14ec5b1` were cancelled by the next push.
+
+**Failures seen while building:**
+- `AllComplaintsScreen`, `MyComplaintsScreen` tests: the order of the query parameters in my expectation was wrong. No fault of the screens.
+- `web` lint: unused `_flat` in `ComplaintFormScreen.test.tsx`. It was pushed with `7e1dd22` and fixed in `4c40723`; the CI runs of `7e24b40` and `7e1dd22` were cancelled by the next push, so neither commit has a finished run of its own.
+- The browser tests passed at their first run. What they did not notice I saw on the screenshots: "Unassigned" cut inside the word at 1280 px, "Remove" as wide as the page, and the choice "Reply to the resident" with the stronger border although "Internal note" was chosen. All three fixed in `14ec5b1` and looked at again.
+
+**Screenshots I looked at** (96 were made; `f009-…`):
+- after the fixes: `s58-all-en-1280`, `s57-handler-reply-en-1280`, `s57-dialog-assign-en-390`, `s57-dialog-assign-hi-1280`
+- before the fixes, English at 390: `s55-list`, `s56-form`, `s56-form-errors`, `s57-resident-resolved`, `s57-resident-closed`, the dialogs assign, start, resolve, work, category, confirm, not-solved
+- before the fixes, others: `s57-handler-en-1280`, `s58-all-mr-1280`, `s58-all-mr-390`, `s57-dialog-assign-mr-1280`, `s57-dialog-assign-mr-390`, `s55-list-mr-390`, `s56-form-errors-hi-390`, `s57-dialog-resolve-hi-390`, `s57-dialog-confirm-mr-390`, `s57-handler-own-hi-390`
+- The others were checked by the test only (width, no raw text key).
+
+## 52. Deviations and decisions (slice 5)
+1. **The menu item is "My complaints"** (design 6.2), not "Complaints" (AC-4.1), because a handler who lives here has "All complaints" next to it.
+2. **The phone menu shows both items already,** before the phone screens exist, because the menu is one shared list (as in F-007 and F-008). Slice 6 must add the screens before a phone build is given to anybody.
+3. **One more text:** when all own complaints are closed the list says "All your complaints are closed. Choose "All" to see them." AC-4.5 has only "You have not raised a complaint yet", which would be wrong there. It costs one more request, only for an empty list.
+4. **After "changed by someone else"** the dialog stays open with the typed text and the new status, and its button is off until the dialog is opened again. The new version is taken only then, so nobody confirms a state he has not seen.
+5. **After every text that was sent the handler's box goes back to "Internal note".** The design says only how it starts.
+6. **History entries that only handlers see** (assigned, "Work given to") carry "Only the committee sees this.", not only the notes.
+7. **S-58 has six columns, not eleven:** category and "About" stand under the title, the raiser next to the date, the rating next to the status. Otherwise the table does not fit 1280 px. Nothing is left out.
+8. **`/complaints/{id}` is one address for both views.** With `COMPLAINTS_MANAGE` the handler address is asked first; when it is refused, the resident address once. Without that permission only the resident address is asked. A handler who raised the complaint gets the handler view with a part "You raised this complaint", which uses the resident address and `statusVersion`.
+
+None widens who sees what. No change of scope, stack or contract.
+
+## 53. Known limitations and open questions (slice 5)
+- The Hindi and Marathi texts are drafts of the developer (Q22, B-024). Q1 to Q30 have their defaults applied; none is approved.
+- The browser's own words ("Choose Files", "dd-mm-yyyy") follow the language of the browser, not of HSP, as in the other forms.
+- Not tried: a real screen reader (roles, names and the keyboard are in unit tests), Firefox and Safari, a real phone.
+- "Changed by someone else", the closed comment box and the storage failure are proven in unit tests with a made-up server, not in the browser.
+- The weekly summary link with "Past target only" is a unit test; no browser step.
+
+## 54. Self-verification (slice 5)
+Web only; the phone parts follow in slice 6. The rules of the server were proven in slices 1 to 4.
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-24 to T-27 | ✅ | section 47; every test named in design 9 exists and passes |
+| AC-2.1, 2.3, 2.4, 2.6 to 2.8, 15.6 | ✅ web | `ComplaintFormScreen.test.tsx`, `complaints.schema.test.ts`; double press and "Send" with a failed photo also in `complaints.spec.ts` |
+| AC-2.5, 10.7, 16.7 | ✅ web | `complaints.spec.ts` (payload title as characters, no element inside the text, no browser dialog, no CSP message), `noHtmlInComplaints.test.ts` (web, phone) |
+| AC-3.1 to 3.4, 3.9, 3.11 | ✅ web | `ComplaintFormScreen.test.tsx`; `complaints.spec.ts` (3000 × 2000 becomes 2000 × 1333; PDF refused; nothing stored while a failed file is in the list) |
+| AC-4.1, 4.2, 4.5, 4.6 | ✅ web | `MyComplaintsScreen.test.tsx`; label see deviation 1 |
+| AC-4.3, 4.4 | ✅ web | `ComplaintScreen.resident.test.tsx`, `hooks/complaints.test.tsx` (nothing a handler read is stored where a raiser's screen looks), `complaints.spec.ts` (page and answer hold no name, note or target) |
+| AC-4.7, 16.8 | ✅ web | `complaints.screens.spec.ts` |
+| AC-4.8 | ✅ web | `complaints.spec.ts` (Inbox "Open", items Read, login first) |
+| AC-5.3, 5.5, 5.9, 5.12 | ✅ web | `complaints.spec.ts` (co-owner: empty list, 404 for complaint and photo), `ComplaintScreen` tests |
+| AC-6.1 to 6.8, 6.10, 12.6, 13.1, 13.4 | ✅ web | `AllComplaintsScreen.test.tsx`, `ComplaintScreen.handler.test.tsx`, `menu.test.ts`; AC-6.8 also in `complaints.spec.ts` |
+| AC-7.1 to 7.6 | ✅ web | `AssignDialog.test.tsx`, `ComplaintScreen.handler.test.tsx` |
+| AC-8.1 to 8.7 | ✅ web | `ComplaintScreen.handler.test.tsx` |
+| AC-9.1 to 9.4 | ✅ web | `ComplaintScreen.resident.test.tsx`, `complaints.spec.ts` (confirm) |
+| AC-10.1 to 10.4, 10.6 | ✅ web | `HandlerEntryBox.test.tsx`, `ComplaintScreen.resident.test.tsx`, `complaints.spec.ts` |
+| AC-11.1 to 11.3, 15.5 (places) | ✅ web | `ComplaintScreen.handler.test.tsx`, `ComplaintScreen.resident.test.tsx` |
+| AC-12.1 to 12.3, 12.5 | ✅ web | `StarRating.test.tsx`, `ComplaintScreen.resident.test.tsx`, `complaints.spec.ts` |
+| AC-15.1 | ✅ web | `ComplaintFormScreen.test.tsx` |
+| AC-16.2 | ✅ | `menu.test.ts` (six roles) |
+| AC-16.6 | ✅ | i18n key-parity test; drafts |
+| AC-16.10 | ✅ | `complaints.spec.ts` |
+| AC-3.5 to 3.7 and every "phone" part | open by plan | slice 6 |
+
+**Self-check list**
+1. Every viewer: raiser, second owner of the flat, Committee member, Committee member who raised it (browser); handler who lost the role, unlinked person, moved out (unit). Tenant, family member and Treasurer: server tests of the slices before and `menu.test.ts`; the screens do not know the relation.
+2. Traps: 16 (`statusVersion` / `stateVersion`) `api/complaints.test.ts`, `ComplaintScreen.*.test.tsx`; 20 (nothing in a resident type that a hidden step can change): no type was changed, the resident screens show the raised time and the last change of the resident answer only, `ComplaintScreen.resident.test.tsx`.
+3. Deviations against permissions: section 52, none widens anything.
+4. Inputs: `complaints.schema.test.ts` has the cases of `ComplaintRulesTest` (control and format characters, line breaks, lengths, HTML).
+5. Screens: every screen and dialog except the removal, withdraw, late rating and "Reopen" dialogs at both widths in three languages by the test; looked at: section 51. Those four use the same dialog components.
+6. Nothing weakened: section 50.
+7. Clean push: section 51.
+
+## 55. How to run and test (slice 5)
+```
+pnpm --filter @hsp/shared test
+pnpm --filter @hsp/web test src/components/complaints
+E2E_...=... pnpm --filter @hsp/web e2e complaints     # a running stack is needed, web/README.md; set every E2E_* value
+```
+People of the browser tests (made and removed by them): Meera and Sanjay Joshi (owners of CW-101), Deepa Nair (Committee member), Farid Khan (Committee member and owner of CW-102), mobiles 9000000901 to 904.
