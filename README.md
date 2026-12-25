@@ -9,13 +9,14 @@ Full scope and phases: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md). Team rule
 
 ## Repository layout
 
-| Folder             | What it is                                                                     |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `backend/`         | Spring Boot API (Java 21, PostgreSQL 16, Flyway)                               |
-| `web/`             | Next.js admin and resident portal                                              |
-| `mobile/`          | Expo app for Android and iOS                                                   |
-| `packages/shared/` | TypeScript shared by web and mobile (API client, validation, i18n, formatting) |
-| `docs/`            | Plan, architecture, decisions (ADRs), feature folders                          |
+| Folder             | What it is                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `backend/`         | Spring Boot API (Java 21, PostgreSQL 16, Flyway)                                                      |
+| `web/`             | Next.js admin and resident portal                                                                     |
+| `mobile/`          | Expo app for Android and iOS                                                                          |
+| `packages/shared/` | TypeScript shared by web and mobile (API client, validation, i18n, formatting)                        |
+| `tools/`           | Tools for the team: [`load-test`](tools/load-test/README.md) (memory of a server while people upload) |
+| `docs/`            | Plan, architecture, decisions (ADRs), feature folders                                                 |
 
 ## Prerequisites
 
@@ -215,6 +216,18 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 **F-005 (V16, V17):** the migrations run at the next backend start (they only add tables and columns; V1 to V15 are unchanged). Every flat starts with no dues from opening balances, every existing bill becomes an unpaid bill by itself (V16 back-fill), and the **late fee is Off** until the society switches it on in the billing settings (check the limits with your auditor first). The backend now includes PDFBox and two Mukta fonts (receipts and bills as PDF). The mobile app has two new Expo modules (`expo-file-system`, `expo-sharing`): run `pnpm install` and, for a development build, build the app again; Expo Go has both. Nothing else is needed.
 
 **F-006 (V20):** the migration runs at the next backend start. It adds the table `one_time_charge` and new columns on the bills; existing bills keep their data. Bills lists are now ordered by bill date, newest first. "Cancel all bills of a month" cancels only the monthly bills. An unpaid one-time bill gets the late fee of the society on the next monthly bill, if the late fee is on. Nothing else is needed.
+
+**F-007 (V21, V22): the server needs a file storage from this version on, and more memory.** The migrations run at the next backend start and only add tables (`stored_file`, `expense`, `expense_settings`). Before the update of staging or production:
+
+1. Make a private bucket without versioning and set `S3_ENDPOINT` (`https://`), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (settings `hsp.storage.*`; see [File storage](#file-storage-f-007-adr-017) for the rights of the key). Without them the server does not start. `HSP_STORAGE_IMAGE_MAX_CONCURRENT` can stay at its default 2.
+2. Give the server **the Java heap + 1,050 MB** (1,562 MB with `-Xmx512m`; the figure of the load test of F-008) and set **`MALLOC_ARENA_MAX=2`**.
+3. Use a full JRE with the module `java.desktop`, and back up the bucket together with the database.
+
+The approval of expenses by a second person is Off until the society switches it on.
+
+**F-008 (V23):** the migration runs at the next backend start and only adds the tables `notice` and `notice_read`. No new setting. The memory of the server is the one above: heap + 1,050 MB **with** `MALLOC_ARENA_MAX=2` replaces the older figure of heap + 900 MB, which was too small.
+
+**F-009 (V24, so far):** the migration adds the table `upload_attempt`. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.
 
 ## First society and first login (F-002)
 

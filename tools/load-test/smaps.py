@@ -1,3 +1,4 @@
+"""docker exec <project>-be cat /proc/1/smaps | python smaps.py   what the memory of the server is made of"""
 import sys,re
 from collections import defaultdict
 cur=None; rows=[]
