@@ -180,3 +180,53 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: build T-7 to T-10, one commit per task → code, the tests named in design 9 and the slice 1 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: the visibility rule (US-5), tests first. Reuse: `PageQuery`, `AdvisoryLock`, the table of design 1. Watch out: never build a resident answer from the full timeline; person lock before the complaint row; no upload address before slice 3; own containers and ports only.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 2).
+
+---
+## 2026-12-25 12:21 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE (slice 1 of 8)
+**Plan status set to:** In development
+**Branch:** `feature/F-009-complaints`  **Last commit:** `3a17918` is the last with code; the commit of this note holds documents only  **Pushed:** yes
+
+### What I did
+- T-7 `9b8fde7` (V25, entities, permissions, error codes), T-8 `10dec8d` (pure rules), T-9 `e47b66f` (visibility, two views, lists, details), T-10 `3a17918` (raise a complaint).
+- Residents with a flat can raise a complaint and read their own; Society Admin and Committee member read all. API only: no steps, messages, photos or screens yet.
+- Tests: 1,362 unit and 1,663 integration (1 skipped, as before), 850 shared, 514 web, 273 phone, 113 browser. CI 51738056871 green.
+
+### Self-verification
+- The server part of the slice 1 ACs is met (`03-dev-notes.md` section 18). Marked ⚠️ where photos, messages or screens follow later.
+
+### Instructions for developer (slice 2)
+1. Read: `02-design.md` 3, 5.4.2, 5.4.3, 7, 9 slice 2; `03-dev-notes.md` 11 to 19.
+2. Do: T-11 to T-15, one commit each.
+3. Reuse: registry, module `complaint`. A step starts with `ComplaintVisibility.findForUpdate`.
+4. Watch out for:
+   - **`stateVersion`:** the raiser gets it, and by the design it also rises with assign, "Work given to" and category. Get an answer before T-11 (section 17).
+   - The views are two classes. The resident one cannot reach anything internal; the build stops it.
+   - Every new address needs a line in `ComplaintPermissionMatrixIT`; every new resident field one in `ResidentViewShapeTest`.
+   - `openapi.json` and `schema.d.ts` must be generated again (section 19).
+
+### Open questions / blockers
+- None blocks slice 1.
+- **For the architect or Manager:** (1) `stateVersion` as above. (2) The limit of 10 not closed complaints also counts complaints of a flat the person left and cannot see any more: intended? (3) The new code `COMPLAINT_ALREADY_SAVED`.
+- **For the product owner:** Q1 to Q29 (defaults applied, not approved); the Hindi and Marathi texts are drafts.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 1 is built, CI 51738056871 green, status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q29 have their defaults applied for your review; none is approved. For the Manager or architect: the question about `stateVersion` (`03-dev-notes.md` section 17), best answered before T-11 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 2 only (T-11 to T-15)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-6 to US-13) → `02-design.md` (sections 3, 5.4.2, 5.4.3, 7, 9 slice 2 and traps 6 to 9) → `03-dev-notes.md` (sections 11 to 19) → the latest note in `HANDOFF.md` (developer → developer, slice 1).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `com.hsp.complaint` exists with `ComplaintVisibility`, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-11 to T-15, one commit per task → code, the tests named in design 9 and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: a hidden step must not show in the resident view (`stateVersion`, ask first), tests first. Reuse: `ComplaintVisibility.findForUpdate`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `ComplaintApiSupport`. Watch out: person lock before the complaint row; a note changes nothing the raiser gets; no upload address and no messages in this slice; own containers and ports only.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).
