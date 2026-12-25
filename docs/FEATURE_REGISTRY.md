@@ -194,6 +194,7 @@
 | wing, flat | Wings (unique code ignoring case) and flats (unique number per wing ignoring case); composite foreign keys keep a flat in the society of its wing | V10 | F-003 T-14 |
 | stored_file | One row per stored file (any feature): purpose, kind, size, SHA-256, status `PENDING`, `ATTACHED`, `REMOVED`, `PURGED`, owner type, id and place. No file name; never deleted | V21 | F-007 T-A1 |
 | expense, expense_settings | One row per expense (status, Sender, history, form key; never deleted, only cancelled; nobody can decide on what he sent) and one settings row per society (no row = approval Off) | V22 | F-007 T-B1 |
+| notice, notice_read | One row per notice (status, history, form key; only a draft can be deleted) and one read receipt per notice and person (first and newest opening that counts). "Expired" is not stored | V23 | F-008 T-5 |
 | tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |
 
 ## F-004 billing (backend, shared, web and mobile screens)
