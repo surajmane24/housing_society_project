@@ -1,5 +1,5 @@
 # F-009 Complaints / helpdesk: Developer notes
-**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37), slice 4 (T-19 to T-23; sections 38 to 46) and slice 5 (T-24 to T-27; sections 47 to 55). Slices 6 and 7 follow.
+**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37), slice 4 (T-19 to T-23; sections 38 to 46) slice 5 (T-24 to T-27; sections 47 to 55), slice 6 (T-28 to T-31; sections 56 to 64) and slice 7 (T-32 to T-34; sections 65 to 74, **with the table of all acceptance criteria in section 69**; the 120-minute run did not pass).
 
 ## 1. Task checklist (slice 0)
 | Task | Commit | Result |
@@ -940,3 +940,91 @@ pnpm --filter @hsp/mobile start                  # needs a phone or an emulator
 maestro test -e MOBILE=... -e CODE=... mobile/.maestro/complaints.yaml     # DC-14, not run yet
 ```
 Both new packages have native code: a development build made before `b031890` has to be built again.
+
+---
+# Slice 7 (T-32 to T-34): load tool, 120-minute run, close
+
+**Result: the 120-minute run did NOT pass. Mark P6 is missed (+44.2 MB, at most +20); P1 to P5 are met.** Nothing that grows could be named with a measurement, so stop rule S1 applies: no second run and no change of a setting. **F-009 does not go to the tester; the Manager decides** (section 67).
+
+## 65. Task checklist (slice 7)
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-32 third upload address, 10-minute rehearsal | `b08ed87` | ✅ |
+| [ ] T-33 the 120-minute run | the record is section 66 | ❌ **run made and complete, not passed (P6)** |
+| [ ] T-34 close | with section 68 | ⚠️ README, release note, registry, table of criteria and DC-14 list done; the handoff to the tester is not possible (AC-17.5) |
+
+**T-32, what changed in `tools/load-test/`:** uploads to `/complaint-photos` by 50 residents (owners with a flat of their own, no other role), who read the addresses of a resident; 150 accounts. Each picture now goes to every address in turn (with three addresses the old rule would have sent each thread's copy of a picture always to the same one). `win.py` shows the accepted pictures per address in every window and P5 asks for some in each; `run.sh` reads the direct memory at start and end and writes the complete server log outside Docker while it runs; `awake.ps1` writes the power state every minute. No limit of the server was changed for uploads; only the limit of login codes per network address is higher, as before.
+
+## 66. The run record (T-33, AC-17.3)
+| | |
+|---|---|
+| Code | jar of `13fff73`; `backend/` is the same at `b08ed87`. SHA-256 `cbdf9b1d…aaa000` |
+| Server | container with 1,562 MB, `-Xmx512m -Xms512m`, `MALLOC_ARENA_MAX=2`, 6 processors, two pictures at a time; own PostgreSQL, S3 server and mail catcher, ports 48xxx |
+| Load | 6 upload threads without a pause, 200 reading threads; 150 accounts, 50 for each address, complaints as residents |
+| Start, end | 25-Dec-2026 23:23:41, 26-Dec-2026 01:23:41 IST; **120 minutes (7,200 s)** |
+| Power | mains power in all 123 readings (one a minute), no gap; battery 95 % to 100 %. Longest gap between two memory samples 6 s, so the computer did not sleep |
+| Next to it | no build and no test. The product owner's three containers and ordinary desktop programs were running |
+| Accepted pictures | **5,260**: expenses 1,768, notices 1,740, complaints 1,752. Every accepted file was taken back (5,260 times 204) |
+| Refused uploads | 2,106 of 7,366: 503 "busy" 1,651 (the same number in the server log), 422 455 (the picture with 50 scans, and heavy pictures over the 6 seconds) |
+| HTTP 500; 429 | 0; **0 (0.00 %)** |
+| Reads | 1,231,015, all 200 |
+| Highest `anon` | **1,402.4 MB** (minute 66; the only sample above 1,380) |
+| `memory.peak`, `oom_kill` | 1,437 MB; 0, not restarted |
+| Server threads | at most 238, 236 to 238 in every window |
+| Java's direct memory | start 43,008 bytes, **end 1,697,792 bytes (1.6 MB)** |
+| Server log | complete: 1,518,247 lines kept, 1,518,247 in Docker; no `OutOfMemoryError`; the only ERROR lines are the 1,651 "busy" |
+
+**The twelve windows** (`anon`, MB; accepted: expenses / notices / complaints)
+| Minutes | Median | Highest | Accepted | | Minutes | Median | Highest | Accepted |
+|---|---|---|---|---|---|---|---|---|
+| 0–10 | 1,229.5 | 1,370.0 | 136 / 128 / 139 | | 60–70 | 1,278.9 | 1,402.4 | 146 / 146 / 143 |
+| 10–20 | 1,234.7 | 1,373.4 | 138 / 146 / 147 | | 70–80 | 1,259.3 | 1,355.2 | 155 / 144 / 148 |
+| 20–30 | 1,255.1 | 1,352.9 | 143 / 148 / 148 | | 80–90 | 1,259.3 | 1,378.5 | 153 / 153 / 144 |
+| 30–40 | 1,264.5 | 1,353.6 | 149 / 151 / 143 | | 90–100 | 1,232.3 | 1,356.5 | 147 / 138 / 139 |
+| 40–50 | 1,258.7 | 1,377.3 | 153 / 154 / 145 | | 100–110 | 1,243.6 | 1,357.5 | 141 / 149 / 147 |
+| 50–60 | **1,237.1** | 1,355.5 | 152 / 145 / 147 | | 110–120 | **1,281.3** | 1,357.8 | 148 / 131 / 152 |
+
+**The marks**
+| Mark | Limit | Measured | |
+|---|---|---|---|
+| P1 | `oom_kill` 0, not restarted | 0, 0 restarts | ✅ |
+| P2 | no HTTP 500, no `OutOfMemoryError` | 0, 0 | ✅ |
+| P3 | highest `anon` at most 1,405.8 MB | 1,402.4 MB | ✅ **by 3.4 MB only** |
+| P4 | median 50–60 at most 15 MB above 20–30 | −18.0 MB | ✅ |
+| P5 | 120 minutes, 2,000 pictures, some at each address during the whole run | 7,200 s, 5,260, at least 128 per address in every window | ✅ |
+| **P6** | **median 110–120 at most 20 MB above 50–60** | **+44.2 MB** | ❌ **missed by 24.2 MB** |
+
+**Every run of this slice**
+| Run | Length | Accepted | Highest `anon` | Counts? |
+|---|---|---|---|---|
+| Try of the changed tool | 117 s | 93 (32 / 34 / 27) | 1,266 MB | no, a try |
+| Rehearsal (T-32) | 10 min | 408 (145 / 135 / 128) | 1,300 MB; 0 answers 500, 0 % 429, direct memory 1.6 MB at the end | no, a rehearsal |
+| **The run** | **120 min** | **5,260** | **1,402 MB** | **yes: not passed** |
+
+Load in all: about 2 hours 12 minutes of the 6 hours of S5.
+
+**Raw files** (not in the repository; kept until the Manager has signed off): `C:\Users\suraj.mane\AppData\Local\Temp\claude\s\990314158383\scratchpad\f9s7\keep\`: `B.mem` (1,432 samples), `B.load`, `B.server.log` (324 MB, complete), `B.power`, `B.direct`, `B.state`, `B.smaps`, `B.jvm`, `B.analysis.txt`; the two short runs as `try.*` and `reh.*`. It is a temporary folder: a cleaning of the computer can remove it.
+
+## 67. What was measured after the miss (F2, first step) and why the work stops (S1)
+F2 says: measure first what grows, then one correction that fits. P6 is newer than F1 and F2 and is not named in them; I took it as a growth mark like P4. **I found nothing that grows:**
+
+| Looked at | Result |
+|---|---|
+| Whole process, line through all samples | from minute 20: **−0.4 MB an hour**; from minute 60: −12.9 MB an hour |
+| Lowest value of each window, from minute 10 | 1,111 to 1,118 MB (once 1,095), no rise |
+| Java heap | fixed at 512 MB from the start |
+| Java's direct memory | 1.6 MB, the same as after 2 and after 10 minutes |
+| Threads | 236 to 238 |
+| About 2 minutes after the load | 1,098 MB, below every window median |
+| C library | not measured over time (that needs a run with Java's memory tracking). One picture after the load: about 355 MB in its areas |
+
+**Where the 44 MB come from.** The samples lie in groups, mostly around 1,110, 1,210, 1,310 and 1,350 MB, probably by the number and size of the pictures in work at that second. The median of a window jumps from one group to the next when only a few samples change place. The means of the two windows are 1,248 and 1,265 MB (+17). Drawing two windows of 118 samples by chance from minutes 20 to 120 gives a difference above 20 MB in 17 to 23 % of the draws and above 44 MB in 3 to 6 % (above 15 MB, the limit of P4: 22 to 27 %).
+
+**What this does and does not say.** P6 can be missed by chance about once in five runs without any growth, so the miss is no proof of a leak. It is no proof of the opposite either: 44 MB is rare for pure chance, and one run cannot settle it. **The mark was set in advance and is missed. I did not change it and do not call the run passed.**
+
+**Why no second run and no other setting:** the fallback repeats a run only when it broke for an outside reason; this one did not. S1 says: when what grows cannot be named with a measurement, no further trying of settings.
+
+**For the Manager to decide** (my view, not a decision):
+1. **P6.** For example: judge growth by the trend of the samples and by the lowest values, or by means; or a second identical run with a rule fixed before it starts. Another full run (2 hours) fits into S5 once with a measuring run before it (up to about 1.7 hours), or once alone.
+2. **P3 was met by 3.4 MB.** A repeat can miss it by chance. Then F1 says 1,712 MB (heap + 1,200) with 30 minutes and P1 to P3. The highest values of the runs so far: 1,352 (F-008), 1,402 (now). I would look at the figure of README together with P6.
+3. README, `application.yml`, ADR-017 and the note of B-004 keep heap + 1,050 MB **unchanged**: no run of F-009 has passed.
