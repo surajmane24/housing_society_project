@@ -44,3 +44,23 @@ Design: `docs/features/F-008-notices-news/02-design.md` (D-1, D-2, D-3, section 
 3. **`NotificationReadState.markRead(memberId, source)`.** Opening the Source itself (the notice) marks that person's Inbox items of the Source Read. `counts(source)` stays, but F-008 does not use it for read receipts: an Inbox item is not a reading of the notice (people who joined later have none, items are removed after 12 months, reading the item is not opening the notice). Read receipts are F-008's own table.
 
 Quiet hours, the personal switches, the push limit and the meaning of Urgent are unchanged; `NOTICE_URGENT` is the first type with `Priority.URGENT` outside the tests.
+
+## Amended 2026-12-25 (F-009 design, architect)
+Design: `docs/features/F-009-complaints/02-design.md` (D-3, section 2.2). A complaint is private to the person who raised it and to the handlers, so "is the Source closed" (amendment of 2026-12-24, point 2) is not enough: a push that waits (held for the quiet hours, queued, waiting for a retry) must not go to a person who may no longer see that complaint, and a reminder must not go out when its reason is gone (F-009 AC-14.9, AC-13.12; backlog B-064).
+
+**Decision: the Source gate may answer per waiting Delivery. One default method; every existing gate and every Source kind without a gate behaves exactly as before.**
+1. `NotificationSourceGate` gets
+   `default Set<Waiting> closedFor(String sourceKind, Collection<Waiting> waiting)` with `record Waiting(UUID sourceId, UUID memberId, String type, String requestKey)`.
+   The default answers with every `Waiting` whose Source is in `closed(sourceKind, ids)`. So `NoticeSourceGate` is not touched and answers as today (B-064 stays accepted for notices: a notice is not private).
+2. `SourceChecks.round` asks `closedFor` once per claimed batch and Source kind (not once per Delivery) and keeps the answer per Delivery. A closed Delivery is `SKIPPED` with the existing reason `SOURCE_CLOSED` ("No longer available"). A gate that throws still means "not now, try again", as before.
+3. `ClaimedDelivery` gets `requestKey` (one more join to `notification_request` in the two claim queries). `memberId`, `type`, `sourceKind` and `sourceId` are there already.
+4. A feature that overrides `closedFor` decides with its own visibility rule, for each person, at that moment. F-009: `ComplaintSourceGate` asks `ComplaintVisibility` for each recipient and, for the reminders, whether the reminder named by the request key is still due.
+
+Cost: one query of the feature per claimed batch and kind (for complaints three small reads for a batch of up to 50 Deliveries). No migration. No change of quiet hours, switches, limits, the Inbox item or "Open".
+
+| Alternative | Why not |
+|---|---|
+| A second SPI next to the gate | Two hooks for the same moment and the same reason code; every later private Source (visitor, booking) would have to know both |
+| Make the Category relation-bound and give the request the flat (`LinkChecks`) | Covers the raiser of a flat complaint only: not a handler who lost the role, not a common-area complaint, not a reminder whose reason is gone. And a flat on the request hides the Inbox item from every handler who does not live in that flat (`InboxItemRepository.VISIBLE`) |
+| Check when the push is made and not again | That is the gap of B-064 |
+| Give the gate the whole `ClaimedDelivery` | Opens title, body and internal ids of F-010 to every feature; four values are enough |

@@ -71,3 +71,10 @@ Technical table `email_daily_count` (class T): no society, no policy, `SELECT, I
 ## Amended 2026-12-23 (F-007 design, architect)
 One new narrow function in V21 (rules 2 and 3; owner-owned `SECURITY DEFINER`, `SET search_path = pg_catalog, pg_temp`, `EXECUTE` for the application role only, one Java caller, listed in ADR-007):
 - **X-10** `hsp_rls.societies_with_file_work(timestamptz)`: ids of the societies that have a file to delete from the storage (status `REMOVED`, or `PENDING` and uploaded before the given moment). It returns ids only and refuses (`22023`) a moment that is null or less than one hour ago, so a caller cannot make a file that a form still uses look abandoned. Caller `StoredFileStore` ← `FilePurgeJob`. Checked on PostgreSQL 16.16 (F-007 design 0.3).
+
+## Amended 2026-12-25 (F-009 design, architect)
+Two new functions (rules 2 and 3; owner-owned `SECURITY DEFINER`, `SET search_path = pg_catalog, pg_temp`, `EXECUTE` for the application role only, one Java caller each, listed in ADR-007 / `GuardRails`):
+- **X-11** `hsp_rls.purge_upload_attempts()` (V24): no parameter; deletes the rows of the technical-per-society table `upload_attempt` that are older than 24 hours, for all societies, and returns the number. The age is fixed in the function, so a caller cannot remove tries that still count towards the hourly limit. Caller `UploadTries.purge` ← `FilePurgeJob`.
+- **X-12** `hsp_rls.societies_with_complaint_work()` (V25): no parameter; the ids of the societies that have a complaint that is not closed, or a closed one that still has photos. Ids only. Caller `ComplaintStore.societiesWithWork` ← `ComplaintClockJob`.
+
+`upload_attempt` is a society table (class S, policy `society_isolation`) with `SELECT, INSERT` only and without the audit columns (a technical table like `login_failure`, not an entity). The five complaint tables are class S; `complaint_reminder` has `SELECT, INSERT`, the others `SELECT, INSERT, UPDATE`; none has `DELETE`. Both drafts were applied after V1 to V23 on PostgreSQL 16.16 and tried as the application role (F-009 design 0.3).

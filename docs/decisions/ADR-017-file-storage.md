@@ -92,3 +92,64 @@ The alternative "Parsing PDFs … while PDFs are only downloaded by committee ro
 3. a scan service to operate (for the usual open-source daemon: its own container, daily signature updates, about 1.2 GB of memory), its address in the settings and in `StartupSettingsGuard`;
 4. an amendment of this ADR and of the README.
 Residents uploading PDFs (not planned in any feature) must not be built before that.
+
+## Amended 2026-12-25 (F-009 design, architect)
+Design: `docs/features/F-009-complaints/02-design.md` (D-1, D-2, sections 0.3, 5.1, 6.4). From F-009 on **every resident with a flat can upload** (pictures only). Three things change; everything else of the decision and of amendments A and B stands.
+
+### C. Rule 8: tries are counted, before any work, and one person works on one file at a time (B-063, F-008/SEC-1)
+**What was wrong.** "60 uploads an hour" counted rows of `stored_file`. The row is written after the picture was worked on, so a picture that is refused (too many scans, time limit, cannot be read) never counted. One account could send such pictures without end and keep both picture places busy; other people got 503 (proven on a server, 9 of 13 uploads of a second person refused).
+
+**Decision** (all inside `com.hsp.common.storage`; the public face of `FileStorageService` does not change, so every upload address, old and new, gets it without a line of its own):
+1. **A try is one row of the new table `upload_attempt`** (society, member, moment), written and **committed in its own short transaction as the first step of `FileStorageService.upload`**, before the size check, the kind check and any decoder. The count is the rows of that person in the last 60 minutes, over all purposes. The 61st try is answered 429 (`RATE_LIMITED`, the existing text and waiting time) and is itself not counted. Everything else counts: stored, refused for any reason, too large, empty, the limit of 20 unattached files, and a try that met a busy server or a storage that did not answer (503).
+2. **Shared by all servers, exact under requests at the same moment:** the count and the insert run under `AdvisoryLock("file-upload:<society>:<member>")`, the key that `upload` used already. PostgreSQL is the shared place; there is no Redis (stack) and a count in the memory of one server would allow 60 per server.
+3. **No transaction of a feature can take a try back:** `upload` refuses to run inside a transaction (as before), and the try has its own commit before the work starts.
+4. **One file of a person at a time, per server** (`UploadTurns`, in memory): a second upload of the same person waits up to 5 seconds for the first and is then answered 503. Why this is needed beside the count: 60 allowed tries of about 6 seconds each are 3 minutes of both picture places, enough to refuse everybody else for that time. With a turn per person one account holds at most one of the two places. The turn is per server on purpose: it protects the picture places of that server.
+5. **Clean-up:** `hsp_rls.purge_upload_attempts()` (no parameter, deletes rows older than 24 hours), called by `FilePurgeJob` once per run. The application role has `SELECT, INSERT` only: a try can be neither changed nor taken back.
+6. The limit of 20 unattached files per person and purpose stays as it is.
+
+**What stays possible (accepted, named for the security tester):** two accounts that work together can hold both picture places for up to 6 minutes of an hour each (60 tries of 6 seconds); others then wait or get 503 in that time. More than that needs more accounts. The next step, if a test shows it matters, is a smaller scan limit or a third picture place with more memory, not another counter.
+
+| Alternative | Why not |
+|---|---|
+| Count in the controller of each feature | Three places today, more later; one would be forgotten |
+| A counter row per person and hour (`count = count + 1`) | A fixed window lets 120 through around the full hour; AC-1.3 says "in any hour" |
+| Write the `stored_file` row first, as `PENDING`, and remove it on refusal | Mixes tries with files: the limit of unattached files, the purge job and every count of files would have to tell them apart |
+| Count after the cheap checks (size, kind) | A wrong kind costs nothing, but then "60 tries" would have two meanings; and the count costs about a millisecond |
+| Give a try back when the answer is 503 | Requests that wait for a place also keep others waiting; a person who causes his own 503 would never be counted |
+| Redis or a count in memory | Not in the stack; not shared by two servers |
+
+### D. `MALLOC_ARENA_MAX`: the server refuses to start (B-066)
+Approved by the Manager in F-008 `06-manager-review.md` 4.4. Where amendment A says "the server can only warn when it is missing", it now reads: **in a strict profile (staging, prod) on Linux the server refuses to start when the variable `MALLOC_ARENA_MAX` of the process is missing, is not a number, or is not 1 or 2.** The message names the variable, the value that is needed and the README section "File storage". Not in `local`, `test`, `dev`; not on Windows or macOS; not for an operator command (`hsp.command`). The check runs while the application is being built up (not at "ready", where the old warning ran and the server already answered requests). The value itself is never written to the log.
+
+### E. The phone takes, chooses and shrinks a photo (F-009 entry condition 6, AC-3.15)
+**Context.** The phone app had no camera, gallery or picture library (`mobile/package.json`: Expo SDK 58, React Native 0.88). A photo straight from a phone camera can be above the limits of amendment A (12 to 200 megapixels, HEIC on an iPhone), so the phone must make it small before anything is sent.
+
+**Decision: two official Expo modules, nothing else.**
+| Need | Library | Use |
+|---|---|---|
+| Take a photo, choose one from the gallery | **`expo-image-picker`** (the version `npx expo install` gives for SDK 58) | `launchCameraAsync` after the camera permission was asked at that moment; `launchImageLibraryAsync` with the system photo chooser. Pictures only, one at a time, no editing step, no base64, no EXIF asked for |
+| Shrink, turn upright, write as JPEG (also from HEIC) | **`expo-image-manipulator`** (same rule) | the context API `ImageManipulator.manipulate(uri)` → `resize` so that the longer side is at most 2,000 pixels (never enlarged) → `renderAsync()` → `saveAsync({ format: JPEG, compress: 0.8 })`; both objects are released afterwards |
+| Size, delete the copies | `expo-file-system` (already in the app) | the new `File` API, as `saveOrShareFile` |
+
+Rules for the app:
+1. **Always shrink, always JPEG.** Every photo goes through the manipulator, also one that is small already: the result is a new JPEG made from pixels, so HEIC becomes JPEG and the camera data of the original is not in it. The picture the camera or the gallery gave is never sent. If the result is above 5 MB it is written again with `compress: 0.6`; if it still is, the photo is refused on the phone ("too large").
+2. **The server stays the guard.** It decides the kind by the content, re-encodes every picture and stores no metadata (rule 6). So "no location in the stored picture" (AC-3.8) does not depend on the phone.
+3. **Permissions, asked only when "Take a photo" is pressed:** the camera. The gallery uses the photo chooser of the system, which gives the app only the chosen picture and needs no permission to the whole library; the app does not ask for one. The config plugin sets the camera text and the photo text and switches the microphone permission off. A refusal is explained with the way to the settings; a complaint can be sent without a photo.
+4. **Temporary copies** (the picker's copy and the manipulator's result, both in the cache folder of the app) are deleted when the upload has ended, when the form is left, at logout and at the next start of the app (lesson B-041). A taken photo is never saved to the gallery (the picker does not do that by itself; the app has no media library module).
+5. **One generic piece** `usePhotoUploads` + `PhotoUploadList` in `mobile/src/components/files`, the twin of the web `useFileUploads`, for F-011 and later features. The body goes through `multipart` of `packages/shared`, which gets one more kind of value (a file of the phone by its address). The name sent is always `photo.jpg`.
+6. Both modules are part of Expo Go and need no own native code in the project; a development build is needed only for what already needs one (real push, DC-10).
+
+**Looked up on 2026-12-25** (Expo documentation, pages "ImagePicker" and "ImageManipulator" for SDK 58 and "latest"; search results, the pages themselves could not be opened from the design session): both modules exist for SDK 58 (recommended versions `~58.0.x`); the library needs no permission request; `manipulateAsync` is deprecated in favour of `manipulate` / `useImageManipulator`; save formats are JPEG, PNG and WEBP; a saved result carries no EXIF data (reported as an issue by people who wanted to keep it); the contexts must be released. **The developer reads both pages for v58 before T-28 and writes the option names that he used into the dev notes.** If a name differs from this text, the page wins and the rule here stays.
+
+**Not proven without a device (DC-14, B-007):** that the camera and the chooser open, that an iPhone HEIC photo and a 50-megapixel photo really come out as an upright JPEG of at most 2,000 pixels, the memory of the phone while a 50-megapixel photo is made small, and the texts of the permission questions. The automated tests prove the order of the calls (permission → picker → manipulator → upload → delete), the options given to the modules, and every rule of the list above with the modules replaced by stand-ins.
+
+| Alternative | Why not |
+|---|---|
+| `expo-camera` with an own camera screen | A screen to build and test for one button; the system camera through the picker is enough |
+| `react-native-image-picker`, `react-native-vision-camera`, `react-native-image-resizer`, `react-native-compressor` | Native modules outside Expo: a development build for every change, a second update rhythm |
+| `quality` of the picker instead of the manipulator | Lowers the quality, not the number of pixels; a 50-megapixel 4:4:4 picture stays above the server budget |
+| `expo-media-library` for the gallery | Asks for the whole photo library; the system chooser gives one picture without it |
+| Send as it is and let the server shrink | Refused by the limits of amendment A, 10 MB and more over a phone network, and the bytes of the original would reach the server |
+| HEIC accepted by the server | A new decoder on untrusted input (rule 6 and its alternatives) |
+
+**A stack addition (golden rule 7):** `expo-image-picker` and `expo-image-manipulator` join the mobile dependencies. Named for the Manager in the F-009 handoff.

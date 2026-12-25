@@ -56,3 +56,75 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: design F-009 on the applied defaults Q1 to Q24 → deliver `02-design.md`, the dated ADR-017 amendment (phone photo, upload tries, refuse to start) and, if the held push needs it, an ADR-016 amendment, committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-17 (175 ACs) with an AC → task → test table; US-1 (B-063, B-054, B-066, B-068, B-070, in this order) as the first developer tasks, before any task that adds an upload address for complaints; the 120-minute load test (US-17) as a task before the handoff to the tester; design questions D-1 to D-15, constraints C-1 to C-11 and the twelve traps of section 13. Reuse: `FileStorageService`, `UploadBytes.read`, `useFileUploads`, `StoredFile`, `AuthImage`, `NotificationService`, `NotificationSourceGate`, `ListPage`, `ListScreen`, `SearchText`, `RequestKeys`, `AuditLog`, `RlsInventoryIT`, `AbstractPermissionMatrixIT`. Watch out: one visibility rule with two views, made on the server (only the raiser and the handlers see a complaint; nobody else of the flat); residents upload JPEG and PNG only, never PDF; the phone has no photo library yet and must shrink before sending; a waiting push is checked per person; no text, name or flat in any message; staff do not exist (F-021), the assignee is a committee person; do not use `NumberSeries` or the billing lock.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## architect → developer · 2026-12-25 10:40
+**Status:** DONE (design)
+
+### What I did
+- `02-design.md`: decisions D-1 to D-15 and C-1 to C-11, API contract (10 resident, 13 handler, 2 upload addresses), data model, backend and front-end design, security design, job and notifications, **34 tasks in 8 slices**, and the table AC → task → test for all 175 criteria.
+- ADR-017 amended (C upload tries and one file at a time, D refuse to start, E phone photo libraries), ADR-016 amended (Source gate per person), ADR-012 amended (two narrow functions). `ARCHITECTURE.md` and the plan row updated.
+- Draft migrations in `design-sql/` (`V24__upload_attempts.sql`, `V25__complaints.sql`), applied after V1 to V23 on a throw-away PostgreSQL 16.16 and tried with 39 constraint cases, as the application role, and with 50,000 complaints (design 0.3). The container is removed.
+- The load test tool is saved from the temporary folder into `design-load-tool/` (sources only; no picture, class, log or result; no secret; the personal path is replaced). T-5 moves it to `tools/load-test/`.
+- Q25 to Q29 added to requirements section 10 with their defaults.
+
+### Verification against my input
+| Item | Status | Evidence |
+|---|---|---|
+| D-1 to D-15 settled | ✅ | design 0.1 |
+| C-1 to C-11 kept | ✅ | design 0.2 |
+| Twelve traps and the analyst's assumptions checked against the code | ✅ | design 0.6 (12 rows) |
+| Slice 0 first, in the order B-063, B-054, B-066, B-068, B-070, own commits | ✅ | design 9, T-1 to T-6 |
+| Load tool saved, no secret | ✅ | `design-load-tool/`; design 0.3 |
+| Security gate for slice 0 decided | ✅ | design 7.5: no separate gate, a hard exit check T-6 |
+| ADR-017 and ADR-016 amendments | ✅ | `docs/decisions/` |
+| Draft SQL tried | ✅ | design 0.3 |
+| Phone library chosen from the current documentation | ⚠️ | ADR-017 E: looked up through search results, the pages themselves not opened, nothing tried on a device |
+| All 175 ACs mapped | ✅ | design 12 (175 rows, counted) |
+| B-063 on a running server | ❌ not tried in the design | T-1 and T-6 do it |
+
+### What the next agent must do
+**This run: slice 0 only (T-1 to T-6). No complaint code, no upload address for complaints.**
+1. T-1 **B-063**: copy `design-sql/V24__upload_attempts.sql` unchanged; `UploadTries` and `UploadTurns` in `com.hsp.common.storage.internal`; the try is the first step of `FileStorageService.upload`, in its own transaction, before anything looks at the bytes (design 5.1). Own commit.
+2. T-2 **B-054**: one check in `PageQueryArgumentResolver`; `PageLimitWalkIT` finds every list from the API description and checks that it found all of them; turn `NoticeTesterIT.knownGap_aPageNumberBehindEveryListIsAServerError` round (design 5.2). Own commit.
+3. T-3 **B-066**: `MallocArenaCheck` throws while the application is built up, not at "ready" (design 5.3). Own commit.
+4. T-4 **B-068**: `useFileUploads.add` keeps failed files; one browser step in the expense and in the notice flow (design 6.1). Own commit.
+5. T-5 **B-070**: README release notes for F-007 and F-008; `git mv` the tool to `tools/load-test/`, reading address `/api/v1/me/inbox-items`, no SQL that moves `stored_file.created_at`, a README. Own commit.
+6. T-6 **exit check** on a server in your own containers (design 7.5): the scene of AC-1.4, the page overflow at three lists, a strict start without the variable. Write the result, the five commit ids in order and the CI run into `03-dev-notes.md`. **If a check fails, stop and hand to the Manager.**
+
+Then slices 1 to 7 in the order of design 9, one slice per run.
+
+### What to reuse
+`FileStorageService`, `AdvisoryLock`, `FilePurgeJob`, `PageQuery` and its resolver, `StartupSettingsGuard.isStrict`, `useFileUploads`; later the table of design 1. New shared pieces: design 2.1.
+
+### Traps
+- Design 9, "Traps", 15 points. For slice 0: 1 to 4.
+- Do not change `design-sql/` silently: if a draft must change, say so in the dev notes.
+- Own containers and ports only. Never ports 8080, 3000, 5432, 9000, 1025, 8025, the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, `backend/target` or `web/.next` of the product owner.
+
+### Open questions / blockers
+- None blocks.
+- Q1 to Q29, defaults applied, not approved → product owner. New in the design: Q25 (busy tries count), Q26 (Inbox items stay after a move-out), Q27 (removed photos do not count), Q28 (weekly summary only on Monday), Q29 (how days are counted).
+- **For the Manager:** (1) stack addition `expo-image-picker` and `expo-image-manipulator` (ADR-017 E); (2) a small change inside `com.hsp.notification`, which is Done (design 2.2, T-19); (3) B-063 brings one more rule than planned: one file of a person at a time (ADR-017 C.4); (4) accepted rest: two accounts together (design 11 R-1); (5) the limit of 100 can tell a raiser that notes exist (design 11 R-8); (6) DC-14 into B-007; (7) no separate security gate for slice 0 (design 7.5): say so if you want one.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status → Design done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` done, status Design done, committed and pushed; no blocking question |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q29 have their defaults applied for your review (requirements section 10; design 0.5 for Q25 to Q29). None is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 0 only (T-1 to T-6)**.
+> 1. Read first: `CLAUDE.md` → `docs/features/F-009-complaints/01-requirements.md` (US-1) → `02-design.md` (sections 0, 5.1 to 5.3, 6.1, 7.5, 9 slice 0 and traps 1 to 4) → `docs/decisions/ADR-017-file-storage.md` (amendment 2026-12-25, parts C and D) → `design-sql/V24__upload_attempts.sql` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-25).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and the plan status of F-009 is Design done; the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: build the five fixes of US-1 in the order B-063, B-054, B-066, B-068, B-070, each with its own commit, then the exit check T-6 → deliver the code, the tests named in section 9 and the slice 0 part of `03-dev-notes.md`, committed and pushed on the feature branch, CI green.
+> 5. Focus on: AC-1.1 to AC-1.19. Reuse: `FileStorageService`, `AdvisoryLock`, `FilePurgeJob`, `PageQueryArgumentResolver`, `MallocArenaCheck`, `useFileUploads`; the draft V24 unchanged; the load tool in `design-load-tool/` moves to `tools/load-test/`. Watch out: count a try before anything looks at the bytes and in its own transaction; no complaint code and no upload address for complaints in this slice; own containers and ports only (never 8080, 3000, 5432, 9000, 1025, 8025 or the `hsp-*` containers); if a check of T-6 fails, stop and hand to the Manager.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 1).
