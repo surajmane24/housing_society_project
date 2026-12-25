@@ -93,15 +93,18 @@ export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boole
       header: t('complaints.fields.assignee'),
       stackOnSmall: true,
       stackLabel: true,
+      // wide enough for "Unassigned", which would else be cut inside the word
       cell: (c) => (
-        <PlainLine
-          text={
-            c.assignee?.name ??
-            (c.wasAssignedTo
-              ? t('complaints.handler.unassignedWas', { name: c.wasAssignedTo })
-              : t('complaints.handler.unassigned'))
-          }
-        />
+        <span className="sm:block sm:min-w-20">
+          <PlainLine
+            text={
+              c.assignee?.name ??
+              (c.wasAssignedTo
+                ? t('complaints.handler.unassignedWas', { name: c.wasAssignedTo })
+                : t('complaints.handler.unassigned'))
+            }
+          />
+        </span>
       ),
     },
     {

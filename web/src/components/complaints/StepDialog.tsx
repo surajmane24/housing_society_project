@@ -110,7 +110,7 @@ export function StepDialog({
       trigger={
         <Button
           variant={primary ? 'default' : 'outline'}
-          {...(small ? { size: 'sm' as const } : {})}
+          {...(small ? { size: 'sm' as const, className: 'self-start' } : {})}
           {...(accessibleLabel ? { 'aria-label': accessibleLabel } : {})}
         >
           {label}

@@ -49,7 +49,10 @@ export function HandlerEntryBox({ complaint: c }: { complaint: Pick<HandlerCompl
             {(['NOTE', 'REPLY'] as const).map((k) => (
               <label
                 key={k}
-                className={cn('flex cursor-pointer gap-2 rounded-md border-2 p-3 text-sm', LOOK[k])}
+                className={cn(
+                  'flex cursor-pointer gap-2 rounded-md border-2 p-3 text-sm',
+                  kind === k ? LOOK[k] : 'bg-background',
+                )}
                 data-chosen={kind === k}
               >
                 <input
