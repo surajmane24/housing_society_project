@@ -679,3 +679,126 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: decide how growth is judged (P6 missed by 24.2 MB, no growth found), whether heap + 1,050 MB stays the figure to prove (P3 met by 3.4 MB only), and which run has to pass → a note in `HANDOFF.md` and the plan, committed and pushed on the feature branch.
 > 5. Focus on: the rule is fixed before the next run starts and holds for it whatever comes out; F-009 does not go to the tester before a run has passed (AC-17.5). Also rate `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` and the points of section 71. Watch out: README, ADR-017 and B-004 were not changed; Q1 to Q32 are not approved.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer for the run, or whoever your decision names).
+
+---
+## 2026-12-26 03:26 — manager → business-analyst, then developer (F-009, decision on T-33, the 120-minute load test)
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** SENT BACK (decision only; **this is not a sign-off of the feature**)
+**Plan status set to:** Rework – Business Analyst (short: 4 criteria, 4 points to review), then Rework – Developer
+**Branch:** `feature/F-009-complaints`  **Last commit before this note:** `43a7fd8`  **Pushed:** yes, with this note
+
+Stopping under S1 was right. **The run of 25/26 December stays recorded as NOT passed.** The new rule below is not applied to it, although it would meet the new rule: I chose the rule after seeing that run, so that run cannot be its proof. One new run has to pass.
+
+### What I worked out again from the raw samples (own script, `B.mem`, `B.load`, `B.server.log`, `B.smaps`)
+| Figure | Developer | Manager | |
+|---|---|---|---|
+| P3 highest `anon` | 1,402.4 MB of 1,405.8 | 1,402.4 (next highest 1,378.5) | agree |
+| P4, P6 | −18.0; +44.2 | −18.0; +44.2; by means +16.9 | agree, P6 missed |
+| Pictures, HTTP 500, `OutOfMemoryError`, `oom_kill` | 5,260; 0; 0; 0 | the same; all 1,651 ERROR lines are "busy" | agree |
+| Trend minutes 20 to 120 | −0.4 MB an hour | −0.4, **uncertain by about ±8** (two standard errors) | agree; the uncertainty was missing |
+| P6 missed by chance without growth | 17 to 23 % | 17 to 22 %; by 44 MB 3 to 5 % | agree |
+| P4 **or** P6 missed by chance | not given | **38 to 47 %** | new: the old pair of marks fails more than one good server in three |
+| Lowest values "flat, no rise" | 1,111 to 1,118 | **They creep up:** 7 MB from window 2 to window 12, about 4 MB an hour. The 5 % value goes from 1,112 to 1,118.5 | **differ**: small, harmless at this size, cause unknown |
+| C library after the load | about 355 MB | 356 MB | agree |
+
+Two more remarks. (1) Samples are 5 seconds apart, so the true highest value lies between 1,402 and 1,437 MB (`memory.peak`, with file cache). (2) F-008 called its +62 MB an hour (security tester, 40 minutes) "noise". With the scatter of this run, 40-minute pieces go from −42 to +33, standard error about 17. So 62 is **not** easily explained by chance. This run did not repeat it (−7.6 in minutes 20 to 60). I did not read the F-008 samples; the new run has to settle it.
+
+### Decision 1: how growth is judged (fixed now, before the next run; holds whatever comes out)
+**P4 and P6 are replaced by G1 and G2.** What is allowed stays 20 MB an hour, as P6 meant; only the way of measuring changes. G1 is stricter: the trend **plus its uncertainty** must stay below.
+
+| Mark | The run passes when **all** are true |
+|---|---|
+| P1 | `oom_kill` 0, container not restarted |
+| P2 | no HTTP 500, no `OutOfMemoryError` in the complete log |
+| P3 | highest `anon` of the whole run at most 90 % of the limit: **1,540.8 MB of 1,712** |
+| P5 | at least 120 minutes and 2,000 accepted pictures, some at each of the three addresses in every 10 minutes; at most 1 % of the upload answers 429 (AC-17.4) |
+| **G1** | straight line (least squares) through **all** `anon` samples of minutes 20 to 120: **slope + 2 × standard error at most +20.0 MB an hour** |
+| **G2** | 5 % value of minutes 90 to 120 minus 5 % value of minutes 20 to 50: **at most +15.0 MB** |
+
+- **Standard error in G1:** the larger of (a) the ordinary one of the line and (b) the one from blocks of 3 minutes: with x in hours, mean m, residual r, Sx = sum of (x−m)²: for each block the sum of (x−m)·r; (b) = square root of (sum of the squares of these sums × k / (k−2)) / Sx, k = number of blocks (block = whole part of x × 20).
+- **5 % value in G2:** samples sorted upwards, the one at place `int(0.05 × (n − 1))`, counted from 0.
+- MB = 1,048,576 bytes. Minute 0 is the `START` of the load. No sample is left out.
+- P4 and P6 are still printed "for information, not a mark".
+
+**What the pair finds** (2,000 simulated runs each, drawn in 1-minute pieces from this run's samples, plus an added leak; the first line is the range over pieces of 5 seconds, 1 and 3 minutes):
+| Added leak | Old P4 or P6 misses | **G1 or G2 misses** |
+|---|---|---|
+| none (false alarm) | 38 to 47 % | **0.3 to 1.4 %** |
+| 5 MB/h | 46 % | 5 % |
+| 10 MB/h | 55 % | 34 % |
+| 15 MB/h | 64 % | **95 %** |
+| 20 MB/h | 76 % | **99.8 %** |
+| 20 / 30 MB/h, only from minute 60 on | 62 / 81 % | 82 / 99.9 % |
+
+**Limit, said openly:** a constant leak of 15 MB an hour or more is found (about 6 KB per accepted picture at 2,630 an hour). A smaller one can stay unseen. At 15 MB an hour the distance from 1,402 to 1,712 MB lasts about 20 hours of uploads without a pause by more than 60 people at their limit of 60 tries an hour. That is accepted; B-073 lets an operator see it. The simulation takes its scatter from one run; another run can scatter differently.
+
+### Decision 2: the figure to prove is heap + 1,200 MB (1,712 MB with `-Xmx512m`)
+1,562 MB was met by 3.4 MB, one sample of 1,418. A repeat can miss it by chance, and the true highest value may already have been above. 1,712 is the step F1 names. The mark stays 90 %. It costs an operator 150 MB. **A higher limit does not help a leak to pass:** G1 and G2 do not depend on it. README, `application.yml`, ADR-017 and B-004 keep heap + 1,050 MB until a run has passed.
+
+### Decision 3: which run has to pass
+**One** new full run, all marks, code of B-071 included.
+- **Server:** container 1,712 MB, `-Xmx512m -Xms512m`, `MALLOC_ARENA_MAX=2`, 6 processors, `max-concurrent` 2, own containers and ports 48xxx. Same load: 6 upload and 200 reading threads, 150 accounts, complaints as residents. **7,200 s**, sample every 5 s. No build and no test next to it; mains power, power log.
+- **Measured in addition:** direct memory at start and end; the complete server log; **every 10 minutes the raw `/proc/1/smaps`, kept as a file**, so growth can be assigned to an area. It changes no setting of the server.
+- **No Java native memory tracking in this run:** it adds memory to every allocation and would falsify P3. It has its place only in the measuring run below.
+- **Time (S5, 6 hours in all):** 2:12 used, 3:48 left. Rehearsal at most 0:10 (does not count), the run 2:00. Then 1:38 is left.
+- **A run that breaks for an outside reason** (sleep, Docker, power) does not count and is repeated once if the time allows; write it down.
+
+**If it misses any mark:** it is recorded as not passed, no second full run and no other setting. When G1, G2, P1 or P2 is missed: **one** measuring run of at most 60 minutes with Java's memory tracking (test image or start option, not a counted run), to name what grows. Then stop, handoff to the Manager. When only P3 is missed: stop at once. This replaces F1 and F2 for this run; S1 to S5 stay. **I will not change the marks a second time to make a run pass:** then the cause is corrected, or the architect changes the design.
+
+### Decision 4: `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` → **B-071, Minor, fixed now on this branch, before the load run**
+- **Real fault of the product, confirmed by reading the code** (not reproduced by me): `NoticeCommandService.change` takes its time before it commits, `NoticeQueryService.open` takes its time before it reads. Who opens in between gets the old text with a later time, and the committee sees him as a reader of the new one (F-008 AC-11.3). The receipt then never says "before the last update" for this change.
+- **Minor:** some milliseconds, one line of the receipts, nobody sees what he may not see. ADR-008 would allow the backlog. **Fixed now anyway:** it turned 2 of the 26 finished CI runs of this branch red, it can do the same to the pull request and to the tester's runs, and the fix changes server code, so it belongs before the run that has to pass.
+- **How:** compare versions, not times. The notice counts its content versions, the receipt keeps the version that was shown. **This note is the approval for a new migration V26 on the F-008 tables** and for touching a Done feature (golden rule 7). Not allowed: locking notices when they are read, an edit of V23, a looser or skipped test.
+
+### Decision 5: the other points of section 71
+| Point | Rating |
+|---|---|
+| Files above 5 MB are not counted as tries (AC-1.1) | **Accepted.** They reach no decoder and no picture place, which B-063 protects. The business analyst corrects the words of AC-1.1. The rest (reading up to 6 MB per request) goes to B-004 with the general request limits |
+| ADR-007 exception for the two upload addresses | **Accepted** as in design 0.8 A-4: a list of two, pinned by three tests. The security tester tries every role on both |
+| Shared name search changed in slice 2 | **Accepted afterwards**; same results, all tests of the message log green. It should have been asked first. The tester checks the search of the message log |
+| Requirements written by the architect (AC-4.1, AC-10.10, Q31, Q32) | **Not accepted unseen:** the business analyst reviews them now. Q31 and Q32 stay defaults |
+| "1 complaints are past their target date" | Low, **B-072**, Phase 1 phase-end fix round |
+| Only the log shows a complaint that fails in every run | Low, **B-073**, before the first server other people can reach, with a warning about memory use |
+| A comment around a change of the assignee | Accepted, no work: he has "assigned to you" and the complaint in his list |
+| DC-14 | Added to **B-007**. **Nothing was tried on a real phone or an emulator** |
+
+**Order of the stages:** unchanged. F-009 goes to the tester only after a passed run (AC-17.5). I see no reason to change that.
+
+### Self-verification
+- 4 of 4 parts of the task decided. Read-only on the raw files; `t23` and `sec8b` not opened, nothing deleted. I started no server, no load and no test.
+- Not verified by me: the CI runs beyond their list, and the 175 criteria (that is the sign-off).
+
+### Instructions for business-analyst (first, documents only)
+1. `01-requirements.md`, US-17, each change dated and with "Manager 2026-12-26": **AC-17.1** (1,712 MB, heap + 1,200, is the figure to prove; README follows after the pass); **AC-17.2** (P3 at 1,712; G1 and G2 replace P4 and P6, copied word for word from decision 1; the old marks stay readable as replaced, with "the run of 25/26 December did not pass them"); **AC-17.3** (adds the slope, its standard error, both 5 % values, the smaps files); **AC-17.5** (what happens after a miss: decision 3).
+2. AC-1.1: "too large" counts for files that reach the file store; above 5 MB the web server refuses before that.
+3. Review AC-4.1, AC-10.10, Q31, Q32 against your own requirements: confirm, or correct and say what the code would have to change. Do not change code.
+4. Q1 to Q32 stay "default applied, not approved". Then status "Rework – Developer" and handoff to the developer.
+
+### Instructions for developer (after the business analyst)
+1. **B-071** (`F-009: dev — B-071 ...`): V26 (existing receipts: "seen" when they are not before the last change, otherwise one version behind), entity, read service, summary, filter and list. A new test that **forces** the order (change has its time, reader opens, change commits) and is red without the fix; the old test unchanged, run at least 20 times. All tests of `com.hsp.notice`, then CI green.
+2. **Tool** (`tools/load-test/`): `win.py` with G1, G2 and P4/P6 as information; smaps every 10 minutes in `run.sh`; `LOAD_MEMORY` 1712; `watch.py` and README of the tool. **Check `win.py` on the old `B.mem`:** slope −0.4, G1 value **+7.9**, G2 **+3.8**, P4 −18.0, P6 +44.2. If it gives something else, stop. Commit and push **before** the run.
+3. Rehearsal, then the run of decision 3. Record in `03-dev-notes.md` (new section; 66 and 67 stay as they are), raw files into a new folder next to `keep\`.
+4. **Passed:** README (File storage, Complaints, release note), the comments in `application.yml`, a dated remark in ADR-017, the note of B-004: heap + 1,200 MB with date and highest value. Then "Dev done" and handoff to the tester. **Missed:** as in decision 3, README unchanged.
+
+### Open questions / blockers
+- **Product owner:** nothing blocks. Q1 to Q32 have their defaults applied; **none is approved**.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status → Rework – Business Analyst
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `business-analyst` (short, documents only), then `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes for the business analyst: the decisions are in this note, status "Rework – Business Analyst". ❌ No for the developer until US-17 is changed; ❌ no for the tester until a run has passed |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`): **change US-17 as the Manager decided and review four points of the architect** (short, documents only).
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (manager → business-analyst, then developer, 2026-12-26 03:26) → `01-requirements.md` (US-17, AC-1.1, AC-4.1, AC-10.10, Q18, Q31, Q32, section 6) → `02-design.md` 0.8 (A-6, A-8, A-9).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-009 is "Rework – Business Analyst", the tree is clean, and the note above exists. If any is false, stop and report BLOCKED.
+> 4. Your task: AC-17.1, 17.2, 17.3 and 17.5 take over decisions 1 to 3 of the note (marks word for word, dated, old marks readable as replaced); correct AC-1.1 (files above 5 MB); confirm or correct AC-4.1, AC-10.10, Q31, Q32 → `01-requirements.md`, committed and pushed on the feature branch.
+> 5. Watch out: do not change a figure of the marks; the run of 25/26 December stays "not passed"; README and ADR-017 are not changed now; Q1 to Q32 are not approved by the product owner; nothing was tried on a real phone; no code and no load run.
+> 6. Finish with `plan-check` (status "Rework – Developer"), `handoff` and your own ▶ START NEXT AGENT block (next: **developer**, with "Instructions for developer" of the note: B-071, then the tool, then the run).
