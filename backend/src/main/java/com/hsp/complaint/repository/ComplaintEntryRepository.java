@@ -1,0 +1,23 @@
+package com.hsp.complaint.repository;
+
+import com.hsp.common.entity.HspRepository;
+import com.hsp.complaint.entity.ComplaintEntry;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What happened to a complaint, oldest first. There are two reads on purpose: the raiser never gets an entry that is for handlers (AC-4.4, C-2). */
+@Transactional(readOnly = true)
+public interface ComplaintEntryRepository extends HspRepository<ComplaintEntry, UUID> {
+
+    /** The only source of the resident view. */
+    @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.audience = com.hsp.complaint.entity.EntryAudience.ALL"
+            + " order by e.happenedAt, e.createdAt, e.id")
+    List<ComplaintEntry> publicTimeline(@Param("complaint") UUID complaint);
+
+    /** With the internal notes and every step of the committee: for the handler view only (guard rail {@code COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS}). */
+    @Query("select e from ComplaintEntry e where e.complaintId = :complaint order by e.happenedAt, e.createdAt, e.id")
+    List<ComplaintEntry> fullTimeline(@Param("complaint") UUID complaint);
+}

@@ -92,5 +92,31 @@ public enum AuditAction {
     /** F-008: with the reason. */
     NOTICE_WITHDRAWN,
     /** F-008: one file taken away (kind, position). */
-    NOTICE_FILE_REMOVED
+    NOTICE_FILE_REMOVED,
+    /** F-009 (BR-19): category, flat or common area, number of photos. No row of a complaint holds a title, a text, a name or a place. */
+    COMPLAINT_RAISED,
+    COMPLAINT_ASSIGNED,
+    COMPLAINT_UNASSIGNED,
+    /** F-009: "Work given to" changed; never its text. */
+    COMPLAINT_WORK_GIVEN_CHANGED,
+    COMPLAINT_STARTED,
+    COMPLAINT_RESOLVED,
+    /** F-009: by the raiser or by a handler. */
+    COMPLAINT_REOPENED,
+    /** F-009: the old and the new category. */
+    COMPLAINT_CATEGORY_CHANGED,
+    COMPLAINT_CONFIRMED,
+    COMPLAINT_WITHDRAWN,
+    COMPLAINT_AUTO_CLOSED,
+    /** F-009: never the stars or the text. */
+    COMPLAINT_RATED,
+    /** F-009: the number of photos, as for a note. */
+    COMPLAINT_COMMENT_ADDED,
+    COMPLAINT_NOTE_ADDED,
+    /** F-009: the kind and the reason. */
+    COMPLAINT_TEXT_REMOVED,
+    /** F-009: by the author or the committee, and the reason. */
+    COMPLAINT_PHOTO_REMOVED,
+    /** F-009: photos deleted 12 months after closing; how many. */
+    COMPLAINT_PHOTOS_EXPIRED
 }

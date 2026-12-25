@@ -169,3 +169,11 @@ List changes only; no rule changes.
 | `DIRECT_SQL_ALLOWED` | + `com.hsp.common.storage.internal.UploadTries` (inserts and counts the rows of `upload_attempt`, which is not an entity; one narrow function) |
 | Narrow paths (G-F24-2) | + `UploadTries.purge` only from `com.hsp.common.storage.internal.FilePurgeJob` |
 | `SqlNameRules.ONLY_IN` (G-F24-4) | + `purge_upload_attempts` only in `UploadTries.java` |
+
+## Amended 2026-12-25 (F-009 T-7, developer; decided in F-009 `02-design.md` 5.5 and ADR-012 X-12)
+| List / rule | Change |
+|---|---|
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_complaint_work` only in `ComplaintStore.java` (called from slice 4 on) |
+| New ArchUnit rule | `COMPLAINTS_STAY_ALONE`: `com.hsp.complaint..` uses nothing of `billing`, `expense` or `notice` |
+
+New society tables `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25): standard RLS policy, no DELETE grant.

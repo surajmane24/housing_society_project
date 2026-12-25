@@ -5,8 +5,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -77,6 +79,12 @@ class ArchitectureRulesTest {
     static final ArchRule featuresDoNotTouchEachOthersRepositories = classes()
             .should(notUseOtherFeatureRepository())
             .allowEmptyShould(true);
+
+    /** F-009 (C-7, AC-16.9): complaints use nothing of money or notices, so also none of their locks. The bad example breaks the rule on purpose. */
+    @ArchTest
+    static void complaintsStayAlone(JavaClasses classes) {
+        GuardRails.COMPLAINTS_STAY_ALONE.check(classes.that(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage("..badexamples.."))));
+    }
 
     private static final Pattern FEATURE = Pattern.compile("^com\\.hsp\\.([a-z0-9]+)\\.");
     private static final Pattern REPO = Pattern.compile("^com\\.hsp\\.([a-z0-9]+)\\.repository(\\.|$)");

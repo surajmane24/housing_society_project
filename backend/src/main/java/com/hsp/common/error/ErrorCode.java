@@ -126,6 +126,30 @@ public enum ErrorCode {
     NOTICE_PIN_LIMIT(HttpStatus.CONFLICT),
     /** F-008: 3 Urgent notices in the last 24 hours; property {@code retryAt}. */
     NOTICE_URGENT_LIMIT(HttpStatus.CONFLICT),
+    /** F-009 (AC-2.8): the person has no current flat link; one answer on every resident address of complaints, before any id is looked at. */
+    COMPLAINTS_NOT_LINKED(HttpStatus.FORBIDDEN),
+    /** F-009: the same form key came again with other content or from another person. */
+    COMPLAINT_ALREADY_SAVED(HttpStatus.CONFLICT),
+    /** F-009: somebody else changed the complaint after the caller opened it (AC-8.7). */
+    COMPLAINT_CHANGED(HttpStatus.CONFLICT),
+    /** F-009: property {@code status}. */
+    COMPLAINT_STEP_NOT_POSSIBLE(HttpStatus.CONFLICT),
+    COMPLAINT_CLOSED(HttpStatus.CONFLICT),
+    /** F-009: 5 complaints in the last 24 hours; property {@code nextAt}. */
+    COMPLAINT_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS),
+    /** F-009: 10 complaints of the person are not closed. */
+    COMPLAINT_OPEN_LIMIT(HttpStatus.CONFLICT),
+    /** F-009: the raiser reopened it twice already (AC-9.3). */
+    COMPLAINT_REOPEN_LIMIT(HttpStatus.CONFLICT),
+    /** F-009: 20 comments and notes of the person in the last hour; property {@code retryAfterSeconds}. */
+    COMPLAINT_COMMENT_RATE(HttpStatus.TOO_MANY_REQUESTS),
+    /** F-009: 100 comments and notes on the complaint. */
+    COMPLAINT_COMMENT_LIMIT(HttpStatus.CONFLICT),
+    /** F-009: 15 photos on the complaint. */
+    COMPLAINT_PHOTO_LIMIT(HttpStatus.CONFLICT),
+    COMPLAINT_ALREADY_RATED(HttpStatus.CONFLICT),
+    COMPLAINT_RATING_NOT_POSSIBLE(HttpStatus.CONFLICT),
+    COMPLAINT_ALREADY_REMOVED(HttpStatus.CONFLICT),
     /** F-010: the person has no e-mail address to confirm (N8). */
     EMAIL_MISSING(HttpStatus.CONFLICT),
     EMAIL_ALREADY_CONFIRMED(HttpStatus.CONFLICT),

@@ -68,5 +68,9 @@ public enum Permission {
     /** F-008: write, publish, pin, change and withdraw notices, upload their files, see notices of every status. */
     NOTICES_MANAGE,
     /** F-008 (BR-15): who has read a notice, with names and counts. */
-    NOTICE_READS_VIEW
+    NOTICE_READS_VIEW,
+    /** F-009: raise complaints and follow the own ones, for a person with a current flat link; {@code ComplaintVisibility} asks for the link. */
+    COMPLAINTS_OWN,
+    /** F-009 (BR-3): every complaint of the society in the handler view, and every step of the committee. */
+    COMPLAINTS_MANAGE
 }

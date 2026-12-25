@@ -50,6 +50,10 @@ public record ConstraintErrors(ErrorCode code, String field) {
             // F-008: the second guards behind the notice lock and the lock of a receipt (AC-2.7, AC-11.8)
             Map.entry("ux_notice_request", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
             Map.entry("ux_notice_read_notice_member", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            // F-009: the second guards behind the lock of the person and the row of the complaint (AC-2.6, AC-8.9, AC-10.9)
+            Map.entry("ux_complaint_request", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_complaint_number", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_complaint_entry_request", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
             // F-006: the second guard behind the billing lock (a form key used twice, a charge that bills a flat twice)
             Map.entry("ux_one_time_charge_request", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_bill_charge_flat", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),

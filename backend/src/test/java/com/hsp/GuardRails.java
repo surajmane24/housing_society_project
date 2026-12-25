@@ -474,6 +474,12 @@ final class GuardRails {
                     (com.tngtech.archunit.core.domain.JavaFieldAccess access) -> access.getTargetOwner().getName().equals("com.hsp.common.security.Role")))
             .allowEmptyShould(true);
 
+    /** F-009 (C-7, AC-16.9). */
+    static final ArchRule COMPLAINTS_STAY_ALONE = noClasses()
+            .that().resideInAPackage("com.hsp.complaint..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
+            .allowEmptyShould(true);
+
     // ---- Conditions ----
 
     private static boolean allowedClass(JavaClass c, List<String> allowed) {
