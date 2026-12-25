@@ -181,4 +181,5 @@ New society tables `complaint`, `complaint_entry`, `complaint_photo`, `complaint
 ## Amended 2026-12-25 (F-009 T-9 and T-10, developer; decided in F-009 `02-design.md` 5.4 and 5.5)
 | List / rule | Change |
 |---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.complaint.store.ComplaintStore` (the counter of the complaint numbers, which is not an entity) |
 | New ArchUnit rules | `COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS`, `COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL`, `COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST` (list `COMPLAINT_WHO_ALLOWED`) |

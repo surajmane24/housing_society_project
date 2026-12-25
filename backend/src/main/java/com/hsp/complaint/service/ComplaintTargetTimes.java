@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 
 /** The clock of the target times (US-13), always in India whatever the zone of the server. How many hours or days: {@link ComplaintTargets}. */
 public final class ComplaintTargetTimes {
@@ -15,7 +16,7 @@ public final class ComplaintTargetTimes {
 
     private ComplaintTargetTimes() {}
 
-    /** The moment after this many hours of the helpdesk, which is open every day from 08:00 to 20:00 (AC-13.2). */
+    /** The moment after this many hours of the helpdesk, which is open every day from 08:00 to 20:00 (AC-13.2), in whole seconds as every target (the key of a reminder names it). */
     public static Instant answerBy(Instant start, int helpdeskHours) {
         ZonedDateTime at = start.atZone(BusinessTime.ASIA_KOLKATA);
         if (at.toLocalTime().isBefore(OPENS)) {
@@ -25,7 +26,7 @@ public final class ComplaintTargetTimes {
         while (true) {
             ZonedDateTime closing = at.with(CLOSES);
             if (at.isBefore(closing) && !at.plus(left).isAfter(closing)) {
-                return at.plus(left).toInstant();
+                return at.plus(left).truncatedTo(ChronoUnit.SECONDS).toInstant();
             }
             if (at.isBefore(closing)) {
                 left = left.minus(Duration.between(at, closing));

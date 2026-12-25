@@ -63,6 +63,8 @@ final class GuardRails {
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
             "com.hsp.common.storage.internal.StoredFileStore",
+            // F-009 (V25): the complaint counter is no entity; from slice 4 on also the clock
+            "com.hsp.complaint.store.ComplaintStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose

@@ -57,6 +57,13 @@ class ComplaintTargetTimesTest {
         assertThat(ComplaintTargetTimes.answerBy(india(raised), hours)).isEqualTo(india(expected));
     }
 
+    /** A target is a whole second, so that the key of its reminder names it exactly. */
+    @Test
+    void aTargetHasNoPartsOfASecond() {
+        assertThat(ComplaintTargetTimes.answerBy(india("2026-12-24T10:00:07.123456"), 4)).isEqualTo(india("2026-12-24T14:00:07"));
+        assertThat(ComplaintTargetTimes.solveBy(india("2026-12-24T10:00:07.123456"), 2)).isEqualTo(india("2026-12-26T20:00"));
+    }
+
     @Test
     void answerByIsAlwaysBetween8And20() {
         for (int minute = 0; minute < 24 * 60; minute += 7) {

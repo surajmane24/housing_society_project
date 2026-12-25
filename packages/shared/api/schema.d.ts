@@ -406,6 +406,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/handlers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["handlers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/complaints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["open_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dues": {
         parameters: {
             query?: never;
@@ -1230,6 +1278,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post: operations["raise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-complaints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["open_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2444,6 +2524,17 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ComplaintForm: {
+            /** @enum {string} */
+            about: "FLAT" | "COMMON_AREA";
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            description: string;
+            /** Format: uuid */
+            flatId?: string;
+            place?: string;
+            title: string;
+        };
         ConfirmLinksRequest: {
             items: components["schemas"]["Item"][];
         };
@@ -2954,6 +3045,159 @@ export interface components {
         GenerateRequest: {
             /** @example 2026-12 */
             month: string;
+        };
+        HandlerActions: {
+            assign: boolean;
+            changeCategory: boolean;
+            note: boolean;
+            remove: boolean;
+            reopen: boolean;
+            reply: boolean;
+            resolve: boolean;
+            start: boolean;
+            workGivenTo: boolean;
+        };
+        HandlerComplaintListItem: {
+            /** @enum {string} */
+            about: "FLAT" | "COMMON_AREA";
+            assignee?: components["schemas"]["HandlerPerson"];
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** @enum {string} */
+            closedHow?: "CONFIRMED" | "AUTO" | "WITHDRAWN";
+            /** Format: int32 */
+            commentCount: number;
+            flatLabel?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUpdateAt: string;
+            /** Format: int64 */
+            number: number;
+            pastTarget: boolean;
+            place?: string;
+            /** Format: date-time */
+            raisedAt: string;
+            raisedBy: components["schemas"]["HandlerPerson"];
+            /** Format: int32 */
+            ratingStars?: number;
+            /** Format: date-time */
+            solveBy: string;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            title?: string;
+            wasAssignedTo?: string;
+        };
+        HandlerComplaintView: {
+            /** @enum {string} */
+            about: "FLAT" | "COMMON_AREA";
+            actions: components["schemas"]["HandlerActions"];
+            /** Format: date-time */
+            answerBy: string;
+            answerMet?: boolean;
+            /** Format: date-time */
+            assignedAt?: string;
+            assignedBy?: components["schemas"]["HandlerPerson"];
+            assignee?: components["schemas"]["HandlerPerson"];
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** Format: date-time */
+            closedAt?: string;
+            /** @enum {string} */
+            closedHow?: "CONFIRMED" | "AUTO" | "WITHDRAWN";
+            /** Format: int32 */
+            commentCount: number;
+            /** Format: date-time */
+            confirmUntil?: string;
+            description?: string;
+            /** Format: date-time */
+            descriptionRemovedAt?: string;
+            /** Format: date-time */
+            firstAnswerAt?: string;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: uuid */
+            id: string;
+            isRaiser: boolean;
+            /** Format: date-time */
+            lastUpdateAt: string;
+            /** Format: int32 */
+            noteCount: number;
+            /** Format: int64 */
+            number: number;
+            pastTarget: boolean;
+            photos: components["schemas"]["ResidentPhoto"][];
+            place?: string;
+            /** Format: date-time */
+            raisedAt: string;
+            raiser: components["schemas"]["HandlerRaiser"];
+            raiserActions?: components["schemas"]["ResidentActions"];
+            rating?: components["schemas"]["ResidentRating"];
+            /** Format: int32 */
+            reopenedTimes: number;
+            /** Format: date-time */
+            solveBy: string;
+            /** Format: int64 */
+            stateVersion: number;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            timeline: components["schemas"]["HandlerEntry"][];
+            title?: string;
+            /** Format: date-time */
+            titleRemovedAt?: string;
+            wasAssignedTo?: string;
+            workGivenTo?: string;
+        };
+        HandlerEntry: {
+            actor?: components["schemas"]["HandlerPerson"];
+            assignee?: components["schemas"]["HandlerPerson"];
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            audience: "ALL" | "HANDLERS";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "RAISED" | "ASSIGNED" | "UNASSIGNED" | "WORK_GIVEN_CHANGED" | "STARTED" | "RESOLVED" | "REOPENED_BY_RAISER" | "REOPENED_BY_HANDLER" | "CATEGORY_CHANGED" | "CONFIRMED" | "WITHDRAWN" | "AUTO_CLOSED" | "RATED" | "COMMENT" | "NOTE" | "TEXT_REMOVED" | "PHOTO_REMOVED" | "PHOTOS_EXPIRED";
+            /** @enum {string} */
+            newCategory?: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** @enum {string} */
+            oldCategory?: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            photos: components["schemas"]["ResidentPhoto"][];
+            reason?: string;
+            /** Format: uuid */
+            refEntryId?: string;
+            /** Format: int32 */
+            removedCount?: number;
+            /** @enum {string} */
+            removedKind?: "TITLE" | "DESCRIPTION" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
+            /** Format: int32 */
+            round: number;
+            /** Format: date-time */
+            solveBy?: string;
+            targetMet?: boolean;
+            text?: string;
+            /** Format: date-time */
+            textRemovedAt?: string;
+        };
+        HandlerPerson: {
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        HandlerRaiser: {
+            flats: components["schemas"]["HandlerRaiserFlat"][];
+            /** @enum {string} */
+            mark: "NONE" | "LEFT_FLAT" | "LEFT_SOCIETY";
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        HandlerRaiserFlat: {
+            label: string;
+            /** @enum {string} */
+            relation: "OWNER" | "TENANT" | "FAMILY";
         };
         HeadFlatInput: {
             /** Format: uuid */
@@ -3920,6 +4164,15 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
+        PageResponseHandlerComplaintListItem: {
+            items: components["schemas"]["HandlerComplaintListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
         PageResponseLinkView: {
             items: components["schemas"]["LinkView"][];
             /** Format: int32 */
@@ -3976,6 +4229,15 @@ export interface components {
         };
         PageResponseProposal: {
             items: components["schemas"]["Proposal"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseResidentComplaintListItem: {
+            items: components["schemas"]["ResidentComplaintListItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4373,6 +4635,112 @@ export interface components {
             movedOutOn?: string;
             /** @enum {string} */
             relation: "OWNER" | "TENANT" | "FAMILY";
+        };
+        ResidentActions: {
+            comment: boolean;
+            confirm: boolean;
+            notSolved: boolean;
+            rate: boolean;
+            withdraw: boolean;
+        };
+        ResidentComplaintListItem: {
+            /** @enum {string} */
+            about: "FLAT" | "COMMON_AREA";
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** @enum {string} */
+            closedHow?: "CONFIRMED" | "AUTO" | "WITHDRAWN";
+            flatLabel?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUpdateAt: string;
+            /** Format: int64 */
+            number: number;
+            place?: string;
+            /** Format: date-time */
+            raisedAt: string;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            title?: string;
+        };
+        ResidentComplaintView: {
+            /** @enum {string} */
+            about: "FLAT" | "COMMON_AREA";
+            actions: components["schemas"]["ResidentActions"];
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** Format: date-time */
+            closedAt?: string;
+            /** @enum {string} */
+            closedHow?: "CONFIRMED" | "AUTO" | "WITHDRAWN";
+            /** Format: date-time */
+            confirmUntil?: string;
+            description?: string;
+            /** Format: date-time */
+            descriptionRemovedAt?: string;
+            /** Format: uuid */
+            flatId?: string;
+            flatLabel?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUpdateAt: string;
+            /** Format: int64 */
+            number: number;
+            photos: components["schemas"]["ResidentPhoto"][];
+            place?: string;
+            /** Format: date-time */
+            raisedAt: string;
+            rating?: components["schemas"]["ResidentRating"];
+            /** Format: int32 */
+            reopenedTimes: number;
+            /** Format: int64 */
+            stateVersion: number;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            timeline: components["schemas"]["ResidentEntry"][];
+            title?: string;
+            /** Format: date-time */
+            titleRemovedAt?: string;
+        };
+        ResidentEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            by: "YOU" | "COMMITTEE" | "SYSTEM";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "RAISED" | "STARTED" | "RESOLVED" | "REOPENED_BY_RAISER" | "REOPENED_BY_HANDLER" | "CONFIRMED" | "WITHDRAWN" | "AUTO_CLOSED" | "RATED" | "COMMENT";
+            photos: components["schemas"]["ResidentPhoto"][];
+            text?: string;
+            /** Format: date-time */
+            textRemovedAt?: string;
+        };
+        ResidentPhoto: {
+            /** Format: int32 */
+            height?: number;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "JPEG" | "PNG" | "PDF";
+            mine: boolean;
+            /** Format: int32 */
+            place: number;
+            /** @enum {string} */
+            state: "THERE" | "REMOVED" | "EXPIRED";
+            /** Format: int32 */
+            width?: number;
+        };
+        ResidentRating: {
+            /** Format: date-time */
+            ratedAt: string;
+            /** Format: int32 */
+            stars: number;
+            text?: string;
+            /** Format: date-time */
+            textRemovedAt?: string;
         };
         RowMessage: {
             column: string;
@@ -5418,6 +5786,75 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChargeHeadDetails"];
+                };
+            };
+        };
+    };
+    all: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHandlerComplaintListItem"];
+                };
+            };
+        };
+    };
+    handlers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandlerPerson"][];
+                };
+            };
+        };
+    };
+    open_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandlerComplaintView"];
                 };
             };
         };
@@ -6944,6 +7381,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseResidentComplaintListItem"];
+                };
+            };
+        };
+    };
+    raise: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentComplaintView"];
+                };
+            };
+        };
+    };
+    open_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentComplaintView"];
                 };
             };
         };
