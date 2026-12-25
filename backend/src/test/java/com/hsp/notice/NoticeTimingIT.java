@@ -79,6 +79,9 @@ class NoticeTimingIT extends NoticeApiSupport {
                 + " select gen_random_uuid(), n.society_id, now(), 'test', now(), 'test', n.id, l.member_id, n.published_at, n.published_at"
                 + " from (select * from notice where society_id = ? order by published_at desc limit 20) n join flat_link l on l.society_id = n.society_id", society);
         assertThat(receipts).isEqualTo(20 * 3 * FLATS);
+        // a running system does this by itself within minutes; when it happens in the middle of this load, the plan is made for 0 rows and the feed takes 4 s
+        db.execute("analyze notice");
+        db.execute("analyze notice_read");
     }
 
     @Test
