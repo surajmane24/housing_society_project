@@ -128,3 +128,55 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: build the five fixes of US-1 in the order B-063, B-054, B-066, B-068, B-070, each with its own commit, then the exit check T-6 → deliver the code, the tests named in section 9 and the slice 0 part of `03-dev-notes.md`, committed and pushed on the feature branch, CI green.
 > 5. Focus on: AC-1.1 to AC-1.19. Reuse: `FileStorageService`, `AdvisoryLock`, `FilePurgeJob`, `PageQueryArgumentResolver`, `MallocArenaCheck`, `useFileUploads`; the draft V24 unchanged; the load tool in `design-load-tool/` moves to `tools/load-test/`. Watch out: count a try before anything looks at the bytes and in its own transaction; no complaint code and no upload address for complaints in this slice; own containers and ports only (never 8080, 3000, 5432, 9000, 1025, 8025 or the `hsp-*` containers); if a check of T-6 fails, stop and hand to the Manager.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 1).
+
+---
+## 2026-12-25 11:15 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE (slice 0 of 8)
+**Plan status set to:** In development
+**Branch:** `feature/F-009-complaints`  **Last commit:** `f2848f5` is the last with code; the commit of this note holds documents only  **Pushed:** yes
+
+### What I did
+- T-1 B-063 `3b09e65`, T-2 B-054 `c37c87a` and `f2848f5`, T-3 B-066 `be4748c`, T-4 B-068 `6acfc5c`, T-5 B-070 `44164bb`. Migration V24.
+- T-6, exit check on a running server: **all three passed.** 13 of 13 uploads of the second person accepted in three runs, the attacker stopped after exactly 60 tries (about 19 s); page overflow 400 without a stack trace; strict start refused without `MALLOC_ARENA_MAX`.
+- Tests: 1,085 unit and 1,611 integration (1 skipped, as before), 850 shared, 514 web, 273 phone, 113 browser. CI 51730605369 green.
+
+### Self-verification
+- US-1: 18 of 20 ACs met (`03-dev-notes.md` section 9).
+- ⚠️ AC-1.1: a file above 5 MB is refused by the web server before HSP code runs and writes no try. ❌ AC-1.20: the security tester's part, later.
+
+### Instructions for developer (slice 1)
+1. Read: `02-design.md` 0 to 5, 7 and 9 slice 1; `design-sql/V25__complaints.sql`; `03-dev-notes.md`.
+2. Do: T-7 to T-10, one commit each. No upload address before slice 3.
+3. Reuse: the table of design 1; registry.
+4. Watch out for:
+   - Traps 5 to 7 of design 9.
+   - `PageLimitWalkIT` finds new lists by itself. If it reports a list it cannot call, give the walk what the list needs, do not take the list out.
+   - A test or browser clean-up that deletes a member must delete `upload_attempt` first.
+   - A new table needs its line in `HealthAndFlywayIT`, `RlsInventoryIT` and `GuardRails`.
+   - Run the integration tests also without a filter once: `TestNotificationIT` and `TesterSec4IT` count as unit tests.
+
+### Open questions / blockers
+- None blocks.
+- **For the Manager:** (1) is it accepted that files above 5 MB do not count as tries (AC-1.1)? (2) A complete start in a strict profile cannot be shown before a login code sender for real phones exists; the new check was seen to refuse and to let pass.
+- **For the product owner:** Q1 to Q29 (defaults applied, not approved); the Hindi and Marathi texts of `validation.page.max` are drafts.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 0 is built, the exit check T-6 passed, CI 51730605369 green, status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q29 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 1 only (T-7 to T-10)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 0 to 5, 7, 9 slice 1 and traps 5 to 7) → `design-sql/V25__complaints.sql` → `03-dev-notes.md` (slice 0) → the latest note in `HANDOFF.md` (developer → developer, 2026-12-25).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` section 6 says PASS three times, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: build T-7 to T-10, one commit per task → code, the tests named in design 9 and the slice 1 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: the visibility rule (US-5), tests first. Reuse: `PageQuery`, `AdvisoryLock`, the table of design 1. Watch out: never build a resident answer from the full timeline; person lock before the complaint row; no upload address before slice 3; own containers and ports only.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 2).
