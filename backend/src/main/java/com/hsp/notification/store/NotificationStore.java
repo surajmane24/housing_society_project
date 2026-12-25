@@ -302,11 +302,19 @@ public class NotificationStore {
     /**
      * A claimed Delivery with what the sender needs (no address, no token), and its Notification's Category, flat and audience relations
      * (SEC-7: a Delivery of a relation-bound Category with a flat goes out only while its person still holds such a link to the flat), and
-     * its Source (both null without one) for {@code SourceChecks}.
+     * its Source (both null without one) and the key of its request for {@code SourceChecks}.
      */
     public record ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
             Priority priority, String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations,
-            String sourceKind, UUID sourceId) {
+            String sourceKind, UUID sourceId, String requestKey) {
+
+        /** Without the key of its request. */
+        public ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel, Priority priority,
+                String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations, String sourceKind,
+                UUID sourceId) {
+            this(id, attemptId, notificationId, inboxItemId, memberId, channel, priority, type, title, body, attemptCount, category, flatId,
+                    audienceRelations, sourceKind, sourceId, null);
+        }
 
         /** Of a Notification without a Source. */
         public ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel, Priority priority,
@@ -399,9 +407,10 @@ public class NotificationStore {
                 """, attempts.toArray(SqlParameterSource[]::new));
         return jdbc.sql("""
                 select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
-                       d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id
+                       d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id, r.request_key
                   from delivery d
                   join notification n on n.id = d.notification_id
+                  join notification_request r on r.id = n.request_id
                   left join inbox_item i on i.notification_id = d.notification_id
                  where d.id in (:ids)
                  order by d.next_attempt_at, d.id
@@ -411,7 +420,7 @@ public class NotificationStore {
                 Channel.valueOf(rs.getString("channel")), Priority.valueOf(rs.getString("priority")), rs.getString("type"),
                 rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"), rs.getString("category"),
                 rs.getObject("flat_id", UUID.class), rs.getString("audience_relations"), rs.getString("source_kind"),
-                rs.getObject("source_id", UUID.class))).list();
+                rs.getObject("source_id", UUID.class), rs.getString("request_key"))).list();
     }
 
     /** How a claimed Delivery ends this round. {@code retryAt} only for {@code QUEUED} (temporary failure with tries left). */
