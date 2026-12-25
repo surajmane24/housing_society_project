@@ -18,6 +18,7 @@ export function FileUploadList({
   limits,
   items,
   saveRefused,
+  problemText,
   disabled,
   onAdd,
   onRemove,
@@ -30,6 +31,8 @@ export function FileUploadList({
   items: UploadItem[];
   /** `saveRefused` of `useFileUploads`: a save was tried although these files were not uploaded. */
   saveRefused: boolean;
+  /** Other words of the feature for a problem; the usual ones where it gives none. */
+  problemText?: (problem: unknown) => string | undefined;
   disabled?: boolean;
   onAdd: (files: File[]) => void;
   onRemove: (key: string) => void;
@@ -75,7 +78,7 @@ export function FileUploadList({
                   {item.problem ? (
                     <>
                       <p role="alert" className="text-destructive">
-                        {fileProblemText(item.problem, t, texts)}
+                        {problemText?.(item.problem) ?? fileProblemText(item.problem, t, texts)}
                       </p>
                       {saveRefused && (
                         <p role="alert" className="text-destructive font-medium">

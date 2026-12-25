@@ -2186,7 +2186,22 @@
       "assignedNone": "Unassigned",
       "pastTarget": "Past target only",
       "from": "Raised from",
-      "to": "Raised to"
+      "to": "Raised to",
+      "titleRemoved": "Title removed",
+      "noneOpen": "All your complaints are closed. Choose \"All\" to see them."
+    },
+    "form": {
+      "fixErrors": "Please correct the marked fields.",
+      "whoReads": "The Society Admin and the Committee members of {{society}} can read this complaint and see your name and flat. Other residents cannot.",
+      "emergency": "For an emergency (fire, a person stuck in the lift, a smell of gas) call the security desk or the emergency numbers. HSP is not watched at night.",
+      "chooseCategory": "Choose a category",
+      "chooseFlat": "Choose a flat",
+      "placeHint": "For example: B wing lift, 3rd floor. You may leave it empty.",
+      "count": "{{count}} of {{max}} characters",
+      "size": "Write {{min}} to {{max}} characters",
+      "sizeMax": "Write at most {{max}} characters",
+      "send": "Send complaint",
+      "flatsFailed": "Your flats could not be loaded."
     },
     "shown": {
       "NOT_CLOSED": "Not closed",
@@ -2210,24 +2225,6 @@
       "averageOne": "Average rating of the last 90 days: {{average}} (1 rating)",
       "noRatings": "No ratings yet",
       "loadFailed": "The numbers could not be loaded."
-    },
-    "form": {
-      "whoReads": "The Society Admin and the Committee members of {{society}} can read this complaint and see your name and flat. Other residents cannot.",
-      "emergency": "For an emergency (fire, a person stuck in the lift, a smell of gas) call the security desk or the emergency numbers. HSP is not watched at night.",
-      "chooseCategory": "Choose a category",
-      "chooseFlat": "Choose a flat",
-      "placeHint": "For example: B wing lift, 3rd floor. You may leave it empty.",
-      "limits": "{{min}} to {{max}} characters",
-      "limitMax": "At most {{max}} characters",
-      "count": "{{count}} of {{max}} characters",
-      "size": "Write {{min}} to {{max}} characters",
-      "sizeMax": "Write at most {{max}} characters",
-      "send": "Send complaint",
-      "discardTitle": "Leave without sending?",
-      "discardText": "What you typed and the photos will be lost.",
-      "discard": "Leave",
-      "stay": "Stay here",
-      "flatsFailed": "Your flats could not be loaded."
     },
     "photo": {
       "add": "Add photos",

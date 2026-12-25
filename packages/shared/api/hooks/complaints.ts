@@ -7,6 +7,7 @@ import {
   getComplaint,
   getComplaintFigures,
   getMyComplaint,
+  isComplaintChanged,
   listComplaintHandlers,
   listComplaints,
   listMyComplaints,
@@ -41,17 +42,24 @@ const opened = <T>(queryClient: QueryClient, complaint: T): T => {
   return complaint;
 };
 
-/** After a write, and after a refusal too (often somebody else was faster), everything about complaints is read again. */
-const readAgain = (queryClient: QueryClient) => {
-  void queryClient.invalidateQueries({ queryKey: myComplaintsKey });
-  void queryClient.invalidateQueries({ queryKey: complaintsKey });
+/**
+ * After a write, and after a refusal too, everything about complaints is read again. When somebody else was faster the refusal waits for it: next to
+ * "changed by someone else" the person reads the status as it is now, never the old one.
+ */
+const readAgain = (queryClient: QueryClient, error: unknown): Promise<unknown> | undefined => {
+  const read = Promise.all([
+    queryClient.invalidateQueries({ queryKey: myComplaintsKey }),
+    queryClient.invalidateQueries({ queryKey: complaintsKey }),
+  ]);
+  return isComplaintChanged(error) ? read : undefined;
 };
 
-export function useMyComplaints(client: HspClient, filters: MyComplaintsFilters) {
+export function useMyComplaints(client: HspClient, filters: MyComplaintsFilters, enabled = true) {
   const query = searchable(filters);
   return useQuery({
     queryKey: [...myComplaintsKey, 'list', query],
     queryFn: () => listMyComplaints(client, query),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -70,7 +78,7 @@ export function useRaiseComplaint(client: HspClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (v: { key: string; form: ComplaintInput }) => raiseComplaint(client, v.key, v.form),
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_saved, error) => readAgain(queryClient, error),
   });
 }
 
@@ -80,7 +88,7 @@ export function useRaiserStep(client: HspClient, id: string) {
   return useMutation({
     mutationFn: (step: RaiserStep) => actAsRaiser(client, id, step),
     onSuccess: (saved) => queryClient.setQueryData(myOneKey(id), saved),
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_saved, error) => readAgain(queryClient, error),
   });
 }
 
@@ -89,7 +97,7 @@ export function useRemoveMyComplaintPhoto(client: HspClient, id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (v: { photoId: string; key: string }) => removeMyComplaintPhoto(client, id, v.photoId, v.key),
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_saved, error) => readAgain(queryClient, error),
   });
 }
 
@@ -125,6 +133,6 @@ export function useHandlerStep(client: HspClient, id: string) {
   return useMutation({
     mutationFn: (step: HandlerStep) => actAsHandler(client, id, step),
     onSuccess: (saved) => queryClient.setQueryData(oneKey(id), saved),
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_saved, error) => readAgain(queryClient, error),
   });
 }
