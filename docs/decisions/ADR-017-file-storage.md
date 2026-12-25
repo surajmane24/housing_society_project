@@ -153,3 +153,23 @@ Rules for the app:
 | HEIC accepted by the server | A new decoder on untrusted input (rule 6 and its alternatives) |
 
 **A stack addition (golden rule 7):** `expo-image-picker` and `expo-image-manipulator` join the mobile dependencies. Named for the Manager in the F-009 handoff.
+
+#### E, amended 2026-12-25 (F-009 design review after slice 6, architect; F-009 `02-design.md` 0.8, A-10)
+Built in T-28 with `expo-image-picker` 58.0.10 and `expo-image-manipulator` 58.0.16. Two things differ from the text above; the rules 1 to 6 stand. **Read in the installed sources and worked out; nothing was run on a phone or an emulator (DC-14).**
+
+1. **The limit of 2,000 pixels is given when the picture is read, not as a `resize` afterwards.** The call is `ImageManipulator.manipulate(uri, { maxWidth: 2000, maxHeight: 2000 })` → `renderAsync()` → `saveAsync({ format: JPEG, compress: 0.8 })`, then 0.6 if the result is above 5 MB. There is no `resize` step. This replaces the `resize` of the table and of rule 1 above; the result is the same picture (longer side at most 2,000 pixels, never enlarged, upright, a new JPEG without camera data).
+   - iOS (`ios/ImageDownsampling.swift`): the picture is decoded through an ImageIO thumbnail with the largest side wanted, with the orientation applied; the full picture is never made.
+   - Android (`ImageManipulatorModule.kt`, `expo-image-loader` 58.0.3 `ImageLoaderService.kt`): the picture is loaded through Glide into a target of the wanted size, so it is sampled while decoding; the module then scales to the exact limit. **Depends on the loader:** the interface falls back to the full size when a loader has no bounded decoding. The installed one has it. An upgrade of either module is checked for this again.
+2. **The photo is sent as bytes.** The `fetch` of Expo SDK 58 refuses the old part `{ uri, name, type }` ("Unsupported FormDataPart implementation"). The part is `PhoneFile { name, type, bytes() }` of `packages/shared/api/files.ts`, always named `photo.jpg` with the type `image/jpeg`; `bytes()` reads the small copy only when the request is built. This replaces "a file of the phone by its address" in rule 5. The picture the camera or the gallery gave is still never sent.
+3. **Rule 4, made exact:** the copy the camera or the gallery gave is deleted as soon as the small picture exists. The small copy is deleted when the server accepted the photo or refused it for good; after an upload that failed for another reason it stays for "Try again" until the photo is removed, the form is left, the person logs out or the app starts again. The settings of the picker are in `app.config.ts`.
+
+**Memory of the phone for one photo of 50 megapixels (8,160 × 6,120), worked out:**
+| Step | Memory |
+|---|---|
+| The whole picture as pixels, **which is avoided** | about 200 MB |
+| Decoding with the limit | iOS: in the order of the result, about 12 MB. Android: Glide samples in steps of two and scales afterwards; 12 MB for this size, and up to about 48 MB for a short time for a size just under a step (a side of almost 4,000 pixels before the last scaling) |
+| The picture that is saved, 2,000 × 1,500 | about 12 MB, held while it is written once or twice and while the preview of 160 pixels is made |
+| The JPEG as bytes in JavaScript, and the body of the request | at most 5 MB each |
+| **Peak** | **about 25 to 70 MB**, one photo at a time (the uploads of a form run one after the other) |
+
+A photo of 200 megapixels gives the same numbers, because the sampling grows with the picture. **Not measured.** For DC-14 (B-007): take a 50-megapixel and, if the phone has one, a 200-megapixel photo on an Android phone with 3 to 4 GB of memory and on an iPhone, three in one form, and watch that the app is not closed; and send a photo over a slow network (the 5 MB of bytes stay in the memory until the request has ended).

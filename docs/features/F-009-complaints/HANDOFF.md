@@ -548,3 +548,63 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-32 with its 10-minute rehearsal, T-33 (120 minutes, marks P1 to P6, fallback F1 and F2, stop rules S1 to S5), T-34 (README, release note, registry, AC table with evidence, DC-14 list), committed and pushed, CI green.
 > 5. Focus on: three upload addresses, the last one as residents; every value of AC-17.3 in the run record; own containers and ports only. Watch out: the README memory figure changes only after a passed run; nothing on a real phone was tested, say so.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: **tester**).
+
+---
+
+## 2026-12-25 22:55 — architect → developer (design review after slice 6: the open points are settled, no code change)
+
+### What I did
+- Went through every deviation and open question of `03-dev-notes.md` sections 7, 8, 16, 17, 25, 26, 34, 35, 43, 44, 52, 53, 61, 62 against the design, the requirements, ADR-007, ADR-017 and the code at `eed09f5`.
+- `02-design.md`: new section **0.8** (decisions A-4 to A-11, a table of every other deviation, the check "does it widen who sees what", points for the Manager and for the tester) and corrected lines in D-2, D-13, R-17, 3.1, 3.3, 6.2, 6.4, 7.2, 8.1, 8.2, section 9, 11, 12.
+- ADR-007: dated amendment (`ComplaintClockJob` with `runAs`, the full text for `ComplaintStore`, and the named exception for the two upload addresses). ADR-017 E: dated amendment (limit when reading, bytes, the copies, the memory worked out). `ARCHITECTURE.md`: one sentence.
+- `01-requirements.md`: AC-10.10 and AC-4.1 corrected, a note at AC-3.7, section 6, new defaults **Q31** and **Q32** ("Default applied, product owner to review").
+
+### Decisions
+| ID | Point | Decision |
+|---|---|---|
+| A-4 | Upload with `PROFILE_OWN` and a check in the service | Accepted as built; a named exception in ADR-007, no new permission |
+| A-5 | ADR-007 lists | Entries added |
+| A-6 | AC-10.10 | The criterion is corrected: 400 at the raiser's address, 403 at the handlers' |
+| A-7 | "No answer yet" once per complaint; "past" is after the moment; summary only if something was past at Monday 10:00 | Accepted; 8.1 and 8.2 corrected; Q28 holds |
+| A-8 | "Reopen" and "Work given to" on the phone | Web only (Q32) |
+| A-9 | Menu name | "My complaints" (Q31) |
+| A-10 | Phone photo as bytes, limit when reading | Accepted; 25 to 70 MB at the peak worked out, not measured |
+| A-11 | Every other deviation | Accepted |
+
+**None widens who sees what** (checked, 0.8).
+
+### Self-verification
+- Each of the eight points of the task has a decision with a reason in 0.8 ✅. Every deviation of the seven sections is in the second table of 0.8 ✅.
+- A-4: read `ComplaintPhotoController`, `ComplaintPhotos`, `ComplaintVisibility`, `ComplaintApiShapeTest`, `ComplaintPhotoUploadIT.whoMayUpload` ✅. A-7: read `ComplaintClockWork`, `ComplaintStore`, `ComplaintSourceGate` ✅. A-10: read the installed sources of `expo-image-manipulator` 58.0.16 and `expo-image-loader` 58.0.3 and `shrinkPhoto.ts`, `usePhotoUploads.ts`, `photoCache.ts` ✅.
+- ⚠️ Nothing was run: no test, no server, no phone. The memory figures are worked out.
+- The AC mapping of section 12 is unchanged except AC-10.10; no criterion lost its task or test.
+
+### Instructions for developer (slice 7)
+1. **No task before T-32.** Go on with T-32, T-33, T-34 as in the note before this one.
+2. In T-34: add `maxWidth` and `maxHeight` to the option names of AC-3.15, and the memory check of ADR-017 E (amended) to the DC-14 list for B-007. Name Q31 and Q32 with Q1 to Q30.
+3. Read 0.8 "For the tester" and repeat it in the handoff to the tester.
+
+### Open questions / blockers
+- **Manager (none blocks):** the six points at the end of 0.8: the exception in ADR-007; AC-1.1 and files above 5 MB; code of Done features touched in slice 2; two criteria corrected and two defaults added by the architect, not seen by the business analyst; three Low points for the backlog; nothing tried on a phone.
+- **Product owner:** Q31 and Q32 are new, with their defaults applied. Q1 to Q32: none is approved.
+
+Plan check: F-009 in scope ✅, branch `feature/F-009-complaints` ✅, status stays In development (a design amendment during development, as 0.7)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices 0 to 6 are built and pushed, CI 51818025408 green on `eed09f5`, the design is amended (0.8) and asks for no code change. T-33 only with the computer on mains power |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Please keep the computer plugged in for the 120-minute run. Q1 to Q32 have their defaults applied for your review (new: Q31 menu name, Q32 two steps web only); none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 7 only (T-32 to T-34, load run and close)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-17, section 3a DC-14, Q31, Q32) → `02-design.md` (D-15, 0.8, 9 slice 7) → F-008 `06-manager-review.md` 4.3 and the F-008 handoff note of 2026-12-24 14:13 → `tools/load-test/` → `03-dev-notes.md` (sections 56 to 64) → the two latest notes in `HANDOFF.md`.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` has section 0.8, the plan status of F-009 is "In development", the tree is clean, the computer is on mains power. If any is false, stop and report BLOCKED.
+> 4. Your task: T-32 with its 10-minute rehearsal, T-33 (120 minutes, marks P1 to P6, fallback F1 and F2, stop rules S1 to S5), T-34 (README, release note, registry, AC table with evidence, DC-14 list with the memory check of ADR-017 E, option names `maxWidth` and `maxHeight`), committed and pushed, CI green. No code change comes from the design review.
+> 5. Focus on: three upload addresses, the last one as residents; every value of AC-17.3 in the run record; own containers and ports only. Watch out: the README memory figure changes only after a passed run; nothing on a real phone was tested, say so; give the tester the list "For the tester" of design 0.8.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: **tester**).
