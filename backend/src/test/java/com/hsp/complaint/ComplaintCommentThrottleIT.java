@@ -81,4 +81,32 @@ class ComplaintCommentThrottleIT extends ComplaintMessageSupport {
         assertThat(comments(raiser)).isEqualTo(1);
         assertThat(requests(handler, "COMPLAINT_COMMENT_ADDED")).isEqualTo(2);
     }
+
+    /** The same when the raiser works for the committee and answers on his own complaint: what a colleague writes right after it still reaches him. */
+    @Test
+    void whatTheRaiserWritesAsAHandlerDoesNotSilenceAColleague() throws Exception {
+        roles(raiser, "OWNER,COMMITTEE_MEMBER");
+        raiser = again(raiser);
+        reply(raiser, id, "I look at it myself");
+        process(handler);
+        assertThat(comments(raiser)).isZero();
+        reply(handler, id, "I come with you");
+        process(handler);
+        assertThat(comments(raiser)).isEqualTo(1);
+    }
+
+    /** And when the assignee works for the committee no more: the comment of the resident right after the answer of a colleague reaches everybody. */
+    @Test
+    void anAssigneeWithoutTheRoleDoesNotSilenceTheResident() throws Exception {
+        LoggedIn former = committee(handler, "Meera Shah");
+        done(handler, id, "assignee", "memberId", former.member().getId());
+        roles(former, "TREASURER");
+        reply(handler, id, "We come tomorrow");
+        process(handler);
+        assertThat(comments(former)).isZero();
+        comment(raiser, id, "Thank you");
+        process(handler);
+        assertThat(comments(handler)).isEqualTo(1);
+        assertThat(comments(former)).isZero();
+    }
 }
