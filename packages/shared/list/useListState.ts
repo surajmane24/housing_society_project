@@ -31,6 +31,8 @@ export function useListState<F extends Record<string, string>>(
   const setFilter = useCallback(<K extends keyof F>(name: K, value: F[K]) => {
     setState((s) => ({ ...s, filters: { ...s.filters, [name]: value }, page: 0 }));
   }, []);
+  /** All filters at once, for a press that means "exactly these" (the numbers above a list). */
+  const setFilters = useCallback((filters: F) => setState((s) => ({ ...s, filters, page: 0 })), []);
   const setPage = useCallback((page: number) => setState((s) => ({ ...s, page: Math.max(0, page) })), []);
   const setSort = useCallback((sort: string | undefined) => setState((s) => ({ ...s, sort, page: 0 })), []);
   const reset = useCallback(
@@ -48,7 +50,7 @@ export function useListState<F extends Record<string, string>>(
     [state, size],
   );
   const hasFilters = Object.entries(state.filters).some(([name, v]) => v.trim() !== (base?.[name] ?? ''));
-  return { ...state, size, query, hasFilters, setFilter, setPage, setSort, reset };
+  return { ...state, size, query, hasFilters, setFilter, setFilters, setPage, setSort, reset };
 }
 
 /** Flips `name,asc` to `name,desc` and back; another field starts ascending. Used by the sort buttons of both apps. */

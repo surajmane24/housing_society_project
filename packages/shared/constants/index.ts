@@ -63,3 +63,29 @@ export type NoticeCategoryName = (typeof NOTICE_CATEGORIES)[number];
 /** F-008: what the committee sees as the status of a notice (backend `NoticeState`, labels `noticeState.<CODE>`). */
 export const NOTICE_STATES = ['DRAFT', 'PUBLISHED', 'EXPIRED', 'WITHDRAWN'] as const;
 export type NoticeStateName = (typeof NOTICE_STATES)[number];
+
+/** F-009: the fixed list of complaint categories in the order of BR-11 (backend `ComplaintCategory`, labels `complaintCategory.<CODE>`). */
+export const COMPLAINT_CATEGORIES = [
+  'WATER_PLUMBING',
+  'ELECTRICITY',
+  'LIFT',
+  'SECURITY_SAFETY',
+  'CLEANING_GARBAGE',
+  'PARKING',
+  'COMMON_AMENITIES',
+  'NOISE_NUISANCE',
+  'PEST_CONTROL',
+  'BUILDING_REPAIRS',
+  'OTHER',
+] as const;
+export type ComplaintCategoryName = (typeof COMPLAINT_CATEGORIES)[number];
+
+/** F-009: the statuses in the order a complaint goes through them (backend `ComplaintStatus`, labels `complaintStatus.<CODE>`). */
+export const COMPLAINT_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
+export type ComplaintStatusName = (typeof COMPLAINT_STATUSES)[number];
+
+/** F-009: what "My complaints" can show (backend `MyComplaintsShown`); the first one is shown at the start. */
+export const MY_COMPLAINTS_SHOWN = ['NOT_CLOSED', 'CLOSED', 'ALL'] as const;
+
+/** F-009: the rating filter of "All complaints" (backend `HandlerListQuery.Rating`): 1 or 2 stars, 3, 4 or 5, not rated. */
+export const COMPLAINT_RATING_FILTERS = ['LOW', 'MID', 'HIGH', 'NONE'] as const;

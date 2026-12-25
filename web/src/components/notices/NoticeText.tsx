@@ -1,15 +1,10 @@
-/**
- * The only two places that show what a manager typed: a text node, so every character appears as it was typed. Nothing is run, nothing is
- * formatted and a web address is no link (F-008 C-4, AC-9.2). `noHtmlInNotices.test.ts` keeps it that way.
- */
+import { PlainLine, PlainText } from '@/components/text/PlainText';
+
+/** What a manager typed, shown by the one component for texts of people (F-008 C-4, AC-9.2). */
 export function NoticeText({ text }: { text: string }) {
-  return (
-    <p className="[overflow-wrap:anywhere] whitespace-pre-wrap" data-testid="notice-text">
-      {text}
-    </p>
-  );
+  return <PlainText text={text} testId="notice-text" />;
 }
 
 export function NoticeTitle({ title }: { title: string }) {
-  return <span className="[overflow-wrap:anywhere]">{title}</span>;
+  return <PlainLine text={title} />;
 }

@@ -24,6 +24,9 @@ export interface MenuOptions {
 export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.home', path: '/' },
   { labelKey: 'menu.notices', path: '/notices', permission: 'NOTICES_VIEW' },
+  // not `requiresFlat`: a person whom the committee has not linked yet reads there what to wait for (F-009 AC-2.8)
+  { labelKey: 'menu.myComplaints', path: '/my-complaints', permission: 'COMPLAINTS_OWN' },
+  { labelKey: 'menu.allComplaints', path: '/complaints', permission: 'COMPLAINTS_MANAGE' },
   { labelKey: 'menu.people', path: '/people', permission: 'PEOPLE_VIEW' },
   { labelKey: 'menu.flats', path: '/flats', permission: 'FLATS_VIEW' },
   { labelKey: 'menu.wings', path: '/wings', permission: 'FLATS_VIEW' },
