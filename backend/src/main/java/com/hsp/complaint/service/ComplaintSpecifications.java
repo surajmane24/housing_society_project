@@ -8,8 +8,10 @@ import com.hsp.complaint.entity.ComplaintStatus;
 import com.hsp.flat.service.FlatRecipients;
 import com.hsp.people.service.NotificationContacts;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -17,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
+import org.hibernate.query.criteria.JpaSubQuery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
@@ -79,7 +83,7 @@ class ComplaintSpecifications {
                 all.add(rated(f.rating(), c, cb));
             }
             if (f.search() != null) {
-                all.add(contains(f.search(), flatIds, raisers, c, cb));
+                all.add(contains(f.search(), flatIds, raisers, c, query, cb));
             }
             return cb.and(all.toArray(Predicate[]::new));
         };
@@ -96,18 +100,28 @@ class ComplaintSpecifications {
     }
 
     /** AC-6.3. {@code searchText} is made by the database from the title and the description as they are now, so a text that was taken away is not in it (D-11). */
-    private static Predicate contains(String text, Set<UUID> flatIds, Set<UUID> raisers, Root<Complaint> c, CriteriaBuilder cb) {
+    private static Predicate contains(String text, Set<UUID> flatIds, Set<UUID> raisers, Root<Complaint> c, CriteriaQuery<?> query, CriteriaBuilder cb) {
         String pattern = SearchText.contains(text);
         List<Predicate> any = new ArrayList<>();
         any.add(cb.like(c.get("searchText"), pattern, SearchText.ESCAPE));
         any.add(cb.like(cb.concat(ComplaintNumbers.SEARCH_PREFIX, c.get("number").as(String.class)), pattern, SearchText.ESCAPE));
         if (!flatIds.isEmpty()) {
-            any.add(c.get("flatId").in(flatIds));
+            any.add(c.get("flatId").in(oneArray(flatIds, query, cb)));
         }
         if (!raisers.isEmpty()) {
-            any.add(c.get("raisedByMemberId").in(raisers));
+            any.add(c.get("raisedByMemberId").in(oneArray(raisers, query, cb)));
         }
         return cb.or(any.toArray(Predicate[]::new));
+    }
+
+    /**
+     * The ids as one parameter. A name that everybody has gives thousands of ids; as a list of as many parameters the database compares every complaint with every
+     * one of them (4.4 s with 6,000 residents and 50,000 complaints).
+     */
+    private static Subquery<UUID> oneArray(Set<UUID> ids, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        HibernateCriteriaBuilder h = (HibernateCriteriaBuilder) cb;
+        JpaSubQuery<UUID> all = (JpaSubQuery<UUID>) query.subquery(UUID.class);
+        return all.select(all.from(h.unnestArray(h.value(ids.toArray(UUID[]::new)))));
     }
 
     private static Instant startOf(LocalDate day) {
