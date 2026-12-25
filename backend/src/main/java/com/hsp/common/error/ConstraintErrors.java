@@ -47,6 +47,9 @@ public record ConstraintErrors(ErrorCode code, String field) {
             Map.entry("ux_expense_settings_society", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
             Map.entry("ck_expense_not_self_approved", new ConstraintErrors(ErrorCode.EXPENSE_OWN_APPROVAL, null)),
             Map.entry("ck_expense_not_self_rejected", new ConstraintErrors(ErrorCode.EXPENSE_OWN_APPROVAL, null)),
+            // F-008: the second guards behind the notice lock and the lock of a receipt (AC-2.7, AC-11.8)
+            Map.entry("ux_notice_request", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
+            Map.entry("ux_notice_read_notice_member", new ConstraintErrors(ErrorCode.CONCURRENT_MODIFICATION, null)),
             // F-006: the second guard behind the billing lock (a form key used twice, a charge that bills a flat twice)
             Map.entry("ux_one_time_charge_request", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),
             Map.entry("ux_bill_charge_flat", new ConstraintErrors(ErrorCode.BILLING_BUSY, null)),

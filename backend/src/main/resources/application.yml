@@ -155,7 +155,8 @@ hsp:
     purge-cron: "0 20 * * * *"
     purge-enabled: true
     image:
-      # pictures decoded at the same time; one 50-megapixel progressive JPEG needs about 145 MB outside the heap (README "File storage")
+      # pictures decoded at the same time; the heaviest accepted one needs about 145 MB outside the heap, two about 290 MB (measured, B-056);
+      # with the default of 2 and MALLOC_ARENA_MAX=2 the server needs heap + 1,050 MB (60 minutes of uploads, README "File storage")
       max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)

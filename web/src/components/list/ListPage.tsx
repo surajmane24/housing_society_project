@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '@/components/form/FormAlert';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { DataTable, type Column } from './DataTable';
 import { Pagination } from './Pagination';
 
@@ -18,8 +19,9 @@ export function ListPage<T>({
   title,
   action,
   filters,
-  columns,
-  rowKey,
+  columns = [],
+  rowKey = () => '',
+  renderRows,
   data,
   isPending,
   isFetching,
@@ -39,8 +41,11 @@ export function ListPage<T>({
   title: string;
   action?: ReactNode;
   filters?: ReactNode;
-  columns: Column<T>[];
-  rowKey: (row: T) => string;
+  /** The table: its columns and the key of a row. Not needed with `renderRows`. */
+  columns?: Column<T>[];
+  rowKey?: (row: T) => string;
+  /** Another look than a table, e.g. the cards of a feed; everything else of the page stays the same. */
+  renderRows?: (rows: T[]) => ReactNode;
   data: { items: T[]; totalItems: number } | undefined;
   isPending: boolean;
   isFetching?: boolean;
@@ -91,14 +96,20 @@ export function ListPage<T>({
       ) : (
         data && (
           <>
-            <DataTable
-              columns={columns}
-              rows={data.items}
-              rowKey={rowKey}
-              sort={sort}
-              {...(onSort ? { onSort } : {})}
-              busy={Boolean(isFetching)}
-            />
+            {renderRows ? (
+              <div className={cn(isFetching && 'opacity-60 transition-opacity')} aria-busy={Boolean(isFetching)}>
+                {renderRows(data.items)}
+              </div>
+            ) : (
+              <DataTable
+                columns={columns}
+                rows={data.items}
+                rowKey={rowKey}
+                sort={sort}
+                {...(onSort ? { onSort } : {})}
+                busy={Boolean(isFetching)}
+              />
+            )}
             <Pagination page={page} size={size} totalItems={data.totalItems} onPage={onPage} />
           </>
         )

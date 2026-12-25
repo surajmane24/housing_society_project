@@ -6,7 +6,6 @@ import {
   changeExpense,
   createExpense,
   decideExpense,
-  downloadExpenseFile,
   getExpense,
   getExpenseSettings,
   getExpenseSummary,
@@ -88,7 +87,3 @@ export function useDecideExpense(client: HspClient, id: string) {
   const after = useAfterExpenseChange();
   return useMutation({ mutationFn: (d: ExpenseDecision) => decideExpense(client, id, d), onSettled: after });
 }
-
-/** "Download" of a bill file; the screen saves or shares it. */
-export const useDownloadExpenseFile = (client: HspClient, id: string) =>
-  useMutation({ mutationFn: (fileId: string) => downloadExpenseFile(client, id, fileId) });

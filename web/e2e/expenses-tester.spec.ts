@@ -47,6 +47,7 @@ const pdf = (text: string) => ({
 const rows = () => Number(sql('SELECT count(*) FROM expense'));
 const UPLOAD = `${API}/api/v1/expense-files`;
 const SAVE = `${API}/api/v1/expenses`;
+const NOT_UPLOADED = 'This file was not uploaded. Remove it or choose it again.';
 
 async function fill(page: Page, vendor: string, amount: string) {
   await page.goto('/expenses/new');
@@ -111,6 +112,12 @@ test('failures while entering an expense: storage down, lost answer, server erro
   await expect(page.getByText('At most 5 files can be attached.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
   await page.getByRole('button', { name: 'Remove PDF 5' }).click();
+  // F-008 AC-1.13 (B-058): the refused sixth file must be taken away first
+  const beforeSix = rows();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(NOT_UPLOADED)).toBeVisible();
+  expect(rows()).toBe(beforeSix);
+  await page.getByRole('button', { name: 'Remove f.pdf' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('file-4')).toBeVisible();
   await expect(page.getByTestId('file-5')).toHaveCount(0);
@@ -129,12 +136,39 @@ test('failures while entering an expense: storage down, lost answer, server erro
   await expect(page.getByText('Files cannot be saved right now. Please try again.')).toBeVisible();
   await expect(page.getByLabel('Paid to')).toHaveValue('Storage Down');
   await shot(page, 'f007t-storage-down');
-  // BUG-2 (Minor), recorded: AC-2.12 wants nothing saved; today "Save" saves the expense without its bill. Turn this round when it is fixed.
+  // F-007 BUG-2, fixed by B-058 (F-008 AC-1.17): "Save" saves nothing and asks to remove the file or to choose it again
   const before = rows();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('expense-status')).toHaveText('Recorded');
-  await expect(page.getByText('No bill attached')).toBeVisible();
+  await expect(page.getByText(NOT_UPLOADED)).toBeVisible();
+  await expect(page).toHaveURL(/\/expenses\/new$/);
+  await expect(page.getByLabel('Paid to')).toHaveValue('Storage Down');
+  await expect(page.getByLabel('Amount (₹)')).toHaveValue('2');
+  expect(rows()).toBe(before);
+  await shot(page, 'f008-not-uploaded');
+
+  // the same with the approval On (F-007 AC-2.12): nothing is sent for approval either
+  sql(`
+    INSERT INTO expense_settings (id, society_id, created_at, created_by, updated_at, updated_by, version, approval_required)
+    SELECT gen_random_uuid(), m.society_id, now(), 'e2e', now(), 'e2e', 0, true FROM society_member m WHERE m.id = '${MEMBER}';
+  `);
+  await fill(page, 'Storage Down Twice', '3');
+  await expect(page.getByTestId('will-wait')).toBeVisible();
+  await page.getByLabel('Bill files').setInputFiles([pdf('lost')]);
+  await expect(page.getByText('Files cannot be saved right now. Please try again.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(NOT_UPLOADED)).toBeVisible();
+  expect(rows()).toBe(before);
+
+  // the storage is back: chosen again, the expense is saved with its bill (AC-1.14)
+  await page.unroute(UPLOAD);
+  await page.getByLabel('Bill files').setInputFiles([pdf('lost')]);
+  await expect(page.getByRole('button', { name: 'Remove PDF 1' })).toBeVisible();
+  await expect(page.getByText(NOT_UPLOADED)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('expense-status')).toHaveText('Waiting for approval');
+  await expect(page.getByTestId('file-1')).toBeVisible();
   expect(rows()).toBe(before + 1);
+  sql('DELETE FROM expense_settings');
 });
 
 /** A photo of a bill as a phone makes it: 12 megapixels, noisy, more than 5 MB, with small print. */

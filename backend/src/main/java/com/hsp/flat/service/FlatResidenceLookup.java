@@ -1,15 +1,21 @@
 package com.hsp.flat.service;
 
 import com.hsp.flat.entity.FlatLink;
+import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.repository.FlatLinkRepository;
+import com.hsp.flat.repository.FlatLinkRepository.MemberLinkRow;
+import com.hsp.flat.repository.FlatRepository;
+import com.hsp.flat.repository.FlatRepository.FlatLabelRow;
 import com.hsp.people.dto.Residence;
 import com.hsp.people.service.ResidenceLookup;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class FlatResidenceLookup implements ResidenceLookup {
 
     private final FlatLinkRepository links;
+    private final FlatRepository flats;
 
-    public FlatResidenceLookup(FlatLinkRepository links) {
+    public FlatResidenceLookup(FlatLinkRepository links, FlatRepository flats) {
         this.links = links;
+        this.flats = flats;
     }
 
     @Override
@@ -36,6 +44,10 @@ public class FlatResidenceLookup implements ResidenceLookup {
                 .toList();
     }
 
+    /**
+     * Two queries, the links and then the flats by id, instead of one join (the way of F-010 BUG-7): for all 6,000 people of a large society the join
+     * took 4 seconds while the database had no statistics of these tables (F-008 T-13).
+     */
     @Override
     @Transactional(readOnly = true)
     public Map<UUID, List<String>> currentFlatLabels(Collection<UUID> memberIds) {
@@ -44,9 +56,17 @@ public class FlatResidenceLookup implements ResidenceLookup {
             return out;
         }
         Map<UUID, TreeMap<String, String>> sorted = new LinkedHashMap<>();
-        for (Object[] row : links.currentLabelsOf(memberIds)) {
-            String label = row[1] + "-" + row[2];
-            sorted.computeIfAbsent((UUID) row[0], k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER)).put(label, label);
+        List<MemberLinkRow> current = links.findCurrentLinkRowsOfMembers(memberIds, EnumSet.allOf(LinkRelation.class));
+        if (current.isEmpty()) {
+            return out;
+        }
+        Map<UUID, String> labelOf = flats.findLabelRows(current.stream().map(MemberLinkRow::getFlatId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(FlatLabelRow::getId, f -> f.getWingCode() + "-" + f.getNumber()));
+        for (MemberLinkRow link : current) {
+            String label = labelOf.get(link.getFlatId());
+            if (label != null) { // a deleted flat has no label
+                sorted.computeIfAbsent(link.getMemberId(), k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER)).put(label, label);
+            }
         }
         sorted.forEach((id, labels) -> out.put(id, List.copyOf(labels.values())));
         return out;

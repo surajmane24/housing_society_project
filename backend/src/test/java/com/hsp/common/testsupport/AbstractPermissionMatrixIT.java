@@ -34,6 +34,9 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
 
     protected abstract List<Action> actions();
 
+    /** What a person needs besides the roles to use the permissions, for example a current flat link; nothing by default. */
+    protected void prepare(LoggedIn in) {}
+
     protected static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b, String body) {
         return b.contentType(MediaType.APPLICATION_JSON).content(body);
     }
@@ -41,6 +44,7 @@ public abstract class AbstractPermissionMatrixIT extends AbstractIntegrationTest
     protected void checkRoles(Set<Role> roles) throws Exception {
         Set<Permission> allowed = RolePermissions.of(roles);
         LoggedIn in = login.active(roles);
+        prepare(in);
         int cells = 0;
         for (Action a : actions()) {
             int code = mvc.perform(a.request().apply(UUID.randomUUID()).header("Authorization", in.bearer())).andReturn().getResponse().getStatus();

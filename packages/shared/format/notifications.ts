@@ -40,6 +40,8 @@ export function notificationTarget(source: NotificationSourceRef | null | undefi
       return '/bills';
     case 'EXPENSE':
       return `/expenses/${source.id}`;
+    case 'NOTICE':
+      return `/notices/${source.id}`;
     default:
       return null;
   }

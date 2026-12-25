@@ -1,0 +1,563 @@
+{
+  "_note": "Read by the Java test NoticeRulesTest and the TypeScript test notices.test.ts: the same answer on the server and in the apps, case by case (F-008 AC-2.3, 2.4, 6.4, 7.2). `value` is repeated `repeat` times; `key` is the message key of the refusal, null when the value is accepted; every other field of the form is right.",
+  "today": "2026-12-24",
+  "cases": [
+    {
+      "field": "title",
+      "value": "abc",
+      "key": null,
+      "note": "3 characters"
+    },
+    {
+      "field": "title",
+      "value": "ab",
+      "key": "validation.size",
+      "note": "2 characters"
+    },
+    {
+      "field": "title",
+      "value": "",
+      "key": "validation.required",
+      "note": "empty"
+    },
+    {
+      "field": "title",
+      "value": "x",
+      "repeat": 120,
+      "key": null,
+      "note": "120 characters"
+    },
+    {
+      "field": "title",
+      "value": "x",
+      "repeat": 121,
+      "key": "validation.size",
+      "note": "121 characters"
+    },
+    {
+      "field": "title",
+      "value": "\ud83d\ude00",
+      "repeat": 3,
+      "key": null,
+      "note": "3 emoji"
+    },
+    {
+      "field": "title",
+      "value": "\ud83d\ude00",
+      "repeat": 2,
+      "key": "validation.size",
+      "note": "2 emoji are 2 characters, although JavaScript and Java count 4"
+    },
+    {
+      "field": "title",
+      "value": "\ud83d\ude00",
+      "repeat": 120,
+      "key": null,
+      "note": "120 emoji"
+    },
+    {
+      "field": "title",
+      "value": "\ud83d\ude00",
+      "repeat": 121,
+      "key": "validation.size",
+      "note": "121 emoji"
+    },
+    {
+      "field": "title",
+      "value": "\u00a0\u2003\u3000ab\u202f\u2007\u00a0",
+      "key": "validation.size",
+      "note": "2 characters between other kinds of spaces"
+    },
+    {
+      "field": "title",
+      "value": "\u00a0\u2003\u3000abc\u202f\u2007\u00a0",
+      "key": null,
+      "note": "3 characters between other kinds of spaces"
+    },
+    {
+      "field": "title",
+      "value": "\u00a0\u3000\u2007",
+      "key": "validation.required",
+      "note": "only other kinds of spaces"
+    },
+    {
+      "field": "title",
+      "value": "line one\nline two",
+      "key": "validation.text",
+      "note": "a line break"
+    },
+    {
+      "field": "title",
+      "value": "line one\rline two",
+      "key": "validation.text",
+      "note": "a carriage return"
+    },
+    {
+      "field": "title",
+      "value": "a\tb c",
+      "key": "validation.text",
+      "note": "a tab inside"
+    },
+    {
+      "field": "title",
+      "value": "Lift repair\n",
+      "key": null,
+      "note": "a line break at the end is a space"
+    },
+    {
+      "field": "title",
+      "value": "abc\u202edef",
+      "key": "validation.text",
+      "note": "right-to-left override"
+    },
+    {
+      "field": "title",
+      "value": "abc\u200bdef",
+      "key": "validation.text",
+      "note": "zero-width space"
+    },
+    {
+      "field": "title",
+      "value": "abc\u0000def",
+      "key": "validation.text",
+      "note": "NUL"
+    },
+    {
+      "field": "title",
+      "value": "abc\u2028def",
+      "key": "validation.text",
+      "note": "line separator inside"
+    },
+    {
+      "field": "title",
+      "value": "\u200babc",
+      "key": "validation.text",
+      "note": "zero-width space in front"
+    },
+    {
+      "field": "title",
+      "value": "<script>alert(1)</script>",
+      "key": null,
+      "note": "HTML is plain text"
+    },
+    {
+      "field": "title",
+      "value": "=1+1",
+      "key": null,
+      "note": "starts with ="
+    },
+    {
+      "field": "title",
+      "value": "**bold**",
+      "key": null,
+      "note": "Markdown"
+    },
+    {
+      "field": "title",
+      "value": "@all: read this",
+      "key": null,
+      "note": "starts with @"
+    },
+    {
+      "field": "title",
+      "value": "\u092a\u093e\u0923\u0940 \u092a\u0941\u0930\u0935\u0920\u093e",
+      "key": null,
+      "note": "Marathi"
+    },
+    {
+      "field": "title",
+      "value": "\u0915\u094d\u200d\u0937 abc",
+      "key": null,
+      "note": "joiner between two Devanagari characters"
+    },
+    {
+      "field": "text",
+      "value": "abc",
+      "key": null,
+      "note": "3 characters"
+    },
+    {
+      "field": "text",
+      "value": "ab",
+      "key": "validation.size",
+      "note": "2 characters"
+    },
+    {
+      "field": "text",
+      "value": "",
+      "key": "validation.required",
+      "note": "empty"
+    },
+    {
+      "field": "text",
+      "value": "x",
+      "repeat": 5000,
+      "key": null,
+      "note": "5,000 characters"
+    },
+    {
+      "field": "text",
+      "value": "x",
+      "repeat": 5001,
+      "key": "validation.size",
+      "note": "5,001 characters"
+    },
+    {
+      "field": "text",
+      "value": "\ud83d\ude00",
+      "repeat": 5000,
+      "key": null,
+      "note": "5,000 emoji"
+    },
+    {
+      "field": "text",
+      "value": "\ud83d\ude00",
+      "repeat": 5001,
+      "key": "validation.size",
+      "note": "5,001 emoji"
+    },
+    {
+      "field": "text",
+      "value": "\u0928",
+      "repeat": 5000,
+      "key": null,
+      "note": "5,000 Devanagari characters"
+    },
+    {
+      "field": "text",
+      "value": "a\r\n",
+      "key": "validation.size",
+      "note": "one letter and a CR LF at the end"
+    },
+    {
+      "field": "text",
+      "value": "a\r\nb",
+      "key": null,
+      "note": "CR LF counts as one: 3 characters"
+    },
+    {
+      "field": "text",
+      "value": "\r\nb",
+      "key": "validation.size",
+      "note": "a line break in front is a space"
+    },
+    {
+      "field": "text",
+      "value": "xx\r\n",
+      "repeat": 1667,
+      "key": null,
+      "note": "1,667 lines of xx and CR LF are 5,000 characters with LF inside and none at the end"
+    },
+    {
+      "field": "text",
+      "value": "xx\r\n",
+      "repeat": 1668,
+      "key": "validation.size",
+      "note": "1,668 such lines are too many"
+    },
+    {
+      "field": "text",
+      "value": "one\n\ntwo",
+      "key": null,
+      "note": "an empty line"
+    },
+    {
+      "field": "text",
+      "value": "a\tb c",
+      "key": "validation.text",
+      "note": "a tab inside"
+    },
+    {
+      "field": "text",
+      "value": "abc\u202edef",
+      "key": "validation.text",
+      "note": "right-to-left override"
+    },
+    {
+      "field": "text",
+      "value": "abc\u0000def",
+      "key": "validation.text",
+      "note": "NUL"
+    },
+    {
+      "field": "text",
+      "value": "abc\u2029def",
+      "key": "validation.text",
+      "note": "paragraph separator inside"
+    },
+    {
+      "field": "text",
+      "value": "\u00a0\u3000\n\u2003",
+      "key": "validation.required",
+      "note": "only spaces and line breaks"
+    },
+    {
+      "field": "text",
+      "value": "<img src=x onerror=alert(1)>",
+      "key": null,
+      "note": "HTML is plain text"
+    },
+    {
+      "field": "text",
+      "value": "[pay here](http://example.test)",
+      "key": null,
+      "note": "Markdown link"
+    },
+    {
+      "field": "text",
+      "value": "=1+1",
+      "key": null,
+      "note": "starts with ="
+    },
+    {
+      "field": "category",
+      "value": "GENERAL",
+      "key": null,
+      "note": "category GENERAL"
+    },
+    {
+      "field": "category",
+      "value": "MAINTENANCE_REPAIRS",
+      "key": null,
+      "note": "category MAINTENANCE_REPAIRS"
+    },
+    {
+      "field": "category",
+      "value": "WATER_ELECTRICITY",
+      "key": null,
+      "note": "category WATER_ELECTRICITY"
+    },
+    {
+      "field": "category",
+      "value": "SECURITY_SAFETY",
+      "key": null,
+      "note": "category SECURITY_SAFETY"
+    },
+    {
+      "field": "category",
+      "value": "MEETINGS",
+      "key": null,
+      "note": "category MEETINGS"
+    },
+    {
+      "field": "category",
+      "value": "EVENTS_FESTIVALS",
+      "key": null,
+      "note": "category EVENTS_FESTIVALS"
+    },
+    {
+      "field": "category",
+      "value": "RULES_REMINDERS",
+      "key": null,
+      "note": "category RULES_REMINDERS"
+    },
+    {
+      "field": "category",
+      "value": "NEWS",
+      "key": null,
+      "note": "category NEWS"
+    },
+    {
+      "field": "category",
+      "value": "OTHER",
+      "key": null,
+      "note": "category OTHER"
+    },
+    {
+      "field": "category",
+      "value": "",
+      "key": "validation.required",
+      "note": "empty"
+    },
+    {
+      "field": "category",
+      "value": "news",
+      "key": "validation.invalid",
+      "note": "not the exact word"
+    },
+    {
+      "field": "category",
+      "value": "FOOD",
+      "key": "validation.invalid",
+      "note": "unknown"
+    },
+    {
+      "field": "category",
+      "value": " NEWS",
+      "key": "validation.invalid",
+      "note": "with a space"
+    },
+    {
+      "field": "showUntil",
+      "value": "",
+      "key": null,
+      "note": "no last day"
+    },
+    {
+      "field": "showUntil",
+      "value": "2026-12-24",
+      "key": null,
+      "note": "today"
+    },
+    {
+      "field": "showUntil",
+      "value": "2027-12-24",
+      "key": null,
+      "note": "today + 365"
+    },
+    {
+      "field": "showUntil",
+      "value": "2027-12-25",
+      "key": "validation.dateRange",
+      "note": "today + 366"
+    },
+    {
+      "field": "showUntil",
+      "value": "2026-12-23",
+      "key": "validation.dateRange",
+      "note": "yesterday"
+    }
+  ],
+  "reasons": [
+    {
+      "value": "wrong",
+      "key": null,
+      "note": "5 characters"
+    },
+    {
+      "value": "four",
+      "key": "validation.size",
+      "note": "4 characters"
+    },
+    {
+      "value": "four\u00a0\u2003\u3000",
+      "key": "validation.size",
+      "note": "4 characters padded with other spaces (B-057)"
+    },
+    {
+      "value": "\u00a0\u2007\u202f four\u0085",
+      "key": "validation.size",
+      "note": "4 characters between other spaces"
+    },
+    {
+      "value": "",
+      "key": "validation.required",
+      "note": "empty"
+    },
+    {
+      "value": "\u3000\u00a0",
+      "key": "validation.required",
+      "note": "only other spaces"
+    },
+    {
+      "value": "x",
+      "repeat": 200,
+      "key": null,
+      "note": "200 characters"
+    },
+    {
+      "value": "x",
+      "repeat": 201,
+      "key": "validation.size",
+      "note": "201 characters"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "repeat": 5,
+      "key": null,
+      "note": "5 emoji"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "repeat": 4,
+      "key": "validation.size",
+      "note": "4 emoji"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "repeat": 200,
+      "key": null,
+      "note": "200 emoji"
+    },
+    {
+      "value": "wrong\ndate",
+      "key": "validation.text",
+      "note": "a line break"
+    },
+    {
+      "value": "wrong\u202edate",
+      "key": "validation.text",
+      "note": "right-to-left override"
+    }
+  ],
+  "searches": [
+    {
+      "value": "",
+      "key": null,
+      "note": "no search"
+    },
+    {
+      "value": "\u00a0 \u3000",
+      "key": null,
+      "note": "only spaces: no search"
+    },
+    {
+      "value": "ab",
+      "key": null,
+      "note": "2 characters"
+    },
+    {
+      "value": "a",
+      "key": "validation.size",
+      "note": "1 character"
+    },
+    {
+      "value": " a\u00a0",
+      "key": "validation.size",
+      "note": "1 character between spaces"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "key": "validation.size",
+      "note": "1 emoji"
+    },
+    {
+      "value": "\ud83d\ude00",
+      "repeat": 2,
+      "key": null,
+      "note": "2 emoji"
+    },
+    {
+      "value": "x",
+      "repeat": 100,
+      "key": null,
+      "note": "100 characters"
+    },
+    {
+      "value": "x",
+      "repeat": 101,
+      "key": "validation.size",
+      "note": "101 characters"
+    },
+    {
+      "value": "%_",
+      "key": null,
+      "note": "wildcards are letters like any other"
+    },
+    {
+      "value": "\\\\",
+      "key": null,
+      "note": "two backslashes"
+    },
+    {
+      "value": "a\nb",
+      "key": "validation.text",
+      "note": "a line break"
+    },
+    {
+      "value": "a\u0000b",
+      "key": "validation.text",
+      "note": "NUL"
+    }
+  ]
+}

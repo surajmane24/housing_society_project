@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * US-4, design 5.10: the caller's own inbox (N1 to N5). Always the caller's member id; an item of a flat is visible only while the
  * caller has a current link to it (BR-17, AC-4.7). Another person's item, a hidden item, another society: 404 (AC-4.8). The committee
- * has no way to read another inbox. Also the read counts of a Source for read receipts (F-008).
+ * has no way to read another inbox. Also the read state of a Source for the feature that owns it (F-008).
  */
 @Service
 public class InboxService implements NotificationReadState {
@@ -112,6 +112,12 @@ public class InboxService implements NotificationReadState {
     @Transactional(readOnly = true)
     public ReadCounts counts(Source source) {
         return new ReadCounts(items.countReadOfSource(source.kind(), source.id()), items.countUnreadOfSource(source.kind(), source.id()));
+    }
+
+    @Override
+    @Transactional
+    public int markRead(UUID memberId, Source source) {
+        return items.markReadOfSource(memberId, source.kind(), source.id(), clock.instant().truncatedTo(ChronoUnit.MICROS), AuditLog.currentActor());
     }
 
     private InboxItem find(CurrentUser me, UUID id) {

@@ -5,14 +5,11 @@ import {
   expenseDetailRows,
   expenseHistoryRows,
   useExpense,
-  type ExpenseFile,
 } from '@hsp/shared/api';
-import { isPicture } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { ExpenseDecisionSection } from '@/components/expenses/ExpenseDecisionSection';
-import { AuthImage } from '@/components/files/AuthImage';
-import { DownloadButton } from '@/components/files/DownloadButton';
+import { StoredFile } from '@/components/files/StoredFile';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { DetailsList } from '@/components/list/DetailsList';
@@ -22,7 +19,8 @@ import { colors } from '@/theme';
 /** S-47 on the phone: one expense with its files and history, "Approve" and "Reject" (F-007 AC-3.4, 2.6, US-6). Changing and cancelling are on the web (Q15). */
 export function ExpenseScreen({ id }: { id: string }) {
   const { t } = useTranslation();
-  const query = useExpense(useHspClient(), id);
+  const client = useHspClient();
+  const query = useExpense(client, id);
   if (query.isPending)
     return (
       <AppScreen>
@@ -54,7 +52,15 @@ export function ExpenseScreen({ id }: { id: string }) {
           {t('expenses.details.noFiles')}
         </Text>
       ) : (
-        e.files.map((file, index) => <BillFile key={file.id} expenseId={id} file={file} number={index + 1} />)
+        e.files.map((file, index) => (
+          <StoredFile
+            key={file.id}
+            ownerId={id}
+            file={file}
+            number={index + 1}
+            load={() => downloadExpenseFile(client, id, file.id)}
+          />
+        ))
       )}
       <Text style={styles.heading} accessibilityRole="header">
         {t('expenses.details.history')}
@@ -65,40 +71,8 @@ export function ExpenseScreen({ id }: { id: string }) {
   );
 }
 
-/** A picture is shown; every file can be downloaded; a PDF is only downloaded (AC-2.6). */
-function BillFile({ expenseId, file, number }: { expenseId: string; file: ExpenseFile; number: number }) {
-  const { t } = useTranslation();
-  const client = useHspClient();
-  const load = () => downloadExpenseFile(client, expenseId, file.id);
-  const name = t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
-  return (
-    <View style={styles.file} testID={`file-${number}`}>
-      <Text style={styles.name}>{name}</Text>
-      {isPicture(file.kind) ? (
-        <AuthImage
-          fileKey={[expenseId, file.id]}
-          kind={file.kind}
-          load={load}
-          alt={name}
-          width={file.width}
-          height={file.height}
-        />
-      ) : null}
-      <DownloadButton
-        testID={`download-file-${number}`}
-        kind={file.kind}
-        label={t('files.downloadNamed', { name })}
-        load={load}
-        describe={() => t('files.notShown')}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
   title: { fontSize: 22, fontWeight: '600', color: colors.text },
   heading: { fontSize: 18, fontWeight: '600', color: colors.text },
-  file: { gap: 8 },
-  name: { fontSize: 16, fontWeight: '500', color: colors.text },
 });

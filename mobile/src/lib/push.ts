@@ -98,10 +98,13 @@ export async function unregisterPush(client: HspClient, waitMs = 5000): Promise<
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** AC-7.8 / AC-7.3: the only data of a push is the Inbox item id; anything else (or a bad id) opens nothing. */
+/**
+ * AC-7.8 / AC-7.3: the only data of a push is the Inbox item id; anything else (or a bad id) opens nothing. `open=1` tells the item that a push led
+ * there: it goes on to the notice (F-008 AC-9.10).
+ */
 export function pushTarget(response: Notifications.NotificationResponse | null | undefined): string | null {
   const id = response?.notification?.request?.content?.data?.inboxItemId;
-  return typeof id === 'string' && UUID.test(id) ? `/notifications/${id.toLowerCase()}` : null;
+  return typeof id === 'string' && UUID.test(id) ? `/notifications/${id.toLowerCase()}?open=1` : null;
 }
 
 export interface PushOpen {

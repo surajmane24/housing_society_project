@@ -163,12 +163,19 @@ public class FileStorageService {
     /** How many files each of these records has (one query for a page of a list); 0 for a record without files. */
     @Transactional(readOnly = true)
     public Map<UUID, Integer> countsOf(String ownerType, Collection<UUID> ownerIds) {
+        return countsByKind(ownerType, ownerIds).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().values().stream().mapToInt(Integer::intValue).sum()));
+    }
+
+    /** The same, by kind: "2 pictures, 1 PDF" (F-008 AC-8.1). A record without files has an empty map; a kind it does not have is absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Map<FileKind, Integer>> countsByKind(String ownerType, Collection<UUID> ownerIds) {
         if (ownerIds.isEmpty()) {
             return Map.of();
         }
-        Map<UUID, Integer> found = files.countAttached(ownerType, ownerIds).stream()
-                .collect(Collectors.toMap(StoredFileRepository.Count::ownerId, c -> (int) c.files()));
-        return ownerIds.stream().distinct().collect(Collectors.toMap(id -> id, id -> found.getOrDefault(id, 0)));
+        Map<UUID, Map<FileKind, Integer>> found = files.countAttached(ownerType, ownerIds).stream()
+                .collect(Collectors.groupingBy(StoredFileRepository.Count::ownerId, Collectors.toMap(StoredFileRepository.Count::kind, c -> (int) c.files())));
+        return ownerIds.stream().distinct().collect(Collectors.toMap(id -> id, id -> found.getOrDefault(id, Map.of())));
     }
 
     /**

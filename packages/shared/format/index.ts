@@ -11,3 +11,4 @@ export * from './reminderText';
 export * from './notifications';
 export * from './files';
 export * from './expenses';
+export * from './notices';

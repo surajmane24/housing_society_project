@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXPENSE_FILE_LIMITS } from './expenses';
-import { fileChoiceProblem, fileKindOf } from './files';
+import { acceptOf, DOCUMENT_FILE_LIMITS, fileChoiceProblem, fileKindOf } from './files';
 
 const bytes = (...parts: (string | number[])[]) =>
   Uint8Array.from(parts.flatMap((p) => (typeof p === 'string' ? Array.from(p, (c) => c.charCodeAt(0)) : p)));
@@ -28,6 +28,10 @@ describe('fileKindOf: the content decides, as in the backend FileSniffer (AC-2.2
   ])('refuses %s', (_, head, tail) => {
     expect(fileKindOf(head, tail)).toBeNull();
   });
+});
+
+it('acceptOf names the kinds for the chooser', () => {
+  expect(acceptOf(DOCUMENT_FILE_LIMITS)).toBe('image/jpeg,image/png,application/pdf');
 });
 
 describe('fileChoiceProblem', () => {

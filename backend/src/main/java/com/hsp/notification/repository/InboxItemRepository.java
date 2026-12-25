@@ -61,6 +61,16 @@ public interface InboxItemRepository extends HspRepository<InboxItem, UUID> {
             @Param("ownerFlats") Collection<UUID> ownerFlats, @Param("tenantFlats") Collection<UUID> tenantFlats,
             @Param("familyFlats") Collection<UUID> familyFlats, @Param("at") Instant at, @Param("actor") String actor);
 
+    /**
+     * F-008: the member's unread items of this Source. The version stays: the inbox marks the same item Read by itself when a push is tapped, and
+     * that save must not fail because of this one. The persistence context is not cleared, because it is the calling feature's.
+     */
+    @Modifying(flushAutomatically = true)
+    @Transactional
+    @Query("update InboxItem i set i.readAt = :at, i.updatedAt = :at, i.updatedBy = :actor where i.readAt is null and i.recipientMemberId = :member"
+            + " and i.sourceKind = :kind and i.sourceId = :id")
+    int markReadOfSource(@Param("member") UUID member, @Param("kind") String kind, @Param("id") UUID id, @Param("at") Instant at, @Param("actor") String actor);
+
     @Query("select count(i) from InboxItem i where i.sourceKind = :kind and i.sourceId = :id and i.readAt is not null")
     long countReadOfSource(@Param("kind") String kind, @Param("id") UUID id);
 

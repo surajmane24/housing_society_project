@@ -17,6 +17,7 @@ export function FileUploadList({
   accept,
   limits,
   items,
+  saveRefused,
   disabled,
   onAdd,
   onRemove,
@@ -27,6 +28,8 @@ export function FileUploadList({
   accept: string;
   limits: FileLimits;
   items: UploadItem[];
+  /** `saveRefused` of `useFileUploads`: a save was tried although these files were not uploaded. */
+  saveRefused: boolean;
   disabled?: boolean;
   onAdd: (files: File[]) => void;
   onRemove: (key: string) => void;
@@ -70,9 +73,16 @@ export function FileUploadList({
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <p>{name}</p>
                   {item.problem ? (
-                    <p role="alert" className="text-destructive">
-                      {fileProblemText(item.problem, t, texts)}
-                    </p>
+                    <>
+                      <p role="alert" className="text-destructive">
+                        {fileProblemText(item.problem, t, texts)}
+                      </p>
+                      {saveRefused && (
+                        <p role="alert" className="text-destructive font-medium">
+                          {t('files.notUploaded')}
+                        </p>
+                      )}
+                    </>
                   ) : (
                     !item.id && (
                       <p role="status" className="text-muted-foreground flex items-center gap-2">

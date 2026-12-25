@@ -48,8 +48,8 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
     List<Row> attachedTo(String ownerType, UUID ownerId);
 
     @Query("""
-            select new com.hsp.common.storage.internal.StoredFileRepository$Count(f.ownerId, count(f))
-              from StoredFile f where f.ownerType = :ownerType and f.ownerId in :ownerIds and f.status = FileStatus.ATTACHED group by f.ownerId""")
+            select new com.hsp.common.storage.internal.StoredFileRepository$Count(f.ownerId, f.kind, count(f))
+              from StoredFile f where f.ownerType = :ownerType and f.ownerId in :ownerIds and f.status = FileStatus.ATTACHED group by f.ownerId, f.kind""")
     List<Count> countAttached(String ownerType, Collection<UUID> ownerIds);
 
     /** For {@link FilePurgeJob}: abandoned uploads, oldest first. A row that a save holds right now is waited for and looked at again. */
@@ -76,5 +76,5 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
         }
     }
 
-    record Count(UUID ownerId, long files) {}
+    record Count(UUID ownerId, com.hsp.common.storage.FileKind kind, long files) {}
 }

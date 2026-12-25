@@ -89,7 +89,8 @@
     "myDues": "My dues",
     "notifications": "Notifications",
     "notificationLog": "Notification log",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "notices": "Notices"
   },
   "profile": {
     "title": "My profile",
@@ -294,6 +295,15 @@
     "EXPENSE_NOT_WAITING": "This expense is not waiting for approval.",
     "EXPENSE_OWN_APPROVAL": "You sent this expense for approval. Another Admin or Treasurer must approve or reject it.",
     "APPROVAL_NEEDS_TWO": "Approval needs at least two Admins or Treasurers",
+    "NOTICES_NOT_LINKED": "Notices appear here once the committee has linked you to your flat.",
+    "NOTICE_ALREADY_PUBLISHED": "This notice is already published.",
+    "NOTICE_ALREADY_SAVED": "This form was already saved with other values. Please open the notice again.",
+    "NOTICE_WITHDRAWN": "A withdrawn notice cannot be changed. Write a new notice.",
+    "NOTICE_NOT_DRAFT": "Only a draft can be deleted.",
+    "NOTICE_NOT_PUBLISHED": "This notice is not published yet.",
+    "NOTICE_NOT_LIVE": "Only a notice that residents can see can be pinned.",
+    "NOTICE_PIN_LIMIT": "At most 3 notices can be pinned. Unpin one first.",
+    "NOTICE_URGENT_LIMIT": "At most 3 Urgent notices in 24 hours. The next one is possible after {{retryAt}}.",
     "FILE_REFUSED": "This file cannot be used. Choose a photo (JPEG or PNG) or a PDF.",
     "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
     "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",
@@ -1621,7 +1631,8 @@
   "notificationCategory": {
     "ACCOUNT": "Account",
     "COMMITTEE_ALERTS": "Committee alerts",
-    "BILLS_PAYMENTS": "Bills and payments"
+    "BILLS_PAYMENTS": "Bills and payments",
+    "NOTICES": "Notices"
   },
   "reminderSettings": {
     "title": "Reminders and notifications",
@@ -1698,6 +1709,7 @@
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
+    "SOURCE_CLOSED": "No longer available",
     "DEVICE_NOT_REGISTERED": "Device not registered",
     "ADDRESS_REFUSED": "Address refused",
     "PROVIDER_ERROR": "The provider reported an error",
@@ -1719,7 +1731,9 @@
     "EMAIL_CONFIRMATION_CODE": "E-mail confirmation code",
     "TEST_NOTIFICATION": "Test message",
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
-    "EXPENSE_DECIDED": "Expense approved or rejected"
+    "EXPENSE_DECIDED": "Expense approved or rejected",
+    "NOTICE_PUBLISHED": "New notice",
+    "NOTICE_URGENT": "Urgent notice"
   },
   "notificationLog": {
     "title": "Notification log",
@@ -1770,6 +1784,7 @@
       "TOO_MANY": "At most {{max}} files can be attached."
     },
     "uploadLimit": "You uploaded too many files in one hour. Please try again in {{wait}}.",
+    "notUploaded": "This file was not uploaded. Remove it or choose it again.",
     "uploading": "Uploading…",
     "picture": "Picture {{number}}",
     "pdf": "PDF {{number}}",
@@ -1782,7 +1797,9 @@
     "zoom": "Zoom in",
     "loading": "Loading the picture…",
     "notShown": "This file cannot be shown right now",
-    "notShared": "The file could not be shared from this phone."
+    "notShared": "The file could not be shared from this phone.",
+    "chooseHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
+    "wait": "Wait until the files are uploaded."
   },
   "expenses": {
     "title": "Expenses",
@@ -1846,8 +1863,6 @@
       "amount": "Amount (₹)",
       "vendorHint": "Do not type phone numbers, PAN or bank details here.",
       "files": "Bill files",
-      "filesHint": "JPEG, PNG or PDF · up to {{max}} files · {{size}} MB each",
-      "waitForFiles": "Wait until the files are uploaded.",
       "saving": "Saving…",
       "openSaved": "Open the saved expense",
       "openAgain": "Open the expense again",
@@ -1913,6 +1928,152 @@
       "APPROVED": "This expense is already approved",
       "REJECTED": "This expense is already rejected",
       "CANCELLED": "This expense is already cancelled"
+    }
+  },
+  "noticeCategory": {
+    "GENERAL": "General",
+    "MAINTENANCE_REPAIRS": "Maintenance and repairs",
+    "WATER_ELECTRICITY": "Water and electricity",
+    "SECURITY_SAFETY": "Security and safety",
+    "MEETINGS": "Meetings",
+    "EVENTS_FESTIVALS": "Events and festivals",
+    "RULES_REMINDERS": "Rules and reminders",
+    "NEWS": "News",
+    "OTHER": "Other"
+  },
+  "noticeState": {
+    "DRAFT": "Draft",
+    "PUBLISHED": "Published",
+    "EXPIRED": "Expired",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "notices": {
+    "title": "Notices",
+    "all": "All notices",
+    "new": "New notice",
+    "change": "Change notice",
+    "back": "Back to notices",
+    "changedBySomeoneElse": "This notice was changed by someone else. Please open it again.",
+    "notAvailable": "This is no longer available",
+    "mark": {
+      "URGENT": "Urgent",
+      "PINNED": "Pinned",
+      "NEW": "New"
+    },
+    "files": {
+      "picture": "1 picture",
+      "pictures": "{{count}} pictures",
+      "pdf": "1 PDF",
+      "pdfs": "{{count}} PDFs",
+      "alt": "Picture {{number}} of the notice",
+      "pdfWarning": "HSP does not check PDF files for viruses. Attach only files you made yourself or trust. Every resident can download this file.",
+      "pdfNote": "Attached by the committee. HSP does not check files for viruses.",
+      "remove": "Remove file",
+      "removeTitle": "Remove {{name}} from this notice?",
+      "removeText": "Nobody can open the file any more from now on, and it is deleted within 24 hours. A copy that somebody has already downloaded cannot be taken back."
+    },
+    "fields": {
+      "title": "Title",
+      "category": "Category",
+      "text": "Text",
+      "status": "Status",
+      "publishedAt": "Published",
+      "showUntil": "Show until",
+      "files": "Files",
+      "read": "Read"
+    },
+    "list": {
+      "loadFailed": "The notices could not be loaded.",
+      "empty": "No notices yet",
+      "noMatch": "No notice fits these filters.",
+      "unreadOnly": "Unread only",
+      "search": "Search",
+      "searchPlaceholder": "Title or text",
+      "searchHint": "Type 2 to 100 characters to search.",
+      "open": "Open the notice: {{title}}",
+      "notPublished": "Not published",
+      "readCount": "{{read}} of {{readers}}"
+    },
+    "details": {
+      "from": "From the committee of {{society}}",
+      "updated": "Updated {{time}}",
+      "seen": "The committee can see that you opened this notice.",
+      "managers": "For the committee only",
+      "created": "Created by",
+      "published": "Published by",
+      "changed": "Last changed by",
+      "withdrawn": "Withdrawn by",
+      "withdrawReason": "Reason of the withdrawal"
+    },
+    "action": {
+      "change": "Change",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "publish": "Publish",
+      "goBack": "Go back",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this notice?",
+      "withdrawText": "Residents cannot see it any more from now on, and it cannot be shown again. Messages that already arrived cannot be taken back. Only the committee sees your reason.",
+      "reason": "Reason (5 to 200 characters)",
+      "delete": "Delete draft",
+      "deleteTitle": "Delete this draft?",
+      "deleteText": "It cannot be brought back."
+    },
+    "publish": {
+      "title": "Publish this notice?",
+      "text": "This notice will be shown to {{count}} people of {{society}}, and they get a message.",
+      "textOne": "This notice will be shown to 1 person of {{society}}, who gets a message.",
+      "urgentText": "Urgent: {{count}} people get a push message at once, also at night and also when they switched off push messages for notices.",
+      "urgentTextOne": "Urgent: 1 person gets a push message at once, also at night and also when push messages for notices are switched off.",
+      "once": "You can correct the notice later, but no second message is sent.",
+      "urgent": "Publish as Urgent",
+      "pin": "Pin to the top",
+      "notPinned": "The notice is published, but it is not pinned.",
+      "savedNotPublished": "Your changes are saved, but the notice is not published."
+    },
+    "form": {
+      "choose": "Choose",
+      "optional": "{{field}} (optional)",
+      "counter": "{{count}} / {{max}}",
+      "size": "Enter {{min}} to {{max}} characters",
+      "showUntilHint": "The last day on which residents see the notice. Empty: no end.",
+      "onlyWhenPublished": "These two are used when you publish. A draft does not keep them.",
+      "everybody": "Everybody in the society can read a published notice. Do not write phone numbers, dues of named flats or other personal data.",
+      "noMessage": "Everybody sees the change at once. No message is sent.",
+      "saveDraft": "Save as draft",
+      "saving": "Saving…",
+      "openSaved": "Open the saved notice",
+      "openAgain": "Open the notice again",
+      "fixErrors": "Please correct the marked fields."
+    },
+    "reads": {
+      "open": "Read receipts",
+      "line": "Read by {{read}} of {{readers}} people · {{flatsRead}} of {{flats}} flats",
+      "beforeUpdate": "({{count}} of them before the last update)",
+      "back": "Back to the notice",
+      "loadFailed": "The read receipts could not be loaded.",
+      "empty": "Nobody can read notices yet.",
+      "noMatch": "Nobody fits these filters.",
+      "name": "Name",
+      "flat": "Flat",
+      "relation": "Relation",
+      "read": "Read",
+      "readAt": "Read {{time}}",
+      "readAtBeforeUpdate": "Read {{time}}, before the last update",
+      "notRead": "Not read",
+      "show": "Show",
+      "filter": {
+        "READ": "Read",
+        "NOT_READ": "Not read",
+        "READ_BEFORE_UPDATE": "Read before the last update"
+      },
+      "searchPlaceholder": "Name or flat",
+      "relations": {
+        "OWNER": "Owner",
+        "TENANT": "Tenant",
+        "FAMILY_MEMBER": "Family member",
+        "COMMITTEE": "Committee"
+      }
     }
   }
 }

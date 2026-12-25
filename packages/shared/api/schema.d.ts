@@ -38,6 +38,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/all-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -287,7 +303,7 @@ export interface paths {
         };
         get: operations["list_6"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -304,7 +320,7 @@ export interface paths {
         get: operations["get_9"];
         put: operations["update_5"];
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -447,7 +463,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload"];
+        post: operations["upload_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -464,7 +480,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["discard"];
+        delete: operations["discard_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -511,7 +527,7 @@ export interface paths {
         };
         get: operations["list_5"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -526,7 +542,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["change"];
+        put: operations["change_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -573,7 +589,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["download"];
+        get: operations["download_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -735,7 +751,7 @@ export interface paths {
         };
         get: operations["list_4"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -960,7 +976,7 @@ export interface paths {
         get: operations["get_6"];
         put: operations["update_4"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1344,6 +1360,198 @@ export interface paths {
         get: operations["receipt_1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notice-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notice-files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["discard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["feed"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["open"];
+        put: operations["change"];
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
+        put?: never;
+        post?: never;
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/reads/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readReceiptSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/unpin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unpin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notices/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3224,6 +3432,207 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        NoticeActions: {
+            addFiles: boolean;
+            change: boolean;
+            delete: boolean;
+            pin: boolean;
+            publish: boolean;
+            removeFiles: boolean;
+            unpin: boolean;
+            withdraw: boolean;
+        };
+        NoticeAudience: {
+            /** Format: int32 */
+            recipients: number;
+            /** Format: int32 */
+            urgentLeft: number;
+            /** Format: date-time */
+            urgentNextAt?: string;
+        };
+        NoticeChange: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            fileIds?: string[];
+            /**
+             * Format: date
+             * @description The last day the notice is shown, in India
+             */
+            showUntil?: string;
+            text: string;
+            title: string;
+            /** Format: int64 */
+            version: number;
+        };
+        NoticeDetails: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            files: components["schemas"]["NoticeFileView"][];
+            /** Format: uuid */
+            id: string;
+            manage?: components["schemas"]["NoticeManageView"];
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            text: string;
+            title: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            urgent: boolean;
+        };
+        NoticeFeedItem: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            /** Format: uuid */
+            id: string;
+            isNew: boolean;
+            /**
+             * Format: int32
+             * @description How many PDFs
+             */
+            pdfs: number;
+            /**
+             * Format: int32
+             * @description How many pictures
+             */
+            pictures: number;
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt: string;
+            textStart: string;
+            title: string;
+            /** @enum {string} */
+            type: "NOTICE";
+            urgent: boolean;
+        };
+        NoticeFileView: {
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JPEG" | "PNG" | "PDF";
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            width?: number;
+        };
+        NoticeForm: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            fileIds?: string[];
+            /** @description Only with publish */
+            pinned?: boolean;
+            /** @description Publish at once; absent = save a draft */
+            publish?: boolean;
+            /**
+             * Format: date
+             * @description The last day the notice is shown, in India
+             */
+            showUntil?: string;
+            text: string;
+            title: string;
+            /** @description Only with publish */
+            urgent?: boolean;
+        };
+        NoticeListItem: {
+            /** @enum {string} */
+            category: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+            /**
+             * Format: int32
+             * @description How many files
+             */
+            files: number;
+            /** Format: uuid */
+            id: string;
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** @description Absent for a draft and for a caller who may not see read receipts */
+            read?: components["schemas"]["NoticeReadCount"];
+            /** Format: date */
+            showUntil?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+            title: string;
+            urgent: boolean;
+        };
+        NoticeManageView: {
+            actions: components["schemas"]["NoticeActions"];
+            /** Format: date-time */
+            changedAt?: string;
+            changedBy?: components["schemas"]["NoticePersonRef"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["NoticePersonRef"];
+            publishedBy?: components["schemas"]["NoticePersonRef"];
+            /** Format: date */
+            showUntil?: string;
+            /** @enum {string} */
+            state: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+            /** Format: int64 */
+            version: number;
+            withdrawReason?: string;
+            /** Format: date-time */
+            withdrawnAt?: string;
+            withdrawnBy?: components["schemas"]["NoticePersonRef"];
+        };
+        NoticePersonRef: {
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+        };
+        NoticePublishRequest: {
+            /** @description Absent = not urgent */
+            urgent?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        NoticeReadCount: {
+            /** Format: int32 */
+            read: number;
+            /** Format: int32 */
+            readers: number;
+        };
+        NoticeReadRow: {
+            beforeLastUpdate: boolean;
+            flats: string[];
+            /** Format: uuid */
+            memberId: string;
+            name: string;
+            /** Format: date-time */
+            readAt?: string;
+            relations: ("OWNER" | "TENANT" | "FAMILY_MEMBER" | "COMMITTEE")[];
+        };
+        NoticeReadSummary: {
+            /** Format: int32 */
+            flats: number;
+            /** Format: int32 */
+            flatsRead: number;
+            /** Format: int32 */
+            read: number;
+            /** Format: int32 */
+            readBeforeUpdate: number;
+            /** Format: int32 */
+            readers: number;
+        };
+        NoticeVersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        NoticeWithdrawRequest: {
+            reason: string;
+            /** Format: int64 */
+            version: number;
+        };
         NotificationChannelStatus: {
             /** @enum {string} */
             email: "SET_UP" | "NOT_SET_UP";
@@ -3234,14 +3643,14 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             result?: string | null;
         };
         NotificationLogDelivery: {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
         };
@@ -3252,7 +3661,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
             title?: string | null;
@@ -3513,6 +3922,33 @@ export interface components {
         };
         PageResponseLinkView: {
             items: components["schemas"]["LinkView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeFeedItem: {
+            items: components["schemas"]["NoticeFeedItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeListItem: {
+            items: components["schemas"]["NoticeListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        PageResponseNoticeReadRow: {
+            items: components["schemas"]["NoticeReadRow"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4100,7 +4536,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "SENT" | "NOT_SENT";
         };
@@ -4139,6 +4575,24 @@ export interface components {
             version: number;
         };
         UploadedExpenseFile: {
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JPEG" | "PNG" | "PDF";
+            /** Format: int32 */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Pixels; absent for a PDF
+             */
+            width?: number;
+        };
+        UploadedNoticeFile: {
             /**
              * Format: int32
              * @description Pixels; absent for a PDF
@@ -4256,6 +4710,36 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                     "application/vnd.spring-boot.actuator.v2+json": components["schemas"]["Health"];
                     "application/vnd.spring-boot.actuator.v3+json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    list_15: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                status?: "DRAFT" | "PUBLISHED" | "EXPIRED" | "WITHDRAWN";
+                category?: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeListItem"];
                 };
             };
         };
@@ -4693,7 +5177,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4765,7 +5249,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query: {
                 version: number;
@@ -5018,7 +5502,7 @@ export interface operations {
             };
         };
     };
-    upload: {
+    upload_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5045,7 +5529,7 @@ export interface operations {
             };
         };
     };
-    discard: {
+    discard_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5162,7 +5646,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: {
@@ -5210,7 +5694,7 @@ export interface operations {
             };
         };
     };
-    change: {
+    change_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5288,7 +5772,7 @@ export interface operations {
             };
         };
     };
-    download: {
+    download_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5593,7 +6077,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6008,7 +6492,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query: {
                 version: number;
@@ -6647,6 +7131,402 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UploadedNoticeFile"];
+                };
+            };
+        };
+    };
+    discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    feed: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                category?: "GENERAL" | "MAINTENANCE_REPAIRS" | "WATER_ELECTRICITY" | "SECURITY_SAFETY" | "MEETINGS" | "EVENTS_FESTIVALS" | "RULES_REMINDERS" | "NEWS" | "OTHER";
+                unreadOnly?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeFeedItem"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    audience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeAudience"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticePublishRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    readReceipts: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting at 0 */
+                page?: number;
+                /** @description Page size, 1 to 100 */
+                size?: number;
+                /** @description field,asc or field,desc; repeatable */
+                sort?: string[];
+                show?: "ALL" | "READ" | "NOT_READ" | "READ_BEFORE_UPDATE";
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseNoticeReadRow"];
+                };
+            };
+        };
+    };
+    readReceiptSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeReadSummary"];
+                };
+            };
+        };
+    };
+    unpin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
+                };
+            };
+        };
+    };
+    withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeWithdrawRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDetails"];
                 };
             };
         };

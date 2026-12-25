@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sql } from './db';
-import { API, checkScreen, expect, logIn, logInAsAdmin, setLanguage, test, WEB } from './support';
+import { API, checkScreen, expect, logIn, logInAsAdmin, PDF, picture, setLanguage, test, WEB } from './support';
 
 /**
  * F-007 (S-45 to S-49) in the real browser: a bill with a turned photo that carries a place, a PDF and a picture of 4,000 x 3,000; list, summary,
@@ -42,25 +42,6 @@ test.beforeAll(() => {
 });
 test.afterAll(cleanUp);
 
-/** A JPEG made in the browser: grey, the left half dark, so a turn can be seen. */
-async function picture(page: Page, width: number, height: number): Promise<Buffer> {
-  const base64 = await page.evaluate(
-    ([w, h]) => {
-      const c = document.createElement('canvas');
-      c.width = w!;
-      c.height = h!;
-      const x = c.getContext('2d')!;
-      x.fillStyle = '#eee';
-      x.fillRect(0, 0, w!, h!);
-      x.fillStyle = '#111';
-      x.fillRect(0, 0, w! / 2, h!);
-      return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
-    },
-    [width, height],
-  );
-  return Buffer.from(base64, 'base64');
-}
-
 /** What a phone adds: "turn me by 90 degrees" and the place where the photo was taken (18° 31' N). */
 function withPlaceAndTurn(jpeg: Buffer): Buffer {
   const entry = (tag: number, type: number, count: number, value: number) => {
@@ -92,10 +73,6 @@ function withPlaceAndTurn(jpeg: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
   return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), u16(body.length + 2), body, jpeg.subarray(2)]);
 }
-
-const PDF = Buffer.from(
-  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
-);
 
 /** Fills the form of a new expense; the date stays today. */
 async function fill(page: Page, category: string, vendor: string, amount: string) {
@@ -136,6 +113,10 @@ test('a bill with photos and a PDF, list, summary, change, cancel, and the appro
   ]);
   await expect(page.getByText('Only JPEG, PNG or PDF files are accepted.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled({ timeout: 30_000 });
+  // F-008 AC-1.13, 1.14 (B-058): nothing is saved while the refused file is in the list
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('This file was not uploaded. Remove it or choose it again.')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove bill.jpg' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('expense-status')).toHaveText('Recorded');
   const first = page.url();

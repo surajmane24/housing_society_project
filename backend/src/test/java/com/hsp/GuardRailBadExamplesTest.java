@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
-            "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples", "com.hsp.expense.badexamples");
+            "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples", "com.hsp.expense.badexamples",
+            "com.hsp.notice.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -109,10 +110,25 @@ class GuardRailBadExamplesTest {
         fails(GuardRails.IMAGEIO_ONLY_IN_STORAGE, "BadStorageUser.decode");
     }
 
+    /** B-061: the whole-file calls, a method reference and the servlet's own part. */
+    @Test
+    void f008_anUploadReadPastTheHelperIsRefused() {
+        for (String way : new String[] {"whole", "stream", "copy", "reference", "part"}) {
+            fails(GuardRails.UPLOADS_ARE_READ_ONLY_BY_UPLOAD_BYTES, "BadUploadReader." + way);
+        }
+    }
+
     /** F-007 (D-1). */
     @Test
     void f007_expenseUsingBillingIsRefused() {
         fails(GuardRails.EXPENSE_DOES_NOT_USE_BILLING, "BadBillingUser");
+    }
+
+    /** F-008 (C-1): somebody else decides who sees a notice, or names a role. */
+    @Test
+    void f008_aSecondVisibilityRuleIsRefused() {
+        fails(GuardRails.NOTICE_STATE_ONLY_IN_THE_APPROVED_LIST, "BadNoticeReader");
+        fails(GuardRails.NOTICE_NAMES_NO_ROLE, "BadNoticeReader");
     }
 
     @Test

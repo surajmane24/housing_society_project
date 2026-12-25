@@ -3,6 +3,7 @@ package com.hsp.people.dto;
 import com.hsp.common.contact.ValidMobile;
 import com.hsp.common.security.Role;
 import com.hsp.common.text.SafeText;
+import com.hsp.common.validation.NoNullElements;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -15,4 +16,4 @@ import java.util.Set;
 public record InviteRequest(
         @NotBlank(message = "{validation.required}") @Size(min = 2, max = 100, message = "{validation.size}") @SafeText(startsWithLetterOrDigit = true) String name,
         @NotBlank(message = "{validation.required}") @ValidMobile String mobile,
-        @NotEmpty(message = "{validation.required}") Set<Role> roles) {}
+        @NotEmpty(message = "{validation.required}") @Size(max = 6, message = "{validation.size}") @NoNullElements Set<Role> roles) {}

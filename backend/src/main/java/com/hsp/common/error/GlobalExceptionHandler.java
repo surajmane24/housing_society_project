@@ -254,7 +254,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return result;
     }
 
-    static String keyOf(String template) {
+    public static String keyOf(String template) {
         if (template == null || template.isBlank()) {
             return "validation.invalid";
         }

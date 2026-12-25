@@ -16,6 +16,7 @@ import {
 } from '@hsp/shared/api';
 import { todayIst } from '@hsp/shared/format';
 import {
+  acceptOf,
   checkExpense,
   EXPENSE_CATEGORIES,
   EXPENSE_FILE_LIMITS,
@@ -120,9 +121,11 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
   const submit = async () => {
     if (locked || files.busy) return;
     save.reset();
+    // both answers at once: the fields to correct and the files that were not uploaded (B-058)
+    const filesReady = files.confirmSave();
     const found = checkExpense(form, today);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (!filesReady || Object.keys(found).length > 0) return;
     const body = expenseBody(form, files.fileIds);
     try {
       const saved = await save.mutateAsync(
@@ -204,10 +207,11 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
             <div className="sm:col-span-2">
               <FileUploadList
                 label={t('expenses.form.files')}
-                hint={t('expenses.form.filesHint', { max: EXPENSE_FILE_LIMITS.maxFiles, size: 5 })}
-                accept="image/jpeg,image/png,application/pdf"
+                hint={t('files.chooseHint', { max: EXPENSE_FILE_LIMITS.maxFiles, size: 5 })}
+                accept={acceptOf(EXPENSE_FILE_LIMITS)}
                 limits={EXPENSE_FILE_LIMITS}
                 items={files.items}
+                saveRefused={files.saveRefused}
                 error={errors.fileIds ? expenseFieldText(errors.fileIds, t, today) : undefined}
                 disabled={locked}
                 onAdd={(added) => {
@@ -222,7 +226,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
             </div>
           </CardContent>
         </Card>
-        {Object.keys(errors).length > 0 && <FormAlert>{t('expenses.form.fixErrors')}</FormAlert>}
+        {(Object.keys(errors).length > 0 || files.saveRefused) && <FormAlert>{t('expenses.form.fixErrors')}</FormAlert>}
         {failure && Object.keys(expenseFieldErrors(failure)).length === 0 && (
           <FormAlert>
             <p data-testid="expense-failure">{describeExpenseError(failure, t)}</p>
@@ -235,7 +239,7 @@ function ExpenseForm({ expense }: { expense?: ExpenseDetails }) {
         )}
         {files.busy && (
           <p role="status" className="text-muted-foreground text-sm">
-            {t('expenses.form.waitForFiles')}
+            {t('files.wait')}
           </p>
         )}
         {waits && (

@@ -32,6 +32,8 @@ const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 /**
  * The files of a form, for every feature with uploads (F-007 US-2): checks each chosen file, makes photos smaller and uploads one after the
  * other at once. The items outlive a failed save. `upload` and `discard` are the calls of the feature.
+ *
+ * Every form asks `confirmSave()` before it saves (B-058): a record is never saved without a file that the person sees in the list.
  */
 export function useFileUploads(options: {
   limits: FileLimits;
@@ -43,6 +45,7 @@ export function useFileUploads(options: {
   const [items, setItems] = useState<UploadItem[]>(() =>
     (options.initial ?? []).map((f) => ({ key: f.id, id: f.id, kind: f.kind, attached: true })),
   );
+  const [saveRefused, setSaveRefused] = useState(false);
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -91,6 +94,7 @@ export function useFileUploads(options: {
     });
     // earlier refusals have been read: only those of this choice are shown
     setItems((all) => [...all.filter((i) => !i.problem), ...added.map((a) => a.item)]);
+    setSaveRefused(false);
     for (const { item, file } of added)
       if (!item.problem) queue.current = queue.current.then(() => send(item.key, file));
   };
@@ -102,12 +106,24 @@ export function useFileUploads(options: {
     if (item?.id && !item.attached) void options.discard(item.id).catch(() => undefined);
   };
 
+  /** A file is still on its way: the form must not be saved now. */
+  const busy = items.some((i) => !i.id && !i.problem);
+  /** A chosen file failed or was refused, and is still in the list. */
+  const notUploaded = items.some((i) => i.problem);
+
   return {
     items,
     add,
     remove,
-    /** A file is still on its way: the form must not be saved now. */
-    busy: items.some((i) => !i.id && !i.problem),
+    busy,
+    notUploaded,
+    /** "Save" was pressed with such a file: `FileUploadList` then asks to remove it or to choose it again. */
+    saveRefused: saveRefused && notUploaded,
+    /** May the record be saved with exactly the files of the list? If not because of a failed file, the list says so at that file. */
+    confirmSave: (): boolean => {
+      if (!busy && notUploaded) setSaveRefused(true);
+      return !busy && !notUploaded;
+    },
     /** The files the record shall have, in the order of the list. */
     fileIds: items.flatMap((i) => (i.id ? [i.id] : [])),
   };

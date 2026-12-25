@@ -52,6 +52,42 @@ public final class TextRules {
         return Character.isLetterOrDigit(text.toString().codePointAt(0));
     }
 
+    /**
+     * The text without the spaces at both ends, <b>every</b> kind of space (B-057): the 25 code points with the Unicode property White_Space.
+     * Use this and not {@code String.strip()} or {@code trim()}, which leave U+00A0, U+2007, U+202F or U+0085 and so let a "reason" of spaces
+     * through. The TypeScript twin is {@code stripSpaces}; both read {@code test-fixtures/text-spaces.json}. Null stays null.
+     */
+    public static String strip(String text) {
+        if (text == null) {
+            return null;
+        }
+        int from = 0;
+        int to = text.length();
+        while (from < to && isSpace(text.charAt(from))) {
+            from++;
+        }
+        while (to > from && isSpace(text.charAt(to - 1))) {
+            to--;
+        }
+        return text.substring(from, to);
+    }
+
+    /** How many characters a person sees as typed: code points, as {@code char_length} of the database counts them (B-050). An emoji is one. */
+    public static int length(String text) {
+        return text.codePointCount(0, text.length());
+    }
+
+    /** Every line break as U+000A: CR LF and CR become LF. Before the length is counted. Null stays null. */
+    public static String lines(String text) {
+        return text == null ? null : text.replace("\r\n", "\n").replace('\r', '\n');
+    }
+
+    /** An explicit list, so that Java, the browsers and the engine of the phone app agree. All of them are one {@code char}. */
+    private static boolean isSpace(char c) {
+        return c >= 0x0009 && c <= 0x000D || c == 0x0020 || c == 0x0085 || c == 0x00A0 || c == 0x1680 || c >= 0x2000 && c <= 0x200A
+                || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000;
+    }
+
     /** Replaces every refused character by {@code ?}, for text of other people that goes into an audit row or a log. */
     public static String replaceUnsafe(String text) {
         if (text == null) {

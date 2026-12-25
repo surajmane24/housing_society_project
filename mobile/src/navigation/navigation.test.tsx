@@ -144,6 +144,27 @@ describe('the wanted page after login (AC-2.3, F-002/BUG-2)', () => {
     expect(await screen.findByTestId('profile-name')).toBeTruthy();
   });
 
+  it('a push of a notice that was tapped while logged out leads to the notice after the login (F-008 AC-9.10)', async () => {
+    const ITEM = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const NOTICE = '0f8fad5b-d9cb-469f-a165-7086772895aa';
+    const source = { kind: 'NOTICE', id: NOTICE, available: true };
+    const item = { id: ITEM, title: 'New notice', body: 'x', createdAt: '2026-12-24T01:00:00Z', read: true, source };
+    global.fetch = fakeServer({
+      'POST /api/v1/auth/otp': otp,
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'a3', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r3' }),
+      'GET /api/v1/me': () => json({ ...ME, permissions: ['PROFILE_OWN', 'NOTIFICATIONS_OWN', 'NOTICES_VIEW'] }),
+      [`GET /api/v1/me/inbox-items/${ITEM}`]: () => json(item),
+      [`GET /api/v1/notices/${NOTICE}`]: () =>
+        json({ id: NOTICE, title: 'Water', category: 'NEWS', text: 'x', publishedAt: item.createdAt, files: [] }),
+    }).fetch;
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await screen.findByTestId('mobile-input');
+    wantedPage.remember(`/notifications/${ITEM}?open=1`);
+    await logInOnScreen();
+    expect((await screen.findByTestId('notice-title')).props.children).toBe('Water');
+  });
+
   it('after a normal logout the person lands on the home screen, not on the page left', async () => {
     mockSecure.set('hsp.refreshToken', 'r1');
     const server = fakeServer({

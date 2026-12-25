@@ -129,10 +129,21 @@ public class NotificationDispatcher {
         UUID society = SocietyContext.require();
         // SEC-7 (T-END): the same link rule as the worker; no query unless a Delivery is of a relation-bound Category with a flat
         LinkChecks.Round links = worker.linkRound(claimed);
+        SourceChecks.Round sources = worker.sourceRound(claimed);
         for (ClaimedDelivery c : claimed) {
             try {
                 if (links.noLongerLinked(c)) {
                     worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NO_LONGER_LINKED, Finish.SKIPPED, null, actor);
+                    continue;
+                }
+                SourceChecks.Answer source = sources.of(c);
+                if (source == SourceChecks.Answer.CLOSED) {
+                    worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.SOURCE_CLOSED, Finish.SKIPPED, null, actor);
+                    continue;
+                }
+                if (source == SourceChecks.Answer.UNKNOWN) {
+                    // not Queued: the worker would send the masked text
+                    worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PROVIDER_ERROR, Finish.FAILED, null, actor);
                     continue;
                 }
                 sendOne(society, type, values, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);

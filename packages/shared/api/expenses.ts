@@ -8,7 +8,7 @@ import {
   expenseSearch,
 } from '../validation/expenses';
 import type { HspClient } from './client';
-import { ApiError, describeError, type Translate } from './errors';
+import { ApiError, describeError, fieldErrorKeys, type Translate } from './errors';
 import { download, multipart, type DownloadedFile } from './files';
 import type { components } from './schema';
 
@@ -200,10 +200,7 @@ export function describeExpenseError(error: unknown, t: Translate): string {
 }
 
 /** The field errors of a refused save as `{ field: messageKey }`, the same shape as `checkExpense`. */
-export function expenseFieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError)) return {};
-  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.messageKey]));
-}
+export const expenseFieldErrors = fieldErrorKeys;
 
 /** The text of a message key of the expense form, with the limits it names. */
 export function expenseFieldText(key: string, t: Translate, today: string): string {

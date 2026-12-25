@@ -1,0 +1,136 @@
+{
+  "_note": "Read by the Java test TextRulesTest and the TypeScript test text.test.ts: the same spaces, lengths and line breaks on the server, in the browser and in the phone app (F-008 trap 12; B-050, B-055, B-057). `spaces` are the 25 code points with the Unicode property White_Space, `notSpaces` look like one or are near one and stay.",
+  "spaces": [
+    "U+0009",
+    "U+000A",
+    "U+000B",
+    "U+000C",
+    "U+000D",
+    "U+0020",
+    "U+0085",
+    "U+00A0",
+    "U+1680",
+    "U+2000",
+    "U+2001",
+    "U+2002",
+    "U+2003",
+    "U+2004",
+    "U+2005",
+    "U+2006",
+    "U+2007",
+    "U+2008",
+    "U+2009",
+    "U+200A",
+    "U+2028",
+    "U+2029",
+    "U+202F",
+    "U+205F",
+    "U+3000"
+  ],
+  "notSpaces": [
+    "U+0008",
+    "U+001C",
+    "U+001F",
+    "U+007F",
+    "U+0084",
+    "U+180E",
+    "U+200B",
+    "U+200C",
+    "U+200D",
+    "U+2060",
+    "U+2800",
+    "U+3164",
+    "U+FEFF",
+    "U+0041"
+  ],
+  "strip": [
+    {
+      "input": "  Water  supply ",
+      "output": "Water  supply",
+      "note": "spaces inside stay"
+    },
+    {
+      "input": "\u00a0\u2003\u3000four\u00a0\u202f\u2007",
+      "output": "four",
+      "note": "wide and no-break spaces"
+    },
+    {
+      "input": "\r\n\t\u000b\f\u0085\u2028\u2029text\u2029\n",
+      "output": "text",
+      "note": "line breaks and tabs at the ends"
+    },
+    {
+      "input": " \u00a0 \u3000 ",
+      "output": "",
+      "note": "only spaces"
+    },
+    {
+      "input": "",
+      "output": "",
+      "note": "empty"
+    },
+    {
+      "input": "a\u00a0b",
+      "output": "a\u00a0b",
+      "note": "a no-break space inside stays"
+    },
+    {
+      "input": " \u200b x",
+      "output": "\u200b x",
+      "note": "a zero-width space is not a space; it is refused as a format character"
+    },
+    {
+      "input": " \ud83d\ude00 ",
+      "output": "\ud83d\ude00",
+      "note": "an emoji"
+    }
+  ],
+  "length": [
+    {
+      "input": "",
+      "length": 0
+    },
+    {
+      "input": "abc",
+      "length": 3
+    },
+    {
+      "input": "\ud83d\ude00\ud83d\ude00",
+      "length": 2
+    },
+    {
+      "input": "\u0928\u094b\u091f\u0940\u0938",
+      "length": 5
+    },
+    {
+      "input": "e\u0301",
+      "length": 2
+    },
+    {
+      "input": "\ud83d\udc68\u200d\ud83d\udc69",
+      "length": 3
+    }
+  ],
+  "lines": [
+    {
+      "input": "a\r\nb\rc\nd",
+      "output": "a\nb\nc\nd"
+    },
+    {
+      "input": "a\r\n\r\nb",
+      "output": "a\n\nb"
+    },
+    {
+      "input": "a\n\rb",
+      "output": "a\n\nb"
+    },
+    {
+      "input": "\r",
+      "output": "\n"
+    },
+    {
+      "input": "none",
+      "output": "none"
+    }
+  ]
+}

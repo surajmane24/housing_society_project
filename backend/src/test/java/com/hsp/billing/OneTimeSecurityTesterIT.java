@@ -200,16 +200,23 @@ class OneTimeSecurityTesterIT extends OneTimeSupport {
     }
 
     /**
-     * SEC-1: every empty flat id becomes its own error before anything looks at the role or at the limit of 5,000 flats, and the time grows faster than
-     * the list (05-security-report.md has the measured times). Kept small here; after the fix the answer must be short, whatever the request holds.
+     * F-006/SEC-1, fixed by B-051 (F-008 AC-1.11; before the fix this test recorded one error for each empty id, and 40,000 took 109 seconds): an empty
+     * flat id is one error at the list, and a list over the limit is refused before its elements are looked at, however long it is.
      */
     @Test
-    void everyEmptyFlatIdIsAnErrorOfItsOwnAlsoForATenant_recorded() throws Exception {
+    void emptyFlatIdsAreOneErrorAndAreRefusedAtOnceAlsoForATenant() throws Exception {
         world("SG", 1);
-        int n = 1_500;
-        MockHttpServletResponse r = charges.preview(with(Role.TENANT), emptyFlatIds(n)).andReturn().getResponse();
-        assertThat(r.getStatus()).as("the fields are checked before the role (B-013)").isEqualTo(400);
-        assertThat((List<Object>) JsonPath.read(r.getContentAsString(), "$.fieldErrors")).hasSize(n);
+        LoggedIn tenant = with(Role.TENANT);
+        charges.preview(tenant, emptyFlatIds(1)); // the first call is slower
+        for (int n : new int[] {1_500, 5_000, 40_000}) {
+            long start = System.nanoTime();
+            MockHttpServletResponse r = charges.preview(tenant, emptyFlatIds(n)).andReturn().getResponse();
+            assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).as(n + " empty ids").isLessThan(java.time.Duration.ofSeconds(1));
+            assertThat(r.getStatus()).as("the fields are checked before the role (B-013)").isEqualTo(400);
+            assertThat((List<String>) JsonPath.read(r.getContentAsString(), "$.fieldErrors[*].field")).containsExactly("flatIds");
+            assertThat((String) JsonPath.read(r.getContentAsString(), "$.fieldErrors[0].messageKey")).isEqualTo(n > 5_000 ? "validation.size" : "validation.invalid");
+        }
+        nothingOfAChargeWasSaved();
     }
 
     static String emptyFlatIds(int n) {

@@ -49,6 +49,10 @@ public final class TestPhotos {
         return write(image, "png", false);
     }
 
+    public static byte[] interlacedPng(BufferedImage image) {
+        return write(image, "png", true);
+    }
+
     public static byte[] gif(int width, int height) {
         return write(picture(width, height, BufferedImage.TYPE_INT_RGB), "gif", false);
     }
@@ -155,6 +159,94 @@ public final class TestPhotos {
         out.writeBytes(chunk("IDAT", data.toByteArray()));
         out.writeBytes(chunk("IEND", new byte[0]));
         return out.toByteArray();
+    }
+
+    /**
+     * A real JPEG of any size in a few bytes: the header promises {@code width x height}, the picture data are (almost) missing and the
+     * decoder fills in grey. What it costs the server depends on the header alone.
+     *
+     * @param frame    0xC0 baseline or 0xC2 progressive
+     * @param sampling the sampling factors of each colour component, e.g. {@code 0x22, 0x11, 0x11} for 4:2:0
+     * @param scans    how often the picture is drawn
+     */
+    public static byte[] tinyJpeg(int frame, int width, int height, int[] sampling, int scans) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(new byte[] {(byte) 0xFF, (byte) 0xD8});
+        byte[] quantisation = new byte[65];
+        java.util.Arrays.fill(quantisation, (byte) 1);
+        quantisation[0] = 0;
+        out.writeBytes(segment(0xDB, quantisation));
+        out.writeBytes(segment(frame, frameHeader(width, height, sampling)));
+        byte[] codes = new byte[18]; // one code of one bit, for the value 0
+        codes[1] = 1;
+        out.writeBytes(segment(0xC4, codes));
+        if (frame != 0xC2) {
+            codes[0] = 0x10;
+            out.writeBytes(segment(0xC4, codes));
+        }
+        for (int i = 0; i < scans; i++) {
+            ByteBuffer scan = ByteBuffer.allocate(4 + 2 * sampling.length).put((byte) sampling.length);
+            for (int c = 1; c <= sampling.length; c++) {
+                scan.put((byte) c).put((byte) 0);
+            }
+            out.writeBytes(segment(0xDA, scan.put((byte) 0).put((byte) (frame == 0xC2 ? 0 : 63)).put((byte) 0).array()));
+        }
+        out.writeBytes(new byte[] {(byte) 0xFF, (byte) 0xD9});
+        return out.toByteArray();
+    }
+
+    /** The content of a frame segment with 8 bits a sample. */
+    public static byte[] frameHeader(int width, int height, int... sampling) {
+        ByteBuffer b = ByteBuffer.allocate(6 + 3 * sampling.length).put((byte) 8).putShort((short) height).putShort((short) width).put((byte) sampling.length);
+        for (int c = 1; c <= sampling.length; c++) {
+            b.put((byte) c).put((byte) sampling[c - 1]).put((byte) 0);
+        }
+        return b.array();
+    }
+
+    /** F-007/SEC-1, first picture: full colour detail (4:4:4), progressive, about 50 megapixels = 150 million samples, under 200 bytes. */
+    public static byte[] fullDetailHuge() {
+        return tinyJpeg(0xC2, 7071, 7071, new int[] {0x11, 0x11, 0x11}, 1);
+    }
+
+    /** F-007/SEC-1, second picture: grey, about 50 megapixels, 10 bytes for each further pass over the whole picture. */
+    public static byte[] manyScans(int scans) {
+        return tinyJpeg(0xC2, 7071, 7071, new int[] {0x11}, scans);
+    }
+
+    /** A PNG that ends right after its header: enough for every check that must not decode. */
+    public static byte[] pngHeader(int width, int height, int bits, int colourType) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
+        out.writeBytes(chunk("IHDR", ByteBuffer.allocate(13).putInt(width).putInt(height).put((byte) bits).put((byte) colourType).put(new byte[3]).array()));
+        return out.toByteArray();
+    }
+
+    /** A JPEG with full colour detail (4:4:4); the JDK writer alone would halve the two colour components. */
+    public static byte[] fullDetail(BufferedImage image, boolean progressive) {
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (MemoryCacheImageOutputStream out = new MemoryCacheImageOutputStream(bytes)) {
+            ImageWriteParam param = writer.getDefaultWriteParam();
+            if (progressive) {
+                param.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+            }
+            var metadata = writer.getDefaultImageMetadata(new javax.imageio.ImageTypeSpecifier(image), param);
+            var root = (javax.imageio.metadata.IIOMetadataNode) metadata.getAsTree("javax_imageio_jpeg_image_1.0");
+            var components = root.getElementsByTagName("componentSpec");
+            for (int i = 0; i < components.getLength(); i++) {
+                ((org.w3c.dom.Element) components.item(i)).setAttribute("HsamplingFactor", "1");
+                ((org.w3c.dom.Element) components.item(i)).setAttribute("VsamplingFactor", "1");
+            }
+            metadata.setFromTree("javax_imageio_jpeg_image_1.0", root);
+            writer.setOutput(out);
+            writer.write(null, new IIOImage(image, null, metadata), param);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            writer.dispose();
+        }
+        return bytes.toByteArray();
     }
 
     private static byte[] chunk(String type, byte[] content) {

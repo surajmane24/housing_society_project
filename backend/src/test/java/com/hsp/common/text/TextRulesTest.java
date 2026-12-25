@@ -17,11 +17,11 @@ import tools.jackson.databind.json.JsonMapper;
 /** O-S1, AC-1.10, BR-15: the same data file as the TypeScript test of {@code safeText}. */
 class TextRulesTest {
 
-    private static final JsonNode DATA = read();
+    private static final JsonNode DATA = read("safe-text.json");
 
-    private static JsonNode read() {
+    private static JsonNode read(String file) {
         try {
-            return JsonMapper.builder().build().readTree(Files.readString(Path.of("../packages/shared/test-fixtures/safe-text.json")));
+            return JsonMapper.builder().build().readTree(Files.readString(Path.of("../packages/shared/test-fixtures/" + file)));
         } catch (java.io.IOException e) {
             throw new IllegalStateException("Cannot read the shared text test data", e);
         }
@@ -93,6 +93,48 @@ class TextRulesTest {
         assertThat(TextRules.isSafe(null)).isTrue();
         assertThat(TextRules.replaceUnsafe("ab\u0000c​d क्‍ष")).isEqualTo("ab?c?d क्?ष"); // the joiner exception is only for validation
         assertThat(TextRules.replaceUnsafe(null)).isNull();
+    }
+
+    // ---- F-008 trap 12: the same spaces, lengths and line breaks as the apps (B-050, B-055, B-057)
+
+    private static final JsonNode SPACES = read("text-spaces.json");
+
+    private static Stream<Integer> codePoints(String list) {
+        return SPACES.get(list).valueStream().map(n -> Integer.parseInt(n.asString().substring(2), 16));
+    }
+
+    @Test
+    void everyKindOfSpaceIsRemovedAtBothEndsAndNothingElse() {
+        assertThat(codePoints("spaces")).hasSize(25).allSatisfy(cp -> {
+            String s = Character.toString(cp);
+            assertThat(TextRules.strip(s + s + "a" + s + "b" + s)).as("U+%04X", cp).isEqualTo("a" + s + "b");
+            assertThat(TextRules.strip(s)).as("U+%04X alone", cp).isEmpty();
+        });
+        assertThat(codePoints("notSpaces")).allSatisfy(cp -> {
+            String text = Character.toString(cp) + "x" + Character.toString(cp);
+            assertThat(TextRules.strip(text)).as("U+%04X", cp).isEqualTo(text);
+        });
+        assertThat(TextRules.strip(null)).isNull();
+    }
+
+    /** The list is complete: it is the Unicode property White_Space, no more and no less. */
+    @Test
+    void theListIsTheUnicodeProperty() {
+        java.util.regex.Pattern whiteSpace = java.util.regex.Pattern.compile("\\p{IsWhite_Space}");
+        java.util.Set<Integer> listed = codePoints("spaces").collect(java.util.stream.Collectors.toSet());
+        for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
+            if (whiteSpace.matcher(Character.toString(cp)).matches() != listed.contains(cp)) {
+                throw new AssertionError("U+%04X".formatted(cp));
+            }
+        }
+    }
+
+    @Test
+    void stripLengthAndLinesGiveTheSharedAnswers() {
+        SPACES.get("strip").forEach(n -> assertThat(TextRules.strip(n.get("input").asString())).as(n.get("note").asString()).isEqualTo(n.get("output").asString()));
+        SPACES.get("length").forEach(n -> assertThat(TextRules.length(n.get("input").asString())).as(n.get("input").asString()).isEqualTo(n.get("length").asInt()));
+        SPACES.get("lines").forEach(n -> assertThat(TextRules.lines(n.get("input").asString())).as(n.get("input").asString()).isEqualTo(n.get("output").asString()));
+        assertThat(TextRules.lines(null)).isNull();
     }
 
     private record Holder(@SafeText(startsWithLetterOrDigit = true) String name) {}

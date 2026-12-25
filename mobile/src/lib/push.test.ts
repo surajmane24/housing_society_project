@@ -167,8 +167,8 @@ describe('unregisterPush (AC-7.4)', () => {
 
 describe('taps (AC-7.3, AC-7.8)', () => {
   it('only a valid Inbox item id opens something', () => {
-    expect(pushTarget(response({ inboxItemId: ITEM }))).toBe(`/notifications/${ITEM}`);
-    expect(pushTarget(response({ inboxItemId: ITEM.toUpperCase() }))).toBe(`/notifications/${ITEM}`);
+    expect(pushTarget(response({ inboxItemId: ITEM }))).toBe(`/notifications/${ITEM}?open=1`);
+    expect(pushTarget(response({ inboxItemId: ITEM.toUpperCase() }))).toBe(`/notifications/${ITEM}?open=1`);
     expect(pushTarget(response({ inboxItemId: '../../profile' }))).toBeNull();
     expect(pushTarget(response({ inboxItemId: `${ITEM}/../x` }))).toBeNull();
     expect(pushTarget(response({ url: 'https://evil.example' }))).toBeNull();
@@ -187,11 +187,11 @@ describe('taps (AC-7.3, AC-7.8)', () => {
     let signedIn = false;
     const stop = watchPushTaps({ signedIn: () => signedIn, open, remember });
     tap!(response({ inboxItemId: ITEM }));
-    expect(remember).toHaveBeenCalledWith(`/notifications/${ITEM}`);
+    expect(remember).toHaveBeenCalledWith(`/notifications/${ITEM}?open=1`);
     expect(open).not.toHaveBeenCalled();
     signedIn = true;
     tap!(response({ inboxItemId: ITEM }));
-    expect(open).toHaveBeenCalledWith(`/notifications/${ITEM}`);
+    expect(open).toHaveBeenCalledWith(`/notifications/${ITEM}?open=1`);
     stop();
   });
 
@@ -200,6 +200,6 @@ describe('taps (AC-7.3, AC-7.8)', () => {
     const remember = jest.fn();
     watchPushTaps({ signedIn: () => false, open: jest.fn(), remember });
     await new Promise((r) => setTimeout(r, 0));
-    expect(remember).toHaveBeenCalledWith(`/notifications/${ITEM}`);
+    expect(remember).toHaveBeenCalledWith(`/notifications/${ITEM}?open=1`);
   });
 });

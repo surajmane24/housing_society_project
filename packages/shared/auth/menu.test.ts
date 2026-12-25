@@ -116,3 +116,16 @@ describe('expenses entry (F-007 AC-9.5)', () => {
     ).not.toContain('/expenses');
   });
 });
+
+describe('notices entry (F-008 AC-8.1)', () => {
+  it('needs NOTICES_VIEW, stands after Home and shows on the web and the phone, also without a flat', () => {
+    for (const platform of ['web', 'mobile'] as const)
+      expect(visibleMenu(['PEOPLE_VIEW', 'NOTICES_VIEW'], { platform, hasFlat: false }).map((i) => i.path)).toEqual([
+        '/',
+        '/notices',
+        '/people',
+        '/profile',
+      ]);
+    expect(visibleMenu(['PEOPLE_VIEW', 'NOTICES_MANAGE']).map((i) => i.path)).not.toContain('/notices');
+  });
+});

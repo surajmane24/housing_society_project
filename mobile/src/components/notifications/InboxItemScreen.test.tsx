@@ -4,7 +4,8 @@ import { fakeServer, json, ME, problem } from '@/test/server';
 import { InboxItemScreen } from './InboxItemScreen';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
 
 const resident = { ...ME, roles: ['OWNER'], permissions: ['PROFILE_OWN', 'NOTIFICATIONS_OWN'], flatLabels: ['A-101'] };
 const details = (over: Record<string, unknown> = {}) => ({
@@ -20,7 +21,10 @@ const details = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-beforeEach(() => mockPush.mockClear());
+beforeEach(() => {
+  mockPush.mockClear();
+  mockReplace.mockClear();
+});
 
 describe('One notification on the phone (S-35; AC-4.3, 4.6)', () => {
   it('shows the text, marks it read once and opens the bill', async () => {
@@ -76,5 +80,38 @@ describe('One notification on the phone (S-35; AC-4.3, 4.6)', () => {
     });
     await renderApp(<InboxItemScreen id="n9" />, { fetch: s.fetch });
     expect(await screen.findByText('This notification was not found.')).toBeTruthy();
+  });
+
+  const from = (source: object) =>
+    fakeServer({
+      'GET /api/v1/me': () => json(resident),
+      'GET /api/v1/me/inbox-items/n1': () => json(details({ source })),
+      'POST /api/v1/me/inbox-items/n1/read': () => json(details({ read: true, source })),
+    });
+
+  it('"Open" of a notice leads to the notice (F-008 AC-9.10)', async () => {
+    await renderApp(<InboxItemScreen id="n1" />, { fetch: from({ kind: 'NOTICE', id: 'x1', available: true }).fetch });
+    await fireEvent.press(await screen.findByTestId('inbox-open'));
+    expect(mockPush).toHaveBeenCalledWith('/notices/x1');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('after a tap on a push an available notice opens at once, and the item is marked read (F-008 AC-9.10)', async () => {
+    const s = from({ kind: 'NOTICE', id: 'x1', available: true });
+    await renderApp(<InboxItemScreen id="n1" fromPush />, { fetch: s.fetch });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/notices/x1'));
+    await waitFor(() => expect(s.count('POST /api/v1/me/inbox-items/n1/read')).toBe(1));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a notice that is no longer available', { kind: 'NOTICE', id: 'x1', available: false }],
+    ['a bill (F-010 AC-7.3)', { kind: 'BILL', id: 'b1', available: true }],
+  ])('after a tap on a push the item stays open for %s', async (_what, source) => {
+    const s = from(source);
+    await renderApp(<InboxItemScreen id="n1" fromPush />, { fetch: s.fetch });
+    await waitFor(() => expect(s.count('POST /api/v1/me/inbox-items/n1/read')).toBe(1));
+    expect(screen.getByTestId('inbox-item-body')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

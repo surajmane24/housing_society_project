@@ -2500,7 +2500,8 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
-            "minItems" : 1,
+            "maxItems" : 6,
+            "minItems" : 0,
             "type" : "array",
             "uniqueItems" : true
           }
@@ -3277,6 +3278,477 @@
         "required" : [ "effectiveFrom", "version" ],
         "type" : "object"
       },
+      "NoticeActions" : {
+        "properties" : {
+          "addFiles" : {
+            "type" : "boolean"
+          },
+          "change" : {
+            "type" : "boolean"
+          },
+          "delete" : {
+            "type" : "boolean"
+          },
+          "pin" : {
+            "type" : "boolean"
+          },
+          "publish" : {
+            "type" : "boolean"
+          },
+          "removeFiles" : {
+            "type" : "boolean"
+          },
+          "unpin" : {
+            "type" : "boolean"
+          },
+          "withdraw" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "addFiles", "change", "delete", "pin", "publish", "removeFiles", "unpin", "withdraw" ],
+        "type" : "object"
+      },
+      "NoticeAudience" : {
+        "properties" : {
+          "recipients" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "urgentLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "urgentNextAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "recipients", "urgentLeft" ],
+        "type" : "object"
+      },
+      "NoticeChange" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "fileIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "showUntil" : {
+            "description" : "The last day the notice is shown, in India",
+            "format" : "date",
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 5000,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "text", "title", "version" ],
+        "type" : "object"
+      },
+      "NoticeDetails" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "files" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeFileView"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "manage" : {
+            "$ref" : "#/components/schemas/NoticeManageView"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "files", "id", "pinned", "text", "title", "urgent" ],
+        "type" : "object"
+      },
+      "NoticeFeedItem" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "isNew" : {
+            "type" : "boolean"
+          },
+          "pdfs" : {
+            "description" : "How many PDFs",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pictures" : {
+            "description" : "How many pictures",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "textStart" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "NOTICE" ],
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "id", "isNew", "pdfs", "pictures", "pinned", "publishedAt", "textStart", "title", "type", "urgent" ],
+        "type" : "object"
+      },
+      "NoticeFileView" : {
+        "properties" : {
+          "height" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "JPEG", "PNG", "PDF" ],
+            "type" : "string"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sizeBytes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "kind", "position", "sizeBytes" ],
+        "type" : "object"
+      },
+      "NoticeForm" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "fileIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "pinned" : {
+            "description" : "Only with publish",
+            "type" : "boolean"
+          },
+          "publish" : {
+            "description" : "Publish at once; absent = save a draft",
+            "type" : "boolean"
+          },
+          "showUntil" : {
+            "description" : "The last day the notice is shown, in India",
+            "format" : "date",
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 5000,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 120,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "urgent" : {
+            "description" : "Only with publish",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "text", "title" ],
+        "type" : "object"
+      },
+      "NoticeListItem" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          },
+          "files" : {
+            "description" : "How many files",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "read" : {
+            "$ref" : "#/components/schemas/NoticeReadCount",
+            "description" : "Absent for a draft and for a caller who may not see read receipts"
+          },
+          "showUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "category", "files", "id", "pinned", "state", "title", "urgent" ],
+        "type" : "object"
+      },
+      "NoticeManageView" : {
+        "properties" : {
+          "actions" : {
+            "$ref" : "#/components/schemas/NoticeActions"
+          },
+          "changedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "changedBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "publishedBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          },
+          "showUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withdrawReason" : {
+            "type" : "string"
+          },
+          "withdrawnAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "withdrawnBy" : {
+            "$ref" : "#/components/schemas/NoticePersonRef"
+          }
+        },
+        "required" : [ "actions", "createdAt", "createdBy", "state", "version" ],
+        "type" : "object"
+      },
+      "NoticePersonRef" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "memberId", "name" ],
+        "type" : "object"
+      },
+      "NoticePublishRequest" : {
+        "properties" : {
+          "urgent" : {
+            "description" : "Absent = not urgent",
+            "type" : "boolean"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "NoticeReadCount" : {
+        "properties" : {
+          "read" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readers" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "read", "readers" ],
+        "type" : "object"
+      },
+      "NoticeReadRow" : {
+        "properties" : {
+          "beforeLastUpdate" : {
+            "type" : "boolean"
+          },
+          "flats" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "readAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "relations" : {
+            "items" : {
+              "enum" : [ "OWNER", "TENANT", "FAMILY_MEMBER", "COMMITTEE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "beforeLastUpdate", "flats", "memberId", "name", "relations" ],
+        "type" : "object"
+      },
+      "NoticeReadSummary" : {
+        "properties" : {
+          "flats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flatsRead" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "read" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readBeforeUpdate" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readers" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flats", "flatsRead", "read", "readBeforeUpdate", "readers" ],
+        "type" : "object"
+      },
+      "NoticeVersionRequest" : {
+        "properties" : {
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "NoticeWithdrawRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
       "NotificationChannelStatus" : {
         "properties" : {
           "email" : {
@@ -3298,7 +3770,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "result" : {
@@ -3315,7 +3787,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -3345,7 +3817,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -3568,6 +4040,8 @@
               "format" : "uuid",
               "type" : "string"
             },
+            "maxItems" : 5000,
+            "minItems" : 0,
             "type" : "array"
           },
           "method" : {
@@ -3912,6 +4386,78 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/LinkView"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseNoticeFeedItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeFeedItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseNoticeListItem" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeListItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems" ],
+        "type" : "object"
+      },
+      "PageResponseNoticeReadRow" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoticeReadRow"
             },
             "type" : "array"
           },
@@ -5268,7 +5814,7 @@
             "type" : "string"
           },
           "reason" : {
-            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
+            "enum" : [ "OFF_BY_YOU", "NO_CONFIRMED_EMAIL", "NO_DEVICE", "NOT_SET_UP", "ALREADY_READ", "TOO_MANY", "DAILY_EMAIL_LIMIT", "PERSON_NOT_ACTIVE", "NO_LONGER_LINKED", "SOURCE_CLOSED", "DEVICE_NOT_REGISTERED", "ADDRESS_REFUSED", "PROVIDER_ERROR", "TIMEOUT", "NO_CONNECTION", "PROVIDER_BUSY", "INTERRUPTED", "NO_INBOX" ],
             "type" : [ "string", "null" ]
           },
           "status" : {
@@ -5375,6 +5921,8 @@
               "enum" : [ "SOCIETY_ADMIN", "TREASURER", "COMMITTEE_MEMBER", "OWNER", "TENANT", "FAMILY_MEMBER" ],
               "type" : "string"
             },
+            "maxItems" : 6,
+            "minItems" : 0,
             "type" : "array",
             "uniqueItems" : true
           },
@@ -5387,6 +5935,34 @@
         "type" : "object"
       },
       "UploadedExpenseFile" : {
+        "properties" : {
+          "height" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "JPEG", "PNG", "PDF" ],
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "description" : "Pixels; absent for a PDF",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "kind", "sizeBytes" ],
+        "type" : "object"
+      },
+      "UploadedNoticeFile" : {
         "properties" : {
           "height" : {
             "description" : "Pixels; absent for a PDF",
@@ -5608,6 +6184,79 @@
         },
         "summary" : "Actuator web endpoint 'health'",
         "tags" : [ "Actuator" ]
+      }
+    },
+    "/api/v1/all-notices" : {
+      "get" : {
+        "operationId" : "list_15",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DRAFT", "PUBLISHED", "EXPIRED", "WITHDRAWN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNoticeListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "all-notices-controller" ]
       }
     },
     "/api/v1/auth/login" : {
@@ -6238,7 +6887,7 @@
         "tags" : [ "charge-head-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -6266,7 +6915,7 @@
     },
     "/api/v1/charge-heads/{id}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6717,7 +7366,7 @@
     },
     "/api/v1/expense-files" : {
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -6751,7 +7400,7 @@
     },
     "/api/v1/expense-files/{fileId}" : {
       "delete" : {
-        "operationId" : "discard",
+        "operationId" : "discard_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "fileId",
@@ -6922,7 +7571,7 @@
         "tags" : [ "expense-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
@@ -6983,7 +7632,7 @@
         "tags" : [ "expense-controller" ]
       },
       "put" : {
-        "operationId" : "change",
+        "operationId" : "change_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7094,7 +7743,7 @@
     },
     "/api/v1/expenses/{id}/files/{fileId}" : {
       "get" : {
-        "operationId" : "download",
+        "operationId" : "download_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7548,7 +8197,7 @@
         "tags" : [ "flat-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8130,7 +8779,7 @@
     },
     "/api/v1/flats/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9029,6 +9678,592 @@
           }
         },
         "tags" : [ "my-dues-controller" ]
+      }
+    },
+    "/api/v1/notice-files" : {
+      "post" : {
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadedNoticeFile"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      }
+    },
+    "/api/v1/notice-files/{fileId}" : {
+      "delete" : {
+        "operationId" : "discard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      }
+    },
+    "/api/v1/notices" : {
+      "get" : {
+        "operationId" : "feed",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "GENERAL", "MAINTENANCE_REPAIRS", "WATER_ELECTRICITY", "SECURITY_SAFETY", "MEETINGS", "EVENTS_FESTIVALS", "RULES_REMINDERS", "NEWS", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "unreadOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNoticeFeedItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/audience" : {
+      "get" : {
+        "operationId" : "audience",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeAudience"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      },
+      "get" : {
+        "operationId" : "open",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/files/{fileId}" : {
+      "delete" : {
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      },
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-file-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/pin" : {
+      "post" : {
+        "operationId" : "pin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticePublishRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/reads" : {
+      "get" : {
+        "operationId" : "readReceipts",
+        "parameters" : [ {
+          "description" : "Page number, starting at 0",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size, 1 to 100",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "field,asc or field,desc; repeatable",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "show",
+          "required" : false,
+          "schema" : {
+            "default" : "ALL",
+            "enum" : [ "ALL", "READ", "NOT_READ", "READ_BEFORE_UPDATE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNoticeReadRow"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-read-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/reads/summary" : {
+      "get" : {
+        "operationId" : "readReceiptSummary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeReadSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-read-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/unpin" : {
+      "post" : {
+        "operationId" : "unpin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
+      }
+    },
+    "/api/v1/notices/{id}/withdraw" : {
+      "post" : {
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoticeWithdrawRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notice-controller" ]
       }
     },
     "/api/v1/notification-settings" : {

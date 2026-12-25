@@ -1,4 +1,4 @@
-import type { FileLimits } from './files';
+import { DOCUMENT_FILE_LIMITS, type FileLimits } from './files';
 import { isSafeText, startsWithLetterOrDigit } from './text';
 import { z } from './zod';
 
@@ -43,13 +43,7 @@ export const EXPENSE_LIMITS = {
 } as const;
 
 /** BR-12, the backend `ExpenseFiles.BILLS`. */
-export const EXPENSE_FILE_LIMITS: FileLimits = {
-  kinds: ['JPEG', 'PNG', 'PDF'],
-  maxBytes: 5 * 1024 * 1024,
-  maxFiles: 5,
-  maxPixels: 50_000_000,
-  maxSide: 2000,
-};
+export const EXPENSE_FILE_LIMITS: FileLimits = DOCUMENT_FILE_LIMITS;
 
 /** The form of an expense as typed (S-46). */
 export interface ExpenseFormValues {
