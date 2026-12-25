@@ -72,7 +72,7 @@ an EAS development build (device check DC-10).
 
 ### File storage (F-007, ADR-017)
 
-Uploaded files (bills of expenses, later photos and documents) live in one private bucket of any S3-compatible server. Locally that
+Uploaded files (bills of expenses, files of notices, photos of complaints) live in one private bucket of any S3-compatible server. Locally that
 is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-local` at its first start. Staging and production need:
 
 | Setting                            | What                                                                   |
@@ -99,6 +99,17 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 - **Backup:** the database has only the list of files; back up the bucket too. Files deleted in HSP must also leave the backups.
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
   `File purge: ... removed files are still in the storage after more than 23 hours` (the promise "gone within 24 hours" is at risk).
+
+### Complaints (F-009)
+
+- **Who sees a complaint:** the person who raised it, while he has a current link to the flat (for a common area: to any flat), and the
+  handlers (Society Admin, Committee member). Nobody else of the same flat, and not the Treasurer.
+- **One job does everything that only time brings** (`ComplaintClockJob`, every 5 minutes and 2 minutes after a start): it closes a complaint 7
+  days after "Resolved", sends the reminders and the Monday summary, and takes the photos away 12 months after closing. After a stop it does
+  what was missed; two servers at once do nothing twice. Settings, both optional: `hsp.complaint.clock-cron` (Spring cron, zone Asia/Kolkata,
+  default `0 */5 * * * *`) and `hsp.complaint.clock-enabled=false`, which switches the job off on a server. **At least one server must run it.**
+- A complaint that fails in every run is left out, and the log has an error for it every 5 minutes. Nothing else warns you.
+- Residents attach JPEG and PNG only, no PDF, as long as files are not scanned for viruses (B-065).
 
 ## Install dependencies
 
@@ -227,7 +238,13 @@ The approval of expenses by a second person is Off until the society switches it
 
 **F-008 (V23):** the migration runs at the next backend start and only adds the tables `notice` and `notice_read`. No new setting. The memory of the server is the one above: heap + 1,050 MB **with** `MALLOC_ARENA_MAX=2` replaces the older figure of heap + 900 MB, which was too small.
 
-**F-009 (V24, so far):** the migration adds the table `upload_attempt`. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.
+**F-009 (V24, V25):** the migrations run at the next backend start and only add tables: `upload_attempt` (V24) and `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25).
+
+1. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. The memory a server needs is under [File storage](#file-storage-f-007-adr-017).
+2. No new secret and no setting you must set. The two settings of the complaint job are optional, see [Complaints](#complaints-f-009).
+3. The mobile app has two new modules with native code (`expo-image-picker`, `expo-image-manipulator`): run `pnpm install` and build a development build again; Expo Go has both. The app asks for the camera and the photos when a person adds a photo.
+4. What people notice: "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A failed file stays in the list of a form until it is removed or chosen again. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.
+5. Everybody finds a new category "Complaints" in the notification settings, switched on. No e-mail is sent for complaints.
 
 ## First society and first login (F-002)
 
