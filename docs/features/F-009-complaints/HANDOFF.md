@@ -392,3 +392,55 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-19 alone with its own commit and green CI, then T-20 to T-23, one commit per task → code, the tests named in design 9, and the slice 4 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: no message holds a text, a name, a flat or a hint of an internal note, and a waiting push is checked per person (tests first). Reuse: `ComplaintVisibility.viewsOf`, `ComplaintHandlers`, `ComplaintSteps`, `ComplaintStatusPolicy`, `NotificationService`, the pattern of `FilePurgeJob`, `FileStorageService.attach` with fewer ids. Watch out: `Clock` everywhere, never `now()`; every change of status raises `state_version`; existing notification and notice tests stay unchanged; `V25__complaints.sql` is not edited; no screens.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 5).
+
+---
+## 2026-12-25 20:05 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE for slice 4 (T-19 to T-23)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-009-complaints`  **Last code commit:** `4755a53`; after it documents only  **Pushed:** yes
+
+### What I did
+- T-19 `c8743f2` (alone, CI 51790743553 green), T-20 `0b44607` with fix `04ac85f`, T-21 `fdaad10`, T-22 `077ffcf`, T-23 `55ef12a`, two more tests `4755a53`.
+- Works on the server: messages for every event of US-14, closing 7 days after Resolved, three reminders, the weekly summary, photos deleted 12 months after closing, and a waiting push asked per person just before it is sent (B-064). No migration, no change of the API, no screen.
+- CI 51798724766 green on `4755a53`. One red run before it (51793111800): my own mistake, section 42.
+
+### Self-verification
+- Per AC with evidence: `03-dev-notes.md` section 45. Partial by plan: screens (slices 5 and 6).
+- No row of the notification service, no push and no log line holds a text, a name, a flat or a place (`ComplaintMessageContentIT`, three languages).
+
+### Instructions for developer (slice 5)
+1. Read: `02-design.md` 6.1 to 6.3, 9 slice 5 and the traps; `03-dev-notes.md` 20 to 46.
+2. Do: T-24 to T-27, one commit per task.
+3. Already there from slice 4: the Category `COMPLAINTS` and the six types in `packages/shared/constants` with labels in three languages. Nothing else in web or phone.
+4. Watch out for:
+   - Two Source kinds for "Open": `COMPLAINT` (id = complaint) and `COMPLAINT_LIST` (id = society; leads to the list with "Past target only"). A handler who raised the complaint has two views; decide by the type of the message or by design 6.
+   - The raiser's buttons send `statusVersion`, the handler's `stateVersion` (trap 16).
+   - Opening a complaint marks the own Inbox items Read on the server; the screens only have to refresh the unread number.
+   - A photo place can be `EXPIRED` now ("Photo deleted 12 months after closing"), and the history has `AUTO_CLOSED` and, for handlers, `PHOTOS_EXPIRED` with `removedCount`, both without an actor.
+
+### Open questions / blockers
+- None blocks.
+- **Architect:** three points differ from design 8.1 (section 43, points 1 to 3), and ADR-007 needs `ComplaintClockJob` in its list for `runAs`. Still open from slice 3: the permission of the upload address and the sentence about `ComplaintStore` in ADR-007.
+- **Manager:** the rare fault of F-008 (`NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment`) still needs a rating; it did not appear in this slice's runs. B-064 can be closed for complaints.
+- **Product owner:** Q1 to Q30 have their defaults applied, none is approved. The Hindi and Marathi texts of the messages are drafts (Q22).
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 4 is built and pushed, CI 51798724766 green on `4755a53`, status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q30 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 5 only (T-24 to T-27, shared code and web)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-2 to US-12, US-16) → `02-design.md` (0.7, 3, 6.1 to 6.3, 9 slice 5, traps 16 and 20) → `03-dev-notes.md` (sections 20 to 46) → the latest note in `HANDOFF.md` (developer → developer, slice 4).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `ComplaintClockJob` and `ComplaintSourceGate` exist, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: T-24, T-25, T-26, T-27, one commit per task → code, the tests named in design 9, and the slice 5 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: the resident screen takes the resident type only; buttons follow `actions`; every text of a person is shown as characters, never as HTML; 390 px and 1280 px in three languages. Reuse: `useFileUploads`, `ListPage`, `FileUploadList`, `AuthImage`, the notice screens as the pattern. Watch out: API calls only through `packages/shared/api`; the raiser sends `statusVersion`, a handler `stateVersion`; no phone screens (slice 6).
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 6).
