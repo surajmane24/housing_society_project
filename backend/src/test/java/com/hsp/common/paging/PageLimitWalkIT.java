@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.ResidentApiSupport;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import java.net.URI;
@@ -40,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PageLimitWalkIT extends AbstractIntegrationTest {
 
     /** The lists of 2026-12-25. An empty or half walk proves nothing, so there are never fewer. */
-    private static final int LISTS = 19;
+    private static final int LISTS = 21;
 
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
@@ -68,6 +69,8 @@ class PageLimitWalkIT extends AbstractIntegrationTest {
         }
         // every permission there is, or half of the lists would answer 403
         everybody = login.active(EnumSet.allOf(Role.class));
+        // and a flat: without one "my complaints" is refused (F-009 R-6)
+        ResidentApiSupport.newLink(everybody, ResidentApiSupport.newFlat(everybody), "OWNER", null);
     }
 
     @Test

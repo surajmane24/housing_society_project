@@ -116,4 +116,13 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule noticeNamesNoRole = GuardRails.NOTICE_NAMES_NO_ROLE;
+
+    @ArchTest
+    static final ArchRule complaintFullTimelineOnlyForHandlers = GuardRails.COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS;
+
+    @ArchTest
+    static final ArchRule complaintResidentViewKnowsNothingInternal = GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL;
+
+    @ArchTest
+    static final ArchRule complaintWhoOnlyInTheApprovedList = GuardRails.COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST;
 }

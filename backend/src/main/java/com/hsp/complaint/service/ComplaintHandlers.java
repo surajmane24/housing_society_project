@@ -1,0 +1,41 @@
+package com.hsp.complaint.service;
+
+import com.hsp.common.security.Permission;
+import com.hsp.common.security.Role;
+import com.hsp.common.security.RolePermissions;
+import com.hsp.people.service.NotificationContacts;
+import com.hsp.people.service.NotificationContacts.ContactFacts;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Who handles complaints now: the Active members whose roles give {@code COMPLAINTS_MANAGE}. No role is named here (C-1). An assignee who is not in this set
+ * counts as no assignee, everywhere (AC-7.5).
+ */
+@Component
+public class ComplaintHandlers {
+
+    private static final Set<Role> ROLES = Arrays.stream(Role.values()).filter(r -> RolePermissions.of(r).contains(Permission.COMPLAINTS_MANAGE)).collect(Collectors.toUnmodifiableSet());
+
+    private final NotificationContacts contacts;
+
+    public ComplaintHandlers(NotificationContacts contacts) {
+        this.contacts = contacts;
+    }
+
+    /** Member id and name, ordered by name. Read it once per request. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> current() {
+        Map<UUID, String> out = new LinkedHashMap<>();
+        contacts.membersWithRoles(ROLES).stream().sorted(Comparator.comparing(ContactFacts::name, String.CASE_INSENSITIVE_ORDER).thenComparing(ContactFacts::memberId))
+                .forEach(m -> out.put(m.memberId(), m.name()));
+        return out;
+    }
+}

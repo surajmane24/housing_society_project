@@ -480,6 +480,40 @@ final class GuardRails {
             .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
             .allowEmptyShould(true);
 
+    /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */
+    static final ArchRule COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS = noClasses()
+            .that(DescribedPredicate.describe("are not HandlerComplaintViews", (JavaClass c) -> !c.getName().equals("com.hsp.complaint.service.HandlerComplaintViews")))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.repository.ComplaintEntryRepository", Set.of("fullTimeline"))
+                    .or(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("allPhotos"))))
+            .allowEmptyShould(true);
+
+    /** F-009 (AC-4.4): the class that builds the answer of the raiser cannot even read what he must not see. */
+    static final ArchRule COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL = noClasses()
+            .that().haveSimpleNameStartingWith("Resident").and().resideInAPackage("com.hsp.complaint.service..")
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getAssigneeMemberId", "getAssignedByMemberId", "getAssignedAt", "getWorkGivenTo", "getAnswerBy",
+                    "getFirstAnswerAt", "getSolveFrom", "getSolveBy", "getCommentCount", "getNoteCount", "getPhotoCount"))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getActorMemberId", "getOldCategory", "getNewCategory", "getAssigneeMemberId", "getSolveBy", "getTargetMet",
+                            "getRemovedKind", "getRefEntryId", "getReason", "getRemovedCount"))))
+            .orShould().dependOnClassesThat().haveSimpleNameStartingWith("Handler")
+            .orShould().dependOnClassesThat().haveSimpleName("ComplaintHandlers")
+            .orShould().dependOnClassesThat().haveSimpleName("NotificationContacts")
+            .allowEmptyShould(true);
+
+    /** F-009 (C-1, design 5.5): the classes that may ask who raised a complaint, about which flat it is, or for whom an entry is. */
+    static final Set<String> COMPLAINT_WHO_ALLOWED = Set.of("com.hsp.complaint.entity.Complaint", "com.hsp.complaint.entity.ComplaintEntry", "com.hsp.complaint.service.ComplaintVisibility",
+            "com.hsp.complaint.service.ResidentComplaintViews", "com.hsp.complaint.service.HandlerComplaintViews");
+
+    static final ArchRule COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST = noClasses()
+            .that(DescribedPredicate.describe("are not in COMPLAINT_WHO_ALLOWED", (JavaClass c) -> !COMPLAINT_WHO_ALLOWED.contains(c.getName())))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getRaisedByMemberId", "getFlatId"))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getAudience"))))
+            .allowEmptyShould(true);
+
+    /** A call or a method reference to one of these methods. */
+    private static DescribedPredicate<JavaAccess<?>> complaintMember(String owner, Set<String> names) {
+        return DescribedPredicate.describe("the target is one of " + names + " of " + owner, access -> access.getTargetOwner().getName().equals(owner) && names.contains(access.getTarget().getName()));
+    }
+
     // ---- Conditions ----
 
     private static boolean allowedClass(JavaClass c, List<String> allowed) {
@@ -1044,6 +1078,7 @@ final class GuardRails {
         all.addAll(PLATFORM_ENTITIES);
         all.addAll(PLATFORM_REPOSITORIES.values());
         all.addAll(NOTICE_STATE_ALLOWED);
+        all.addAll(COMPLAINT_WHO_ALLOWED);
         all.add(UPLOAD_READER);
         return all;
     }

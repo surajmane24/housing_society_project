@@ -1,5 +1,7 @@
 package com.hsp.complaint;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.ResidentApiSupport;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
@@ -12,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * What the complaint tests share: a handler, and rows of the complaint tables written straight into the database, so that a test can start from any state.
@@ -26,6 +30,20 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
     /** A Committee member of a new society, without a flat. */
     protected LoggedIn handler() {
         return login.active(Set.of(Role.COMMITTEE_MEMBER));
+    }
+
+    /** A valid form about this flat, or about a common area when it is null. */
+    protected static Map<String, Object> form(UUID flat, Object... changes) {
+        Map<String, Object> f = Map.of("category", "LIFT", "about", flat == null ? "COMMON_AREA" : "FLAT", "title", "Lift stops", "description", "It stops between two floors.");
+        return with(with(f, "flatId", flat), changes);
+    }
+
+    protected ResultActions raise(LoggedIn who, Object key, Map<String, Object> form) throws Exception {
+        return send(who, post(MINE).header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON).content(body(form)));
+    }
+
+    protected ResultActions raise(LoggedIn who, Map<String, Object> form) throws Exception {
+        return raise(who, UUID.randomUUID(), form);
     }
 
     protected Instant now() {
