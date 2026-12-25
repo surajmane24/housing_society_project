@@ -350,7 +350,7 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 ### What I did
 - T-16 `ff6f428`, T-17 `022e041`, T-18 `548e431`.
 - Works through the API: upload (JPEG and PNG) and take back, up to 3 photos on a complaint, 2 on a comment, reply or note, 15 in all; download at both addresses; the author takes his own photo away, a handler any with a reason. No migration, no message, no screen.
-- CI 51780845797 green: 1,366 unit, 1,788 integration, 113 Playwright. Details, failures and deviations: `03-dev-notes.md` sections 29 to 37.
+- CI 51780845797 green (`548e431`, the last code commit): 1,366 unit, 1,788 integration, 113 Playwright. The next run, 51785029559, with documents only, was red by a rare fault of F-008 (below). Details, failures and deviations: `03-dev-notes.md` sections 29 to 37.
 
 ### Self-verification
 - Per AC with evidence: `03-dev-notes.md` section 36. Partial by plan: "Open" from the Inbox (slice 4), screens (slices 5 and 6).
@@ -367,6 +367,7 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 
 ### Open questions / blockers
 - None blocks.
+- **Manager (F-008, needs a backlog entry):** who opens a notice in the moment a change of it is being saved can get the old text and still count as a reader of the new one. `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` found it once (CI 51785029559, round 13). Cause and a possible fix: section 33. Until then this test can turn a CI run red; do not loosen it.
 - **Architect:** the design asks for `hasAnyAuthority` at the two upload addresses, ADR-007 allows exactly one permission. Built with `PROFILE_OWN` plus a check in the service (section 34 point 1). Also: ADR-007 names only the counter for `ComplaintStore`; it inserts the photo rows too.
 - **Architect or Manager, from slice 2:** AC-10.10 (403) and design T-13 (400) differ.
 - **Product owner:** Q1 to Q30 have their defaults applied, none is approved.

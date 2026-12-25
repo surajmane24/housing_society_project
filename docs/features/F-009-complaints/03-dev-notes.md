@@ -491,7 +491,11 @@ None was removed, skipped or loosened.
 | Playwright | not run | 113, 0 failures |
 | `typecheck`, `lint` | clean | clean, also `format:check` |
 
-No test class of the repository was left out: compared by name, and the numbers of CI and local agree. **CI runs:** 51778879811 (`ff6f428`, T-16) green; 51780845797 (`548e431`, T-17 and T-18 in one push) green.
+No test class of the repository was left out: compared by name, and the numbers of CI and local agree. **CI runs:** 51778879811 (`ff6f428`, T-16) green; 51780845797 (`548e431`, T-17 and T-18 in one push) green; **51785029559 (`807bc0e`, documents only, the same code) red**, one failure of 1,788:
+
+> `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment:147 [round 13] Expecting value to be true but was false`
+
+**This is a rare fault of F-008 (signed off), not of this slice and not of the test.** Found by reading the code, not reproduced: `NoticeCommandService.change` takes the time of the change before it commits, `NoticeQueryService.open` takes its time before it reads. A reader who opens the notice between the two gets the old text, but his time is later than that of the change, so the committee sees him as a reader of the new text (AC-11.3, BR-21 of F-008). Neither the code of notices nor the test was changed: it is outside this slice. A possible fix: the receipt keeps which version of the text was read, instead of comparing two times.
 
 **Timing** (`ComplaintTimingIT`, local, 50,000 complaints without photos): highest value 554 ms (first search), limit 3,000 ms. Lists do not read photos.
 
