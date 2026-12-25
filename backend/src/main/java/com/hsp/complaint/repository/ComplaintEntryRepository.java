@@ -3,6 +3,7 @@ package com.hsp.complaint.repository;
 import com.hsp.common.entity.HspRepository;
 import com.hsp.complaint.entity.ComplaintEntry;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** What happened to a complaint, oldest first. There are two reads on purpose: the raiser never gets an entry that is for handlers (AC-4.4, C-2). */
 @Transactional(readOnly = true)
 public interface ComplaintEntryRepository extends HspRepository<ComplaintEntry, UUID> {
+
+    /** The key is unique in the society, so it may belong to another complaint or person: compare them and the hash. */
+    Optional<ComplaintEntry> findByRequestKey(UUID requestKey);
 
     /** The only source of the resident view. */
     @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.audience = com.hsp.complaint.entity.EntryAudience.ALL"

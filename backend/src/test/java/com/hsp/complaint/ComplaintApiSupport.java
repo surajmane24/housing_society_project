@@ -1,10 +1,17 @@
 package com.hsp.complaint;
 
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.ResidentApiSupport;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,6 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -25,6 +37,7 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
 
     protected static final String MINE = "/api/v1/my-complaints";
     protected static final String ALL = "/api/v1/complaints";
+    private static final Set<String> PUTS = Set.of("assignee", "work-given-to", "category");
     protected static final List<String> STATUSES = List.of("OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED");
 
     /** A Committee member of a new society, without a flat. */
@@ -44,6 +57,65 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
 
     protected ResultActions raise(LoggedIn who, Map<String, Object> form) throws Exception {
         return raise(who, UUID.randomUUID(), form);
+    }
+
+    /** A step on a complaint, a comment, a removal: whatever is written under its address. */
+    protected ResultActions step(LoggedIn who, String family, Object id, String step, Object key, Map<String, Object> body) throws Exception {
+        String path = family + "/" + id + "/" + step;
+        return send(who, (PUTS.contains(step) ? put(path) : post(path)).header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON).content(body(body)));
+    }
+
+    /** A step of a handler who has the complaint open as it is now. {@code body}: name, value, name, value. */
+    protected ResultActions act(LoggedIn handler, Object id, String step, Object... body) throws Exception {
+        return step(handler, ALL, id, step, UUID.randomUUID(), with(Map.of("stateVersion", stateVersion(id)), body));
+    }
+
+    /** The same, and it must work. */
+    protected ResultActions done(LoggedIn handler, Object id, String step, Object... body) throws Exception {
+        return act(handler, id, step, body).andExpect(status().isOk());
+    }
+
+    /** Starts the call while somebody else holds the row of the complaint, does {@code meanwhile} as soon as the call waits, and lets it go on. */
+    protected <T> T whileItWaits(Object id, Callable<T> call, Runnable meanwhile) throws Exception {
+        try (ExecutorService pool = Executors.newSingleThreadExecutor(); Connection other = OwnerJdbc.dataSource().getConnection()) {
+            other.setAutoCommit(false);
+            Future<T> answer;
+            try {
+                try (PreparedStatement lock = other.prepareStatement("select id from complaint where id = ?::uuid for update")) {
+                    lock.setString(1, id.toString());
+                    lock.executeQuery();
+                }
+                answer = pool.submit(call);
+                await().atMost(Duration.ofSeconds(20)).until(() -> db.queryForObject("select count(*) from pg_locks where not granted", Integer.class) > 0);
+                meanwhile.run();
+            } finally {
+                other.rollback();
+                other.setAutoCommit(true);
+            }
+            return answer.get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    protected long stateVersion(Object id) {
+        return ((Number) row(id).get("state_version")).longValue();
+    }
+
+    protected Map<String, Object> row(Object id) {
+        return db.queryForMap("select * from complaint where id = ?::uuid", id.toString());
+    }
+
+    protected static Instant at(Object column) {
+        return ((Timestamp) column).toInstant();
+    }
+
+    /** The kinds of the history in the database, oldest first. */
+    protected List<String> kinds(Object id) {
+        return db.queryForList("select kind from complaint_entry where complaint_id = ?::uuid order by happened_at, created_at", String.class, id.toString());
+    }
+
+    /** The answer as text, byte for byte. */
+    protected static String content(ResultActions answer) throws Exception {
+        return answer.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
     protected Instant now() {

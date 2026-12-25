@@ -2,7 +2,9 @@ package com.hsp.complaint.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
+import com.hsp.complaint.entity.ComplaintCategory;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +22,35 @@ class ComplaintAudit {
 
     void raised(Complaint c, int photos) {
         write(AuditAction.COMPLAINT_RAISED, c, Map.of("category", c.getCategory().name(), "about", c.getAbout().name(), "photos", photos));
+    }
+
+    /** Assigned, or unassigned when there is no assignee now. */
+    void assigned(Complaint c) {
+        if (c.getAssigneeMemberId() == null) {
+            write(AuditAction.COMPLAINT_UNASSIGNED, c, null);
+        } else {
+            write(AuditAction.COMPLAINT_ASSIGNED, c, Map.of("assignee", c.getAssigneeMemberId().toString()));
+        }
+    }
+
+    void workGivenChanged(Complaint c) {
+        write(AuditAction.COMPLAINT_WORK_GIVEN_CHANGED, c, null);
+    }
+
+    void started(Complaint c) {
+        write(AuditAction.COMPLAINT_STARTED, c, null);
+    }
+
+    void resolved(Complaint c, boolean targetMet) {
+        write(AuditAction.COMPLAINT_RESOLVED, c, Map.of("round", c.getRound(), "targetMet", targetMet));
+    }
+
+    void reopened(Complaint c, ActorSide by) {
+        write(AuditAction.COMPLAINT_REOPENED, c, Map.of("by", by.name()));
+    }
+
+    void categoryChanged(Complaint c, ComplaintCategory old) {
+        write(AuditAction.COMPLAINT_CATEGORY_CHANGED, c, Map.of("from", old.name(), "to", c.getCategory().name()));
     }
 
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {

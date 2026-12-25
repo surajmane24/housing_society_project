@@ -1091,6 +1091,34 @@
         "required" : [ "movedInOn", "person", "version" ],
         "type" : "object"
       },
+      "ComplaintAssigneeForm" : {
+        "properties" : {
+          "memberId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "stateVersion" ],
+        "type" : "object"
+      },
+      "ComplaintCategoryForm" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "WATER_PLUMBING", "ELECTRICITY", "LIFT", "SECURITY_SAFETY", "CLEANING_GARBAGE", "PARKING", "COMMON_AMENITIES", "NOISE_NUISANCE", "PEST_CONTROL", "BUILDING_REPAIRS", "OTHER" ],
+            "type" : "string"
+          },
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "stateVersion" ],
+        "type" : "object"
+      },
       "ComplaintForm" : {
         "properties" : {
           "about" : {
@@ -1121,6 +1149,60 @@
           }
         },
         "required" : [ "about", "category", "description", "title" ],
+        "type" : "object"
+      },
+      "ComplaintReopenForm" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "stateVersion" ],
+        "type" : "object"
+      },
+      "ComplaintResolveForm" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "note", "stateVersion" ],
+        "type" : "object"
+      },
+      "ComplaintStepForm" : {
+        "properties" : {
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "stateVersion" ],
+        "type" : "object"
+      },
+      "ComplaintWorkForm" : {
+        "properties" : {
+          "stateVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "text" : {
+            "maxLength" : 80,
+            "type" : "string"
+          }
+        },
+        "required" : [ "stateVersion" ],
         "type" : "object"
       },
       "ConfirmLinksRequest" : {
@@ -8012,6 +8094,270 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/assignee" : {
+      "put" : {
+        "operationId" : "assign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintAssigneeForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/category" : {
+      "put" : {
+        "operationId" : "changeCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintCategoryForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/reopen" : {
+      "post" : {
+        "operationId" : "reopen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintReopenForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/resolve" : {
+      "post" : {
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintResolveForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/start" : {
+      "post" : {
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintStepForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
+    "/api/v1/complaints/{id}/work-given-to" : {
+      "put" : {
+        "operationId" : "giveWorkTo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintWorkForm"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

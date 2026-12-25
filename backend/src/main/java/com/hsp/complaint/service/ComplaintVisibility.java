@@ -118,7 +118,11 @@ public class ComplaintVisibility {
     public Complaint findForUpdate(CurrentUser caller, UUID id, View view) {
         // the row first: who the caller is must be true after the waiting, not before it
         Optional<Complaint> locked = complaints.findWithLockById(id);
-        return visible(locked, facts(caller, view), view);
+        PersonFacts me = facts(caller, view);
+        if (view == View.RAISER && isHandler(me) && locked.filter(c -> !isRaiser(me, c)).isPresent()) {
+            throw new ForbiddenException("The step belongs to the raiser"); // a handler sees this complaint, so "not found" would be untrue (AC-9.8)
+        }
+        return visible(locked, me, view);
     }
 
     /** The caller's own complaints that he may see, newest first. */

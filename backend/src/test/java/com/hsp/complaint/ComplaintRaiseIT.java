@@ -9,7 +9,6 @@ import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -41,14 +40,6 @@ class ComplaintRaiseIT extends ComplaintApiSupport {
 
     private Instant india(LocalDate day, String time) {
         return day.atTime(LocalTime.parse(time)).atZone(BusinessTime.ASIA_KOLKATA).toInstant();
-    }
-
-    private Map<String, Object> row(String id) {
-        return db.queryForMap("select * from complaint where id = ?::uuid", id);
-    }
-
-    private static Instant at(Object column) {
-        return ((Timestamp) column).toInstant();
     }
 
     /** AC-2.2, AC-13.1: everything one form leaves behind. */

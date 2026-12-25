@@ -105,6 +105,41 @@ public class ComplaintEntry extends BaseEntity {
         return new ComplaintEntry(complaint, EntryKind.RAISED, complaint.getRaisedAt(), complaint.getRaisedByMemberId(), ActorSide.RAISER);
     }
 
+    /** A step, a comment or a note of a person. What the kind needs besides is added with the methods below, before it is stored. */
+    public static ComplaintEntry by(Complaint complaint, EntryKind kind, Instant at, UUID actor, ActorSide side) {
+        return new ComplaintEntry(complaint, kind, at, actor, side);
+    }
+
+    public ComplaintEntry text(String value) {
+        text = value;
+        return this;
+    }
+
+    public ComplaintEntry assignee(UUID member) {
+        assigneeMemberId = member;
+        return this;
+    }
+
+    public ComplaintEntry category(ComplaintCategory from, ComplaintCategory to) {
+        oldCategory = from;
+        newCategory = to;
+        return this;
+    }
+
+    /** @param met null: the target of a new round, nobody knows yet */
+    public ComplaintEntry target(Instant by, Boolean met) {
+        solveBy = by;
+        targetMet = met;
+        return this;
+    }
+
+    /** "The same request twice is one step" (AC-8.9, AC-10.9). */
+    public ComplaintEntry request(UUID key, String hash) {
+        requestKey = key;
+        requestHash = hash;
+        return this;
+    }
+
     public UUID getComplaintId() { return complaintId; }
     public EntryKind getKind() { return kind; }
     public EntryAudience getAudience() { return audience; }

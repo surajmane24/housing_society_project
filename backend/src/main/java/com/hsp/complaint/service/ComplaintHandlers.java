@@ -30,6 +30,12 @@ public class ComplaintHandlers {
         this.contacts = contacts;
     }
 
+    /** AC-7.4: can be made the assignee now. */
+    @Transactional(readOnly = true)
+    public boolean isHandler(UUID member) {
+        return current().containsKey(member);
+    }
+
     /** Member id and name, ordered by name. Read it once per request. */
     @Transactional(readOnly = true)
     public Map<UUID, String> current() {

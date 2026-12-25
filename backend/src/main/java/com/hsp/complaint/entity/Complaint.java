@@ -169,6 +169,66 @@ public class Complaint extends BaseEntity {
         this.requestHash = requestHash;
     }
 
+    // ---- the steps (BR-6). Whether one is possible now: ComplaintStatusPolicy. A step with a line the raiser reads takes the moment of that line; the others
+    // take none for him, so they cannot move "last update" (design 0.7, trap 18).
+
+    /** @param to null: nobody any more */
+    public void assign(UUID to, UUID by, Instant at) {
+        assigneeMemberId = to;
+        assignedByMemberId = to == null ? null : by;
+        assignedAt = to == null ? null : at;
+        stateVersion++;
+    }
+
+    /** @param text null: taken away */
+    public void giveWorkTo(String text) {
+        workGivenTo = text;
+        stateVersion++;
+    }
+
+    public void changeCategory(ComplaintCategory to, Instant newAnswerBy, Instant newSolveBy) {
+        category = to;
+        answerBy = newAnswerBy;
+        solveBy = newSolveBy;
+        stateVersion++;
+    }
+
+    public void start(Instant at) {
+        changeStatus(ComplaintStatus.IN_PROGRESS, at);
+        answered(at);
+    }
+
+    public void resolve(Instant at) {
+        changeStatus(ComplaintStatus.RESOLVED, at);
+        resolvedAt = at;
+        answered(at);
+    }
+
+    /** By the raiser ("not solved") or by a handler: always a new round with a new "Solve by" (AC-13.5). */
+    public void reopen(ActorSide by, Instant at, Instant newSolveBy) {
+        changeStatus(ComplaintStatus.IN_PROGRESS, at);
+        resolvedAt = null;
+        round++;
+        if (by == ActorSide.RAISER) {
+            raiserReopenCount++;
+        }
+        solveFrom = at;
+        solveBy = newSolveBy;
+    }
+
+    private void changeStatus(ComplaintStatus to, Instant at) {
+        status = to;
+        lastPublicAt = at;
+        stateVersion++;
+    }
+
+    /** AC-13.4: the first comment, "Start work" or "Resolve" of a handler. */
+    private void answered(Instant at) {
+        if (firstAnswerAt == null) {
+            firstAnswerAt = at;
+        }
+    }
+
     public long getStateVersion() { return stateVersion; }
     public long getNumber() { return number; }
     public ComplaintCategory getCategory() { return category; }

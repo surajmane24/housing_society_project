@@ -72,7 +72,7 @@ public final class ComplaintRules {
 
     /** The one answer for every flat the person has no current link to, whatever the reason (AC-2.7). */
     static ValidationFailedException notYourFlat() {
-        return new ValidationFailedException("1 field(s) are invalid", List.of(new FieldViolation("flatId", FLAT)));
+        return refused("flatId", FLAT);
     }
 
     /**
@@ -86,6 +86,39 @@ public final class ComplaintRules {
         check(v, rule, field, text);
         require(v);
         return text;
+    }
+
+    /** The text of a step of a handler, cleaned, checked together with the version he sent. */
+    static String require(Long stateVersion, Text rule, String field, String raw) {
+        String text = clean(raw);
+        List<FieldViolation> v = new ArrayList<>();
+        checkStateVersion(v, stateVersion);
+        check(v, rule, field, text);
+        require(v);
+        return text;
+    }
+
+    static void requireStateVersion(Long stateVersion) {
+        List<FieldViolation> v = new ArrayList<>();
+        checkStateVersion(v, stateVersion);
+        require(v);
+    }
+
+    static void checkStateVersion(List<FieldViolation> v, Long stateVersion) {
+        if (stateVersion == null) {
+            v.add(new FieldViolation("stateVersion", "validation.required"));
+        }
+    }
+
+    /** One of the 11, or an error at {@code category}. */
+    static ComplaintCategory category(List<FieldViolation> v, String raw) {
+        ComplaintCategory known = oneOf(ComplaintCategory.values(), raw);
+        checkChoice(v, "category", known, given(raw));
+        return known;
+    }
+
+    static ValidationFailedException refused(String field, String messageKey) {
+        return new ValidationFailedException("1 field(s) are invalid", List.of(new FieldViolation(field, messageKey)));
     }
 
     static void require(List<FieldViolation> violations) {

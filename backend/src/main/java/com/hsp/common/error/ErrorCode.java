@@ -132,7 +132,7 @@ public enum ErrorCode {
     COMPLAINT_ALREADY_SAVED(HttpStatus.CONFLICT),
     /** F-009: somebody else changed the complaint after the caller opened it (AC-8.7). */
     COMPLAINT_CHANGED(HttpStatus.CONFLICT),
-    /** F-009: property {@code status}. */
+    /** F-009: property {@code complaintStatus} ({@code status} is the HTTP status of every problem). */
     COMPLAINT_STEP_NOT_POSSIBLE(HttpStatus.CONFLICT),
     COMPLAINT_CLOSED(HttpStatus.CONFLICT),
     /** F-009: 5 complaints in the last 24 hours; property {@code nextAt}. */
