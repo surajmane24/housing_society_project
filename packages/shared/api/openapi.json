@@ -1119,6 +1119,22 @@
         "required" : [ "category", "stateVersion" ],
         "type" : "object"
       },
+      "ComplaintEntryForm" : {
+        "properties" : {
+          "kind" : {
+            "default" : "NOTE",
+            "enum" : [ "NOTE", "REPLY" ],
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 1000,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
       "ComplaintForm" : {
         "properties" : {
           "about" : {
@@ -3513,6 +3529,21 @@
           }
         },
         "required" : [ "category", "email", "inApp", "push" ],
+        "type" : "object"
+      },
+      "MyComplaintCommentForm" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "COMMENT" ],
+            "type" : "string"
+          },
+          "text" : {
+            "maxLength" : 1000,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
         "type" : "object"
       },
       "MyComplaintConfirmForm" : {
@@ -8258,6 +8289,50 @@
         "tags" : [ "complaint-controller" ]
       }
     },
+    "/api/v1/complaints/{id}/entries" : {
+      "post" : {
+        "operationId" : "noteOrReply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintEntryForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandlerComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "complaint-controller" ]
+      }
+    },
     "/api/v1/complaints/{id}/reopen" : {
       "post" : {
         "operationId" : "reopen",
@@ -10732,6 +10807,50 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResidentComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/comments" : {
+      "post" : {
+        "operationId" : "comment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyComplaintCommentForm"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

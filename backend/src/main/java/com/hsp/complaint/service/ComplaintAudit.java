@@ -5,6 +5,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintCategory;
+import com.hsp.complaint.entity.EntryKind;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -64,6 +65,10 @@ class ComplaintAudit {
     /** That he rated, not how. */
     void rated(Complaint c) {
         write(AuditAction.COMPLAINT_RATED, c, null);
+    }
+
+    void written(Complaint c, EntryKind kind, int photos) {
+        write(kind == EntryKind.NOTE ? AuditAction.COMPLAINT_NOTE_ADDED : AuditAction.COMPLAINT_COMMENT_ADDED, c, Map.of("photos", photos));
     }
 
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {

@@ -7,11 +7,14 @@ import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.complaint.dto.ComplaintForm;
 import com.hsp.complaint.dto.ComplaintRatingForm;
+import com.hsp.complaint.dto.MyComplaintCommentForm;
 import com.hsp.complaint.dto.MyComplaintConfirmForm;
 import com.hsp.complaint.dto.MyComplaintNotSolvedForm;
 import com.hsp.complaint.dto.MyComplaintWithdrawForm;
 import com.hsp.complaint.dto.ResidentComplaintListItem;
 import com.hsp.complaint.dto.ResidentComplaintView;
+import com.hsp.complaint.service.ComplaintEntryService;
+import com.hsp.complaint.service.ComplaintEntryService.Written;
 import com.hsp.complaint.service.ComplaintQueryService;
 import com.hsp.complaint.service.ComplaintRaiseService;
 import com.hsp.complaint.service.ComplaintRaiseService.Raised;
@@ -43,11 +46,13 @@ public class MyComplaintController {
     private final ComplaintQueryService queries;
     private final ComplaintRaiseService commands;
     private final ComplaintRaiserService steps;
+    private final ComplaintEntryService entries;
 
-    public MyComplaintController(ComplaintQueryService queries, ComplaintRaiseService commands, ComplaintRaiserService steps) {
+    public MyComplaintController(ComplaintQueryService queries, ComplaintRaiseService commands, ComplaintRaiserService steps, ComplaintEntryService entries) {
         this.queries = queries;
         this.commands = commands;
         this.steps = steps;
+        this.entries = entries;
     }
 
     /** Newest first. */
@@ -73,6 +78,14 @@ public class MyComplaintController {
     }
 
     // ---- steps; each answers with the complaint as it is afterwards, also when the same request comes again ----
+
+    /** A comment of the raiser (AC-10.1); 200 when the same request came before. */
+    @PostMapping("/{id}/comments")
+    @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
+    public ResponseEntity<ResidentComplaintView> comment(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody MyComplaintCommentForm form) {
+        Written<ResidentComplaintView> w = entries.comment(CurrentUser.require(), id, idempotencyKey, form);
+        return ResponseEntity.status(w.created() ? HttpStatus.CREATED : HttpStatus.OK).body(w.complaint());
+    }
 
     /** "Yes, it is solved" (AC-9.2). */
     @PostMapping("/{id}/confirm")

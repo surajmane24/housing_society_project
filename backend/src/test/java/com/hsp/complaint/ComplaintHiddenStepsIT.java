@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -96,7 +97,48 @@ class ComplaintHiddenStepsIT extends ComplaintApiSupport {
         hidden("assignee", "memberId", second.member().getId());
         hidden("work-given-to", "text", "Vikas, plumber");
         hidden("assignee", "memberId", null);
+        note();
         done(handler, id, "category", "category", "BUILDING_REPAIRS");
+    }
+
+    /** Not even the numbers of the handlers move with a note. */
+    private void note() throws Exception {
+        String before = everythingHeReads();
+        step(handler, ALL, id, "entries", UUID.randomUUID(), Map.of("text", "He is late with his maintenance")).andExpect(status().isCreated());
+        assertThat(everythingHeReads()).isEqualTo(before);
+    }
+
+    /** AC-10.3, trap 8: in every status. */
+    @Test
+    void aNoteIsNotNoticed() throws Exception {
+        note();
+        done(handler, id, "start");
+        note();
+        done(handler, id, "resolve", "note", "Repaired");
+        note();
+        answered(raiser, id, "confirm");
+        note();
+        assertThat(everythingHeReads()).doesNotContain("maintenance", "NOTE", "noteCount", "commentCount");
+    }
+
+    /** A reply is his, so it is noticed. */
+    @Test
+    void aReplyIsNoticed() throws Exception {
+        note();
+        Map<String, Object> before = hisView();
+        step(handler, ALL, id, "entries", UUID.randomUUID(), Map.of("kind", "REPLY", "text", "We come tomorrow")).andExpect(status().isCreated());
+        assertThat(everythingHeReads()).contains("We come tomorrow");
+        assertThat(hisView().get("lastUpdateAt")).isNotEqualTo(before.get("lastUpdateAt"));
+        assertThat(hisView().get("statusVersion")).isEqualTo(before.get("statusVersion"));
+        lastUpdateIsTheLastLine();
+    }
+
+    /** The accepted rest R-8: the button does not depend on the number of notes, so only trying tells him that the complaint is full. */
+    @Test
+    void theButtonSaysNothingAboutTheNotes() throws Exception {
+        db.update("update complaint set note_count = 100 where id = ?::uuid", id);
+        assertThat(ComplaintHiddenStepsIT.<Boolean>read(fetch(raiser, MINE + "/" + id), "$.actions.comment")).isTrue();
+        refused(step(raiser, MINE, id, "comments", UUID.randomUUID(), Map.of("text", "Hello?")), 409, "COMPLAINT_COMMENT_LIMIT");
     }
 
     /** With the number he read before all of them: nothing he cannot see refuses him, and so tells him that it happened. */
@@ -118,10 +160,12 @@ class ComplaintHiddenStepsIT extends ComplaintApiSupport {
         done(handler, id, "resolve", "note", "Repaired");
         Object read = hisView().get("statusVersion");
         hidden("work-given-to", "text", "Vikas, plumber");
+        note();
         answer(raiser, id, "not-solved", "statusVersion", read, "reason", "Still stops").andExpect(status().isOk());
         done(handler, id, "resolve", "note", "Repaired again");
         read = hisView().get("statusVersion");
         hidden("work-given-to", "text", "Asha, electrician");
+        note();
         answer(raiser, id, "confirm", "statusVersion", read).andExpect(status().isOk());
     }
 

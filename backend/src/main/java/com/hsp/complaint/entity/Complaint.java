@@ -231,6 +231,20 @@ public class Complaint extends BaseEntity {
         lastPublicAt = at;
     }
 
+    /** The raiser asks, or a handler answers him. No step: the number of the handlers stays (AC-8.7). */
+    public void addComment(ActorSide by, Instant at) {
+        commentCount++;
+        lastPublicAt = at;
+        if (by == ActorSide.HANDLER) {
+            answered(at);
+        }
+    }
+
+    /** Takes no moment: a note is nothing the raiser may notice (trap 18). */
+    public void addNote() {
+        noteCount++;
+    }
+
     private void changeStatus(ComplaintStatus to, Instant at) {
         status = to;
         lastPublicAt = at;

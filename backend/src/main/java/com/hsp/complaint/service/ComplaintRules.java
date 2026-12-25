@@ -65,10 +65,10 @@ public final class ComplaintRules {
         if (c.about() == ComplaintAbout.FLAT && c.place() != null) {
             v.add(new FieldViolation("place", "validation.invalid"));
         } else {
-            check(v, Text.PLACE, "place", c.place());
+            checkClean(v, Text.PLACE, "place", c.place());
         }
-        check(v, Text.TITLE, "title", c.title());
-        check(v, Text.DESCRIPTION, "description", c.description());
+        checkClean(v, Text.TITLE, "title", c.title());
+        checkClean(v, Text.DESCRIPTION, "description", c.description());
         return v;
     }
 
@@ -83,29 +83,26 @@ public final class ComplaintRules {
      * @throws ValidationFailedException on {@code field}
      */
     static String require(Text rule, String field, String raw) {
-        String text = clean(raw);
         List<FieldViolation> v = new ArrayList<>();
-        check(v, rule, field, text);
+        String text = check(v, rule, field, raw);
         require(v);
         return text;
     }
 
     /** The text of a step of a handler, cleaned, checked together with the version he sent. */
     static String require(Long stateVersion, Text rule, String field, String raw) {
-        String text = clean(raw);
         List<FieldViolation> v = new ArrayList<>();
         checkStateVersion(v, stateVersion);
-        check(v, rule, field, text);
+        String text = check(v, rule, field, raw);
         require(v);
         return text;
     }
 
     /** The text of a step of the raiser, cleaned, checked together with the version he sent. */
     static String requireForRaiser(Long statusVersion, Text rule, String field, String raw) {
-        String text = clean(raw);
         List<FieldViolation> v = new ArrayList<>();
         checkStatusVersion(v, statusVersion);
-        check(v, rule, field, text);
+        String text = check(v, rule, field, raw);
         require(v);
         return text;
     }
@@ -130,7 +127,6 @@ public final class ComplaintRules {
 
     /** @param prefix of the field names in the errors; do not use the answer before {@link #require(List)} */
     static Rating rating(List<FieldViolation> v, String prefix, BigDecimal stars, String rawText) {
-        String text = clean(rawText);
         int whole = 0;
         if (stars == null) {
             v.add(new FieldViolation(prefix + "stars", "validation.required"));
@@ -141,8 +137,7 @@ public final class ComplaintRules {
         } else {
             whole = stars.intValue();
         }
-        check(v, Text.RATING_TEXT, prefix + "text", text);
-        return new Rating(whole, text);
+        return new Rating(whole, check(v, Text.RATING_TEXT, prefix + "text", rawText));
     }
 
     static void requireStateVersion(Long stateVersion) {
@@ -164,6 +159,21 @@ public final class ComplaintRules {
         return known;
     }
 
+    /** One of these, or null when it was left out: the caller knows what that means. */
+    static String kind(List<FieldViolation> v, String raw, String... allowed) {
+        if (raw != null && !List.of(allowed).contains(raw)) {
+            v.add(new FieldViolation("kind", "validation.invalid"));
+        }
+        return raw;
+    }
+
+    /** The cleaned text; its errors are in {@code v}. */
+    static String check(List<FieldViolation> v, Text rule, String field, String raw) {
+        String text = clean(raw);
+        checkClean(v, rule, field, text);
+        return text;
+    }
+
     static ValidationFailedException refused(String field, String messageKey) {
         return new ValidationFailedException("1 field(s) are invalid", List.of(new FieldViolation(field, messageKey)));
     }
@@ -174,7 +184,7 @@ public final class ComplaintRules {
         }
     }
 
-    private static void check(List<FieldViolation> v, Text rule, String field, String text) {
+    private static void checkClean(List<FieldViolation> v, Text rule, String field, String text) {
         if (text == null) {
             if (rule.min > 0) {
                 v.add(new FieldViolation(field, "validation.required"));

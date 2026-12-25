@@ -7,6 +7,7 @@ import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.complaint.dto.ComplaintAssigneeForm;
 import com.hsp.complaint.dto.ComplaintCategoryForm;
+import com.hsp.complaint.dto.ComplaintEntryForm;
 import com.hsp.complaint.dto.ComplaintReopenForm;
 import com.hsp.complaint.dto.ComplaintResolveForm;
 import com.hsp.complaint.dto.ComplaintStepForm;
@@ -14,12 +15,16 @@ import com.hsp.complaint.dto.ComplaintWorkForm;
 import com.hsp.complaint.dto.HandlerComplaintListItem;
 import com.hsp.complaint.dto.HandlerComplaintView;
 import com.hsp.complaint.dto.HandlerPerson;
+import com.hsp.complaint.service.ComplaintEntryService;
+import com.hsp.complaint.service.ComplaintEntryService.Written;
 import com.hsp.complaint.service.ComplaintHandlerService;
 import com.hsp.complaint.service.ComplaintQueryService;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,10 +44,12 @@ public class ComplaintController {
 
     private final ComplaintQueryService queries;
     private final ComplaintHandlerService steps;
+    private final ComplaintEntryService entries;
 
-    public ComplaintController(ComplaintQueryService queries, ComplaintHandlerService steps) {
+    public ComplaintController(ComplaintQueryService queries, ComplaintHandlerService steps, ComplaintEntryService entries) {
         this.queries = queries;
         this.steps = steps;
+        this.entries = entries;
     }
 
     /** Newest first. */
@@ -102,5 +109,13 @@ public class ComplaintController {
     @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
     public HandlerComplaintView changeCategory(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody ComplaintCategoryForm form) {
         return steps.changeCategory(CurrentUser.require(), id, idempotencyKey, form);
+    }
+
+    /** An internal note, or a comment for the resident (AC-10.3, AC-10.4); 200 when the same request came before. */
+    @PostMapping("/{id}/entries")
+    @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
+    public ResponseEntity<HandlerComplaintView> noteOrReply(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody ComplaintEntryForm form) {
+        Written<HandlerComplaintView> w = entries.noteOrReply(CurrentUser.require(), id, idempotencyKey, form);
+        return ResponseEntity.status(w.created() ? HttpStatus.CREATED : HttpStatus.OK).body(w.complaint());
     }
 }

@@ -486,6 +486,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/complaints/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["noteOrReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/complaints/{id}/reopen": {
         parameters: {
             query?: never;
@@ -1408,6 +1424,22 @@ export interface paths {
         get: operations["open_1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-complaints/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["comment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2696,6 +2728,14 @@ export interface components {
             /** Format: int64 */
             stateVersion: number;
         };
+        ComplaintEntryForm: {
+            /**
+             * @default NOTE
+             * @enum {string}
+             */
+            kind: "NOTE" | "REPLY";
+            text: string;
+        };
         ComplaintForm: {
             /** @enum {string} */
             about: "FLAT" | "COMMON_AREA";
@@ -3747,6 +3787,11 @@ export interface components {
             email: components["schemas"]["PreferenceSwitch"];
             inApp: string;
             push: components["schemas"]["PreferenceSwitch"];
+        };
+        MyComplaintCommentForm: {
+            /** @enum {string} */
+            kind?: "COMMENT";
+            text: string;
         };
         MyComplaintConfirmForm: {
             rating?: components["schemas"]["ComplaintRatingForm"];
@@ -6128,6 +6173,34 @@ export interface operations {
             };
         };
     };
+    noteOrReply: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintEntryForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandlerComplaintView"];
+                };
+            };
+        };
+    };
     reopen: {
         parameters: {
             query?: never;
@@ -7829,6 +7902,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentComplaintView"];
+                };
+            };
+        };
+    };
+    comment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyComplaintCommentForm"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

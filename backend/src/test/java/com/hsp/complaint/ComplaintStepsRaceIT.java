@@ -93,6 +93,18 @@ class ComplaintStepsRaceIT extends ComplaintApiSupport {
         }
     }
 
+    /** AC-8.7, D-8: a comment is no step, so it refuses nobody, whichever of the two comes first. */
+    @Test
+    void aCommentInTheMiddleOfAStep() throws Exception {
+        for (int i = 0; i < ROUNDS; i++) {
+            UUID id = complaint(raiser, null);
+            assertThat(both(step(handler, id, "resolve", "note", "Repaired"), () -> String.valueOf(step(raiser, MINE, id, "comments", UUID.randomUUID(), Map.of("text", "Hello?")).andReturn().getResponse()
+                    .getStatus()))).containsExactlyInAnyOrder("200", "201");
+            assertThat(kinds(id)).containsExactlyInAnyOrder("RESOLVED", "COMMENT");
+            assertThat(row(id)).containsEntry("comment_count", 1).containsEntry("status", "RESOLVED");
+        }
+    }
+
     /** Design 0.7: hiding a step from the raiser does not take the protection of the handlers from each other away. */
     @Test
     void aHandlerNoticesTheHiddenStepOfAnother() throws Exception {

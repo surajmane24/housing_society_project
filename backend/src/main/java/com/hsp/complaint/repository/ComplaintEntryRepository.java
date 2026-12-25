@@ -2,9 +2,11 @@ package com.hsp.complaint.repository;
 
 import com.hsp.common.entity.HspRepository;
 import com.hsp.complaint.entity.ComplaintEntry;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,11 @@ public interface ComplaintEntryRepository extends HspRepository<ComplaintEntry, 
 
     /** The key is unique in the society, so it may belong to another complaint or person: compare them and the hash. */
     Optional<ComplaintEntry> findByRequestKey(UUID requestKey);
+
+    /** When this person wrote comments and notes after this moment, newest first, on any complaint (AC-10.8). */
+    @Query("select e.happenedAt from ComplaintEntry e where e.actorMemberId = :me and e.kind in (com.hsp.complaint.entity.EntryKind.COMMENT, com.hsp.complaint.entity.EntryKind.NOTE)"
+            + " and e.happenedAt > :after order by e.happenedAt desc")
+    List<Instant> writtenAfter(@Param("me") UUID me, @Param("after") Instant after, Limit limit);
 
     /** The only source of the resident view. */
     @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.audience = com.hsp.complaint.entity.EntryAudience.ALL"

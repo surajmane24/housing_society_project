@@ -37,6 +37,7 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("raise", Permission.COMPLAINTS_OWN, id -> json(post(mine).header("Idempotency-Key", id.toString()),
                         "{\"category\":\"LIFT\",\"about\":\"COMMON_AREA\",\"title\":\"Lift stops\",\"description\":\"It stops between two floors.\"}")),
                 new Action("open mine", Permission.COMPLAINTS_OWN, id -> get(mine + "/" + id)),
+                new Action("comment", Permission.COMPLAINTS_OWN, id -> step(post(mine + "/" + id + "/comments"), "{\"text\":\"Hello?\"}")),
                 new Action("confirm", Permission.COMPLAINTS_OWN, id -> step(post(mine + "/" + id + "/confirm"), "{\"statusVersion\":0}")),
                 new Action("not solved", Permission.COMPLAINTS_OWN, id -> step(post(mine + "/" + id + "/not-solved"), "{\"statusVersion\":0,\"reason\":\"Still stops\"}")),
                 new Action("withdraw", Permission.COMPLAINTS_OWN, id -> step(post(mine + "/" + id + "/withdraw"), "{\"statusVersion\":0}")),
@@ -49,7 +50,8 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("start", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/start"), "{\"stateVersion\":0}")),
                 new Action("resolve", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/resolve"), "{\"stateVersion\":0,\"note\":\"Repaired\"}")),
                 new Action("reopen", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/reopen"), "{\"stateVersion\":0,\"reason\":\"Wrong lift\"}")),
-                new Action("category", Permission.COMPLAINTS_MANAGE, id -> step(put(all + "/" + id + "/category"), "{\"stateVersion\":0,\"category\":\"OTHER\"}")));
+                new Action("category", Permission.COMPLAINTS_MANAGE, id -> step(put(all + "/" + id + "/category"), "{\"stateVersion\":0,\"category\":\"OTHER\"}")),
+                new Action("note or reply", Permission.COMPLAINTS_MANAGE, id -> step(post(all + "/" + id + "/entries"), "{\"text\":\"Ask the plumber\"}")));
     }
 
     private static MockHttpServletRequestBuilder step(MockHttpServletRequestBuilder request, String body) {
