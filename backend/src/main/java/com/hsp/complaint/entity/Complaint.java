@@ -216,6 +216,21 @@ public class Complaint extends BaseEntity {
         solveBy = newSolveBy;
     }
 
+    /** For good: by the raiser, or by HSP. */
+    public void close(ClosedHow how, Instant at) {
+        changeStatus(ComplaintStatus.CLOSED, at);
+        closedHow = how;
+        closedAt = at;
+    }
+
+    /** Once; the status and the numbers of the steps stay. */
+    public void rate(int stars, String text, Instant at) {
+        ratingStars = (short) stars;
+        ratingText = text;
+        ratedAt = at;
+        lastPublicAt = at;
+    }
+
     private void changeStatus(ComplaintStatus to, Instant at) {
         status = to;
         lastPublicAt = at;

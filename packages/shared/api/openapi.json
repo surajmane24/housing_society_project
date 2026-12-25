@@ -1151,6 +1151,22 @@
         "required" : [ "about", "category", "description", "title" ],
         "type" : "object"
       },
+      "ComplaintRatingForm" : {
+        "properties" : {
+          "stars" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "text" : {
+            "maxLength" : 500,
+            "type" : "string"
+          }
+        },
+        "required" : [ "stars" ],
+        "type" : "object"
+      },
       "ComplaintReopenForm" : {
         "properties" : {
           "reason" : {
@@ -3497,6 +3513,51 @@
           }
         },
         "required" : [ "category", "email", "inApp", "push" ],
+        "type" : "object"
+      },
+      "MyComplaintConfirmForm" : {
+        "properties" : {
+          "rating" : {
+            "$ref" : "#/components/schemas/ComplaintRatingForm"
+          },
+          "statusVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "statusVersion" ],
+        "type" : "object"
+      },
+      "MyComplaintNotSolvedForm" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "statusVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "statusVersion" ],
+        "type" : "object"
+      },
+      "MyComplaintWithdrawForm" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "type" : "string"
+          },
+          "statusVersion" : {
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "statusVersion" ],
         "type" : "object"
       },
       "MyDues" : {
@@ -9241,7 +9302,7 @@
     },
     "/api/v1/flat-link-proposals/confirm" : {
       "post" : {
-        "operationId" : "confirm",
+        "operationId" : "confirm_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -10671,6 +10732,182 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResidentComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyComplaintConfirmForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResidentComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/not-solved" : {
+      "post" : {
+        "operationId" : "notSolved",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyComplaintNotSolvedForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResidentComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/rating" : {
+      "post" : {
+        "operationId" : "rate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComplaintRatingForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResidentComplaintView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "my-complaint-controller" ]
+      }
+    },
+    "/api/v1/my-complaints/{id}/withdraw" : {
+      "post" : {
+        "operationId" : "withdraw_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MyComplaintWithdrawForm"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

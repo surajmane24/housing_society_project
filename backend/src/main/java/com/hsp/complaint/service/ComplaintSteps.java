@@ -84,6 +84,12 @@ class ComplaintSteps {
         entries.saveAndFlush(entry.request(step.request().key(), step.request().hash()));
     }
 
+    /** A second line of the same step; the key is on the first. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void saveMore(ComplaintEntry entry) {
+        entries.saveAndFlush(entry);
+    }
+
     /** The key is unique in the society: whatever else it was used for gives one answer that names nothing (A-3). */
     private boolean isRepeated(Complaint c, CurrentUser caller, Request request) {
         Optional<ComplaintEntry> known = entries.findByRequestKey(request.key());

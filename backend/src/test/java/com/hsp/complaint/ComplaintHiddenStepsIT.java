@@ -92,6 +92,39 @@ class ComplaintHiddenStepsIT extends ComplaintApiSupport {
         assertThat(everythingHeReads()).isEqualTo(before.replace("\"category\":\"LIFT\"", "\"category\":\"BUILDING_REPAIRS\""));
     }
 
+    private void hiddenSteps() throws Exception {
+        hidden("assignee", "memberId", second.member().getId());
+        hidden("work-given-to", "text", "Vikas, plumber");
+        hidden("assignee", "memberId", null);
+        done(handler, id, "category", "category", "BUILDING_REPAIRS");
+    }
+
+    /** With the number he read before all of them: nothing he cannot see refuses him, and so tells him that it happened. */
+    @Test
+    void hiddenStepsNeverRefuseWithdraw() throws Exception {
+        for (boolean started : new boolean[] {false, true}) {
+            id = raised();
+            if (started) {
+                done(handler, id, "start");
+            }
+            Object read = hisView().get("statusVersion");
+            hiddenSteps();
+            answer(raiser, id, "withdraw", "statusVersion", read).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void hiddenStepsNeverRefuseConfirmAndNotSolved() throws Exception {
+        done(handler, id, "resolve", "note", "Repaired");
+        Object read = hisView().get("statusVersion");
+        hidden("work-given-to", "text", "Vikas, plumber");
+        answer(raiser, id, "not-solved", "statusVersion", read, "reason", "Still stops").andExpect(status().isOk());
+        done(handler, id, "resolve", "note", "Repaired again");
+        read = hisView().get("statusVersion");
+        hidden("work-given-to", "text", "Asha, electrician");
+        answer(raiser, id, "confirm", "statusVersion", read).andExpect(status().isOk());
+    }
+
     /** The other side of the rule: what he may see moves both the number and the date. */
     @Test
     void aStepHeSeesIsNoticed() throws Exception {

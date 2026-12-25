@@ -6,11 +6,16 @@ import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.complaint.dto.ComplaintForm;
+import com.hsp.complaint.dto.ComplaintRatingForm;
+import com.hsp.complaint.dto.MyComplaintConfirmForm;
+import com.hsp.complaint.dto.MyComplaintNotSolvedForm;
+import com.hsp.complaint.dto.MyComplaintWithdrawForm;
 import com.hsp.complaint.dto.ResidentComplaintListItem;
 import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.service.ComplaintQueryService;
 import com.hsp.complaint.service.ComplaintRaiseService;
 import com.hsp.complaint.service.ComplaintRaiseService.Raised;
+import com.hsp.complaint.service.ComplaintRaiserService;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -33,12 +38,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/my-complaints")
 public class MyComplaintController {
 
+    private static final String KEY = "Idempotency-Key";
+
     private final ComplaintQueryService queries;
     private final ComplaintRaiseService commands;
+    private final ComplaintRaiserService steps;
 
-    public MyComplaintController(ComplaintQueryService queries, ComplaintRaiseService commands) {
+    public MyComplaintController(ComplaintQueryService queries, ComplaintRaiseService commands, ComplaintRaiserService steps) {
         this.queries = queries;
         this.commands = commands;
+        this.steps = steps;
     }
 
     /** Newest first. */
@@ -52,7 +61,7 @@ public class MyComplaintController {
     /** 201 for a new complaint; 200 with the saved one when the same form comes again (AC-2.6). */
     @PostMapping
     @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
-    public ResponseEntity<ResidentComplaintView> raise(@RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey, @Valid @RequestBody ComplaintForm form) {
+    public ResponseEntity<ResidentComplaintView> raise(@RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody ComplaintForm form) {
         Raised r = commands.raise(CurrentUser.require(), idempotencyKey, form);
         return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.complaint());
     }
@@ -61,5 +70,35 @@ public class MyComplaintController {
     @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
     public ResidentComplaintView open(@PathVariable UUID id) {
         return queries.openMine(CurrentUser.require(), id);
+    }
+
+    // ---- steps; each answers with the complaint as it is afterwards, also when the same request comes again ----
+
+    /** "Yes, it is solved" (AC-9.2). */
+    @PostMapping("/{id}/confirm")
+    @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
+    public ResidentComplaintView confirm(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody MyComplaintConfirmForm form) {
+        return steps.confirm(CurrentUser.require(), id, idempotencyKey, form);
+    }
+
+    /** "No, it is not solved" (AC-9.3). */
+    @PostMapping("/{id}/not-solved")
+    @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
+    public ResidentComplaintView notSolved(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody MyComplaintNotSolvedForm form) {
+        return steps.notSolved(CurrentUser.require(), id, idempotencyKey, form);
+    }
+
+    /** AC-9.4. */
+    @PostMapping("/{id}/withdraw")
+    @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
+    public ResidentComplaintView withdraw(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody MyComplaintWithdrawForm form) {
+        return steps.withdraw(CurrentUser.require(), id, idempotencyKey, form);
+    }
+
+    /** AC-12.1. */
+    @PostMapping("/{id}/rating")
+    @PreAuthorize("hasAuthority('COMPLAINTS_OWN')")
+    public ResidentComplaintView rate(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody ComplaintRatingForm form) {
+        return steps.rate(CurrentUser.require(), id, idempotencyKey, form);
     }
 }

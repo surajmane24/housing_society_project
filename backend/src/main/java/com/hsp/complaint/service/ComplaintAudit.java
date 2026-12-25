@@ -53,6 +53,19 @@ class ComplaintAudit {
         write(AuditAction.COMPLAINT_CATEGORY_CHANGED, c, Map.of("from", old.name(), "to", c.getCategory().name()));
     }
 
+    void confirmed(Complaint c) {
+        write(AuditAction.COMPLAINT_CONFIRMED, c, null);
+    }
+
+    void withdrawn(Complaint c) {
+        write(AuditAction.COMPLAINT_WITHDRAWN, c, null);
+    }
+
+    /** That he rated, not how. */
+    void rated(Complaint c) {
+        write(AuditAction.COMPLAINT_RATED, c, null);
+    }
+
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {
         audit.record(action, c.getSocietyId(), new AuditLog.Target(TARGET, c.getId()), detail);
     }

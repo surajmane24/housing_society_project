@@ -5,8 +5,10 @@ import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.text.TextRules;
 import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintCategory;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -96,6 +98,51 @@ public final class ComplaintRules {
         check(v, rule, field, text);
         require(v);
         return text;
+    }
+
+    /** The text of a step of the raiser, cleaned, checked together with the version he sent. */
+    static String requireForRaiser(Long statusVersion, Text rule, String field, String raw) {
+        String text = clean(raw);
+        List<FieldViolation> v = new ArrayList<>();
+        checkStatusVersion(v, statusVersion);
+        check(v, rule, field, text);
+        require(v);
+        return text;
+    }
+
+    static void checkStatusVersion(List<FieldViolation> v, Long statusVersion) {
+        if (statusVersion == null) {
+            v.add(new FieldViolation("statusVersion", "validation.required"));
+        } else if (statusVersion < 0) {
+            v.add(new FieldViolation("statusVersion", "validation.min", Map.of("value", 0)));
+        }
+    }
+
+    /** The cleaned rating of the raiser. */
+    record Rating(int stars, String text) {
+
+        /** No text of a person may end up in a log (design 5.6). */
+        @Override
+        public String toString() {
+            return "Rating";
+        }
+    }
+
+    /** @param prefix of the field names in the errors; do not use the answer before {@link #require(List)} */
+    static Rating rating(List<FieldViolation> v, String prefix, BigDecimal stars, String rawText) {
+        String text = clean(rawText);
+        int whole = 0;
+        if (stars == null) {
+            v.add(new FieldViolation(prefix + "stars", "validation.required"));
+        } else if (stars.compareTo(BigDecimal.ONE) < 0 || stars.compareTo(BigDecimal.valueOf(5)) > 0) {
+            v.add(new FieldViolation(prefix + "stars", "validation.range", Map.of("min", 1, "max", 5)));
+        } else if (stars.stripTrailingZeros().scale() > 0) {
+            v.add(new FieldViolation(prefix + "stars", "validation.invalid"));
+        } else {
+            whole = stars.intValue();
+        }
+        check(v, Text.RATING_TEXT, prefix + "text", text);
+        return new Rating(whole, text);
     }
 
     static void requireStateVersion(Long stateVersion) {

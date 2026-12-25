@@ -75,6 +75,22 @@ abstract class ComplaintApiSupport extends ResidentApiSupport {
         return act(handler, id, step, body).andExpect(status().isOk());
     }
 
+    /** A step of the raiser who has the complaint open as it is now. */
+    protected ResultActions answer(LoggedIn raiser, Object id, String step, Object... body) throws Exception {
+        return step(raiser, MINE, id, step, UUID.randomUUID(), with(Map.of("statusVersion", statusVersion(id)), body));
+    }
+
+    /** The same, and it must work. */
+    protected ResultActions answered(LoggedIn raiser, Object id, String step, Object... body) throws Exception {
+        return answer(raiser, id, step, body).andExpect(status().isOk());
+    }
+
+    /** Written out from the design (0.7), not read from the code: 2 x (round - 1) + the place of the status. */
+    protected long statusVersion(Object id) {
+        Map<String, Object> row = row(id);
+        return 2 * (((Number) row.get("round")).longValue() - 1) + STATUSES.indexOf((String) row.get("status"));
+    }
+
     /** Starts the call while somebody else holds the row of the complaint, does {@code meanwhile} as soon as the call waits, and lets it go on. */
     protected <T> T whileItWaits(Object id, Callable<T> call, Runnable meanwhile) throws Exception {
         try (ExecutorService pool = Executors.newSingleThreadExecutor(); Connection other = OwnerJdbc.dataSource().getConnection()) {
