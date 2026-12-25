@@ -63,6 +63,7 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("upload a photo", either, id -> multipart(ComplaintApiSupport.PHOTOS).file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", TestPhotos.jpeg(40, 30)))),
                 new Action("take an upload back", either, id -> delete(ComplaintApiSupport.PHOTOS + "/" + id)),
                 new Action("open a photo of mine", Permission.COMPLAINTS_OWN, id -> get(mine + "/" + id + "/photos/" + id)),
+                new Action("take a photo of mine away", Permission.COMPLAINTS_OWN, id -> delete(mine + "/" + id + "/photos/" + id).header("Idempotency-Key", UUID.randomUUID())),
                 new Action("open a photo", Permission.COMPLAINTS_MANAGE, id -> get(all + "/" + id + "/photos/" + id)));
     }
 

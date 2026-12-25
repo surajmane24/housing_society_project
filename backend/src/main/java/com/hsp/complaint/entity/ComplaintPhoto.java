@@ -50,6 +50,12 @@ public class ComplaintPhoto extends BaseEntity {
 
     protected ComplaintPhoto() {}
 
+    /** Who and why is an entry of its own, for handlers only. */
+    public void remove(RemovedHow how, Instant at) {
+        removedAt = at;
+        removedHow = how;
+    }
+
     public UUID getComplaintId() { return complaintId; }
     public UUID getEntryId() { return entryId; }
     public EntryAudience getAudience() { return audience; }

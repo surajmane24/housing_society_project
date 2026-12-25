@@ -1568,7 +1568,7 @@ export interface paths {
         get: operations["photoOfMine"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["removeOwnPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2830,6 +2830,7 @@ export interface components {
              * @enum {string}
              */
             kind: "NOTE" | "REPLY";
+            photoIds?: string[];
             text: string;
         };
         ComplaintForm: {
@@ -2850,9 +2851,9 @@ export interface components {
             text?: string;
         };
         ComplaintRemovalForm: {
-            reason: string;
+            reason?: string;
             /** @enum {string} */
-            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT";
+            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
             /** Format: uuid */
             targetId?: string;
         };
@@ -3911,6 +3912,7 @@ export interface components {
         MyComplaintCommentForm: {
             /** @enum {string} */
             kind?: "COMMENT";
+            photoIds?: string[];
             text: string;
         };
         MyComplaintConfirmForm: {
@@ -8277,6 +8279,29 @@ export interface operations {
                 content: {
                     "application/octet-stream": string;
                 };
+            };
+        };
+    };
+    removeOwnPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

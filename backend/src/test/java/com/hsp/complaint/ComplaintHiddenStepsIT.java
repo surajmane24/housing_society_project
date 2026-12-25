@@ -108,6 +108,30 @@ class ComplaintHiddenStepsIT extends ComplaintApiSupport {
         assertThat(everythingHeReads()).isEqualTo(before);
     }
 
+    /** AC-4.4, AC-5.11: neither that a note has photos, nor how many, nor that one of them was taken away. */
+    @Test
+    void thePhotosOfANoteAreNotNoticed() throws Exception {
+        step(raiser, MINE, id, "comments", UUID.randomUUID(), Map.of("text", "Here", "photoIds", List.of(photo(raiser)))).andExpect(status().isCreated());
+        for (String step : List.of("open", "start", "resolve", "confirm")) {
+            switch (step) {
+                case "start" -> done(handler, id, "start");
+                case "resolve" -> done(handler, id, "resolve", "note", "Repaired");
+                case "confirm" -> answered(raiser, id, "confirm");
+                default -> { }
+            }
+            String before = everythingHeReads();
+            Map<String, Object> rowBefore = row(id);
+            List<String> photos = List.of(photo(handler), photo(handler));
+            step(handler, ALL, id, "entries", UUID.randomUUID(), Map.of("text", "He is late with his maintenance", "photoIds", photos)).andExpect(status().isCreated());
+            assertThat(everythingHeReads()).as("a note with photos, %s", step).isEqualTo(before);
+            step(handler, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(0), "reason", "The wrong flat")).andExpect(status().isOk());
+            step(second, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(1), "reason", "The wrong flat")).andExpect(status().isOk());
+            assertThat(everythingHeReads()).as("its photos taken away, %s", step).isEqualTo(before).doesNotContain("photoCount", photos.get(0), photos.get(1));
+            Object[] moves = {"note_count", null, "version", null, "updated_at", null, "updated_by", null};
+            assertThat(with(row(id), moves)).isEqualTo(with(rowBefore, moves));
+        }
+    }
+
     /** AC-10.3, trap 8: in every status. */
     @Test
     void aNoteIsNotNoticed() throws Exception {

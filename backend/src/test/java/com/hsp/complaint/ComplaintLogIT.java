@@ -1,11 +1,16 @@
 package com.hsp.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.FaultyObjectStore.Call;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPhotos;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -13,12 +18,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 
 /** AC-16.5, design 5.6: after every action and every kind of error the log has no text, place, worker, reason, search or name. */
 @ExtendWith(OutputCaptureExtension.class)
 class ComplaintLogIT extends ComplaintApiSupport {
 
-    private static final String[] SECRETS = {"Titleqq", "Descriptionqq", "Placeqq", "Workerqq", "Commentqq", "Noteqq", "Solutionqq", "Reasonqq", "Ratingqq", "Searchqq", "Categoryqq", "Zorander", "Zenobia"};
+    private static final String[] SECRETS = {"Titleqq", "Descriptionqq", "Placeqq", "Workerqq", "Commentqq", "Noteqq", "Solutionqq", "Reasonqq", "Ratingqq", "Searchqq", "Categoryqq", "Photoqq", "Contentqq", "Zorander", "Zenobia"};
 
     @Test
     void theLogSaysNothingAboutAComplaint(CapturedOutput output) throws Exception {
@@ -57,6 +63,19 @@ class ComplaintLogIT extends ComplaintApiSupport {
         step(raiser, MINE, id, "rating", UUID.randomUUID(), Map.of("stars", 1, "text", "Ratingqq")).andExpect(status().isConflict());
         step(a, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "TITLE", "reason", "Reasonqq of the removal")).andExpect(status().isOk());
         step(a, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "TITLE", "reason", "Reasonqq of the removal")).andExpect(status().isConflict());
+
+        String open = read(raise(raiser, form(null, "title", "Titleqq", "photoIds", List.of(photo(raiser), photo(raiser)))).andExpect(status().isCreated()), "$.id");
+        List<String> photos = read(fetch(raiser, MINE + "/" + open), "$.photos[*].id");
+        send(raiser, multipart(PHOTOS).file(new MockMultipartFile("file", "Photoqq.jpg", "image/jpeg", "Contentqq".getBytes(StandardCharsets.UTF_8)))).andExpect(status().isUnprocessableContent());
+        send(raiser, multipart(PHOTOS).file(new MockMultipartFile("file", "Photoqq.jpg", "image/jpeg", TestPhotos.jpeg(40, 30)))).andExpect(status().isCreated());
+        store.failOn(Call.PUT, Call.GET);
+        upload(raiser, TestPhotos.jpeg(40, 30)).andExpect(status().isServiceUnavailable());
+        download(raiser, MINE, open, photos.get(0)).andExpect(status().isServiceUnavailable());
+        store.repair();
+        download(stranger, MINE, open, photos.get(0)).andExpect(status().isNotFound());
+        download(raiser, MINE, open, a.member().getId()).andExpect(status().isNotFound());
+        step(a, ALL, open, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(0), "reason", "Reasonqq of the removal")).andExpect(status().isOk());
+        step(a, ALL, open, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(0), "reason", "Reasonqq of the removal")).andExpect(status().isConflict());
 
         for (LoggedIn who : new LoggedIn[] {raiser, a}) {
             String list = who == a ? ALL : MINE;

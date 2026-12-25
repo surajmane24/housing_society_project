@@ -185,6 +185,11 @@ public final class ComplaintRules {
         return ids;
     }
 
+    /** The same for a text that may be left out here: null when it was. */
+    static String checkIfGiven(List<FieldViolation> v, Text rule, String field, String raw) {
+        return clean(raw) == null ? null : check(v, rule, field, raw);
+    }
+
     /** One of the values by its name, or an error at {@code field}. */
     static <E extends Enum<E>> E choice(List<FieldViolation> v, String field, E[] values, String raw) {
         E known = oneOf(values, raw);

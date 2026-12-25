@@ -70,7 +70,8 @@ class ComplaintApiShapeTest {
         }
         String either = "hasAuthority('PROFILE_OWN')"; // everybody with a login; the service asks for one of the two permissions, and the matrix proves it
         assertThat(found).containsExactlyInAnyOrderEntriesOf(Map.of("POST /complaint-photos", either, "DELETE /complaint-photos/{fileId}", either,
-                "GET /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')", "GET /complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_MANAGE')"));
+                "GET /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')",
+                "DELETE /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')", "GET /complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_MANAGE')"));
         assertThat(ComplaintTypes.answersOf(ComplaintPhotoController.class)).containsExactlyInAnyOrder(byte[].class, UploadedComplaintPhoto.class);
     }
 

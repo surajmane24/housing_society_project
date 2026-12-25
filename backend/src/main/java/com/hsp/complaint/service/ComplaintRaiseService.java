@@ -95,7 +95,7 @@ public class ComplaintRaiseService {
         Complaint saved = complaints.saveAndFlush(new Complaint(store.nextNumber(), c.category(), c.about(), c.flatId(), c.place(), c.title(), c.description(), me, now,
                 ComplaintTargetTimes.answerBy(now, target.answerHours()), ComplaintTargetTimes.solveBy(now, target.solveDays()), key, hash));
         entries.saveAndFlush(ComplaintEntry.raised(saved));
-        photos.attach(saved, photoIds, me, now);
+        photos.attach(saved, null, photoIds, me, now);
         audit.raised(saved, photoIds.size());
         return new Raised(views.view(saved, me), true);
     }

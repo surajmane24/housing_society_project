@@ -1,6 +1,7 @@
 package com.hsp.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
@@ -12,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** AC-16.4, BR-19: one row for each thing that is done, with exactly the allowed content. Photos, the closing by HSP and the expiry of photos join with their slices. */
+/** AC-16.4, BR-19: one row for each thing that is done, with exactly the allowed content. The closing by HSP and the expiry of photos join with their slices. */
 class ComplaintAuditIT extends ComplaintApiSupport {
 
     private static final String[] SECRETS = {"qq", "Quentin", "Zorander"};
@@ -39,12 +40,21 @@ class ComplaintAuditIT extends ComplaintApiSupport {
         expect("COMPLAINT_WORK_GIVEN_CHANGED", a, null);
         done(a, id, "category", "category", "PARKING");
         expect("COMPLAINT_CATEGORY_CHANGED", a, Map.of("from", "LIFT", "to", "PARKING"));
-        step(raiser, MINE, id, "comments", UUID.randomUUID(), Map.of("text", "Commentqq")).andExpect(status().isCreated());
-        expect("COMPLAINT_COMMENT_ADDED", raiser, Map.of("photos", 0));
+        step(raiser, MINE, id, "comments", UUID.randomUUID(), Map.of("text", "Commentqq", "photoIds", List.of(photo(raiser)))).andExpect(status().isCreated());
+        expect("COMPLAINT_COMMENT_ADDED", raiser, Map.of("photos", 1));
         step(a, ALL, id, "entries", UUID.randomUUID(), Map.of("kind", "REPLY", "text", "Replyqq")).andExpect(status().isCreated());
         expect("COMPLAINT_COMMENT_ADDED", a, Map.of("photos", 0));
-        step(a, ALL, id, "entries", UUID.randomUUID(), Map.of("text", "Noteqq")).andExpect(status().isCreated());
-        expect("COMPLAINT_NOTE_ADDED", a, Map.of("photos", 0));
+        step(a, ALL, id, "entries", UUID.randomUUID(), Map.of("text", "Noteqq", "photoIds", List.of(photo(a), photo(a)))).andExpect(status().isCreated());
+        expect("COMPLAINT_NOTE_ADDED", a, Map.of("photos", 2));
+        List<String> photos = db.queryForList("select id::text from complaint_photo where complaint_id = ?::uuid order by created_at, position", String.class, id);
+        UUID away = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {
+            send(raiser, delete(MINE + "/" + id + "/photos/" + photos.get(0)).header("Idempotency-Key", away)).andExpect(status().isNoContent());
+        }
+        expect("COMPLAINT_PHOTO_REMOVED", raiser, Map.of("by", "AUTHOR"));
+        step(person(a, "Second Handlerqq", Role.COMMITTEE_MEMBER), ALL, id, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(1))).andExpect(status().isBadRequest());
+        step(a, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photos.get(1), "reason", " It shows a neighbour ")).andExpect(status().isOk());
+        expect("COMPLAINT_PHOTO_REMOVED", a, Map.of("by", "AUTHOR", "reason", "It shows a neighbour"));
         done(a, id, "start");
         expect("COMPLAINT_STARTED", a, null);
         done(a, id, "resolve", "note", "Solutionqq");

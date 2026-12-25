@@ -7,6 +7,7 @@ import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
 import com.hsp.complaint.entity.ComplaintCategory;
 import com.hsp.complaint.entity.EntryKind;
+import com.hsp.complaint.entity.RemovedHow;
 import com.hsp.complaint.entity.RemovedKind;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -76,6 +77,11 @@ class ComplaintAudit {
     /** What kind of text, and the reason, which is the only free text here; never the text itself (AC-11.4). */
     void textRemoved(Complaint c, RemovedKind kind, String reason) {
         write(AuditAction.COMPLAINT_TEXT_REMOVED, c, Map.of("kind", kind.name(), "reason", TextRules.replaceUnsafe(reason)));
+    }
+
+    /** By its author or by the committee; there is no name of a file to write (AC-11.4). */
+    void photoRemoved(Complaint c, RemovedHow how, String reason) {
+        write(AuditAction.COMPLAINT_PHOTO_REMOVED, c, reason == null ? Map.of("by", how.name()) : Map.of("by", how.name(), "reason", TextRules.replaceUnsafe(reason)));
     }
 
     private void write(AuditAction action, Complaint c, Map<String, Object> detail) {

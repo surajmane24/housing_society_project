@@ -142,7 +142,7 @@ public class ComplaintController {
         return ResponseEntity.status(w.created() ? HttpStatus.CREATED : HttpStatus.OK).body(w.complaint());
     }
 
-    /** A text is taken away for good, with a reason (AC-11.2). */
+    /** A text or a photo is taken away for good, with a reason (AC-11.1, AC-11.2); an own photo without one while the complaint is not closed. */
     @PostMapping("/{id}/removals")
     @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
     public HandlerComplaintView remove(@PathVariable UUID id, @RequestHeader(value = KEY, required = false) String idempotencyKey, @Valid @RequestBody ComplaintRemovalForm form) {

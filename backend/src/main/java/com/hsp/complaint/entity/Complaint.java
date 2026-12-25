@@ -254,6 +254,11 @@ public class Complaint extends BaseEntity {
         photoCount += (short) more;
     }
 
+    /** The place is free again (Q27); nothing else moves (AC-11.6). */
+    public void removePhoto() {
+        photoCount--;
+    }
+
     // ---- a text is taken away: for good, and nothing else changes (D-11, AC-11.6). The raiser sees when, but it is no news of his complaint.
 
     public void removeTitle(Instant at) {

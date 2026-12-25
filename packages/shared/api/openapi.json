@@ -1126,6 +1126,15 @@
             "enum" : [ "NOTE", "REPLY" ],
             "type" : "string"
           },
+          "photoIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 2,
+            "minItems" : 0,
+            "type" : "array"
+          },
           "text" : {
             "maxLength" : 1000,
             "minLength" : 1,
@@ -1200,7 +1209,7 @@
             "type" : "string"
           },
           "target" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "targetId" : {
@@ -1208,7 +1217,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "reason", "target" ],
+        "required" : [ "target" ],
         "type" : "object"
       },
       "ComplaintReopenForm" : {
@@ -3598,6 +3607,15 @@
           "kind" : {
             "enum" : [ "COMMENT" ],
             "type" : "string"
+          },
+          "photoIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 2,
+            "minItems" : 0,
+            "type" : "array"
           },
           "text" : {
             "maxLength" : 1000,
@@ -11279,6 +11297,39 @@
       }
     },
     "/api/v1/my-complaints/{id}/photos/{photoId}" : {
+      "delete" : {
+        "operationId" : "removeOwnPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "complaint-photo-controller" ]
+      },
       "get" : {
         "operationId" : "photoOfMine",
         "parameters" : [ {

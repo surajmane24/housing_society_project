@@ -10,6 +10,7 @@ import com.hsp.complaint.dto.HandlerComplaintView;
 import com.hsp.complaint.dto.MyComplaintCommentForm;
 import com.hsp.complaint.dto.ResidentComplaintView;
 import com.hsp.complaint.entity.Complaint;
+import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.EntryKind;
 import com.hsp.complaint.repository.ComplaintEntryRepository;
 import com.hsp.complaint.service.ComplaintRules.Text;
@@ -45,16 +46,18 @@ public class ComplaintEntryService {
     private final ComplaintLock lock;
     private final ComplaintVisibility visibility;
     private final ComplaintEntryRepository entries;
+    private final ComplaintPhotos photos;
     private final ResidentComplaintViews residentViews;
     private final HandlerComplaintViews handlerViews;
     private final ComplaintAudit audit;
 
-    ComplaintEntryService(ComplaintSteps steps, ComplaintLock lock, ComplaintVisibility visibility, ComplaintEntryRepository entries, ResidentComplaintViews residentViews,
-            HandlerComplaintViews handlerViews, ComplaintAudit audit) {
+    ComplaintEntryService(ComplaintSteps steps, ComplaintLock lock, ComplaintVisibility visibility, ComplaintEntryRepository entries, ComplaintPhotos photos,
+            ResidentComplaintViews residentViews, HandlerComplaintViews handlerViews, ComplaintAudit audit) {
         this.steps = steps;
         this.lock = lock;
         this.visibility = visibility;
         this.entries = entries;
+        this.photos = photos;
         this.residentViews = residentViews;
         this.handlerViews = handlerViews;
         this.audit = audit;
@@ -67,8 +70,9 @@ public class ComplaintEntryService {
         List<FieldViolation> v = new ArrayList<>();
         ComplaintRules.kind(v, form.kind(), EntryKind.COMMENT.name());
         String text = ComplaintRules.check(v, Text.COMMENT, "text", form.text());
+        List<UUID> photoIds = ComplaintRules.photoIds(v, form.photoIds());
         ComplaintRules.require(v);
-        Opened s = write(caller, id, View.RAISER, EntryKind.COMMENT, text, Request.of(key, "COMMENT", id, caller, text));
+        Opened s = write(caller, id, View.RAISER, EntryKind.COMMENT, text, photoIds, Request.of(key, "COMMENT", id, caller, text, photoIds));
         return new Written<>(residentViews.view(s.complaint(), caller.memberId()), !s.repeated());
     }
 
@@ -78,12 +82,13 @@ public class ComplaintEntryService {
         List<FieldViolation> v = new ArrayList<>();
         boolean reply = "REPLY".equals(ComplaintRules.kind(v, form.kind(), "NOTE", "REPLY"));
         String text = ComplaintRules.check(v, Text.COMMENT, "text", form.text());
+        List<UUID> photoIds = ComplaintRules.photoIds(v, form.photoIds());
         ComplaintRules.require(v);
-        Opened s = write(caller, id, View.HANDLER, reply ? EntryKind.COMMENT : EntryKind.NOTE, text, Request.of(key, reply ? "REPLY" : "NOTE", id, caller, text));
+        Opened s = write(caller, id, View.HANDLER, reply ? EntryKind.COMMENT : EntryKind.NOTE, text, photoIds, Request.of(key, reply ? "REPLY" : "NOTE", id, caller, text, photoIds));
         return new Written<>(handlerViews.view(s.complaint(), visibility.isRaiser(caller, s.complaint()), caller.memberId()), !s.repeated());
     }
 
-    private Opened write(CurrentUser caller, UUID id, View view, EntryKind kind, String text, Request request) {
+    private Opened write(CurrentUser caller, UUID id, View view, EntryKind kind, String text, List<UUID> photoIds, Request request) {
         lock.person(caller.memberId());
         Opened s = steps.open(caller, id, view, request);
         if (s.repeated()) {
@@ -94,13 +99,16 @@ public class ComplaintEntryService {
             throw new HspException(ErrorCode.COMPLAINT_CLOSED, "No comment on a closed complaint");
         }
         requireRoom(caller.memberId(), c, s.now());
+        ComplaintPhotos.requireRoom(c, photoIds.size());
         if (kind == EntryKind.NOTE) {
             c.addNote();
         } else {
             c.addComment(s.side(), s.now());
         }
-        steps.save(s, s.entry(kind).text(text));
-        audit.written(c, kind, 0);
+        ComplaintEntry entry = s.entry(kind).text(text);
+        steps.save(s, entry);
+        photos.attach(c, entry, photoIds, caller.memberId(), s.now());
+        audit.written(c, kind, photoIds.size());
         return s;
     }
 

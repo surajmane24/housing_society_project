@@ -2,6 +2,7 @@ package com.hsp.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,7 +25,7 @@ class ComplaintIsolationIT extends ComplaintApiSupport {
     @Autowired TransactionTemplate tx;
 
     private UUID raised(LoggedIn raiser) throws Exception {
-        return UUID.fromString(read(raise(raiser, form(null, "title", "Only here")).andExpect(status().isCreated()), "$.id"));
+        return UUID.fromString(read(raise(raiser, form(null, "title", "Only here", "photoIds", List.of(photo(raiser)))).andExpect(status().isCreated()), "$.id"));
     }
 
     @Test
@@ -47,6 +48,11 @@ class ComplaintIsolationIT extends ComplaintApiSupport {
         for (var s : hisSteps.entrySet()) {
             refused(step(raiserB, MINE, id, s.getKey(), UUID.randomUUID(), s.getValue()), 404, "NOT_FOUND");
         }
+        String photo = db.queryForObject("select id::text from complaint_photo where complaint_id = ?", String.class, id);
+        refused(download(b, ALL, id, photo), 404, "NOT_FOUND");
+        refused(download(raiserB, MINE, id, photo), 404, "NOT_FOUND");
+        refused(step(b, ALL, id, "removals", UUID.randomUUID(), Map.of("target", "PHOTO", "targetId", photo, "reason", "It names a neighbour")), 404, "NOT_FOUND");
+        refused(send(raiserB, delete(MINE + "/" + id + "/photos/" + photo).header("Idempotency-Key", UUID.randomUUID())), 404, "NOT_FOUND");
         refused(fetch(b, ALL + "/" + id), 404, "NOT_FOUND");
         refused(fetch(raiserB, MINE + "/" + id), 404, "NOT_FOUND");
         fetch(b, ALL, "q", "Only here").andExpect(jsonPath("$.totalItems").value(0));
@@ -56,6 +62,10 @@ class ComplaintIsolationIT extends ComplaintApiSupport {
         // a person of A is nobody in B
         UUID ofB = raised(raiserB);
         invalid(act(b, ofB, "assignee", "memberId", a.member().getId()), "memberId");
+        // and its photo is nobody's photo there
+        refused(download(b, ALL, ofB, photo), 404, "FILE_NOT_FOUND");
+        refused(download(raiserB, MINE, ofB, photo), 404, "FILE_NOT_FOUND");
+        assertThat(fileStatus(photo)).isEqualTo("ATTACHED");
         assertThat(row(id)).isEqualTo(before);
         assertThat(kinds(id)).containsExactly("RAISED", "COMMENT");
     }
@@ -69,7 +79,7 @@ class ComplaintIsolationIT extends ComplaintApiSupport {
         UUID ofB = raised(owner(b, "Ravi Kale"));
         UUID idA = a.society().getId();
         UUID idB = b.society().getId();
-        for (String table : new String[] {"complaint", "complaint_entry", "complaint_counter"}) {
+        for (String table : new String[] {"complaint", "complaint_entry", "complaint_counter", "complaint_photo"}) {
             List<UUID> seen = SocietyContext.runAs(idA, () -> tx.execute(s -> appJdbc.queryForList("select distinct society_id from " + table, UUID.class)));
             assertThat(seen).as(table).containsExactly(idA);
             assertThat(tx.<Long>execute(s -> appJdbc.queryForObject("select count(*) from " + table, Long.class))).as("%s, no society bound", table).isZero();

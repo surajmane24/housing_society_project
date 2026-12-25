@@ -9,9 +9,11 @@ import com.hsp.common.storage.FilePolicy;
 import com.hsp.common.storage.FileStorageService;
 import com.hsp.common.storage.OwnerRef;
 import com.hsp.common.storage.StoredFileInfo;
+import com.hsp.complaint.dto.ComplaintEntryForm;
 import com.hsp.complaint.dto.ComplaintForm;
 import com.hsp.complaint.dto.ResidentPhoto;
 import com.hsp.complaint.entity.Complaint;
+import com.hsp.complaint.entity.ComplaintEntry;
 import com.hsp.complaint.entity.ComplaintPhoto;
 import com.hsp.complaint.entity.EntryAudience;
 import com.hsp.complaint.entity.RemovedHow;
@@ -43,6 +45,9 @@ public class ComplaintPhotos {
 
     /** BR-10. One purpose, so that the 20 files a person may have waiting are counted together. */
     static final FilePolicy OF_A_COMPLAINT = policy(ComplaintForm.MAX_PHOTOS);
+    static final FilePolicy OF_AN_ENTRY = policy(ComplaintEntryForm.MAX_PHOTOS);
+    /** AC-10.2: all that are there now, those of notes too (Q27). */
+    static final int MAX_PER_COMPLAINT = 15;
     static final String COMPLAINT = "COMPLAINT";
     static final String ENTRY = "COMPLAINT_ENTRY";
 
@@ -90,7 +95,7 @@ public class ComplaintPhotos {
     public Download download(CurrentUser caller, UUID complaintId, UUID photoId, View view) {
         Complaint c = visibility.find(caller, complaintId, view);
         ComplaintPhoto p = find(c, photoId, view).filter(x -> x.getRemovedAt() == null).orElseThrow(ComplaintPhotos::notFound);
-        FileContent content = storage.read(p.getEntryId() == null ? OwnerRef.of(COMPLAINT, c.getId()) : OwnerRef.of(ENTRY, p.getEntryId()), photoId);
+        FileContent content = storage.read(owner(c, p.getEntryId()), photoId);
         String of = p.getEntryId() == null ? "" : "comment-"; // the place within that comment: a number over all would count the photos of the notes (R-10)
         return new Download(content, "complaint-C-" + c.getNumber() + "-" + of + p.getPosition() + "." + p.getKind().extension());
     }
@@ -100,25 +105,58 @@ public class ComplaintPhotos {
         return view == View.HANDLER ? photos.anyPhoto(c.getId(), photoId) : photos.publicPhoto(c.getId(), photoId);
     }
 
+    /**
+     * A photo of this complaint, taken away or not.
+     *
+     * @throws HspException {@code FILE_NOT_FOUND}, also for the raiser and the photo of an internal note
+     */
+    ComplaintPhoto require(Complaint c, UUID photoId, View view) {
+        return find(c, photoId, view).orElseThrow(ComplaintPhotos::notFound);
+    }
+
+    private static OwnerRef owner(Complaint c, UUID entry) {
+        return entry == null ? OwnerRef.of(COMPLAINT, c.getId()) : OwnerRef.of(ENTRY, entry);
+    }
+
     /** One answer for every reason. */
     private static HspException notFound() {
         return new HspException(ErrorCode.FILE_NOT_FOUND, "The complaint has no such photo for this caller");
     }
 
+    /** AC-10.2, under the lock of the complaint. */
+    static void requireRoom(Complaint c, int more) {
+        if (more > 0 && c.getPhotoCount() + more > MAX_PER_COMPLAINT) {
+            throw new HspException(ErrorCode.COMPLAINT_PHOTO_LIMIT, "The complaint has no room for these photos");
+        }
+    }
+
     /**
-     * In the transaction of the save, after the complaint was stored: it gets these photos, in this order. All or nothing; a wrong id is {@code FILE_NOT_FOUND}
-     * for every reason (AC-3.10).
+     * In the transaction of the save, after the complaint, and the entry, were stored (trap 10): it gets these photos, in this order. All or nothing; a wrong id is
+     * {@code FILE_NOT_FOUND} for every reason (AC-3.10).
+     *
+     * @param entry the new comment or note, null for the photos of the complaint itself
      */
-    void attach(Complaint c, List<UUID> photoIds, UUID me, Instant at) {
+    void attach(Complaint c, ComplaintEntry entry, List<UUID> photoIds, UUID me, Instant at) {
         if (photoIds.isEmpty()) {
             return;
         }
-        OwnerRef owner = OwnerRef.of(COMPLAINT, c.getId());
-        storage.attach(OF_A_COMPLAINT, owner, photoIds, me);
+        UUID entryId = entry == null ? null : entry.getId();
+        OwnerRef owner = owner(c, entryId);
+        storage.attach(entry == null ? OF_A_COMPLAINT : OF_AN_ENTRY, owner, photoIds, me);
+        EntryAudience audience = entry == null ? EntryAudience.ALL : entry.getKind().audience();
         for (StoredFileInfo f : storage.filesOf(owner)) {
-            store.addPhoto(new ComplaintStore.PhotoRow(f.id(), c.getId(), null, EntryAudience.ALL, f.position(), f.kind(), me, at));
+            store.addPhoto(new ComplaintStore.PhotoRow(f.id(), c.getId(), entryId, audience, f.position(), f.kind(), me, at));
         }
         c.addPhotos(photoIds.size());
+    }
+
+    /** For good (D-11), in the transaction of the step: nobody opens it from now on, {@code FilePurgeJob} deletes the bytes, and its place stays. */
+    void takeAway(Complaint c, ComplaintPhoto photo, RemovedHow how, UUID me, Instant at) {
+        OwnerRef owner = owner(c, photo.getEntryId());
+        List<UUID> others = storage.filesOf(owner).stream().map(StoredFileInfo::id).filter(id -> !id.equals(photo.getId())).toList();
+        storage.attach(photo.getEntryId() == null ? OF_A_COMPLAINT : OF_AN_ENTRY, owner, others, me);
+        photo.remove(how, at);
+        c.removePhoto();
     }
 
     /**
