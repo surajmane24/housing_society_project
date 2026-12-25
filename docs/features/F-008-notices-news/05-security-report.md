@@ -1,8 +1,8 @@
 # F-008 Notices & news: Security report
 **Author:** security-tester · **Date:** 2026-12-25 · **Build/commit:** product code `39c8954` (branch `6c46d27`; later commits change documents and tests only) · **Round:** final run (gate G-1 of 2026-12-24: at the end, kept)
 
-## Verdict: PRELIMINARY, PASS WITH RISKS (the load test T-23b is still to come)
-**0 Critical, 0 High, 3 Medium, 1 Low.** Nothing blocks by ADR-008.
+## Verdict: PASS WITH RISKS
+**0 Critical, 0 High, 3 Medium, 1 Low.** Nothing blocks by ADR-008. **The load test T-23b passed again, all five marks,** now with uploads to both addresses (section 5).
 
 ## 1. Checklist
 "Live" = requests over HTTP to my own server (jar of this branch, README memory 1,562 MB, own PostgreSQL, storage, mail; ports 38080, 35432, 39000, 31025, 33000).
@@ -77,10 +77,37 @@
 ## 4. Security tests added
 `web/e2e/notices-security.spec.ts` (1 test, green on my own server): hostile title in Inbox list, Inbox item and notification log, hostile reason of a withdrawal, a PDF with a script and a hostile file name is only downloaded. Everything else above was already covered by the server tests of the feature; I repeated it over HTTP with my own scripts, which are not in the repository.
 
-## 5. Not tested
+## 5. Load test T-23b again (AC-1.4)
+2026-12-25, 07:04 to 08:04 IST, last and alone: no build, test or browser beside it. Only the product owner's own three containers and mine were up. On mains the whole time (56 % battery before, 76 and 95 % during).
+
+**Set-up:** jar of this branch, container limit **1,562 MB**, `-Xmx512m -Xms512m -XX:+AlwaysPreTouch`, `MALLOC_ARENA_MAX=2`, 6 processors, two pictures at a time, new server, new database with 14 people and no notices. The developer's tool with one change: each of the 6 upload threads takes turns between `/expense-files` and `/notice-files`, so every kind of picture goes to both. 200 reading threads beside it.
+
+| Mark | Required | Measured | |
+|---|---|---|---|
+| P1 | `oom_kill` 0, not restarted | 0; restarts 0 | ✅ |
+| P2 | no HTTP 500, no `OutOfMemoryError` in the log | 0 of 756,469 requests in the server log; 0 lines | ✅ |
+| P3 | highest `anon` at most 1,406 MB | **1,310 MB** (96 below) | ✅ |
+| P4 | median of minutes 50 to 60 at most 15 MB above that of 20 to 30 | **+12.8 MB** (1,191.0 against 1,178.2) | ✅ (2.2 MB of air) |
+| P5 | 60 minutes, 2,000 accepted pictures | **3,613 s; 3,126** (notices 1,572, expenses 1,554) | ✅ |
+
+| Minutes | 0–10 | 10–20 | 20–30 | 30–40 | 40–50 | 50–60 |
+|---|---|---|---|---|---|---|
+| Median `anon`, MB | 1,140 | 1,201 | 1,178 | 1,156 | 1,180 | 1,191 |
+| Highest `anon`, MB | 1,284 | 1,285 | 1,286 | 1,286 | 1,310 | 1,310 |
+
+- `memory.peak` 1,368 MB. 726 samples, largest gap 6 seconds. At most 234 server threads.
+- **The log is complete:** from the start to the end, and its answers to uploads are the same numbers the client counted: 3,126 × 201, 226 × 422, 674 × 503.
+- 503 (both places busy for 5 seconds) and 422 (50 passes, or a heavy picture that meets the limit of 6 seconds) are intended.
+- One of the six reading addresses of the tool, `/me/notifications`, does not exist: 125,407 answers 404. It is the same in the developer's tool, so the runs can be compared.
+- **P4 is close to its mark.** The medians go up and down between 1,156 and 1,201 MB, and the window of minutes 10 to 20 is higher than the last one, so I read it as noise and not as a leak. One hour cannot prove that; F-009 repeats this test anyway.
+- **Not measured:** direct memory of Java, a run without the variable, more than 60 minutes, another heap or more than two pictures at a time.
+
+## 6. Not tested
 - The phone app on a device (DC-13); real pushes to a phone.
 - The full test suites on my computer: CI only.
 - That `MALLOC_ARENA_MAX` is needed: not repeated, taken from the developer's control run (03-dev-notes.md 14.2).
+
+**CI:** run 51702311905 on `267b32e` (last push that contains tests): backend, frontend and browser tests green.
 
 ---
 
@@ -187,3 +214,24 @@ None committed in this gate run (the committed `ImageHeaderTest`, `ImageCleanerT
 
 ### CI
 Green. Run `51473084940` on HEAD `76d288b` (docs commit): backend, frontend, e2e all success. Run `51469561731` on the last code push `0487c91`: backend, frontend, e2e (107 Playwright) all success. Tree clean at `76d288b`, in sync with `origin`.
+
+---
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` PASS WITH RISKS, 0 Critical and 0 High, load test passed, plan status "Security done", CI 51702311905 green on the last push that contains tests |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks the Manager. Open, defaults are built: Q1 to Q25 (Q7: PDFs without a virus scan), B-052, B-060, the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` (section 14) → `04-test-report.md` → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-25 08:06).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` says "PASS WITH RISKS", the plan status of F-008 is "Security done", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: the final review and sign-off of F-008 → deliver `06-manager-review.md`, committed and pushed on the feature branch, and prepare the pull request.
+> 5. Focus on: the plan for SEC-1 (B-063), SEC-2 (BUG-3) and SEC-3; when BUG-1 to BUG-3 are fixed; whether a server without `MALLOC_ARENA_MAX=2` refuses to start (report 2.5); `countsByKind`; closing B-061 and AC-1.4.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

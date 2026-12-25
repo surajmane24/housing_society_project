@@ -656,3 +656,54 @@ Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: the security test of the whole feature, and the load test of T-23b again (AC-1.4) → extend `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: who can read notices and files (US-10), files of notices against expense bills, PDF downloads, read receipts, notice text as stored script, the 60-minute load test at the memory of the README. Reuse: `NoticeApiSupport`, `NoticeVisibilityMatrixIT`, `NoticeTesterIT`, the `t23` folder of the scratchpad. Watch out: own containers and ports, never 8080, 3000, 5432, 9000, 1025, 8025 (Windows also refuses 58927 to 59026); set all `E2E_*` variables; B-062 to B-065 and BUG-1 to BUG-3 are known.
 > 6. Finish with `plan-check`, `handoff` (security-tester → manager) and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-25 08:06 — security-tester → manager
+**Feature:** F-008 Notices & news  **Stage result:** DONE, **PASS WITH RISKS**  **Plan status set to:** Security done
+**Branch:** `feature/F-008-notices-news`  **Last commit before this note:** `267b32e` (last push with tests, CI 51702311905 green)  **Pushed:** yes, with this note
+
+### What I did
+- Security test of the whole feature on my own server: 314 checks of who reads what, writes by role, races, hostile text, uploads, database rights. Report: `05-security-report.md`.
+- B-063 tried on a server: confirmed.
+- Load test T-23b with uploads to both addresses: all marks P1 to P5 passed (60 minutes, 3,126 pictures, highest 1,310 of 1,406 MB, P4 +12.8 of 15 MB).
+- One browser test added (`web/e2e/notices-security.spec.ts`). Statement in G-1 section 2.1 corrected: Committee members cannot upload expense files.
+
+### Self-verification
+- 7 of 7 points of the task done. 0 Critical, 0 High, 3 Medium, 1 Low.
+- Not tested: phone on a device (DC-13), real pushes, the control run without `MALLOC_ARENA_MAX`, B-062 and B-064 again.
+
+### Instructions for manager
+1. Read: `05-security-report.md` sections 2 and 5, `04-test-report.md` section 2.
+2. Decide and plan:
+   - **SEC-1** (= B-063, Medium): the plan stands, first task of F-009.
+   - **SEC-2** (= BUG-3, raised to Medium): every resident can write about 28 KB of log with each small request. Proposal: Phase 1 phase-end fix round.
+   - **SEC-3** (new, Low): no limit for normal notices. Proposal: backlog, before the first real society.
+   - A server without `MALLOC_ARENA_MAX=2` should refuse to start in strict profiles: my view is yes, reasons in 2.5.
+3. AC-1.4 is met by this run; B-061 can be closed if you agree.
+4. Watch out for: P4 passed with only 2.2 MB of air; F-009 must repeat the test.
+
+### Open questions / blockers
+- **For the Manager,** still open from before: when BUG-1 to BUG-3 are fixed; `FileStorageService.countsByKind`.
+- **For the product owner:** nothing new. Q1 to Q25, B-052, B-060, Hindi and Marathi texts.
+
+Plan check: F-008 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-008-notices-news` ✅, status → Security done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-008 Notices & news, folder `docs/features/F-008-notices-news/` |
+| **Branch** | `feature/F-008-notices-news` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` PASS WITH RISKS, 0 Critical and 0 High, load test passed, plan status "Security done", CI 51702311905 green on the last push that contains tests |
+| **Command** | `/next-step F-008` |
+| **Waiting on you** | Nothing blocks the Manager. Open, defaults are built: Q1 to Q25 (Q7: PDFs without a virus scan), B-052, B-060, the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-008 Notices & news** (`docs/features/F-008-notices-news/`).
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` → `03-dev-notes.md` (section 14) → `04-test-report.md` → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-25 08:06).
+> 2. Work on branch `feature/F-008-notices-news` (`git switch feature/F-008-notices-news`). Never commit to `housing_society_1`.
+> 3. Check before starting: `05-security-report.md` says "PASS WITH RISKS", the plan status of F-008 is "Security done", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: the final review and sign-off of F-008 → deliver `06-manager-review.md`, committed and pushed on the feature branch, and prepare the pull request.
+> 5. Focus on: the plan for SEC-1 (B-063), SEC-2 (BUG-3) and SEC-3; when BUG-1 to BUG-3 are fixed; whether a server without `MALLOC_ARENA_MAX=2` refuses to start (report 2.5); `countsByKind`; closing B-061 and AC-1.4.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
