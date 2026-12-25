@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
@@ -35,7 +36,9 @@ public class Load {
     /** 20 uploads: 4 of 50 megapixels 4:2:0 and 4 of 25 megapixels 4:4:4 (both at the server's budget), 11 phone photos, 1 with 50 scans. */
     private static final String[] MIX = ("budget420 phone1 budget444 phone2 phone3 phone1 budget420 phone2 budget444 phone3 "
             + "scans50 phone1 budget420 phone2 budget444 phone3 phone1 budget420 budget444 phone2").split(" ");
-    private static final String[] READ = {"/api/v1/me", "/api/v1/notices", "/api/v1/all-notices", "/api/v1/expenses", "/actuator/health",
+    private static final String[] READ_COMMITTEE = {"/api/v1/me", "/api/v1/notices", "/api/v1/all-notices", "/api/v1/expenses", "/actuator/health",
+        "/api/v1/me/inbox-items"};
+    private static final String[] READ_RESIDENT = {"/api/v1/me", "/api/v1/notices", "/api/v1/my-complaints", "/api/v1/my-flats", "/actuator/health",
         "/api/v1/me/inbox-items"};
 
     private static final String API = setting("LOAD_API");
@@ -46,15 +49,18 @@ public class Load {
 
     record Answer(int code, String body) {}
 
-    /** An upload address (its files are at {@code /api/v1/<name>-files}) and the accounts that are free at this moment. */
-    record Target(String name, LinkedBlockingQueue<Account> free) {}
+    /** An upload address and the accounts that are free at this moment. */
+    record Target(String name, String address, LinkedBlockingQueue<Account> free) {}
 
     public static void main(String[] args) throws Exception {
         System.setProperty("http.maxConnections", "400");
         long seconds = Long.parseLong(setting("LOAD_SECONDS"));
         long atLeast = Long.parseLong(setting("LOAD_MIN_ACCEPTED"));
         List<Account> accounts = new ArrayList<>();
-        List<Target> targets = List.of(target("expense", "LOAD_ACCOUNTS_EXPENSES", accounts), target("notice", "LOAD_ACCOUNTS_NOTICES", accounts));
+        List<Target> targets = List.of(
+                target("expense", "/api/v1/expense-files", "LOAD_ACCOUNTS_EXPENSES", READ_COMMITTEE, accounts),
+                target("notice", "/api/v1/notice-files", "LOAD_ACCOUNTS_NOTICES", READ_COMMITTEE, accounts),
+                target("complaint", "/api/v1/complaint-photos", "LOAD_ACCOUNTS_COMPLAINTS", READ_RESIDENT, accounts));
         Map<String, byte[]> pictures = new HashMap<>();
         for (String name : MIX) {
             pictures.put(name, form(Files.readAllBytes(Path.of("pics", name + ".jpg"))));
@@ -95,17 +101,24 @@ public class Load {
         }
         stop = true;
         Thread.sleep(8000);
-        report();
+        report(targets);
     }
 
-    private static void report() {
+    private static void report(List<Target> targets) {
         long uploads = sum(k -> k.startsWith("UP "));
         long tooMany = sum(k -> k.startsWith("UP ") && k.contains(" 429"));
         System.out.println("END " + System.currentTimeMillis() / 1000 + " accepted pictures " + accepted());
         COUNT.forEach((k, v) -> System.out.println("  " + k + " = " + v));
-        for (String name : List.of("expense", "notice")) {
-            System.out.println("accepted at " + name + ": " + sum(k -> k.startsWith("UP ") && k.endsWith("_" + name + " 201")));
+        for (Target t : targets) {
+            System.out.println("accepted at " + t.name + ": " + sum(k -> k.startsWith("UP ") && k.endsWith("_" + t.name + " 201")));
         }
+        Map<String, Long> answers = new TreeMap<>(); // "201", "422 ...", "503 ...": the part behind the picture and the address
+        COUNT.forEach((k, v) -> {
+            if (k.startsWith("UP ")) {
+                answers.merge(k.split(" ", 3)[2], v.get(), Long::sum);
+            }
+        });
+        System.out.println("uploads by answer: " + answers);
         System.out.printf("answers 500: %d; uploads: %d, of them 429: %d (%.2f %%)%n", sum(k -> k.contains(" 500")), uploads, tooMany,
                 uploads == 0 ? 0.0 : 100.0 * tooMany / uploads);
         boolean measuredUploads = uploads > 0 && tooMany <= MOST_TOO_MANY * uploads;
@@ -116,17 +129,18 @@ public class Load {
     private static void uploadUntilStopped(int me, List<Target> targets, Map<String, byte[]> pictures) {
         for (int i = me * 3; !stop; i++) {
             String picture = MIX[i % MIX.length];
-            Target target = targets.get((i / MIX.length + i + me) % targets.size());
+            // each picture goes to another address in the next round, whatever the number of addresses
+            Target target = targets.get((i % MIX.length + i / MIX.length + me) % targets.size());
             String name = "UP " + picture + "_" + target.name + " ";
             Account account = null;
             try {
                 account = target.free.take(); // the one that waited longest
-                Answer a = call("POST", API + "/api/v1/" + target.name + "-files", account.access, FORM, pictures.get(picture));
+                Answer a = call("POST", API + target.address, account.access, FORM, pictures.get(picture));
                 String why = find("\"reason\":\"([^\"]+)\"", a.body);
                 hit(name + a.code + (why == null ? "" : " " + why));
                 if (a.code == 201) {
                     String id = find("\"id\":\"([^\"]+)\"", a.body);
-                    hit("DISCARD " + call("DELETE", API + "/api/v1/" + target.name + "-files/" + id, account.access, null, null).code);
+                    hit("DISCARD " + call("DELETE", API + target.address + "/" + id, account.access, null, null).code);
                 }
             } catch (Exception e) {
                 hit(name + e.getClass().getSimpleName());
@@ -143,7 +157,7 @@ public class Load {
     private static void readUntilStopped(int me, Account account) {
         for (int i = me; !stop; i++) {
             try {
-                hit("GET " + call("GET", API + READ[i % READ.length], account.access, null, null).code);
+                hit("GET " + call("GET", API + account.read[i % account.read.length], account.access, null, null).code);
             } catch (Exception e) {
                 hit("GET " + e.getClass().getSimpleName());
                 nap(200);
@@ -156,29 +170,31 @@ public class Load {
 
     // ---- accounts
 
-    private static Target target(String name, String variable, List<Account> all) throws Exception {
+    private static Target target(String name, String address, String variable, String[] read, List<Account> all) throws Exception {
         LinkedBlockingQueue<Account> free = new LinkedBlockingQueue<>();
         for (String range : setting(variable).split(",")) {
             String[] ends = range.trim().split("-");
             for (long mobile = Long.parseLong(ends[0]); mobile <= Long.parseLong(ends[ends.length - 1]); mobile++) {
-                Account account = new Account("+91" + mobile);
+                Account account = new Account("+91" + mobile, read);
                 account.login();
                 free.add(account);
                 all.add(account);
             }
         }
-        return new Target(name, free);
+        return new Target(name, address, free);
     }
 
     /** Logs in as a person does: asks for a code and reads it in the mail catcher. */
     private static final class Account {
 
         private final String mobile;
+        private final String[] read;
         private volatile String access;
         private String refresh;
 
-        Account(String mobile) {
+        Account(String mobile, String[] read) {
             this.mobile = mobile;
+            this.read = read;
         }
 
         void login() throws Exception {

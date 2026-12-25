@@ -21,6 +21,7 @@ export LOAD_API=${LOAD_API:-http://127.0.0.1:$LOAD_API_PORT} LOAD_MAILPIT=${LOAD
 # accounts: one or more ranges "first-last", with commas; seed.sh makes them
 export LOAD_ACCOUNTS_EXPENSES=${LOAD_ACCOUNTS_EXPENSES:-9100000001-9100000050}
 export LOAD_ACCOUNTS_NOTICES=${LOAD_ACCOUNTS_NOTICES:-9100000101-9100000150}
+export LOAD_ACCOUNTS_COMPLAINTS=${LOAD_ACCOUNTS_COMPLAINTS:-9100000201-9100000250} # residents: owners with a flat
 
 export LOAD_JAR=${LOAD_JAR:-$ROOT/backend/target/hsp-backend-0.1.0-SNAPSHOT.jar}
 export LOAD_TEST_CLASSES=${LOAD_TEST_CLASSES:-$ROOT/backend/target/test-classes}
