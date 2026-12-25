@@ -161,3 +161,11 @@ List changes (F-007 `02-design.md` sections 8.2 and 9.3, ADR-017); no other rule
 | New ArchUnit rules | `S3_SDK_ONLY_IN_STORAGE`, `IMAGEIO_ONLY_IN_STORAGE` (`javax.imageio..`, `java.awt..`), `STORAGE_INTERNALS_STAY_INSIDE`, `EXPENSE_DOES_NOT_USE_BILLING` |
 
 New society tables `stored_file` (V21), `expense`, `expense_settings` (V22): standard RLS policy, composite foreign keys to `society_member`, no DELETE grant, and a CHECK that forbids the soft delete (a file row is the proof of what happened to the bytes; an expense is cancelled, never deleted).
+
+## Amended 2026-12-25 (F-009 T-1, developer; decided in F-009 `02-design.md` 5.1 and ADR-012 X-11)
+List changes only; no rule changes.
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.common.storage.internal.UploadTries` (inserts and counts the rows of `upload_attempt`, which is not an entity; one narrow function) |
+| Narrow paths (G-F24-2) | + `UploadTries.purge` only from `com.hsp.common.storage.internal.FilePurgeJob` |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `purge_upload_attempts` only in `UploadTries.java` |

@@ -149,7 +149,9 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
                 "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",
                 // F-007 (V21, ADR-012 X-10): the societies whose files the purge job has to delete
-                "societies_with_file_work");
+                "societies_with_file_work",
+                // F-009 (V24, ADR-012 X-11): upload tries older than 24 hours
+                "purge_upload_attempts");
         for (String name : narrow) {
             Map<String, Object> f = owner.queryForMap("""
                     select p.prosecdef, pg_get_userbyid(p.proowner) as owner, coalesce(array_to_string(p.proconfig, ','), '') as config,

@@ -24,10 +24,6 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
              where f.uploadedByMemberId = :member and f.purpose = :purpose and f.status = FileStatus.PENDING and f.createdAt > :after""")
     long countWaiting(UUID member, String purpose, Instant after);
 
-    /** When this person uploaded something, newest first, whatever became of it. */
-    @Query("select f.createdAt from StoredFile f where f.uploadedByMemberId = :member and f.createdAt > :after order by f.createdAt desc")
-    List<Instant> uploadTimes(UUID member, Instant after, Limit limit);
-
     /** Everything a save of this owner may touch, locked in one order, so two saves never wait for each other in a circle. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Transactional(propagation = Propagation.MANDATORY)

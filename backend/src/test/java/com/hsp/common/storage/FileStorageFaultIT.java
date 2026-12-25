@@ -10,6 +10,8 @@ import com.hsp.common.storage.internal.ObjectStore;
 import com.hsp.common.storage.internal.S3ObjectStore;
 import com.hsp.common.storage.internal.StorageProperties;
 import com.hsp.common.storage.internal.StoredFileRepository;
+import com.hsp.common.storage.internal.UploadTries;
+import com.hsp.common.storage.internal.UploadTurns;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.FaultyObjectStore.Call;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
@@ -30,6 +32,8 @@ class FileStorageFaultIT extends FileStorageSupport {
     @Autowired FileUploadCheck check;
     @Autowired AdvisoryLock locks;
     @Autowired Clock clock;
+    @Autowired UploadTries tries;
+    @Autowired UploadTurns turns;
 
     @Test
     void aFailedUploadLeavesNothingThatCouldBeSaved() {
@@ -98,7 +102,7 @@ class FileStorageFaultIT extends FileStorageSupport {
         attach(a, owner, id);
         StorageProperties closed = new StorageProperties("http://127.0.0.1:1", TestStorage.REGION, TestStorage.BUCKET, "a", "b", true, "files", false, null, null);
         ObjectStore down = new S3ObjectStore(closed);
-        FileStorageService service = new FileStorageService(files, down, check, locks, tx, clock, closed);
+        FileStorageService service = new FileStorageService(files, down, check, locks, tx, clock, closed, tries, turns);
         Instant start = Instant.now();
         refused(ErrorCode.FILE_STORAGE_UNAVAILABLE, () -> SocietyContext.runAs(a.society().getId(), () -> service.read(owner, id)));
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(12));

@@ -186,7 +186,8 @@ class ExpenseFilesIT extends ExpenseApiSupport {
         discard(a, last).andExpect(status().isNoContent());
         pdf(a);
         db.update("update stored_file set status = 'REMOVED', removed_at = now(), remove_reason = 'DISCARDED' where society_id = ? and status <> 'REMOVED'", a.society().getId());
-        for (int i = 0; i < 39; i++) {
+        // B-063: the 21st try above was refused and counts too, so 38 more make 60
+        for (int i = 0; i < 38; i++) {
             discard(a, pdf(a)).andExpect(status().isNoContent());
         }
         refused(upload(a, "bill.pdf", "application/pdf", TestPhotos.pdf("61")), 429, "RATE_LIMITED").andExpect(jsonPath("$.retryAfterSeconds").isNumber())

@@ -63,6 +63,8 @@ final class GuardRails {
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
             "com.hsp.common.storage.internal.StoredFileStore",
+            // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.storage.internal.UploadTries",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -134,6 +136,8 @@ final class GuardRails {
             Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
             // F-007 (ADR-012 X-10): the societies with files to delete
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
+            Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
             Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 
