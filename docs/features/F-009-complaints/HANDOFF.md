@@ -230,3 +230,61 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: build T-11 to T-15, one commit per task → code, the tests named in design 9 and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: a hidden step must not show in the resident view (`stateVersion`, ask first), tests first. Reuse: `ComplaintVisibility.findForUpdate`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `ComplaintApiSupport`. Watch out: person lock before the complaint row; a note changes nothing the raiser gets; no upload address and no messages in this slice; own containers and ports only.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).
+
+---
+## 2026-12-25 12:35 — architect → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE (design amendment, three answers before slice 2)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-009-complaints`  **Last commit:** the commit of this note, `F-009: design — amendment 0.7` (documents only; the last code commit is `3a17918`)  **Pushed:** yes
+
+### What I did
+- `02-design.md`: new section **0.7** with the answers A-1 to A-3 and a table of everything in the resident answers that was checked for hidden steps; changed and marked "amended 2026-12-25": D-8, R-14, 3.1 to 3.4, 5.4.1, 5.4.2, 5.5, 7.3, 7.6, section 9 (new task **T-10a**, added tests in T-11 to T-15, traps 16 to 20), 11 (R-8, R-12, R-13), 12.
+- `01-requirements.md`: **Q30** added to section 10 (default applied, product owner to review), named at AC-15.2.
+- **No schema change:** `V25__complaints.sql` and its draft are untouched, there is no V26. No product code, no ADR (no decision of the stack, the schema or the scope changes).
+
+### The three answers
+1. **`stateVersion`:** stays for handlers only (H5 to H10). The raiser gets and sends **`statusVersion`**, worked out from status and round, so it says nothing the resident answer does not say already, and it changes exactly when the status changes. A hidden step never refuses a confirm, "not solved" or withdraw; a change of status always does.
+2. **Limit of 10:** counts the complaints the person may see now as their raiser. The limit of 5 in 24 hours counts everything. The requirements do not settle it → Q30.
+3. **`COMPLAINT_ALREADY_SAVED` (409):** accepted, for every write address; it follows the payment, expense and notice codes.
+
+### Self-verification
+- Questions answered: 3 / 3 (design 0.7). Each has a task and a named test: A-1 → T-10a, T-11, T-12 (`ComplaintHiddenStepsIT`, `ComplaintRaiserStepsIT`, `ComplaintStatusPolicyTest`); A-2 → T-10a (`ComplaintLimitsIT`); A-3 → T-10a, T-11, T-13.
+- Not tried on a database or a server: this stage wrote documents only. The formula of `statusVersion` was checked by hand against every step of `ComplaintStatusPolicy`; T-10a proves it with a test.
+- Other leaks looked for: `lastUpdateAt`, the order of "My complaints", row `updated_at` and `version`, ids, counts, `actions`, the limits, the answers of R5 to R7, the `Idempotency-Key`, waiting for a row. Result in the table of 0.7. Accepted rests: the texts of the limits of 100 and of 15 photos (R-8), and some milliseconds of waiting.
+
+### Instructions for developer (slice 2)
+1. Read: `02-design.md` **0.7 first**, then 3, 5.4.2, 5.4.3, 7, 9 slice 2; `03-dev-notes.md` 11 to 19.
+2. Do: **T-10a** (the nine points in design 9, own commit), then T-11 to T-15, one commit each.
+3. Reuse: `ComplaintVisibility.mine` for the count; `RequestKeys` for the hash; the static helpers of `ResidentComplaintViews` for both views.
+4. Watch out for (traps 16 to 20):
+   - Raiser steps compare `statusVersion`; handler steps `stateVersion`. Every change of status raises `state_version`, also the raiser's.
+   - `last_public_at` moves only where an entry with audience `ALL` is written.
+   - The key index is per society: read by key first, answer `COMPLAINT_ALREADY_SAVED`; never let the insert hit the index. The version number is not in the hash.
+   - No count, `updatedAt`, row `version` or header from them in a resident answer; no new order of "My complaints".
+   - Do not edit `V25__complaints.sql`. If a step seems to need a new column, stop and hand back.
+
+### Open questions / blockers
+- None blocks.
+- **For the product owner:** Q30 (new), with Q1 to Q29: defaults applied, none approved.
+- **For the Manager:** R-8 now also names `COMPLAINT_PHOTO_LIMIT` (slice 3); the deviations 1 and 3 to 8 of `03-dev-notes.md` section 16 were not part of this amendment.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 1 is built (CI 51738056871 green on `3a17918`), the developer's three questions are answered in `02-design.md` section 0.7, committed and pushed; status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q30 have their defaults applied for your review; none is approved. New is Q30: the limit of 10 complaints that are not closed counts only the complaints the person may still see |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 2 only (T-10a first, then T-11 to T-15)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-4 to US-13, Q30) → `02-design.md` (**section 0.7 first**, then 3, 5.4.2, 5.4.3, 7, 9 slice 2 with T-10a, traps 6 to 9 and 16 to 20) → `03-dev-notes.md` (sections 11 to 19) → the latest note in `HANDOFF.md` (architect → developer, 2026-12-25, amendment).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` has section 0.7, `com.hsp.complaint` exists with `ComplaintVisibility`, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: T-10a (the nine changes to the slice 1 code, own commit), then T-11 to T-15, one commit per task → code, the tests named in design 9 including those marked "(0.7)", and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: no hidden step may show in a resident answer (`ComplaintHiddenStepsIT`, tests first). Reuse: `ComplaintVisibility.findForUpdate` and `mine`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `RequestKeys`, `ComplaintApiSupport`. Watch out: raiser steps compare `statusVersion`, handler steps `stateVersion`, and every change of status raises `state_version`; `last_public_at` moves only with an entry the raiser sees; the key is unique in the society, so read by key first and answer `COMPLAINT_ALREADY_SAVED`; person lock before the complaint row; `V25__complaints.sql` is not edited and there is no V26; no upload address and no messages in this slice; own containers and ports only.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).

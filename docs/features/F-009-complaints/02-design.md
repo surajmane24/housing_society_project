@@ -3,6 +3,8 @@
 
 **Branch:** `feature/F-009-complaints` · **Migrations:** `V24__upload_attempts.sql` (slice 0), `V25__complaints.sql` (slice 1); V23 is the latest on `housing_society_1` (checked 2026-12-25) · **ADRs changed:** ADR-017 (amendment 2026-12-25, parts C, D, E), ADR-016 (amendment 2026-12-25), ADR-012 (two functions), `ARCHITECTURE.md`
 
+**Amendment 2026-12-25 (after slice 1, before slice 2):** section 0.7, answers A-1 to A-3 to the developer's three questions: the raiser's steps compare `statusVersion`, not `stateVersion`; the limit of 10 counts what the person may see (Q30); `COMPLAINT_ALREADY_SAVED` is accepted. No schema change, no V26. New task T-10a; changed: D-8, R-14, 3.1 to 3.4, 5.4.1, 5.4.2, 5.5, 7.3, 7.6, section 9 (slice 2, traps 16 to 20), 11, 12.
+
 **How to read this:** section 0 holds the decisions (D-1 to D-15, C-1 to C-11), what was tried, the refinements, the new questions and what the code showed that the requirements did not know. Sections 1 to 8 follow the template. Section 9 is the task list in eight slices; **slice 0 (US-1) is the first developer run.** Section 12 maps all 175 ACs to a task and a named test.
 
 ---
@@ -19,7 +21,7 @@
 | **D-5** Recipients | No new rule kind. Handler-directed messages use `RecipientRule.societyRoles(<the roles that hold COMPLAINTS_MANAGE>)`, raiser-directed ones `persons(raiser)`. `ComplaintNotificationAudience` decides at processing time through `ComplaintRecipients`, which asks `ComplaintVisibility` (C-1): only people who may see the complaint now; "the assignee if he is a handler now, else every handler"; never the person who did it. `AudienceRequest` carries no actor, so each request carries the id of the entry that caused it as the Value `entry` (not used by any Template) |
 | **D-6** Relation-bound Category | **No, and no request of F-009 names a flat.** Read in `InboxItemRepository.VISIBLE`: an item with a flat is shown only to a person with a current link to that flat, in every Category. A flat on a complaint request would hide the item from every handler who does not live there. Without a flat the item stays in the inbox of a raiser who moved out; it holds no private detail (AC-14.7), and "Open" answers "This is no longer available" through `ComplaintSourceAccess` [Q26] |
 | **D-7** One comment message in 10 minutes | Request key `c:<complaint>:cm:<R or H>:<floor(epoch seconds / 600)>`; the second comment of the same direction in the same clock window meets `ON CONFLICT DO NOTHING` |
-| **D-8** Status policy and locks | `ComplaintStatusPolicy`, one pure class: action × status × who → allowed, next status; every cell in `ComplaintStatusPolicyTest`. **First statement of a write:** for a raise and for a comment or note the person lock `AdvisoryLock("complaint-person:<society>:<member>")` (limits per person); then, for everything that touches an existing complaint, the complaint row with `SELECT … FOR UPDATE`. Order always: person, complaint row, `complaint_counter`, `stored_file` rows. Under the lock: caller checked again, `stateVersion` compared (409 "changed by someone else"), policy asked. `state_version` rises only with status, assignment, category and "Work given to", never with a comment, note, photo or rating. Every write carries `Idempotency-Key`; the entry row keeps it |
+| **D-8** Status policy and locks | `ComplaintStatusPolicy`, one pure class: action × status × who → allowed, next status; every cell in `ComplaintStatusPolicyTest`. **First statement of a write:** for a raise and for a comment or note the person lock `AdvisoryLock("complaint-person:<society>:<member>")` (limits per person); then, for everything that touches an existing complaint, the complaint row with `SELECT … FOR UPDATE`. Order always: person, complaint row, `complaint_counter`, `stored_file` rows. Under the lock: caller checked again, `stateVersion` compared (409 "changed by someone else"), policy asked. `state_version` rises only with status, assignment, category and "Work given to", never with a comment, note, photo or rating. Every write carries `Idempotency-Key`; the entry row keeps it. **Amended 2026-12-25 (A-1):** `stateVersion` is sent to handlers only and compared by H5 to H10 only. The raiser gets and sends `statusVersion`, worked out from status and round; R5 to R7 compare that one |
 | **D-9** Complaint number | Table `complaint_counter` (one row per society): `INSERT … ON CONFLICT (society_id) DO UPDATE SET last_number = last_number + 1 RETURNING last_number` inside the raise. Two raisings at the same moment wait for each other for the few milliseconds of the insert and get two numbers. No `NumberSeries`, no billing lock, no society lock |
 | **D-10** Target times | `ComplaintTargetTimes` (pure, `ZoneId` Asia/Kolkata): `answerBy(start, helpdeskHours)` walks the 12-hour days 08:00 to 20:00; `solveBy(start, days)` = 20:00 on the day `start` in India + days; `dueTomorrowAt(solveBy)` = 10:00 the day before. The six examples of AC-13.2 and AC-13.3 are its tests, run with the JVM in UTC. The numbers per category come only from `ComplaintTargets.of(category)` (C-8) |
 | **D-11** Taking a text away | The column is set to **NULL** in the same transaction; `…_removed_at` (complaint) or `text_removed_at` (entry) says when. Who, what kind and why is a `TEXT_REMOVED` entry with audience `HANDLERS` and one audit row; neither holds the text. The search reads the generated column `search_text`, built from the two text columns, so a removed text is not in it any more. CHECKs forbid "removed and still there" |
@@ -72,7 +74,7 @@
 | R-11 | "15 photos per complaint" counts the photos that are there now [Q27] | A removed photo should not block the place for ever | Bounded by 60 tries an hour and 100 comments |
 | R-12 | Search text: 2 to 100 characters after the spaces at both ends are removed | A limit for the request | None |
 | R-13 | `GET` of one complaint marks the caller's own unread Inbox items of it Read (a GET that writes, as F-008 R-3) | AC-4.8 | Only the caller's items; bearer login |
-| R-14 | Every write takes `Idempotency-Key`; the same key with the same content answers with the state as it is and does nothing; with other content 409 | AC-2.6, AC-8.9, AC-10.9 with one mechanism | A key is bound to society, complaint and caller |
+| R-14 | Every write takes `Idempotency-Key`; the same key with the same content answers with the state as it is and does nothing; with other content 409 | AC-2.6, AC-8.9, AC-10.9 with one mechanism | A key is bound to society, complaint and caller. **Amended 2026-12-25 (A-3):** the 409 is `COMPLAINT_ALREADY_SAVED`; a key that another person or another complaint used is "other content" too |
 | R-15 | "Reopened n times" in both views counts every reopening (raiser and committee); the limit of 2 counts the raiser's only | AC-8.4, AC-9.3 | None |
 | R-16 | A `COMPLAINT_ASSIGNED` push that still waits is not sent when the person is no longer the assignee | AC-13.12 names this for reminders; "assigned to you" would be untrue | Narrower |
 | R-17 | The weekly summary is made on Monday from 10:00 to midnight India time only; a server that was down all Monday sends none that week [Q28] | A "Monday" summary on Wednesday confuses | None |
@@ -102,6 +104,44 @@
 | 10 | "Lists: people, flats, … and every other address" may need several fixes | All 19 list handlers take `PageQuery`; no handler reads `page` itself | One check in `PageQueryArgumentResolver` is enough |
 | 11 | B-068 "fix in `useFileUploads.add`" | Confirmed: `add` drops every item with a problem (`all.filter((i) => !i.problem)`) | T-4 |
 | 12 | Trap 12 (complaints need an own policy) | Confirmed; and one purpose may have two policies with different counts per owner, because `attach` checks the count of the policy it is given | 3 photos and 2 photos with one upload address |
+
+### 0.7 Amendment 2026-12-25 (after slice 1, before slice 2): three answers to the developer (A-1 to A-3)
+Asked in `03-dev-notes.md` section 17. **No schema change:** `V25__complaints.sql` and its draft stay as they are, there is no V26. Every place of this document that changes is marked "amended 2026-12-25" with the id. The slice 1 code changes are the new task **T-10a** (section 9). Nothing here is approved by the product owner; A-2 is the new default Q30.
+
+**A-1. Two numbers instead of one: `stateVersion` for handlers, `statusVersion` for the raiser.**
+| | `stateVersion` | `statusVersion` |
+|---|---|---|
+| What | the column `state_version` (V25, unchanged) | **not stored.** `ComplaintStatusPolicy.statusVersion(status, round)` = `2 × (round − 1) + step`, with step OPEN 0, IN_PROGRESS 1, RESOLVED 2, CLOSED 3 |
+| Rises with | every change of status (by a handler, the raiser or the clock job), assignment, category, "Work given to" | every change of status, and nothing else |
+| In which answer | handler types only | `ResidentComplaintView` (in the place of `stateVersion`) and `HandlerComplaintView` (beside `stateVersion`) |
+| Compared by | H5 to H10 | R5 to R7, whoever calls, also a handler who is the raiser |
+
+- **Why it cannot betray a hidden step:** it is worked out from `status` and `reopenedTimes` (= round − 1), which the resident answer holds already. It says nothing that these two fields do not say. `state_version` is never read by the class that builds the resident answer (guard rail, T-10a).
+- **Why it is enough for the raiser:** the value rises at every allowed change of status (start +1; resolve +1 or +2; a reopening by either side +1; confirm and automatic closing +1; withdraw +2 or +3), so the same value means the same status in the same round. A raiser's step with an old value is refused with `COMPLAINT_CHANGED` exactly when the status changed since he read the complaint, which he can see when he opens it again: a handler resolved while he withdraws (AC-8.7); the automatic closing or a handler's "Reopen" came first (AC-9.9); resolved, reopened by a handler and resolved again with another note while his page still showed the first note. An assignment, "Work given to", an internal note or a removal in between never refuses his step.
+- **Handlers stay protected from each other** exactly as in D-8: H5 to H10 compare `state_version` under the row lock, and every step of the raiser and of the clock job raises it too, because it changes the status.
+- **Category is not hidden.** The raiser sees the new category (AC-8.5); only the history line with the person is for handlers. A category change does not change `statusVersion` (in Open or In progress the raiser's only step is "Withdraw", and a corrected category is no reason to refuse it) and does not move `lastUpdateAt`.
+- **Not chosen:** (a) no number for the raiser, the status rule alone: then "resolve against withdraw" answers "not possible for a complaint that is Resolved" instead of "changed by someone else" (AC-8.7), and a confirm passes for a resolution the raiser never read. (b) A second stored counter in a V26: equally safe, but a migration and one more thing each step must remember to raise; a value that is worked out cannot be forgotten.
+
+**What else in the resident answers was checked against "a hidden step or an internal note shows" (AC-4.4, AC-10.3).** "Rule" lines bind slice 2 and later.
+| Thing | Finding | Rule and proof |
+|---|---|---|
+| `stateVersion` | **Leak** from slice 2 on | A-1; `ComplaintHiddenStepsIT` |
+| `lastUpdateAt` | Right in slice 1 (the raise). Rule: `last_public_at` is set **only by a step that writes an entry with audience `ALL`**, to the moment of that entry. Not by assign, unassign, "Work given to", a category change, a note, a removal or the deletion of photos | In every resident answer `lastUpdateAt` equals `at` of the last line of `timeline` (asserted in `ComplaintHiddenStepsIT` and `ComplaintRaiserStepsIT`) |
+| Order of "My complaints" | `raised_at DESC, id`, no `sort` parameter. Safe | T-14 adds the filter and the search to R1 and **no** order; never an order by `updated_at` |
+| `updated_at` and the row `version` of the complaint | Rise with every hidden step. In no type today; no `ETag` or `Last-Modified` is made anywhere in the backend (searched) | They never go into a resident type or a header; `ComplaintHiddenStepsIT` asserts that R1 and R3 answer without `ETag` and `Last-Modified` |
+| Ids of entries and photos | Random UUIDs (`AuditedEntity`, `UuidGenerator.Style.RANDOM`): no order and no holes to count | No running number of entries in a resident type (`ResidentViewShapeTest`). The photo `place` counts inside its own comment (R-10) |
+| Counts | `commentCount`, `noteCount`, `photoCount` are in no resident type and cannot be read by `ResidentComplaintViews` (guard rail). `reopenedTimes` counts reopenings, which the raiser sees all | `actions.comment` comes from the status only, **never from the count of 100** (else the raiser would see the limit without trying) |
+| Limit of 100 comments and notes | Known, R-8. **Same kind, new:** `COMPLAINT_PHOTO_LIMIT` (15) counts the photos of notes too (slice 3) | Added to R-8 for the Manager. No change |
+| 20 comments an hour | Counts the caller's own entries only. Safe | |
+| Answers of R5 to R7 | With A-1 `COMPLAINT_CHANGED` comes only after a change of status. `COMPLAINT_STEP_NOT_POSSIBLE` names the status, which is in the answer anyway | `ComplaintRaiserStepsIT` |
+| `Idempotency-Key` | The unique index is per **society**, not per complaint. A key that anybody used for anything else must answer 409 `COMPLAINT_ALREADY_SAVED` (A-3), never the other entry and never a 500 from the index. It tells "this key exists"; keys are random UUIDs made by the client, so nobody can ask for the key of a hidden step | 5.4.2; `ComplaintStepsIT`, `ComplaintEntryIT` |
+| "10 not closed" | Counted complaints the person may not see any more: a refusal told him that they are still not closed | A-2 |
+| Waiting | A raiser's request can wait some milliseconds for the row that a hidden step holds. Not to be told from the network; accepted | Named for the security tester (7.6 point 2) |
+| The number `C-1042` | Tells how many complaints the society has (Q23). Not a hidden step; unchanged | |
+
+**A-2. The limit of 10 complaints that are not closed counts the complaints the person may see now as their raiser** (the predicate of "My complaints", through `ComplaintVisibility`). The limit of 5 in 24 hours goes on counting every complaint he raised. The requirements do not settle it: AC-15.2 says "10 complaints of his own that are not closed", and its text tells him to wait or to comment, which he can do only on a complaint he sees; AC-5.5 and AC-5.12 say such a complaint gives him nothing any more. **Reason:** a refusal because of complaints he cannot see would tell him their status and leave him nothing to do. The cost is small: more than 10 is possible only after the committee itself ended a flat link, and 5 a day still holds. Recorded as **Q30** in `01-requirements.md` section 10 (default applied, product owner to review). Counting all of them instead is one line.
+
+**A-3. `COMPLAINT_ALREADY_SAVED` (409) is accepted**, for the same `Idempotency-Key` with other content at **every** write address of both families, not only the raise. It follows `PAYMENT_ALREADY_SAVED`, `EXPENSE_ALREADY_SAVED` and `NOTICE_ALREADY_SAVED`; the design asked for the 409 (R-14) and forgot the name. The answer holds no id and no number. It is in 3.4 now.
 
 ---
 
@@ -169,7 +209,7 @@ Nothing else of F-010 changes: no rule kind, no codec, no planner, no quiet-hour
 
 ---
 ## 3. API contract
-Base `/api/v1`. Every address needs a login (401 without). Errors are RFC 7807 as everywhere. Lists answer with `PageResponse` and take `page`, `size`, `sort` through `PageQuery` (so B-054 holds for them, AC-16.8). JSON bodies of both families are limited to **32 KB** (`RequestBodyLimit`; 2,000 Devanagari characters are at most 12 KB when escaped). Every `POST`, `PUT` and `DELETE` below takes the header `Idempotency-Key` (R-14).
+Base `/api/v1`. Every address needs a login (401 without). Errors are RFC 7807 as everywhere. Lists answer with `PageResponse` and take `page`, `size`, `sort` through `PageQuery` (so B-054 holds for them, AC-16.8). JSON bodies of both families are limited to **32 KB** (`RequestBodyLimit`; 2,000 Devanagari characters are at most 12 KB when escaped). Every `POST`, `PUT` and `DELETE` below takes the header `Idempotency-Key` (R-14). **Amended 2026-12-25 (A-3):** each of them answers 409 `COMPLAINT_ALREADY_SAVED` when the key was used with other content; the tables below do not repeat it.
 
 ### 3.1 Endpoints
 **Resident side: permission `COMPLAINTS_OWN`, then `ComplaintVisibility` (403 `COMPLAINTS_NOT_LINKED` without a current flat link; 404 for a complaint that is not the caller's or that he may no longer see). Answers are always the resident types.**
@@ -179,9 +219,9 @@ Base `/api/v1`. Every address needs a login (401 without). Errors are RFC 7807 a
 | R2 | `POST /my-complaints` | `ComplaintForm` | 201 `ResidentComplaintView` | 400 (all field errors at once), 409 `COMPLAINT_OPEN_LIMIT`, 429 `COMPLAINT_DAILY_LIMIT` (`nextAt`), 404 `FILE_NOT_FOUND`, 413 |
 | R3 | `GET /my-complaints/{id}` | | `ResidentComplaintView` | |
 | R4 | `POST /my-complaints/{id}/comments` | `{ text, photoIds[0..2] }`; a body that names a `kind` other than `COMMENT` is refused (400), so a raiser can never write a note | 201 `ResidentComplaintView` | 400, 409 `COMPLAINT_CLOSED`, 409 `COMPLAINT_COMMENT_LIMIT`, 409 `COMPLAINT_PHOTO_LIMIT`, 429 `COMPLAINT_COMMENT_RATE` (`retryAfterSeconds`) |
-| R5 | `POST /my-complaints/{id}/confirm` | `{ stateVersion, rating?: { stars, text? } }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, 409 `COMPLAINT_STEP_NOT_POSSIBLE` (`status`) |
-| R6 | `POST /my-complaints/{id}/not-solved` | `{ stateVersion, reason }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, `COMPLAINT_STEP_NOT_POSSIBLE`, `COMPLAINT_REOPEN_LIMIT` |
-| R7 | `POST /my-complaints/{id}/withdraw` | `{ stateVersion, reason? }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, `COMPLAINT_STEP_NOT_POSSIBLE` |
+| R5 | `POST /my-complaints/{id}/confirm` | `{ statusVersion, rating?: { stars, text? } }` (amended 2026-12-25, A-1: was `stateVersion`; the same in R6 and R7) | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, 409 `COMPLAINT_STEP_NOT_POSSIBLE` (`status`) |
+| R6 | `POST /my-complaints/{id}/not-solved` | `{ statusVersion, reason }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, `COMPLAINT_STEP_NOT_POSSIBLE`, `COMPLAINT_REOPEN_LIMIT` |
+| R7 | `POST /my-complaints/{id}/withdraw` | `{ statusVersion, reason? }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_CHANGED`, `COMPLAINT_STEP_NOT_POSSIBLE` |
 | R8 | `POST /my-complaints/{id}/rating` | `{ stars, text? }` | `ResidentComplaintView` | 400, 409 `COMPLAINT_ALREADY_RATED`, `COMPLAINT_RATING_NOT_POSSIBLE` |
 | R9 | `GET /my-complaints/{id}/photos/{photoId}` | | the picture as a download (`FileResponses.attachment`) | 503 `FILE_STORAGE_UNAVAILABLE` |
 | R10 | `DELETE /my-complaints/{id}/photos/{photoId}` | | 204 | 403 (not the caller's photo), 409 `COMPLAINT_CLOSED` |
@@ -216,11 +256,12 @@ Base `/api/v1`. Every address needs a login (401 without). Errors are RFC 7807 a
 
 **Resident types (the complete list of fields; `ResidentViewShapeTest` pins it):**
 - `ResidentComplaintListItem { id, number, category, title?, about, flatLabel?, place?, status, closedHow?, raisedAt, lastUpdateAt }`
-- `ResidentComplaintView { id, number, category, about, flatId?, flatLabel?, place?, title?, titleRemovedAt?, description?, descriptionRemovedAt?, status, closedHow?, closedAt?, raisedAt, lastUpdateAt, stateVersion, reopenedTimes, confirmUntil?, photos: ResidentPhoto[], timeline: ResidentEntry[], rating?: { stars, text?, textRemovedAt?, ratedAt }, actions: { comment, confirm, notSolved, withdraw, rate } }`
+- `ResidentComplaintView { id, number, category, about, flatId?, flatLabel?, place?, title?, titleRemovedAt?, description?, descriptionRemovedAt?, status, closedHow?, closedAt?, raisedAt, lastUpdateAt, statusVersion, reopenedTimes, confirmUntil?, photos: ResidentPhoto[], timeline: ResidentEntry[], rating?: { stars, text?, textRemovedAt?, ratedAt }, actions: { comment, confirm, notSolved, withdraw, rate } }`
+  **Amended 2026-12-25 (A-1):** `statusVersion` stands where `stateVersion` stood; no resident type has a field `stateVersion`. `lastUpdateAt` is always the `at` of the last line of `timeline`.
 - `ResidentEntry { id, kind, at, by: YOU, COMMITTEE or SYSTEM, text?, textRemovedAt?, photos: ResidentPhoto[] }` with `kind` one of RAISED, STARTED, RESOLVED, REOPENED_BY_RAISER, REOPENED_BY_HANDLER, CONFIRMED, WITHDRAWN, AUTO_CLOSED, RATED, COMMENT
 - `ResidentPhoto { id?, place, kind?, width?, height?, state: THERE, REMOVED or EXPIRED, mine }` (`id`, `kind`, sizes only while `THERE`)
 
-**Handler types:** `HandlerComplaintListItem` = the resident list item + `raisedBy { memberId, name }, assignee? { memberId, name }, wasAssignedTo? (name of an assignee who is no handler any more), solveBy, pastTarget, commentCount, ratingStars?`. `HandlerComplaintView` = the fields of the resident view + `raiser { memberId, name, flats: [{ label, relation }], mark: NONE, LEFT_FLAT or LEFT_SOCIETY }, assignee?, wasAssignedTo?, assignedBy?, assignedAt?, workGivenTo?, answerBy, firstAnswerAt?, answerMet?, solveBy, pastTarget, isRaiser, commentCount, noteCount, timeline: HandlerEntry[], actions: { assign, workGivenTo, start, resolve, reopen, changeCategory, reply, note, remove } + the raiser's actions when isRaiser }`. `HandlerEntry { id, kind (all 18), audience, at, actor? { memberId, name }, text?, textRemovedAt?, round, oldCategory?, newCategory?, assignee?, solveBy?, targetMet?, removedKind?, refEntryId?, reason?, removedCount?, photos }`.
+**Handler types:** `HandlerComplaintListItem` = the resident list item + `raisedBy { memberId, name }, assignee? { memberId, name }, wasAssignedTo? (name of an assignee who is no handler any more), solveBy, pastTarget, commentCount, ratingStars?`. `HandlerComplaintView` = the fields of the resident view (so `statusVersion` too, for the raiser's steps of a handler who raised it; amended 2026-12-25, A-1) + **`stateVersion`** (for H5 to H10) + `raiser { memberId, name, flats: [{ label, relation }], mark: NONE, LEFT_FLAT or LEFT_SOCIETY }, assignee?, wasAssignedTo?, assignedBy?, assignedAt?, workGivenTo?, answerBy, firstAnswerAt?, answerMet?, solveBy, pastTarget, isRaiser, commentCount, noteCount, timeline: HandlerEntry[], actions: { assign, workGivenTo, start, resolve, reopen, changeCategory, reply, note, remove } + the raiser's actions when isRaiser }`. `HandlerEntry { id, kind (all 18), audience, at, actor? { memberId, name }, text?, textRemovedAt?, round, oldCategory?, newCategory?, assignee?, solveBy?, targetMet?, removedKind?, refEntryId?, reason?, removedCount?, photos }`.
 
 **No type of either family has a mobile number or an e-mail address** (AC-6.6; pinned by `ComplaintApiShapeTest` over the OpenAPI schema names `Complaint*`, `Resident*`, `Handler*`).
 
@@ -237,7 +278,8 @@ Every text: `TextRules.strip` first, line breaks to U+000A, length in characters
 | resolution note 5 to 1,000 (line breaks); "not solved" 5 to 500; handler reopen 5 to 200; withdraw 0 to 200; removal 5 to 200; "Work given to" 0 to 80, one line; rating text 0 to 500 (line breaks) | | same |
 | stars | 1 to 5 | `validation.range` |
 | photoIds | size first (`RequestListGuard`), no empty element, no id twice; each must be the caller's own unattached `COMPLAINT_PHOTO` file, else `FILE_NOT_FOUND` for every reason (AC-3.10) | `validation.size`, `validation.invalid`, `validation.duplicate` |
-| stateVersion | required for R5 to R7, H5 to H10 | `validation.required` |
+| stateVersion | required for H5 to H10 (amended 2026-12-25, A-1) | `validation.required` |
+| statusVersion | required for R5 to R7; 0 or more | `validation.required`, `validation.range` |
 | page × size | at most 2,147,483,647 (B-054) | `validation.page.max` at `page` |
 
 ### 3.4 New error codes (texts in `messages*.properties` and shared `errors.*`, three languages)
@@ -255,6 +297,7 @@ Every text: `TextRules.strip` first, line breaks to U+000A, length in characters
 | `COMPLAINT_PHOTO_LIMIT` | 409 | This complaint already has 15 photos. |
 | `COMPLAINT_ALREADY_RATED`, `COMPLAINT_RATING_NOT_POSSIBLE` | 409 | You have already rated this complaint. / This complaint cannot be rated. |
 | `COMPLAINT_ALREADY_REMOVED` | 409 | This was removed already. |
+| `COMPLAINT_ALREADY_SAVED` (added 2026-12-25, A-3; built in T-10) | 409 | This form was already sent with other values. Please open the form again. |
 The form of a complaint shows `FILE_REFUSED` / `TYPE` as "Only photos (JPEG or PNG) can be attached to a complaint." (a text of the complaint screens, chosen by `PHOTO_FILE_LIMITS`; the code of the server is the existing one).
 
 ## 4. Data model
@@ -330,15 +373,21 @@ In `PageQueryArgumentResolver.resolveArgument`, after the range checks: `if ((lo
 
 #### 5.4.1 Raise (R2), one transaction
 1. Body limit, validation (all errors).
-2. `ComplaintLock.person(me)`. A complaint with this `Idempotency-Key`: same hash and mine → answer with it; other hash → 409.
+2. `ComplaintLock.person(me)`. A complaint with this `Idempotency-Key`: same hash and mine → answer with it; other hash → 409 `COMPLAINT_ALREADY_SAVED` (A-3; the hash holds the person, so the key of somebody else is "other content").
 3. `CallerCheck.requireStillAllowed(caller, COMPLAINTS_OWN)`; my current flats (`FlatRecipients.currentFlatIds`): none → 403; `FLAT` with a flat that is not among them → 400 at `flatId`.
-4. Limits: 5 raised in the last 24 hours (429 with `nextAt` = the fifth newest + 24 h), 10 not closed (409). Both hold under requests at the same moment because of step 2.
+4. Limits: 5 raised in the last 24 hours (429 with `nextAt` = the fifth newest + 24 h), 10 not closed (409). Both hold under requests at the same moment because of step 2. **Amended 2026-12-25 (A-2, Q30):** the 5 count every complaint the person raised; the 10 count his complaints that are not closed **and that he may see now as their raiser**: `ComplaintVisibility.countMineNotClosed(caller)`, the predicate of `mine` plus `status <> CLOSED`, with the flats read again in step 3. The count lives in `ComplaintVisibility` because it asks who raised a complaint and about which flat (C-1); a handler who raises is counted by the same raiser rule, not by what he sees as a handler.
 5. Number (`ComplaintStore.nextNumber`), targets (`ComplaintTargets`, `ComplaintTargetTimes`), `Complaint` with status OPEN, entry `RAISED`.
 6. Photos (slice 3): `ComplaintPhotos.attach` → `FileStorageService.attach` (all or nothing; a wrong id is `FILE_NOT_FOUND` and nothing is saved), `complaint_photo` rows, `photo_count`.
 7. `ComplaintAudit.raised` (category, about, number of photos); `ComplaintNotifications.raised` (one outbox row, key `c:<id>:raised`). The storage is never called here; the messages are made by the worker (AC-2.10).
 
 #### 5.4.2 A step on a complaint (H5 to H10, R5 to R7), one transaction
 `findForUpdate(caller, id)` (row lock, then visibility: 404 or the view) → an entry with this `Idempotency-Key` in this complaint: answer with the state as it is → `CallerCheck.requireStillAllowed` → for raiser steps "caller is the raiser" (else 403, AC-9.8) → `stateVersion` equal (else 409 `COMPLAINT_CHANGED`) → `ComplaintStatusPolicy` (else 409 `COMPLAINT_STEP_NOT_POSSIBLE`) → the change, the entry (with the key), `stateVersion + 1`, targets where the step says so → audit → notification request with the key `c:<id>:e:<entry id>`. So of two steps at the same moment the second waits for the row, then meets a changed `stateVersion`; nothing of it is stored and no message is made (AC-7.6, AC-8.7, AC-9.9).
+
+**Amended 2026-12-25 (A-1, A-3). The paragraph above stands with these four points:**
+1. **Which number is compared.** H5 to H10: the body's `stateVersion` against `complaint.state_version`. R5 to R7: the body's `statusVersion` against `ComplaintStatusPolicy.statusVersion(status, round)` of the locked row, for every caller of the resident family, also a handler who is the raiser. A raiser's step never reads `state_version` to decide anything.
+2. **What is raised.** Every step that changes the status raises `state_version` by one, whoever does it (handler, raiser, clock job); so do assign, unassign, "Work given to" and a category change. Nothing raises `statusVersion`: it follows from status and round.
+3. **`last_public_at`** is set by a step only when the step writes an entry with audience `ALL` (start, resolve, both reopenings, confirm, withdraw, automatic closing, rating, comment), to the moment of that entry. Assign, unassign, "Work given to", a category change, a note, a removal and the deletion of photos leave it alone.
+4. **The key.** One read by key in the whole society (`ComplaintEntryRepository.findByRequestKey`; the unique index `ux_complaint_entry_request` is per society), after the row lock and before the version is compared. Found, and it is an entry of **this complaint** by **this person** with the **same hash** → 200 with the complaint as it is now in the caller's family, nothing done, no message. Found otherwise → 409 `COMPLAINT_ALREADY_SAVED`; the answer names no complaint and no entry. The hash is `RequestKeys.sha256` over the kind of step, the complaint id, the member id and the content of the body **without** the version number, so the repeat of a step is recognised although its own first run changed the numbers. The same holds for R4, H11, H13, R8 and R10.
 
 Targets per step: `start`, `resolve` and a handler's REPLY set `first_answer_at` once; `resolve` writes `target_met = now ≤ solve_by` into its entry and sets `resolved_at`; every reopening sets `solve_from = now`, a new `solve_by`, `round + 1` and clears `resolved_at`; a category change computes `answer_by` again from `raised_at` while there is no first answer, and `solve_by` again from `solve_from`.
 
@@ -348,7 +397,7 @@ Targets per step: `start`, `resolve` and a handler's REPLY set `first_answer_at`
 ### 5.5 Build rules (ArchUnit / tests)
 1. `com.hsp.complaint..` depends on none of `billing`, `expense`, `notice` (C-7).
 2. Outside `ComplaintVisibility`, `ComplaintViews` and the repositories, no class of the module calls `Complaint.getRaisedByMemberId`, `getFlatId` or `ComplaintEntry.getAudience` in a condition; the controllers of the resident family may only return types whose name starts with `Resident` (reflection test over the handler methods).
-3. `ResidentViewShapeTest`: the field names of `ResidentComplaintListItem`, `ResidentComplaintView`, `ResidentEntry`, `ResidentPhoto` are exactly the lists of 3.2. A new field fails the build until the list is changed on purpose.
+3. `ResidentViewShapeTest`: the field names of `ResidentComplaintListItem`, `ResidentComplaintView`, `ResidentEntry`, `ResidentPhoto` are exactly the lists of 3.2. A new field fails the build until the list is changed on purpose. **Amended 2026-12-25 (A-1):** the list of `ResidentComplaintView` holds `statusVersion` and not `stateVersion`; the guard rail `COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL` also forbids `Complaint.getStateVersion` (its bad example reads it).
 4. The existing rules stay green without a new exception: `UploadBytes` only (AC-1.18), storage `internal`, `RequestListRulesTest`, direct SQL list.
 
 ### 5.6 Logging
@@ -413,7 +462,7 @@ A committee person with a current flat link has a resident role too (ADR-009) an
 - **One answer for "not yours" and "not there":** 404 with the same body and, as far as the code path allows, the same work (the complaint is loaded by id in both cases).
 - **Texts are data:** stored as typed, never formatted, never a link, never HTML (C-5); the content security policy of the web app is not touched.
 - **Photos:** kind by content, re-encoded without metadata, a made name, download with `no-store` and `nosniff` (ADR-017 rules 5 to 7). PDF is not in the policy; no setting can add it.
-- **Limits (BR-17), all on the server, all under a lock:** 5 complaints in 24 hours and 10 not closed per person; 20 comments and notes an hour per person; 100 per complaint; 15 photos per complaint; 60 upload tries an hour, one file at a time and 20 unattached files per person; bodies of 32 KB; lists by size first.
+- **Limits (BR-17), all on the server, all under a lock:** 5 complaints in 24 hours and 10 not closed per person (the 10 count what he may see now, A-2, amended 2026-12-25); 20 comments and notes an hour per person; 100 per complaint; 15 photos per complaint; 60 upload tries an hour, one file at a time and 20 unattached files per person; bodies of 32 KB; lists by size first.
 - **Rate of reads:** no new limit; B-004 covers general request limits behind the proxy.
 
 ### 7.4 Audit (`AuditLog.record`; ids, codes, counts; the removal reason is the only free text)
@@ -427,7 +476,7 @@ A committee person with a current flat link has a resident role too (ADR-009) an
 
 ### 7.6 For the security tester
 1. **US-1 on a running server (AC-1.20):** the scene of AC-1.4 at each of the three upload addresses, the complaint one as a resident; 61 broken pictures; two accounts together (the accepted rest of ADR-017 C: how long do others wait or fail?); 60 tries, then wait for the hour; the count through two servers on one database if you can start two; `page` overflow at every list, the log read; a strict start with the variable missing, `0`, `3`, `x`.
-2. **The resident view:** as the raiser, read every answer of `/my-complaints/**` after a handler wrote notes with photos, assigned, wrote "Work given to", changed the category and removed a text with a reason: none of it, no handler name and no count of it may appear, also not through timing, ids in order, photo names, `lastUpdateAt` or `commentCount`. Try the handler addresses as the raiser, and a note's photo id through R9.
+2. **The resident view:** as the raiser, read every answer of `/my-complaints/**` after a handler wrote notes with photos, assigned, wrote "Work given to", changed the category and removed a text with a reason: none of it, no handler name and no count of it may appear, also not through timing, ids in order, photo names, `lastUpdateAt` or `commentCount`. Try the handler addresses as the raiser, and a note's photo id through R9. **Added 2026-12-25 (section 0.7):** `statusVersion` must not move with any of these steps, and a confirm, "not solved" or withdraw sent with the number read before them must pass; R1 and R3 carry no `ETag` or `Last-Modified`; a key of another person's step sent as the raiser's `Idempotency-Key` answers `COMPLAINT_ALREADY_SAVED` without an id; "10 not closed" does not count complaints of a flat the person left; the accepted rests are the texts of the limits of 100 and of 15 photos (R-8) and some milliseconds of waiting for a row a hidden step holds.
 3. **Who sees what (US-5):** every row of 10.3 by hand for at least: the spouse on the same flat, the owner when the tenant raised it, the raiser after moving to another flat of the society, the handler who lost the role with the page open, another society (also as the database role).
 4. **Writes by the wrong person:** a handler confirms, withdraws or rates for the raiser; a raiser assigns, resolves, writes a note (`kind: NOTE` through R4), removes a text; a Treasurer anything; an assignee id of a resident, a deactivated person, another society.
 5. **Races:** two handlers resolve; resolve against withdraw; confirm against the automatic closing; 20 raisings at once against the limit of 5; 30 comments at once against 20; two ratings at once; the same `Idempotency-Key` with another body.
@@ -496,13 +545,27 @@ Slice 0 (US-1) ──► Slice 1 ──► Slice 2 ──► Slice 3 (first uplo
 | T-10 | Raise: `ComplaintLock`, `ComplaintStore.nextNumber`, `ComplaintRaiseService`, R2 without photos, limits, idempotency, audit, body limit | AC-2.2 to AC-2.9, AC-13.1, AC-15.1, AC-15.2, AC-15.4 | 5.4.1; `RequestKeys`, `RequestBodyLimit`, `CallerCheck` | `ComplaintRaiseIT` (valid; every field error at once; the payloads of AC-2.5 stored as typed; flat not mine in four kinds; not linked 403), `ComplaintRaiseParallelIT` (20 at once: 5 saved, numbers without a hole or a double; the same key 10 times: one), `ComplaintLimitsIT` (sixth with `nextAt`; eleventh; after 24 hours with the clock), `ComplaintBodyLimitIT` | L |
 
 ### Slice 2: the work on a complaint
+**Amended 2026-12-25 (section 0.7):** T-10a is new and comes first, with its own commit; the tests marked "(0.7)" in T-11 to T-15 are added.
+
+**T-10a, the complete list of changes to the slice 1 code:**
+1. `ComplaintStatusPolicy`: new pure `static long statusVersion(ComplaintStatus status, int round)` = `2 × (round − 1) + step` (OPEN 0, IN_PROGRESS 1, RESOLVED 2, CLOSED 3).
+2. `ResidentComplaintView`: the component `stateVersion` becomes `statusVersion` (same place, `long`, required). `ResidentComplaintViews`: one `static long statusVersion(Complaint c)` among "the same in both views", used for the field; the call of `c.getStateVersion()` goes.
+3. `HandlerComplaintView`: new required component `statusVersion` beside `stateVersion`; `HandlerComplaintViews` fills it from the same static method.
+4. `Complaint`: the comment at `stateVersion` says "for handler steps; never in a resident answer". No other change of the entity, and none of V25.
+5. `ComplaintVisibility`: new `countMineNotClosed(CurrentUser caller)` (the predicate of `mine` plus `status <> CLOSED`; flats through `requireResident`). `ComplaintRepository`: `countOfRaiserNotIn` is replaced by a count with the condition of `mine` (one shared JPQL fragment, not a second copy of the rule). `ComplaintRaiseService.requireRoom` calls the new method; `raisedAfter` stays as it is.
+6. `GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL`: `getStateVersion` joins the forbidden getters of `Complaint`; the bad example `ResidentBadViews` reads it.
+7. Tests: `ResidentViewShapeTest` (`statusVersion` in, `stateVersion` out); `ComplaintStatusPolicyTest.statusVersionRisesWithEveryChangeOfStatus` (walk every path the policy allows from Open in round 1 up to round 6: strictly greater after each action that has a next status; `round` and status alone decide it); `ComplaintReadIT` (resident answer: `statusVersion` 0 for a new complaint, no `stateVersion`; handler answer: both); `ComplaintLimitsIT.complaintsOfAFlatHeLeftDoNotCount` (10 not closed for flat A, the link to A ends, he still has flat B: the next is saved; the link to A comes back: the next is refused with `COMPLAINT_OPEN_LIMIT`) and `.theFiveInADayCountEveryComplaint` (5 for flat A within 24 hours, the link ends: the sixth, for flat B, is 429); `ComplaintRaiseIT`: the same key with other content, and the key of another person, are 409 `COMPLAINT_ALREADY_SAVED` without an id in the answer (keep the test if it exists).
+8. `openapi.json` and `schema.d.ts` generated again (`OpenApiSpecExportIT`, then `pnpm --filter @hsp/shared gen:api`). No web or phone code reads the field yet.
+9. `03-dev-notes.md`: the existing tests that were changed, with the reason (AC-1.19 habit).
+
 | # | Task | Covers | Reuse | Named tests | Est. |
 |---|---|---|---|---|---|
-| T-11 | Handler steps H5 to H10 with targets, first answer, audit | US-7, AC-8.1 to AC-8.9, AC-13.4 to AC-13.6 | 5.4.2 | `ComplaintAssignIT` (assign, change, unassign, me; every wrong id of AC-7.4 with one answer; an assignee who lost the role counts as Unassigned in list, filter and numbers), `ComplaintStepsIT`, `ComplaintStepsRaceIT` (two handlers; resolve against withdraw; a handler deactivated between open and act; the same key twice), `ComplaintTargetsIT` (first answer; met or missed; new target after each reopening; category change) | L |
-| T-12 | Raiser steps R5 to R8 | AC-9.1 to AC-9.4, AC-9.7 to AC-9.9, US-12 | 5.4.2 | `ComplaintRaiserStepsIT` (confirm with and without rating; not solved twice, third refused with the text; withdraw; a handler who is not the raiser 403; another resident 404), `ComplaintRatingIT` (once; two at the same moment; 30 days with the clock; withdrawn; not by a handler; average of 90 days, one decimal, none) | M |
-| T-13 | Comments and notes R4, H11 without photos | AC-10.1, AC-10.3 to AC-10.10, part of AC-15.3 | 5.4.3 | `ComplaintEntryIT` (comment both ways; note in every status; a body without `kind` is a note; closed; a body with `kind: NOTE` sent to R4 by the raiser is refused with 400 and nothing is stored; the raiser at H11 is 403; limits 20 an hour over all complaints and 100; 30 at once; the same key twice; a note changes no field of the resident answer, byte for byte) | M |
-| T-14 | Filters, search, sort, figures, `FlatRecipients.flatIdsByLabel`; text removal (H13 for the five text kinds) | AC-4.2, AC-6.2 to AC-6.4, AC-11.2, AC-11.4 to AC-11.6, AC-12.6, AC-12.7 | D-11, D-14, C-6; `SearchText` | `ComplaintListIT` (each filter alone and two together; `%`, `_`, `\` as characters; sort; search by number, title, description, flat label, name), `ComplaintFiguresIT`, `ComplaintTextRemovalIT` (each kind; the column is NULL in the database; search does not find it; audit and entry without the text; twice is 409; the raiser is refused; status, targets and stars unchanged; no message) | L |
-| T-15 | Matrices and guards: permission matrix, the table of AC-5.14, isolation, audit content, logs, timing with 50,000 | AC-5.10, AC-5.14, AC-16.2 to AC-16.5, AC-2.10, AC-4.9, AC-6.9 | 10.3; `AbstractPermissionMatrixIT`, `RlsFixture`, `NoticeTimingIT.residents` | `ComplaintPermissionMatrixIT`, `ComplaintVisibilityTableIT` (10.3), `ComplaintIsolationIT` (society B through the API and as the application role), `ComplaintAuditIT` (every action of BR-19; marker texts are in no row), `ComplaintLogIT` (marker texts in no log line), `ComplaintTimingIT` (10.4), `RequestListRulesTest` | L |
+| T-10a | **Amendment 0.7 in the slice 1 code** (the nine points above). Own commit, before T-11 | AC-4.4, AC-15.2, AC-2.6 | 0.7; `ComplaintVisibility.mine` | the tests of point 7 | S |
+| T-11 | Handler steps H5 to H10 with targets, first answer, audit | US-7, AC-8.1 to AC-8.9, AC-13.4 to AC-13.6 | 5.4.2 | `ComplaintAssignIT` (assign, change, unassign, me; every wrong id of AC-7.4 with one answer; an assignee who lost the role counts as Unassigned in list, filter and numbers), `ComplaintStepsIT`, `ComplaintStepsRaceIT` (two handlers; resolve against withdraw; a handler deactivated between open and act; the same key twice), `ComplaintTargetsIT` (first answer; met or missed; new target after each reopening; category change). **(0.7)** `ComplaintHiddenStepsIT`: the raiser reads R1 and R3; then a handler assigns, assigns another, unassigns and writes "Work given to": after each, R1 and R3 are **byte for byte** what they were, `statusVersion` included, and carry no `ETag` or `Last-Modified`; after a category change R3 differs in `category` only; after "Start work" `statusVersion` and `lastUpdateAt` have changed and `lastUpdateAt` is the `at` of the last timeline line. `ComplaintStepsIT`: `state_version` rises by one with each of H5 to H10 and `last_public_at` moves only with start, resolve and reopen; a key that was used on another complaint, or by another handler, is 409 `COMPLAINT_ALREADY_SAVED` and nothing is stored; the same step again with the same key is 200 and one entry, although its `stateVersion` is old by then. `ComplaintStepsRaceIT`: a second handler with the old `stateVersion` is refused after an assignment, after "Work given to" and after a category change (handlers stay protected from each other); a comment of the raiser in between does **not** refuse a handler's step | L |
+| T-12 | Raiser steps R5 to R8 | AC-9.1 to AC-9.4, AC-9.7 to AC-9.9, US-12 | 5.4.2 | `ComplaintRaiserStepsIT` (confirm with and without rating; not solved twice, third refused with the text; withdraw; a handler who is not the raiser 403; another resident 404), `ComplaintRatingIT` (once; two at the same moment; 30 days with the clock; withdrawn; not by a handler; average of 90 days, one decimal, none). **(0.7)** `ComplaintHiddenStepsIT`, second part: with the `statusVersion` read **before** a handler assigned, wrote "Work given to", changed the category and wrote a note, the raiser's withdraw passes (Open and In progress); the same for confirm and for "not solved" on a Resolved complaint after "Work given to" and a note. `ComplaintRaiserStepsIT`: an old `statusVersion` is 409 `COMPLAINT_CHANGED` after start, after resolve, and after "resolved, reopened by a handler, resolved again" (the confirm of the first page is refused); a body with `stateVersion` instead of `statusVersion` is 400 at `statusVersion`; a handler who is the raiser confirms through R5 with the `statusVersion` of his handler view; each raiser step raises `state_version`, so a handler's step with the number read before it is 409; resolve against withdraw with real threads: one wins, the other reads `COMPLAINT_CHANGED` whichever it is (AC-8.7); after every step `lastUpdateAt` is the `at` of the last timeline line | M |
+| T-13 | Comments and notes R4, H11 without photos | AC-10.1, AC-10.3 to AC-10.10, part of AC-15.3 | 5.4.3 | `ComplaintEntryIT` (comment both ways; note in every status; a body without `kind` is a note; closed; a body with `kind: NOTE` sent to R4 by the raiser is refused with 400 and nothing is stored; the raiser at H11 is 403; limits 20 an hour over all complaints and 100; 30 at once; the same key twice; a note changes no field of the resident answer, byte for byte). **(0.7)** the byte-for-byte check is a case of `ComplaintHiddenStepsIT` and covers R1 too; a reply of a handler does change the answer and moves `lastUpdateAt`; `actions.comment` is still true for the raiser when notes filled the 100, and his comment is then refused with `COMPLAINT_COMMENT_LIMIT` (the accepted rest R-8, pinned so that nobody "improves" the action from the count); the raiser's key equal to the key of a handler's note is 409 `COMPLAINT_ALREADY_SAVED`, the answer holds no id, no kind and no text | M |
+| T-14 | Filters, search, sort, figures, `FlatRecipients.flatIdsByLabel`; text removal (H13 for the five text kinds) | AC-4.2, AC-6.2 to AC-6.4, AC-11.2, AC-11.4 to AC-11.6, AC-12.6, AC-12.7 | D-11, D-14, C-6; `SearchText` | `ComplaintListIT` (each filter alone and two together; `%`, `_`, `\` as characters; sort; search by number, title, description, flat label, name), `ComplaintFiguresIT`, `ComplaintTextRemovalIT` (each kind; the column is NULL in the database; search does not find it; audit and entry without the text; twice is 409; the raiser is refused; status, targets and stars unchanged; no message). **(0.7)** `ComplaintListIT`: R1 stays ordered by raised time, newest first, with every filter and with the search, also after hidden steps and comments on an older complaint (no order by the time of a change). `ComplaintTextRemovalIT`: taking away the text of an internal note changes R1 and R3 by no byte; taking away a text the raiser sees changes that text and its `…RemovedAt` only, not `lastUpdateAt`, not `statusVersion`, and neither `state_version` | L |
+| T-15 | Matrices and guards: permission matrix, the table of AC-5.14, isolation, audit content, logs, timing with 50,000 | AC-5.10, AC-5.14, AC-16.2 to AC-16.5, AC-2.10, AC-4.9, AC-6.9 | 10.3; `AbstractPermissionMatrixIT`, `RlsFixture`, `NoticeTimingIT.residents` | `ComplaintPermissionMatrixIT`, `ComplaintVisibilityTableIT` (10.3), `ComplaintIsolationIT` (society B through the API and as the application role), `ComplaintAuditIT` (every action of BR-19; marker texts are in no row), `ComplaintLogIT` (marker texts in no log line), `ComplaintTimingIT` (10.4), `RequestListRulesTest`. **(0.7)** `ComplaintPermissionMatrixIT` and `ResidentViewShapeTest` hold every address and resident field of the slice (no `stateVersion`, no count, no `updatedAt`, no `version` in a resident type); `ComplaintApiShapeTest`: the request types of R5 to R7 have `statusVersion` and no `stateVersion`, those of H5 to H10 the other way round | L |
 
 ### Slice 3: photos (the first commit with an upload address; only after slice 0 is green, AC-1.17)
 | # | Task | Covers | Reuse | Named tests | Est. |
@@ -560,6 +623,14 @@ Slice 0 (US-1) ──► Slice 1 ──► Slice 2 ──► Slice 3 (first uplo
 14. **Slice 6.** Upload the manipulator's result, never the picker's address; release both contexts in `finally`; delete both copies.
 15. **Slice 7.** Own containers and ports only. Never ports 8080, 3000, 5432, 9000, 1025, 8025 or the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`.
 
+**Added 2026-12-25 (section 0.7), all for slice 2:**
+
+16. **Two numbers, two families.** A raiser step (R5 to R7) compares `statusVersion` and never reads `state_version` to decide; a handler step (H5 to H10) compares `state_version`. Do not "simplify" to one. On the handler screen of a handler who raised the complaint, the raiser's buttons send `statusVersion` and the handler's buttons `stateVersion` (slices 5 and 6).
+17. **Every change of status raises `state_version`,** also confirm, "not solved", withdraw and the automatic closing of slice 4. If one forgets it, a handler overwrites the raiser's step without a warning.
+18. **`last_public_at` belongs to the entry.** Set it where an `ALL` entry is written, to that entry's moment, and nowhere else: best inside the step methods of `Complaint`, which get the entry's moment, so that a handler step for handlers only has no way to touch it.
+19. **The key is unique in the society, not in the complaint.** Read by key before the insert and answer `COMPLAINT_ALREADY_SAVED` for every entry that is not this complaint, this person and this hash. An insert that runs into `ux_complaint_entry_request` is a 500 and a bug. The version number is not part of the hash.
+20. **Nothing new in a resident type without the question "can a hidden step change it?"** No count, no `updatedAt`, no row `version`, no running number of entries, no header made from them; "My complaints" has no order but the raised time; `actions` come from status, round, closing and rating only.
+
 ## 10. Test strategy hints
 ### 10.1 Levels
 - **Unit:** the pure classes of T-8, `ComplaintVisibility.viewOf`, `UploadTurns`, `MallocArenaCheck`, the page check; shared validation; every web and phone component and hook named in section 9.
@@ -597,7 +668,9 @@ Data: one society with 50,000 complaints (5,000 not closed), 6,000 residents, 50
 | R-5 | One file at a time per person slows a person who uploads from two devices | Wait of 5 seconds, then 503 with "try again"; the forms upload one after the other |
 | R-6 | The change in `com.hsp.notification` touches F-010 code that is Done | One default method, one field, one join; own task and commit (T-19) with the old tests unchanged |
 | R-7 | An Inbox item stays with a raiser who moved out (Q26) | It holds number, category and event only; "Open" refuses |
-| R-8 | The text of `COMPLAINT_COMMENT_LIMIT` at 100 tells the raiser that entries exist that he cannot see, when notes filled the count | Accepted: he learns "there are notes", not what they say; 100 is far above normal use. Named for the Manager; separate counts would be the alternative |
+| R-8 | The text of `COMPLAINT_COMMENT_LIMIT` at 100 tells the raiser that entries exist that he cannot see, when notes filled the count | Accepted: he learns "there are notes", not what they say; 100 is far above normal use. Named for the Manager; separate counts would be the alternative. **Added 2026-12-25 (0.7):** the same holds for `COMPLAINT_PHOTO_LIMIT`, because the 15 count the photos of notes too (slice 3); and `actions.comment` never looks at the count, so the raiser learns it only by trying |
+| R-12 (added 2026-12-25, A-1) | `statusVersion` is a formula over the status flow. A new status or a new way back to an earlier status would break "the same value means the same state" | The formula lives in `ComplaintStatusPolicy` beside the flow, and `ComplaintStatusPolicyTest.statusVersionRisesWithEveryChangeOfStatus` walks every path the policy allows, so a changed flow fails the build |
+| R-13 (added 2026-12-25, A-2) | With Q30 a person whose flat link ended can have more than 10 complaints that are not closed in all | Only after the committee ended the link; 5 in 24 hours still counts everything; the committee sees them all and the old ones close by the usual way. One line to change if the product owner chooses otherwise |
 | R-9 | The 120-minute run can fail a mark | F1, F2 and the stop rule; F-009 does not go to the tester without a passed run (AC-17.5) |
 | R-10 | The defaults Q1 to Q29 are not approved; Q1, Q2 and Q6 shape the visibility rule and the status flow | All three live in one class each (`ComplaintVisibility`, `RolePermissions`, `ComplaintStatusPolicy`) |
 | R-11 | Not checked in this stage: B-063 on a server, `attach` with an empty list from a job, the worker with the new method, anything on a device | T-6, T-22, T-19, DC-14 |
@@ -656,7 +729,7 @@ All 175 criteria. "Screen" names are those of section 6; tests are those of sect
 | AC-4.1 | T-9, T-25, T-29 | R1, S-55 | `ComplaintReadIT`, `MyComplaintsScreen.test.tsx` |
 | AC-4.2 | T-14, T-25 | R1 | `ComplaintListIT` |
 | AC-4.3 | T-9, T-25, T-29 | R3, S-57 | `ComplaintReadIT`, `ComplaintScreen.resident.test.tsx` |
-| AC-4.4 | T-9, T-13 | R1, R3 | `ResidentViewShapeTest`, `ComplaintEntryIT` (byte for byte), `ComplaintVisibilityTableIT` |
+| AC-4.4 | T-9, T-10a, T-11 to T-14 | R1, R3, R5 to R7 | `ResidentViewShapeTest`, `ComplaintEntryIT` (byte for byte), `ComplaintVisibilityTableIT`, `ComplaintHiddenStepsIT` (amended 2026-12-25, 0.7) |
 | AC-4.5 | T-25, T-29 | S-55 | `MyComplaintsScreen.test.tsx` |
 | AC-4.6 | T-9 | R1 | `ComplaintReadIT` |
 | AC-4.7 | T-27 | S-55, S-57 | `complaints.screens.spec.ts` |
@@ -698,7 +771,7 @@ All 175 criteria. "Screen" names are those of section 6; tests are those of sect
 | AC-8.4 | T-11 | H9 | `ComplaintStepsIT` |
 | AC-8.5 | T-11, T-26 | H10 | `ComplaintStepsIT`, `ComplaintTargetsIT` |
 | AC-8.6 | T-8, T-11 | H5 to H10, R5 to R7 | `ComplaintStatusPolicyTest`, `ComplaintStepsIT` |
-| AC-8.7 | T-11 | the same | `ComplaintStepsRaceIT` |
+| AC-8.7 | T-11, T-12 | the same, R7 | `ComplaintStepsRaceIT`, `ComplaintRaiserStepsIT` (resolve against withdraw; amended 2026-12-25, A-1) |
 | AC-8.8 | T-11 | H5 to H13 | `ComplaintStepsRaceIT` |
 | AC-8.9 | T-11, T-20 | H5 to H10 | `ComplaintStepsRaceIT`, `ComplaintNotificationIT` |
 | AC-9.1 | T-12, T-25, T-29 | R3 (`confirmUntil`), S-57 | `ComplaintScreen.resident.test.tsx` |
@@ -709,11 +782,11 @@ All 175 criteria. "Screen" names are those of section 6; tests are those of sect
 | AC-9.6 | T-21 | clock job, R6 | `ComplaintAutoCloseIT` |
 | AC-9.7 | T-8, T-12, T-13 | all writes | `ComplaintStatusPolicyTest`, `ComplaintEntryIT` |
 | AC-9.8 | T-12 | R5 to R7 | `ComplaintRaiserStepsIT` |
-| AC-9.9 | T-12, T-21 | R5, clock job, H9 | `ComplaintAutoCloseIT`, `ComplaintStepsRaceIT` |
+| AC-9.9 | T-12, T-21 | R5, clock job, H9 | `ComplaintAutoCloseIT`, `ComplaintStepsRaceIT`, `ComplaintRaiserStepsIT` (old `statusVersion`; amended 2026-12-25, A-1) |
 | AC-9.10 | T-21 | clock job | `ComplaintClockTwoRunnersIT`, `ComplaintClockIsolationIT` |
 | AC-10.1 | T-13, T-25, T-29 | R4, H11 | `ComplaintEntryIT` |
 | AC-10.2 | T-17 | R4, H11 | `ComplaintEntryPhotoIT` |
-| AC-10.3 | T-13, T-26, T-30 | H11 | `ComplaintEntryIT`, `HandlerEntryBox.test.tsx` |
+| AC-10.3 | T-13, T-26, T-30 | H11 | `ComplaintEntryIT`, `ComplaintHiddenStepsIT`, `HandlerEntryBox.test.tsx` |
 | AC-10.4 | T-26, T-30 | S-57 handler | `HandlerEntryBox.test.tsx`, phone handler test |
 | AC-10.5 | T-13 | no such endpoint | `ComplaintApiShapeTest` (no PUT or DELETE of an entry) |
 | AC-10.6 | T-13 | R4, H11 | `ComplaintEntryIT` |
@@ -763,7 +836,7 @@ All 175 criteria. "Screen" names are those of section 6; tests are those of sect
 | AC-14.12 | T-20 | notification log (F-010 screen) | `ComplaintNotificationIT` (types in the log list) |
 | AC-14.13 | T-20 | worker | `ComplaintNotificationTimingIT` |
 | AC-15.1 | T-10 | R2 | `ComplaintLimitsIT`, `ComplaintRaiseParallelIT` |
-| AC-15.2 | T-10 | R2 | `ComplaintLimitsIT` |
+| AC-15.2 | T-10, T-10a | R2 | `ComplaintLimitsIT` (with `complaintsOfAFlatHeLeftDoNotCount`; amended 2026-12-25, A-2, Q30) |
 | AC-15.3 | T-13, T-17, T-18 | R4, H11, U1 | `ComplaintEntryIT`, `ComplaintEntryPhotoIT`, `ComplaintPendingPhotosIT` |
 | AC-15.4 | T-10, T-15 | all writes | `ComplaintBodyLimitIT`, `RequestListRulesTest` |
 | AC-15.5 | T-22 | clock job | `ComplaintPhotoRetentionIT` |
@@ -797,21 +870,23 @@ All 175 criteria. "Screen" names are those of section 6; tests are those of sect
 | Mobile | `usePhotoUploads`, `PhotoUploadList`, `pickPhoto`, `shrinkPhoto`, `photoCache`, `PlainText`, `StarRating` |
 | Tools | `tools/load-test/` |
 
+*(Renewed 2026-12-25 with the amendment of section 0.7; the block for slice 0 stood here before.)*
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
 | **Next agent** | `developer` |
 | **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
 | **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `02-design.md` done, status Design done, committed and pushed; no blocking question |
+| **Ready to start?** | ✅ Yes: slice 1 is built (CI 51738056871 green on `3a17918`), the developer's three questions are answered in `02-design.md` section 0.7, committed and pushed; status "In development" |
 | **Command** | `/next-step F-009` |
-| **Waiting on you** | Nothing blocks. Q1 to Q29 have their defaults applied for your review (requirements section 10; design 0.5 for Q25 to Q29). None is approved |
+| **Waiting on you** | Nothing blocks. Q1 to Q30 have their defaults applied for your review; none is approved. New is Q30: the limit of 10 complaints that are not closed counts only the complaints the person may still see |
 
 **Copy-paste prompt:**
-> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 0 only (T-1 to T-6)**.
-> 1. Read first: `CLAUDE.md` → `docs/features/F-009-complaints/01-requirements.md` (US-1) → `02-design.md` (sections 0, 5.1 to 5.3, 6.1, 7.5, 9 slice 0 and traps 1 to 4) → `docs/decisions/ADR-017-file-storage.md` (amendment 2026-12-25, parts C and D) → `design-sql/V24__upload_attempts.sql` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-25).
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 2 only (T-10a first, then T-11 to T-15)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-4 to US-13, Q30) → `02-design.md` (**section 0.7 first**, then 3, 5.4.2, 5.4.3, 7, 9 slice 2 with T-10a, traps 6 to 9 and 16 to 20) → `03-dev-notes.md` (sections 11 to 19) → the latest note in `HANDOFF.md` (architect → developer, 2026-12-25, amendment).
 > 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
-> 3. Check before starting: `02-design.md` exists and the plan status of F-009 is Design done; the tree is clean. If any is false, stop and report BLOCKED.
-> 4. Your task: build the five fixes of US-1 in the order B-063, B-054, B-066, B-068, B-070, each with its own commit, then the exit check T-6 → deliver the code, the tests named in section 9 and the slice 0 part of `03-dev-notes.md`, committed and pushed on the feature branch, CI green.
-> 5. Focus on: AC-1.1 to AC-1.19. Reuse: `FileStorageService`, `AdvisoryLock`, `FilePurgeJob`, `PageQueryArgumentResolver`, `MallocArenaCheck`, `useFileUploads`; the draft V24 unchanged; the load tool in `design-load-tool/` moves to `tools/load-test/`. Watch out: count a try before anything looks at the bytes and in its own transaction; no complaint code and no upload address for complaints in this slice; own containers and ports only (never 8080, 3000, 5432, 9000, 1025, 8025 or the `hsp-*` containers); if a check of T-6 fails, stop and hand to the Manager.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 1).
+> 3. Check before starting: `02-design.md` has section 0.7, `com.hsp.complaint` exists with `ComplaintVisibility`, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: T-10a (the nine changes to the slice 1 code, own commit), then T-11 to T-15, one commit per task → code, the tests named in design 9 including those marked "(0.7)", and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: no hidden step may show in a resident answer (`ComplaintHiddenStepsIT`, tests first). Reuse: `ComplaintVisibility.findForUpdate` and `mine`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `RequestKeys`, `ComplaintApiSupport`. Watch out: raiser steps compare `statusVersion`, handler steps `stateVersion`, and every change of status raises `state_version`; `last_public_at` moves only with an entry the raiser sees; the key is unique in the society, so read by key first and answer `COMPLAINT_ALREADY_SAVED`; person lock before the complaint row; `V25__complaints.sql` is not edited and there is no V26; no upload address and no messages in this slice; own containers and ports only.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).
