@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { notificationTarget } from './notifications';
 
-describe('"Open" of an Inbox item about complaints (F-009 AC-4.8, AC-13.4)', () => {
+describe('"Open" of an Inbox item about complaints (F-009 AC-4.8, AC-13.11)', () => {
   it('leads to the complaint, for a resident and a handler the same page', () => {
     expect(notificationTarget({ kind: 'COMPLAINT', id: 'c1', available: true })).toBe('/complaints/c1');
   });

@@ -36,7 +36,7 @@ const NO_FILTER = {
   rating: '',
 };
 
-/** S-58: every complaint of the society with its filters and numbers (US-6). `pastTarget`: opened from the weekly summary (AC-13.4). */
+/** S-58: every complaint of the society with its filters and numbers (US-6). `pastTarget`: opened from the weekly summary (AC-13.11). */
 export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boolean }) {
   const { t } = useTranslation();
   const client = useHspClient();

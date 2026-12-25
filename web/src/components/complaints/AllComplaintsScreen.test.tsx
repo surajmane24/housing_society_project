@@ -161,7 +161,7 @@ describe('all complaints (S-58; F-009 US-6)', () => {
     await waitFor(() => expect(asked(s).at(-1)).toBe('sort=raisedAt%2Casc'));
   });
 
-  it('from the weekly summary it opens with the late ones; the filters can be cleared (AC-13.4)', async () => {
+  it('from the weekly summary it opens with the late ones; the filters can be cleared (AC-13.11)', async () => {
     const s = open({ [LIST]: () => json(page([])) }, { pastTarget: true });
     await userEvent.click(await screen.findByRole('button', { name: /filters/i }));
     await waitFor(() => expect(asked(s)).toEqual(['pastTarget=true', '']));

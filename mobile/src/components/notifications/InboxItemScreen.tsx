@@ -10,9 +10,12 @@ import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
+/** The kinds that open at once after a tap on a push (F-008 AC-9.10, F-009 AC-4.8). */
+const GOES_ON = ['NOTICE', 'COMPLAINT'];
+
 /**
  * S-35 on the phone: one notification; opening marks it read once (AC-4.3); "Open" only while the Source is available (AC-4.6). After a tap on a push
- * (`fromPush`) an available notice opens at once (F-008 AC-9.10); every other kind stays on the item (F-010 AC-7.3).
+ * (`fromPush`) an available notice or complaint opens at once; every other kind stays on the item (F-010 AC-7.3).
  */
 export function InboxItemScreen({ id, fromPush = false }: { id: string; fromPush?: boolean }) {
   const { t } = useTranslation();
@@ -23,7 +26,7 @@ export function InboxItemScreen({ id, fromPush = false }: { id: string; fromPush
   const marked = useRef(false);
   const item = query.data;
   const target = item ? notificationTarget(item.source) : null;
-  const goOn = fromPush && item?.source?.kind === 'NOTICE' ? target : null;
+  const goOn = fromPush && GOES_ON.includes(item?.source?.kind ?? '') ? target : null;
   useEffect(() => {
     if (item && !item.read && !marked.current) {
       marked.current = true;

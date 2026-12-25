@@ -1,6 +1,6 @@
 import { ME } from '@/test/renderApp';
 
-export * from '../../../../packages/shared/test-fixtures/complaints';
+export * from '../../../../packages/shared/test-data/complaints';
 
 export const resident = {
   ...ME,

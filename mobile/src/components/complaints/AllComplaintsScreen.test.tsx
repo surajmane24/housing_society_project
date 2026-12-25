@@ -135,7 +135,7 @@ describe('all complaints on the phone (S-58; F-009 US-6)', () => {
     await waitFor(() => expect(asked(s).at(-1)?.sort).toMatch(/^raisedAt/));
   });
 
-  it('from the weekly summary it opens with the late ones; the filter can be cleared (AC-13.4)', async () => {
+  it('from the weekly summary it opens with the late ones; the filter can be cleared (AC-13.11)', async () => {
     const s = await open({ [LIST]: () => json(page([])) }, { pastTarget: true });
     await screen.findByText('No complaint matches these filters.');
     expect(asked(s)).toEqual([{ pastTarget: 'true' }]);

@@ -16,7 +16,7 @@ const NO_FILTER = { search: '', status: '', assigned: '', pastTarget: '' };
 
 /**
  * S-58 on the phone: every complaint of the society with its numbers (US-6). Category, "About", days, rating and one handler are filters of the web only
- * (AC-6.2). `pastTarget`: opened from the weekly summary (AC-13.4).
+ * (AC-6.2). `pastTarget`: opened from the weekly summary (AC-13.11).
  */
 export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boolean }) {
   const { t } = useTranslation();

@@ -1,0 +1,56 @@
+# F-009: complaints on a real phone. NOT RUN YET: it needs a device or an emulator (deferred check DC-14 of 01-requirements.md, section 3a).
+# Run: maestro test -e MOBILE=<10 digits of a test resident> -e CODE=<login code> mobile/.maestro/complaints.yaml
+# The app is a development build on a test server; the resident is linked to one flat. No real person's number belongs in this file.
+# Not in this flow, by hand (DC-14): a HEIC photo of the iPhone, a 50 megapixel photo, a refused camera permission, the tap on a push.
+appId: com.hsp.app
+name: A resident raises a complaint with a photo, comments and withdraws it
+---
+- launchApp:
+    clearState: true
+    permissions: { camera: allow, notifications: allow }
+- tapOn: { id: mobile-input }
+- inputText: ${MOBILE}
+- tapOn: { id: send-code }
+- tapOn: { id: code-input }
+- inputText: ${CODE}
+- tapOn: { id: submit-code }
+- extendedWaitUntil: { visible: { id: greeting }, timeout: 20000 }
+- scrollUntilVisible: { element: 'My complaints' }
+- tapOn: 'My complaints'
+- tapOn: { id: raise }
+- assertVisible: { id: emergency }
+- tapOn: { id: category-WATER_PLUMBING }
+- tapOn: { id: about-COMMON_AREA }
+- tapOn: { id: place }
+- inputText: B wing lift
+- scrollUntilVisible: { element: { id: title } }
+- tapOn: { id: title }
+- inputText: Water near the lift
+- hideKeyboard
+- scrollUntilVisible: { element: { id: description } }
+- tapOn: { id: description }
+- inputText: Water stands near the lift since this morning.
+- hideKeyboard
+- scrollUntilVisible: { element: { id: photos-add } }
+- tapOn: { id: photos-add }
+- assertVisible: Choose from gallery
+- tapOn: Take a photo
+# the camera belongs to the phone: press the shutter and "OK" by hand here, the flow waits for the photo
+- extendedWaitUntil: { visible: { id: photos-remove-1 }, timeout: 60000 }
+- scrollUntilVisible: { element: { id: send } }
+- tapOn: { id: send }
+- extendedWaitUntil: { visible: { id: complaint-title }, timeout: 20000 }
+- assertVisible: Water near the lift
+- takeScreenshot: complaint
+- scrollUntilVisible: { element: { id: comment-text } }
+- tapOn: { id: comment-text }
+- inputText: It is getting worse.
+- hideKeyboard
+- scrollUntilVisible: { element: { id: comment-send } }
+- tapOn: { id: comment-send }
+- extendedWaitUntil: { visible: Your comment was sent., timeout: 20000 }
+- scrollUntilVisible: { element: { id: step-withdraw }, direction: UP }
+- tapOn: { id: step-withdraw }
+- scrollUntilVisible: { element: { id: step-withdraw-send } }
+- tapOn: { id: step-withdraw-send }
+- extendedWaitUntil: { visible: '.*withdrawn by the resident.*', timeout: 20000 }
