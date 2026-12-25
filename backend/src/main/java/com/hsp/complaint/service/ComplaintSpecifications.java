@@ -115,8 +115,8 @@ class ComplaintSpecifications {
     }
 
     /**
-     * The ids as one parameter. A name that everybody has gives thousands of ids; as a list of as many parameters the database compares every complaint with every
-     * one of them (4.4 s with 6,000 residents and 50,000 complaints).
+     * The ids as one parameter. A name that everybody has gives thousands of ids; as a list of as many parameters the database can compare every complaint with
+     * every one of them once it reuses a plan (5.6 s for 6,000 ids and 51,000 rows, tried on a separate database).
      */
     private static Subquery<UUID> oneArray(Set<UUID> ids, CriteriaQuery<?> query, CriteriaBuilder cb) {
         HibernateCriteriaBuilder h = (HibernateCriteriaBuilder) cb;
