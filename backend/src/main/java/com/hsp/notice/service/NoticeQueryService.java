@@ -79,7 +79,7 @@ public class NoticeQueryService {
      */
     @Transactional
     public NoticeDetails open(CurrentUser caller, UUID id) {
-        // before the notice is read: a change that is saved in between is then "after" this opening, never hidden by it
+        // the time of the opening; whether the content was the newest one is told by its version, which comes with the text (B-071)
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         Notice n = visibility.find(caller, id);
         if (visibility.isLive(n)) {

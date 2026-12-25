@@ -17,12 +17,16 @@ public interface NoticeReadRepository extends HspRepository<NoticeRead, UUID> {
 
     Optional<NoticeRead> findByNoticeIdAndMemberId(UUID noticeId, UUID memberId);
 
-    /** Only the time, without the entity: the receipt is loaded under its lock when it has to be written. */
-    @Query("select r.lastReadAt from NoticeRead r where r.noticeId = :notice and r.memberId = :member")
-    Optional<Instant> lastReadAt(@Param("notice") UUID noticeId, @Param("member") UUID memberId);
+    /** Only the content version that was shown, without the entity: the receipt is loaded under its lock when it has to be written. */
+    @Query("select r.contentVersion from NoticeRead r where r.noticeId = :notice and r.memberId = :member")
+    Optional<Long> shownVersion(@Param("notice") UUID noticeId, @Param("member") UUID memberId);
 
-    /** The times of one receipt, without the entity. */
-    record Receipt(UUID memberId, Instant firstReadAt, Instant lastReadAt) {
+    /**
+     * One receipt, without the entity.
+     *
+     * @param contentVersion the content version the person was shown last
+     */
+    record Receipt(UUID memberId, Instant firstReadAt, long contentVersion) {
 
         /** Not the person (AC-11.10). */
         @Override
@@ -32,7 +36,7 @@ public interface NoticeReadRepository extends HspRepository<NoticeRead, UUID> {
     }
 
     /** Every receipt of a notice, also of people who are no readers any more: the caller keeps the readers (AC-11.5). */
-    @Query("select new com.hsp.notice.repository.NoticeReadRepository$Receipt(r.memberId, r.firstReadAt, r.lastReadAt) from NoticeRead r where r.noticeId = :notice")
+    @Query("select new com.hsp.notice.repository.NoticeReadRepository$Receipt(r.memberId, r.firstReadAt, r.contentVersion) from NoticeRead r where r.noticeId = :notice")
     List<Receipt> receipts(@Param("notice") UUID noticeId);
 
     record ReadCount(UUID noticeId, long read) {}

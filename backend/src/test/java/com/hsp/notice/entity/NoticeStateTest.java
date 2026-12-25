@@ -72,6 +72,6 @@ class NoticeStateTest {
         n.withdraw("Secret reason", UUID.randomUUID(), MIDNIGHT);
         assertThat(n).hasToString("Notice[null]");
         UUID reader = UUID.randomUUID();
-        assertThat(new NoticeRead(UUID.randomUUID(), reader, MIDNIGHT).toString()).doesNotContain(reader.toString());
+        assertThat(new NoticeRead(UUID.randomUUID(), reader, 0, MIDNIGHT).toString()).doesNotContain(reader.toString());
     }
 }
