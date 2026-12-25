@@ -1,5 +1,5 @@
 # F-009 Complaints / helpdesk: Developer notes
-**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) and slice 1 (T-7 to T-10; sections 11 to 19). Slices 2 to 7 follow; no upload address for complaints exists yet.
+**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19) and slice 2 (T-10a to T-15; sections 20 to 28). Slices 3 to 7 follow; no upload address for complaints exists yet.
 
 ## 1. Task checklist (slice 0)
 | Task | Commit | Result |
@@ -278,3 +278,164 @@ Test data: `ComplaintApiSupport` writes complaints in any state. After a change 
 > 4. Your task: build T-11 to T-15, one commit per task → code, the tests named in design 9 and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: a hidden step must not show in the resident view (`stateVersion`, ask first), tests first. Reuse: `ComplaintVisibility.findForUpdate`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `ComplaintApiSupport`. Watch out: person lock before the complaint row; a note changes nothing the raiser gets; no upload address and no messages in this slice; own containers and ports only.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).
+
+## 20. Task checklist (slice 2)
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-10a amendment 0.7 in the slice 1 code | `807eaee` | ✅ |
+| [x] T-11 steps of the committee | `4fb6829` | ✅ |
+| [x] T-12 steps of the raiser, rating | `2117c0e` | ✅ |
+| [x] T-13 comments, replies, notes | `7c66d2f` | ✅ without photos |
+| [x] T-14 filters, search, figures, taking a text away | `ad9b8c2` | ✅ |
+| [x] Extra, asked by the coordinator: four tests that could fail by chance | `00eb8fc` | ✅ |
+| [x] T-15 matrices, isolation, audit, log, timing | `2407492`, `a6680fe` | ✅ |
+| [x] After T-15: `NoticeTimingIT` red by chance; a sharper test for the lock of the person | `4335b67`, `5e8f573` | ✅ |
+
+**What works (API only):** everything of US-7 to US-13 that needs no photo, message or job. New addresses for residents: `comments`, `confirm`, `not-solved`, `withdraw`, `rating`, and `show` and `q` on "my complaints". For handlers: `assignee`, `work-given-to`, `start`, `resolve`, `reopen`, `category`, `entries`, `removals`, `figures`, and the filters, search and sorting of the list. No upload address, no message, no job, no screen.
+
+## 21. Files changed (slice 2)
+- **Migration:** none; `V25__complaints.sql` is not touched, there is no V26.
+- **Backend, new:** `ComplaintSteps`, `ComplaintHandlerService`, `ComplaintRaiserService`, `ComplaintEntryService`, `ComplaintRemovalService`, `ComplaintFigures`, `ComplaintSpecifications`, `ComplaintListFilter`, `ComplaintNumbers` and the forms in `dto`.
+- **Backend, changed:** the rest of `com.hsp.complaint`; `ConstraintErrors`; `FlatRecipients`, `FlatRepository` (`flatIdsByLabel`); `NotificationContacts` (`memberIdsByName` with a limit of the caller's choice); **`MemberRepository.findIdsByNamePattern` (written again, same result, see section 24)**; `messages*.properties` (`complaint.status.*`, `validation.range`).
+- **Shared:** `openapi.json`, `schema.d.ts` generated again. **Web, mobile:** nothing.
+
+## 22. Reuse (slice 2)
+- Reused: `ComplaintVisibility`, `ComplaintStatusPolicy`, `ComplaintLock`, `RequestKeys`, `CallerCheck`, `SearchText`, `PageQuery.toPageable`, `TextRules`, `AuditLog`, `AbstractPermissionMatrixIT`.
+- New in the registry: the services above, `FlatRecipients.flatIdsByLabel`, `memberIdsByName(text, max)`.
+
+## 23. Existing tests that were changed (slice 2)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `ResidentViewShapeTest`, `GuardRails`, `GuardRailBadExamplesTest` with `ResidentBadViews` | `statusVersion` in, `stateVersion` out and forbidden | amendment 0.7 |
+| `ComplaintReadIT`, `ComplaintLimitsIT`, `ComplaintStatusPolicyTest` | cases added | amendment 0.7 |
+| `ComplaintRaiseIT` | two helper methods moved to `ComplaintApiSupport`, no check changed | no second copy |
+| `ComplaintPermissionMatrixIT`, `ComplaintApiShapeTest` | new addresses and a new case added | T-11 to T-15 |
+| `NoticeFilesIT.noMetadataNoName` | looks for "flat", "302 legal", "legal", "img_1", ".pdf" and more, any case, instead of "302"; also checks that there are two rows | "302" can stand in an id, a hash or a time: CI 51744560711 was red because of `stored_at` "...00.030214". No name had leaked. The check of the upload answer had the same flaw |
+| `NotificationRequestRulesIT` (OBS-2) | "12345.67" and "12,345" instead of "12345" | the whole row holds ids, a hash and times |
+| `OneTimeSecurityTesterIT` (hidden bill) | ids and times are cut out before "10000" is looked for | the same |
+| `NoticeTimingIT` | `analyze` of two tables after the load; limits and checks unchanged | CI 51761305555 was red, "feed, first page" 3,162 ms (11 to 49 ms in earlier runs). Tried in my copy: when the database gathers its statistics in the middle of the load, it plans for 0 rows and the feed takes 3.8 to 4.0 s; with fresh statistics 0.06 s |
+| `PaymentsSecurityTesterIT` (exponents) | the request id is cut out before "e999" is looked for | `e999` is also four hex digits |
+
+**Looked for the same pattern in all backend tests, and in web, phone and shared tests.** Left as they are: checks of texts that hold no ids or times, and the checks that a 6-digit login or confirmation code is in no log or row (`LoginCodeIT`, `EmailConfirmationIT`). A chance hit there is possible but very rare (estimated well below 1 in 100 for the whole log of a test, not measured), and cutting ids out of a log would weaken a security check.
+
+## 24. Build and test results (slice 2)
+"Local" is my own copy of the working tree with its own containers.
+
+| Suite | Run | Result |
+|---|---|---|
+| Unit | local, `2407492` | 1,358, 0 failures (the 6 more of CI are two classes named `Test...`, which CI runs in both phases; every class has the same number) |
+| Integration without timing | local, `2407492` | 0 failures, 2 skipped: the known one of `PeopleTesterIT`, and `E2eFixtureFiles`, which is no test of the suite and came in through my filter |
+| Timing, 9 classes alone | local, `2407492` | 12, 0 failures |
+| Name lookup: `people`, `notification`, list and timing of complaints, 52 classes | local, `a6680fe` | 270, 0 failures, 1 skipped (known) |
+| **Backend, whole suite** | **CI 51772894904, `a6680fe`** | **1,364 unit and 1,755 integration, 0 failures, 1 skipped (known)** |
+| Shared; web | local | 850; 514, 0 failures |
+| Phone | local | 273, 0 failures, in the third run (below); CI 273 |
+| Playwright | CI | 113, 0 failures |
+| `typecheck`, `lint`, `format:check` | local and CI | clean |
+
+No test class of the repository was left out: compared by name. The whole backend suite did not run locally again after `a6680fe`; CI did that.
+
+**CI runs:** 51758056153 (`7c66d2f`) and 51759881189 (`00eb8fc`) were replaced by the next push; 51761305555 (`2407492`) red, `NoticeTimingIT` (section 23); 51767348785 (`5e8f573`) red, `ComplaintListIT` (failure 5 below); **51772894904 (`a6680fe`) green.**
+
+**Phone tests on this computer:** the first run had 4 failures and the second 1, each time other tests: `BillScreen`, `LoginScreen`, `NoticeLists` and the navigation guards with "Exceeded timeout of 15000 ms", `PeopleScreen` with "Unable to find an element with text". No phone file changed in this slice, the four files passed alone (52), and the whole suite passed with two workers.
+
+**Timing** (`ComplaintTimingIT`; 50,000 complaints with the text profile of design 10.4; limit 3,000 ms each; code `a6680fe`). "Local" is the class first in a fresh database, nothing else running; "CI" is run 51772894904, inside the whole suite:
+| What | Local ms | CI ms |
+|---|---|---|
+| Raise a complaint (AC-2.10; the first request of a cold server) | 543 | 15 |
+| "My complaints" of a person with 200; with search | 128; 53 | 7; 3 |
+| One complaint with 100 comments, as raiser; as handler (AC-4.9) | 44; 109 | not noted |
+| List, first page; last page of 100 | 104; 68 | not noted |
+| Each filter alone (14 cases) | 54 to 83 | not noted |
+| Sorted by "Solve by", up; down | 115; 108 | 65; 66 |
+| Search: word in 1,000 rows; in none; two letters | 290; 130; 142 | 143; 72; 75 |
+| Search: a name that all 6,000 residents have (before the change below: **3,975 to 5,802** local) | 220 | 103 |
+| Search: flat label; number; with two filters and sorting | 152; 148; 95 | 74; 72; 38 |
+| Figures; who can be assigned | 62; 25 | 10; not noted |
+
+Each figure is one request. The highest value seen for the first search of a run was 1,115 ms, once, with the recording of plans switched on. The 1.0 s of the architect was for 50,000 descriptions of 2,000 characters; the test has the 1,000 long ones of the design's profile.
+
+**Failures seen while building:**
+1. **A real one: `ComplaintTimingIT`, a name that all residents have: 4,390 ms.** My first diagnosis was wrong. I blamed the 6,000 ids that went to the database as 6,000 parameters and changed them to one array (`2407492`); the next run was fast, but only because other classes had run before in the same database. Alone in a fresh database it was 4,039 ms again. The recorded plan showed the cause: `MemberRepository.findIdsByNamePattern` expects one person, finds 6,000, and reads all members once for each (36 million comparisons). A production database with one big society can choose the same plan. The query now reads each name by the key of its member. It also serves the search of the message log (F-010); the result is the same. The array stays, because a list of parameters is slow too once the database reuses a plan (5.6 s, tried on a separate database).
+   The first form of the new query started from `Person` and was refused by `GuardRailRulesTest.noQueryFromAPlatformEntityOutsideItsRepository`. It starts from `Member` now; the rule is not changed.
+2. **A real one: `ComplaintRatingIT.starsAndText`, "expected 400 but was 200":** 4.5 stars were saved as 4, because the JSON reader cuts decimals. The form reads a decimal now and refuses it.
+3. `ComplaintHiddenStepsIT` (`NullPointerException` in a helper), `ComplaintStepsIT.startResolveReopenResolve` (a start has no text, the test expected no entry for it), `ComplaintListIT` (8), `ComplaintAuditIT`, `ComplaintVisibilityTableIT.theTableForTheRaiserHimself`, `ComplaintTimingIT` ("409", the person with 200 already had more than 10 open): test data the database or a limit rightly refused.
+4. `ComplaintLogIT`: the marker was in the address of my own request, and the address is logged. No text of a complaint was in the log.
+5. CI 51767348785: `ComplaintListIT.aNameThatManyHave`, `DuplicateKeyException` `+917700000001`: a mistake of mine, the same made-up mobile numbers as in `ComplaintTimingIT`, seen only when that class runs first. The list test has its own numbers now.
+6. Two builds did not compile (a missing import, an unclear type in a test).
+
+**Mistakes put in on purpose** (in my copy): a hidden step that moves the date the raiser sees; a removal that raises `stateVersion`; the raiser compared with `stateVersion`: all three noticed. Comments without the lock of the person were **not** noticed at first, because the test used two complaints and their row locks hid it. `ComplaintEntryIT.theTwentiethOnTenComplaintsAtTheSameMoment` closes the gap: without the lock it lets 3 through instead of 1.
+
+## 25. Deviations from the design (slice 2)
+1. **What is there already changes nothing:** the same assignee, the same "Work given to", the same category, or taking off an assignee when there is none is answered with 200, without an entry, a new number or an audit row.
+2. **A handler with a flat who is not the raiser gets 403 on every step of the raiser** (AC-9.8), other residents 404. A handler without a flat gets 403 as well.
+3. **`COMPLAINT_STEP_NOT_POSSIBLE` carries `complaintStatus`,** not `status`: `status` is the HTTP status of every problem answer.
+4. **A second guard for the same key on two complaints at the same moment:** the row locks do not meet there, so the unique index decides. `ConstraintErrors` turns it into 409 `COMPLAINT_ALREADY_SAVED`, never a 500.
+5. **The answer of `figures` is called `HandlerComplaintFigures`,** not `ComplaintFiguresView`, because a build test asks for the prefix `Handler` on every handler answer.
+6. **`assigned=NONE` finds complaints that are not closed,** so that it is what the number "Unassigned" counts (AC-6.4).
+7. **`memberIdsByName` got a version with a larger limit** (20,000). The existing one stops at 500 names and would have lost complaints.
+8. **A new text `validation.range`** ("Must be between 1 and 5"). A decimal number of stars is refused.
+9. **Days of the filter** must lie between 2000 and 2099; `to` before `from` is an error at `to`.
+10. **AC-10.10 and the design differ:** the raiser who sends a note to his own address gets 400 (design 9, T-13), at the handler address 403. Built as the design says; nothing is stored in either case.
+11. **A query of another module was changed:** `MemberRepository.findIdsByNamePattern` (section 24, failure 1). Same result, other way of reading; the message log of F-010 uses it too.
+
+None of them widens who sees what.
+
+## 26. Known limitations and open questions (slice 2)
+- Photos, messages, the automatic closing and the screens are missing by plan. `photoIds` and the removal target `PHOTO` do not exist yet.
+- Accepted rest R-8: at 100 comments and notes the raiser reads the text of the limit and can conclude that notes exist. The button does not show it.
+- The Hindi and Marathi texts (`complaint.status.*`, `validation.range`) are drafts of the developer.
+- For the business analyst or Manager, not blocking: point 10 of section 25, whether AC-10.10 is met by 400.
+- Q1 to Q30 have their defaults applied; none is approved.
+
+## 27. Self-verification (slice 2)
+"Server" means: the screens follow in slices 5 and 6.
+
+| ID | Status | Evidence |
+|---|---|---|
+| AC-2.6 | ⚠️ messages later | `ComplaintRaiseIT.theSameFormTwice` |
+| AC-2.10, AC-4.9, AC-6.9 | ✅ | `ComplaintTimingIT` |
+| AC-4.2 | ✅ server | `ComplaintListIT.myComplaintsShowNotClosedFirst`, `searchInMyComplaints`, `myComplaintsKeepTheirOrder` |
+| AC-4.4 | ✅ server | `ComplaintHiddenStepsIT` (byte for byte), `ResidentViewShapeTest`, build rules |
+| AC-5.10 | ✅ | `ComplaintIsolationIT` |
+| AC-5.14 | ⚠️ photo columns in slice 3, "Open" in slice 4 | `ComplaintVisibilityTableIT` |
+| AC-6.2, AC-6.3 | ✅ server | `ComplaintListIT` |
+| AC-6.4 | ✅ server | `ComplaintFiguresIT.theNumbersAreWhatTheListShows` |
+| AC-7.1 to AC-7.4 | ⚠️ the message to the assignee in slice 4 | `ComplaintAssignIT` |
+| AC-7.5 | ⚠️ reminders in slice 4 | `ComplaintAssignIT.anAssigneeWhoLostTheRole`, `ComplaintListIT.assignedTo`, `ComplaintFiguresIT` |
+| AC-7.6 | ✅ | `ComplaintStepsRaceIT.ofTwoHandlersOneWins`, `aHandlerNoticesTheHiddenStepOfAnother` |
+| AC-8.1 to AC-8.5 | ⚠️ messages later | `ComplaintStepsIT`, `ComplaintHiddenStepsIT.aCategoryChangeShowsTheCategoryOnly` |
+| AC-8.6 | ✅ server | `ComplaintStepsIT.whatIsNotPossible`, `ComplaintRaiserStepsIT.whatIsNotPossible` |
+| AC-8.7 | ✅ server | `ComplaintStepsIT.anOldPage`, `ComplaintRaiserStepsIT.anOldPage`, `hisStepIsNoticedByTheHandlers`, `atTheSameMomentAsAHandler` |
+| AC-8.8 | ✅ | `ComplaintStepsRaceIT.aHandlerWhoLosesHisRightWhileHeWaits`, `ComplaintStepsIT.whoIsNoHandler` |
+| AC-8.9 | ✅ server | `ComplaintStepsIT.theSameRequestTwice`, `ComplaintStepsRaceIT.oneRequestTenTimesIsOneStep`, `oneKeyForTwoComplaintsAtTheSameMoment` |
+| AC-9.2 to AC-9.4 | ⚠️ messages later | `ComplaintRaiserStepsIT.yesItIsSolved`, `noItIsNotSolved`, `withdraw` |
+| AC-9.7 to AC-9.9 | ✅ server | `ComplaintRaiserStepsIT.whatIsNotPossible`, `onlyTheRaiser`, `aHandlerWhoIsTheRaiser`, `atTheSameMomentAsAHandler` |
+| AC-10.1, AC-10.3 to AC-10.7 | ⚠️ messages later | `ComplaintEntryIT`, `ComplaintHiddenStepsIT.aNoteIsNotNoticed` |
+| AC-10.8, AC-10.9 | ✅ server | `ComplaintEntryIT.twentyInAnHour`, `aHundredOnOneComplaint`, `thirtyAtTheSameMoment`, `theSameRequestTwice` |
+| AC-10.10 | ⚠️ section 25 point 10 | `ComplaintEntryIT.wrongTextsAndKinds`, `whoMayNotWrite` |
+| AC-11.2, AC-11.4 to AC-11.6 | ⚠️ for texts; photos in slice 3 | `ComplaintTextRemovalIT` |
+| AC-12.1 to AC-12.3 | ✅ server | `ComplaintRatingIT` |
+| AC-12.6, AC-12.7 | ✅ server | `ComplaintFiguresIT.theAverageOfNinetyDays`, `ComplaintTextRemovalIT.theTextOfARating` |
+| AC-13.4 to AC-13.6 | ✅ server | `ComplaintTargetsIT` |
+| AC-15.2 | ✅ (Q30 default) | `ComplaintLimitsIT.complaintsOfAFlatHeLeftDoNotCount` |
+| AC-15.3 | ⚠️ photos in slice 3 | `ComplaintEntryIT` |
+| AC-16.2 to AC-16.5 | ⚠️ for the 20 addresses of slices 1 and 2 | `ComplaintPermissionMatrixIT`, `ComplaintAuditIT`, `ComplaintLogIT` |
+
+**Self-check list**
+1. Every viewer: 21 kinds of person, against flat and common area in four statuses (`ComplaintVisibilityTableIT`). JSON only.
+2. Traps: 7 person lock first (`ComplaintEntryService`), 8 `ComplaintEntryIT.notes`, 9 `ComplaintAssignIT.anAssigneeWhoLostTheRole`, 16 `ComplaintApiShapeTest.twoNumbersForTwoFamilies`, 17 `ComplaintRaiserStepsIT.hisStepIsNoticedByTheHandlers`, 18 `ComplaintStepsIT.whatEachStepMoves`, 19 `ComplaintStepsIT.aKeyThatWasUsedForSomethingElse`, 20 `ComplaintHiddenStepsIT` and `ResidentViewShapeTest`. The number of the raiser rises on both ways of reopening: `ComplaintRaiserStepsIT.noItIsNotSolved` (2, 3, 4, 5, 6, 7).
+3. Deviations against permissions: none widens who sees what.
+4. Inputs: empty, too long, control and format characters, HTML, `=1+1`, 4.5 stars, `1e999`, negative numbers, extreme days.
+5. Screens: none changed.
+6. Nothing weakened: section 23.
+7. Clean push: section 24.
+
+## 28. How to run and test (slice 2)
+```
+cd backend && ./mvnw -Dtest='Complaint*Test,ResidentViewShapeTest,GuardRail*Test' -Dit.test='Complaint*IT,!ComplaintTimingIT' -Dsurefire.failIfNoSpecifiedTests=false verify
+cd backend && ./mvnw -Dtest=NoSuch -Dit.test=ComplaintTimingIT -Dsurefire.failIfNoSpecifiedTests=false verify   # alone
+```
+`ComplaintApiSupport`: `done` and `act` are steps of a handler, `answered` and `answer` steps of the raiser, each with the right number.

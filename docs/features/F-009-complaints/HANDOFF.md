@@ -288,3 +288,55 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: T-10a (the nine changes to the slice 1 code, own commit), then T-11 to T-15, one commit per task → code, the tests named in design 9 including those marked "(0.7)", and the slice 2 part of `03-dev-notes.md`, committed and pushed, CI green.
 > 5. Focus on: no hidden step may show in a resident answer (`ComplaintHiddenStepsIT`, tests first). Reuse: `ComplaintVisibility.findForUpdate` and `mine`, `ComplaintStatusPolicy`, `ComplaintLock`, `ComplaintRules.require`, `RequestKeys`, `ComplaintApiSupport`. Watch out: raiser steps compare `statusVersion`, handler steps `stateVersion`, and every change of status raises `state_version`; `last_public_at` moves only with an entry the raiser sees; the key is unique in the society, so read by key first and answer `COMPLAINT_ALREADY_SAVED`; person lock before the complaint row; `V25__complaints.sql` is not edited and there is no V26; no upload address and no messages in this slice; own containers and ports only.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 3).
+
+---
+## 2026-12-25 16:45 — developer → developer
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE for slice 2 (T-10a, T-11 to T-15)
+**Plan status set to:** In development (unchanged)
+**Branch:** `feature/F-009-complaints`  **Last code commit:** `a6680fe`; after it documents only  **Pushed:** yes
+
+### What I did
+- T-10a `807eaee`, T-11 `4fb6829`, T-12 `2117c0e`, T-13 `7c66d2f` and `5e8f573`, T-14 `ad9b8c2` and `4def4d8`, T-15 `2407492` and `a6680fe`; tests that could fail by chance `00eb8fc`, `4335b67`.
+- Works through the API: all steps of the committee and of the raiser, comments, replies, internal notes, rating, filters, search, sorting, figures, taking a text away. No migration, no upload address, no message, no screen.
+- CI 51772894904 green: 1,364 unit, 1,755 integration, 113 Playwright. Details, timing, failures and deviations: `03-dev-notes.md` sections 20 to 28.
+
+### Self-verification
+- Per AC with evidence: `03-dev-notes.md` section 27. Partial by plan: photos (slice 3), messages and automatic closing (slice 4), screens (slices 5 and 6).
+- No hidden step shows in an answer to a resident: `ComplaintHiddenStepsIT` compares byte for byte.
+
+### Instructions for developer (slice 3)
+1. Read: `02-design.md` 0.7, 5 (U1, U2, R9, R10, H12, H13), 9 slice 3; `03-dev-notes.md` 20 to 28.
+2. Do: T-16, T-17, T-18, one commit each.
+3. Reuse: `ComplaintSteps.open` for every write on an existing complaint, `ComplaintEntryService`, `ComplaintRemovalService` (add the target `PHOTO`), `FileStorageService`, `UploadBytes.read`, `FileResponses`, `ComplaintApiSupport`.
+4. Watch out for:
+   - JPEG and PNG only. The photo of an internal note must not show to the raiser anywhere: not in a count, a limit text beyond R-8, a status code or a time. Extend `ComplaintHiddenStepsIT` first.
+   - `photoIds` belongs into the request hash of R2, R9 and H11, and into the photo columns of `ComplaintVisibilityTableIT`.
+   - Test classes run in another order on CI than here. Use mobile numbers no other test has: `ComplaintTimingIT` has 77 and 78, `ComplaintListIT` 79_0000.
+   - A timing class is only proven when it also runs first in a fresh database.
+
+### Open questions / blockers
+- None blocks.
+- **Architect or Manager:** AC-10.10 says 403 for a note sent by the raiser, design 9 (T-13) says 400 at his own address. Built as designed (400 there, 403 at the handler address).
+- **Manager:** a query of `com.hsp.people` was changed for speed (section 25 point 11).
+- **Product owner:** Q1 to Q30 have their defaults applied, none is approved. The Hindi and Marathi texts are drafts.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status stays In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 2 is built and pushed, CI 51772894904 green on `a6680fe`, status "In development" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q30 have their defaults applied for your review; none is approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`), **slice 3 only (T-16 to T-18, photos)**.
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-3, US-10, US-11) → `02-design.md` (0.7, 5, 7, 9 slice 3 and the traps) → `03-dev-notes.md` (sections 20 to 28) → the latest note in `HANDOFF.md` (developer → developer, slice 2).
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: `ComplaintSteps` and `ComplaintRemovalService` exist, the plan status of F-009 is "In development", the tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: T-16, T-17, T-18, one commit per task → code, the tests named in design 9, and the slice 3 part of `03-dev-notes.md`, committed and pushed, CI green.
+> 5. Focus on: a photo of an internal note must not show to the raiser in any way (tests first); JPEG and PNG only; every upload through `UploadBytes.read`. Reuse: `ComplaintSteps.open`, `FileStorageService`, `FileResponses`, `ComplaintApiSupport`. Watch out: no messages (slice 4), no screens, `V25__complaints.sql` is not edited.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: developer, slice 4).
