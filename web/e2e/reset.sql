@@ -4,6 +4,7 @@ DELETE FROM refresh_token;
 DELETE FROM login_session;
 DELETE FROM login_code;
 DELETE FROM login_failure; -- the wrong codes per network address (BR-6): without this, repeated runs in one hour meet the limit
+DELETE FROM upload_attempt; -- F-009 (B-063): 60 tries to upload an hour for one person, the same reason
 UPDATE person SET name = 'Asha Patil', language = 'en', email = NULL WHERE mobile = '+919000000101';
 UPDATE society_member
    SET status = 'INVITED', activated_at = NULL, first_login_at = NULL, last_login_at = NULL,

@@ -28,6 +28,76 @@ const choose = async (files: Uploads, ...chosen: File[]) => {
   await waitFor(() => expect(files.current.busy).toBe(false));
 };
 
+const inList = (files: Uploads) => files.current.items.map((i) => [i.localName, Boolean(i.problem)]);
+const removeByName = (files: Uploads, name: string) =>
+  act(() => files.current.remove(files.current.items.find((i) => i.localName === name)!.key));
+
+describe('a failed file stays in the list (B-068; F-009 AC-1.12, AC-1.13)', () => {
+  const firstFails = () => vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue(stored('good'));
+
+  it('another file chosen afterwards does not hide it, and the save stays refused until it is removed', async () => {
+    const files = uploads(firstFails());
+    await choose(files, pdf('a.pdf'));
+    await choose(files, pdf('b.pdf'));
+    expect(inList(files)).toEqual([
+      ['a.pdf', true],
+      ['b.pdf', false],
+    ]);
+    expect(files.current).toMatchObject({ fileIds: ['good'], notUploaded: true });
+    expect(press(files)).toBe(false);
+    expect(files.current.saveRefused).toBe(true);
+    removeByName(files, 'a.pdf');
+    expect(inList(files)).toEqual([['b.pdf', false]]);
+    expect(press(files)).toBe(true);
+  });
+
+  it('the same name chosen again takes its place, whatever else is chosen with it', async () => {
+    const files = uploads(firstFails());
+    await choose(files, pdf('a.pdf'));
+    await choose(files, pdf('b.pdf'), pdf('a.pdf'));
+    expect(inList(files)).toEqual([
+      ['a.pdf', false],
+      ['b.pdf', false],
+    ]);
+    expect(press(files)).toBe(true);
+  });
+
+  it('a good file of the same name is not replaced', async () => {
+    const files = uploads(() => Promise.resolve(stored('id')));
+    await choose(files, pdf('a.pdf'));
+    await choose(files, pdf('a.pdf'));
+    expect(inList(files)).toEqual([
+      ['a.pdf', false],
+      ['a.pdf', false],
+    ]);
+  });
+
+  it('two failed files of one name are replaced one by one', async () => {
+    const files = uploads(() => Promise.reject(new Error('503')));
+    await choose(files, pdf('a.pdf'), pdf('a.pdf'));
+    expect(files.current.items).toHaveLength(2);
+    await choose(files, pdf('a.pdf'), pdf('a.pdf'));
+    expect(files.current.items).toHaveLength(2);
+    expect(new Set(files.current.items.map((i) => i.key)).size).toBe(2);
+  });
+
+  it('a file beyond the limit stays until it is removed, and takes no place itself', async () => {
+    const files = uploads(() => Promise.resolve(stored('id')));
+    await choose(files, pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+    expect(files.current.items[2]).toMatchObject({ localName: 'c.pdf', problem: 'TOO_MANY' });
+    removeByName(files, 'a.pdf');
+    await choose(files, pdf('d.pdf'));
+    expect(inList(files)).toEqual([
+      ['b.pdf', false],
+      ['c.pdf', true],
+      ['d.pdf', false],
+    ]);
+    expect(press(files)).toBe(false);
+    removeByName(files, 'c.pdf');
+    expect(press(files)).toBe(true);
+  });
+});
+
 describe('confirmSave (B-058; F-008 AC-1.13 to 1.16): a form is never saved without a file that is in its list', () => {
   it('says yes without files and with uploaded files', async () => {
     const files = uploads(() => Promise.resolve(stored('a')));
