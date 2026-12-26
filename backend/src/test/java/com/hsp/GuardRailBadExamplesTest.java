@@ -18,7 +18,7 @@ class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
             "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples", "com.hsp.expense.badexamples",
-            "com.hsp.notice.badexamples", "com.hsp.complaint.badexamples", "com.hsp.complaint.service.badexamples");
+            "com.hsp.notice.badexamples", "com.hsp.complaint.badexamples", "com.hsp.complaint.service.badexamples", "com.hsp.report.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -122,6 +122,14 @@ class GuardRailBadExamplesTest {
     @Test
     void f007_expenseUsingBillingIsRefused() {
         fails(GuardRails.EXPENSE_DOES_NOT_USE_BILLING, "BadBillingUser");
+    }
+
+    /** F-012 (ADR-018). */
+    @Test
+    void f012_aReportWithItsOwnReadAndAFeatureThatKnowsTheReportsAreRefused() {
+        fails(GuardRails.REPORT_ASKS_ONLY_FIGURE_SERVICES, "BadRepositoryReport");
+        fails(GuardRails.REPORT_ASKS_ONLY_FIGURE_SERVICES, "BadEntityReport");
+        fails(GuardRails.NOBODY_USES_REPORT, "BadReportUser");
     }
 
     /** F-008 (C-1): somebody else decides who sees a notice, or names a role. */

@@ -486,6 +486,19 @@ final class GuardRails {
             .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
             .allowEmptyShould(true);
 
+    /** F-012 (ADR-018, design 5.7): the reports ask services for figures; they have no repository, no entity and so no sum of their own. The kinds and states are entity enums. */
+    static final ArchRule REPORT_ASKS_ONLY_FIGURE_SERVICES = noClasses()
+            .that().resideInAPackage("com.hsp.report..")
+            .should().dependOnClassesThat(DescribedPredicate.describe("are repositories or entities of HSP, no enums",
+                    (JavaClass c) -> c.getPackageName().startsWith("com.hsp.") && (c.getPackageName().contains(".repository") || c.getPackageName().contains(".entity")) && !c.isEnum()))
+            .allowEmptyShould(true);
+
+    /** F-012 (ADR-018): the reports sit above the features; no feature knows them. */
+    static final ArchRule NOBODY_USES_REPORT = noClasses()
+            .that().resideInAPackage("com.hsp..").and().resideOutsideOfPackage("com.hsp.report..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.report..")
+            .allowEmptyShould(true);
+
     /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */
     static final ArchRule COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS = noClasses()
             .that(DescribedPredicate.describe("are not HandlerComplaintViews", (JavaClass c) -> !c.getName().equals("com.hsp.complaint.service.HandlerComplaintViews")))
