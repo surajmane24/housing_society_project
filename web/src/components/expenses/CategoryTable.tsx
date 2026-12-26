@@ -42,7 +42,7 @@ export function CategoryTable({
                 {hrefOf ? (
                   <Link
                     href={hrefOf(r.category)}
-                    className="font-medium underline-offset-4 hover:underline"
+                    className="font-medium underline decoration-1 underline-offset-4 hover:decoration-2"
                     aria-label={t('expenses.summary.openCategory', { category })}
                   >
                     {category}
