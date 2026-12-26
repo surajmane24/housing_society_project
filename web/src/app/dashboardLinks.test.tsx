@@ -1,5 +1,5 @@
 import { DASHBOARD_LINKS } from '@hsp/shared/constants';
-import type { LinkParams } from '@hsp/shared/list';
+import type { LinkParams } from '@hsp/shared/links';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';

@@ -12,7 +12,8 @@
     "./i18n": "./i18n/index.ts",
     "./format": "./format/index.ts",
     "./auth": "./auth/index.ts",
-    "./list": "./list/index.ts"
+    "./list": "./list/index.ts",
+    "./links": "./list/links.ts"
   },
   "scripts": {
     "gen:api": "openapi-typescript api/openapi.json -o api/schema.d.ts",

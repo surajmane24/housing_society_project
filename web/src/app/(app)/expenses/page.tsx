@@ -1,4 +1,4 @@
-import { linkFilters, type LinkParams } from '@hsp/shared/list';
+import { linkFilters, type LinkParams } from '@hsp/shared/links';
 import { ExpensesListScreen } from '@/components/expenses/ExpensesListScreen';
 import { RequirePermission } from '@/components/layout/RequirePermission';
 
