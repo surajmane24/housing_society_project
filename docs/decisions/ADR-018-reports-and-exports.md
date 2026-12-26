@@ -1,5 +1,5 @@
 # ADR-018: Reports and exports: figures from one source, one address per part, one gate for every file
-**Status:** Accepted (design; nothing built or measured yet) · **Date:** 2026-12-26 · **Author:** architect · **Feature:** F-012 · **Design:** `docs/features/F-012-admin-dashboard-reports/02-design.md` (sections 0, 5.5, 5.7, 7)
+**Status:** Accepted (points 1 to 5 and 7 built with F-012 slices 1 to 3; the payments and expenses files of point 6 and the 15-minute proof are open) · **Date:** 2026-12-26 · **Author:** architect · **Feature:** F-012 · **Design:** `docs/features/F-012-admin-dashboard-reports/02-design.md` (sections 0, 5.5, 5.7, 7)
 
 ## Context
 F-012 shows the committee the figures of bills, money received, dues, expenses and complaints on one page, in two reports, and as Excel and PDF files. Three things can go wrong in a way that matters:
@@ -44,6 +44,6 @@ The build allows exactly one permission per address (`hasAuthority('X')`, ADR-00
 - A new technical table with row-level security (`export_attempt`, V28) and one owner function for its purge (ADR-012).
 
 ## To be proven by the developer (none of this was tried in the design stage)
-1. REPEATABLE READ together with the society binding of ADR-012 (first step of the export task).
-2. The memory estimates and the times of each file (measured, written into the dev notes and the README).
+1. REPEATABLE READ together with the society binding of ADR-012 (first step of the export task). **Proven 2026-12-26 (T-18):** `ExportGateIT.aFileSeesOneMomentAndOnlyItsSociety`: the society is bound, a row committed after the first read is seen neither through JPA nor by direct SQL, and the next transaction of the pool is READ COMMITTED again.
+2. The memory estimates and the times of each file (measured, written into the dev notes and the README). **Done for the reports and the dues list 2026-12-26 (T-20):** README "Exports"; one of the largest alone was made with a heap of 20 to 24 MB, two at once with 32 MB (two PDFs in Devanagari at once were not tried with so little), below the budget of 64 MB each. Payments and expenses: slice 4. PDFBox worked out the joining of Devanagari letters for every text, also for amounts: 2,000 rows took 20.8 s. A report now draws text without Devanagari with a plain font object (same glyphs, `PdfPageSetupTest`): 0.5 s.
 3. Fifteen minutes of the largest exports beside the upload load of the load tool, marks P1 to P3 (F-012 AC-11.10). No mark and not the memory figure is changed to pass.

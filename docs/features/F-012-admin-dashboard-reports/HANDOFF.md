@@ -358,3 +358,59 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: the criteria of T-16 to T-21. Reuse: `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `DuesListService.all`, the services of `com.hsp.report`, on the web `download`, `saveDownload`, `Loaded`, `ReportFrame`. Watch out: first thing of T-18 is the test for REPEATABLE READ with the society binding (R-2); every text cell harmless and no formula; an export only through `ExportGate`, never inside another transaction; a refused or failed export leaves no audit row; V28 also into `HealthAndFlywayIT` and `RlsInventoryIT`; the receipt, the bill and the flat export do not change.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 4).
+
+---
+
+## 2026-12-26 17:37 — developer → developer (slice 4)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 3 (T-16 to T-21); the developer stage goes on with slice 4
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `933dade`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-16, T-17:** typed Excel cells (amounts without losing a paisa, days, counts); landscape PDF with header lines on every page. Receipt, bill and flat export are as before.
+- **T-18:** `com.hsp.common.export`, the only way a file leaves HSP: one file per person at a time, two per server, 30 an hour, one snapshot, one audit row, nothing kept. V28 `export_attempt`.
+- **T-19 to T-21:** Excel and PDF of the two reports and the dues list, with buttons on S-60, S-61 and S-27.
+- **Found by the tests and repaired:** `inChunks` outside a repository call; a PDF of 2,000 rows took 20.8 s (limit 20 s), now 0.5 s. The limit was not changed.
+- **CI:** 51943819818 on `933dade`, the last code commit: green in all four jobs; 51940700010 on `7c720db`, the last commit of product code: green in all four jobs.
+
+### Self-verification
+- Every AC of T-16 to T-21 has evidence (`03-dev-notes.md` S3.7). ⚠️ AC-11.9 (memory of the whole server) and ❌ AC-11.10 (15 minutes beside uploads) are open: T-26, not run.
+- The three pages were opened in Chrome against a real server of my own, all buttons pressed, the 8 files opened and read. Not opened in Microsoft Excel (not on this computer).
+
+### Instructions for developer (slice 4)
+1. **Read:** `02-design.md` 3.1, 3.3, 5.5, 5.6, "Slice 4"; `03-dev-notes.md` part "Slice 3".
+2. **Do:** T-22 to T-24, one commit or more per task.
+3. **Reuse:** `DuesExportService` is the pattern; `ExportGate`, `ReportDocument`, `inChunks`, `ExportButtons`.
+4. **Watch out for:**
+   - Never call `ExportGate` inside a transaction; it refuses.
+   - New: `ExportKind` values, `hsp.export.max-rows.payments` and `.expenses`, `EXPORT_PERIOD_REQUIRED`, texts in three languages, the contract, `ReportPermissionMatrixIT`.
+   - A figure in `ReportDocument` that is known only after the rows were read (the total row) must be read after them: `theRowsAreReadWhileTheyAreWritten`.
+   - Run wrong-code checks with an unchanged control first: my first two rounds "failed" only because Maven did not start.
+
+### Open questions / blockers
+- None blocks slice 4. No new business question.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved; look at Q11 before slice 4. The Hindi and Marathi texts are drafts (B-024).
+- **For the tester and the Manager:** `PageLimitWalkIT` no longer walks over file addresses (`03-dev-notes.md` S3.4).
+- The untracked folder `Claude outputs/` was left as it is and is not committed.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 4) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 3 is built, CI run 51943819818 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Q11 (are payments and expenses exported at all?) decides whether slice 4 is needed: a "no" before it starts saves about 2 days |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-10, US-11, AC-8.2, AC-8.6 to 8.9, section 8) → `02-design.md` (sections 3.1, 3.3, 5.5, 5.6, 5.8, section 9 "Slice 4" and "Order and traps", sections 10 and 11, R-6) → `docs/decisions/ADR-018-reports-and-exports.md` → `docs/FEATURE_REGISTRY.md` (`com.hsp.common.export`, `inChunks`, `ExportButtons`) → `03-dev-notes.md` (part "Slice 3") → the latest note in `HANDOFF.md` (developer → developer, slice 4).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-16 to T-21 done, CI run 51943819818 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 4 only**, T-22 to T-24 (payments and expenses as Excel, the "Financial year" filter of the expenses list) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 4" in `03-dev-notes.md`.
+> 5. Focus on: AC-10.1 to 10.7 and US-11 for these two files. Reuse: `ExportGate`, `ReportDocument`, `HspRepository.inChunks`, `@FileAnswer`, `@SortParameter`, `HarmlessCellsCheck`, `PoisonedDocument`, `DuesExportService` as the pattern; on the web `ExportButtons`, `useExport`, `exportProblemText`. Watch out: Excel only, no PDF (the two addresses refuse `format=pdf`, design 3.1); no payment file without a period of at most 366 days; reversed payments are listed and not in the total; count before reading, then read in chunks and never hold 50,000 rows; measure time and heap of the largest file; the texts in three languages.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 5, T-25).

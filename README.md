@@ -101,6 +101,28 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
   `File purge: ... removed files are still in the storage after more than 23 hours` (the promise "gone within 24 hours" is at risk).
 
+### Exports (F-012, ADR-018)
+
+The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF. A file is made when it is asked for, sent once and kept nowhere.
+
+- **Limits:** one file of a person at a time, 30 in an hour (counted in the table `export_attempt`, shared by all servers, emptied after 24
+  hours by the job that also deletes old files), and `HSP_EXPORT_MAX_CONCURRENT` files at the same moment on one server (default 2); the next
+  person waits up to 10 seconds and then reads "Please try again in a minute" (429). A PDF has at most 2,000 rows, a dues file 10,000.
+- **Measured on a development laptop on battery, 26 December 2026.** Heap: the smallest `-Xmx` that was tried and was enough for a program
+  that only makes this file. Memory outside the heap, and exports beside uploads, are **not measured yet** (F-012 AC-11.10).
+
+| Largest file                                         | Size       | Time      | Heap         |
+| ---------------------------------------------------- | ---------- | --------- | ------------ |
+| Dues list, Excel, 10,000 rows                        | 371 KB     | 0.7 s     | 20 MB        |
+| Dues list, PDF, 2,000 rows, Latin names              | 275 KB     | 0.2 s     | see below    |
+| Dues list, PDF, 2,000 rows, long names in Devanagari | 288 KB     | 9 to 10 s | 24 MB        |
+| Report of a year or of the complaints                | 4 to 26 KB | under 1 s | not measured |
+
+Two of the Excel files at once, and two of the PDFs with Latin names at once, were made with a heap of 32 MB.
+
+- **Log line:** `Export DUES PDF: 2000 rows, 508 ms, 183908 bytes`. Who made it and with which filters stands in the audit log (`EXPORT`),
+  without a name, an amount or the search text.
+
 ### Complaints (F-009)
 
 - **Who sees a complaint:** the person who raised it, while he has a current link to the flat (for a common area: to any flat), and the

@@ -1,5 +1,5 @@
 # F-012 Admin dashboard & reports: Developer notes
-**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10) and slice 1 (T-5 to T-11, sections S1.1 to S1.9)
+**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7)
 
 ## 1. Task checklist (slice 0), commits in order (AC-1.10)
 | Task | Commits | Result |
@@ -424,3 +424,141 @@ None was changed, removed, skipped or loosened. Cases were added to `menu.test.t
 > 5. Focus on: the criteria of T-16 to T-21. Reuse: `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `DuesListService.all`, the services of `com.hsp.report`, on the web `download`, `saveDownload`, `Loaded`, `ReportFrame`. Watch out: first thing of T-18 is the test for REPEATABLE READ with the society binding (R-2); every text cell harmless and no formula; an export only through `ExportGate`, never inside another transaction; a refused or failed export leaves no audit row; V28 also into `HealthAndFlywayIT` and `RlsInventoryIT`; the receipt, the bill and the flat export do not change.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 4).
+
+---
+
+# Slice 3: Excel and PDF of the reports and the dues list (T-16 to T-21)
+
+## S3.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-16 `Cells`, styles, compressed temporary files, `HarmlessCellsCheck` | `17ce0c0` | ✅ |
+| [x] T-17 `PageSetup`, bold last rows, U+2212 | `68debaf`, `8fa3500` | ✅ Mukta has the minus sign (RF-4) |
+| [x] T-18 `common.export`, V28, `inChunks`, guard rails, texts | `da4756d` | ✅ R-2 proven first: REPEATABLE READ works with the society binding |
+| [x] T-19 files of S-60 and S-61 (E5, E7) | `b77a021` | ✅ |
+| [x] T-20 files of the dues list (E8) | `b77a021`, `933dade` (two more tests) | ✅ |
+| [x] T-21 buttons on S-60, S-61, S-27 | `7c720db` | ✅ |
+
+## S3.2 Files
+- **Backend, new:** package `common/export` (14 files); `common/spreadsheet/Cells`; `common/paging/SortParameter`; `people/service/ExportNamesOfPeople`; `report/service/ReportFiles`; `billing/service/DuesExportService`; `V28__export_attempts.sql`.
+- **Backend, changed:** `SpreadsheetWriter`, `PdfDocument`, `HspRepository(Impl).inChunks`, `FlatBillingFacts.wingName`, `PageQueryArgumentResolver`, `ReportController`, `DuesController`, `FilePurgeJob`, `ErrorCode`, `application.yml` (`hsp.export.*`), `messages*.properties`.
+- **Addresses:** `GET /api/v1/reports/collections-expenses/export`, `/reports/complaint-statistics/export`, `/dues/export`, each with `format=xlsx|pdf`.
+- **Shared:** `api/reports.ts`, `api/dues.ts`, their hooks, `format/files.ts` (`exportProblemText`), texts in `en`, `hi`, `mr`, the contract and types.
+- **Web:** `components/documents/DownloadButton`, `ExportButtons`; `DownloadPdfButton` built on them; the three screens. **Mobile:** nothing.
+
+## S3.3 Reuse
+Reused: `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `FilePurgeJob`, `DuesListService`, the services of `com.hsp.report`, `saveDownload`, `ReportFrame`. New pieces are in the registry (yes).
+
+## S3.4 Existing tests that were changed (AC-13.9)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT` | V28, the table `export_attempt`, the function `purge_export_attempts` | lists of what exists |
+| `GuardRails`, `SqlNameRules` | `ExportTries` may use SQL directly; its purge has one caller | ADR-007 point 2 |
+| `UploadTriesIT`, `UploadTriesSupport` | one more constructor argument of `FilePurgeJob` | the job purges both tables |
+| `ReportApiShapeTest`, `ReportPermissionMatrixIT`, `BillingPermissionMatrixIT` | the three new addresses in the hand-written tables | new addresses |
+| `PageLimitWalkIT` | a method with `@SortParameter` is not in the walk over lists | it answers with a file and has no page; **please look at this one** |
+| `ReportSpeedIT`, `ReportSupport` | times of the dues files; helpers for files | new cases |
+
+## S3.5 Results
+| Suite | Where | Result |
+|---|---|---|
+| Affected backend classes, in four runs (the last: 13 classes) | local, own copy | last run 167 of 167 |
+| Shared: files, reports, dues, texts | local | 52 of 52 |
+| Web: documents, reports, payments, bill | local | 120 of 121, one wrong expectation in a new test; corrected, that file then 10 of 10 |
+| Types and lint (shared, web), format | local | clean |
+| Everything | CI 51940700010 on `7c720db`, the last commit of product code | ✅ 1,441 unit, 1,920 of 1,921 integration with 1 skipped as before, 999 shared, 691 web, 397 mobile, 118 browser tests, 0 failed |
+| Everything, with two more tests | CI 51943819818 on `933dade`, the last code commit | ✅ all four jobs green; 1,922 of 1,923 integration with 1 skipped as before, the other numbers as above, 0 failed |
+
+**Faults the tests found in the new code, repaired:** `inChunks` failed when it was called outside a repository call; a PDF of 2,000 rows took 20,849 ms, above the limit of 20,000 ms. PDFBox worked out the joining of Devanagari letters for every text, also for amounts. The limit was not raised: text without Devanagari is now drawn without that step.
+
+**Measured** (laptop on battery):
+
+| File | Rows | Size | Time |
+|---|---|---|---|
+| Dues, Excel / PDF, with server and database | 2,000 | 68 KB / 184 KB | 0.54 s / 0.54 s |
+| The same on CI (`ReportSpeedIT`) | 2,000 | 68 KB / 184 KB | 2.1 s / 0.8 s |
+| Dues, Excel, renderer alone | 10,000 | 371 KB | 0.74 s |
+| Dues, PDF, renderer alone, long names in Devanagari | 2,000 | 288 KB | 9.2 to 10.1 s |
+| S-60, S-61, Excel / PDF | one page | 4 to 5 KB / 17 to 26 KB | 0.1 to 0.4 s; the very first file of a new server 3.0 s |
+
+Heap, smallest `-Xmx` tried that was enough for a program that only makes the file: Excel 10,000 rows 20 MB; PDF 2,000 rows in Devanagari 24 MB; two at once (Excel, or PDF in Latin letters) 32 MB. The budget is 64 MB each. Memory outside the heap: **not measured** (T-26).
+
+**Looked at in a real browser with a real server** (Chrome, own server, database and mail box; 130 flats): logged in as Society Admin, pressed both buttons on S-60, S-61, the dues list and the dues list with "Overdue only, 31 to 60 days"; 8 files saved under the right names. 24 pictures at 1280 and 390 px in English, Hindi and Marathi: nothing scrolls sideways, no raw text key. Two console messages, both harmless: the 401 of the login page asking for a session, and a 404 for `/favicon.ico`, which the web app has never had.
+
+**The 8 files were opened:** Excel cell by cell with openpyxl, PDF pages drawn as pictures (first and last page). No formula; every text that starts with `=`, `-` or `@` is a text cell with quote prefix; amounts are number cells; the filters stand in the first rows; the summary equals the screen (117 flats, ₹59,10,073.65, overdue ₹58,66,554.37); Devanagari and "−₹24,740.34" are readable; `<img ...>` stands there as text; a Tamil name is "???????" in the PDF, with the closing line, and whole in the Excel file. **Not opened in Microsoft Excel or LibreOffice:** neither was found on this computer.
+
+**Wrong code on purpose** (own copy; control without a change green): a place not given back; a person who stays "in work"; READ COMMITTED instead of one snapshot; no quote prefix; Billed shown without the permission; the line of AC-6.4 left out. Each of the six turned the expected test red. (Two rounds before it were worthless, because Maven had not started; the control showed it.)
+
+**Not run:** the 15 minutes beside uploads (AC-11.10, T-26: mains power and about 4 GB free memory); Playwright tests of F-012 (T-27); a full local run (CI is the full run).
+
+## S3.6 Deviations from the design, limitations
+1. T-19 and T-20 are one commit: they share the contract, the permission table and the test base.
+2. `ReportDocument` has no `closingNotes`. The PDF renderer puts the line of AC-9.6 under every PDF: each one holds at least the name of the person who made it.
+3. The dues file ends with a "Summary" block (number of flats, total dues, total overdue), not with a total row.
+4. `ExportAuditIT`, `ExportTriesIT` and `ExportLogTest` of the design are cases of `ExportGateIT`; `ExportFileNameTest` is in `ExportFormatTest`; `DownloadButton.test.tsx` is `ExportButtons.test.tsx`.
+5. `EXPORT_PERIOD_REQUIRED`, the kinds and the limits for payments and expenses come with slice 4.
+6. In the view "Flats with an advance" the filters "Overdue only" and days have no effect, as in the list, and the file does not name them. An unknown wing id gives "Unknown wing" and no rows.
+7. The export takes what the list shows. A search text typed less than a moment before the press is not in the file yet.
+8. A PDF of 2,000 flats that all have long names in Devanagari takes about 10 s here (limit 20 s).
+9. In a narrow PDF column a long text without spaces breaks inside the word.
+10. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review". The Hindi and Marathi texts are drafts (B-024).
+
+**Run it:** `mvn -q -Dtest='ExportGateTest,ReportRenderersTest,ReportDocumentsTest,DuesExportDocumentTest' -Dit.test='ExportGateIT,ReportFilesIT,DuesExportIT' -Dsurefire.failIfNoSpecifiedTests=false verify` in `backend`; `pnpm --filter @hsp/web exec vitest run src/components/documents`. By hand: log in as the first admin, "Reports" or "Billing", "Dues".
+
+## S3.7 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| T-16 to T-21 | ✅ | S3.1 |
+| AC-2.4 | ✅ | `FlatExportIT`, `FlatImportIT` unchanged; `valuesWithoutATypeAreWrittenAsBefore` |
+| AC-4.8, 5.3, 6.4 in the files | ✅ | `ReportDocumentsTest`, `DuesExportDocumentTest.theNameTheLineAndTheFilters`, `ReportTextsTest` (same words as the screens) |
+| AC-6.5, 6.7 | ✅ | `DuesListIT` (no owner; a sold flat once, with the owner of now: the file uses these rows), `DuesExportIT` (rows without an owner in the PDF); `BillingPermissionMatrixIT` |
+| AC-7.6 | ✅ | `theStatisticsHoldCountsAndCategoriesOnly`, `theStatisticsHoldTheNumbersOfTheScreenAndNoName` |
+| AC-8.1, 8.2, 8.5 | ✅ | `ReportFilesIT` (file against the JSON), `HarmlessCellsCheck` |
+| AC-8.3, 8.4, 8.7, 8.8 | ✅ | `DuesExportIT`: every row in order, filters named, no number or address of a person, only the primary owner named (`onlyThePrimaryOwnerIsNamed`), empty file |
+| AC-8.6 | ✅ | `ExportFormatTest.theFileNamesOfTheRequirements` |
+| AC-8.9 | ✅ | `DuesExportIT.theLabelsAreEnglishWhateverTheLanguageIs` (Hindi and Marathi), `SpreadsheetCellsTest` (dates) |
+| AC-9.1 to 9.3, 9.6 | ✅ | `PdfPageSetupTest`, `ReportFilesIT`, `DuesExportIT.whatPeopleTypedIsShownAsTextAndDoesNothing`; pictures of the pages |
+| AC-9.4 | ✅ | `ReportSpeedIT` (limit 20 s), `PdfPageSetupTest` |
+| AC-9.5 | ✅ | `DuesExportIT.aPdfHasAtMost2000Rows`, `ExportButtons.test.tsx` |
+| AC-11.1, 11.2 | ✅ for these files | `whatPeopleTypedIsHarmless`, `everyTextOf...IsHarmless`, `ExportFormatTest` (csv: 400); payments and expenses: slice 4 |
+| AC-11.3, 11.6, 11.8, 11.11 | ✅ | `ExportGateIT`: one audit row, nothing after a refusal or failure, nothing kept, 30 an hour, log line |
+| AC-11.4 | ✅ | no address reads the audit log |
+| AC-11.5 | ✅ | `ReportPermissionMatrixIT`, `BillingPermissionMatrixIT`, `aFileHoldsNothingOfAnotherSociety` |
+| AC-11.7 | ✅ | `ExportGateTest`, `ExportGateIT` (two servers), `ExportButtons.test.tsx` |
+| AC-11.9 | ⚠️ | limits, sizes, times and heap measured (S3.5, README "Exports"); memory of the server T-26 |
+| AC-11.10 | ❌ not run | T-26 |
+| AC-13.2 | ✅ | V28 with row-level security, `RlsInventoryIT`, `theCountOfAnotherSocietyIsNotVisible` |
+| AC-13.3, 13.4 | ✅ | the permission tables; `amountsAreNumbersWithTwoDecimalsAndLoseNoPaisa` |
+| AC-13.6 | ✅ so far | `translations.test.ts`, `keys.test.ts`, `I18nTranslationsTest` |
+| AC-13.9 | ✅ | S3.4 |
+
+**Self-check list**
+1. Every viewer: the permission tables hold all roles and unions; residents get 403 for every file. The dues file names the primary owner only.
+2. Traps: no second sum (the figures come from the services of the screens); an export never runs inside another transaction (`anExportIsNeverMadeInsideATransactionOfItsCaller`); a refused export leaves no audit row.
+3. Deviations against the permission table: none touches it. Billed and Spent are left out of the file without `BILLS_VIEW` and `EXPENSES_VIEW` (`whatThePersonMayNotSeeIsNotInTheFile`).
+4. Inputs: formulas, HTML, Tamil, an amount with three decimals; wrong format, period, order, days and a search text that is too long are refused; an unknown wing gives an empty file.
+5. Screens: S3.5.
+6. Nothing weakened: S3.4.
+7. Clean push: S3.5.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 4) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 3 is built, CI run 51943819818 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Q11 (are payments and expenses exported at all?) decides whether slice 4 is needed: a "no" before it starts saves about 2 days |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-10, US-11, AC-8.2, AC-8.6 to 8.9, section 8) → `02-design.md` (sections 3.1, 3.3, 5.5, 5.6, 5.8, section 9 "Slice 4" and "Order and traps", sections 10 and 11, R-6) → `docs/decisions/ADR-018-reports-and-exports.md` → `docs/FEATURE_REGISTRY.md` (`com.hsp.common.export`, `inChunks`, `ExportButtons`) → `03-dev-notes.md` (part "Slice 3") → the latest note in `HANDOFF.md` (developer → developer, slice 4).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-16 to T-21 done, CI run 51943819818 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 4 only**, T-22 to T-24 (payments and expenses as Excel, the "Financial year" filter of the expenses list) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 4" in `03-dev-notes.md`.
+> 5. Focus on: AC-10.1 to 10.7 and US-11 for these two files. Reuse: `ExportGate`, `ReportDocument`, `HspRepository.inChunks`, `@FileAnswer`, `@SortParameter`, `HarmlessCellsCheck`, `PoisonedDocument`, `DuesExportService` as the pattern; on the web `ExportButtons`, `useExport`, `exportProblemText`. Watch out: Excel only, no PDF (the two addresses refuse `format=pdf`, design 3.1); no payment file without a period of at most 366 days; reversed payments are listed and not in the total; count before reading, then read in chunks and never hold 50,000 rows; measure time and heap of the largest file; the texts in three languages.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 5, T-25).

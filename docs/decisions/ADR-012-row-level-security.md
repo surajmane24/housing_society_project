@@ -80,7 +80,7 @@ Two new functions (rules 2 and 3; owner-owned `SECURITY DEFINER`, `SET search_pa
 `upload_attempt` is a society table (class S, policy `society_isolation`) with `SELECT, INSERT` only and without the audit columns (a technical table like `login_failure`, not an entity). The five complaint tables are class S; `complaint_reminder` has `SELECT, INSERT`, the others `SELECT, INSERT, UPDATE`; none has `DELETE`. Both drafts were applied after V1 to V23 on PostgreSQL 16.16 and tried as the application role (F-009 design 0.3).
 
 ## Amended 2026-12-26 (F-012 design, architect)
-One new society table and one new function, both in `V28__export_attempts.sql` (F-012 `02-design.md` section 4; not written or applied yet):
+One new society table and one new function, both in `V28__export_attempts.sql` (F-012 `02-design.md` section 4; written and applied with F-012 T-18, 2026-12-26):
 - `export_attempt` (class S, policy `society_isolation`, `SELECT, INSERT` only, no audit columns): a technical table like `upload_attempt`, one row per file a person exported, with who and when and nothing else. A line in `RlsInventoryIT` in the same change.
 - **X-13** `hsp_rls.purge_export_attempts()`: no parameter; deletes the rows older than 24 hours for all societies and returns the number; owner-owned `SECURITY DEFINER`, fixed `search_path`, `EXECUTE` for the application role only. Caller `ExportTries.purge` ← `FilePurgeJob`.
-`V27__complaint_closed_index.sql` adds an index only. An export runs in one REPEATABLE READ transaction that is bound to its society like every transaction; that this isolation works with the binding is the first thing the developer proves (ADR-018).
+`V27__complaint_closed_index.sql` adds an index only. An export runs in one REPEATABLE READ transaction that is bound to its society like every transaction; that this isolation works with the binding was proven first (`ExportGateIT`, ADR-018).
