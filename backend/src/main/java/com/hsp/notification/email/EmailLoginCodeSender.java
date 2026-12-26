@@ -43,9 +43,4 @@ public class EmailLoginCodeSender implements LoginCodeSender {
         return EmailComposer.compose(mail.societyName(), texts.plainText("logincode.subject", mail.language(), values),
                 texts.plainText("logincode.body", mail.language(), values), texts.plainText("logincode.reason", mail.language(), values), "", "");
     }
-
-    @Override
-    public boolean deliversToRealPhones() {
-        return true;
-    }
 }

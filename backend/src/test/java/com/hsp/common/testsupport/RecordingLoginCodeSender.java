@@ -45,11 +45,6 @@ public class RecordingLoginCodeSender implements LoginCodeSender {
         return Result.OK;
     }
 
-    @Override
-    public boolean deliversToRealPhones() {
-        return true;
-    }
-
     /** Every code mail to this address, the oldest first. */
     public List<LoginCodeMail> mailsTo(String address) {
         return List.copyOf(sent.getOrDefault(EmailAddress.normalise(address), List.of()));

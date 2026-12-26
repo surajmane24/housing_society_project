@@ -129,18 +129,12 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
 
-        // cookie, code delivery, web address
+        // cookie, web address
         String cookieSecure = read(env, AUTH + "cookie-secure", out);
-        String delivery = read(env, AUTH + "code-delivery", out);
         String webUrl = read(env, "hsp.web-app-url", out);
         if (strict) {
             if (!"true".equalsIgnoreCase(blankToNull(cookieSecure))) {
                 out.add("hsp.auth.cookie-secure must be true");
-            }
-            if (delivery == null || delivery.isBlank()) {
-                out.add("hsp.auth.code-delivery (HSP_CODE_DELIVERY) is required");
-            } else if ("mail-catcher".equalsIgnoreCase(delivery.trim())) {
-                out.add("hsp.auth.code-delivery: mail-catcher is not allowed here");
             }
             if (webUrl == null || webUrl.isBlank()) {
                 out.add("hsp.web-app-url (HSP_WEB_APP_URL) is required");
@@ -197,6 +191,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         checkDatabaseUsers(env, secretsRequired, out);
         if (strict) {
             checkStorageSettings(env, out);
+            if (blankToNull(read(env, "hsp.command", out)) == null) {
+                checkLoginMail(env, out); // an operator command sends no login code (AC-13.5)
+            }
         }
         return out;
     }
@@ -204,6 +201,58 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
     private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 200, "other-per-day", 2000,
             "society-floor", 200, "login-codes-per-address-hour", 10, "proof-codes-per-address-hour", 3);
+
+    private static final String MAIL = "hsp.notification.email.";
+
+    /**
+     * F-025 AC-13.1 (ADR-006 amendment 2026-12-27): login codes go by e-mail, so a strict server does not start when they could not be sent, or would
+     * go to the mail server without encryption or without a login of its own. The host itself is looked at by {@code NotificationChannelGuard}.
+     * Every message names the variable, never a value.
+     */
+    private static void checkLoginMail(Environment env, List<String> out) {
+        if (!"email".equals(blankToNull(read(env, AUTH + "code-delivery", out)))) {
+            out.add(AUTH + "code-delivery (HSP_CODE_DELIVERY) must be email");
+        }
+        if (!"true".equalsIgnoreCase(blankToNull(read(env, MAIL + "enabled", out)))) {
+            out.add(MAIL + "enabled (HSP_MAIL_ENABLED) must be true: login codes go by e-mail");
+        }
+        if (!"smtp".equals(blankToNull(read(env, MAIL + "sender", out)))) {
+            out.add(MAIL + "sender must be smtp");
+        }
+        if (com.hsp.common.contact.EmailAddress.parse(read(env, MAIL + "from-address", out)).isEmpty()) {
+            out.add(MAIL + "from-address (HSP_MAIL_FROM) must be a valid e-mail address");
+        }
+        for (Map.Entry<String, String> setting : Map.of("host", "MAIL_HOST", "username", "MAIL_USERNAME", "password", "MAIL_PASSWORD").entrySet()) {
+            if (blankToNull(read(env, "spring.mail." + setting.getKey(), out)) == null) {
+                out.add("spring.mail." + setting.getKey() + " (" + setting.getValue() + ") is required: login codes go by e-mail");
+            }
+        }
+        for (String key : List.of("login-per-day", "account-per-day", "other-per-day")) {
+            if (blankToNull(read(env, MAIL + "limits." + key, out)) == null) {
+                out.add(MAIL + "limits." + key + " must not be blank");
+            }
+        }
+        // a map with dotted keys is not visible to getProperty in every notation, so it is read with the Binder
+        Map<String, String> smtp;
+        try {
+            smtp = Binder.get(env).bind("spring.mail.properties", Bindable.mapOf(String.class, String.class)).orElse(Map.of());
+        } catch (RuntimeException e) {
+            out.add("spring.mail.properties cannot be read");
+            return;
+        }
+        boolean startTls = isTrue(smtp.get("mail.smtp.starttls.enable")) && isTrue(smtp.get("mail.smtp.starttls.required"));
+        if (!startTls && !isTrue(smtp.get("mail.smtp.ssl.enable"))) {
+            out.add("The connection to the mail server must be encrypted: MAIL_SMTP_STARTTLS and MAIL_SMTP_STARTTLS_REQUIRED must be true "
+                    + "(or mail.smtp.ssl.enable)");
+        }
+        if (!isTrue(smtp.get("mail.smtp.ssl.checkserveridentity"))) {
+            out.add("spring.mail.properties: mail.smtp.ssl.checkserveridentity must be true");
+        }
+    }
+
+    private static boolean isTrue(String value) {
+        return value != null && "true".equalsIgnoreCase(value.trim());
+    }
 
     private static final java.util.regex.Pattern PLAIN_DB_USER = java.util.regex.Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
 

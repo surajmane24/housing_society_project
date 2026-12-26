@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * AC-19.3, design 7.3: staging and production (strict profiles) refuse to start with the recording push stand-in, which would swallow
- * every push, and with quiet hours switched off (BR-11; only tests switch them off). Same pattern as {@code LoginCodeSenderGuard}; the
+ * every push, and with quiet hours switched off (BR-11; only tests switch them off). The
  * e-mail half (mail catcher) is {@code NotificationChannelGuard} of slice B, which may take these checks over.
  */
 @Component

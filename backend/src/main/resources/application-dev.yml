@@ -21,7 +21,7 @@ hsp:
       - /swagger-ui/**
       - /swagger-ui.html
   auth:
-    code-delivery: mail-catcher
+    code-delivery: email
   notification:
     email:
       # F-010: the shared development server also uses the mail catcher

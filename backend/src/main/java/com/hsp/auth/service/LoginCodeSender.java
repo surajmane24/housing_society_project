@@ -23,7 +23,4 @@ public interface LoginCodeSender {
     }
 
     Result send(LoginCodeMail mail);
-
-    /** True only for a sender that reaches real people. Staging and production refuse to start without one (AC-8.3). */
-    boolean deliversToRealPhones();
 }

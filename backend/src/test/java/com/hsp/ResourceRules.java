@@ -26,6 +26,23 @@ final class ResourceRules {
     private static final List<String> FORBIDDEN_SETTINGS = List.of("mappingresources", "statementinspector",
             "namedquerieslocation", "importfiles", "sqlloadscriptsource");
 
+    /** F-025 AC-13.2, 3.7: no way to a login code but the registered address: no fixed code, no "show me the code", no address made from a number. */
+    private static final List<String> FORBIDDEN_WORDS = List.of("otp.hsp.local", "mail-catcher", "fixed-code", "show-code", "fixedcode", "showcode");
+
+    /** One text for each forbidden word in a Java, YAML or properties file under {@code root}. */
+    static List<String> loginCodeBackDoors(Path root) {
+        List<String> out = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : (Iterable<Path>) files.filter(Files::isRegularFile).filter(f -> f.toString().matches(".*\\.(java|ya?ml|properties)"))::iterator) {
+                String text = Files.readString(file).toLowerCase(Locale.ROOT).replace('_', '-');
+                FORBIDDEN_WORDS.stream().filter(text::contains).forEach(word -> out.add(root.relativize(file) + " has " + word));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
+
     /** One text for each problem found under {@code root}. */
     static List<String> violations(Path root) {
         List<String> out = new ArrayList<>();

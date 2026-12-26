@@ -21,6 +21,9 @@ class StartupSettingsGuardTest {
     private static final String JWT = "a-real-jwt-secret-with-more-than-32-bytes";
     private static final String HASH = "another-real-hash-key-with-32-bytes-plus";
     private static final String STORAGE_SECRET = "a-real-storage-secret-key";
+    private static final String MAIL_USER = "mail-user-never-printed";
+    private static final String MAIL_PASSWORD = "mail-password-never-printed";
+    private static final String SMTP = "spring.mail.properties.";
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
     private static MockEnvironment strict() {
@@ -29,7 +32,7 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.auth.jwt-secret", JWT);
         env.setProperty("hsp.auth.hash-key", HASH);
         env.setProperty("hsp.auth.cookie-secure", "true");
-        env.setProperty("hsp.auth.code-delivery", "sms");
+        env.setProperty("hsp.auth.code-delivery", "email");
         // all limits as in application.yml: in strict mode a blank limit is refused
         Map.ofEntries(Map.entry("code-ttl", "5m"), Map.entry("code-max-tries", "5"), Map.entry("resend-after", "60s"),
                 Map.entry("codes-per-number-hour", "5"), Map.entry("codes-per-number-day", "10"),
@@ -41,6 +44,19 @@ class StartupSettingsGuardTest {
                 .forEach((k, v) -> env.setProperty("hsp.auth." + k, v));
         env.setProperty("hsp.security.public-paths[0]", "/actuator/health/**");
         env.setProperty("server.forward-headers-strategy", "none");
+        // F-025: login codes go by e-mail
+        env.setProperty("hsp.notification.email.enabled", "true");
+        env.setProperty("hsp.notification.email.sender", "smtp");
+        env.setProperty("hsp.notification.email.from-address", "no-reply@example.in");
+        env.setProperty("hsp.notification.email.limits.login-per-day", "1000");
+        env.setProperty("hsp.notification.email.limits.account-per-day", "200");
+        env.setProperty("hsp.notification.email.limits.other-per-day", "2000");
+        env.setProperty("spring.mail.host", "smtp.example.in");
+        env.setProperty("spring.mail.username", MAIL_USER);
+        env.setProperty("spring.mail.password", MAIL_PASSWORD);
+        env.setProperty(SMTP + "[mail.smtp.starttls.enable]", "true");
+        env.setProperty(SMTP + "[mail.smtp.starttls.required]", "true");
+        env.setProperty(SMTP + "[mail.smtp.ssl.checkserveridentity]", "true");
         env.setProperty("hsp.web-app-url", "https://app.example.in");
         env.setProperty("hsp.cors.allowed-origins", "https://app.example.in");
         // F-024: the application role and the table owner of Flyway
@@ -72,7 +88,7 @@ class StartupSettingsGuardTest {
         env.setActiveProfiles("local");
         env.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp");
         env.setProperty("hsp.auth.cookie-secure", "false");
-        env.setProperty("hsp.auth.code-delivery", "mail-catcher");
+        env.setProperty("hsp.auth.code-delivery", "email");
         env.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
     }
@@ -84,7 +100,7 @@ class StartupSettingsGuardTest {
             MockEnvironment env = strict();
             env.setActiveProfiles(profile);
             env.setProperty("hsp.auth.cookie-secure", "true");
-            env.setProperty("hsp.auth.code-delivery", "sms");
+            env.setProperty("hsp.auth.code-delivery", "email");
             env.setProperty("spring.flyway.user", "");
             env.setProperty("spring.flyway.password", "");
             assertThat(StartupSettingsGuard.problems(env)).as(profile).contains("DB_OWNER_USERNAME is required", "DB_OWNER_PASSWORD is required");
@@ -103,7 +119,7 @@ class StartupSettingsGuardTest {
             env.setActiveProfiles(profile);
             env.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp");
             env.setProperty("hsp.auth.cookie-secure", "false");
-            env.setProperty("hsp.auth.code-delivery", "mail-catcher");
+            env.setProperty("hsp.auth.code-delivery", "email");
             env.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
             env.setProperty("spring.datasource.username", "hsp_app");
             assertThat(StartupSettingsGuard.problems(env)).as(profile).isEmpty();
@@ -135,7 +151,7 @@ class StartupSettingsGuardTest {
             MockEnvironment env = strict();
             env.setActiveProfiles(profile);
             env.setProperty("hsp.auth.cookie-secure", "true");
-            env.setProperty("hsp.auth.code-delivery", "sms");
+            env.setProperty("hsp.auth.code-delivery", "email");
             env.setProperty("spring.datasource.username", "HSP_Owner");
             assertThat(StartupSettingsGuard.problems(env)).as(profile).anyMatch(p -> p.startsWith("DB_USERNAME is the table owner") && p.contains("README"));
         }
@@ -179,8 +195,8 @@ class StartupSettingsGuardTest {
                 refusal("hash key missing", e -> e.setProperty("hsp.auth.hash-key", ""), "hash-key (HSP_AUTH_HASH_KEY) is required"),
                 refusal("hash key equal to jwt secret", e -> e.setProperty("hsp.auth.hash-key", JWT), "must be different"),
                 refusal("cookie not secure", e -> e.setProperty("hsp.auth.cookie-secure", "false"), "cookie-secure must be true"),
-                refusal("mail catcher in strict mode", e -> e.setProperty("hsp.auth.code-delivery", "mail-catcher"), "mail-catcher is not allowed"),
-                refusal("no code delivery", e -> e.setProperty("hsp.auth.code-delivery", ""), "code-delivery (HSP_CODE_DELIVERY) is required"),
+                refusal("mail catcher in strict mode", e -> e.setProperty("hsp.auth.code-delivery", "mail-catcher"), "code-delivery (HSP_CODE_DELIVERY) must be email"),
+                refusal("no code delivery", e -> e.setProperty("hsp.auth.code-delivery", ""), "code-delivery (HSP_CODE_DELIVERY) must be email"),
                 refusal("web url missing", e -> e.setProperty("hsp.web-app-url", ""), "web-app-url (HSP_WEB_APP_URL) is required"),
                 refusal("web url over http", e -> e.setProperty("hsp.web-app-url", "http://app.example.in"), "web-app-url must start with https://"),
                 refusal("cors star", e -> e.setProperty("hsp.cors.allowed-origins", "*"), "must not contain *"),
@@ -215,6 +231,21 @@ class StartupSettingsGuardTest {
                 refusal("forward headers framework", e -> e.setProperty("server.forward-headers-strategy", "framework"), "framework is not allowed"),
                 refusal("remoteip header without native", e -> e.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For"), "remote-ip-header is only allowed"),
                 refusal("remoteip protocol header with strategy none", e -> e.setProperty("server.tomcat.remoteip.protocol-header", "X-Forwarded-Proto"), "protocol-header is only allowed"),
+                // F-025 (AC-13.1, 13.2): login codes go by e-mail
+                refusal("codes by SMS", e -> e.setProperty("hsp.auth.code-delivery", "sms"), "code-delivery (HSP_CODE_DELIVERY) must be email"),
+                refusal("e-mail switched off", e -> e.setProperty("hsp.notification.email.enabled", "false"), "enabled (HSP_MAIL_ENABLED) must be true"),
+                refusal("e-mail switch missing", e -> e.setProperty("hsp.notification.email.enabled", ""), "enabled (HSP_MAIL_ENABLED) must be true"),
+                refusal("recording sender", e -> e.setProperty("hsp.notification.email.sender", "recording"), "sender must be smtp"),
+                refusal("mail host missing", e -> e.setProperty("spring.mail.host", " "), "spring.mail.host (MAIL_HOST) is required"),
+                refusal("mail user missing", e -> e.setProperty("spring.mail.username", ""), "spring.mail.username (MAIL_USERNAME) is required"),
+                refusal("mail password missing", e -> e.setProperty("spring.mail.password", ""), "spring.mail.password (MAIL_PASSWORD) is required"),
+                refusal("From address missing", e -> e.setProperty("hsp.notification.email.from-address", ""), "from-address (HSP_MAIL_FROM) must be a valid"),
+                refusal("From address with a name", e -> e.setProperty("hsp.notification.email.from-address", "HSP <a@example.in>"), "from-address (HSP_MAIL_FROM) must be a valid"),
+                refusal("no STARTTLS", e -> e.setProperty(SMTP + "[mail.smtp.starttls.enable]", "false"), "must be encrypted"),
+                refusal("STARTTLS only when offered", e -> e.setProperty(SMTP + "[mail.smtp.starttls.required]", "false"), "must be encrypted"),
+                refusal("server name not checked", e -> e.setProperty(SMTP + "[mail.smtp.ssl.checkserveridentity]", "false"), "checkserveridentity must be true"),
+                refusal("login mail limit blank", e -> e.setProperty("hsp.notification.email.limits.login-per-day", ""), "limits.login-per-day must not be blank"),
+                refusal("login mail limit zero", e -> e.setProperty("hsp.notification.email.limits.login-per-day", "0"), "limits.login-per-day must be between"),
                 // F-007 (AC-9.8): the file store
                 refusal("storage address missing", e -> e.setProperty("hsp.storage.endpoint", ""), "S3_ENDPOINT is required"),
                 refusal("storage over http", e -> e.setProperty("hsp.storage.endpoint", "http://storage.example.in"), "S3_ENDPOINT must start with https://"),
@@ -251,7 +282,38 @@ class StartupSettingsGuardTest {
         List<String> problems = StartupSettingsGuard.problems(env);
         assertThat(problems).anyMatch(p -> p.contains(expectedText));
         // the message never shows a secret value
-        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH).doesNotContain(STORAGE_SECRET).doesNotContain("hsp_local_");
+        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH).doesNotContain(STORAGE_SECRET).doesNotContain("hsp_local_")
+                .doesNotContain(MAIL_USER).doesNotContain(MAIL_PASSWORD).doesNotContain("example.in");
+    }
+
+    /** F-025 AC-13.1: a connection that is encrypted from the first byte needs no STARTTLS. */
+    @Test
+    void aMailServerWithTlsFromTheStartPasses() {
+        MockEnvironment env = strict();
+        env.setProperty(SMTP + "[mail.smtp.starttls.enable]", "false");
+        env.setProperty(SMTP + "[mail.smtp.starttls.required]", "false");
+        env.setProperty(SMTP + "[mail.smtp.ssl.enable]", "true");
+        assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+    }
+
+    /** F-025 AC-13.5, 13.4: an operator command needs no mail server; local, test and dev do not either. Every other check stays. */
+    @Test
+    void anOperatorCommandAndTheRelaxedProfilesNeedNoMailServer() {
+        MockEnvironment env = strict();
+        for (String key : List.of("hsp.auth.code-delivery", "hsp.notification.email.enabled", "hsp.notification.email.from-address", "spring.mail.host",
+                "spring.mail.username", "spring.mail.password", SMTP + "[mail.smtp.starttls.enable]")) {
+            env.setProperty(key, "");
+        }
+        assertThat(StartupSettingsGuard.problems(env)).as("a normal start").hasSize(7);
+        for (String profile : List.of("local", "test", "dev")) {
+            env.setActiveProfiles(profile);
+            assertThat(StartupSettingsGuard.problems(env)).as(profile).isEmpty();
+        }
+        env.setActiveProfiles("prod");
+        env.setProperty("hsp.command", "setup");
+        assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        env.setProperty("hsp.auth.jwt-secret", "");
+        assertThat(StartupSettingsGuard.problems(env)).hasSize(1);
     }
 
     @Test
@@ -268,7 +330,7 @@ class StartupSettingsGuardTest {
         local.setActiveProfiles("local");
         local.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp");
         local.setProperty("hsp.auth.cookie-secure", "false");
-        local.setProperty("hsp.auth.code-delivery", "mail-catcher");
+        local.setProperty("hsp.auth.code-delivery", "email");
         local.setProperty("hsp.cors.allowed-origins", "http://localhost:3000");
         local.setProperty("hsp.auth.code-max-tries", "50");
         assertThat(StartupSettingsGuard.problems(local)).isEmpty();
@@ -280,7 +342,7 @@ class StartupSettingsGuardTest {
     void devNeedsRealSecretsButAllowsTheMailCatcher() {
         MockEnvironment env = strict();
         env.setActiveProfiles("dev");
-        env.setProperty("hsp.auth.code-delivery", "mail-catcher");
+        env.setProperty("hsp.auth.code-delivery", "email");
         env.setProperty("hsp.auth.cookie-secure", "false");
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
         env.setProperty("hsp.auth.jwt-secret", "");
