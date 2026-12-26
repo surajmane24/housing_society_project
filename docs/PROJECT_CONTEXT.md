@@ -26,10 +26,11 @@ Committee member (configurable permissions) · Resident Owner · Resident Tenant
 Phase 0, Foundation: F-001 Project setup · F-002 Auth & roles · F-003 Society structure & residents
 Phase 1, MVP: F-004 Maintenance billing · F-005 Payments & dues · F-006 One-time charges ·
   F-007 Expenses · F-008 Notices & news · F-009 Complaints/helpdesk ·
-  F-010 Notification service · F-011 Advertisements · F-012 Admin dashboard & reports
+  F-010 Notification service · F-012 Admin dashboard & reports · F-025 Login codes by e-mail
 Phase 2, Engagement: F-013 Online payments (Razorpay) · F-014 Visitor management ·
   F-015 Amenity booking · F-016 Polls · F-017 Document repository · F-018 Events ·
-  F-019 Directory & SOS
+  F-019 Directory & SOS · F-011 Advertisements (moved from Phase 1, 2026-12-26) ·
+  F-026 SMS delivery of login codes
 Phase 3, Operations: F-020 Parking · F-021 Staff & vendors · F-022 Accounting & ledger ·
   F-023 Multi-society SaaS
 Backlog: B-001 WhatsApp notifications · B-002 Multi-language (plan i18n in F-001)
