@@ -163,6 +163,12 @@
 | `complaints.ts` (test data) | `packages/shared/test-data` | Test data both apps use. Not `test-fixtures`: that folder is bad code on purpose and is not linted | F-009 T-29 |
 | `useListState().setFilters` | `packages/shared/list` | Several filters at once with one request (a number above a list sets its filter) | F-009 T-24 |
 | `useSearchText` | `packages/shared/list` | The text of every search field, web and phone: to the list 300 ms after the last key; a key typed while the list takes over the text before it is kept | F-012 (CI 51917663102) |
+| `api/reports.ts`, `api/hooks/reports.ts` | `packages/shared/api` | The calls and hooks of the dashboard parts and the two reports; `enabled` is the permission of the part. Answers are not kept, so no old figure is ever shown | F-012 T-12 |
+| `DASHBOARD_LINKS` | `packages/shared/constants` | From each figure to the list that shows the same number (path, filters, `mobile`). A new figure gets its line here and in `OneSourceIT` | F-012 T-12 |
+| `linkFilters`, `pickFilters`, `isDay`, `isMonth`, `isId`, `LinkParams` | `@hsp/shared/links` (`packages/shared/list`) | The filters a list takes from its address, everything else is ignored; the other end of `DASHBOARD_LINKS`. **Not in `@hsp/shared/list`:** pages read them on the server, where Next.js refuses hooks | F-012 T-12 |
+| `Period`, `financialYearOf`, `selectableMonths`, `selectableFinancialYears`, `periodDays` | `packages/shared/format/period.ts` | Month or financial year of a figure, the 60 months that can be chosen, the days of a period; the same rule as `ReportPeriod` | F-012 T-12 |
+| `formatInrSigned` | `packages/shared/format/money.ts` | An amount that may be negative, with a real minus sign | F-012 T-12 |
+| `MenuItem.permission`, `hasPermission` with a list | `packages/shared/auth/menu.ts` | One of several permissions is enough | F-012 T-12 |
 | `fieldErrorKeys(error)` | `packages/shared/api/errors.ts` | Field errors of any refusal as `{field: text key}` for a form | F-008 T-14 |
 | formatArea | `packages/shared/format/area.ts` | "850.00" gives "850.00 sq.ft" | F-003 T-16 |
 | `visibleMenu(permissions, { platform, hasFlat })`, menu options `webOnly`, `requiresFlat` | `packages/shared/auth/menu.ts` | The one menu list per platform: import and export are web only, "My flat" needs a flat | F-003 T-12 |
@@ -208,6 +214,11 @@
 | Options `CancelBillsDialog reasonHint / multiline / initialReason / stopAfter`, `FileUploadList problemText`, `StoredFile name / notShownText`, `AuthImage notShownText`, `RequirePermission permission={[…]}` (one of several) | `web/src/components` | Without them everything is as before | F-009 T-25, T-26 |
 | `HouseholdsSection`, `LinkFormScreen`, `PersonPicker`, `DateField`, `AccessLossSummary`, `MyFlatScreen`, `LinkResidentsScreen` | `web/src/components/households` | Households, history and actions of a flat; one form screen for every household form; person chooser (existing or new, reactivate); "these people lose access" list from the server; S-18; S-16 | F-003 T-27 ; BUG-6: `DateField` also writes the day as `10-Dec-2026` under the field; BUG-7: `FieldViolation.size(field, min, max)` fills the limits in the text |
 | DataTable `wrap`, `stackLabel` | `web/src/components/list/DataTable.tsx` | `wrap="nowrap"` keeps a short value in one piece; `stackLabel` shows the header before a stacked value; a stacked line always wraps, also under a `nowrap` first cell (F-010 BUG-4) | F-003 T-B0 |
+| DataTable `total`, `wrapHeader` | `web/src/components/list/DataTable.tsx` | A last bold row with the totals of the server; a heading that may break into lines | F-012 T-15 |
+| `Figure`, `FigureList`, `SpokenAs` | `web/src/components/list/Figure.tsx` | A number with its label, a line below and a link whose name says number and target; a value that is read out differently ("minus") | F-012 T-13 |
+| `Loaded`, `LoadFailed` | `web/src/components/list/Loaded.tsx` | One part of a page with its own query: loading, failed with "Try again", data. `ListPage` uses `LoadFailed` | F-012 T-14 |
+| `CategoryTable` | `web/src/components/expenses/CategoryTable.tsx` | Expenses by category with the server's total; used by the expense summary, the dashboard and the report of a year | F-012 T-14 |
+| `DashboardScreen`, `ReportsScreen`, `CollectionsReportScreen`, `ComplaintStatisticsScreen`, `DuesFigures`, `ReportFrame` | `web/src/components/reports` | S-59 to S-61. `reportTestData.ts` has the answers and the permissions per role for tests | F-012 T-14, T-15 |
 
 ## Mobile (`mobile/`)
 | Component | Location | What it does | Added in |

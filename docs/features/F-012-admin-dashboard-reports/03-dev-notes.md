@@ -319,22 +319,90 @@ CI 51917663102 (documents only) failed in `MyComplaintsScreen.test.tsx`, "search
 6. Nothing weakened: S1.4.
 7. Clean push: `format:check` green for every file of the project (one untracked file in a folder `Claude outputs/`, not from this work and not committed, is not formatted). CI: S1.7.
 
-## ▶ START NEXT AGENT
-| | |
-|---|---|
-| **Next agent** | `developer` (slice 2) |
-| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
-| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slice 1 is built, the addresses E1 to E4 and E6 are in the API contract, CI run 51926768434 is green |
-| **Command** | `/next-step F-012` |
-| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+# Slice 2: web dashboard and report pages (T-12 to T-15), 2026-12-26
 
-**Copy-paste prompt:**
-> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
-> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (sections 4.1 and 4a, US-3 to US-7, AC-13.6 to 13.8) → `02-design.md` (sections 0, 3, 6.1 with its traps, 6.2, section 9 "Slice 2", section 10) → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` (part "Slice 1") → the latest note in `HANDOFF.md` (developer → developer, slice 2).
-> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
-> 3. Check before starting: `03-dev-notes.md` shows T-5 to T-11 done, CI run 51926768434 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files. If any is false, stop and report BLOCKED.
-> 4. Your task in this run: **slice 2 only**, T-12 to T-15 (web dashboard and report pages) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 2" in `03-dev-notes.md`.
-> 5. Focus on: the criteria of T-12 to T-15. Reuse: the generated types in `packages/shared/api`, `useListState`, `useSearchText`, `ListPage`, `DataTable`, `RequirePermission`, `formatInr`. Watch out: no sum in TypeScript; a part without its permission is not rendered and not asked for; an amount that is null or absent is left out, never ₹0.00; `DASHBOARD_LINKS` uses exactly the filters of `OneSourceIT`; no download button and no phone screen in this slice.
-> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
-> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 3).
+## S2.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-12 Shared: calls, hooks, menu, periods, link filters, `DASHBOARD_LINKS`, texts | `f5b7ef2`, `bd4d33c` | ✅ without the export calls and texts (S2.6 no. 1) |
+| [x] T-13 `Figure`; bill date filter; five lists read their first filters from a link | `a483b69` | ✅ |
+| [x] T-14 S-59 Dashboard | `d281f3a`, `806c049` | ✅ |
+| [x] T-15 S-60, S-61, list of reports | `76070d0`, `adb05a9` | ✅ |
+
+## S2.2 Files
+- **Shared, new:** `api/reports.ts`, `api/hooks/reports.ts`, `format/period.ts`, `constants/dashboardLinks.ts`, `list/pickFilters.ts`, `list/linkFilters.ts`, `list/links.ts` (entry `@hsp/shared/links`). **Changed:** `auth/menu.ts`, `format/money.ts` (`formatInrSigned`), `api/billing.ts` (two filters), `constants/index.ts` (`DUES_BANDS`), `en`, `hi`, `mr` (64 texts each).
+- **Web, new:** `components/reports/*`, `components/list/Figure`, `components/list/Loaded`, `components/expenses/CategoryTable`, the pages `/dashboard`, `/reports`, `/reports/collections-expenses`, `/reports/complaint-statistics`.
+- **Web, changed:** the pages and screens of bills, dues, payments, complaints; the page of expenses; `ExpenseSummaryScreen` (uses `CategoryTable`, `LoadFailed`); `DataTable` (`total`, `wrapHeader`); `ListPage` (`LoadFailed`); `RequirePermission`.
+- **Backend, mobile, database:** nothing.
+
+## S2.3 Reuse
+Reused: generated types, `useListState` with `base`, `ListPage`, `DataTable`, `DateFilter`, `FormField`, `NativeSelect`, `RequirePermission`, `ratingAverageText`, `COMPLAINT_FIGURE_FILTERS`, the texts of categories, bands and complaint figures. The new pieces are in the registry (yes).
+
+## S2.4 Existing tests that were changed (AC-13.9)
+None was changed, removed, skipped or loosened. Cases were added to `menu.test.ts`, `DuesListScreen.test.tsx` and `BillsListScreen.test.tsx` (there one import grew).
+
+## S2.5 Results
+| Suite | Where | Passed | Failed |
+|---|---|---|---|
+| Shared, all | local, `f5b7ef2` | 995 | 0 |
+| Web: billing, payments, complaints, expenses, lists, layout, links | local, T-13 | 356 | 0 |
+| Web: reports, lists | local, T-15 | 46 | 0 |
+| Everything | CI @@RUN@@ | @@CI@@ | @@FAIL@@ |
+
+**A fault the tests did not see, found by opening the pages in a browser:** `linkFilters` stood in `@hsp/shared/list` beside hooks. The pages read their address on the server, where Next.js refuses hooks, so bills, dues, payments, expenses and complaints did not open at all. It has an entry of its own now (`bd4d33c`). Two CI runs before it (51930288680 on `d281f3a`, 51930943129 on `adb05a9`) and one after it (51931474593) were cancelled by the next push and have no result.
+
+**Looked at in a browser** (Chrome, development server of an own copy, **answers made up in the script, no real server**): S-59, `/reports`, S-60, S-61, the dues list with "Overdue only" and the bills list from a link, at 1280 and 390 px in English, Hindi and Marathi, 36 pictures. No page scrolls sideways, no raw text key, no console error; amounts up to ₹9,99,99,999.99 are not cut. The table of the bills list scrolls inside its frame at 390 px, as before. Not looked at: payments, complaints and expenses opened from a link (their looks did not change). The pictures are not kept; T-27 makes the real ones.
+
+**Wrong code on purpose**, to see that the tests notice it; all five turned them red: complaint figures asked for without the permission; the income part shown to everyone; Billed linked by billing month; a band without "Overdue only"; answers kept for a minute (AC-3.10).
+
+**Not run:** Playwright tests of F-012 (T-27); a full local run (CI is the full run).
+
+## S2.6 Deviations from the design, limitations
+1. T-12 has no export calls (`downloadReportFile` and the others, `useExport`) and no texts `export.*`, `errors.EXPORT_*`, `validation.exportFormat`: their addresses do not exist yet. They come with slices 3 and 4.
+2. **"Dashboard" is `webOnly` for now.** The phone has no such page before T-25, so the entry would lead nowhere. **T-25 must take `webOnly: true` away** (`auth/menu.ts`, marked there).
+3. `pickFilters` is reached through `@hsp/shared/links`, not `@hsp/shared/list` (reason: S2.5). The filters of each list stand in one shared table, `linkFilters`, so that the phone uses the same ones.
+4. The complaints links are `/complaints?figure=open`; the page turns the name into the filter of `COMPLAINT_FIGURE_FILTERS`.
+5. The total row of "Spent by category" of a **year** shows the amount and no number: the server sends no total number and the screen adds up nothing.
+6. The categories of a year have no link: the "Financial year" filter of the expenses list comes with T-24.
+7. "Clear filters" on the bills list now goes back to the list as from the menu. Before, a list opened with `?flatId=` or `?month=` went back to that filter.
+8. The rows of the expense summary (S-48) are underlined now, because S-48 and the dashboard use the same table.
+9. A wrong pair of days (from after to) is refused by the server and the list says it could not be loaded, as in the payments and complaints lists.
+10. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review". The Hindi and Marathi texts are drafts (B-024).
+
+**Run it:** `pnpm --filter @hsp/shared test`, `pnpm --filter @hsp/web exec vitest run src/components/reports src/app`. By hand: backend and web as in `web/README.md`, log in as the first admin, menu "Dashboard" and "Reports".
+
+## S2.7 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| T-12 to T-15 | ✅ | S2.1 |
+| AC-3.1 to 3.4 | ✅ | `DashboardScreen.test.tsx`: parts and requests per role and union; server: S1.9 |
+| AC-3.5 | ⚠️ web ✅, phone T-25 | `menu.test.ts`, `DashboardScreen.test.tsx`, `reports.test.tsx` (no access, no request) |
+| AC-3.7, 3.8 | ✅ | `period.test.ts`, `DashboardScreen.test.tsx` (60 months, each part asked again) |
+| AC-3.9 | ⚠️ browser test T-27 | `linkFilters.test.ts`, `dashboardLinks.test.tsx` (address → request of the list), `OneSourceIT` with the same filters |
+| AC-3.10, 3.11, 3.12 | ✅ | `DashboardScreen.test.tsx`, last two groups |
+| AC-4.1, 4.4, 4.6, 4.7 | ✅ | `DashboardScreen.test.tsx`, "bills and collections" |
+| AC-4.3 | ✅ | `BillsListScreen.test.tsx` "filter by bill date", `dashboardLinks.test.tsx`, `BillDateFilterIT` |
+| AC-4.8, 5.3 | ✅ on the web | the lines word by word in `DashboardScreen.test.tsx`; files in slice 3 |
+| AC-4.9, 4.10, 5.5 | ✅ | `reports.test.tsx` S-60, `CollectionsReportIT` |
+| AC-5.1, 5.2, 5.4 | ✅ | `DashboardScreen.test.tsx`, `period.test.ts` (U+2212, the word "minus") |
+| AC-5.6 | ✅ | month: links and total in `DashboardScreen.test.tsx`; year: `reports.test.tsx` |
+| AC-5.8 | ✅ | null or absent: no line, no column, no ₹0.00 (both test files) |
+| AC-6.1, 6.2 | ✅ | `DashboardScreen.test.tsx`, `dashboardLinks.test.tsx` |
+| AC-6.4 | ✅ screens | `DuesListScreen.test.tsx`, `DashboardScreen.test.tsx`; files in slice 3 |
+| AC-7.1, 7.2 | ✅ | `DashboardScreen.test.tsx`, "complaints" |
+| AC-7.3, 7.4, 7.6 | ✅ | `reports.test.tsx` S-61; the types have no field for a name |
+| AC-13.6 | ✅ so far | 64 texts in three languages, `translations.test.ts`, `keys.test.ts` |
+| AC-13.7 | ⚠️ T-27 | looked at with made-up answers (S2.5); no pictures kept |
+| AC-13.8 | ✅ | accessible names in the screen tests; headings on every table |
+| AC-13.9 | ✅ | S2.4 |
+
+**Self-check list**
+1. Every viewer: Society Admin, Treasurer, Committee member, unions, Owner, Tenant, Family member, Owner + Family member. Residents see and ask nothing, whatever their flat or dates.
+2. Traps of 6.1: 1 no sum in TypeScript (the test data have totals that are not the sum of their rows); 2 and 3 tests above; 4 `formatInrSigned`, `SpokenAs`; 5 belongs to slice 3.
+3. Deviations against the permission table: none touches it.
+4. Inputs: made-up addresses (HTML, wrong days, unknown bands, a filter twice) are ignored: `linkFilters.test.ts`, `dashboardLinks.test.tsx`; `1e2` is refused by `formatInrSigned`.
+5. Screens: S2.5.
+6. Nothing weakened: S2.4.
+7. Clean push: lint, types and format green; CI: S2.5.
+
+@@BLOCK@@
