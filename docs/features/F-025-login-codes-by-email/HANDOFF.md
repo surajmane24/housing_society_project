@@ -177,3 +177,71 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
 > 5. Focus on: T-B1 to T-B9. Before T-B3 get the architect's answer to the two questions in `03-dev-notes.md` section 7 (points 1 and 2). Reuse: `MailBudget`, `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first; no production back door for codes; no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-27 03:20 — architect → developer (design clarification before T-B3)
+
+**Feature:** F-025 Login codes by e-mail **Stage result:** DONE (a clarification of the design, no redesign)
+**Plan status set to:** Design done (unchanged; slices 0 and A of seven are built)
+**Branch:** `feature/F-025-login-codes-by-email` **Last commit:** `9b7a87a F-025: design — who takes the mail places of a login code, the line for a used-up share` **Pushed:** yes
+
+### What I did
+
+- Answered the two questions of `03-dev-notes.md` section 7 and checked the default of section 6, point 3. Read the built code: `MailBudget`, `MailBudgetStore`, `LoginCodeService`, `LoginCodeDispatcher`, `LoginCodeSender`, `EmailConfirmationService`, `GuardRails`.
+- `02-design.md` changed in sections 1, 2, 5.3, 5.4, 7.2, 7.3, 9 (T-B3, T-B9, T-F4), 10.2, 11.2 (N-10, N-11) and 12. `ARCHITECTURE.md`: the second port and the lock rule. ADR-016: one remark, the decision is unchanged. No product code.
+- Nothing was run or measured. Slice B is now 5.5 developer days (T-B3: 1.0 → 1.25), the feature 23.75.
+
+### The three answers
+
+1. **Who takes the places of a login code.** Not a second method on `LoginCodeSender`. A second port in `auth`, beside it:
+   `com.hsp.auth.service.LoginCodePlaces { enum Result { TAKEN, ADDRESS_LIMIT, SOCIETY_LIMIT, INSTALLATION_LIMIT }  Result take(String mailHash, UUID societyId); }`,
+   implemented by `com.hsp.notification.email.MailLoginCodePlaces` (a `@Component` without a condition) on the new
+   `MailBudget.takeForLoginCode(String addressHash, UUID societyId)` → `MailBudget.LoginPlace` (the same four values).
+   Reason: tests replace the sender, and the real sender is a bean only with certain settings; the limits must not depend on which sender is there.
+   **Transaction:** one transaction of its own (`REQUIRES_NEW`, the existing `ownTx`), all places or none: lock `mail-address:<hash>`, count the address rows (10 or more: `ADDRESS_LIMIT`, nothing written), insert the address row, take the installation row, take the society row; a refusal of a counter rolls everything back.
+   **Lock order:** `mail-address:<hash>` → installation row → society row. `mail-address` is always the last advisory lock. The resolve stage calls the port with **no transaction and no lock**; it never takes `otp-mobile`. The rule "`otp-mobile` first" is unchanged (only `LoginCodeService` and `LoginGuard` take it). The places are taken before the row is armed.
+2. **A society that has used its share.** One `WARN` line of `MailBudget`, once per class, society, day (Asia/Kolkata) and server, for `LOGIN` and `OTHER`, from `take` and from `takeForLoginCode`: `The society {societyId} has used its share of {share} e-mails of the class {class} for today: its further e-mails of this class are skipped until midnight`. Fields: society id, class, share, nothing else. No line at 80 % per society, no audit row, no item for an admin. A mailbox that has had its 10 login codes writes no line at all. **Default applied, product owner to review (N-10).**
+3. **A mailbox that has had its 3 confirmation codes** gives the same 429 with `retryAt` as the person's own limit. Kept: AC-8.9 asks that a person over a mail limit of AC-2.5 sees when to try again, and the answer does not say whether the address is registered (AC-4.7 holds). **Default applied, product owner to review (N-11); not approved.** The other choices are in design 11.2.
+
+### Self-verification
+
+- Input items covered: 3 / 3 (the two questions and the reported behaviour). Each has a place in the design and a named test: design section 9, T-B3 and T-B9; mapping rows 2.4, 2.5, 2.6 of section 12.
+- Not done: nothing. Not run: every test named here is still to be written by the developer.
+
+### Instructions for developer (slice B)
+
+1. Read: `CLAUDE.md` → `02-design.md` sections 5.3 (the three new points), 5.4, 5.10, 7.2, 7.3, 9 (slice B), 10.2 → `03-dev-notes.md` sections 6 and 7 → ADR-006 and ADR-016 (amendments of 2026-12-27).
+2. Do: T-B1 to T-B9, one commit per task, push at the end of the slice, wait for a green CI. **T-B3 no longer waits.**
+3. Reuse: the private part of `MailBudget.take` that takes the two counter rows (one method for `take` and `takeForLoginCode`, no copy); `MailBudgetStore.addressAttempts` and `addAddressAttempt`; the pattern of `warnedAt100` for the line of a society; the hash domain `email:` (`EmailConfirmationService.addressHash`).
+4. Watch out for: the application role cannot delete a counter row, so only a roll-back gives a place back; `takeForLoginCode` is called outside a transaction and with no lock held; `auth` must not import any class of `com.hsp.notification` (the build rule gets no exception); the line of a society holds no number, address, hash or person; show each new limit test red once with the protection taken away.
+
+### Open questions / blockers
+
+- Product owner, to review, none approved: N-10 (the log line is the only record of a used-up share) and N-11 (the answer for a full mailbox); Q1 to Q17, Q19, N-1 to N-9 as before. Q18 (mail provider and sender domain) is open.
+- Manager: slice B grew by 0.25 developer days. A record that a Society Admin can see when his society cannot get login codes is not in scope (design 11.2, N-10); a backlog entry if wanted.
+- No blocker.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Design done (unchanged; slices 0 and A of seven built)
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (slice B) |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes for T-B1 to T-B9: slices 0 and A are pushed, CI 52010610143 is green on the last code commit, and the two questions before T-B3 are answered in `02-design.md` (5.3, 5.4, 7.3) |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11 (new: N-10 the log line for a used-up share, N-11 the answer for a full mailbox). Q18: mail provider and sender domain before the first real person logs in |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 5.3, 5.4, 5.10, 7, 9 slice B, 10.2, 11.2) → `01-requirements.md` (US-2 to US-5, US-7, US-13, US-14) → `03-dev-notes.md` (sections 6 and 7) → ADR-006 and ADR-016 (amendments of 2026-12-27) → the latest note in `HANDOFF.md` (architect → developer, 2026-12-27 03:20).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: slices 0 and A are committed (`de5c50a` is in the history), the design clarification `9b7a87a` is in the history, CI 52010610143 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-B1 to T-B9; T-B3 no longer waits. The architect's answers: (1) the mail places of a login code are taken through a **second port** `com.hsp.auth.service.LoginCodePlaces` (`Result take(String mailHash, UUID societyId)`, `Result { TAKEN, ADDRESS_LIMIT, SOCIETY_LIMIT, INSTALLATION_LIMIT }`), implemented by `com.hsp.notification.email.MailLoginCodePlaces` on the new `MailBudget.takeForLoginCode(addressHash, societyId)`: one transaction of its own, all places or none, lock order `mail-address:<hash>` → installation row → society row, called by the resolve stage with no transaction and no lock, before the row is armed; `LoginCodeSender` keeps one method. (2) `MailBudget` writes one `WARN` line per class, society, day and server when a society has used its share, with the society id, the class and the share only. (3) The answer for a mailbox that has had its 3 confirmation codes stays as built (N-11, product owner to review). Reuse: `MailBudget` (one private method for the two counter rows), `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first and never in the resolve stage; `auth` imports no class of `com.hsp.notification` and the build rule gets no exception; only a roll-back gives a counter place back; no production back door for codes; no code, no full address and no phone number in any log, record or answer; show each limit test red once without its protection; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
