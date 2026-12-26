@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.invoke.MethodHandles;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,11 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.util.IOUtils;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 /**
@@ -28,6 +31,11 @@ public final class HarmlessCellsCheck {
     /** The six beginnings a spreadsheet could run, as whole texts. */
     public static final List<String> DANGEROUS = List.of("=1+1", "=HYPERLINK(\"http://example.test\",\"x\")", "+1", "-2+3", "@SUM(A1)", "\t=1+1", "\r=1+1");
 
+    /** What POI has before anybody sets a limit: 4 GiB for each part, no limit for an array. */
+    private static final long NO_LIMIT = 0xFFFFFFFFL;
+
+    private static final int NO_OVERRIDE = -1;
+
     private HarmlessCellsCheck() {}
 
     /**
@@ -37,7 +45,7 @@ public final class HarmlessCellsCheck {
      */
     public static List<String> dangerousTexts(byte[] xlsx) {
         List<String> found = new ArrayList<>();
-        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+        try (XSSFWorkbook wb = open(xlsx)) {
             int cells = 0;
             for (Sheet sheet : wb) {
                 for (Row row : sheet) {
@@ -93,7 +101,7 @@ public final class HarmlessCellsCheck {
     }
 
     private static List<List<Object>> each(byte[] xlsx, java.util.function.Function<Cell, Object> value) {
-        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+        try (XSSFWorkbook wb = open(xlsx)) {
             Sheet sheet = wb.getSheetAt(0);
             List<List<Object>> out = new ArrayList<>();
             for (int r = 0; r <= sheet.getLastRowNum(); r++) {
@@ -108,6 +116,30 @@ public final class HarmlessCellsCheck {
             return out;
         } catch (IOException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Opens a file HSP wrote, of any size. {@link SpreadsheetReader} sets the limits of POI for the whole Java process when it is loaded (6 MiB for each part), and an
+     * export may be larger; so what this helper reads would depend on the tests before it (F-012 BUG-4). POI reads every sheet while it opens the file: the two limits
+     * on the size are lifted for that moment only and given back, also after an error. The reader is loaded first, otherwise it could set its limits in between and this
+     * method would take them away again for good.
+     */
+    private static synchronized XSSFWorkbook open(byte[] xlsx) throws IOException {
+        try {
+            MethodHandles.lookup().ensureInitialized(SpreadsheetReader.class);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        long part = ZipSecureFile.getMaxEntrySize();
+        int array = IOUtils.getByteArrayMaxOverride();
+        try {
+            ZipSecureFile.setMaxEntrySize(NO_LIMIT);
+            IOUtils.setByteArrayMaxOverride(NO_OVERRIDE);
+            return new XSSFWorkbook(new ByteArrayInputStream(xlsx));
+        } finally {
+            ZipSecureFile.setMaxEntrySize(part);
+            IOUtils.setByteArrayMaxOverride(array);
         }
     }
 
