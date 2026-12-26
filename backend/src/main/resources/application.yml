@@ -160,6 +160,16 @@ hsp:
       # of 1,712 with -Xmx512m, README "File storage");
       # without that variable a staging or production server on Linux refuses to start (B-066)
       max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
+  export:
+    # F-012 (ADR-018, BR-12): files made at the same moment on this server; each may use 64 MB of heap (the measured figures: README "Exports")
+    max-concurrent: ${HSP_EXPORT_MAX_CONCURRENT:2}
+    # the next one waits this long for a place, then 429
+    slot-wait: 10s
+    per-person-per-hour: 30
+    time-limit: 120s
+    max-rows:
+      pdf: 2000
+      dues: 10000
   complaint:
     # F-009 (design 8.1): closing after 7 days, reminders, the weekly summary (India time); safe on two servers
     clock-cron: "0 */5 * * * *"

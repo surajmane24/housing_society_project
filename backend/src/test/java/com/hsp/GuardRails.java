@@ -67,6 +67,8 @@ final class GuardRails {
             "com.hsp.complaint.store.ComplaintStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
+            // F-012 (ADR-018): export_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.export.ExportTries",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -142,6 +144,8 @@ final class GuardRails {
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
             Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-012 (ADR-012 amendment): export counts of all societies older than 24 hours
+            Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
             Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there

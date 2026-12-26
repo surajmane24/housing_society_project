@@ -1,0 +1,169 @@
+package com.hsp.common.export;
+
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.HspException;
+import com.hsp.common.export.ReportDocument.Head;
+import com.hsp.common.pdf.PdfException;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.common.time.DateText;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, a place on this server, the
+ * number of files in the last hour, the work, the count and the audit row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit
+ * row commit with it: a file that was refused or failed leaves nothing. The gate checks no permission; the address does.
+ */
+@Component
+public class ExportGate {
+
+    private static final Logger log = LoggerFactory.getLogger(ExportGate.class);
+    /** Told to a person who found both places of the server taken. */
+    private static final int BUSY_RETRY_SECONDS = 60;
+
+    /**
+     * What a feature gives.
+     *
+     * @param fileReport the report in the file name
+     * @param filePeriod the period in the file name; null: a file about today
+     * @param rows       how many rows of data the file holds
+     * @param period     for the audit row: codes and days only; empty: today
+     * @param filters    for the audit row: codes, ids, days and yes or no only, never what somebody typed
+     */
+    public record Content(ReportDocument document, String fileReport, String filePeriod, long rows, Map<String, ?> period, Map<String, ?> filters) {}
+
+    private final Set<UUID> inWork = ConcurrentHashMap.newKeySet();
+    private final Semaphore places;
+    private final ExportProperties properties;
+    private final TransactionTemplate snapshot;
+    private final AdvisoryLock locks;
+    private final ExportTries tries;
+    private final AuditLog audit;
+    private final ExportNames names;
+    private final Clock clock;
+
+    public ExportGate(ExportProperties properties, PlatformTransactionManager transactions, AdvisoryLock locks, ExportTries tries, AuditLog audit, ExportNames names, Clock clock) {
+        this.properties = properties;
+        this.places = new Semaphore(properties.maxConcurrent(), true);
+        this.snapshot = new TransactionTemplate(transactions);
+        this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.snapshot.setTimeout(Math.toIntExact(properties.timeLimit().toSeconds()));
+        this.locks = locks;
+        this.tries = tries;
+        this.audit = audit;
+        this.names = names;
+        this.clock = clock;
+    }
+
+    /**
+     * @param work reads the data and describes the file; runs in the transaction of the file. It counts the rows and calls {@link #refuseTooLarge} before it reads them.
+     * @throws HspException {@code EXPORT_IN_PROGRESS}, {@code EXPORT_SERVER_BUSY}, {@code RATE_LIMITED}, or what {@code work} throws
+     */
+    public ExportedFile make(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("An export runs in a transaction of its own; call the gate outside one");
+        }
+        UUID member = caller.memberId();
+        if (!inWork.add(member)) {
+            throw inProgress();
+        }
+        try {
+            if (!takePlace()) {
+                throw new HspException(ErrorCode.EXPORT_SERVER_BUSY, "All places for exports are taken").with("retryAfterSeconds", BUSY_RETRY_SECONDS);
+            }
+            try {
+                return snapshot.execute(status -> inSnapshot(caller, kind, format, work));
+            } finally {
+                places.release();
+            }
+        } finally {
+            inWork.remove(member);
+        }
+    }
+
+    /** At most {@code max} rows, and at most 2,000 in a PDF (AC-9.5, RF-3). */
+    public void refuseTooLarge(ExportFormat format, long rows, int max) {
+        if (format == ExportFormat.PDF && rows > properties.maxRows().pdf()) {
+            throw new HspException(ErrorCode.EXPORT_TOO_LARGE, "Too many rows for a PDF").withDetail("error.EXPORT_TOO_LARGE.PDF_ROWS").with("reason", "PDF_ROWS")
+                    .with("limit", properties.maxRows().pdf());
+        }
+        if (rows > max) {
+            throw new HspException(ErrorCode.EXPORT_TOO_LARGE, "Too many rows for a file").with("reason", "ROWS").with("limit", max);
+        }
+    }
+
+    private ExportedFile inSnapshot(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        long start = System.nanoTime();
+        UUID society = caller.societyId();
+        UUID member = caller.memberId();
+        if (!locks.tryLock("export:" + society + ":" + member)) {
+            throw inProgress(); // on another server
+        }
+        tries.requireRoom(society, member);
+        Instant now = clock.instant();
+        Content content = work.get();
+        Head head = new Head(names.society(society), "Made on " + DateText.dateTime(now) + " IST by " + names.person(member));
+        byte[] bytes = render(head, content.document(), format);
+        tries.record(society, member);
+        audit.record(AuditAction.EXPORT, society, new AuditLog.Target("export", null), detail(kind, format, content));
+        log.info("Export {} {}: {} rows, {} ms, {} bytes", kind, format, content.rows(), (System.nanoTime() - start) / 1_000_000, bytes.length);
+        return new ExportedFile(bytes, ExportFileName.of(content.fileReport(), content.filePeriod(), now.atZone(BusinessTime.ASIA_KOLKATA).toLocalDate(), format), format);
+    }
+
+    private static byte[] render(Head head, ReportDocument document, ExportFormat format) {
+        try {
+            return switch (format) {
+                case XLSX -> XlsxReportRenderer.render(head, document);
+                case PDF -> PdfReportRenderer.render(head, document);
+            };
+        } catch (PdfException e) {
+            throw new HspException(ErrorCode.DOCUMENT_FAILED, "The PDF could not be made");
+        }
+    }
+
+    private static Map<String, Object> detail(ExportKind kind, ExportFormat format, Content content) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("report", kind.name());
+        detail.put("format", format.name());
+        detail.put("rows", content.rows());
+        if (!content.period().isEmpty()) {
+            detail.put("period", content.period());
+        }
+        if (!content.filters().isEmpty()) {
+            detail.put("filters", content.filters());
+        }
+        return detail;
+    }
+
+    private static HspException inProgress() {
+        return new HspException(ErrorCode.EXPORT_IN_PROGRESS, "Another export of the same person is still being made");
+    }
+
+    private boolean takePlace() {
+        try {
+            return places.tryAcquire(properties.slotWait().toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+}

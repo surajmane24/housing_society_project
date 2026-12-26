@@ -1,6 +1,7 @@
 package com.hsp.common.storage.internal;
 
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.export.ExportTries;
 import com.hsp.common.storage.FilePolicy;
 import com.hsp.common.storage.FileStorageService;
 import com.hsp.common.storage.FileStorageSupport;
@@ -23,6 +24,7 @@ abstract class UploadTriesSupport extends FileStorageSupport {
     @Autowired MutableClock clock;
     @Autowired StorageProperties properties;
     @Autowired UploadTries tries;
+    @Autowired ExportTries exports;
 
     /** The real check behind a counter. It also proves that no transaction and no connection is held while a file is worked on. */
     static class CountingCheck extends FileUploadCheck {

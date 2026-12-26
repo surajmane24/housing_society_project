@@ -152,6 +152,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "societies_with_file_work",
                 // F-009 (V24, ADR-012 X-11): upload tries older than 24 hours
                 "purge_upload_attempts",
+                // F-012 (V28, ADR-012 amendment): export counts older than 24 hours
+                "purge_export_attempts",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock
                 "societies_with_complaint_work");
         for (String name : narrow) {
