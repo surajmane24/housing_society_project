@@ -1,5 +1,6 @@
 import type { Period } from '../format/period';
 import type { HspClient } from './client';
+import { download, type DownloadedFile, type ExportFileFormat } from './files';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -44,7 +45,29 @@ export async function getCollectionsReport(client: HspClient, financialYear: str
 
 /** The server takes a month or a financial year, never both. */
 export async function getComplaintStatistics(client: HspClient, period: Period): Promise<ComplaintStatistics> {
-  const query = period.kind === 'MONTH' ? { month: period.value } : { financialYear: period.value };
-  const { data } = await client.GET('/api/v1/reports/complaint-statistics', { params: { query } });
+  const { data } = await client.GET('/api/v1/reports/complaint-statistics', { params: { query: periodQuery(period) } });
   return need(data);
+}
+
+const periodQuery = (period: Period) =>
+  period.kind === 'MONTH' ? { month: period.value } : { financialYear: period.value };
+
+/** A report as Excel or PDF (E5, E7). The year of the collections report is a period too. */
+export async function downloadReportFile(
+  client: HspClient,
+  report: 'collections-expenses' | 'complaint-statistics',
+  period: Period,
+  format: ExportFileFormat,
+): Promise<DownloadedFile> {
+  const { data, response } =
+    report === 'collections-expenses'
+      ? await client.GET('/api/v1/reports/collections-expenses/export', {
+          params: { query: { financialYear: period.value, format } },
+          parseAs: 'blob',
+        })
+      : await client.GET('/api/v1/reports/complaint-statistics/export', {
+          params: { query: { ...periodQuery(period), format } },
+          parseAs: 'blob',
+        });
+  return download(response, data as Blob | undefined, `HSP-${report}.${format}`);
 }

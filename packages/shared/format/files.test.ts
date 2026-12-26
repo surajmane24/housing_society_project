@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { createI18n } from '../i18n';
-import { blobToBase64, blobToDataUrl, fileProblemText } from './files';
+import { blobToBase64, blobToDataUrl, exportProblemText, fileProblemText } from './files';
 
 const i18n = createI18n('en');
 const limits = { maxFiles: 5, maxMegabytes: 5 };
@@ -58,5 +58,28 @@ describe('blobToDataUrl', () => {
     }
     vi.stubGlobal('FileReader', Reader);
     expect(await blobToDataUrl({} as Blob, 'PNG')).toBe('data:image/png;base64,aGk=');
+  });
+});
+
+describe('exportProblemText (F-012 3.3)', () => {
+  const words = (problem: unknown, lang = 'en') => exportProblemText(problem, i18n.getFixedT(lang));
+  it('too many files does not speak of login codes, and a long list says what to use', () => {
+    expect(words(error('RATE_LIMITED', { retryAfterSeconds: 600 }))).toMatch(
+      /^You made too many files in one hour\. Please try again in .*10/,
+    );
+    expect(words(error('EXPORT_TOO_LARGE', { reason: 'PDF_ROWS' }))).toBe(
+      'This list is too long for a PDF. Use Excel.',
+    );
+    expect(words(error('EXPORT_TOO_LARGE', { reason: 'ROWS' }))).toContain('Too many rows');
+    expect(words(error('EXPORT_IN_PROGRESS'))).toBe('Your last export is still being made. Please wait.');
+  });
+  it.each(['hi', 'mr'])('%s has its own words', (lang) => {
+    for (const e of [
+      error('RATE_LIMITED', { retryAfterSeconds: 600 }),
+      error('EXPORT_TOO_LARGE', { reason: 'PDF_ROWS' }),
+      error('EXPORT_SERVER_BUSY'),
+      error('EXPORT_IN_PROGRESS'),
+    ])
+      expect(words(e, lang)).toMatch(/[\u0900-\u097f]/);
   });
 });

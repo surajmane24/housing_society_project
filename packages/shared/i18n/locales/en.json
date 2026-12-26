@@ -227,7 +227,8 @@
     "range": "Choose 1 to 5 stars",
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"
-    }
+    },
+    "exportFormat": "Choose a file format that is offered here"
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -331,7 +332,10 @@
     "COMPLAINT_PHOTO_LIMIT": "This complaint already has 15 photos.",
     "COMPLAINT_ALREADY_RATED": "You have already rated this complaint.",
     "COMPLAINT_RATING_NOT_POSSIBLE": "This complaint cannot be rated.",
-    "COMPLAINT_ALREADY_REMOVED": "This was removed already."
+    "COMPLAINT_ALREADY_REMOVED": "This was removed already.",
+    "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
+    "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
+    "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters."
   },
   "people": {
     "title": "People",
@@ -2463,5 +2467,12 @@
       "ratingsOne": "Ratings given in the period: {{average}} (1 rating)",
       "noRatings": "No ratings in this period"
     }
+  },
+  "export": {
+    "list": "Export",
+    "excel": "Download Excel",
+    "pdf": "Download PDF",
+    "limit": "You made too many files in one hour. Please try again in {{wait}}.",
+    "tooLongForPdf": "This list is too long for a PDF. Use Excel."
   }
 }

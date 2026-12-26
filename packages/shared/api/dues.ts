@@ -1,4 +1,5 @@
 import type { HspClient } from './client';
+import { download, type DownloadedFile, type ExportFileFormat } from './files';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -37,10 +38,25 @@ export interface DuesFilters {
   search?: string;
 }
 
+const given = (f: DuesFilters) =>
+  Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== undefined && v !== false));
+
 export async function listDues(client: HspClient, f: DuesFilters = {}): Promise<DuesPage> {
-  const query = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== undefined && v !== false));
-  const { data } = await client.GET('/api/v1/dues', { params: { query: query as never } });
+  const { data } = await client.GET('/api/v1/dues', { params: { query: given(f) as never } });
   return need(data);
+}
+
+/** The whole list with these filters in this order as Excel or PDF (F-012 E8). */
+export async function downloadDuesExport(
+  client: HspClient,
+  filters: Omit<DuesFilters, 'page' | 'size'>,
+  format: ExportFileFormat,
+): Promise<DownloadedFile> {
+  const { data, response } = await client.GET('/api/v1/dues/export', {
+    params: { query: { ...given(filters), format } as never },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, `HSP-dues.${format}`);
 }
 
 export async function getOpeningBalances(client: HspClient): Promise<OpeningBalances> {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useCollectionsReport, type CollectionsReport } from '@hsp/shared/api';
+import { downloadReportFile, useCollectionsReport, type CollectionsReport } from '@hsp/shared/api';
 import { formatInr, formatMonth, selectableFinancialYears } from '@hsp/shared/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { CategoryTable } from '@/components/expenses/CategoryTable';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { DataTable, type Column } from '@/components/list/DataTable';
@@ -20,7 +21,8 @@ export function CollectionsReportScreen() {
   const { t } = useTranslation();
   const [years] = useState(() => selectableFinancialYears());
   const [year, setYear] = useState(years[0]!);
-  const report = useCollectionsReport(useHspClient(), year);
+  const client = useHspClient();
+  const report = useCollectionsReport(client, year);
   return (
     <ReportFrame
       title={t('reports.collections.title')}
@@ -36,6 +38,12 @@ export function CollectionsReportScreen() {
             </NativeSelect>
           )}
         </FormField>
+      }
+      files={
+        <ExportButtons
+          what={{ kind: 'FINANCIAL_YEAR' as const, value: year }}
+          download={(period, format) => downloadReportFile(client, 'collections-expenses', period, format)}
+        />
       }
     >
       <Loaded query={report} failedText={t('reports.loadFailed')}>

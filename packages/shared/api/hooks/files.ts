@@ -10,6 +10,7 @@ import {
   previewImport,
   runImport,
   type DownloadedFile,
+  type ExportFileFormat,
 } from '../files';
 import type { FlatFilters } from '../structure';
 import { peopleQueryKey } from './people';
@@ -44,6 +45,14 @@ export function useRunImport(client: HspClient) {
 
 export function useExportFlats(client: HspClient) {
   return useMutation({ mutationFn: (filters: FlatFilters) => exportFlats(client, filters) });
+}
+
+/**
+ * A report or a list as a file (F-012 E5, E7, E8). `what` is what the file is about (a period, the filters of a list); the screen compares it with
+ * `variables.what`, so that a message about one list does not stand beside another.
+ */
+export function useExport<T>(download: (what: T, format: ExportFileFormat) => Promise<DownloadedFile>) {
+  return useMutation({ mutationFn: (v: { what: T; format: ExportFileFormat }) => download(v.what, v.format) });
 }
 
 /** A receipt or a bill as PDF; the screen saves the file (`saveDownload` on the web, `saveOrShareFile` on the phone). */

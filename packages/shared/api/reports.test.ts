@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHspClient } from './client';
+import { downloadDuesExport } from './dues';
 import {
+  downloadReportFile,
   getCollectionsReport,
   getComplaintStatistics,
   getDashboardCollections,
@@ -40,5 +42,23 @@ describe('calls of the dashboard and the reports (F-012 T-12)', () => {
       'GET /api/v1/reports/complaint-statistics?month=2026-12',
       'GET /api/v1/reports/complaint-statistics?financialYear=2026-27',
     ]);
+  });
+  it('the files: the period or the filters and the order of the list, and the format', async () => {
+    const { asked, client } = recorder();
+    await downloadReportFile(client, 'collections-expenses', { kind: 'FINANCIAL_YEAR', value: '2026-27' }, 'xlsx');
+    await downloadReportFile(client, 'complaint-statistics', { kind: 'MONTH', value: '2026-12' }, 'pdf');
+    await downloadReportFile(client, 'complaint-statistics', { kind: 'FINANCIAL_YEAR', value: '2026-27' }, 'pdf');
+    const file = await downloadDuesExport(
+      client,
+      { view: '', band: 'D1_30', search: '', sort: 'totalDues,desc' },
+      'pdf',
+    );
+    expect(asked).toEqual([
+      'GET /api/v1/reports/collections-expenses/export?financialYear=2026-27&format=xlsx',
+      'GET /api/v1/reports/complaint-statistics/export?month=2026-12&format=pdf',
+      'GET /api/v1/reports/complaint-statistics/export?financialYear=2026-27&format=pdf',
+      'GET /api/v1/dues/export?band=D1_30&sort=totalDues%2Cdesc&format=pdf',
+    ]);
+    expect(file.fileName).toBe('HSP-dues.pdf'); // the answer of this test names none
   });
 });

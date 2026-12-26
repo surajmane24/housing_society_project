@@ -1,6 +1,6 @@
 'use client';
 
-import { useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
+import { downloadDuesExport, useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { DUES_BANDS } from '@hsp/shared/constants';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import type { Column } from '@/components/list/DataTable';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
@@ -117,17 +118,24 @@ export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 
       <ListPage
         title={t(defaulters ? 'dues.overdueTitle' : 'dues.title')}
         action={
-          canRemind ? (
-            <BulkReminderDialog
-              filters={{
-                wingId: list.filters.wingId,
-                overdueOnly: list.filters.overdueOnly === 'true',
-                band: list.filters.band,
-                search: list.filters.search,
-              }}
-              trigger={<Button>{t('sendReminder.bulk.action')}</Button>}
+          <div className="flex flex-wrap gap-2">
+            {canRemind && (
+              <BulkReminderDialog
+                filters={{
+                  wingId: list.filters.wingId,
+                  overdueOnly: list.filters.overdueOnly === 'true',
+                  band: list.filters.band,
+                  search: list.filters.search,
+                }}
+                trigger={<Button>{t('sendReminder.bulk.action')}</Button>}
+              />
+            )}
+            <ExportButtons
+              excelLabel={t('export.list')}
+              what={{ ...list.filters, sort: list.sort }}
+              download={(filters, format) => downloadDuesExport(client, filters, format)}
             />
-          ) : undefined
+          </div>
         }
         filters={
           <>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useComplaintStatistics, type ComplaintStatistics } from '@hsp/shared/api';
+import { downloadReportFile, useComplaintStatistics, type ComplaintStatistics } from '@hsp/shared/api';
 import { DASHBOARD_LINKS } from '@hsp/shared/constants';
 import { formatMonth, selectableFinancialYears, selectableMonths, type Period } from '@hsp/shared/format';
 import type { TFunction } from 'i18next';
@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
 import { DataTable, type Column } from '@/components/list/DataTable';
@@ -28,7 +29,8 @@ export function ComplaintStatisticsScreen() {
   const [months] = useState(() => selectableMonths());
   const [years] = useState(() => selectableFinancialYears());
   const [period, setPeriod] = useState<Period>({ kind: 'MONTH', value: months[0]! });
-  const statistics = useComplaintStatistics(useHspClient(), period);
+  const client = useHspClient();
+  const statistics = useComplaintStatistics(client, period);
   return (
     <ReportFrame
       title={t('reports.statistics.title')}
@@ -53,6 +55,12 @@ export function ComplaintStatisticsScreen() {
             </NativeSelect>
           )}
         </FormField>
+      }
+      files={
+        <ExportButtons
+          what={period}
+          download={(p, format) => downloadReportFile(client, 'complaint-statistics', p, format)}
+        />
       }
     >
       <Loaded query={statistics} failedText={t('reports.loadFailed')}>

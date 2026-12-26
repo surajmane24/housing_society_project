@@ -15,6 +15,8 @@ export interface DownloadedFile {
 
 /** What the server accepts (design 5.5, E-11): one `.xlsx` of at most 5 MB. Also checked in the browser (AC-11.2). */
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+/** The formats of an export (F-012 AC-11.2), as the server takes them. */
+export type ExportFileFormat = 'xlsx' | 'pdf';
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** The file name from a `Content-Disposition` header, or the fallback. Only the plain `filename="..."` form is used by the server. */
