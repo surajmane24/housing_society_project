@@ -622,3 +622,58 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: AC-2.6; BUG-1 (`_x003D_...` in Excel files: judge the risk, also for the flat export of F-003); who sees what on every address and file (AC-3.2 to 3.6, 11.5, 13.1 to 13.3); limits of exports (AC-11.7 to 11.9); audit rows and log without names (AC-11.3, 11.11). Reuse: `ReportSupport`, `ReportTesterIT`, `HarmlessCellsCheck`, `PoisonedDocument`. Watch out: `NoticeTimingIT` can turn CI red by BUG-2 (F-010); DC-16 is never reported as passed; do not touch the user's containers and ports.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, or `developer` when a Critical or High finding exists).
+
+---
+## 2026-12-26 22:20 — security-tester → manager
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** PASS WITH RISKS (`05-security-report.md`)
+**Plan status set to:** Security done
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** tests `544d180`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- Repeated AC-2.1 and AC-2.2 with files built by hand against Apache POI 6.0.1: every guard holds, **AC-2.6 met**.
+- Tried six roles on every address and file, an ended session, the limits, the table `export_attempt`, and the traces a dues file leaves.
+- Opened real export files in LibreOffice (open, save again, save as CSV, open the CSV) to judge BUG-1.
+- Checked the CI changes of B-078: the dependency scan still finds a bad library and still turns red.
+- Added 20 tests in 3 classes. No product code changed.
+
+### Findings: 0 Critical, 0 High, 0 Medium, 5 Low, 3 Info
+- **SEC-1** (= BUG-1): `_x003D_1+1` is read as `=1+1` from Excel files, also in the flat export. Only the committee can type it.
+- **SEC-2:** a file over 120 s ends in a general 500 and is not counted.
+- **SEC-3:** the two export places of a server are shared by all societies.
+- **SEC-4:** GitHub does not require the CI jobs for a merge. For the repository owner.
+- **SEC-5** (F-003, older): the flat export with full mobile numbers has no limit for each hour.
+
+### Self-verification
+- 114 ACs: 111 pass, 3 partly (AC-1.4, 11.1, 11.10), 0 fail, 0 not run.
+- CI 51975905371 on `544d180`: green in all four jobs on the first attempt.
+- Not run: Microsoft Excel, a real phone (DC-16, not passed), the 15-minute load run, two real servers.
+
+### Instructions for manager
+1. **Read:** `05-security-report.md` sections 2 and 6, `04-test-report.md` sections 2 and 5.
+2. **Do:** decide on the 3 partly met ACs and the sign-off; give BUG-1 to BUG-3 and SEC-1 to SEC-5 a planned phase.
+3. **Reuse:** the proposed items in section 6 of the report.
+4. **Watch out:** `knownGap_sec1_` (two tests), `knownGap_sec2_`, `knownGap_sec3_` turn red when the gap is closed; the developer then turns them round. A red `NoticeTimingIT` is BUG-2.
+
+### Open questions / blockers
+- None blocks. No new business question, no new default.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Security done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done, verdict PASS WITH RISKS, 0 Critical or High, status "Security done" |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Your action as repository owner, when it suits you: make the four CI jobs required for a merge (SEC-4) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012, Phase 1 phase-end checks) → `01-requirements.md` → `03-dev-notes.md` → `04-test-report.md` (sections 1, 2, 5) → `05-security-report.md` → the latest note in `HANDOFF.md` (security-tester → manager).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Security done", `05-security-report.md` exists, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: review the feature and decide on the sign-off → deliver `06-manager-review.md`, committed and pushed on the feature branch; on sign-off prepare the pull request to `housing_society_1`.
+> 5. Focus on: the 3 ACs that are partly met (AC-1.4, 11.1, 11.10); a planned phase for BUG-1 to BUG-3 and SEC-1 to SEC-5 (BUG-2 before F-025); the proposed items in section 6 of the security report. Watch out: DC-16 is open and never reported as passed; `NoticeTimingIT` can turn CI red by BUG-2; Q1 to Q23 are applied, not approved.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
