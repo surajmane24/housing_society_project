@@ -42,13 +42,15 @@
     "mobileLabel": "Mobile number",
     "sendCode": "Send code",
     "sending": "Sending…",
-    "help": "No code? Ask your society's committee.",
+    "help": "No mail? Look in the spam folder. Still nothing? Ask your society's committee to check your e-mail address.",
     "language": "Language",
     "expired": "Please log in again."
   },
   "code": {
     "title": "Enter the code",
-    "sentTo": "Code sent to {{mobile}}",
+    "sentTo": "If this number is registered, we sent a code to the e-mail address registered for it",
+    "number": "Mobile number: {{mobile}}",
+    "validFor": "Valid for {{minutes}} minutes",
     "label": "Code",
     "submit": "Log in",
     "submitting": "Checking…",

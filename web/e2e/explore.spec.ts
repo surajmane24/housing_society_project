@@ -45,7 +45,7 @@ test('AC-1.5, 1.6, 1.7: five wrong codes in the screen, then the right code is r
   await page.getByLabel('Mobile number').fill(who.mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
   const requestedAt = Date.now();
-  await expect(page.getByTestId('code-sent-to')).toHaveText('Code sent to +91 ******0205');
+  await expect(page.getByTestId('code-number')).toHaveText('Mobile number: +91 ******0205');
   const first = await newLoginCode(request, who.digits, known);
   for (const left of [4, 3, 2, 1, 0]) {
     await page.getByLabel('Code', { exact: true }).fill(first === '000000' ? '111111' : '000000');
@@ -88,7 +88,7 @@ test('AC-1.3: the three notations are the same number (same masked number, same 
     await page.goto('/login');
     await page.getByLabel('Mobile number').fill(typed);
     await page.getByRole('button', { name: 'Send code' }).click();
-    await expect(page.getByTestId('code-sent-to')).toHaveText(`Code sent to +91 ******${last4}`);
+    await expect(page.getByTestId('code-number')).toHaveText(`Mobile number: +91 ******${last4}`);
   }
   // same person in another notation, straight after: the 60-second wait applies (one number, one limit)
   await page.goto('/login');

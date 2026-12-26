@@ -39,7 +39,12 @@ test('S-1 to S-4: log in, welcome step, home, profile, status, nothing readable 
   await page.getByLabel('Mobile number').fill(ADMIN.mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
   firstCodeAt = Date.now();
-  await expect(page.getByTestId('code-sent-to')).toHaveText('Code sent to +91 ******0101');
+  await expect(page.getByTestId('code-sent-to')).toHaveText(
+    'If this number is registered, we sent a code to the e-mail address registered for it',
+  );
+  await expect(page.getByTestId('code-number')).toHaveText('Mobile number: +91 ******0101');
+  await expect(page.getByTestId('code-valid-for')).toHaveText('Valid for 10 minutes');
+  await expect(page.locator('body')).not.toContainText('@'); // no part of any address (F-025 AC-4.2)
   await expect(page.getByRole('button', { name: /Send again in 0:\d\d/ })).toBeDisabled();
   await shot(page, 'S-2-code');
 

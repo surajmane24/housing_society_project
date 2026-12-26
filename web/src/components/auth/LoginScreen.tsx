@@ -135,7 +135,9 @@ function MobileStep({ onSubmit }: { onSubmit: (mobile: string) => Promise<void> 
       <Button type="submit" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? t('login.sending') : t('login.sendCode')}
       </Button>
-      <p className="text-muted-foreground text-sm">{t('login.help')}</p>
+      <p data-testid="mail-hint" className="text-muted-foreground text-sm">
+        {t('login.help')}
+      </p>
     </form>
   );
 }
@@ -191,7 +193,12 @@ function CodeStep({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">{t('code.title')}</h1>
-      <p data-testid="code-sent-to">{t('code.sentTo', { mobile: step.masked })}</p>
+      <p data-testid="code-sent-to">{t('code.sentTo')}</p>
+      <p className="text-muted-foreground text-sm">
+        <span data-testid="code-number">{t('code.number', { mobile: step.masked })}</span>
+        <br />
+        <span data-testid="code-valid-for">{t('code.validFor', { minutes: step.validMinutes })}</span>
+      </p>
       <FormField id="code" label={t('code.label')} error={codeError ? t(codeError) : undefined}>
         {(fieldProps) => (
           <Input
@@ -217,6 +224,9 @@ function CodeStep({
           {t('code.change')}
         </Button>
       </div>
+      <p data-testid="mail-hint" className="text-muted-foreground text-sm">
+        {t('login.help')}
+      </p>
       <p data-testid="several-codes-hint" className="text-muted-foreground text-sm">
         {t('code.severalCodes')}
       </p>

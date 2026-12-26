@@ -91,7 +91,7 @@ export function useActivate(client: HspClient) {
   });
 }
 
-export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; masked: string };
+export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; masked: string; validMinutes: number };
 
 /**
  * The state of the login screens (S-1, S-2), the same for web and mobile: which step is shown, asking for a code, the
@@ -112,7 +112,12 @@ export function useLoginFlow(client: HspClient, session: Session, clientType: Cl
     const answer = await request.mutateAsync(mobile);
     codeRequestId.current = answer.codeRequestId;
     countdown.start(answer.resendAfterSeconds);
-    setStep({ kind: 'code', mobile, masked: answer.maskedMobile });
+    setStep({
+      kind: 'code',
+      mobile,
+      masked: answer.maskedMobile,
+      validMinutes: Math.ceil(answer.expiresInSeconds / 60),
+    });
   };
   const submitCode = async (code: string) => {
     if (step.kind !== 'code' || !codeRequestId.current) throw new Error('No code was asked for yet');

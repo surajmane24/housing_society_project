@@ -33,7 +33,7 @@ function setup(handler: (r: Request) => Promise<Response>) {
 describe('auth hooks', () => {
   it('useRequestCode posts the mobile number', async () => {
     const { client, fetch } = setup(async () =>
-      json(202, { codeRequestId: ID1, maskedMobile: '+91 ******3210', expiresInSeconds: 300, resendAfterSeconds: 60 }),
+      json(202, { codeRequestId: ID1, maskedMobile: '+91 ******3210', expiresInSeconds: 600, resendAfterSeconds: 60 }),
     );
     const { result } = renderHook(() => useRequestCode(client), { wrapper });
     result.current.mutate('9876543210');
@@ -106,7 +106,7 @@ describe('useLoginFlow', () => {
         ? json(202, {
             codeRequestId: ID1,
             maskedMobile: '+91 ******3210',
-            expiresInSeconds: 300,
+            expiresInSeconds: 600,
             resendAfterSeconds: 60,
           })
         : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
@@ -116,7 +116,12 @@ describe('useLoginFlow', () => {
     await expect(result.current.submitCode('123456')).rejects.toThrow('No code was asked for yet');
 
     await act(() => result.current.askForCode('+919876543210'));
-    expect(result.current.step).toEqual({ kind: 'code', mobile: '+919876543210', masked: '+91 ******3210' });
+    expect(result.current.step).toEqual({
+      kind: 'code',
+      mobile: '+919876543210',
+      masked: '+91 ******3210',
+      validMinutes: 10,
+    });
     expect(result.current.secondsLeft).toBeGreaterThan(55);
 
     await act(() => result.current.submitCode('123456'));
@@ -141,7 +146,7 @@ describe('useLoginFlow', () => {
         ? json(202, {
             codeRequestId: ++asked === 1 ? ID1 : ID2,
             maskedMobile: '+91 ******3210',
-            expiresInSeconds: 300,
+            expiresInSeconds: 600,
             resendAfterSeconds: 60,
           })
         : json(200, { accessToken: 'tok', expiresInSeconds: 600, personId: 'p1' }),
