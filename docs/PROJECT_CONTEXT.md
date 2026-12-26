@@ -81,12 +81,8 @@ docs/decisions/ (ADRs) · docs/features/F-XXX-name/ (01-requirements, 02-design,
 ## Commands
 /status · /feature F-XXX · /next-step F-XXX · /verify F-XXX
 
-## Current status (2026-12-10)
-F-001 Project setup is Done and merged into housing_society_1 (pull request #1).
-F-002 Auth & roles is next, on branch feature/F-002-authentication-roles. The Business Analyst starts with 01-requirements.md.
-Three F-001 checks were deferred to F-002 and are not tested: AC-1.6, AC-7.3 and the phone part of AC-7.5.
-The repository is private on the free GitHub plan, so GitHub does not protect housing_society_1. Merge only when CI is green on the pull request.
-Milestone dates are not set yet.
+## Current status
+See docs/PROJECT_PLAN.md: the feature tables (section 3) and the status log (section 7). It is not repeated here, because it went out of date.
 
 ## Who decides what
 The product owner (you) makes business decisions and sets scope. Status changes and

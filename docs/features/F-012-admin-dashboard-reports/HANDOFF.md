@@ -677,3 +677,49 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 4. Your task: review the feature and decide on the sign-off → deliver `06-manager-review.md`, committed and pushed on the feature branch; on sign-off prepare the pull request to `housing_society_1`.
 > 5. Focus on: the 3 ACs that are partly met (AC-1.4, 11.1, 11.10); a planned phase for BUG-1 to BUG-3 and SEC-1 to SEC-5 (BUG-2 before F-025); the proposed items in section 6 of the security report. Watch out: DC-16 is open and never reported as passed; `NoticeTimingIT` can turn CI red by BUG-2; Q1 to Q23 are applied, not approved.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-26 22:46 — manager → developer
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** SENT BACK (one item, BUG-4)
+**Plan status set to:** Rework – developer
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** `3ff9544`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- Final review, round 1: `06-manager-review.md`. 111 of 114 ACs met, 3 partly (AC-1.4, 11.1, 11.9), 0 not met. No blocking defect or finding in the product.
+- **Not signed off:** `ReportSpeedIT` is red when an import test ran before it. CI 51978072673 on `3ff9544` is red for this reason, and my own run was too. The exported files are whole.
+- Planned every open item: B-081 to B-088, B-004, B-007. Closed B-078 to B-080.
+- No pull request.
+
+### Self-verification
+- Traceability: 13 of 13 stories, 114 of 114 ACs (review, section 2).
+- Not run by me: browser tests, a server, a load run, a real phone (DC-16, not passed).
+
+### Instructions for developer
+1. **Read:** `06-manager-review.md` sections 3 and 7.
+2. **Do:** BUG-4 only, test code only, with the proof section 7 asks for.
+3. **Reuse:** `HarmlessCellsCheck`; `JvmTimeZone` as the pattern for "change a setting of the process and give it back".
+4. **Watch out:** the limits in `SpreadsheetReader` protect the import and stay; no fixed order of tests; a red `NoticeTimingIT` is B-081.
+
+### Open questions / blockers
+- None blocks. For the product owner (review, section 6): public repository, F-012.1, required CI jobs, defaults Q1 to Q23 (none approved).
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Rework – developer
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (rework, BUG-4 only) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `06-manager-review.md` section 7 describes the one item, status "Rework – developer" |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. When it suits you: section 6 of the review (public repository, F-012.1, required CI jobs, defaults Q1 to Q23, none approved) |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 3 and 7) → `backend/src/test/java/com/hsp/common/spreadsheet/HarmlessCellsCheck.java`, `backend/src/test/java/com/hsp/report/ReportSpeedIT.java`, `backend/src/main/java/com/hsp/common/spreadsheet/SpreadsheetReader.java` → the latest note in `HANDOFF.md` (manager → developer).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Rework – developer", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: repair BUG-4 as section 7 of the review says (test code only) → a new part "Rework 1" in `03-dev-notes.md`, committed and pushed on the feature branch, CI green in all four jobs.
+> 5. Focus on: BUG-4 only. Watch out: do not change the limits in `SpreadsheetReader`, do not fix an order of the test classes, do not skip or shrink the test; show it red before and green after with an import test first. If you find that product code must change, stop and report to the Manager. A red `NoticeTimingIT` is B-081: run the failed job again once and say so.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final review round 2, who then opens the pull request; no tester or security round when only test code changed).
