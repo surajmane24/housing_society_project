@@ -128,3 +128,52 @@ Plan check: F-025 in scope ✅, deps F-002, F-003, F-010, F-012 Done ✅, branch
 > 4. Your task: build **slice 0** of the design (T-0.1 B-081, then T-0.2 B-086, each its own commit, then T-0.3) → deliver the two commits pushed with CI green in all four jobs and `03-dev-notes.md` started; then go on with slice A, B, C, D, E and End in this order, one commit per task, a push and a green CI after each slice.
 > 5. Focus on: T-0.1 to T-F4, 132 ACs (design section 12). Reuse: `LoginCodeService`, `HmacHasher`, `EmailSender` (extract `SmtpMail`), `TemplateCatalogue`, `EmailConfirmationService` (becomes `AddressProofs`), `Value.secret` and `requestNow`, `SetupCommand`, `StartupSettingsGuard`, `SessionService`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` is always taken first; an address that exists only in memory is never queued for the worker; no production back door for codes (tests read the code at the person's registered address); no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; never edit an applied migration (V29 to V33); OC-1 to OC-8 and DC-15, DC-17 are "not run", never "passed"; the defaults Q1 to Q19 and N-1 to N-9 are applied, none is approved; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-27 03:11 — developer → developer (slices 0 and A → slice B)
+**Feature:** F-025 Login codes by e-mail  **Stage result:** DONE for slices 0 and A (five slices are open)
+**Plan status set to:** Design done (unchanged until all slices are built; the row says that slices 0 and A are built)
+**Branch:** `feature/F-025-login-codes-by-email`  **Last code commit:** `de5c50a F-025: dev — T-A3 the test of the address limit is red without the lock`  **Pushed:** yes
+
+### What I did
+- T-0.1 (B-081): the start time of a provider call is set before its state. `SendTaskOrderTest` red on the old order, green on the new one. The two tests that were red by chance (`NoticeTimingIT`, `EmailNoDoubleSendIT.connectionRefusedIsRetriedLater`) have this one cause; 20 of 20 rounds green for each. No other place with the same mistake.
+- T-0.2 (B-086): Maven cache with `restore-keys` in three jobs, the download step in `e2e`. Shown in CI with a changed `pom.xml` (a comment only).
+- T-A1 to T-A3 (B-045): `V29`, `MailClass`, `MailBudget`, `MailBudgetStore`; three daily limits, a share per society, 3 confirmation codes an hour per mailbox; new reason `SOCIETY_EMAIL_LIMIT` in three languages.
+- CI: 52003308521 (slice 0), 52008152128 (slice A) and 52010610143 (last code commit): green in all four jobs, first attempt each. The run of this note (documents only) comes after it.
+
+### Self-verification
+- 15 ACs (AC-1.1 to 1.6, AC-2.1 to 2.9): 11 met, 4 partly (AC-2.2, 2.3, 2.4, 2.5: the part with the login code mail needs slice B). Table: `03-dev-notes.md` section 8.
+- Not run: screenshots (T-F1), OC-1 to OC-8, DC-15, DC-17.
+
+### Instructions for developer (slice B)
+1. Read: `CLAUDE.md` → `02-design.md` sections 5.4, 5.10, 7, 9 (slice B), 10.2 → `03-dev-notes.md` sections 6 and 7 → ADR-006 and ADR-016 (amendments of 2026-12-27).
+2. Do: T-B1 to T-B9, one commit per task, push at the end of the slice, wait for a green CI. T-B1 and T-B2 can start at once. **T-B3 needs an answer of the architect first** (the two questions below).
+3. Reuse: `MailBudget.take(MailClass.LOGIN, society)` (outside a transaction, just before the mail), `MailBudget.takeForAddress(Purpose.LOGIN, hash)` (inside one), the domain `email:` for the hash of an address (as in `EmailConfirmationService.addressHash`).
+4. Watch out for: nothing that depends on the number before the answer of `/auth/otp`; no production back door for codes; T-B7 touches every test that logs in; the next migration is `V30`; prove each limit test by taking the protection away once (the first version of one of my tests was green without the lock).
+
+### Open questions / blockers
+- Architect, before T-B3: (1) `LoginCodeResolver` (`auth`) may not call `MailBudget`: the build rule allows other modules only `com.hsp.notification.api`. Proposal: a second method on the port `LoginCodeSender` that takes the places. (2) When a society has used its share of the login codes, no log line and no record says so. Is a line per society and day wanted?
+- Product owner, to review, not approved: the new default "a full mailbox gives the same answer as the person's own limit" (`03-dev-notes.md` section 6, point 3); Q1 to Q17, Q19, N-1 to N-9 as before. Q18 is open.
+- Manager: B-081 and B-086 can be closed; B-045 after slice B.
+- No blocker.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Design done (slices 0 and A of seven built)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice B) |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes for T-B1 and T-B2: slices 0 and A are pushed and CI is green. T-B3 waits for the architect's answer to two short questions (notes section 7, points 1 and 2) |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-9 and the new default on a full mailbox. Q18: mail provider and sender domain before the first real person logs in |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 5.4, 5.10, 7, 9 slice B, 10.2) → `01-requirements.md` (US-3 to US-5, US-7, US-13, US-14) → `03-dev-notes.md` (sections 6 and 7) → ADR-006 and ADR-016 (amendments of 2026-12-27) → the latest note in `HANDOFF.md` (developer → developer, 2026-12-27 03:11).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: slices 0 and A are committed (`de5c50a` is in the history), CI 52010610143 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-B1 to T-B9. Before T-B3 get the architect's answer to the two questions in `03-dev-notes.md` section 7 (points 1 and 2). Reuse: `MailBudget`, `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first; no production back door for codes; no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

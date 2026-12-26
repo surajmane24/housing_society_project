@@ -120,7 +120,7 @@ Needs Docker (own PostgreSQL and Mailpit containers). No seed data: the tests ma
 | CI 52003308521 (`077fe4c`, slice 0), attempt 1                                       | four jobs   | green                                                 | 0      |
 | CI 52008152128 (`780eb5f`, slice A), attempt 1                                       | 1,480 unit + 1,969 integration | green in all four jobs, 1 integration test skipped as before | 0      |
 
-The run of the last commit (a stronger test, documents) stands in `HANDOFF.md`. No local full run: CI is the full run. `backend-integration` took 18.1 minutes in 52008152128 (limit 30).
+CI 52010610143 (`b68a81d`, holds the last code commit `de5c50a`), attempt 1: green in all four jobs. No local full run: CI is the full run. `backend-integration` took 18.1 minutes in 52008152128 (limit 30).
 
 **Not run:** screenshots of the new label in the notification log (no screen changed; AC-15.2 is T-F1), OC-1 to OC-8 (no mail provider), DC-15 and DC-17 (no device).
 
@@ -158,3 +158,22 @@ The run of the last commit (a stronger test, documents) stands in `HANDOFF.md`. 
 | AC-2.9          | ✅     | `ChannelSetupTest.limitsLineShowsTheThreeLimits`; that the sum fits a provider is OC-3, not run                                                                                     |
 
 **Self-check list:** 1 (viewers): no new view for residents; the notification log keeps its permissions (`*Permission*IT` green). 2 (traps): never edit an applied migration ✅, texts in three languages ✅, address only as keyed hash ✅ (`theAddressIsNeverStoredReadable`). 3: section 6. 4 (inputs): limits `1e2`, `2.5`, `0`, negative, text refused (`mailLimitsAreInRange`); addresses in capital letters and with spaces count as one. 5 (screens): not run, see section 5. 6: section 3.5. 7: `lint`, format check and CI green, run ids in section 5.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice B) |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes for T-B1 and T-B2: slices 0 and A are pushed and CI is green. T-B3 waits for the architect's answer to two short questions (notes section 7, points 1 and 2) |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-9 and the new default on a full mailbox. Q18: mail provider and sender domain before the first real person logs in |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 5.4, 5.10, 7, 9 slice B, 10.2) → `01-requirements.md` (US-3 to US-5, US-7, US-13, US-14) → `03-dev-notes.md` (sections 6 and 7) → ADR-006 and ADR-016 (amendments of 2026-12-27) → the latest note in `HANDOFF.md` (developer → developer, 2026-12-27 03:11).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: slices 0 and A are committed (`de5c50a` is in the history), CI 52010610143 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-B1 to T-B9. Before T-B3 get the architect's answer to the two questions in `03-dev-notes.md` section 7 (points 1 and 2). Reuse: `MailBudget`, `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first; no production back door for codes; no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
