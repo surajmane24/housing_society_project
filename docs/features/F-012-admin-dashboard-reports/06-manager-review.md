@@ -1,5 +1,10 @@
 # F-012 Admin dashboard & reports: Manager review
-**Author:** manager · **Date:** 2026-12-26 · **Mode:** C (final sign-off), round 1 · **Build:** `3ff9544` (product code `61e557b`)
+**Author:** manager · **Mode:** C (final sign-off)
+
+**Result: SIGNED OFF in round 2 (2026-12-27), see "Round 2" at the end.** Round 1 below is unchanged, except that its old start block at the end was taken out; its sections 2, 4, 5 and 6 are still valid.
+
+# Round 1 (2026-12-26): sent back for BUG-4
+**Build:** `3ff9544` (product code `61e557b`)
 
 ## Verdict: SENT BACK → developer, one item (BUG-4)
 **The feature does what was asked. It is not signed off, because its own tests are not reliably green.**
@@ -151,21 +156,56 @@ Status **"Rework – developer"** · B-078 to B-080 closed · B-081 to B-088 add
 
 My working files are in `C:\Users\suraj.mane\AppData\Local\Temp\claude\s\739431952496\scratchpad\mgrF012\`. Keep `t26` beside it (raw data of the load run) until the sign-off.
 
+# Round 2 (2026-12-27): SIGNED OFF
+**Build:** `822e1fd` (product code `61e557b`, unchanged since the tester and the security tester checked it) · **Scope:** BUG-4 and the CI run
+
+## R2.1 Verdict
+**F-012 is signed off and marked Done.** BUG-4, the only item of round 1, is repaired. Everything accepted in round 1 stays valid, because no product code changed: `git diff dc86a3f 822e1fd -- backend/src/main` is empty, and outside `docs/` only two test files differ.
+
+| Condition of the sign-off | Result |
+|---|---|
+| Traceability | 13 of 13 stories, 114 of 114 criteria (section 2) |
+| Criteria | **111 met, 3 partly (AC-1.4 accepted as it is, AC-11.1 → B-082, AC-11.9 → B-083), 0 not met** |
+| Defects | 0 Critical, 0 Major. BUG-1, BUG-2, BUG-3 (Minor) planned: B-082, B-081, B-084. BUG-4 closed |
+| Security findings | 0 Critical, 0 High, 0 Medium. 5 Low, all planned: B-082, B-083, B-004, B-088, B-085 |
+| Registry, ADRs | Current: row `HarmlessCellsCheck`, ADR-010 (limits hold for the whole Java process) |
+| Branch against `housing_society_1` | Up to date: `0d01235` is contained, nothing to merge |
+
+## R2.2 Evidence for BUG-4
+| Point of the fix list (section 7) | Result | How I checked it |
+|---|---|---|
+| Test code only, limits of the import unchanged | Met | Diff read. `HarmlessCellsCheckTest` compares the four limits after every reading, also after an error |
+| Independent of what ran before | Met | The helper loads `SpreadsheetReader` first, lifts two limits only while POI opens the file, and gives them back in `finally` |
+| A test in the normal build, red before and green after | Met | **My own run in a copy:** with the old helper 2 of 3 red, "XML document structures must start and end within the same entity", the error of the red CI run. With the new helper 3 of 3 green |
+| `ReportSpeedIT` behind an import test | Met | **My own run, one process:** `FlatImportIT` (14 of 14), then `ReportSpeedIT` (1 of 1), green, with the full 50,000 payments and 20,000 expenses. The order was set on the command line for this run only |
+| No fixed order, no smaller, skipped or repeated test | Met | `ReportSpeedIT` and `pom.xml` unchanged |
+| Other tests that open a file with POI | None needs a repair | Searched: the others read files of a few rows, or go through `SpreadsheetReader` |
+| CI green in all four jobs | Met | 51985817628 on `1097669` and 51987962991 on `822e1fd`, first attempt each: 1,466 unit; 1,954 integration, 0 red, 1 skipped as before |
+
+**What CI does not show:** in both runs `ReportSpeedIT` is number 21 of 322 and the first import test number 112. The case with `ReportSpeedIT` behind an import is shown by the local runs; in CI the new test covers the cause in every order.
+
+**Not run by me in round 2:** the other tests of F-012 on this computer (round 1, section 3, and CI), browser tests, a server, a load run. **DC-16 (real phone) is open and not passed.**
+
+## R2.3 For the product owner
+Section 6 stays as it is: public repository, required CI jobs (B-088), F-012.1, defaults Q1 to Q23 (**applied, product owner to review; none is approved**). Next feature: F-025, unless you decide otherwise.
+
+The raw data of the load run (`t26`, on the development computer) are no longer needed: they were worked out again in round 1 and the figures are in section 2 and in `03-dev-notes.md`.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (rework, BUG-4 only) |
-| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
-| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `06-manager-review.md` section 7 describes the one item, status "Rework – developer" |
-| **Command** | `/next-step F-012` |
-| **Waiting on you** | Nothing blocks. When it suits you: section 6 of the review (public repository, F-012.1, required CI jobs, defaults Q1 to Q23, none approved) |
+| **Next agent** | **You, the product owner** (review and merge the pull request of F-012), then `business-analyst` for F-025 |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` (the business analyst creates it) |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to merge the pull request `feature/F-012-admin-dashboard-reports` → `housing_society_1` |
+| **Command** | After the merge: `/feature F-025` (→ business-analyst) |
+| **Waiting on you** | 1. Merge the pull request when all four CI jobs are green (only this blocks F-025). 2. Is `Claude outputs/F-012.1-requirements.md` (bank statement upload) planned, and before or after F-025? Without an answer F-025 stays next. 3. Public or private repository, and required CI jobs (B-088). 4. Review the defaults Q1 to Q23 of F-012, first Q1 to Q5, Q11 and Q13; none is approved. Points 3 and 4 are needed before the Phase 1 sign-off |
 
-**Copy-paste prompt:**
-> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
-> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 3 and 7) → `backend/src/test/java/com/hsp/common/spreadsheet/HarmlessCellsCheck.java`, `backend/src/test/java/com/hsp/report/ReportSpeedIT.java`, `backend/src/main/java/com/hsp/common/spreadsheet/SpreadsheetReader.java` → the latest note in `HANDOFF.md` (manager → developer).
-> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
-> 3. Check before starting: the plan status of F-012 is "Rework – developer", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
-> 4. Your task: repair BUG-4 as section 7 of the review says (test code only) → a new part "Rework 1" in `03-dev-notes.md`, committed and pushed on the feature branch, CI green in all four jobs.
-> 5. Focus on: BUG-4 only. Watch out: do not change the limits in `SpreadsheetReader`, do not fix an order of the test classes, do not skip or shrink the test; show it red before and green after with an import test first. If you find that product code must change, stop and report to the Manager. A red `NoticeTimingIT` is B-081: run the failed job again once and say so.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final review round 2, who then opens the pull request; no tester or security round when only test code changed).
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-025 Login codes by e-mail** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-025 with its 12 entry conditions, the Phase 1 phase-end checks, backlog B-010, B-014, B-017, B-045, B-081, B-086) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/` ADR-006 and ADR-016 → `docs/features/F-002-authentication-roles/01-requirements.md` → `docs/features/F-012-admin-dashboard-reports/01-requirements.md` (model for the form) → the latest note in `docs/features/F-012-admin-dashboard-reports/HANDOFF.md` (manager → product owner, 2026-12-27).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-025-login-codes-by-email origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: the pull request of F-012 is merged, F-012 is Done and F-025 is Not started in the plan, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: write the requirements of F-025 → deliver `docs/features/F-025-login-codes-by-email/01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: an answer to each entry condition of the plan row, first people without an address (2), a shared address (4), and who may set or change an address without a takeover (6). The first story is the carry-over in this order: B-081, B-086. B-045 is built before the first login code goes to a real mail host. Watch out: decided by the product owner on 2026-12-26 are only the four points at the top of the plan; every other open question gets a safe default, and no default is called approved. SMS is F-026, out of scope. The repository is public: no personal data in documents.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `architect`).

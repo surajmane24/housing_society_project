@@ -771,3 +771,53 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 4. Your task: check BUG-4 and the CI run, then decide on the sign-off → round 2 in `06-manager-review.md`, committed and pushed; on sign-off prepare the pull request to `housing_society_1`.
 > 5. Focus on: BUG-4 only (`git diff dc86a3f 1097669`: two test files). No new tester or security round, because no product code changed. Watch out: a red `NoticeTimingIT` is B-081; DC-16 is open and never reported as passed; Q1 to Q23 are applied, not approved.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-27 00:10 — manager → product owner (F-012 signed off), then business-analyst (F-025)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** SIGNED OFF, DONE
+**Plan status set to:** Done
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** this one (`F-012: manager — final review round 2`)  **Pushed:** yes
+
+### What I did
+- Round 2 of `06-manager-review.md`: BUG-4 is repaired, in test code only. Product code unchanged since the tester and the security tester checked it.
+- Own runs in a copy: the new test is red with the old helper and green with the new one; `FlatImportIT`, then `ReportSpeedIT` in one process: green.
+- Plan: F-012 Done, risk BUG-4 closed, phase-end check updated.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| BUG-4, all points of the fix list | ✅ | review R2.2 |
+| CI of the developer's last two commits | ✅ | 51985817628, 51987962991: four jobs green, first attempt |
+| 114 criteria | ⚠️ 111 met, 3 partly | AC-1.4 accepted, AC-11.1 → B-082, AC-11.9 → B-083 |
+| No open Critical/Major defect, no Critical/High finding | ✅ | review R2.1 |
+| Real phone (DC-16) | ❌ not run | B-007, not passed |
+
+### Instructions for the next agent
+1. **Product owner:** review the pull request (`gh pr list --head feature/F-012-admin-dashboard-reports`) and merge it when all four CI jobs are green.
+2. **Business analyst, after the merge:** F-025 with the entry conditions in the plan row.
+3. **Watch out:** a red `NoticeTimingIT` is B-081; the four `knownGap_` tests turn red when their gap is closed and are then turned round.
+
+### Open questions / blockers
+- For the product owner: public repository, F-012.1, required CI jobs (B-088), defaults Q1 to Q23 (none approved). Only the merge blocks F-025.
+- No server that other people can reach before the list in the Phase 1 phase-end checks is done.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request of F-012), then `business-analyst` for F-025 |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` (the business analyst creates it) |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to merge the pull request `feature/F-012-admin-dashboard-reports` → `housing_society_1` |
+| **Command** | After the merge: `/feature F-025` (→ business-analyst) |
+| **Waiting on you** | 1. Merge the pull request when all four CI jobs are green (only this blocks F-025). 2. Is `Claude outputs/F-012.1-requirements.md` (bank statement upload) planned, and before or after F-025? Without an answer F-025 stays next. 3. Public or private repository, and required CI jobs (B-088). 4. Review the defaults Q1 to Q23 of F-012, first Q1 to Q5, Q11 and Q13; none is approved. Points 3 and 4 are needed before the Phase 1 sign-off |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-025 Login codes by e-mail** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-025 with its 12 entry conditions, the Phase 1 phase-end checks, backlog B-010, B-014, B-017, B-045, B-081, B-086) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/` ADR-006 and ADR-016 → `docs/features/F-002-authentication-roles/01-requirements.md` → `docs/features/F-012-admin-dashboard-reports/01-requirements.md` (model for the form) → the latest note in `docs/features/F-012-admin-dashboard-reports/HANDOFF.md` (manager → product owner, 2026-12-27).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-025-login-codes-by-email origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: the pull request of F-012 is merged, F-012 is Done and F-025 is Not started in the plan, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: write the requirements of F-025 → deliver `docs/features/F-025-login-codes-by-email/01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: an answer to each entry condition of the plan row, first people without an address (2), a shared address (4), and who may set or change an address without a takeover (6). The first story is the carry-over in this order: B-081, B-086. B-045 is built before the first login code goes to a real mail host. Watch out: decided by the product owner on 2026-12-26 are only the four points at the top of the plan; every other open question gets a safe default, and no default is called approved. SMS is F-026, out of scope. The repository is public: no personal data in documents.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `architect`).
