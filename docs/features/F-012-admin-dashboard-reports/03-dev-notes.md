@@ -931,3 +931,66 @@ None was removed, skipped or loosened. The lists with reasons: section 4, S1.4, 
 5. Screens: S6.4.
 6. Nothing weakened: S6.6.
 7. Clean push: S6.4.
+
+---
+# Rework 1: BUG-4 (Manager's review, round 1), 2026-12-26
+**Only test code changed** (commit `1097669`): no product code, no limit in `SpreadsheetReader`, no order of the classes in the build, no smaller, skipped or repeated test.
+
+## R1.1 What was changed
+| File | Change |
+|---|---|
+| `HarmlessCellsCheck` (test helper) | Both places that open a file use one method, `open`. It lifts the two size limits of Apache POI (each part, each array) only while POI opens the file, and gives them back, also after an error. POI reads every sheet while it opens the file, so nothing else runs without the limits. It loads `SpreadsheetReader` first: otherwise the reader could set its limits in between, and the helper would then remove them for good |
+| `HarmlessCellsCheckTest` (new, 3 tests, normal build) | Uses `SpreadsheetReader` first, then reads a sheet of 20,000 rows with the helper: all rows, every dangerous text; the limits are the same afterwards, also after a file that cannot be read. As a control, the import still refuses the same file as too large |
+
+## R1.2 Red before, green after (local copy, one test process at a time)
+| Run | Before | After |
+|---|---|---|
+| `HarmlessCellsCheckTest` | **red**, 2 of 3: "XML document structures must start and end within the same entity" | green, 3 of 3 |
+| `FlatImportIT`, then `ReportSpeedIT`, one process | **red**, 1 of 15, same error in `listFile` | green, 15 of 15 |
+| `ReportSpeedIT` alone | green (Manager, 2 of 2) | green, 1 of 1 |
+| Unit classes for spreadsheets, documents and build rules | not run | green, 195 of 195 |
+| 3 import and export classes first, then 6 file classes of F-012, one process | not run | green, 78 of 78 |
+
+To get the import first, the order was set on the command line only (`-Dfailsafe.runOrder=alphabetical`); `pom.xml` has none.
+
+**CI:** 51985817628 on `1097669`: green in all four jobs, first attempt (1,466 unit; 1,953 of 1,954 integration, 1 skipped as before). **In this run `ReportSpeedIT` was number 21 of 322 and the import and export classes came later (111 to 132), so this run does not show the case of BUG-4 with `ReportSpeedIT`.** That case is shown by `HarmlessCellsCheckTest`, green in the same CI run, and by the local run with `FlatImportIT` first.
+
+## R1.3 Do other tests depend on this limit?
+**No other test needed a repair.** Only `SpreadsheetReader` changes settings of POI.
+| Tests that open a written file | Result |
+|---|---|
+| Through `HarmlessCellsCheck`: 7 unit classes, 7 integration classes | Repaired with the helper. Only `ReportSpeedIT` makes a file above the limit |
+| With POI directly: `SpreadsheetTest`, `SpreadsheetSecurityTest`, `FlatExportIT`, `FlatImportIT`, `ImportExportTesterIT`, `SecurityImportExportIT` | Not affected: files of a few rows, far below 6 MiB. Left as they are, so they run under the limits of the import |
+| `SpreadsheetLimitsTest`, `SpreadsheetHostileXmlSecTest`, `SpreadsheetManyRowsSecTest`, `SpreadsheetManySheetsSecTest` | Not affected: large files, but read by `SpreadsheetReader`, which sets its limits itself |
+| `SpreadsheetTest.theZipLimitsOfTheLibraryAreOurs` | Needs the limits; loads the reader first, and the helper gives them back |
+
+## R1.4 Self-verification
+| Point of the fix list | Status | Evidence |
+|---|---|---|
+| Independent of what ran before | ✅ | R1.2 |
+| Test code only; limits of the import stay | ✅ | `git diff dc86a3f 1097669`: two test files; `HarmlessCellsCheckTest` checks the four values |
+| No fixed order, no smaller, skipped or repeated test | ✅ | `ReportSpeedIT` and `pom.xml` unchanged |
+| A test in the normal build, red before and green after | ✅ | `HarmlessCellsCheckTest`, R1.2 |
+| `ReportSpeedIT` behind an import test | ✅ | R1.2 |
+| Records | ✅ | this part, registry row, ADR-010 |
+
+Not run, because nothing there changed: tests of web, phone and `packages/shared` on this computer, the load run, a real phone (DC-16, not passed). Self-check list: points 1 to 5 do not apply (no screen, permission or input changed); 6: nothing weakened; 7: CI above.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (final review, round 2) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: BUG-4 repaired in test code only, "Rework 1" in `03-dev-notes.md`, CI 51985817628 green, status "Dev done" |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. When it suits you: section 6 of the review (public repository, F-012.1, required CI jobs, defaults Q1 to Q23, none approved) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`), final review round 2.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 3 and 7) → `03-dev-notes.md`, part "Rework 1" → the latest note in `HANDOFF.md` (developer → manager).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Dev done" (rework 1), CI of the last commit has a result, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: check BUG-4 and the CI run, then decide on the sign-off → round 2 in `06-manager-review.md`, committed and pushed; on sign-off prepare the pull request to `housing_society_1`.
+> 5. Focus on: BUG-4 only (`git diff dc86a3f 1097669`: two test files). No new tester or security round, because no product code changed. Watch out: a red `NoticeTimingIT` is B-081; DC-16 is open and never reported as passed; Q1 to Q23 are applied, not approved.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

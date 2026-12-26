@@ -723,3 +723,51 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 4. Your task: repair BUG-4 as section 7 of the review says (test code only) → a new part "Rework 1" in `03-dev-notes.md`, committed and pushed on the feature branch, CI green in all four jobs.
 > 5. Focus on: BUG-4 only. Watch out: do not change the limits in `SpreadsheetReader`, do not fix an order of the test classes, do not skip or shrink the test; show it red before and green after with an import test first. If you find that product code must change, stop and report to the Manager. A red `NoticeTimingIT` is B-081: run the failed job again once and say so.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, final review round 2, who then opens the pull request; no tester or security round when only test code changed).
+
+---
+## 2026-12-26 23:42 — developer → manager
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE (rework 1, BUG-4 only)
+**Plan status set to:** Dev done (rework 1)
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** `1097669` (code); this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- `HarmlessCellsCheck` lifts the size limits of Apache POI only while it opens a file and gives them back. Test code only.
+- New `HarmlessCellsCheckTest` (3 tests): red before the repair, green after it.
+- `FlatImportIT`, then `ReportSpeedIT` in one process: red before, green after. `ReportSpeedIT` alone: green.
+- Looked at every test that opens an Excel file: no other one needed a repair.
+- Registry row and ADR-010 updated.
+
+### Self-verification
+- Fix list of the review, section 7: all points done (`03-dev-notes.md`, R1.4).
+- CI: 51985817628 on `1097669`: green in all four jobs, first attempt (1,466 unit; 1,953 of 1,954 integration, 1 skipped as before). **In this run `ReportSpeedIT` was number 21 of 322 and the import and export classes came later (111 to 132), so this run does not show the case of BUG-4 with `ReportSpeedIT`.** That case is shown by `HarmlessCellsCheckTest`, green in the same CI run, and by the local run with `FlatImportIT` first.
+- Not run by me: tests of web, phone and shared code on this computer, a load run, a real phone (DC-16, not passed).
+
+### Instructions for manager
+1. **Read:** `03-dev-notes.md`, part "Rework 1".
+2. **Do:** check BUG-4 and the CI run of the last commit; then sign-off and pull request.
+3. **Reuse:** the CI log for the order of the classes ("Running com.hsp...").
+4. **Watch out:** the documents commit starts a CI run of its own; a red `NoticeTimingIT` is B-081.
+
+### Open questions / blockers
+- None. No new business question, no new default.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Dev done (rework 1)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (final review, round 2) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: BUG-4 repaired in test code only, "Rework 1" in `03-dev-notes.md`, CI 51985817628 green, status "Dev done" |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. When it suits you: section 6 of the review (public repository, F-012.1, required CI jobs, defaults Q1 to Q23, none approved) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`), final review round 2.
+> 1. Read first: `CLAUDE.md` → `06-manager-review.md` (sections 3 and 7) → `03-dev-notes.md`, part "Rework 1" → the latest note in `HANDOFF.md` (developer → manager).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Dev done" (rework 1), CI of the last commit has a result, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: check BUG-4 and the CI run, then decide on the sign-off → round 2 in `06-manager-review.md`, committed and pushed; on sign-off prepare the pull request to `housing_society_1`.
+> 5. Focus on: BUG-4 only (`git diff dc86a3f 1097669`: two test files). No new tester or security round, because no product code changed. Watch out: a red `NoticeTimingIT` is B-081; DC-16 is open and never reported as passed; Q1 to Q23 are applied, not approved.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
