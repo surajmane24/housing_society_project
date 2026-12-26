@@ -1030,3 +1030,53 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch ✅, statu
 > 4. Your task: check all stages against their input and decide on the sign-off → `06-manager-review.md`, committed and pushed on the feature branch. If you sign off: status "Done" and the pull request to `housing_society_1`, which the product owner merges.
 > 5. Focus on: (a) 175 criteria: 173 met (AC-1.20 is new), AC-3.5 and 3.6 partly, because there was no real phone; (b) a phase for B-074 (Minor) and B-075 to B-077 (Low); SEC-2 is the accepted rest of ADR-017 C, now measured, to look at again with B-004; (c) the points of design 0.8 "For the Manager" (exception in ADR-007, code of Done features touched in slice 2), and O-1 and O-2 of the test report (CI time, a test close to its time limit); (d) say openly: the load run of 25/26 December stays "not passed", the one of 26 December 04:43 passed; nothing was tried on a real phone (DC-14); Q1 to Q32 are defaults, none approved. Do not repeat the 120-minute load run. Never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, his containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, `backend/target` or `web/.next`.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: the product owner for the merge, then the next feature of the plan; or the agent for rework).
+
+---
+## 2026-12-26 10:27 — manager → product owner (F-009 signed off), then business-analyst (F-011)
+**Feature:** F-009 · **Stage result:** SIGNED OFF, DONE · **Plan status set to:** Done
+**Branch:** `feature/F-009-complaints` · **Last commit:** this one (`F-009: manager — final review`) · **Pushed:** yes
+
+### What I did
+- Checked all five stages against their input; compared the 175 criteria by script; read the product code that decides who sees what.
+- Ran the feature's own tests. My first runs were not all green; the causes are in `06-manager-review.md` section 3 (a test that leaves UTC behind, now B-080; the wrong Node version on my side; the phone tests beside the backend tests).
+- Worked out the load run of 26 December again from the raw samples: passed, same figures.
+- Decided: B-074 to B-077 in the Phase 1 phase-end fix round; B-075 is wider than reported; SEC-2 with B-004; B-078 to B-080 are the first developer task of F-011. Closed: B-054, B-063, B-064, B-066, B-068, B-070, B-071.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| Traceability from request to test | ✅ | review section 2 |
+| No open Critical/Major defect, no Critical/High finding | ✅ | `04-test-report.md`, `05-security-report.md` |
+| Feature's own tests green | ✅ | review section 3, with the first red runs |
+| 175 criteria | ⚠️ 173 met, 2 partly | AC-3.5 and AC-3.6: no real phone (DC-14) |
+| Registry, architecture, ADRs | ✅ | ADR-007, 012, 016, 017 amended |
+
+### Instructions for the next agent
+1. **Product owner:** review and merge the pull request (`gh pr list --head feature/F-009-complaints`), then look at the defaults in review section 6.
+2. **Business analyst, after the merge:** F-011 with the entry conditions in the plan row.
+
+### Open questions / blockers
+- Q1 to Q32 are defaults, **none approved** by the product owner. B-052, B-060 and the numbers of B-067 and B-076 are open.
+- Nothing was tried on a real phone or emulator (B-007, DC-14). The load run of 25/26 December stays not passed; the one of 26 December 04:43 passed. The lowest memory values creep up by about 3 MB an hour, cause unknown (B-073).
+- No server that other people can reach before B-004 with B-017, B-028, B-030, B-045, and B-062, B-073 and F-025.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch ✅, status → Done ✅
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request of F-009), then `business-analyst` for F-011 |
+| **Feature** | F-011 Advertisements, folder `docs/features/F-011-advertisements/` (the business analyst creates it) |
+| **Branch** | `feature/F-011-advertisements` (base `housing_society_1`) |
+| **Ready to start?** | ❌ No: waiting on you to merge the pull request `feature/F-009-complaints` → `housing_society_1` |
+| **Command** | After the merge: `/feature F-011` (→ business-analyst) |
+| **Waiting on you** | 1. Merge the pull request (only this blocks F-011). 2. Review the defaults of F-009 (first Q1, Q2, Q5, Q6, Q9, Q16, Q17), then of F-008, F-007 and F-006. 3. Decide B-052, B-060 and the numbers of B-067 (default 20) and B-076 (default 10). 4. Read the Hindi and Marathi drafts. Points 2 to 4 are needed before the Phase 1 sign-off |
+
+**Copy-paste prompt (after the merge):**
+> Use the **business-analyst** agent for **F-011 Advertisements** (Phase 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-011 with its entry conditions, backlog B-065, B-078 to B-080) → `docs/FEATURE_REGISTRY.md` → `docs/decisions/ADR-017-file-storage.md` → `docs/features/F-008-notices-news/01-requirements.md` (model) → `docs/features/F-009-complaints/06-manager-review.md` → the latest note in `docs/features/F-009-complaints/HANDOFF.md` (manager → product owner, 2026-12-26).
+> 2. Run `git fetch origin`, then `git switch -c feature/F-011-advertisements origin/housing_society_1`. Never commit to `housing_society_1`.
+> 3. Check before starting: the pull request of F-009 is merged, F-008 and F-009 are Done and F-011 is Not started in the plan, the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task: write the requirements of F-011 → deliver `docs/features/F-011-advertisements/01-requirements.md`, committed and pushed on the feature branch.
+> 5. Focus on: picture, link, validity period and placement of an advertisement; who writes it and who sees it; where it appears in the feed and in the app; the first story is the carry-over B-078 to B-080. Reuse: `FileStorageService`, `useFileUploads`, `AuthImage`, `PlainText`, `ListPage`, `ListScreen`, the visibility and expiry pattern of notices. Watch out: JPEG and PNG only; links `https` only and shown honestly; no tracking of residents; no message to residents by default; nothing can be tried on a real phone now; give every open question a safe default, and call no default approved.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
