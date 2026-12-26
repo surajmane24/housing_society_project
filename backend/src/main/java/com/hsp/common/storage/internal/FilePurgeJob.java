@@ -47,16 +47,18 @@ public class FilePurgeJob {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final StorageProperties properties;
+    private final UploadTries tries;
     private final boolean enabled;
 
     public FilePurgeJob(StoredFileStore societies, StoredFileRepository files, ObjectStore store, TransactionTemplate tx, Clock clock,
-            StorageProperties properties, @Value("${hsp.storage.purge-enabled:true}") boolean enabled) {
+            StorageProperties properties, UploadTries tries, @Value("${hsp.storage.purge-enabled:true}") boolean enabled) {
         this.societies = societies;
         this.files = files;
         this.store = store;
         this.tx = tx;
         this.clock = clock;
         this.properties = properties;
+        this.tries = tries;
         this.enabled = enabled;
     }
 
@@ -75,6 +77,7 @@ public class FilePurgeJob {
     }
 
     public Result runOnce() {
+        forgetOldTries();
         Instant now = clock.instant();
         Instant expiredBefore = now.minus(properties.pendingTtl()).minus(MARGIN);
         Run run = new Run();
@@ -96,6 +99,15 @@ public class FilePurgeJob {
             log.info("File purge: {} abandoned uploads, {} files deleted, {} not deleted", run.expired, run.purged, run.failed);
         }
         return new Result(run.expired, run.purged, run.failed, run.overdue);
+    }
+
+    /** B-063: tries that no limit looks at any more. A problem here never stops the work on the files. */
+    private void forgetOldTries() {
+        try {
+            tries.purge();
+        } catch (RuntimeException e) {
+            log.error("File purge: the old upload tries could not be deleted", e);
+        }
     }
 
     private static final class Run {

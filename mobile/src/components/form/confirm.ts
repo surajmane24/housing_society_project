@@ -13,3 +13,17 @@ export function confirmAction(o: {
     { text: o.confirmLabel, onPress: o.onConfirm },
   ]);
 }
+
+/** One of two ways to do something, or none (Android shows at most three buttons). */
+export function chooseAction(o: {
+  title: string;
+  choices: [{ label: string; onPress: () => void }, { label: string; onPress: () => void }];
+  cancelLabel: string;
+}) {
+  Alert.alert(
+    o.title,
+    undefined,
+    [{ text: o.cancelLabel, style: 'cancel' }, ...o.choices.map(({ label, onPress }) => ({ text: label, onPress }))],
+    { cancelable: true },
+  );
+}

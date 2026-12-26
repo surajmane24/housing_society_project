@@ -52,21 +52,22 @@ public class NoticeReadService {
 
     /**
      * The person opened the live notice. The first time makes the receipt, the first time after a content change moves its last time, every other
-     * time writes nothing and takes no lock. Two devices at once make one receipt with the earlier time (AC-11.8).
+     * time writes nothing and takes no lock. Two devices at once make one receipt with the earlier time (AC-11.8). What counts is the content
+     * version of {@code notice} as this person gets it, never a time (B-071).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(Notice notice, UUID memberId, Instant now) {
-        Instant last = reads.lastReadAt(notice.getId(), memberId).orElse(null);
-        Instant changed = notice.getContentChangedAt();
-        if (last != null && (changed == null || !last.isBefore(changed))) {
+        long shown = notice.getContentVersion();
+        Long seen = reads.shownVersion(notice.getId(), memberId).orElse(null);
+        if (seen != null && seen >= shown) {
             return;
         }
         locks.lock("notice-read:" + notice.getId() + ":" + memberId);
         NoticeRead known = reads.findByNoticeIdAndMemberId(notice.getId(), memberId).orElse(null);
         if (known == null) {
-            reads.save(new NoticeRead(notice.getId(), memberId, now));
-        } else if (known.isBefore(changed) && known.getLastReadAt().isBefore(now)) {
-            known.readAgain(now);
+            reads.save(new NoticeRead(notice.getId(), memberId, shown, now));
+        } else if (known.getContentVersion() < shown) {
+            known.readAgain(shown, now);
         }
     }
 
@@ -127,18 +128,18 @@ public class NoticeReadService {
     /** The readers of now, each with the own receipt; a receipt of somebody who is no reader any more is dropped (AC-11.5). */
     private List<Line> lines(Notice n) {
         Map<UUID, Receipt> receipts = reads.receipts(n.getId()).stream().collect(Collectors.toMap(Receipt::memberId, r -> r));
-        return readers.all().stream().map(r -> new Line(r, receipts.get(r.memberId()), n.getContentChangedAt())).toList();
+        return readers.all().stream().map(r -> new Line(r, receipts.get(r.memberId()), n.getContentVersion())).toList();
     }
 
     /** @param receipt null = not read */
-    private record Line(Reader reader, Receipt receipt, Instant changedAt) {
+    private record Line(Reader reader, Receipt receipt, long contentVersion) {
 
         boolean isRead() {
             return receipt != null;
         }
 
         boolean beforeLastUpdate() {
-            return receipt != null && changedAt != null && receipt.lastReadAt().isBefore(changedAt);
+            return receipt != null && receipt.contentVersion() < contentVersion;
         }
 
         boolean matches(String lowerCase) {

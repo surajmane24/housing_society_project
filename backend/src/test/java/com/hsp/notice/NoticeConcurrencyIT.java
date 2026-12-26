@@ -2,11 +2,14 @@ package com.hsp.notice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notice.service.NoticeLock;
+import java.sql.Connection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -125,6 +128,48 @@ class NoticeConcurrencyIT extends NoticeApiSupport {
             assertThat(only(out, 409).body()).as("round %d", round).contains("CONCURRENT_MODIFICATION");
             assertThat(row(id)).containsEntry("status", withdrawn ? "WITHDRAWN" : "PUBLISHED").containsEntry("title", withdrawn ? "Water supply off" : "Changed title").containsEntry("version", 1L);
         }
+    }
+
+    /**
+     * B-071, F-008 AC-11.3, the order forced: a change has its time already, two people open the notice, the change is committed. Both got the old
+     * text, so both have read it "before the last update", although their time is later than the time of the change.
+     */
+    @Test
+    void whoOpensANoticeWhileAChangeIsBeingSavedHasReadTheOldText() throws Exception {
+        LoggedIn a = manager();
+        LoggedIn fresh = owner(a, "Asha Rao");
+        LoggedIn again = owner(a, "Binu Rao");
+        String id = published(a, "text", "First text");
+        open(again, id).andExpect(jsonPath("$.text").value("First text"));
+        change(a, id, 0, "text", "Second text").andExpect(status().isOk());
+        try (ExecutorService pool = Executors.newSingleThreadExecutor(); Connection holder = db.getDataSource().getConnection()) {
+            holder.setAutoCommit(false);
+            try (var hold = holder.prepareStatement("select 1 from notice where id = ?::uuid for no key update")) { // stops the UPDATE of the change, no reader
+                hold.setString(1, id);
+                hold.execute();
+            }
+            Future<Answer> change = pool.submit(call(() -> change(a, id, 1, "text", "Third text")));
+            try {
+                await().atMost(Duration.ofSeconds(20)).until(() -> db.queryForObject("select count(*) from pg_locks where locktype = 'transactionid' and not granted", Integer.class) > 0);
+                for (LoggedIn who : List.of(fresh, again)) {
+                    open(who, id).andExpect(status().isOk()).andExpect(jsonPath("$.text").value("Second text"));
+                }
+            } finally {
+                holder.rollback();
+            }
+            assertThat(change.get().status()).isEqualTo(200);
+        }
+        assertThat(db.queryForObject("select count(*) from notice n join notice_read r on r.notice_id = n.id where n.id = ?::uuid and r.last_read_at > n.content_changed_at", Integer.class, id))
+                .as("the order of this test: both opened after the time of the change").isEqualTo(2);
+
+        String reads = API + "/" + id + "/reads";
+        fetch(a, reads + "/summary").andExpect(jsonPath("$.read").value(2)).andExpect(jsonPath("$.readBeforeUpdate").value(2));
+        assertThat(NoticeApiSupport.<List<String>>read(fetch(a, reads, "show", "READ_BEFORE_UPDATE"), "$.items[*].name")).containsExactly("Asha Rao", "Binu Rao");
+        assertThat(NoticeApiSupport.<List<Boolean>>read(fetch(a, reads, "show", "READ"), "$.items[*].beforeLastUpdate")).containsExactly(true, true);
+        open(fresh, id).andExpect(jsonPath("$.text").value("Third text"));
+        assertThat(NoticeApiSupport.<List<String>>read(fetch(a, reads, "show", "READ_BEFORE_UPDATE"), "$.items[*].name")).containsExactly("Binu Rao");
+        open(again, id).andExpect(jsonPath("$.text").value("Third text"));
+        fetch(a, reads + "/summary").andExpect(jsonPath("$.read").value(2)).andExpect(jsonPath("$.readBeforeUpdate").value(0));
     }
 
     /** AC-4.8, trap 6: every write waits for the lock before it reads anything, and asks for the role after it. */

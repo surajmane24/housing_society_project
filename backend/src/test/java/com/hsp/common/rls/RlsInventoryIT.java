@@ -72,6 +72,14 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             // F-008 V23: notices and their read receipts (only a draft is deleted, by an UPDATE; a receipt stays)
             Map.entry("notice", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("notice_read", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // F-009 V24: tries to upload a file; the application can neither change nor delete one
+            Map.entry("upload_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
+            // F-009 V25: complaints; nothing is ever deleted, and a reminder that was made is never changed
+            Map.entry("complaint", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("complaint_entry", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("complaint_photo", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            Map.entry("complaint_reminder", new Line("S", true, Set.of("society_isolation"), "SI")),
+            Map.entry("complaint_counter", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("wing", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("flat", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("tenancy", new Line("S", true, Set.of("society_isolation"), "SIU")),

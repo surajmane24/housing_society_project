@@ -160,6 +160,21 @@ class NoticeSchemaIT extends AbstractIntegrationTest {
         refused("fk_notice_withdrawn_by", "status = 'WITHDRAWN', withdrawn_at = now(), withdraw_reason = 'Wrong date', withdrawn_by_member_id = " + stranger, id);
     }
 
+    /** V26, B-071. */
+    @Test
+    void theContentVersions() {
+        UUID id = publishedNotice();
+        refused("ck_notice_content_version", "content_version = 1", id);
+        accepted("content_changed_at = published_at, content_version = 1", id);
+        refused("ck_notice_content_version", "content_version = -1", id);
+        refused("ck_notice_content_version", "content_changed_at = null", id);
+        assertThatThrownBy(() -> owner.update("update notice set content_version = null where id = ?", id)).hasMessageContaining("null value in column \"content_version\"");
+        owner.update("insert into notice_read (id, society_id, created_at, created_by, updated_at, updated_by, notice_id, member_id, first_read_at, last_read_at)"
+                + " values (gen_random_uuid(), ?, now(), 'test', now(), 'test', ?, ?, now(), now())", a.society().getId(), id, a.member().getId());
+        assertThatThrownBy(() -> owner.update("update notice_read set content_version = -1 where notice_id = ?", id)).hasMessageContaining("ck_notice_read_content_version");
+        assertThatThrownBy(() -> owner.update("update notice_read set content_version = null where notice_id = ?", id)).hasMessageContaining("null value in column \"content_version\"");
+    }
+
     @Test
     void aReadReceipt() {
         UUID notice = publishedNotice();

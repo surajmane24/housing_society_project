@@ -254,15 +254,22 @@ class FileStorageServiceIT extends FileStorageSupport {
     @Test
     void sixtyUploadsAnHour() {
         LoggedIn a = treasurer();
-        UUID first = pdf(a);
-        age(first, "50 minutes");
+        pdf(a);
+        ageTry(a, "50 minutes");
         for (int i = 1; i < 60; i++) {
             discard(a, pdf(a));
         }
         HspException e = refused(ErrorCode.RATE_LIMITED, () -> pdf(a));
         assertThat((Long) e.properties().get("retryAfterSeconds")).isBetween(500L, 601L);
-        age(first, "61 minutes");
+        ageTry(a, "61 minutes");
         pdf(a);
+    }
+
+    /** B-063: the hour counts tries, so the oldest try (and no longer the row of the file) is what gets older. */
+    private void ageTry(LoggedIn who, String interval) {
+        assertThat(db.update("""
+                update upload_attempt set attempted_at = now() - ?::interval
+                 where id = (select id from upload_attempt where member_id = ? order by attempted_at limit 1)""", interval, who.member().getId())).isEqualTo(1);
     }
 
     @Test

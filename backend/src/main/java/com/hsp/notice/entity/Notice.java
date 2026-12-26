@@ -59,6 +59,10 @@ public class Notice extends BaseEntity {
     @Column(name = "content_changed_at")
     private Instant contentChangedAt;
 
+    /** How often title, text or files changed after publishing (V26); a read receipt keeps the one that was shown. */
+    @Column(name = "content_version", nullable = false)
+    private long contentVersion;
+
     @Column(name = "published_by_member_id")
     private UUID publishedByMemberId;
 
@@ -104,6 +108,7 @@ public class Notice extends BaseEntity {
         this.changedAt = at;
         if (content) {
             this.contentChangedAt = at;
+            this.contentVersion++;
         }
     }
 
@@ -159,6 +164,7 @@ public class Notice extends BaseEntity {
     public UUID getChangedByMemberId() { return changedByMemberId; }
     public Instant getChangedAt() { return changedAt; }
     public Instant getContentChangedAt() { return contentChangedAt; }
+    public long getContentVersion() { return contentVersion; }
     public UUID getPublishedByMemberId() { return publishedByMemberId; }
     public Instant getPublishedAt() { return publishedAt; }
     public UUID getWithdrawnByMemberId() { return withdrawnByMemberId; }

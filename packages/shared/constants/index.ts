@@ -8,7 +8,13 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
-export const NOTIFICATION_CATEGORIES = ['ACCOUNT', 'COMMITTEE_ALERTS', 'BILLS_PAYMENTS', 'NOTICES'] as const;
+export const NOTIFICATION_CATEGORIES = [
+  'ACCOUNT',
+  'COMMITTEE_ALERTS',
+  'BILLS_PAYMENTS',
+  'NOTICES',
+  'COMPLAINTS',
+] as const;
 export type NotificationCategoryCode = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** F-010: the Notification types that exist in Phase 1 (labels `notificationType.<CODE>`); the log filter lists them. A feature with a new type adds it here. */
@@ -25,6 +31,12 @@ export const NOTIFICATION_TYPES = [
   'EXPENSE_DECIDED',
   'NOTICE_PUBLISHED',
   'NOTICE_URGENT',
+  'COMPLAINT_RAISED',
+  'COMPLAINT_ASSIGNED',
+  'COMPLAINT_STATUS_CHANGED',
+  'COMPLAINT_COMMENT_ADDED',
+  'COMPLAINT_SLA_DUE',
+  'COMPLAINT_OVERDUE_SUMMARY',
   'EMAIL_CONFIRMATION_CODE',
   'TEST_NOTIFICATION',
 ] as const;
@@ -51,3 +63,38 @@ export type NoticeCategoryName = (typeof NOTICE_CATEGORIES)[number];
 /** F-008: what the committee sees as the status of a notice (backend `NoticeState`, labels `noticeState.<CODE>`). */
 export const NOTICE_STATES = ['DRAFT', 'PUBLISHED', 'EXPIRED', 'WITHDRAWN'] as const;
 export type NoticeStateName = (typeof NOTICE_STATES)[number];
+
+/** F-009: the fixed list of complaint categories in the order of BR-11 (backend `ComplaintCategory`, labels `complaintCategory.<CODE>`). */
+export const COMPLAINT_CATEGORIES = [
+  'WATER_PLUMBING',
+  'ELECTRICITY',
+  'LIFT',
+  'SECURITY_SAFETY',
+  'CLEANING_GARBAGE',
+  'PARKING',
+  'COMMON_AMENITIES',
+  'NOISE_NUISANCE',
+  'PEST_CONTROL',
+  'BUILDING_REPAIRS',
+  'OTHER',
+] as const;
+export type ComplaintCategoryName = (typeof COMPLAINT_CATEGORIES)[number];
+
+/** F-009: the statuses in the order a complaint goes through them (backend `ComplaintStatus`, labels `complaintStatus.<CODE>`). */
+export const COMPLAINT_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
+export type ComplaintStatusName = (typeof COMPLAINT_STATUSES)[number];
+
+/** F-009: what "My complaints" can show (backend `MyComplaintsShown`); the first one is shown at the start. */
+export const MY_COMPLAINTS_SHOWN = ['NOT_CLOSED', 'CLOSED', 'ALL'] as const;
+
+/** F-009: the rating filter of "All complaints" (backend `HandlerListQuery.Rating`): 1 or 2 stars, 3, 4 or 5, not rated. */
+export const COMPLAINT_RATING_FILTERS = ['LOW', 'MID', 'HIGH', 'NONE'] as const;
+
+/** The filter of "All complaints" each number above the list stands for: the list then shows exactly that many (F-009 AC-6.4). */
+export const COMPLAINT_FIGURE_FILTERS = {
+  open: { status: 'OPEN' },
+  inProgress: { status: 'IN_PROGRESS' },
+  resolved: { status: 'RESOLVED' },
+  pastTarget: { pastTarget: 'true' },
+  unassigned: { assigned: 'NONE' },
+} as const;

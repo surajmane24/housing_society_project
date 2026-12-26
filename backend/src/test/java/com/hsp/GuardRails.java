@@ -63,6 +63,10 @@ final class GuardRails {
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
             "com.hsp.common.storage.internal.StoredFileStore",
+            // F-009 (V25): the complaint counter is no entity, and a photo has the id of its stored file; from slice 4 on also the clock
+            "com.hsp.complaint.store.ComplaintStore",
+            // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.storage.internal.UploadTries",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -91,6 +95,8 @@ final class GuardRails {
             "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
             // F-007 (ADR-017, design 5.1.6): the purge job works inside each society with files to delete in turn
             "com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs"),
+            // F-009 (design 8.1): the clock of the complaints works inside each society with work in turn
+            "com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs"),
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
             "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
@@ -134,6 +140,10 @@ final class GuardRails {
             Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
             // F-007 (ADR-012 X-10): the societies with files to delete
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
+            Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
+            Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
             Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
 
@@ -469,6 +479,54 @@ final class GuardRails {
             .should().accessFieldWhere(DescribedPredicate.describe("the target is a constant of Role",
                     (com.tngtech.archunit.core.domain.JavaFieldAccess access) -> access.getTargetOwner().getName().equals("com.hsp.common.security.Role")))
             .allowEmptyShould(true);
+
+    /** F-009 (C-7, AC-16.9). */
+    static final ArchRule COMPLAINTS_STAY_ALONE = noClasses()
+            .that().resideInAPackage("com.hsp.complaint..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
+            .allowEmptyShould(true);
+
+    /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */
+    static final ArchRule COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS = noClasses()
+            .that(DescribedPredicate.describe("are not HandlerComplaintViews", (JavaClass c) -> !c.getName().equals("com.hsp.complaint.service.HandlerComplaintViews")))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.repository.ComplaintEntryRepository", Set.of("fullTimeline"))
+                    .or(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("allPhotos"))))
+            .allowEmptyShould(true);
+
+    /** F-009 (AC-15.5): the read for the deletion holds the photos of notes too, so no view may use it. */
+    static final ArchRule COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW = noClasses()
+            .that(DescribedPredicate.describe("are not ComplaintPhotos", (JavaClass c) -> !c.getName().equals("com.hsp.complaint.service.ComplaintPhotos")))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("toDelete")))
+            .allowEmptyShould(true);
+
+    /** F-009 (AC-4.4): the class that builds the answer of the raiser cannot even read what he must not see. */
+    static final ArchRule COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL = noClasses()
+            .that().haveSimpleNameStartingWith("Resident").and().resideInAPackage("com.hsp.complaint.service..")
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getStateVersion", "getAssigneeMemberId", "getAssignedByMemberId", "getAssignedAt", "getWorkGivenTo", "getAnswerBy",
+                    "getFirstAnswerAt", "getSolveFrom", "getSolveBy", "getCommentCount", "getNoteCount", "getPhotoCount"))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getActorMemberId", "getOldCategory", "getNewCategory", "getAssigneeMemberId", "getSolveBy", "getTargetMet",
+                            "getRemovedKind", "getRefEntryId", "getReason", "getRemovedCount")))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintPhoto", Set.of("getAudience", "getUploadedByMemberId", "getRemovedHow")))
+                    .or(complaintMember("com.hsp.complaint.repository.ComplaintPhotoRepository", Set.of("allPhotos", "anyPhoto"))))
+            .orShould().dependOnClassesThat().haveSimpleNameStartingWith("Handler")
+            .orShould().dependOnClassesThat().haveSimpleName("ComplaintHandlers")
+            .orShould().dependOnClassesThat().haveSimpleName("NotificationContacts")
+            .allowEmptyShould(true);
+
+    /** F-009 (C-1, design 5.5): the classes that may ask who raised a complaint, about which flat it is, or for whom an entry is. */
+    static final Set<String> COMPLAINT_WHO_ALLOWED = Set.of("com.hsp.complaint.entity.Complaint", "com.hsp.complaint.entity.ComplaintEntry", "com.hsp.complaint.service.ComplaintVisibility",
+            "com.hsp.complaint.service.ResidentComplaintViews", "com.hsp.complaint.service.HandlerComplaintViews");
+
+    static final ArchRule COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST = noClasses()
+            .that(DescribedPredicate.describe("are not in COMPLAINT_WHO_ALLOWED", (JavaClass c) -> !COMPLAINT_WHO_ALLOWED.contains(c.getName())))
+            .should().accessTargetWhere(complaintMember("com.hsp.complaint.entity.Complaint", Set.of("getRaisedByMemberId", "getFlatId"))
+                    .or(complaintMember("com.hsp.complaint.entity.ComplaintEntry", Set.of("getAudience"))))
+            .allowEmptyShould(true);
+
+    /** A call or a method reference to one of these methods. */
+    private static DescribedPredicate<JavaAccess<?>> complaintMember(String owner, Set<String> names) {
+        return DescribedPredicate.describe("the target is one of " + names + " of " + owner, access -> access.getTargetOwner().getName().equals(owner) && names.contains(access.getTarget().getName()));
+    }
 
     // ---- Conditions ----
 
@@ -1034,6 +1092,7 @@ final class GuardRails {
         all.addAll(PLATFORM_ENTITIES);
         all.addAll(PLATFORM_REPOSITORIES.values());
         all.addAll(NOTICE_STATE_ALLOWED);
+        all.addAll(COMPLAINT_WHO_ALLOWED);
         all.add(UPLOAD_READER);
         return all;
     }

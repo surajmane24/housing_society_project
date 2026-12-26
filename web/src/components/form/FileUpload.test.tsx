@@ -90,7 +90,18 @@ describe('several files (F-007 AC-2.1, 2.2, 2.5)', () => {
     expect(await screen.findByText('At most 5 files can be attached.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('ids')).toHaveTextContent('f1,f2,f3,f4,f5'));
     expect(upload).toHaveBeenCalledTimes(5);
-    expect(screen.queryByText('This file is empty.')).not.toBeInTheDocument();
+    // B-068: the earlier refusals are still there, each with its reason
+    expect(screen.getByText('This file is empty.')).toBeInTheDocument();
+    expect(items().map((i) => i.querySelector('p')!.textContent)).toEqual([
+      'empty.pdf',
+      'bill.jpg',
+      'PDF 1',
+      'PDF 2',
+      'PDF 3',
+      'PDF 4',
+      'PDF 5',
+      'sixth.pdf',
+    ]);
   });
 
   it('a photo the browser cannot make smaller is sent; the reason of the server is shown', async () => {

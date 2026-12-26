@@ -53,6 +53,8 @@ jobs:
         run: |
           set -o pipefail
           ./mvnw -B verify 2>&1 | tee mvn.log
+      - name: tools · the load test compiles (it uses the test classes of the backend, B-070)
+        run: javac -d "$RUNNER_TEMP/load-test" -cp backend/target/test-classes tools/load-test/*.java
       - name: backend · show failing tests
         if: failure()
         working-directory: backend

@@ -26,6 +26,7 @@ const cleanUp = () =>
   sql(`
     DELETE FROM notice_read;
     DELETE FROM stored_file WHERE owner_type = 'NOTICE' OR purpose = 'NOTICE_FILE';
+    DELETE FROM upload_attempt;
     DELETE FROM inbox_item WHERE notification_id IN (SELECT n.id FROM notification n WHERE n.type LIKE 'NOTICE_%');
     DELETE FROM notification_request WHERE type LIKE 'NOTICE_%';
     DELETE FROM notice;
@@ -118,6 +119,25 @@ test('a notice with a picture and a PDF: published, read, downloaded, changed, w
   await expect(kiran.getByTestId('list-empty')).toHaveText(/No notices yet/);
   await fill(kiran, TITLE);
   await expect(kiran.getByTestId('pdf-warning')).toHaveCount(0);
+  await test.step('a failed file blocks the save', async () => {
+    // B-068 (F-009 AC-1.12 to 1.14): a good file chosen afterwards does not hide the failed one
+    const files = kiran.getByTestId('upload-items').getByRole('listitem');
+    const bad = { name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<html></html>') };
+    await kiran.getByLabel(FILES).setInputFiles([bad]);
+    await expect(kiran.getByText('Only JPEG, PNG or PDF files are accepted.')).toBeVisible();
+    await kiran.getByLabel(FILES).setInputFiles([{ ...bad, name: 'other.pdf', buffer: PDF }]);
+    await expect(files).toContainText(['scan.pdf', 'PDF 1']);
+    await expect(kiran.getByText('Uploading…')).toHaveCount(0);
+    for (const button of ['Save as draft', 'Publish']) {
+      await kiran.getByRole('button', { name: button }).click();
+      await expect(files.first()).toContainText('This file was not uploaded. Remove it or choose it again.');
+      await expect(kiran.getByRole('alertdialog')).toHaveCount(0);
+      await expect(kiran).toHaveURL(/\/new$/);
+    }
+    await kiran.getByRole('button', { name: 'Remove scan.pdf' }).click();
+    await kiran.getByRole('button', { name: 'Remove PDF 1' }).click();
+    await expect(files).toHaveCount(0);
+  });
   await kiran.getByLabel(FILES).setInputFiles([
     { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: await picture(kiran, 3000, 2000) },
     { name: 'Flat 302 legal notice.pdf', mimeType: 'application/pdf', buffer: PDF },

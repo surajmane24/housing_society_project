@@ -32,6 +32,10 @@ public class PageQueryArgumentResolver implements HandlerMethodArgumentResolver 
         if (size < 1 || size > PageQuery.MAX_SIZE) {
             errors.add(new FieldViolation("size", "validation.size.range"));
         }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            // B-054: the database is asked for the rows after page x size, an int
+            errors.add(new FieldViolation("page", "validation.page.max"));
+        }
         SortableFields allowedAnnotation = parameter.getParameterAnnotation(SortableFields.class);
         Set<String> allowed = allowedAnnotation == null ? Set.of() : Set.of(allowedAnnotation.value());
         List<Sort.Order> orders = new ArrayList<>();

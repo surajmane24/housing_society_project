@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
+import { mine } from '@/components/complaints/complaintTestData';
 import { wantedPage } from '@/navigation/wantedPage';
 import { fakeServer, json, ME, problem } from '@/test/server';
 
@@ -144,26 +145,80 @@ describe('the wanted page after login (AC-2.3, F-002/BUG-2)', () => {
     expect(await screen.findByTestId('profile-name')).toBeTruthy();
   });
 
-  it('a push of a notice that was tapped while logged out leads to the notice after the login (F-008 AC-9.10)', async () => {
+  const TARGET = '0f8fad5b-d9cb-469f-a165-7086772895aa';
+  /** The person is logged out and taps a push whose item belongs to `kind`; then he logs in. */
+  async function tapLoggedOut(kind: string, permission: string, routes: Record<string, () => Response>) {
     const ITEM = '0f8fad5b-d9cb-469f-a165-70867728950e';
-    const NOTICE = '0f8fad5b-d9cb-469f-a165-7086772895aa';
-    const source = { kind: 'NOTICE', id: NOTICE, available: true };
+    const source = { kind, id: TARGET, available: true };
     const item = { id: ITEM, title: 'New notice', body: 'x', createdAt: '2026-12-24T01:00:00Z', read: true, source };
-    global.fetch = fakeServer({
+    const server = fakeServer({
       'POST /api/v1/auth/otp': otp,
       'POST /api/v1/auth/login': () =>
         json({ accessToken: 'a3', expiresInSeconds: 600, personId: ME.personId, refreshToken: 'r3' }),
-      'GET /api/v1/me': () => json({ ...ME, permissions: ['PROFILE_OWN', 'NOTIFICATIONS_OWN', 'NOTICES_VIEW'] }),
+      'GET /api/v1/me': () => json({ ...ME, permissions: ['PROFILE_OWN', 'NOTIFICATIONS_OWN', permission] }),
       [`GET /api/v1/me/inbox-items/${ITEM}`]: () => json(item),
-      [`GET /api/v1/notices/${NOTICE}`]: () =>
-        json({ id: NOTICE, title: 'Water', category: 'NEWS', text: 'x', publishedAt: item.createdAt, files: [] }),
-    }).fetch;
+      ...routes,
+    });
+    global.fetch = server.fetch;
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await screen.findByTestId('mobile-input');
     wantedPage.remember(`/notifications/${ITEM}?open=1`);
     await logInOnScreen();
+    return server;
+  }
+
+  it('a push of a notice that was tapped while logged out leads to the notice after the login (F-008 AC-9.10)', async () => {
+    await tapLoggedOut('NOTICE', 'NOTICES_VIEW', {
+      [`GET /api/v1/notices/${TARGET}`]: () =>
+        json({
+          id: TARGET,
+          title: 'Water',
+          category: 'NEWS',
+          text: 'x',
+          publishedAt: '2026-12-24T01:00:00Z',
+          files: [],
+        }),
+    });
     expect((await screen.findByTestId('notice-title')).props.children).toBe('Water');
   });
+
+  it('a push of a complaint that was tapped while logged out leads to the complaint after the login (F-009 AC-4.8)', async () => {
+    const own = `GET /api/v1/my-complaints/${TARGET}`;
+    const server = await tapLoggedOut('COMPLAINT', 'COMPLAINTS_OWN', { [own]: () => json(mine({ id: TARGET })) });
+    expect((await screen.findByTestId('complaint-title')).props.children).toBe('Water leaking in the kitchen');
+    expect(server.count(own)).toBe(1);
+  });
+
+  it.each([
+    ['/my-complaints', 'COMPLAINTS_OWN', 'My complaints'],
+    ['/complaints', 'COMPLAINTS_MANAGE', 'All complaints'],
+  ])(
+    'the menu entry %s opens a working screen, and only with its permission (F-009 AC-6.8)',
+    async (url, permission, title) => {
+      const list = () => json({ items: [], page: 0, size: 20, totalItems: 0 });
+      const server = await openAs(url, [permission], {
+        'GET /api/v1/my-complaints': list,
+        'GET /api/v1/complaints': list,
+      });
+      expect((await screen.findByTestId('list-title')).props.children).toBe(title);
+      expect(server.count(`GET /api/v1${url}`)).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(['/my-complaints', '/my-complaints/new', '/complaints', `/complaints/${TARGET}`])(
+    'without a permission for complaints %s shows and asks nothing (F-009 AC-6.8)',
+    async (url) => {
+      const server = await openAs(url, ['PROFILE_OWN'], {});
+      expect(await screen.findByTestId('forbidden')).toBeTruthy();
+      expect(server.calls.map((c) => c.key).filter((k) => k.includes('complaints'))).toEqual([]);
+    },
+  );
+
+  /** Opens an address with a running session of a person with these permissions. */
+  function openAs(url: string, permissions: string[], routes: Record<string, () => Response>) {
+    mockSecure.set('hsp.refreshToken', 'r1');
+    return open({ ...renewOk, 'GET /api/v1/me': () => json({ ...ME, permissions }), ...routes }, url);
+  }
 
   it('after a normal logout the person lands on the home screen, not on the page left', async () => {
     mockSecure.set('hsp.refreshToken', 'r1');

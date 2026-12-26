@@ -8,18 +8,21 @@ export function Button({
   disabled = false,
   variant = 'primary',
   testID,
+  accessibilityLabel = label,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   variant?: 'primary' | 'outline' | 'link';
   testID?: string;
+  /** Says more than the label where several buttons have the same one. */
+  accessibilityLabel?: string;
 }) {
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

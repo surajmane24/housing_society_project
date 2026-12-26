@@ -31,7 +31,7 @@ const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
 /**
  * The files of a form, for every feature with uploads (F-007 US-2): checks each chosen file, makes photos smaller and uploads one after the
- * other at once. The items outlive a failed save. `upload` and `discard` are the calls of the feature.
+ * other at once. A failed file stays in the list until the person removes it or chooses it again. The items outlive a failed save. `upload` and `discard` are the calls of the feature.
  *
  * Every form asks `confirmSave()` before it saves (B-058): a record is never saved without a file that the person sees in the list.
  */
@@ -92,8 +92,16 @@ export function useFileUploads(options: {
       }
       return { item: { ...item, problem: 'TOO_MANY' satisfies FileProblem }, file };
     });
-    // earlier refusals have been read: only those of this choice are shown
-    setItems((all) => [...all.filter((i) => !i.problem), ...added.map((a) => a.item)]);
+    // a failed file leaves the list only by "Remove" or when a file of the same name is chosen: the new try takes its place (B-068)
+    setItems((all) => {
+      const list = [...all];
+      for (const { item } of added) {
+        const failed = list.findIndex((i) => all.includes(i) && i.problem && i.localName === item.localName);
+        if (failed < 0) list.push(item);
+        else list[failed] = item;
+      }
+      return list;
+    });
     setSaveRefused(false);
     for (const { item, file } of added)
       if (!item.problem) queue.current = queue.current.then(() => send(item.key, file));

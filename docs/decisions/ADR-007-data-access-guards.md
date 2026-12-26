@@ -161,3 +161,47 @@ List changes (F-007 `02-design.md` sections 8.2 and 9.3, ADR-017); no other rule
 | New ArchUnit rules | `S3_SDK_ONLY_IN_STORAGE`, `IMAGEIO_ONLY_IN_STORAGE` (`javax.imageio..`, `java.awt..`), `STORAGE_INTERNALS_STAY_INSIDE`, `EXPENSE_DOES_NOT_USE_BILLING` |
 
 New society tables `stored_file` (V21), `expense`, `expense_settings` (V22): standard RLS policy, composite foreign keys to `society_member`, no DELETE grant, and a CHECK that forbids the soft delete (a file row is the proof of what happened to the bytes; an expense is cancelled, never deleted).
+
+## Amended 2026-12-25 (F-009 T-1, developer; decided in F-009 `02-design.md` 5.1 and ADR-012 X-11)
+List changes only; no rule changes.
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.common.storage.internal.UploadTries` (inserts and counts the rows of `upload_attempt`, which is not an entity; one narrow function) |
+| Narrow paths (G-F24-2) | + `UploadTries.purge` only from `com.hsp.common.storage.internal.FilePurgeJob` |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `purge_upload_attempts` only in `UploadTries.java` |
+
+## Amended 2026-12-25 (F-009 T-7, developer; decided in F-009 `02-design.md` 5.5 and ADR-012 X-12)
+| List / rule | Change |
+|---|---|
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `societies_with_complaint_work` only in `ComplaintStore.java` (called from slice 4 on) |
+| New ArchUnit rule | `COMPLAINTS_STAY_ALONE`: `com.hsp.complaint..` uses nothing of `billing`, `expense` or `notice` |
+
+New society tables `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25): standard RLS policy, no DELETE grant.
+
+## Amended 2026-12-25 (F-009 T-9 and T-10, developer; decided in F-009 `02-design.md` 5.4 and 5.5)
+| List / rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.complaint.store.ComplaintStore` (the counter of the complaint numbers, which is not an entity) |
+| New ArchUnit rules | `COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS`, `COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL`, `COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST` (list `COMPLAINT_WHO_ALLOWED`) |
+
+## Amended 2026-12-25 (F-009 design review after slice 6, architect; F-009 `02-design.md` 0.8, A-4 and A-5)
+List changes, and one named exception to the reading of the `@PreAuthorize` rule. **The rule itself does not change:** an annotation is exactly `hasAuthority('X')` with X a `Permission`; `hasAnyAuthority`, `permitAll` and `isAuthenticated` stay forbidden.
+
+| List / rule | Change |
+|---|---|
+| `SOCIETY_CONTEXT_ALLOWED` | + `com.hsp.complaint.service.ComplaintClockJob`: `runAs` (the clock of the complaints works inside each society with work in turn, outside a transaction; F-009 design 8.1). In the guard rail since slice 4; this line was missing |
+| Narrow paths (G-F24-2) | + `ComplaintStore.societiesWithWork` only from `ComplaintClockJob` (in the guard rail since slice 4) |
+| `DIRECT_SQL_ALLOWED`, `com.hsp.complaint.store.ComplaintStore` | No new class; the text of 2026-12-25 (T-9 and T-10) named the counter only. The class holds all direct SQL of the module: the counter of the complaint numbers; the insert of a `complaint_photo` row, whose id must be the id of the stored file (`BaseEntity` always makes its own); the claims of the clock with `FOR UPDATE SKIP LOCKED`; the rows of `complaint_reminder` with `ON CONFLICT DO NOTHING`; the call of `societies_with_complaint_work`. Every statement runs inside the society of the request or of `runAs` and under row-level security |
+
+**An address for the holders of either of two permissions.** The annotation can name one permission only. Where an address is for people with permission A **or** permission B, and no single permission describes them:
+1. The annotation is `hasAuthority('PROFILE_OWN')`, which every login has. It means "a login is needed" and nothing more.
+2. The **first statement of the service method** refuses everybody who has neither A nor B (403 `FORBIDDEN`), before any id, body or file is looked at, in the class that decides access for the module.
+3. A test names the annotation of the address, and a test goes through every role and expects the refusal. Without both the address is not allowed.
+4. The address is in the list below. A new entry needs a line in the design of its feature and here.
+
+| Address | The real rule | Decided in | Tests |
+|---|---|---|---|
+| `POST /api/v1/complaint-photos` | `COMPLAINTS_OWN` with a current flat, or `COMPLAINTS_MANAGE` | `ComplaintVisibility.requireMayUpload` | `ComplaintApiShapeTest.thePermissionOfEachPhotoAddress`, `ComplaintPermissionMatrixIT`, `ComplaintPhotoUploadIT.whoMayUpload` |
+| `DELETE /api/v1/complaint-photos/{fileId}` | `COMPLAINTS_OWN` or `COMPLAINTS_MANAGE`, and the file is the caller's own and unattached | `ComplaintVisibility.requireEitherPermission`, then the file store | the same |
+
+**Why not the alternatives.** `hasAnyAuthority` in the annotation: the SEC-15 rule would have two patterns in every module, and "one address, one permission" is what makes the permission table readable. A third permission for the upload: it would have to be given to exactly the roles that hold one of the two others, a copy that somebody must keep equal in `RolePermissions` (and in B-006 later). **What this costs:** the API description shows `PROFILE_OWN` for these two addresses, so the permission table of the code no longer tells the whole rule for them; this list does. A later change that drops the check in the service is caught by the tests of point 3, not by the build rule.

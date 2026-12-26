@@ -1,6 +1,7 @@
 package com.hsp.people.service;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.text.SearchText;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.repository.MemberRepository;
@@ -79,8 +80,13 @@ public class NotificationContacts {
     /** The members (any status) whose name contains the text, case-insensitive, at most 500 (the notification log search). */
     @Transactional(readOnly = true)
     public Set<UUID> memberIdsByName(String text) {
-        String pattern = "%" + text.strip().toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        return Set.copyOf(members.findIdsByNamePattern(pattern, org.springframework.data.domain.PageRequest.of(0, 500)));
+        return memberIdsByName(text, 500);
+    }
+
+    /** The same, at most {@code max}: for a search that must not lose anybody (F-009). */
+    @Transactional(readOnly = true)
+    public Set<UUID> memberIdsByName(String text, int max) {
+        return Set.copyOf(members.findIdsByNamePattern(SearchText.contains(text), org.springframework.data.domain.PageRequest.of(0, max)));
     }
 
     private static ContactFacts facts(Member m) {

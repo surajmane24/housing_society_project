@@ -42,7 +42,11 @@ final class SqlNameRules {
             Map.entry("release_push_token", "DeviceStore.java"),
             Map.entry("societies_with_auto_dues_reminders", "BillingSocietyStore.java"),
             // F-007 (V21, X-10): the societies with files to delete from the storage
-            Map.entry("societies_with_file_work", "StoredFileStore.java"));
+            Map.entry("societies_with_file_work", "StoredFileStore.java"),
+            // F-009 (V24, X-11): upload tries older than 24 hours
+            Map.entry("purge_upload_attempts", "UploadTries.java"),
+            // F-009 (V25, X-12): the societies with work for the complaint clock (the class comes with its job, slice 4)
+            Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 
     private static final Pattern HSP_RLS_NAME = Pattern.compile("hsp_rls\\.([A-Za-z_][A-Za-z0-9_]*)");
 

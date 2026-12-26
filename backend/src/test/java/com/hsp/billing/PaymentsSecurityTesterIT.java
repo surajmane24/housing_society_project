@@ -499,7 +499,8 @@ class PaymentsSecurityTesterIT extends ResidentWorldSupport {
         for (String h : hostile) {
             // payment and preview amount
             assertThat(send("POST", "/api/v1/payments", upi(flat, "1", "UPISEC000001").replace("\"amount\":\"1\"", "\"amount\":" + h), admin)).as("payment " + h).isEqualTo(400);
-            assertThat(lastBody).as("payment " + h).doesNotContain("SENTINEL").doesNotContain("Exception").doesNotContain("com.hsp").doesNotContain("jackson").doesNotContain("e999");
+            assertThat(lastBody).as("payment " + h).doesNotContain("SENTINEL").doesNotContain("Exception").doesNotContain("com.hsp").doesNotContain("jackson");
+            assertThat(lastBody.replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "")).as("payment %s, without the request id, in which e999 can stand by chance", h).doesNotContain("e999");
             assertThat(send("POST", "/api/v1/payments/preview", "{\"flatId\":\"" + flat + "\",\"amount\":" + h + "}", admin)).as("preview " + h).isEqualTo(400);
             // opening balances, both amounts
             for (String f : List.of("owes", "advance")) {

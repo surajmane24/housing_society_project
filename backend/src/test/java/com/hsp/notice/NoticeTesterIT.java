@@ -218,12 +218,12 @@ class NoticeTesterIT extends NoticeApiSupport {
         assertThat(row(live)).containsEntry("version", 0L).containsEntry("status", "PUBLISHED");
     }
 
-    /** F-008/BUG-3 (Minor, every paged list of the product): page x size above 2,147,483,647 is a server error. To be turned round with the fix: 400 or an empty page. */
+    /** F-008/BUG-3, turned round by B-054 (F-009 AC-1.8): page x size above 2,147,483,647 was a server error in every paged list. */
     @Test
-    void knownGap_aPageNumberBehindEveryListIsAServerError() throws Exception {
+    void aPageNumberBehindEveryListIsRefused() throws Exception {
         LoggedIn a = manager();
         for (String path : List.of(API, ALL)) {
-            fetch(a, path + "?page=2147483647&size=100").andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+            invalid(fetch(a, path + "?page=2147483647&size=100"), "page");
         }
     }
 

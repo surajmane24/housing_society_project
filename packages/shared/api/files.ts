@@ -32,11 +32,24 @@ export function importFileProblem(file: { name: string; size: number }): 'notXls
   return null;
 }
 
-/** The body of an upload. With `fileName` every file is sent under that name, so the name on the person's device never leaves it (F-007 AC-2.5). */
-export const multipart = (fields: Record<string, string | Blob>, fileName?: string) => (): FormData => {
+/**
+ * A file on a phone as a part of an upload. The `fetch` of the phone app (Expo SDK 58) takes an object with `bytes()` and refuses the `{ uri }`
+ * object of older React Native. `name` is one the app made, never the name on the person's device. A browser cannot send this.
+ */
+export interface PhoneFile {
+  name: string;
+  type: string;
+  bytes: () => Promise<Uint8Array>;
+}
+const isPhoneFile = (value: Blob | PhoneFile): value is PhoneFile => 'bytes' in value && !(value instanceof Blob);
+
+/** The body of an upload. With `fileName` every blob is sent under that name, so the name on the person's device never leaves it (F-007 AC-2.5). */
+export const multipart = (fields: Record<string, string | Blob | PhoneFile>, fileName?: string) => (): FormData => {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields))
-    if (fileName && typeof value !== 'string') form.append(key, value, fileName);
+    if (typeof value === 'string') form.append(key, value);
+    else if (isPhoneFile(value)) form.append(key, value as never);
+    else if (fileName) form.append(key, value, fileName);
     else form.append(key, value);
   return form;
 };

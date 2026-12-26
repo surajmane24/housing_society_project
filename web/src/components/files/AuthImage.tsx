@@ -13,12 +13,15 @@ export function AuthImage({
   kind,
   load,
   alt,
+  notShownText,
 }: {
   /** Names the file in the query cache, e.g. the ids of the record and the file. */
   fileKey: readonly string[];
   kind: PictureKind;
   load: () => Promise<DownloadedFile>;
   alt: string;
+  /** What stands in the place of a picture that cannot be loaded; "This file …" when not given. */
+  notShownText?: string | undefined;
 }) {
   const { t } = useTranslation();
   const picture = useFilePicture(fileKey, kind, load);
@@ -31,7 +34,7 @@ export function AuthImage({
   if (!picture.data)
     return (
       <p role="alert" className="text-destructive text-sm">
-        {t('files.notShown')}
+        {notShownText ?? t('files.notShown')}
       </p>
     );
   return <img src={picture.data} alt={alt} className="h-auto max-w-full rounded-md border" />;

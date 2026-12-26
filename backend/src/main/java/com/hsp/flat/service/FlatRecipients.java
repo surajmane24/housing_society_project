@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.text.SearchText;
 import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.repository.FlatLinkRepository;
@@ -43,6 +44,12 @@ public class FlatRecipients {
             flats.findAllById(Set.copyOf(flatIds)).forEach(f -> out.put(f.getId(), f.getLabel()));
         }
         return out;
+    }
+
+    /** The flats whose label contains the text, in any case, with the dash ({@code a-302}) or without it ({@code a302}); for a search "by flat" in another module. */
+    @Transactional(readOnly = true)
+    public Set<UUID> flatIdsByLabel(String text) {
+        return Set.copyOf(flats.findIdsByLabelPattern(SearchText.contains(text)));
     }
 
     /** The current links of these flats with one of these relations. */

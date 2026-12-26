@@ -14,9 +14,10 @@ import com.hsp.common.storage.internal.RemoveReason;
 import com.hsp.common.storage.internal.StorageProperties;
 import com.hsp.common.storage.internal.StoredFile;
 import com.hsp.common.storage.internal.StoredFileRepository;
+import com.hsp.common.storage.internal.UploadTries;
+import com.hsp.common.storage.internal.UploadTurns;
 import com.hsp.common.tenancy.SocietyContext;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
@@ -26,7 +27,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,10 +47,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class FileStorageService {
 
-    /** Uploads of one person in one hour, over all purposes. */
-    static final int MAX_UPLOADS_PER_HOUR = 60;
-    private static final Duration HOUR = Duration.ofHours(1);
-
     private final StoredFileRepository files;
     private final ObjectStore store;
     private final FileUploadCheck check;
@@ -58,9 +54,11 @@ public class FileStorageService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final StorageProperties properties;
+    private final UploadTries tries;
+    private final UploadTurns turns;
 
     public FileStorageService(StoredFileRepository files, ObjectStore store, FileUploadCheck check, AdvisoryLock locks, TransactionTemplate tx, Clock clock,
-            StorageProperties properties) {
+            StorageProperties properties, UploadTries tries, UploadTurns turns) {
         this.files = files;
         this.store = store;
         this.check = check;
@@ -68,10 +66,13 @@ public class FileStorageService {
         this.tx = tx;
         this.clock = clock;
         this.properties = properties;
+        this.tries = tries;
+        this.turns = turns;
     }
 
     /**
-     * Checks, cleans and stores one file. It waits, unattached, for {@code hsp.storage.pending-ttl} and is then deleted.
+     * Checks, cleans and stores one file. It waits, unattached, for {@code hsp.storage.pending-ttl} and is then deleted. Every call is a
+     * try that counts towards 60 an hour, whatever becomes of it (B-063), and one person's files are worked on one after the other.
      *
      * @throws FileRefusal  the content is not accepted (422 with the reason)
      * @throws HspException {@code FILE_TOO_LARGE}, {@code FILE_LIMIT_REACHED}, {@code RATE_LIMITED}, {@code FILE_STORAGE_UNAVAILABLE}
@@ -80,6 +81,7 @@ public class FileStorageService {
         requireNoTransaction("upload");
         UUID society = SocietyContext.require();
         UUID member = caller.memberId();
+        tries.take(member); // first, with its own commit: nothing has looked at the file yet
         if (bytes == null || bytes.length == 0) {
             throw new FileRefusal(FileRefusal.Reason.EMPTY);
         }
@@ -87,12 +89,12 @@ public class FileStorageService {
             throw tooLarge();
         }
         requireRoom(policy, member); // before the expensive work; counted again under the lock below
-        Checked file = check.check(bytes, policy);
+        Checked file = turns.oneAtATime(member, () -> check.check(bytes, policy));
         if (file.bytes().length > policy.maxBytes()) {
             throw tooLarge();
         }
         UUID id = tx.execute(status -> {
-            locks.lock("file-upload:" + society + ":" + member);
+            locks.lock(UploadTries.lockKey(society, member));
             requireRoom(policy, member);
             return files.saveAndFlush(new StoredFile(policy.purpose(), file.kind(), file.bytes().length, file.sha256(), file.width(), file.height(), member)).getId();
         });
@@ -160,6 +162,12 @@ public class FileStorageService {
         return files.attachedTo(owner.type(), owner.id()).stream().map(StoredFileRepository.Row::info).toList();
     }
 
+    /** The files of several records of one type, in one read and in no order; for a screen that shows them all. */
+    @Transactional(readOnly = true)
+    public List<StoredFileInfo> filesOf(String ownerType, Collection<UUID> ownerIds) {
+        return ownerIds.isEmpty() ? List.of() : files.attachedToAny(ownerType, ownerIds).stream().map(StoredFileRepository.Row::info).toList();
+    }
+
     /** How many files each of these records has (one query for a page of a list); 0 for a record without files. */
     @Transactional(readOnly = true)
     public Map<UUID, Integer> countsOf(String ownerType, Collection<UUID> ownerIds) {
@@ -205,15 +213,8 @@ public class FileStorageService {
     }
 
     private void requireRoom(FilePolicy policy, UUID member) {
-        Instant now = clock.instant();
-        if (files.countWaiting(member, policy.purpose(), now.minus(properties.pendingTtl())) >= policy.maxPendingPerUploader()) {
+        if (files.countWaiting(member, policy.purpose(), clock.instant().minus(properties.pendingTtl())) >= policy.maxPendingPerUploader()) {
             throw new HspException(ErrorCode.FILE_LIMIT_REACHED, "Too many unattached files").with("max", policy.maxPendingPerUploader());
-        }
-        List<Instant> times = files.uploadTimes(member, now.minus(HOUR), Limit.of(MAX_UPLOADS_PER_HOUR));
-        if (times.size() >= MAX_UPLOADS_PER_HOUR) {
-            // there is room again when the oldest of the last 60 is an hour old
-            long wait = Duration.between(now, times.getLast().plus(HOUR)).toSeconds() + 1;
-            throw new HspException(ErrorCode.RATE_LIMITED, "Too many uploads in an hour").withDetail("error.RATE_LIMITED.uploads").with("retryAfterSeconds", wait);
         }
     }
 

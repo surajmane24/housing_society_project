@@ -4,9 +4,12 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -17,6 +20,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.hibernate.annotations.SQLRestriction;
@@ -77,6 +82,27 @@ class ArchitectureRulesTest {
     static final ArchRule featuresDoNotTouchEachOthersRepositories = classes()
             .should(notUseOtherFeatureRepository())
             .allowEmptyShould(true);
+
+    /** F-009 (C-7, AC-16.9): complaints use nothing of money or notices, so also none of their locks. The bad example breaks the rule on purpose. */
+    @ArchTest
+    static void complaintsStayAlone(JavaClasses classes) {
+        GuardRails.COMPLAINTS_STAY_ALONE.check(classes.that(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage("..badexamples.."))));
+    }
+
+    /** F-009 (AC-1.18): every address that takes a file, by name, and each reads it with {@code UploadBytes}. A new one is added here on purpose. */
+    @ArchTest
+    static void everyUploadAddressIsKnownAndReadsWithUploadBytes(JavaClasses classes) {
+        Map<String, Boolean> found = new TreeMap<>();
+        for (JavaClass c : classes.that(JavaClass.Predicates.resideInAPackage("..controller.."))) {
+            for (JavaMethod m : c.getMethods()) {
+                if (m.getRawParameterTypes().stream().anyMatch(p -> p.isAssignableTo("org.springframework.web.multipart.MultipartFile"))) {
+                    found.put(c.getSimpleName() + "." + m.getName(), m.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().getName().equals(GuardRails.UPLOAD_READER)));
+                }
+            }
+        }
+        assertThat(found).isEqualTo(Map.of("ExpenseFileController.upload", true, "NoticeFileController.upload", true, "ComplaintPhotoController.uploadPhoto", true,
+                "FlatImportController.preview", true, "FlatImportController.errorFile", true, "FlatImportController.run", true));
+    }
 
     private static final Pattern FEATURE = Pattern.compile("^com\\.hsp\\.([a-z0-9]+)\\.");
     private static final Pattern REPO = Pattern.compile("^com\\.hsp\\.([a-z0-9]+)\\.repository(\\.|$)");

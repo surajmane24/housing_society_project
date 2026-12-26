@@ -33,7 +33,11 @@ export function fakeServer(routes: Record<string, Handler>) {
   const fetch = jest.fn(async (input: Request) => {
     const key = `${input.method} ${new URL(input.url).pathname}`;
     const text = await input.clone().text();
-    calls.push({ key, body: text ? JSON.parse(text) : undefined, headers: input.headers });
+    calls.push({
+      key,
+      body: text && !input.headers.get('content-type')?.startsWith('multipart') ? JSON.parse(text) : undefined,
+      headers: input.headers,
+    });
     const handler = routes[key];
     return handler ? handler(input) : problem(404, 'NOT_FOUND');
   });

@@ -2,6 +2,8 @@ package com.hsp.common.security;
 
 import static com.hsp.common.security.Permission.BILLING_MANAGE;
 import static com.hsp.common.security.Permission.BILLS_VIEW;
+import static com.hsp.common.security.Permission.COMPLAINTS_MANAGE;
+import static com.hsp.common.security.Permission.COMPLAINTS_OWN;
 import static com.hsp.common.security.Permission.DUES_REMIND;
 import static com.hsp.common.security.Permission.DUES_VIEW;
 import static com.hsp.common.security.Permission.EXPENSES_APPROVE;
@@ -51,7 +53,7 @@ class RolePermissionsTest {
                 SOCIETY_VIEW, SOCIETY_VIEW_TAX, SOCIETY_EDIT, FLATS_VIEW, FLATS_EDIT, RESIDENTS_MANAGE, FLATS_IMPORT, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW,
                 NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, NOTIFICATION_LOG_VIEW_ALL, DUES_REMIND,
                 EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE, EXPENSE_SETTINGS_MANAGE,
-                NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT, NOTICES_MANAGE, NOTICE_READS_VIEW);
+                NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT, NOTICES_MANAGE, NOTICE_READS_VIEW, COMPLAINTS_MANAGE);
     }
 
     @Test
@@ -65,19 +67,19 @@ class RolePermissionsTest {
     @Test
     void committeeMemberSeesPeopleAndFlatsWithMaskedNumbersAndNoTaxNumbers() {
         assertThat(RolePermissions.of(Role.COMMITTEE_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, PEOPLE_VIEW,
-                SOCIETY_VIEW, FLATS_VIEW, NOTIFICATIONS_OWN, NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT, NOTICES_MANAGE, NOTICE_READS_VIEW);
+                SOCIETY_VIEW, FLATS_VIEW, NOTIFICATIONS_OWN, NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT, NOTICES_MANAGE, NOTICE_READS_VIEW, COMPLAINTS_MANAGE);
     }
 
     @Test
     void ownerAndTenantSeeTheirFlatAndManageTheirHousehold() {
         for (Role r : new Role[] {Role.OWNER, Role.TENANT}) {
-            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES, NOTIFICATIONS_OWN, NOTICES_VIEW);
+            assertThat(RolePermissions.of(r)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, HOUSEHOLD_FAMILY, MY_BILLS, MY_DUES, NOTIFICATIONS_OWN, NOTICES_VIEW, COMPLAINTS_OWN);
         }
     }
 
     @Test
     void aFamilyMemberSeesTheFlatButManagesNobody() {
-        assertThat(RolePermissions.of(Role.FAMILY_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, NOTIFICATIONS_OWN, NOTICES_VIEW);
+        assertThat(RolePermissions.of(Role.FAMILY_MEMBER)).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN, SOCIETY_VIEW, MY_FLAT, NOTIFICATIONS_OWN, NOTICES_VIEW, COMPLAINTS_OWN);
     }
 
     @Test
@@ -85,7 +87,7 @@ class RolePermissionsTest {
         assertThat(RolePermissions.of(EnumSet.of(Role.OWNER, Role.TREASURER))).containsExactlyInAnyOrder(PROFILE_OWN, SESSION_OWN,
                 PEOPLE_VIEW, PEOPLE_VIEW_MOBILE, SOCIETY_VIEW, SOCIETY_VIEW_TAX, FLATS_VIEW, FLATS_EXPORT, BILLING_MANAGE, BILLS_VIEW, PAYMENTS_MANAGE, DUES_VIEW, MY_BILLS, MY_DUES, MY_FLAT, HOUSEHOLD_FAMILY,
                 NOTIFICATIONS_OWN, NOTIFICATION_SETTINGS_MANAGE, NOTIFICATION_LOG_VIEW, DUES_REMIND, EXPENSES_VIEW, EXPENSES_MANAGE, EXPENSES_APPROVE,
-                NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT);
+                NOTICES_VIEW, NOTICES_VIEW_WITHOUT_FLAT, COMPLAINTS_OWN);
     }
 
     @Test

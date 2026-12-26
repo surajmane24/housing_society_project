@@ -42,6 +42,11 @@ export function notificationTarget(source: NotificationSourceRef | null | undefi
       return `/expenses/${source.id}`;
     case 'NOTICE':
       return `/notices/${source.id}`;
+    case 'COMPLAINT':
+      return `/complaints/${source.id}`;
+    // the weekly summary; the id is the society
+    case 'COMPLAINT_LIST':
+      return '/complaints?pastTarget=true';
     default:
       return null;
   }

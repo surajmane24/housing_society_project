@@ -138,9 +138,9 @@ describe('new expense (S-46; F-007 US-1)', () => {
     expect(s.count(CREATE)).toBe(0);
     expect(router.push).not.toHaveBeenCalled();
 
-    // chosen again, and this time it works
+    // chosen again (the same name takes its place, B-068), and this time it works
     broken = false;
-    fireEvent.change(chooser, { target: { files: [pdf] } });
+    fireEvent.change(chooser, { target: { files: [new File([pdf], file.name, { type: pdf.type })] } });
     await screen.findByRole('button', { name: 'Remove PDF 1' });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     expect(screen.queryByText(NOT_UPLOADED)).not.toBeInTheDocument();

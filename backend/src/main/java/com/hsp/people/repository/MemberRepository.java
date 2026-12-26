@@ -59,7 +59,10 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
     @Query("select m from Member m join fetch m.person where m.status = com.hsp.people.entity.MemberStatus.ACTIVE and array_contains(m.roles, :role)")
     java.util.List<Member> findActiveWithRole(String role);
 
-    /** F-010 (NotificationContacts): members whose name matches a LIKE pattern built by the caller (lower case, escaped with a backslash). */
-    @Query("select m.id from Member m join m.person p where lower(p.name) like :pattern escape '\\'")
+    /**
+     * F-010 (NotificationContacts): members whose name matches a LIKE pattern built by the caller (lower case, escaped with a backslash).
+     * Not a join: the database expects one match, and for a name that 6,000 residents have it read all members 6,000 times (4 to 5.5 s). So each name is read by the key of its member.
+     */
+    @Query("select m.id from Member m where (select lower(p.name) from Member x join x.person p where x.id = m.id) like :pattern escape '\\'")
     java.util.List<UUID> findIdsByNamePattern(String pattern, org.springframework.data.domain.Pageable limit);
 }

@@ -104,6 +104,37 @@ describe('One notification on the phone (S-35; AC-4.3, 4.6)', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
+  it('"Open" of a complaint leads to the complaint (F-009 AC-4.8)', async () => {
+    const source = { kind: 'COMPLAINT', id: 'c1', available: true };
+    await renderApp(<InboxItemScreen id="n1" />, { fetch: from(source).fetch });
+    await fireEvent.press(await screen.findByTestId('inbox-open'));
+    expect(mockPush).toHaveBeenCalledWith('/complaints/c1');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('after a tap on a push an available complaint opens at once, and the item is marked read (F-009 AC-4.8)', async () => {
+    const s = from({ kind: 'COMPLAINT', id: 'c1', available: true });
+    await renderApp(<InboxItemScreen id="n1" fromPush />, { fetch: s.fetch });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/complaints/c1'));
+    await waitFor(() => expect(s.count('POST /api/v1/me/inbox-items/n1/read')).toBe(1));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Open" of the weekly summary leads to the late complaints (F-009 AC-13.11)', async () => {
+    const source = { kind: 'COMPLAINT_LIST', id: 's1', available: true };
+    await renderApp(<InboxItemScreen id="n1" />, { fetch: from(source).fetch });
+    await fireEvent.press(await screen.findByTestId('inbox-open'));
+    expect(mockPush).toHaveBeenCalledWith('/complaints?pastTarget=true');
+  });
+
+  it('a complaint that is no longer available has no "Open" (F-009 AC-5.12)', async () => {
+    const source = { kind: 'COMPLAINT', id: 'c1', available: false };
+    await renderApp(<InboxItemScreen id="n1" fromPush />, { fetch: from(source).fetch });
+    expect(await screen.findByText('This is no longer available.')).toBeTruthy();
+    expect(screen.queryByTestId('inbox-open')).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a notice that is no longer available', { kind: 'NOTICE', id: 'x1', available: false }],
     ['a bill (F-010 AC-7.3)', { kind: 'BILL', id: 'b1', available: true }],

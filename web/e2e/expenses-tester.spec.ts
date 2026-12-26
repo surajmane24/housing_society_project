@@ -15,6 +15,7 @@ const cleanUp = () =>
   sql(`
     DELETE FROM expense_settings;
     DELETE FROM stored_file;
+    DELETE FROM upload_attempt;
     DELETE FROM expense;
     DELETE FROM inbox_item WHERE notification_id IN (SELECT n.id FROM notification n WHERE n.type LIKE 'EXPENSE_%');
     DELETE FROM notification_request WHERE type LIKE 'EXPENSE_%';

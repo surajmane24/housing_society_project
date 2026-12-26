@@ -15,7 +15,9 @@ export function StoredFile({
   ownerId,
   file,
   number,
+  name: ownName,
   alt,
+  notShownText,
   load,
   children,
 }: {
@@ -24,20 +26,30 @@ export function StoredFile({
   file: { id: string; kind: FileKindName };
   /** Its place in the list, from 1. */
   number: number;
+  /** Its name on the page and for a screen reader; "Picture n" or "PDF n" when not given. */
+  name?: string;
   /** What a screen reader says for the picture, when "Picture n" is not enough. */
   alt?: string;
+  /** See `AuthImage`. */
+  notShownText?: string;
   load: () => Promise<DownloadedFile>;
   /** More about this file: a warning, more buttons. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const download = useMutation({ mutationFn: load, onSuccess: saveDownload });
-  const name = t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
+  const name = ownName ?? t(isPicture(file.kind) ? 'files.picture' : 'files.pdf', { number });
   return (
     <li className="flex flex-col items-start gap-2" data-testid={`file-${number}`}>
       <p className="font-medium">{name}</p>
       {isPicture(file.kind) && (
-        <AuthImage fileKey={[ownerId, file.id]} kind={file.kind} alt={alt ?? name} load={load} />
+        <AuthImage
+          fileKey={[ownerId, file.id]}
+          kind={file.kind}
+          alt={alt ?? name}
+          load={load}
+          notShownText={notShownText}
+        />
       )}
       <Button
         variant="outline"
@@ -48,7 +60,7 @@ export function StoredFile({
       >
         {t('files.download')}
       </Button>
-      {download.isError && <FormAlert>{t('files.notShown')}</FormAlert>}
+      {download.isError && <FormAlert>{notShownText ?? t('files.notShown')}</FormAlert>}
       {children}
     </li>
   );

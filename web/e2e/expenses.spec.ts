@@ -18,6 +18,7 @@ const cleanUp = () =>
   sql(`
     DELETE FROM expense_settings;
     DELETE FROM stored_file;
+    DELETE FROM upload_attempt;
     DELETE FROM expense;
     DELETE FROM inbox_item WHERE notification_id IN (SELECT n.id FROM notification n WHERE n.type LIKE 'EXPENSE_%');
     DELETE FROM notification_request WHERE type LIKE 'EXPENSE_%';
@@ -105,6 +106,26 @@ test('a bill with photos and a PDF, list, summary, change, cancel, and the appro
   await expect(page.getByTestId('list-empty')).toBeVisible();
   await fill(page, 'REPAIRS_MAINTENANCE', 'Sharma Electricals', '12500.50');
   await expect(page.getByTestId('will-wait')).toHaveCount(0);
+  await test.step('a failed file blocks the save', async () => {
+    // B-068 (F-009 AC-1.12 to 1.14): a good file chosen afterwards does not hide the failed one
+    const files = page.getByTestId('upload-items').getByRole('listitem');
+    const bad = { name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<html></html>') };
+    await page.getByLabel('Bill files').setInputFiles([bad]);
+    await expect(page.getByText('Only JPEG, PNG or PDF files are accepted.')).toBeVisible();
+    await page.getByLabel('Bill files').setInputFiles([{ ...bad, name: 'other.pdf', buffer: PDF }]);
+    await expect(files).toContainText(['scan.pdf', 'PDF 1']);
+    await expect(page.getByText('Uploading…')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(files.first()).toContainText('This file was not uploaded. Remove it or choose it again.');
+    await expect(page).toHaveURL(/\/expenses\/new$/);
+    // the same name again: the new try takes the place of the failed one
+    await page.getByLabel('Bill files').setInputFiles([{ ...bad, buffer: PDF }]);
+    await expect(files).toContainText(['PDF 1', 'PDF 2']);
+    await expect(page.getByText('scan.pdf')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove PDF 2' }).click();
+    await page.getByRole('button', { name: 'Remove PDF 1' }).click();
+    await expect(files).toHaveCount(0);
+  });
   await page.getByLabel('Bill files').setInputFiles([
     { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: turned },
     { name: 'Ramesh salary Dec.pdf', mimeType: 'application/pdf', buffer: PDF },

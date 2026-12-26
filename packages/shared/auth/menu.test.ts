@@ -129,3 +129,45 @@ describe('notices entry (F-008 AC-8.1)', () => {
     expect(visibleMenu(['PEOPLE_VIEW', 'NOTICES_MANAGE']).map((i) => i.path)).not.toContain('/notices');
   });
 });
+
+describe('complaints entries (F-009 AC-6.8, AC-16.2)', () => {
+  // what `RolePermissions` of the backend gives each role; a person with several roles has all of them
+  const permissions = {
+    SOCIETY_ADMIN: ['PEOPLE_VIEW', 'NOTICES_VIEW', 'COMPLAINTS_MANAGE'],
+    COMMITTEE_MEMBER: ['PEOPLE_VIEW', 'NOTICES_VIEW', 'COMPLAINTS_MANAGE'],
+    TREASURER: ['PEOPLE_VIEW', 'NOTICES_VIEW'],
+    OWNER: ['MY_FLAT', 'NOTICES_VIEW', 'COMPLAINTS_OWN'],
+    TENANT: ['MY_FLAT', 'NOTICES_VIEW', 'COMPLAINTS_OWN'],
+    FAMILY_MEMBER: ['MY_FLAT', 'NOTICES_VIEW', 'COMPLAINTS_OWN'],
+  } as const;
+  const shown = (...roles: (keyof typeof permissions)[]) =>
+    visibleMenu(
+      roles.flatMap((r) => [...permissions[r]]),
+      { hasFlat: true },
+    )
+      .map((i) => i.path)
+      .filter((path) => path.includes('complaints'));
+
+  it.each([
+    ['SOCIETY_ADMIN', ['/complaints']],
+    ['COMMITTEE_MEMBER', ['/complaints']],
+    ['TREASURER', []],
+    ['OWNER', ['/my-complaints']],
+    ['TENANT', ['/my-complaints']],
+    ['FAMILY_MEMBER', ['/my-complaints']],
+  ] as const)('%s sees %j', (role, paths) => expect(shown(role)).toEqual(paths));
+
+  it('a committee member who lives here sees both', () => {
+    expect(shown('OWNER', 'COMMITTEE_MEMBER')).toEqual(['/my-complaints', '/complaints']);
+  });
+
+  it('a person who is not linked yet has the entry too: the page says what to wait for (AC-2.8)', () => {
+    expect(visibleMenu(['COMPLAINTS_OWN'], { hasFlat: false }).map((i) => i.path)).toContain('/my-complaints');
+  });
+
+  it('no permission, no entry', () => {
+    expect(visibleMenu(['PEOPLE_VIEW', 'NOTICES_VIEW', 'MY_FLAT'], { hasFlat: true }).map((i) => i.path)).not.toEqual(
+      expect.arrayContaining([expect.stringContaining('complaints')]),
+    );
+  });
+});

@@ -18,7 +18,7 @@ class GuardRailBadExamplesTest {
 
     private static final JavaClasses BAD = new ClassFileImporter().importPackages("com.hsp.badexamples", "com.hsp.people.badexamples",
             "com.hsp.society.badexamples", "com.hsp.flat.badexamples", "com.hsp.billing.badexamples", "com.hsp.expense.badexamples",
-            "com.hsp.notice.badexamples");
+            "com.hsp.notice.badexamples", "com.hsp.complaint.badexamples", "com.hsp.complaint.service.badexamples");
 
     private static void fails(ArchRule rule, String mention) {
         assertThatThrownBy(() -> rule.check(BAD)).isInstanceOf(AssertionError.class).hasMessageContaining(mention);
@@ -129,6 +129,24 @@ class GuardRailBadExamplesTest {
     void f008_aSecondVisibilityRuleIsRefused() {
         fails(GuardRails.NOTICE_STATE_ONLY_IN_THE_APPROVED_LIST, "BadNoticeReader");
         fails(GuardRails.NOTICE_NAMES_NO_ROLE, "BadNoticeReader");
+    }
+
+    /** F-009 (C-7). */
+    @Test
+    void f009_complaintsUsingNoticesIsRefused() {
+        fails(GuardRails.COMPLAINTS_STAY_ALONE, "BadNoticeUser");
+    }
+
+    /** F-009 (AC-4.4, C-1). */
+    @Test
+    void f009_theViewOfTheRaiserKnowsNothingInternal() {
+        fails(GuardRails.COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS, "ResidentBadViews");
+        fails(GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL, "ResidentBadViews");
+        fails(GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL, "Complaint.getStateVersion()");
+        fails(GuardRails.COMPLAINT_RESIDENT_VIEW_KNOWS_NOTHING_INTERNAL, "ComplaintPhotoRepository.anyPhoto(");
+        fails(GuardRails.COMPLAINT_FULL_TIMELINE_ONLY_FOR_HANDLERS, "ComplaintPhotoRepository.allPhotos(");
+        fails(GuardRails.COMPLAINT_PHOTOS_TO_DELETE_FOR_NO_VIEW, "ComplaintPhotoRepository.toDelete(");
+        fails(GuardRails.COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST, "ResidentBadViews");
     }
 
     @Test

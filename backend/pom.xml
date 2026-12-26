@@ -200,7 +200,22 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <environmentVariables>
+            <!-- B-066: some tests start the prod profile, which refuses to start on Linux without it -->
+            <MALLOC_ARENA_MAX>2</MALLOC_ARENA_MAX>
+          </environmentVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <environmentVariables>
+            <MALLOC_ARENA_MAX>2</MALLOC_ARENA_MAX>
+          </environmentVariables>
+        </configuration>
         <executions>
           <execution>
             <goals>

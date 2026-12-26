@@ -9,13 +9,14 @@ Full scope and phases: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md). Team rule
 
 ## Repository layout
 
-| Folder             | What it is                                                                     |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `backend/`         | Spring Boot API (Java 21, PostgreSQL 16, Flyway)                               |
-| `web/`             | Next.js admin and resident portal                                              |
-| `mobile/`          | Expo app for Android and iOS                                                   |
-| `packages/shared/` | TypeScript shared by web and mobile (API client, validation, i18n, formatting) |
-| `docs/`            | Plan, architecture, decisions (ADRs), feature folders                          |
+| Folder             | What it is                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `backend/`         | Spring Boot API (Java 21, PostgreSQL 16, Flyway)                                                      |
+| `web/`             | Next.js admin and resident portal                                                                     |
+| `mobile/`          | Expo app for Android and iOS                                                                          |
+| `packages/shared/` | TypeScript shared by web and mobile (API client, validation, i18n, formatting)                        |
+| `tools/`           | Tools for the team: [`load-test`](tools/load-test/README.md) (memory of a server while people upload) |
+| `docs/`            | Plan, architecture, decisions (ADRs), feature folders                                                 |
 
 ## Prerequisites
 
@@ -71,7 +72,7 @@ an EAS development build (device check DC-10).
 
 ### File storage (F-007, ADR-017)
 
-Uploaded files (bills of expenses, later photos and documents) live in one private bucket of any S3-compatible server. Locally that
+Uploaded files (bills of expenses, files of notices, photos of complaints) live in one private bucket of any S3-compatible server. Locally that
 is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-local` at its first start. Staging and production need:
 
 | Setting                            | What                                                                   |
@@ -81,22 +82,35 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 | `S3_BUCKET`                        | name of the bucket; the operator makes it, the server never does       |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY`   | keys that can only use this bucket (the secret at least 16 characters) |
 | `HSP_STORAGE_IMAGE_MAX_CONCURRENT` | pictures worked on at the same time, 1 to 8 (default 2)                |
-| `MALLOC_ARENA_MAX`                 | `2`; read by the C library of Linux, not by HSP (see Memory)           |
+| `MALLOC_ARENA_MAX`                 | `2`; on Linux the server refuses to start without it (see Memory)      |
 
 - **The bucket:** private (no public policy), **without versioning** (old versions would outlive a delete), encryption at rest on. The
   keys need `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:GetBucketVersioning`. The server checks the
   bucket at every start and stops when it is missing, refused, public or versioned. When the storage does not answer at all, the
   server starts and only files are "not available".
-- **Memory:** give the server **the Java heap + 1,050 MB**, for example a container of 1,562 MB with `-Xmx512m`, and **set the
+- **Memory:** give the server **the Java heap + 1,200 MB**, for example a container of 1,712 MB with `-Xmx512m`, and **set the
   environment variable `MALLOC_ARENA_MAX=2`** for the server process on Linux. It **must** be set: without it the same server was stopped
-  (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server warns at the start when it is missing.
-  Measured with uploads without a pause for 60 minutes, two pictures at a time: highest use 1,352 MB of 1,562. The heaviest picture that
-  is accepted needs about 145 MB outside the heap, two about 290 MB. The older figure of heap + 900 MB holds for a short burst only
-  (ADR-017, amendment A). Another heap size or more than two pictures at a time was not measured.
+  (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server
+  **refuses to start** on Linux when it is missing, not a number or above 2 (the operator commands `setup` and `change-mobile` run without it).
+  Measured on 26 December 2026 with uploads without a pause for 120 minutes at three addresses (expenses, notices, complaints), two
+  pictures at a time: highest use 1,363 MB of 1,712, no steady growth found. A run of the day before at 1,562 MB reached 1,402 MB, too close to
+  its mark of 90 %, so the older figure of heap + 1,050 MB is replaced. The heaviest picture that is accepted needs about 145 MB outside
+  the heap, two about 290 MB (ADR-017, amendment A). How it is measured: `tools/load-test/README.md`. Another heap size or more than two pictures at a time was not measured.
 - **Java:** the server needs a full JRE with the module `java.desktop` (for pictures); a "minimal" image without it does not work.
 - **Backup:** the database has only the list of files; back up the bucket too. Files deleted in HSP must also leave the backups.
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
   `File purge: ... removed files are still in the storage after more than 23 hours` (the promise "gone within 24 hours" is at risk).
+
+### Complaints (F-009)
+
+- **Who sees a complaint:** the person who raised it, while he has a current link to the flat (for a common area: to any flat), and the
+  handlers (Society Admin, Committee member). Nobody else of the same flat, and not the Treasurer.
+- **One job does everything that only time brings** (`ComplaintClockJob`, every 5 minutes and 2 minutes after a start): it closes a complaint 7
+  days after "Resolved", sends the reminders and the Monday summary, and takes the photos away 12 months after closing. After a stop it does
+  what was missed; two servers at once do nothing twice. Settings, both optional: `hsp.complaint.clock-cron` (Spring cron, zone Asia/Kolkata,
+  default `0 */5 * * * *`) and `hsp.complaint.clock-enabled=false`, which switches the job off on a server. **At least one server must run it.**
+- A complaint that fails in every run is left out, and the log has an error for it every 5 minutes. Nothing else warns you.
+- Residents attach JPEG and PNG only, no PDF, as long as files are not scanned for viruses (B-065).
 
 ## Install dependencies
 
@@ -214,6 +228,24 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 **F-005 (V16, V17):** the migrations run at the next backend start (they only add tables and columns; V1 to V15 are unchanged). Every flat starts with no dues from opening balances, every existing bill becomes an unpaid bill by itself (V16 back-fill), and the **late fee is Off** until the society switches it on in the billing settings (check the limits with your auditor first). The backend now includes PDFBox and two Mukta fonts (receipts and bills as PDF). The mobile app has two new Expo modules (`expo-file-system`, `expo-sharing`): run `pnpm install` and, for a development build, build the app again; Expo Go has both. Nothing else is needed.
 
 **F-006 (V20):** the migration runs at the next backend start. It adds the table `one_time_charge` and new columns on the bills; existing bills keep their data. Bills lists are now ordered by bill date, newest first. "Cancel all bills of a month" cancels only the monthly bills. An unpaid one-time bill gets the late fee of the society on the next monthly bill, if the late fee is on. Nothing else is needed.
+
+**F-007 (V21, V22): the server needs a file storage from this version on, and more memory.** The migrations run at the next backend start and only add tables (`stored_file`, `expense`, `expense_settings`). Before the update of staging or production:
+
+1. Make a private bucket without versioning and set `S3_ENDPOINT` (`https://`), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (settings `hsp.storage.*`; see [File storage](#file-storage-f-007-adr-017) for the rights of the key). Without them the server does not start. `HSP_STORAGE_IMAGE_MAX_CONCURRENT` can stay at its default 2.
+2. Give the server **the Java heap + 1,200 MB** (1,712 MB with `-Xmx512m`; the figure of the load test of F-009) and set **`MALLOC_ARENA_MAX=2`**.
+3. Use a full JRE with the module `java.desktop`, and back up the bucket together with the database.
+
+The approval of expenses by a second person is Off until the society switches it on.
+
+**F-008 (V23):** the migration runs at the next backend start and only adds the tables `notice` and `notice_read`. No new setting. The memory of the server is the one above: heap + 1,200 MB **with** `MALLOC_ARENA_MAX=2` (since F-009) replaces the older figures of heap + 900 MB and heap + 1,050 MB.
+
+**F-009 (V24, V25, V26):** the migrations run at the next backend start. They add tables, `upload_attempt` (V24) and `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25), and one column each to `notice` and `notice_read` (V26); existing read receipts keep their meaning.
+
+1. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. **Give the server the Java heap + 1,200 MB** (before: + 1,050 MB); more is under [File storage](#file-storage-f-007-adr-017).
+2. No new secret and no setting you must set. The two settings of the complaint job are optional, see [Complaints](#complaints-f-009).
+3. The mobile app has two new modules with native code (`expo-image-picker`, `expo-image-manipulator`): run `pnpm install` and build a development build again; Expo Go has both. The app asks for the camera and the photos when a person adds a photo.
+4. What people notice: "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A failed file stays in the list of a form until it is removed or chosen again. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.
+5. Everybody finds a new category "Complaints" in the notification settings, switched on. No e-mail is sent for complaints.
 
 ## First society and first login (F-002)
 

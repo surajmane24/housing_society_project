@@ -53,6 +53,27 @@ describe('my notification settings on the phone (S-36, AC-9.1 to AC-9.6)', () =>
     expect(sent).toEqual({ preferences: [{ category: 'BILLS_PAYMENTS', channel: 'EMAIL', enabled: false }] });
   });
 
+  it('has the Category "Complaints" with a push switch that can be switched off (F-009 AC-14.1)', async () => {
+    let sent: unknown;
+    const complaints = (on: boolean) =>
+      settings({ categories: [{ category: 'COMPLAINTS', inApp: 'ALWAYS', push: sw(on), email: sw(false, true) }] });
+    const s = fakeServer({
+      ...me,
+      'GET /api/v1/me/notification-settings': () => json(complaints(true)),
+      'PUT /api/v1/me/notification-settings': async (r) => {
+        sent = await r.clone().json();
+        return json(complaints(false));
+      },
+    });
+    await renderApp(<NotificationSettingsSection />, { fetch: s.fetch });
+    expect(await screen.findByText('Complaints')).toBeTruthy();
+    expect(screen.getByText('In the app: Always on')).toBeTruthy();
+    expect(screen.getByTestId('switch-COMPLAINTS-PUSH').props).toMatchObject({ value: true, disabled: false });
+    fireEvent(screen.getByTestId('switch-COMPLAINTS-PUSH'), 'valueChange', false);
+    await waitFor(() => expect(screen.getByTestId('switch-COMPLAINTS-PUSH').props.value).toBe(false));
+    expect(sent).toEqual({ preferences: [{ category: 'COMPLAINTS', channel: 'PUSH', enabled: false }] });
+  });
+
   it('says so when the settings cannot be loaded', async () => {
     await renderApp(<NotificationSettingsSection />, { fetch: fakeServer(me).fetch });
     expect(await screen.findByText('Your notification settings could not be loaded.')).toBeTruthy();

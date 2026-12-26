@@ -24,10 +24,6 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
              where f.uploadedByMemberId = :member and f.purpose = :purpose and f.status = FileStatus.PENDING and f.createdAt > :after""")
     long countWaiting(UUID member, String purpose, Instant after);
 
-    /** When this person uploaded something, newest first, whatever became of it. */
-    @Query("select f.createdAt from StoredFile f where f.uploadedByMemberId = :member and f.createdAt > :after order by f.createdAt desc")
-    List<Instant> uploadTimes(UUID member, Instant after, Limit limit);
-
     /** Everything a save of this owner may touch, locked in one order, so two saves never wait for each other in a circle. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Transactional(propagation = Propagation.MANDATORY)
@@ -46,6 +42,11 @@ public interface StoredFileRepository extends HspRepository<StoredFile, UUID> {
             select new com.hsp.common.storage.internal.StoredFileRepository$Row(f.id, f.kind, f.sizeBytes, f.width, f.height, f.position)
               from StoredFile f where f.ownerType = :ownerType and f.ownerId = :ownerId and f.status = FileStatus.ATTACHED order by f.position""")
     List<Row> attachedTo(String ownerType, UUID ownerId);
+
+    @Query("""
+            select new com.hsp.common.storage.internal.StoredFileRepository$Row(f.id, f.kind, f.sizeBytes, f.width, f.height, f.position)
+              from StoredFile f where f.ownerType = :ownerType and f.ownerId in :ownerIds and f.status = FileStatus.ATTACHED""")
+    List<Row> attachedToAny(String ownerType, Collection<UUID> ownerIds);
 
     @Query("""
             select new com.hsp.common.storage.internal.StoredFileRepository$Count(f.ownerId, f.kind, count(f))

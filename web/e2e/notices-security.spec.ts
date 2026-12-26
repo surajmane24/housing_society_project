@@ -19,6 +19,7 @@ const cleanUp = () =>
   sql(`
     DELETE FROM notice_read;
     DELETE FROM stored_file WHERE owner_type = 'NOTICE' OR purpose = 'NOTICE_FILE';
+    DELETE FROM upload_attempt;
     DELETE FROM inbox_item WHERE notification_id IN (SELECT n.id FROM notification n WHERE n.type LIKE 'NOTICE_%');
     DELETE FROM notification_request WHERE type LIKE 'NOTICE_%';
     DELETE FROM notice;
