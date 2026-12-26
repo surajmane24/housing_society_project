@@ -8,6 +8,7 @@ import com.hsp.expense.dto.ExpenseApproveRequest;
 import com.hsp.expense.dto.ExpenseChange;
 import com.hsp.expense.dto.ExpenseDetails;
 import com.hsp.expense.dto.ExpenseForm;
+import com.hsp.expense.dto.ExpenseListFilter;
 import com.hsp.expense.dto.ExpensePage;
 import com.hsp.expense.dto.ExpenseReasonRequest;
 import com.hsp.expense.entity.ExpenseCategory;
@@ -52,10 +53,10 @@ public class ExpenseController {
     @GetMapping
     @PreAuthorize("hasAuthority('EXPENSES_VIEW')")
     @PagingParameters
-    public ExpensePage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) ExpenseCategory category,
-            @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
+    public ExpensePage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String financialYear,
+            @RequestParam(required = false) ExpenseCategory category, @RequestParam(required = false) List<ExpenseStatus> status, @RequestParam(required = false) String search,
             @Parameter(hidden = true) @SortableFields({"expenseDate", "amount"}) PageQuery page) {
-        return queries.list(month, category, status, search, page, CurrentUser.require().memberId());
+        return queries.list(new ExpenseListFilter(month, financialYear, category, status, search), page, CurrentUser.require().memberId());
     }
 
     @GetMapping("/{id}")

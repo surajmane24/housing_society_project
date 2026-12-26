@@ -23,12 +23,26 @@ public record ExpenseSummary(
     public record CategoryRow(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ExpenseCategory category,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long count,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal amount) {}
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal amount) {
+
+        /** No amount in a log. */
+        @Override
+        public String toString() {
+            return "CategoryRow";
+        }
+    }
 
     @Schema(name = "ExpenseCountAndAmount")
     public record CountAndAmount(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long count,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal amount) {}
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal amount) {
+
+        /** No amount in a log. */
+        @Override
+        public String toString() {
+            return "CountAndAmount";
+        }
+    }
 
     /** All twelve months from April to March; a month without expenses has 0.00. */
     @Schema(name = "ExpenseYear")
