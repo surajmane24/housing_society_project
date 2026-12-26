@@ -833,7 +833,7 @@ Uploads: 791, of them 325 accepted, 324 answered 503 (both picture places taken;
 
 **What the run also shows, for the Manager: exports slow the uploads down.** The server had too little processor time for both.
 - 325 pictures were accepted in 15 minutes; the F-009 run accepted 5,260 in 120, about twice as many a minute.
-- Of the 50-megapixel pictures that got a place, 97 of 98 were refused after the limit of 6 seconds; in the F-009 run 155 of 1,115. The person reads that the picture cannot be read, although it is fine. Ordinary phone photos (`phone1` to `phone3`) were never refused with 422.
+- Of the 50-megapixel pictures that got a place, 97 of 98 were refused with 422; in the F-009 run 155 of 1,115. Of those of 25 megapixels 22 of 102; in the F-009 run 43 of 1,142. The cause is most likely the limit of 6 seconds for reading a picture: the same files are accepted on a quieter server. It was worked out from these numbers, the log does not name it. The other 23 answers 422 are the hostile test picture, which must be refused. The person reads that the picture cannot be read, although it is fine. Ordinary phone photos (`phone1` to `phone3`) were never refused with 422.
 - This is the worst case: two of the largest files all the time, with the load generator, database and storage on the same laptop. No mark covers it. Proposed as a backlog item (S6.7).
 
 A try of 2 minutes before it (21 files, highest 1,333.9 MB, no 500) only showed that the tool works. There was one real run; no run was thrown away.
@@ -875,7 +875,7 @@ None was removed, skipped or loosened. The lists with reasons: section 4, S1.4, 
 4. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review". The Hindi and Marathi texts are drafts (B-024).
 
 **Proposed backlog items for the Manager (not in the plan yet):**
-- *Heavy pictures beside large exports* (S6.3): a good picture of 50 megapixels is refused with "cannot be read" when the server is busy. Ideas: another text and "try again" for the time limit, or one export at a time (`HSP_EXPORT_MAX_CONCURRENT=1`). Severity Low.
+- *Heavy pictures beside large exports* (S6.3): a good picture of 25 or 50 megapixels can be refused with "cannot be read" when the server is busy. Ideas: another text and "try again" for the time limit, or one export at a time (`HSP_EXPORT_MAX_CONCURRENT=1`). Severity Low.
 - *Bills list at 390 px in Hindi and Marathi:* the words of the column "Payment" break inside a word. Older than F-012 (F-005). Severity Low.
 - *`NoticeTimingIT`* failed once by chance (S5.6). Severity Low.
 - *Maven cache* starts empty after a change of `pom.xml` (section 5.1). Severity Low.

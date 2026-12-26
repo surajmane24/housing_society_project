@@ -538,7 +538,7 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 3. **Reuse:** `report-world.ts` (people and figures), `xlsx.ts`, `ReportSupport`, `HarmlessCellsCheck`, `tools/load-test`.
 4. **How to run:** `web/README.md` for the browser tests, "Run it" in each slice of the notes for the rest. Test people exist only while `reports.spec.ts` runs; the first admin is 9000000101.
 5. **Least sure about:**
-   - Large pictures beside large exports: 97 of 98 pictures of 50 megapixels were refused with "cannot be read" in the load run (S6.3).
+   - Large pictures beside large exports: 97 of 98 good pictures of 50 megapixels and 22 of 102 of 25 megapixels were refused with "cannot be read" in the load run (S6.3). The cause, the time limit of 6 seconds, is inferred, not seen in the log.
    - The files were never opened in Microsoft Excel.
    - `PageLimitWalkIT` no longer walks over file addresses (S3.4).
    - The dues list on the phone keeps the title "Pending dues" with "Overdue only" (S5.6 no. 3).
