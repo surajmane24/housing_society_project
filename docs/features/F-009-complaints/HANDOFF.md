@@ -872,3 +872,66 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task, in this order, each committed and pushed: (a) **B-071**: migration V26, compare content versions instead of times, a new test that forces the order and is red without the fix, the old test unchanged and run at least 20 times, all tests of `com.hsp.notice`, CI green; (b) **the tool**: `win.py` with G1 and G2 (P4 and P6 as information), smaps every 10 minutes in `run.sh`, `LOAD_MEMORY` 1712, `watch.py`, README of the tool; `win.py` on the old `B.mem` must give slope −0.4, G1 +7.9, G2 +3.8, P4 −18.0, P6 +44.2, otherwise stop; (c) a rehearsal of at most 10 minutes, then **one** full run by AC-17.1 → a new section in `03-dev-notes.md` by AC-17.3, raw files in a new folder next to `keep\`.
 > 5. Focus on: AC-17.1 to AC-17.5. Watch out: do not change a mark or a figure; the run of 25/26 December stays "not passed" and sections 66 and 67 stay as they are; no second full run and no other setting after a miss (AC-17.5: one measuring run of at most 60 minutes only when G1, G2, P1 or P2 is missed; stop at once when only P3 is missed); no Java native memory tracking in the counted run; README, `application.yml`, ADR-017 and B-004 change only after a pass (then heap + 1,200 MB with date and highest value); not allowed for B-071: locking notices when they are read, an edit of V23, a looser or skipped test; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (passed: status "Dev done", next **tester**; missed: next **manager**).
+
+---
+## 2026-12-26 07:08 — developer → tester (F-009, rework done: B-071 fixed, the new 120-minute load run passed)
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-009-complaints`  **Last commit before this note:** `bbfdb03 F-009: dev — T-33 new 120-minute load run at 1,712 MB passed all marks ...`  **Pushed:** yes, with this note
+
+### What I did
+- **B-071 (`b39c803`, migration V26):** the committee's read receipts compare content versions instead of times. The new test forces the order and was red without the fix (`$.readBeforeUpdate` expected 2, was 0). The old test is unchanged: 25 of 25 green, but it was also green 25 of 25 on the old code here, so the forced test is the proof.
+- **Load tool (`e3fc4b0`):** G1 and G2 are the marks, P4 and P6 information; memory areas every 10 minutes; 1,712 MB. On the old samples it gives the Manager's figures (−0.4, +7.9, +3.8, −18.0, +44.2).
+- **One new full run, 26 December 04:43 to 06:43 IST, passed all marks** (`03-dev-notes.md` section 77):
+
+| P1 | P2 | P3 | P5 | G1 | G2 |
+|---|---|---|---|---|---|
+| 0 stops | 0 HTTP 500, 0 `OutOfMemoryError` | 1,363.4 of 1,540.8 MB | 120 min, 5,288 pictures, 0 % 429 | +1.5 + 2 × 4.6 = +10.8 of +20.0 MB an hour | +6.1 of +15.0 MB |
+
+- **After the pass (`bbfdb03`):** README, `application.yml`, ADR-017 and B-004 say heap + 1,200 MB. The run of 25/26 December stays "not passed" (sections 66, 67 unchanged).
+- **AC-1.1** tried on a running server: a file above 5 MB gets 413 and is no counted try.
+
+### Self-verification
+- 175 criteria (table in section 69): 172 met, 2 partly (AC-3.5, 3.6: no real phone), 1 not met by plan (AC-1.20, security tester).
+- Backend: all 299 integration classes and all unit tests ran locally at `b39c803`, 0 failures, 1 skipped (the known one). Front-end suites and browser tests ran in CI only (nothing changed there).
+- CI: 51856443018 (`b39c803`), 51858626306 (`e3fc4b0`) and 51876704407 (`bbfdb03`, last push with code) green, all three jobs. After it only documents.
+- **Said openly:** the lowest memory values creep up by about 3 MB an hour, as in the first run; cause unknown, far below the marks. The last 60 minutes alone give +16.9 MB an hour with a standard error of 9.9; that is no mark. A steady leak below about 15 MB an hour can stay unseen (B-073). It is one run with one heap size.
+
+### Instructions for tester
+1. Read: `CLAUDE.md` → this note → `01-requirements.md` (version 2) → `02-design.md` with 0.8 → `03-dev-notes.md` sections 69 (all criteria), 70 (DC-14), 71 to 80; each slice has its own "How to run and test".
+2. Do: test every AC and write `04-test-report.md`. **Do not repeat the 120-minute run;** check the record of section 77 against the raw files instead: `C:\Users\suraj.mane\AppData\Local\Temp\claude\s\990314158383\scratchpad\f9s7\keep-2026-12-26\` (run `python <repository>/tools/load-test/win.py B` in it).
+3. **Where the code differs from an older line** (design 0.8, section 72):
+   - AC-10.10: 400 at the raiser's address, 403 at the handlers'; a handler who is the raiser writes notes as a handler. No test looks for the **text** of such a note in his own view as raiser: please try it.
+   - AC-13.8: "no answer yet" once per complaint, also after a change of category.
+   - A complaint is past its target one moment after it, not at it. The Monday summary needs something that was past at Monday 10:00.
+   - On the phone a handler has no "Reopen" and cannot change "Work given to" (Q32): AC-7.3 and AC-8.4 on the web.
+   - The menu item reads "My complaints" (Q31). The upload addresses show `PROFILE_OWN` in the API description; who may upload is design 7.2.
+   - AC-1.1: a file above 5 MB is not a counted try.
+4. B-071 touches a Done feature (F-008): check the read receipts (AC-11.1 to 11.8 there), and V26 on a database that has notices and receipts already.
+5. From the Manager: check the search of the message log (the shared name search changed in slice 2).
+6. **Least sure about:** the phone (stand-ins only, DC-14), the receipts of old data after V26 (one test, invented rows), the Hindi and Marathi texts (drafts, Q22).
+7. Test data: section "How to run and test" of slices 4 to 6; browser tests need every `E2E_*` value set. Never use the product owner's ports, containers, `backend/target` or `web/.next`.
+
+### Open questions / blockers
+- Nothing blocks. **Q1 to Q32 have their defaults applied; the product owner has approved none.** Nothing was tried on a real phone or an emulator.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F-009-complaints` ✅, status → Dev done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: all tasks are built, the 120-minute load run passed (AC-17.5), CI is green, status "Dev done" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved. A real phone is needed for DC-14 (B-007) |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`).
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (developer → tester, 2026-12-26 07:08) → `01-requirements.md` (version 2, 17 stories, 175 ACs) → `02-design.md` with section 0.8 → `03-dev-notes.md` sections 69 to 80 and the "How to run and test" section of each slice.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-009 is "Dev done", the tree is clean, the last CI run of the branch is green, and `03-dev-notes.md` section 77 records a passed load run. If any is false, stop and report BLOCKED.
+> 4. Your task: test all 175 ACs on the server, the web app and the phone app (tests with stand-ins) → `04-test-report.md` with a result and evidence per AC and a defect list by severity, committed and pushed on the feature branch.
+> 5. Focus on: who may see what (the two views, internal notes, other people of the same flat, former residents, Treasurer, other society), residents uploading photos, the time rules and reminders in Asia/Kolkata, messages without text, name or flat, taking texts and photos away; the fix of B-071 on the read receipts of F-008 (V26, also with old data); the search of the message log. Use the list "Where the code differs from an older line" of the handoff note: these are no defects. Try: a handler who raised the complaint himself writes an internal note; its text must not be in his view as raiser. Watch out: do not repeat the 120-minute load run, check its record against the raw files (`scratchpad\f9s7\keep-2026-12-26\`); the run of 25/26 December stays "not passed"; never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, the containers `hsp-*`, `backend/target` or `web/.next`; unused mobile numbers in new tests; no skipped or loosened test; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone (DC-14).
+> 6. Finish with `plan-check` (status "Testing done", or "Rework – Developer" when a Critical or Major defect is found), `handoff` and your own ▶ START NEXT AGENT block (next: **security-tester**, or **developer** for rework).
