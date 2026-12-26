@@ -1,5 +1,6 @@
 package com.hsp.billing.controller;
 
+import com.hsp.billing.dto.DuesFilter;
 import com.hsp.billing.dto.DuesPage;
 import com.hsp.billing.dto.DuesView;
 import com.hsp.billing.dto.OverdueBand;
@@ -35,6 +36,6 @@ public class DuesController {
     public DuesPage list(@RequestParam(required = false) DuesView view, @RequestParam(required = false) UUID wingId, @RequestParam(required = false, defaultValue = "false") boolean overdueOnly,
             @RequestParam(required = false) OverdueBand band, @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
             @Parameter(hidden = true) @SortableFields({"totalDues", "flatLabel", "overdueAmount", "daysOverdue", "advance"}) PageQuery page) {
-        return service.list(view, wingId, overdueOnly, band, search, page);
+        return service.list(new DuesFilter(view, wingId, overdueOnly, band, search), page);
     }
 }

@@ -4,6 +4,7 @@ import com.hsp.billing.service.DocumentService;
 import com.hsp.common.web.FileResponses;
 import com.hsp.billing.dto.PaymentCreate;
 import com.hsp.billing.dto.PaymentDetails;
+import com.hsp.billing.dto.PaymentFilter;
 import com.hsp.billing.dto.PaymentPage;
 import com.hsp.billing.dto.PaymentPreview;
 import com.hsp.billing.dto.PaymentPreviewRequest;
@@ -74,7 +75,7 @@ public class PaymentController {
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) PaymentMode mode, @RequestParam(required = false) PaymentStatus status,
             @RequestParam(required = false) @Size(max = 40, message = "{validation.size}") String search,
             @Parameter(hidden = true) @SortableFields({"receiptNumber", "receivedOn", "amount", "flatLabel"}) PageQuery page) {
-        return queries.list(receivedFrom, receivedTo, wingId, flatId, mode, status, search, page);
+        return queries.list(new PaymentFilter(receivedFrom, receivedTo, wingId, flatId, mode, status, search), page);
     }
 
     @GetMapping("/{id}")

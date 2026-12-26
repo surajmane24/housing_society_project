@@ -4,6 +4,7 @@ import com.hsp.billing.service.DocumentService;
 import com.hsp.common.web.FileResponses;
 import org.springframework.http.ResponseEntity;
 import com.hsp.billing.dto.BillDetails;
+import com.hsp.billing.dto.BillFilter;
 import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.billing.dto.BillPage;
 import com.hsp.billing.dto.CancelBillRequest;
@@ -22,6 +23,7 @@ import com.hsp.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -56,13 +58,15 @@ public class BillController {
     @GetMapping
     @PreAuthorize("hasAuthority('BILLS_VIEW')")
     @PagingParameters
-    public BillPage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) UUID wingId,
+    public BillPage list(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate billDateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate billDateTo, @RequestParam(required = false) UUID wingId,
             @RequestParam(required = false) UUID flatId, @RequestParam(required = false) BillStatus status,
             @RequestParam(required = false) BillPaymentStatus paymentStatus, @RequestParam(required = false) Boolean overdue,
             @RequestParam(required = false) @Size(max = 30, message = "{validation.size}") String search,
             @RequestParam(required = false) BillKind kind, @RequestParam(required = false) UUID chargeId,
             @Parameter(hidden = true) @SortableFields({"billingMonth", "billNumber", "flatLabel", "total", "dueDate", "billDate"}) PageQuery page) {
-        return queries.list(month, wingId, flatId, status, paymentStatus, overdue, search, kind, chargeId, page);
+        return queries.list(new BillFilter(month, billDateFrom, billDateTo, wingId, flatId, status, paymentStatus, overdue, search, kind, chargeId), page);
     }
 
     @GetMapping("/{id}")

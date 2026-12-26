@@ -110,6 +110,14 @@ public class FlatBillingFacts {
         return all.stream().map(f -> new FlatRef(f.getId(), f.getWing().getId(), f.getLabel())).toList();
     }
 
+    /** What the wings with a live flat are called: the name, or the code of a wing without one (F-012 AC-8.3). */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> wingNames() {
+        Map<UUID, String> out = new HashMap<>();
+        flats.findAllWithWing().forEach(f -> out.put(f.getWing().getId(), f.getWing().getName() != null ? f.getWing().getName() : f.getWing().getCode()));
+        return out;
+    }
+
     /** Live flats among these ids (a deleted flat or another society's flat is simply absent). */
     @Transactional(readOnly = true)
     public Map<UUID, FlatRef> refs(Collection<UUID> ids) {

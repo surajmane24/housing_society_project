@@ -1,19 +1,33 @@
 package com.hsp.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.billing.dto.DuesExportRow;
+import com.hsp.billing.dto.DuesFilter;
+import com.hsp.billing.dto.DuesOverview;
+import com.hsp.billing.dto.DuesOverview.BandRow;
+import com.hsp.billing.dto.DuesOverview.FlatsAndAmount;
+import com.hsp.billing.dto.DuesTotals;
+import com.hsp.billing.dto.OverdueBand;
+import com.hsp.billing.service.DuesListService;
 import com.hsp.common.security.Role;
+import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.people.entity.Member;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +37,7 @@ class DuesListIT extends AbstractIntegrationTest {
     static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Kolkata"));
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
+    @Autowired DuesListService dues;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     record S(LoggedIn admin, PaymentsApi api, String wing, String f1, String f2, String f3) {}
@@ -124,6 +139,40 @@ class DuesListIT extends AbstractIntegrationTest {
         s.api().get(s.admin(), "/api/v1/dues?view=ADVANCE").andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath("$.items[0].flatLabel").value("DF-3"))
                 .andExpect(jsonPath("$.items[0].advance").value("662.50")).andExpect(jsonPath("$.totalAdvance").value("662.50"));
         s.api().get(s.admin(), "/api/v1/dues").andExpect(jsonPath("$.totalItems").value(2)).andExpect(jsonPath("$.totalAdvance").value("0.00"));
+    }
+
+    /** F-012: the figures and the file use the rows of the list, also without a page. AC-6.5: no owner is an empty name, and a sold flat is there once, with the owner of now. */
+    @Test
+    void theSummaryTheOverviewAndTheRowsForAFileAreTheListWithoutAPage() throws Exception {
+        S s = society("DH");
+        dueDays(s.f1(), 30);
+        dueDays(s.f2(), 95);
+        dueDays(s.f3(), 0);
+        Member before = BillsApiSupport.person(login, s.admin(), "Asha Rao", Role.OWNER);
+        Member now = BillsApiSupport.person(login, s.admin(), "Ravi Kale", Role.OWNER);
+        BillsApiSupport.addOwner(s.api(), s.admin(), s.f1(), before);
+        owner.update("update flat_link set moved_in_on = null, moved_out_on = current_date, end_reason = 'TRANSFER' where flat_id = ?::uuid", s.f1());
+        BillsApiSupport.addOwner(s.api(), s.admin(), s.f1(), now);
+        SocietyContext.runAs(s.admin().society().getId(), () -> {
+            assertThat(dues.summary(DuesFilter.ALL_DUES)).isEqualTo(new DuesTotals(3, new BigDecimal("7012.50"), new BigDecimal("4675.00"), new BigDecimal("0.00")));
+            assertThat(dues.summary(DuesFilter.OVERDUE)).isEqualTo(new DuesTotals(2, new BigDecimal("4675.00"), new BigDecimal("4675.00"), new BigDecimal("0.00")));
+            DuesOverview o = dues.overview();
+            assertThat(o.total()).isEqualTo(new FlatsAndAmount(3, new BigDecimal("7012.50")));
+            assertThat(o.overdue()).isEqualTo(new FlatsAndAmount(2, new BigDecimal("4675.00")));
+            assertThat(o.advance()).isEqualTo(new FlatsAndAmount(0, new BigDecimal("0.00")));
+            assertThat(o.bands()).containsExactly(new BandRow(OverdueBand.D1_30, 1, new BigDecimal("2337.50")), new BandRow(OverdueBand.D31_60, 0, new BigDecimal("0.00")),
+                    new BandRow(OverdueBand.D61_90, 0, new BigDecimal("0.00")), new BandRow(OverdueBand.OVER_90, 1, new BigDecimal("2337.50")));
+            List<DuesExportRow> rows = dues.all(DuesFilter.ALL_DUES, Sort.by(Sort.Order.desc("daysOverdue")));
+            assertThat(rows).extracting(DuesExportRow::flatLabel, DuesExportRow::wing, DuesExportRow::primaryOwnerName, DuesExportRow::daysOverdue)
+                    .containsExactly(tuple("DH-2", "DH", null, 95), tuple("DH-1", "DH", "Ravi Kale", 30), tuple("DH-3", "DH", null, 0));
+            assertThat(rows.get(0).totalDues()).isEqualTo(new BigDecimal("2337.50"));
+            return null;
+        });
+        owner.update("update wing set name = 'Rose wing' where id = ?::uuid", s.wing());
+        SocietyContext.runAs(s.admin().society().getId(), () -> {
+            assertThat(dues.all(DuesFilter.OVERDUE, Sort.unsorted())).extracting(DuesExportRow::wing).containsExactly("Rose wing", "Rose wing");
+            return null;
+        });
     }
 
     @Test

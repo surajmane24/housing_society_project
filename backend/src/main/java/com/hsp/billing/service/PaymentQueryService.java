@@ -2,13 +2,14 @@ package com.hsp.billing.service;
 
 import com.hsp.billing.dto.DueAllocation;
 import com.hsp.billing.dto.PaymentDetails;
+import com.hsp.billing.dto.PaymentFilter;
 import com.hsp.billing.dto.PaymentListItem;
 import com.hsp.billing.dto.PaymentPage;
 import com.hsp.billing.dto.PaymentPreview;
+import com.hsp.billing.dto.PaymentTotals;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.entity.Payment;
-import com.hsp.billing.entity.PaymentMode;
 import com.hsp.billing.entity.PaymentStatus;
 import com.hsp.billing.repository.BillRepository;
 import com.hsp.billing.repository.FlatDueRepository;
@@ -27,7 +28,6 @@ import com.hsp.flat.service.FlatBillingFacts;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -96,14 +96,19 @@ public class PaymentQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PaymentPage list(LocalDate receivedFrom, LocalDate receivedTo, UUID wingId, UUID flatId, PaymentMode mode, PaymentStatus status, String search, PageQuery page) {
-        Specification<Payment> spec = filters(receivedFrom, receivedTo, wingId, flatId, mode, status, search);
-        Page<Payment> found = payments.findAll(spec, page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id"));
-        Specification<Payment> live = spec.and((r, q, cb) -> cb.equal(r.get("status"), PaymentStatus.RECORDED));
-        List<Payment> liveRows = payments.findBy(live, q -> q.project("amount").all());
-        BigDecimal liveTotal = liveRows.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
+    public PaymentPage list(PaymentFilter filter, PageQuery page) {
+        Page<Payment> found = payments.findAll(filters(filter), page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id"));
         List<PaymentListItem> items = found.getContent().stream().map(PaymentQueryService::item).toList();
-        return new PaymentPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), liveRows.size(), liveTotal);
+        PaymentTotals totals = totals(filter);
+        return new PaymentPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), totals.liveCount(), totals.liveTotal());
+    }
+
+    /** The summary above the list, and the figure "Received" of the dashboard and the reports (F-012 BR-3): the only sum of payments. A reversed payment is never in it. */
+    @Transactional(readOnly = true)
+    public PaymentTotals totals(PaymentFilter filter) {
+        Specification<Payment> live = filters(filter).and((r, q, cb) -> cb.equal(r.get("status"), PaymentStatus.RECORDED));
+        List<PaymentRepository.Summed> rows = payments.findBy(live, q -> q.as(PaymentRepository.Summed.class).project("amount").all());
+        return new PaymentTotals(rows.size(), rows.stream().map(PaymentRepository.Summed::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2));
     }
 
     @Transactional(readOnly = true)
@@ -116,29 +121,29 @@ public class PaymentQueryService {
                 p.getReference() != null ? p.getReference() : p.getChequeNumber(), p.getReceivedFrom(), p.getStatus());
     }
 
-    static Specification<Payment> filters(LocalDate from, LocalDate to, UUID wingId, UUID flatId, PaymentMode mode, PaymentStatus status, String search) {
+    static Specification<Payment> filters(PaymentFilter f) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
-            if (from != null) {
-                p.add(cb.greaterThanOrEqualTo(root.get("receivedOn"), from));
+            if (f.receivedFrom() != null) {
+                p.add(cb.greaterThanOrEqualTo(root.get("receivedOn"), f.receivedFrom()));
             }
-            if (to != null) {
-                p.add(cb.lessThanOrEqualTo(root.get("receivedOn"), to));
+            if (f.receivedTo() != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("receivedOn"), f.receivedTo()));
             }
-            if (wingId != null) {
-                p.add(cb.equal(root.get("wingId"), wingId));
+            if (f.wingId() != null) {
+                p.add(cb.equal(root.get("wingId"), f.wingId()));
             }
-            if (flatId != null) {
-                p.add(cb.equal(root.get("flatId"), flatId));
+            if (f.flatId() != null) {
+                p.add(cb.equal(root.get("flatId"), f.flatId()));
             }
-            if (mode != null) {
-                p.add(cb.equal(root.get("mode"), mode));
+            if (f.mode() != null) {
+                p.add(cb.equal(root.get("mode"), f.mode()));
             }
-            if (status != null) {
-                p.add(cb.equal(root.get("status"), status));
+            if (f.status() != null) {
+                p.add(cb.equal(root.get("status"), f.status()));
             }
-            if (search != null && !search.isBlank()) {
-                String pattern = com.hsp.common.text.SearchText.contains(search);
+            if (f.search() != null && !f.search().isBlank()) {
+                String pattern = com.hsp.common.text.SearchText.contains(f.search());
                 p.add(cb.or(cb.like(cb.lower(root.get("flatLabel")), pattern, '\\'), cb.like(cb.lower(root.get("receiptNumber")), pattern, '\\'),
                         cb.like(cb.lower(root.get("reference")), pattern, '\\'), cb.like(cb.lower(root.get("chequeNumber")), pattern, '\\')));
             }
