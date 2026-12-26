@@ -40,8 +40,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: backend · download the build dependencies (up to 3 tries, no test runs)
+      - name: backend · download the build dependencies and write their list, the SBOM (up to 3 tries, no test runs)
         working-directory: backend
+        env:
+          SBOM: 'true'
         run: bash ../.github/scripts/maven-download.sh
       - name: dependencies · osv-scanner on the Maven dependency list (SBOM) (pinned binary, fails on any known vulnerability)
         working-directory: backend
@@ -50,7 +52,6 @@ jobs:
           curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
           chmod +x osv-scanner
-          ./mvnw -B -o -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputDirectory=target/sbom -DincludeTestScope=false
           ./osv-scanner scan source -L target/sbom/bom.json
           rm -f osv-scanner
       - name: backend · mvn verify, unit tests and build rules (offline, once)
