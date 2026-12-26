@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHspClient } from './client';
 import { downloadDuesExport } from './dues';
+import { downloadExpensesExport } from './expenses';
+import { downloadPaymentsExport } from './payments';
 import {
   downloadReportFile,
   getCollectionsReport,
@@ -60,5 +62,30 @@ describe('calls of the dashboard and the reports (F-012 T-12)', () => {
       'GET /api/v1/dues/export?band=D1_30&sort=totalDues%2Cdesc&format=pdf',
     ]);
     expect(file.fileName).toBe('HSP-dues.pdf'); // the answer of this test names none
+  });
+  it('the payments and the expenses: Excel only, and nothing is sent without a period (AC-10.1, 10.3)', async () => {
+    const { asked, client } = recorder();
+    const day = { receivedFrom: '2026-04-01', receivedTo: '2027-03-31' };
+    await downloadPaymentsExport(client, { ...day, mode: '', status: 'REVERSED', sort: 'amount,asc' });
+    await downloadPaymentsExport(client, { receivedFrom: '2026-01-01', receivedTo: '2027-01-02' }); // 366 days apart
+    await downloadExpensesExport(client, { month: '2026-12', financialYear: '', status: 'COUNTED', search: 'x' });
+    await downloadExpensesExport(client, { month: '', financialYear: '2026-27', search: 'pump' });
+    for (const filters of [{}, { receivedFrom: '2026-04-01' }, { receivedFrom: '', receivedTo: '2026-04-01' }])
+      await expect(downloadPaymentsExport(client, filters)).rejects.toMatchObject({
+        code: 'EXPORT_PERIOD_REQUIRED',
+        details: { reason: 'MISSING' },
+      });
+    await expect(
+      downloadPaymentsExport(client, { receivedFrom: '2026-01-01', receivedTo: '2027-01-03' }),
+    ).rejects.toMatchObject({ details: { reason: 'TOO_LONG', maxDays: 366 } });
+    await expect(downloadExpensesExport(client, { category: 'LIFT' })).rejects.toMatchObject({
+      code: 'EXPORT_PERIOD_REQUIRED',
+    });
+    expect(asked).toEqual([
+      'GET /api/v1/payments/export?receivedFrom=2026-04-01&receivedTo=2027-03-31&status=REVERSED&sort=amount%2Casc&format=xlsx',
+      'GET /api/v1/payments/export?receivedFrom=2026-01-01&receivedTo=2027-01-02&format=xlsx',
+      'GET /api/v1/expenses/export?month=2026-12&status=RECORDED&status=APPROVED&format=xlsx',
+      'GET /api/v1/expenses/export?financialYear=2026-27&search=pump&format=xlsx',
+    ]);
   });
 });

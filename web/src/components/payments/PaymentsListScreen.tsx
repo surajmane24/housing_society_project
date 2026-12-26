@@ -1,19 +1,20 @@
 'use client';
 
-import { useMe, usePayments, useWings, type PaymentListItem } from '@hsp/shared/api';
+import { downloadPaymentsExport, useMe, usePayments, useWings, type PaymentListItem } from '@hsp/shared/api';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { BillingTabs } from '@/components/billing/BillingTabs';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import type { Column } from '@/components/list/DataTable';
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 
 const NO_FILTER = { search: '', mode: '', status: '', wingId: '', receivedFrom: '', receivedTo: '' };
 
-/** S-30: all payments with filters, newest receipt first, and the live total without reversed payments (AC-6.2). `initial`: the filters of a link. */
+/** S-30: all payments with filters, newest receipt first, and the live total without reversed payments (AC-6.2). "Export" asks for the period first (F-012 AC-10.1). `initial`: the filters of a link. */
 export function PaymentsListScreen({
   initial,
 }: {
@@ -81,6 +82,14 @@ export function PaymentsListScreen({
       <BillingTabs />
       <ListPage
         title={t('payments.title')}
+        action={
+          <ExportButtons
+            excelOnly
+            excelLabel={t('export.list')}
+            what={{ ...list.filters, sort: list.sort }}
+            download={(filters) => downloadPaymentsExport(client, filters)}
+          />
+        }
         filters={
           <>
             <FilterBar>

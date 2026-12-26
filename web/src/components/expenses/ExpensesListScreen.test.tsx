@@ -1,4 +1,4 @@
-import { currentMonthIst, formatMonth } from '@hsp/shared/format';
+import { currentMonthIst, financialYearOf, formatMonth } from '@hsp/shared/format';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -60,6 +60,26 @@ describe('expenses list (S-45; F-007 AC-3.1 to 3.3, 3.5)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(screen.getByLabelText('Month')).toHaveValue(NOW));
     expect(screen.getByLabelText('Category')).toHaveValue('');
+  });
+
+  it('a month or a financial year, never both (F-012 AC-10.3, Q23)', async () => {
+    const s = server(() => json(page([]))); // the button that clears is offered on an empty list
+    renderApp(<ExpensesListScreen />, { fetch: s.fetch });
+    const year = financialYearOf(NOW);
+    const last = () => queries(s).at(-1)!;
+    await userEvent.selectOptions(await screen.findByLabelText('Financial year'), year);
+    await waitFor(() => expect(last().get('financialYear')).toBe(year));
+    expect(last().has('month')).toBe(false);
+    expect(screen.getByLabelText('Month')).toHaveValue('');
+    await userEvent.selectOptions(screen.getByLabelText('Month'), NOW);
+    await waitFor(() => expect(last().get('month')).toBe(NOW));
+    expect(last().has('financialYear')).toBe(false);
+    expect(screen.getByLabelText('Financial year')).toHaveValue('');
+    expect(queries(s).filter((q) => q.has('month') && q.has('financialYear'))).toEqual([]);
+    await userEvent.selectOptions(screen.getByLabelText('Financial year'), year);
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(screen.getByLabelText('Month')).toHaveValue(NOW));
+    expect(screen.getByLabelText('Financial year')).toHaveValue('');
   });
 
   it('sorts by amount', async () => {

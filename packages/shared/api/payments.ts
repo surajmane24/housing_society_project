@@ -1,4 +1,6 @@
+import { PAYMENTS_EXPORT_MAX_DAYS } from '../constants';
 import type { HspClient } from './client';
+import { download, exportPeriodError, type DownloadedFile } from './files';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -50,10 +52,27 @@ export async function recordPayment(client: HspClient, key: string, input: Payme
   return need(data);
 }
 
+const given = (filters: PaymentFilters) =>
+  Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''));
+
 export async function listPayments(client: HspClient, filters: PaymentFilters = {}): Promise<PaymentPage> {
-  const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''));
-  const { data } = await client.GET('/api/v1/payments', { params: { query: query as never } });
+  const { data } = await client.GET('/api/v1/payments', { params: { query: given(filters) as never } });
   return need(data);
+}
+
+/** The whole list with these filters in this order as Excel (F-012 E9); it needs both days, at most 366 apart. */
+export async function downloadPaymentsExport(
+  client: HspClient,
+  filters: Omit<PaymentFilters, 'page' | 'size'>,
+): Promise<DownloadedFile> {
+  if (!filters.receivedFrom || !filters.receivedTo) throw exportPeriodError('MISSING');
+  const days = (Date.parse(filters.receivedTo) - Date.parse(filters.receivedFrom)) / 86_400_000;
+  if (days > PAYMENTS_EXPORT_MAX_DAYS) throw exportPeriodError('TOO_LONG', PAYMENTS_EXPORT_MAX_DAYS);
+  const { data, response } = await client.GET('/api/v1/payments/export', {
+    params: { query: { ...given(filters), format: 'xlsx' } as never },
+    parseAs: 'blob',
+  });
+  return download(response, data as Blob | undefined, 'HSP-payments.xlsx');
 }
 
 export async function getPayment(client: HspClient, id: string): Promise<PaymentDetails> {

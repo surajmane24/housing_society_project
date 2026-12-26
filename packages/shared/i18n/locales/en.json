@@ -335,7 +335,8 @@
     "COMPLAINT_ALREADY_REMOVED": "This was removed already.",
     "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
-    "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters."
+    "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
+    "EXPORT_PERIOD_REQUIRED": "Please set the period first."
   },
   "people": {
     "title": "People",
@@ -1864,6 +1865,8 @@
       "searchHint": "Type 2 to 100 characters to search.",
       "month": "Month",
       "allMonths": "All months",
+      "year": "Financial year",
+      "allYears": "All years",
       "found": "{{count}} expenses · counted total {{total}}",
       "foundOne": "1 expense · counted total {{total}}",
       "waitingForMe": "{{count}} expenses wait for your approval",
@@ -2473,6 +2476,7 @@
     "excel": "Download Excel",
     "pdf": "Download PDF",
     "limit": "You made too many files in one hour. Please try again in {{wait}}.",
-    "tooLongForPdf": "This list is too long for a PDF. Use Excel."
+    "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
+    "periodTooLong": "Please choose a shorter period. At most {{max}} days."
   }
 }

@@ -69,7 +69,7 @@ export function fileProblemText(problem: unknown, t: Translate, limits: FileLimi
 
 /**
  * What to tell a person whose export was refused (F-012 3.3). `RATE_LIMITED` has other words here than for login codes, and a list that is too long
- * for a PDF can still be made as Excel (AC-9.5).
+ * for a PDF can still be made as Excel (AC-9.5). A period that is missing has the text of its code; one that is too long names the limit (AC-10.1).
  */
 export function exportProblemText(problem: unknown, t: Translate): string {
   if (problem instanceof ApiError) {
@@ -77,6 +77,8 @@ export function exportProblemText(problem: unknown, t: Translate): string {
       return t('export.limit', { wait: formatWait(Number(problem.details.retryAfterSeconds) || 3600, t) }) as string;
     if (problem.code === 'EXPORT_TOO_LARGE' && problem.details.reason === 'PDF_ROWS')
       return t('export.tooLongForPdf') as string;
+    if (problem.code === 'EXPORT_PERIOD_REQUIRED' && problem.details.reason === 'TOO_LONG')
+      return t('export.periodTooLong', { max: problem.details.maxDays }) as string;
   }
   return describeError(problem, t);
 }

@@ -1,4 +1,5 @@
 import type { HspClient } from './client';
+import { ApiError } from './errors';
 import type { components } from './schema';
 import type { FlatFilters } from './structure';
 
@@ -63,6 +64,19 @@ export async function download(
 ): Promise<DownloadedFile> {
   if (!blob || !response) throw new Error('Empty response');
   return { blob, fileName: fileNameFrom(response.headers.get('content-disposition'), fallbackName) };
+}
+
+/**
+ * The export of a list that needs a period (F-012 AC-10.1, AC-10.3) stops here without one: nothing is sent. The same error as the server's own, so a
+ * screen has one way to say it (`exportProblemText`).
+ */
+export function exportPeriodError(reason: 'MISSING' | 'TOO_LONG', maxDays?: number): ApiError {
+  return new ApiError({
+    status: 400,
+    code: 'EXPORT_PERIOD_REQUIRED',
+    message: 'The export needs a period',
+    details: { reason, ...(maxDays === undefined ? {} : { maxDays }) },
+  });
 }
 
 /** The empty import template (AC-11.1). */

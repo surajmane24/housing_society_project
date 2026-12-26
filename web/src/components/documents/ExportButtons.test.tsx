@@ -1,9 +1,12 @@
-import { screen, waitFor } from '@testing-library/react';
+import { currentMonthIst, financialYearOf } from '@hsp/shared/format';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CollectionsPage from '@/app/(app)/reports/collections-expenses/page';
 import StatisticsPage from '@/app/(app)/reports/complaint-statistics/page';
+import { ExpensesListScreen } from '@/components/expenses/ExpensesListScreen';
 import { DuesListScreen } from '@/components/payments/DuesListScreen';
+import { PaymentsListScreen } from '@/components/payments/PaymentsListScreen';
 import { person, statistics, yearReport } from '@/components/reports/reportTestData';
 import { saveDownload } from '@/lib/saveDownload';
 import { fakeServer, json, problem, renderApp } from '@/test/renderApp';
@@ -35,6 +38,102 @@ function dues(answer: Answer, initial?: Record<string, string>) {
   renderApp(<DuesListScreen {...(initial ? { initial } : {})} />, { fetch: s.fetch });
   return s;
 }
+
+function payments(answer: Answer, initial?: Record<string, string>) {
+  const s = fakeServer({
+    'GET /api/v1/me': () => json(person('TREASURER')),
+    'GET /api/v1/wings': () => json({ items: [], page: 0, size: 100, totalItems: 0 }),
+    'GET /api/v1/payments': () =>
+      json({ items: [], page: 0, size: 20, totalItems: 0, liveCount: 0, liveTotal: '0.00' }),
+    'GET /api/v1/payments/export': answer,
+  });
+  renderApp(<PaymentsListScreen {...(initial ? { initial } : {})} />, { fetch: s.fetch });
+  return s;
+}
+
+function expenses(answer: Answer) {
+  const s = fakeServer({
+    'GET /api/v1/me': () => json(person('TREASURER')),
+    'GET /api/v1/expenses': () => json({ items: [], page: 0, size: 20, totalItems: 0, countedTotal: '0.00' }),
+    'GET /api/v1/expenses/export': answer,
+  });
+  renderApp(<ExpensesListScreen />, { fetch: s.fetch });
+  return s;
+}
+
+describe('the files of the payments and of the expenses (F-012 T-24, AC-10.1, 10.3)', () => {
+  it('S-30: without both days it asks for the period and sends nothing', async () => {
+    const s = payments(() => file('x.xlsx'));
+    await userEvent.click(await button('Export'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please set the period first.');
+    fireEvent.change(screen.getByLabelText('Received from'), { target: { value: '2025-01-01' } });
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await userEvent.click(await button('Export'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please set the period first.');
+    fireEvent.change(screen.getByLabelText('Received until'), { target: { value: '2026-01-03' } });
+    await userEvent.click(await button('Export'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('At most 366 days.'));
+    expect(s.count('GET /api/v1/payments/export')).toBe(0);
+    fireEvent.change(screen.getByLabelText('Received until'), { target: { value: '2026-01-02' } });
+    await userEvent.click(await button('Export'));
+    await waitFor(() => expect(saveDownload).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('S-30: the filters and the order of the list, Excel only', async () => {
+    const s = payments(() => file('HSP-payments.xlsx'), {
+      status: 'RECORDED',
+      receivedFrom: '2026-04-01',
+      receivedTo: '2027-03-31',
+    });
+    await userEvent.selectOptions(await screen.findByLabelText('Mode'), 'CHEQUE');
+    await userEvent.click(await button('Export'));
+    await waitFor(() =>
+      expect(asked(s, '/api/v1/payments/export')).toEqual([
+        {
+          mode: 'CHEQUE',
+          status: 'RECORDED',
+          receivedFrom: '2026-04-01',
+          receivedTo: '2027-03-31',
+          sort: 'receiptNumber,desc',
+          format: 'xlsx',
+        },
+      ]),
+    );
+    expect(vi.mocked(saveDownload).mock.calls[0]![0].fileName).toBe('HSP-payments.xlsx');
+    expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument();
+  });
+
+  it('S-30: a refusal of the server is said in words', async () => {
+    payments(() => problem(400, 'EXPORT_TOO_LARGE', { reason: 'PAYMENT_ROWS', limit: 50000 }), {
+      receivedFrom: '2026-04-01',
+      receivedTo: '2027-03-31',
+    });
+    await userEvent.click(await button('Export'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many rows. Please choose a shorter period');
+  });
+
+  it('S-45: the month as it opens, then a financial year; with neither it asks for the period', async () => {
+    const s = expenses(() => file('HSP-expenses.xlsx'));
+    const month = currentMonthIst();
+    const year = financialYearOf(month);
+    await userEvent.click(await button('Export'));
+    await waitFor(() => expect(saveDownload).toHaveBeenCalledTimes(1));
+    await userEvent.selectOptions(screen.getByLabelText('Financial year'), year);
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'COUNTED');
+    await userEvent.click(await button('Export'));
+    await waitFor(() => expect(saveDownload).toHaveBeenCalledTimes(2));
+    expect(asked(s, '/api/v1/expenses/export')).toEqual([
+      { month, sort: 'expenseDate,desc', format: 'xlsx' },
+      { financialYear: year, status: 'APPROVED', sort: 'expenseDate,desc', format: 'xlsx' }, // both statuses are sent; this reader keeps the last
+    ]);
+    await userEvent.selectOptions(screen.getByLabelText('Financial year'), 'All years');
+    await userEvent.click(await button('Export'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please set the period first.');
+    expect(s.count('GET /api/v1/expenses/export')).toBe(2);
+    expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument();
+  });
+});
 
 describe('the files of the reports and of the dues list (F-012 T-21)', () => {
   it('S-60: both formats for the chosen year, saved under the name of the server (AC-8.1, 9.1)', async () => {

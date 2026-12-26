@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
+import { exportPeriodError } from '../api/files';
 import { createI18n } from '../i18n';
 import { blobToBase64, blobToDataUrl, exportProblemText, fileProblemText } from './files';
 
@@ -71,6 +72,8 @@ describe('exportProblemText (F-012 3.3)', () => {
       'This list is too long for a PDF. Use Excel.',
     );
     expect(words(error('EXPORT_TOO_LARGE', { reason: 'ROWS' }))).toContain('Too many rows');
+    expect(words(exportPeriodError('MISSING'))).toBe('Please set the period first.');
+    expect(words(exportPeriodError('TOO_LONG', 366))).toBe('Please choose a shorter period. At most 366 days.');
     expect(words(error('EXPORT_IN_PROGRESS'))).toBe('Your last export is still being made. Please wait.');
   });
   it.each(['hi', 'mr'])('%s has its own words', (lang) => {
@@ -79,6 +82,8 @@ describe('exportProblemText (F-012 3.3)', () => {
       error('EXPORT_TOO_LARGE', { reason: 'PDF_ROWS' }),
       error('EXPORT_SERVER_BUSY'),
       error('EXPORT_IN_PROGRESS'),
+      exportPeriodError('MISSING'),
+      exportPeriodError('TOO_LONG', 366),
     ])
       expect(words(e, lang)).toMatch(/[\u0900-\u097f]/);
   });
