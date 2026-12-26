@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** F-012 T-20 (US-6, US-8, US-9): the dues list as a file, against the list the screen gets at the same moment. */
 class DuesExportIT extends ReportSupport {
@@ -166,6 +167,40 @@ class DuesExportIT extends ReportSupport {
         String all = Stream.of(HarmlessCellsCheck.text(file(admin, "HSP-", DUES_FILE, "xlsx")), PdfText.of(file(admin, "HSP-", DUES_FILE, "pdf"))).collect(Collectors.joining());
         assertThat(all).contains("Asha Patil").doesNotContain("@");
         mobiles.forEach(m -> assertThat(all).doesNotContain(m).doesNotContain(m.substring(Math.max(0, m.length() - 10))));
+    }
+
+    /** AC-8.4: a co-owner, a tenant and a family member of a flat are not named in its row, nor anywhere else in the file. */
+    @Test
+    void onlyThePrimaryOwnerIsNamed() throws Exception {
+        start(1);
+        ownerOf("0001", "Asha Patil");
+        UUID flat = owner.queryForObject("select id from flat where society_id = ?", UUID.class, societyId());
+        for (var other : List.of(List.of("OWNER", "Coowner Rao"), List.of("TENANT", "Tenant Shah"), List.of("FAMILY", "Family Joshi"))) {
+            var member = login.member(admin.society(), TestLogin.randomMobile(), other.get(1), Set.of(Role.OWNER), MemberStatus.ACTIVE);
+            ResidentApiSupport.newLink(new LoggedIn(admin.society(), null, member, null, null), flat, other.getFirst(), DAY.minusDays(20));
+        }
+        owner.update("update flat_link set is_primary = (member_id in (select m.id from society_member m join person p on p.id = m.person_id where p.name = 'Asha Patil')) where flat_id = ?", flat);
+        assertThat(owner.queryForObject("select count(*) from flat_link where flat_id = ?", Integer.class, flat)).isEqualTo(4);
+        for (String all : List.of(HarmlessCellsCheck.text(file(admin, "HSP-", DUES_FILE, "xlsx")), PdfText.of(file(admin, "HSP-", DUES_FILE, "pdf")))) {
+            assertThat(all).contains("Asha Patil").doesNotContain("Coowner").doesNotContain("Tenant Shah").doesNotContain("Family Joshi");
+        }
+    }
+
+    /** AC-8.9: somebody who reads HSP in Hindi or Marathi gets the labels in English and the names as they were typed. */
+    @Test
+    void theLabelsAreEnglishWhateverTheLanguageIs() throws Exception {
+        start(1);
+        ownerOf("0001", "आशा पाटील");
+        for (String language : List.of("hi", "mr")) {
+            owner.update("update person set language = ? where id = ?", language, admin.person().getId());
+            for (String format : List.of("xlsx", "pdf")) {
+                byte[] file = mvc.perform(MockMvcRequestBuilders.get(DUES_FILE).param("format", format).header("Authorization", admin.bearer()).header("Accept-Language", language))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+                String all = "pdf".equals(format) ? PdfText.of(file) : HarmlessCellsCheck.text(file);
+                assertThat(all).contains("Dues list").contains("As on 26-Dec-2026").contains("Primary owner").contains("Total dues").contains("Number of flats");
+            }
+            assertThat(HarmlessCellsCheck.row(file(admin, "HSP-", DUES_FILE, "xlsx"), "D-0001")).contains("आशा पाटील");
+        }
     }
 
     @Test
