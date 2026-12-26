@@ -278,14 +278,21 @@ public class DeliveryWorker {
 
         private final Callable<CallResult> call;
         private final long startBy;
+        private final Runnable betweenStartSteps;
         private final AtomicInteger state = new AtomicInteger(WAITING);
         private final CountDownLatch decided = new CountDownLatch(1);
         private volatile long startedAt;
         volatile Future<CallResult> future;
 
         SendTask(Callable<CallResult> call, long startBy) {
+            this(call, startBy, () -> {});
+        }
+
+        /** Only for the test of the order (B-081): {@code betweenStartSteps} runs on the send thread between the two steps of the start. */
+        SendTask(Callable<CallResult> call, long startBy, Runnable betweenStartSteps) {
             this.call = call;
             this.startBy = startBy;
+            this.betweenStartSteps = betweenStartSteps;
         }
 
         @Override
@@ -294,10 +301,13 @@ public class DeliveryWorker {
                 withdraw();
                 return null;
             }
-            if (!state.compareAndSet(WAITING, STARTED)) {
-                return null; // withdrawn by the caller meanwhile
-            }
+            // B-081: the time first, then the state. Whoever reads STARTED also reads the time; the other way round await() could count its
+            // wait from 0 and give a message up at once ("no answer from the provider in time"), which is then never sent again
             startedAt = System.nanoTime();
+            betweenStartSteps.run();
+            if (!state.compareAndSet(WAITING, STARTED)) {
+                return null; // withdrawn by the caller meanwhile; nobody reads the time then
+            }
             decided.countDown();
             return call.call();
         }
