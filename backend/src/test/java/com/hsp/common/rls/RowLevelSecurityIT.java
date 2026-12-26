@@ -160,7 +160,7 @@ class RowLevelSecurityIT extends AbstractIntegrationTest {
             assertThat(st.executeUpdate("update society set name = 'hijack'")).isZero();
             assertThatThrownBy(() -> st.executeUpdate("insert into wing (id, society_id, created_at, created_by, updated_at, updated_by, code) values (gen_random_uuid(), gen_random_uuid(), now(), 'x', now(), 'x', 'Z')"))
                     .hasStackTraceContaining("row-level security");
-            assertThatThrownBy(() -> st.executeUpdate("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (gen_random_uuid(), now(), 'x', now(), 'x', 'Nobody', '+919000000999')"))
+            assertThatThrownBy(() -> st.executeUpdate("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 'x', now(), 'x', 'Nobody', '+919000000999', 't9000000999@example.in')"))
                     .hasStackTraceContaining("row-level security");
         }
     }

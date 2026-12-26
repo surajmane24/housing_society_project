@@ -1,5 +1,5 @@
 // Operator commands for LOCAL work (F-002, design 5.6). On a server the operator runs the jar directly:
-//   HSP_SETUP_SOCIETY_NAME=... HSP_SETUP_ADMIN_NAME=... HSP_SETUP_ADMIN_MOBILE=... java -jar hsp-backend.jar setup
+//   HSP_SETUP_SOCIETY_NAME=... HSP_SETUP_ADMIN_NAME=... HSP_SETUP_ADMIN_MOBILE=... HSP_SETUP_ADMIN_EMAIL=... java -jar hsp-backend.jar setup
 // This script asks for the values and passes them as environment variables, so nobody fights with quotes on Windows.
 //   pnpm setup:first-society     the first society and its first Society Admin
 //   pnpm setup:change-mobile     a new mobile number for a person (E-6)
@@ -16,6 +16,7 @@ const COMMANDS = {
       ['HSP_SETUP_SOCIETY_NAME', 'Society name'],
       ['HSP_SETUP_ADMIN_NAME', 'Name of the first Society Admin'],
       ['HSP_SETUP_ADMIN_MOBILE', 'Mobile number of the first Society Admin'],
+      ['HSP_SETUP_ADMIN_EMAIL', 'E-mail address of the first Society Admin (the login codes go there)'],
     ],
   },
   'change-mobile': {

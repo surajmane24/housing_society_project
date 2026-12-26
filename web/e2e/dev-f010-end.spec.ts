@@ -34,8 +34,8 @@ const reset = () =>
 
 /** A Treasurer of the society, only for this spec (removed again by `reset`). */
 const TREASURER_SQL = `
-  INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-  VALUES ('b3000000-0000-4000-8000-000000000005', now(), 'e2e-seed', now(), 'e2e-seed', 0, 'Tara Treasurer', '+919000000705', 'en')
+  INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+  VALUES ('b3000000-0000-4000-8000-000000000005', now(), 'e2e-seed', now(), 'e2e-seed', 0, 'Tara Treasurer', '+919000000705', 'u9000000705@example.in', 'en')
   ON CONFLICT DO NOTHING;
   INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status,
                               invited_by, invited_at, invite_expires_at, activated_at, roles_follow_links)

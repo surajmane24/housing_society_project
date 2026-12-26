@@ -1,7 +1,19 @@
 import type { Browser, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sql } from './db';
-import { API, checkScreen, expect, logIn, logInAsAdmin, PDF, picture, setLanguage, test, WEB } from './support';
+import {
+  API,
+  checkScreen,
+  emailOf,
+  expect,
+  logIn,
+  logInAsAdmin,
+  PDF,
+  picture,
+  setLanguage,
+  test,
+  WEB,
+} from './support';
 
 /**
  * F-008 (S-50 to S-54) in the real browser: a Committee member writes a notice with a picture and a PDF and publishes it, an Owner reads and
@@ -47,7 +59,7 @@ const COLUMNS = 'created_at, created_by, updated_at, updated_by, version';
 test.beforeAll(() => {
   cleanUp();
   const member = (p: typeof KIRAN, role: string) => `
-    INSERT INTO person (id, ${COLUMNS}, name, mobile, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', 'en');
+    INSERT INTO person (id, ${COLUMNS}, name, mobile, email, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', '${emailOf(p.mobile)}', 'en');
     INSERT INTO society_member (id, society_id, ${COLUMNS}, person_id, roles, status, invited_at, invite_expires_at, activated_at)
     SELECT '${ID(p.n + 10)}', id, ${AUDITED}, '${ID(p.n)}', ARRAY['${role}']::varchar[], 'ACTIVE', now(), now() + interval '30 days', now() FROM s;`;
   const link = (p: typeof KIRAN, relation: string, tenancy: string) => `

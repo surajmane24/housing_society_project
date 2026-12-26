@@ -247,7 +247,7 @@ jobs:
         run: |
           set -euo pipefail
           HSP_SETUP_SOCIETY_NAME="Green Meadows Society" HSP_SETUP_ADMIN_NAME="Asha Patil" HSP_SETUP_ADMIN_MOBILE=9000000101 \
-            java -jar backend/target/hsp-backend-*.jar setup
+            HSP_SETUP_ADMIN_EMAIL=u9000000101@example.in java -jar backend/target/hsp-backend-*.jar setup
       - name: backend · start and wait for the health check
         run: |
           set -euo pipefail

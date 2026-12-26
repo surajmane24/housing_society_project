@@ -2,6 +2,7 @@ package com.hsp.people.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -76,12 +77,14 @@ public class PeopleCommandService {
 
     /**
      * The first Society Admin of a new society (AC-4.1): status Invited, role Society Admin, no inviter (the operator's
-     * set-up). The society context must already be the new society.
+     * set-up). The society context must already be the new society. The address is where his login codes go (F-025).
      */
     @Transactional
-    public Member createFirstAdmin(String name, MobileNumber mobile) {
+    public Member createFirstAdmin(String name, MobileNumber mobile, EmailAddress email) {
         Instant now = clock.instant();
-        Person person = persons.save(new Person(name, mobile));
+        Person person = new Person(name, mobile);
+        person.setEmail(email.value());
+        persons.save(person);
         return members.save(new Member(person, EnumSet.of(Role.SOCIETY_ADMIN), null, MemberStatus.INVITED, null,
                 now, now.plus(inviteTtl)));
     }

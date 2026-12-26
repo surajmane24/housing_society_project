@@ -8,6 +8,7 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.Optional;
@@ -62,9 +63,10 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
             Future<Integer> f;
             try (Connection owner = OwnerJdbc.dataSource().getConnection()) {
                 owner.setAutoCommit(false);
-                try (PreparedStatement insert = owner.prepareStatement("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (?, now(), 'test', now(), 'test', 'Racer', ?)")) {
+                try (PreparedStatement insert = owner.prepareStatement("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'test', now(), 'test', 'Racer', ?, ?)")) {
                     insert.setObject(1, UUID.randomUUID());
                     insert.setString(2, mobile);
+                    insert.setString(3, TestPeople.emailOf(mobile));
                     insert.executeUpdate();
                 }
                 f = pool.submit(() -> {

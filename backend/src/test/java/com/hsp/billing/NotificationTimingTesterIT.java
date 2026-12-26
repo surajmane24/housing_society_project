@@ -10,6 +10,7 @@ import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.NotificationTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
@@ -104,12 +105,12 @@ class NotificationTimingTesterIT extends AbstractIntegrationTest {
             for (int j = 0; j < 2; j++) {
                 UUID person = UUID.randomUUID();
                 UUID member = UUID.randomUUID();
-                persons.add(new Object[] {person, "Joint " + j, "+91" + mobile++});
+                persons.add(new Object[] {person, "Joint " + j, "+91" + mobile, TestPeople.emailOf("+91" + mobile++)});
                 members.add(new Object[] {member, society, person});
                 links.add(new Object[] {UUID.randomUUID(), society, flat, member});
             }
         }
-        jdbc.batchUpdate("insert into person (id, " + audit + ", name, mobile) values (?, " + now + ", ?, ?)", persons);
+        jdbc.batchUpdate("insert into person (id, " + audit + ", name, mobile, email) values (?, " + now + ", ?, ?, ?)", persons);
         jdbc.batchUpdate("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) values (?, ?, " + now
                 + ", ?, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true)", members);
         jdbc.batchUpdate("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, relation, household, is_primary, moved_in_on) values (?, ?, " + now

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestDatabase;
+import com.hsp.common.testsupport.TestPeople;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
@@ -37,7 +38,7 @@ class V26BackfillIT extends AbstractIntegrationTest {
     private UUID member(String mobile) {
         UUID person = UUID.randomUUID();
         UUID member = UUID.randomUUID();
-        jdbc.update("insert into person (id, " + AUDIT + ", name, mobile) values (?, " + NOW + ", 'Asha Rao', ?)", person, mobile);
+        jdbc.update("insert into person (id, " + AUDIT + ", name, mobile, email) values (?, " + NOW + ", 'Asha Rao', ?, ?)", person, mobile, TestPeople.emailOf(mobile));
         jdbc.update("insert into society_member (id, society_id, " + AUDIT + ", person_id, roles, status, invited_at) values (?, ?, " + NOW + ", ?, '{COMMITTEE_MEMBER}', 'ACTIVE', now())",
                 member, society, person);
         return member;

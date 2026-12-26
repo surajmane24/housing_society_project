@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { setUpBillingAndGenerate } from './billing-world';
 import { clearLoginLimits, sql } from './db';
-import { WEB, expect, fitsTheWidth, logInAsAdmin, logInWithCode, MAILPIT, test } from './support';
+import { WEB, expect, fitsTheWidth, logInAsAdmin, logInWithCode, MAILPIT, setAddress, test } from './support';
 
 /**
  * TESTER F-010 slice E (design 10.2 check 1 and 3, 10.5): in a real browser with the real Mailpit. BL-102 gets opening dues of
@@ -169,6 +169,7 @@ test('S-40 / S-41 tester: own figures per person in e-mail, push and inbox; one 
   const tenantContext = await browser.newContext({ baseURL: WEB });
   const tenantPage = await tenantContext.newPage();
   clearLoginLimits();
+  setAddress('9000000703'); // the login code goes to the registered address
   await tenantPage.goto('/login');
   await logInWithCode(tenantPage, request, { mobile: '9000000703', digits: '919000000703' });
   if (await tenantPage.getByRole('button', { name: 'Continue' }).isVisible())

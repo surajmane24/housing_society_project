@@ -1,6 +1,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, ADMIN, RESIDENT, knownMailIds, logInWithCode, newLoginCode, shot, API } from './support';
+import {
+  emailOf,
+  expect,
+  test,
+  ADMIN,
+  RESIDENT,
+  knownMailIds,
+  logInWithCode,
+  newLoginCode,
+  shot,
+  API,
+} from './support';
 import { sql } from './db';
 import type { APIRequestContext, Page } from '@playwright/test';
 
@@ -253,8 +264,8 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   // a new person with an invite that ended 10 days ago (a new number every run: a cancelled invite is deleted for good)
   const expiredMobile = `+9190001${String(Date.now()).slice(-5)}`;
   sql(`WITH p AS (
-         INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-         VALUES (gen_random_uuid(), now(), 'e2e-seed', now(), 'e2e-seed', 0, 'QA Expired Invite', '${expiredMobile}', 'en') RETURNING id)
+         INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+         VALUES (gen_random_uuid(), now(), 'e2e-seed', now(), 'e2e-seed', 0, 'QA Expired Invite', '${expiredMobile}', '${emailOf(expiredMobile)}', 'en') RETURNING id)
        INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, flat_label,
                                    status, invited_by, invited_at, invite_expires_at)
        SELECT gen_random_uuid(), (SELECT society_id FROM society_member WHERE id='${QA201}'), now(), 'e2e-seed', now(), 'e2e-seed', 0,

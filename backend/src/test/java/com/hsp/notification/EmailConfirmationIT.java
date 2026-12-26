@@ -15,6 +15,7 @@ import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
@@ -123,6 +124,7 @@ class EmailConfirmationIT extends AbstractIntegrationTest {
         LoggedIn in = personWithEmail(address());
         me(in).andExpect(status().isOk()).andExpect(jsonPath("$.emailConfirmed").value(false));
         LoggedIn none = login.active(Set.of(Role.OWNER));
+        TestPeople.withoutAddress(owner, none.person().getId());
         me(none).andExpect(jsonPath("$.emailConfirmed").value(false)).andExpect(jsonPath("$.email").doesNotExist());
     }
 

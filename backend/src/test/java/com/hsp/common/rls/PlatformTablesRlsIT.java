@@ -71,10 +71,10 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
         });
         assertThat(owner.queryForObject("select name from person where id = ?", String.class, b.tenantPersonId())).isNotEqualTo("hijack");
         // outside any bound transaction a person cannot be inserted (AC-3.3), inside one it can (a new person comes with a membership)
-        assertThatThrownBy(() -> appJdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (gen_random_uuid(), now(), 'x', now(), 'x', 'N N', '+919000000998')"))
+        assertThatThrownBy(() -> appJdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 'x', now(), 'x', 'N N', '+919000000998', 't9000000998@example.in')"))
                 .hasStackTraceContaining("row-level security");
         SocietyContext.runAs(a.societyId(), () -> tx.executeWithoutResult(s -> appJdbc.update(
-                "insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (gen_random_uuid(), now(), 'x', now(), 'x', 'Bound Person', '+919000000997')")));
+                "insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 'x', now(), 'x', 'Bound Person', '+919000000997', 't9000000997@example.in')")));
         assertThat(owner.queryForObject("select count(*) from person where mobile = '+919000000997'", Long.class)).isEqualTo(1);
     }
 

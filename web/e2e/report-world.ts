@@ -1,5 +1,6 @@
 import { sql } from './db';
 import type { Person } from './complaint-world';
+import { emailOf } from './support';
 
 /**
  * One society with something behind every figure of the dashboard (F-012, section 4.1 of its requirements), and the invented people of its browser
@@ -55,7 +56,7 @@ const BY = "now(), 'e2e-f012', now(), 'e2e-f012'";
 export function seedReports() {
   cleanUp();
   const member = (p: Person, role: string) => `
-    INSERT INTO person (id, ${AUDIT}, version, name, mobile, language) VALUES ('${ID(p.n)}', ${BY}, 0, '${p.name}', '+91${p.mobile}', 'en');
+    INSERT INTO person (id, ${AUDIT}, version, name, mobile, email, language) VALUES ('${ID(p.n)}', ${BY}, 0, '${p.name}', '+91${p.mobile}', '${emailOf(p.mobile)}', 'en');
     INSERT INTO society_member (id, society_id, ${AUDIT}, version, person_id, roles, status, invited_at, invite_expires_at, activated_at)
     SELECT '${ID(p.n + 10)}', id, ${BY}, 0, '${ID(p.n)}', ARRAY['${role}']::varchar[], 'ACTIVE', now(), now() + interval '30 days', now() FROM s;`;
   const flat = (n: number) => `(SELECT id FROM flat WHERE wing_id = '${ID(29)}' AND number = '${n}')`;

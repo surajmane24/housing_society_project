@@ -20,31 +20,58 @@ export const SCREENSHOTS_F004 = SCREENSHOTS;
 export const ADMIN = {
   mobile: '+91 90000 00101',
   digits: '919000000101',
+  email: 'u9000000101@example.in',
   name: 'Asha Patil',
   society: 'Green Meadows Society',
 };
-export const RESIDENT = { mobile: '9000000102', digits: '919000000102', name: 'Ravi Kulkarni' };
+export const RESIDENT = {
+  mobile: '9000000102',
+  digits: '919000000102',
+  email: 'u9000000102@example.in',
+  name: 'Ravi Kulkarni',
+};
+
+/**
+ * The registered address of every person of the browser tests (F-025 AC-3.7): `u<10 digits>@example.in`. The seed files, the worlds and the
+ * set-up command write it into the database; the application never makes an address from a number.
+ */
+export const emailOf = (mobileOrDigits: string) => `u${mobileOrDigits.replace(/\D/g, '').slice(-10)}@example.in`;
+
+/**
+ * Another address for a person, not confirmed; without the second value the usual one. A login code goes to the registered address and confirms it,
+ * so a test that needs its own address sets it after the login and gives the usual one back at its end.
+ */
+export function setAddress(mobileOrDigits: string, address = emailOf(mobileOrDigits)) {
+  const national = mobileOrDigits.replace(/\D/g, '').slice(-10);
+  sql(`UPDATE person SET email = '${address}', email_confirmed_at = NULL WHERE mobile = '+91${national}'`);
+}
 
 interface MailpitMessage {
   ID: string;
+  Subject: string;
   Snippet: string;
 }
 
-async function mailsTo(request: APIRequestContext, digits: string): Promise<MailpitMessage[]> {
-  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${digits}@otp.hsp.local` } });
+/** The subject of the code mail in the three languages (`logincode.subject`): the same mailbox also gets bills, notices and other codes. */
+const CODE_SUBJECTS = ['Your HSP login code', 'आपका HSP लॉगिन कोड', 'तुमचा HSP लॉगिन कोड'];
+
+/** The login code mails at this address, the newest first. */
+async function codeMailsTo(request: APIRequestContext, address: string): Promise<MailpitMessage[]> {
+  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${address}`, limit: '200' } });
   expect(response.ok()).toBe(true);
-  return ((await response.json()) as { messages?: MailpitMessage[] }).messages ?? [];
+  const mails = ((await response.json()) as { messages?: MailpitMessage[] }).messages ?? [];
+  return mails.filter((m) => CODE_SUBJECTS.includes(m.Subject));
 }
 
 /** IDs of the mails for a number that exist now, so a NEW code can be told apart afterwards. */
 export async function knownMailIds(request: APIRequestContext, digits: string): Promise<Set<string>> {
-  return new Set((await mailsTo(request, digits)).map((m) => m.ID));
+  return new Set((await codeMailsTo(request, emailOf(digits))).map((m) => m.ID));
 }
 
 /** Waits for a login code that arrived after `known` was taken and returns its six digits (AC-8.5, Q1). */
 export async function newLoginCode(request: APIRequestContext, digits: string, known: Set<string>): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const fresh = (await mailsTo(request, digits)).find((m) => !known.has(m.ID));
+    const fresh = (await codeMailsTo(request, emailOf(digits))).find((m) => !known.has(m.ID));
     const code = fresh?.Snippet.match(/\b(\d{6})\b/)?.[1];
     if (code) return code;
     await new Promise((resolve) => setTimeout(resolve, 250));

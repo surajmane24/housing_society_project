@@ -57,11 +57,12 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
 
     private void runSetup() {
         var input = FirstSetupService.Input.validated(env.getProperty("HSP_SETUP_SOCIETY_NAME"),
-                env.getProperty("HSP_SETUP_ADMIN_NAME"), env.getProperty("HSP_SETUP_ADMIN_MOBILE"));
+                env.getProperty("HSP_SETUP_ADMIN_NAME"), env.getProperty("HSP_SETUP_ADMIN_MOBILE"),
+                env.getProperty("HSP_SETUP_ADMIN_EMAIL"));
         switch (setup.setUp(input)) {
             case CREATED -> System.out.println("Set-up done. Society \"" + input.societyName() + "\" and its first Society Admin "
-                    + input.adminName() + " (" + input.adminMobile().masked() + ", status Invited) were created. "
-                    + "The admin can log in now with this mobile number.");
+                    + input.adminName() + " (" + input.adminMobile().masked() + ", " + input.adminEmail().masked() + ", status Invited) were created. "
+                    + "The admin can log in now with this mobile number; the code goes to this e-mail address.");
             case ALREADY_SET_UP -> System.out.println("Already set up. Nothing was created or changed.");
         }
     }

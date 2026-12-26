@@ -1,9 +1,9 @@
 -- Test data for the Tester's browser tests (explore.spec.ts): six ACTIVE owners "QA Person 201" to "QA Person 206" in the
 -- existing society, mobile numbers +91 90000 00201 to 00206. Invented people. Run against the LOCAL test database only; it is
 -- also run by e2e/global-setup.ts before every test run, so a newly created database needs nothing else (FR-10).
-INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
+INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
 SELECT ('11111111-1111-4111-8111-1111111112' || lpad(n::text, 2, '0'))::uuid, now(), 'e2e-seed', now(), 'e2e-seed', 0,
-       'QA Person 2' || lpad(n::text, 2, '0'), '+919000000' || (200 + n), 'en'
+       'QA Person 2' || lpad(n::text, 2, '0'), '+919000000' || (200 + n), 'u9000000' || (200 + n) || '@example.in', 'en'
 FROM generate_series(1, 6) AS n
 ON CONFLICT DO NOTHING;
 INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles,

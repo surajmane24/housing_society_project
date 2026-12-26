@@ -329,7 +329,7 @@ public class Load {
             String code = null;
             for (int i = 0; i < 40 && code == null; i++) {
                 Thread.sleep(300);
-                String mail = call("GET", MAIL + "/api/v1/search?query=to:" + mobile.substring(1) + "@otp.hsp.local", null, null, null).body;
+                String mail = call("GET", MAIL + "/api/v1/search?query=to:u" + mobile.substring(3) + "@example.in", null, null, null).body;
                 code = find("\"Snippet\":\"[^\"]*?\\b(\\d{6})\\b", mail);
             }
             take(call("POST", API + "/api/v1/auth/login", null, "application/json",

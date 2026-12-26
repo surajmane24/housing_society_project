@@ -14,6 +14,7 @@ import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestDatabase;
+import com.hsp.common.testsupport.TestPeople;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Connection;
@@ -106,8 +107,8 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
                 try {
                     c.setAutoCommit(false);
                     binder.bindCurrentSociety(c);
-                    st.execute("insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile) values ('"
-                            + UUID.randomUUID() + "', now(), 'x', now(), 'x', 'Real Resident', '" + mobile + "')");
+                    st.execute("insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile, email) values ('"
+                            + UUID.randomUUID() + "', now(), 'x', now(), 'x', 'Real Resident', '" + mobile + "', '" + TestPeople.emailOf(mobile) + "')");
                     c.commit();
                 } catch (java.sql.SQLException e) {
                     throw new IllegalStateException(e);
@@ -286,8 +287,8 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
         UUID orphan = UUID.randomUUID();
         try {
             SocietyContext.runAs(a.societyId(), () -> tx.execute(s -> appJdbc.update(
-                    "insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile) values (?, now(), 'x', now(), 'x', 'Squatter', ?)",
-                    orphan, mobile)));
+                    "insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'x', now(), 'x', 'Squatter', ?, ?)",
+                    orphan, mobile, TestPeople.emailOf(mobile))));
             assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, mobile)).isTrue();
             int[] seen = SocietyContext.runAs(a.societyId(), () -> tx.execute(s -> new int[] {
                     appJdbc.queryForObject("select count(*) from person where id = ?", Integer.class, orphan),

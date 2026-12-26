@@ -1,6 +1,18 @@
 import type { Browser, Page } from '@playwright/test';
 import { sql } from './db';
-import { API, checkScreen, expect, logIn, logInAsAdmin, PDF, picture, setLanguage, shot, test } from './support';
+import {
+  API,
+  checkScreen,
+  emailOf,
+  expect,
+  logIn,
+  logInAsAdmin,
+  PDF,
+  picture,
+  setLanguage,
+  shot,
+  test,
+} from './support';
 
 /**
  * F-008, tester: what goes wrong in the real browser. Uploads that fail, a lost answer, a double click, two managers with the same page, the limits of
@@ -49,7 +61,7 @@ const COLUMNS = 'created_at, created_by, updated_at, updated_by, version';
 test.beforeEach(() => {
   cleanUp();
   const member = (p: typeof MIRA, role: string) => `
-    INSERT INTO person (id, ${COLUMNS}, name, mobile, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', 'en');
+    INSERT INTO person (id, ${COLUMNS}, name, mobile, email, language) VALUES ('${ID(p.n)}', ${AUDITED}, '${p.name}', '+91${p.mobile}', '${emailOf(p.mobile)}', 'en');
     INSERT INTO society_member (id, society_id, ${COLUMNS}, person_id, roles, status, invited_at, invite_expires_at, activated_at)
     SELECT '${ID(p.n + 10)}', id, ${AUDITED}, '${ID(p.n)}', ARRAY['${role}']::varchar[], 'ACTIVE', now(), now() + interval '30 days', now() FROM s;`;
   const link = (n: number, p: typeof MIRA, flat: number, relation: string, tenancy = 'NULL') => `

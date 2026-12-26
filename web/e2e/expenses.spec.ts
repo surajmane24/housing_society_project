@@ -1,7 +1,19 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sql } from './db';
-import { API, checkScreen, expect, logIn, logInAsAdmin, PDF, picture, setLanguage, test, WEB } from './support';
+import {
+  API,
+  checkScreen,
+  emailOf,
+  expect,
+  logIn,
+  logInAsAdmin,
+  PDF,
+  picture,
+  setLanguage,
+  test,
+  WEB,
+} from './support';
 
 /**
  * F-007 (S-45 to S-49) in the real browser: a bill with a turned photo that carries a place, a PDF and a picture of 4,000 x 3,000; list, summary,
@@ -32,8 +44,8 @@ const cleanUp = () =>
 test.beforeAll(() => {
   cleanUp();
   sql(`
-    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-    VALUES ('${PERSON}', now(), 'e2e-f007', now(), 'e2e-f007', 0, 'Meera Joshi', '+91${MEERA.mobile}', 'en');
+    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+    VALUES ('${PERSON}', now(), 'e2e-f007', now(), 'e2e-f007', 0, 'Meera Joshi', '+91${MEERA.mobile}', '${emailOf(MEERA.digits)}', 'en');
     INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status, invited_at,
                                 invite_expires_at, activated_at)
     SELECT '${MEMBER}', m.society_id, now(), 'e2e-f007', now(), 'e2e-f007', 0, '${PERSON}', ARRAY['TREASURER']::varchar[], 'ACTIVE', now(),

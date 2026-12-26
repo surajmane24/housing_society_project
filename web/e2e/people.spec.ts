@@ -1,4 +1,4 @@
-import { expect, test, ADMIN, logInWithCode, shot } from './support';
+import { expect, test, ADMIN, logInWithCode, setAddress, shot } from './support';
 
 /**
  * F-002 slice B (T-17): the people screens in the production build, with screenshots at 1280 and 390 px (AC-6.1, 5.1 to
@@ -148,6 +148,7 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('asha@example.test')).toBeVisible();
   await shot(page, 'S-8-profile-saved');
+  setAddress(ADMIN.digits); // the login codes of the next specs go to the usual address
 
   // ---- the list when the server fails (the page keeps working and offers "Try again") ----
   await page.route('**/api/v1/people?**', (route) =>

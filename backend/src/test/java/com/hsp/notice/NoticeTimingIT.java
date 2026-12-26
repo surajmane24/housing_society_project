@@ -56,9 +56,9 @@ class NoticeTimingIT extends NoticeApiSupport {
             boolean tenant = "TENANT".equals(relation);
             // 7_4xx to 7_6xx: the other tests load 6_1xx to 6_8xx, 7_1xx, 7_2xx and 9_1xx, and UniqueMobiles gives 8_xxx
             long mobile = 7_400_000_000L + 100_000_000L * k++;
-            db.update("with p as (insert into person (id, " + audit + ", name, mobile) select gen_random_uuid(), " + now + ", ? || ' Person ' || i, '+91' || (? + i) from generate_series(1, ?) i"
+            db.update("with p as (insert into person (id, " + audit + ", name, mobile, email) select gen_random_uuid(), " + now + ", ? || ' Person ' || i, '+91' || (? + i), 't' || (? + i) || '@example.in' from generate_series(1, ?) i"
                     + " returning id) insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
-                    + ", id, array[?]::varchar[], 'ACTIVE', now(), true from p", relation, mobile, FLATS, society, "FAMILY".equals(relation) ? "FAMILY_MEMBER" : relation);
+                    + ", id, array[?]::varchar[], 'ACTIVE', now(), true from p", relation, mobile, mobile, FLATS, society, "FAMILY".equals(relation) ? "FAMILY_MEMBER" : relation);
             db.update("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, tenancy_id, relation, household, family_relation, moved_in_on) select gen_random_uuid(), ?, " + now
                     + ", f.id, m.id, " + (tenant ? "t.id" : "null") + ", ?, ?, ?, date '2020-01-01' from flat f join tenancy t on t.flat_id = f.id join person p on p.mobile = '+91' || (? + f.number::int)"
                     + " join society_member m on m.person_id = p.id and m.society_id = f.society_id where f.society_id = ?", society, relation, tenant ? "TENANT" : "OWNER",
