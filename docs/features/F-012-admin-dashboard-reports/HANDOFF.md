@@ -249,3 +249,58 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: the criteria of T-5 to T-11 in the design. Reuse: `BillQueryService`, `PaymentQueryService`, `DuesListService`, `ExpenseFigures`, `ComplaintFigures`, `AbstractPermissionMatrixIT`, `OwnerJdbc`, `TimeTravelSupport`, `JvmTimeZone`. Watch out: `list` calls `totals`, never a second sum; one permission per address, the second one only leaves a figure out and is asked before the figure service; the Treasurer sees no complaints, a Committee member no money, residents nothing; Billed goes by bill date, never by `month`; periods in Asia/Kolkata on a server in UTC; no export and no screen in this slice.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets a default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 2).
+
+---
+## 2026-12-26 14:58 — developer → developer (slice 2)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 1 (T-5 to T-11); the developer stage goes on with slice 2
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `cf8542a`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-5 to T-8:** one filter object and one sum per list; the list and the dashboard call the same method. New filters: bills by bill date, expenses by financial year. Complaints raised, closed and rated in a period. V27 is one index.
+- **T-9, T-10:** module `com.hsp.report` with E1 to E4 and E6. Two build rules: it uses no repository and no entity, and no feature uses it.
+- **T-11:** permission matrix, `OneSourceIT` (every figure against its list, again after a reversal and two cancellations), worked examples, two societies, speed. Ten errors built in on purpose were all noticed.
+- **Speed:** the year report took 3.2 s in its first version (limit 3 s); it takes 1.0 s here and 0.6 s on CI.
+- **Outside the task list:** CI 51917663102 was red in a web test. Real fault: the search field lost a key typed while the list took over the text. Repaired for web and phone with `useSearchText`; the test is unchanged.
+- **CI:** 51924711595 on `7d5b0c7` red with one test (the list of migrations did not know V27); 51926768434 on `cf8542a` green in all four jobs (1,404 unit, 1,898 integration with 1 skipped as before, 118 browser tests).
+
+### Self-verification
+- All ACs of T-5 to T-11 have their server part with evidence (`03-dev-notes.md` S1.9). ⚠️ AC-3.5 (menus), AC-4.8 and AC-5.3 (lines of text on the screen) need slice 2.
+- Not run: a full local backend run (CI is the full run). The report tests were written after the code, not before it.
+
+### Instructions for developer (slice 2)
+1. **Read:** `02-design.md` 6.1 with its five traps, 6.2, "Slice 2"; `03-dev-notes.md` part "Slice 1".
+2. **Do:** T-12 to T-15, one commit or more per task.
+3. **Reuse:** the types `DashboardCollections`, `DashboardIncomeExpenses`, `DashboardComplaints`, `CollectionsReport`, `ComplaintStatistics`, `ReportPeriod` from the contract.
+4. **Watch out for:**
+   - `billed`, `spent`, `received`, `spentByCategory` can be null or absent: "you may not see this". Leave the line out.
+   - `DASHBOARD_LINKS` must use the filters of `OneSourceIT`; for Billed `status=ISSUED`, `billDateFrom`, `billDateTo`, never `month`.
+   - The texts `validation.financialYearRange` and `validation.onePeriod` exist already in three languages.
+   - The next migration of the design (V28) also goes into `HealthAndFlywayIT`, and its table into the list below it and into `RlsInventoryIT`.
+
+### Open questions / blockers
+- None blocks slice 2. No new business question.
+- **For the coordinator or the product owner:** the project folder holds an untracked folder `Claude outputs/` with `F-012.1-requirements.md`, made on 2026-12-26 at 14:04, not by this work. It is left as it is and not committed. It makes a local `pnpm format:check` red; CI does not see it.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 2) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 1 is built, the addresses E1 to E4 and E6 are in the API contract, CI run 51926768434 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (sections 4.1 and 4a, US-3 to US-7, AC-13.6 to 13.8) → `02-design.md` (sections 0, 3, 6.1 with its traps, 6.2, section 9 "Slice 2", section 10) → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` (part "Slice 1") → the latest note in `HANDOFF.md` (developer → developer, slice 2).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-5 to T-11 done, CI run 51926768434 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files. If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 2 only**, T-12 to T-15 (web dashboard and report pages) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 2" in `03-dev-notes.md`.
+> 5. Focus on: the criteria of T-12 to T-15. Reuse: the generated types in `packages/shared/api`, `useListState`, `useSearchText`, `ListPage`, `DataTable`, `RequirePermission`, `formatInr`. Watch out: no sum in TypeScript; a part without its permission is not rendered and not asked for; an amount that is null or absent is left out, never ₹0.00; `DASHBOARD_LINKS` uses exactly the filters of `OneSourceIT`; no download button and no phone screen in this slice.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 3).

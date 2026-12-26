@@ -1,5 +1,5 @@
 # F-012 Admin dashboard & reports: Developer notes
-**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Part:** slice 0 (T-1 to T-4: B-078, B-079, B-080, Apache POI 6.0.1). No F-012 code yet.
+**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10) and slice 1 (T-5 to T-11, sections S1.1 to S1.9)
 
 ## 1. Task checklist (slice 0), commits in order (AC-1.10)
 | Task | Commits | Result |
@@ -182,22 +182,159 @@ On Windows use `mvnw.cmd`. No seed data and no test user is needed.
 6. Nothing weakened: section 4.
 7. Clean push: `format:check` green locally; lint, typecheck and all tests green in CI 51915860952.
 
+---
+
+# Slice 1: figures on the server (T-5 to T-11), 2026-12-26
+
+## S1.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| (before) search field of every list | `0c991c4` | ✅ S1.6 |
+| [x] T-8 `ReportPeriod` | `c03cba2` | ✅ |
+| [x] T-7 Complaint figures of a period, V27 | `408e609`, `cf8542a` | ✅ |
+| [x] T-5 Billing: filters, totals, `BillingFigures` | `3819288` | ✅ |
+| [x] T-6 Expense figures and filter | `a325361` | ✅ |
+| [x] T-9 Module `com.hsp.report`, E1 to E3, two build rules | `3a60307` | ✅ |
+| [x] T-10 E4, E6, API contract | `b5c8417` | ✅ |
+| [x] T-11 Tests of the slice | `7d5b0c7` | ✅ |
+
+T-8 and T-7 come first because T-6 needs `ReportPeriod` and T-5 needs `DayRange`.
+
+## S1.2 Files
+- **Backend, new:** `common/time/ReportPeriod`, `DayRange`; `billing/dto/BillFilter`, `PaymentFilter`, `DuesFilter`, `BillTotals`, `PaymentTotals`, `DuesTotals`, `BilledFigures`, `DuesOverview`, `DuesExportRow`; `billing/service/BillingFigures`; `expense/dto/ExpenseListFilter`; `complaint/dto/ComplaintPeriodFigures`; module `com.hsp.report` (5 answers, 3 services, 2 controllers); `V27__complaint_closed_index.sql` (an index, no table).
+- **Backend, changed:** `BillQueryService`, `PaymentQueryService`, `DuesListService`, `DuesReminderService`, their controllers and two repositories; `ExpenseFigures`, `ExpenseQueryService`, `ExpenseController`, `ExpenseSummary`; `ComplaintFigures`, `ComplaintRepository`, `ComplaintListFilter`, `ComplaintSpecifications`; `BusinessTime`, `FlatBillingFacts`; `messages*.properties`.
+- **Shared:** `api/openapi.json`, `api/schema.d.ts` (additions only), two texts in `en`, `hi`, `mr`, `list/useSearchText`. **Web, mobile:** only the search field (S1.6). No screen, no export.
+
+## S1.3 Reuse
+- Reused: the four list services, `ExpenseFigures`, `ComplaintFigures`, `ComplaintQueryService.figures`, `FinancialYear`, `AbstractPermissionMatrixIT`, `TimeTravelSupport`, `ChargesApi`, `OwnerJdbc`, `JvmTimeZone`.
+- New, in the registry (yes): `ReportPeriod`, `DayRange`, `BusinessTime.startOfDay`, `BillingFigures`, the filters and `totals`, the module `com.hsp.report`, two build rules, `ReportSupport`, `AnswerTypes`, `useSearchText`.
+
+## S1.4 Existing tests that were changed (AC-13.9)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `DuesListIT` | one test added, the old ones untouched | `summary`, `overview`, `all` |
+| `ComplaintTypes` → `common/testsupport/AnswerTypes` | moved and made public; two tests got an import | the report tests need it |
+| `TimeTravelSupport` | class and members can be used from another package | the report tests extend it |
+| `ComplaintPermissionMatrixIT.everyEndpointIsInTheMatrix` | counts the addresses of the package `com.hsp.complaint`, before: paths with the word "complaint" | `/dashboard/complaints` and `/reports/complaint-statistics` belong to the reports; `ReportPermissionMatrixIT` holds the same check for them |
+| `HealthAndFlywayIT` | "27" added to the list of applied migrations | V27; the list grows with every migration |
+| `GuardRailRulesTest`, `GuardRailBadExamplesTest` | two rules with bad examples added | T-9 |
+
+## S1.5 Measured (AC-3.13, AC-7.9; limit 3,000 ms)
+`ReportSpeedIT`: 2,000 flats with 24 bills each, 50,000 payments in one year, 20,000 expenses, 50,000 complaints; first call each; this computer.
+
+| Address | This month / year | Full month / year |
+|---|---|---|
+| dashboard, collections | 160 ms | 174 ms |
+| dashboard, income and expenses | 25 ms | 45 ms |
+| dashboard, complaints | 33 ms | 29 ms |
+| report, collections and expenses | 650 ms | **1,013 ms** |
+| report, complaint statistics | 26 ms | 69 ms |
+
+**The first version was too slow and the test said so:** the report of a full year took 3,222 ms. The reason: `totals` read whole bills twice and was asked three times a month (all, monthly, one-time). Now it reads three columns once and also gives the monthly part; one-time is the rest. The payments list with 50,000 payments in its filter went from 1,825 to 377 ms by the same change. On CI 51924711595 the full year took 609 ms and every other address of the table 457 ms or less.
+
+## S1.6 A fault in the search field, found by a red CI run
+CI 51917663102 (documents only) failed in `MyComplaintsScreen.test.tsx`, "searches from 2 characters on": the search `%_` was never sent, although the test waited its full 5 seconds.
+- **Cause: a real fault, not the test.** The field gives its text to the list after 300 ms and then copies the list's value back. A key pressed between the two was overwritten by the older text: the letter vanished and was never searched for. On a fast computer the gap is very short, on a busy one it is not. A person who types on while the list takes over can lose a letter.
+- **Fix:** the text that comes back from the list never overwrites the field; a value the list sets itself ("Clear filters") still does. The same lines stood in the web and in the phone field, so both now use one hook, `useSearchText`. The failing test was not touched.
+- **Proof:** `useSearchText.test.tsx` presses a key exactly in that gap: red with the old lines, green with the new ones.
+- **Other search fields:** all lists use the same field and are repaired with it. `PersonPicker` and `LinkResidentsScreen` never copy a value back, so they do not have the fault.
+
+## S1.7 Results
+| Suite | Where | Passed | Failed |
+|---|---|---|---|
+| Unit, chosen classes (build rules, complaints, texts, reports) | local copy | 441 | 0 |
+| Integration: reports, matrix, contract | local copy, last code | 24 | 0 |
+| Integration: billing dues and payments, all complaints, expenses list, speed | local copy | all, except one fault in the set-up of my own test, corrected and green since | 0 open |
+| Shared, all | local | 916 | 0 |
+| Web (lists, complaints, forms) / mobile (lists, complaints) | local | 122 / 98 | 0 |
+| Everything | CI 51924711595, `7d5b0c7` | unit 1,404 · integration 1,896 of 1,898, 1 skipped as before · browser 118 · shared, web and mobile green | **1**: `HealthAndFlywayIT`, the list of migrations did not know V27 (my omission; no fault of the product) |
+| Everything | CI 51926768434, `cf8542a`, the last code commit | unit 1,404 · integration 1,897 of 1,898, 1 skipped as before · shared 916 · web 622 · mobile 397 · browser 118 | 0 |
+
+**Wrong code on purpose** (in the copy only), to see that the tests notice it; all ten turned them red:
+
+| Fault | Red test |
+|---|---|
+| `billed`, `received`, `spent` without the second permission (3) | `DashboardServiceTest`, one test each |
+| a Treasurer may read the complaint statistics | `ReportPermissionMatrixIT` |
+| Billed by billing month | `DashboardMoneyIT.billed` |
+| days of complaints in UTC | `ReportComplaintsIT` |
+| reversed payments counted (2 places) | `DashboardMoneyIT.received`, `OneSourceIT`, `ReportWorkedExampleIT` |
+| band 1 to 31 days | `DashboardMoneyIT.overdueAndItsBands` |
+| 61 months | `ReportPeriodTest`, `DashboardMoneyIT` |
+
+**Not run:** a full local backend run (CI is the full run). **Order:** the hand-off asked for the permission tests and `OneSourceIT` before the code. They were written after it; the ten faults above are the replacement proof.
+
+## S1.8 Deviations from the design, limitations
+1. A wrong `billDateFrom` / `billDateTo` uses the message `validation.dateRange`, not `validation.dateOrder`, whose text speaks of the move-in date. Days are limited to 2000 to 2099, as in the complaints list.
+2. `BillTotals` also holds the monthly part (S1.5); `BillingFigures.billed` asks for the totals once.
+3. Figures of the feature modules (`DuesOverview`, `BilledFigures`, `ComplaintPeriodFigures`, `HandlerComplaintFigures`, the rows of `ExpenseSummary`) stand in the answers as they are, without a copy in `com.hsp.report`.
+4. Test classes: `DashboardMoneyIT` holds what the design calls `DashboardCollectionsIT` and `DashboardIncomeExpensesIT`; `ReportComplaintsIT` holds `DashboardComplaintsIT`, `ComplaintStatisticsIT` and `ReportIsolationIT`; `WorkedExampleIT` is `ReportWorkedExampleIT`, because F-005 has that name.
+5. `OneSourceIT` writes the filters of the links itself; `DASHBOARD_LINKS` comes in slice 2 and must use the same ones.
+6. Limitation: the figures of one answer are read one after the other. A payment recorded in that moment can be in one figure and not yet in the next; the next load is right.
+7. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review".
+
+**Run it:** `cd backend && ./mvnw verify -Dtest='DashboardServiceTest,ReportPeriodTest,ReportApiShapeTest' -Dit.test='Report*IT,OneSourceIT,DashboardMoneyIT,CollectionsReportIT' -Dsurefire.failIfNoSpecifiedTests=false`. No seed data; the tests make their own societies.
+
+## S1.9 Self-verification
+"Server" means: the screen part follows in slice 2.
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-5 to T-11 | ✅ | S1.1 |
+| AC-3.1 | ✅ server | E1 to E3 |
+| AC-3.2, 3.3, 3.4, 3.6, 6.7, 7.8 | ✅ server | `ReportPermissionMatrixIT` (six roles, unions, names of all fields in the answer) |
+| AC-3.5 | ⚠️ | 403 proven; menus in slice 2 |
+| AC-3.7, 3.8, 3.11 | ✅ server | `ReportPeriodTest`, `DashboardMoneyIT` |
+| AC-3.9 | ✅ server | `OneSourceIT`; links in slice 2 |
+| AC-3.10 | ✅ | `OneSourceIT`, second round after a reversal and two cancellations |
+| AC-3.13, 7.9 | ✅ | S1.5 |
+| AC-4.1 to 4.6 | ✅ server | `DashboardMoneyIT`, `BillDateFilterIT`, `OneSourceIT`; the filter on the bills page in slice 2 |
+| AC-4.7 | ✅ server | `OneSourceIT` |
+| AC-4.8, 5.3 | ⚠️ | the figures exist; the two lines of text are screen texts (slice 2) |
+| AC-4.9, 4.10, 5.5, 5.6 | ✅ server | `CollectionsReportIT`, `OneSourceIT` |
+| AC-4.11, 5.7 | ✅ | `ReportWorkedExampleIT` |
+| AC-5.1, 5.2, 5.4, 5.9 | ✅ server | `DashboardMoneyIT.spent`, `OneSourceIT` |
+| AC-5.8 | ✅ | `DashboardServiceTest`: left out and not worked out |
+| AC-6.1, 6.3, 6.6 | ✅ server | `DashboardMoneyIT.overdueAndItsBands`, to the day |
+| AC-6.5 | ✅ server | `DuesListIT` (no owner, sold flat) |
+| AC-7.1 | ✅ server | `OneSourceIT` |
+| AC-7.2 to 7.5, 7.7 | ✅ server | `ReportComplaintsIT` |
+| AC-7.6 | ✅ server | `ReportApiShapeTest` |
+| AC-13.1 | ✅ server | `ReportComplaintsIT.twoSocieties` |
+| AC-13.3 | ✅ server | `ReportPermissionMatrixIT` |
+| AC-13.4 | ✅ server | `DashboardMoneyIT.received`: ₹1,234.86; files in slice 3 |
+| AC-13.5 | ✅ | `OneSourceIT`: F1 to F12 against the lists, F13 against the database; F14 has no list, `ReportComplaintsIT` |
+| AC-13.6 | ✅ so far | two texts in three languages, `I18nTranslationsTest` |
+| AC-13.9 | ✅ | S1.4 |
+| AC-10.3 | ✅ server | `ExpenseFinancialYearFilterIT`; the export in slice 4 |
+
+**Self-check list**
+1. Every viewer: the six roles and four unions; residents get 403 everywhere, so owner, tenant and former resident see nothing.
+2. Traps 2 to 5: `list` calls `totals`; one permission per address; `can(...)` before the figure; Billed without `month`. Traps 6 to 13 belong to later slices.
+3. Deviations against permissions: none touches them.
+4. Inputs: wrong months, years and days, empty text, both periods: 400 with the field.
+5. Screens: none changed in looks; the search field behaves better (S1.6).
+6. Nothing weakened: S1.4.
+7. Clean push: `format:check` green for every file of the project (one untracked file in a folder `Claude outputs/`, not from this work and not committed, is not formatted). CI: S1.7.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|
-| **Next agent** | `developer` (slice 1) |
+| **Next agent** | `developer` (slice 2) |
 | **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
 | **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slice 0 is built and its CI run 51915860952 is green, so F-012 code may start (AC-1.10); no spreadsheet guard failed (AC-2.7) |
+| **Ready to start?** | ✅ Yes: slice 1 is built, the addresses E1 to E4 and E6 are in the API contract, CI run 51926768434 is green |
 | **Command** | `/next-step F-012` |
 | **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
 
 **Copy-paste prompt:**
 > Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
-> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (sections 4.1 and 4a, US-3 to US-7) → `02-design.md` (sections 0, 3, 5.1 to 5.4, 5.7, 7.1, 7.2, section 9 "Slice 1" and "Order and traps", section 10) → `docs/decisions/ADR-018-reports-and-exports.md` → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` → the latest note in `HANDOFF.md` (developer → developer, slice 1).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (sections 4.1 and 4a, US-3 to US-7, AC-13.6 to 13.8) → `02-design.md` (sections 0, 3, 6.1 with its traps, 6.2, section 9 "Slice 2", section 10) → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` (part "Slice 1") → the latest note in `HANDOFF.md` (developer → developer, slice 2).
 > 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
-> 3. Check before starting: `03-dev-notes.md` shows T-1 to T-4 done, CI run 51915860952 is green, the plan status of F-012 is "In development", the working tree is clean. If any is false, stop and report BLOCKED.
-> 4. Your task in this run: **slice 1 only**, T-5 to T-11 (the figures on the server) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 1" in `03-dev-notes.md`.
-> 5. Focus on: the criteria of T-5 to T-11 in the design. Reuse: `BillQueryService`, `PaymentQueryService`, `DuesListService`, `ExpenseFigures`, `ComplaintFigures`, `AbstractPermissionMatrixIT`, `OwnerJdbc`, `TimeTravelSupport`, `JvmTimeZone`. Watch out: `list` calls `totals`, never a second sum; one permission per address, the second one only leaves a figure out and is asked before the figure service; the Treasurer sees no complaints, a Committee member no money, residents nothing; Billed goes by bill date, never by `month`; periods in Asia/Kolkata on a server in UTC; no export and no screen in this slice.
-> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets a default and the mark "Default applied, product owner to review".
-> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 2).
+> 3. Check before starting: `03-dev-notes.md` shows T-5 to T-11 done, CI run 51926768434 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files. If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 2 only**, T-12 to T-15 (web dashboard and report pages) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 2" in `03-dev-notes.md`.
+> 5. Focus on: the criteria of T-12 to T-15. Reuse: the generated types in `packages/shared/api`, `useListState`, `useSearchText`, `ListPage`, `DataTable`, `RequirePermission`, `formatInr`. Watch out: no sum in TypeScript; a part without its permission is not rendered and not asked for; an amount that is null or absent is left out, never ₹0.00; `DASHBOARD_LINKS` uses exactly the filters of `OneSourceIT`; no download button and no phone screen in this slice.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 3).
