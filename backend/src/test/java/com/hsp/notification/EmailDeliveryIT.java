@@ -1,11 +1,16 @@
 package com.hsp.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.common.testsupport.AuthApi;
 import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
@@ -37,6 +42,8 @@ import tools.jackson.databind.JsonNode;
 @ExtendWith(OutputCaptureExtension.class)
 class EmailDeliveryIT extends MailpitSupport {
 
+    @Autowired AuthApi api;
+    @Autowired RecordingLoginCodeSender codes;
     @Autowired TestLogin login;
     @Autowired MockMvc mvc;
     @Autowired NotificationService notifications;
@@ -108,6 +115,24 @@ class EmailDeliveryIT extends MailpitSupport {
         nts.process(w.society);
         assertThat(nts.delivery(m.getId(), Channel.EMAIL)).containsEntry("status", "SKIPPED").containsEntry("reason", "NO_CONFIRMED_EMAIL");
         assertThat(noMailTo(a)).isTrue();
+    }
+
+    /** F-025 AC-5.3: a login with a code proves the mailbox, so the messages go there from then on, without a second confirmation. */
+    @Test
+    void aLoginWithACodeIsTheConfirmation() throws Exception {
+        NotificationWorld w = new NotificationWorld(login, mvc);
+        Member m = w.person("Lata Login", Role.OWNER);
+        MobileNumber number = m.getPerson().getMobile();
+        String a = TestPeople.emailOf(number);
+        testMessage(w.society, m, "mail:" + UUID.randomUUID());
+        nts.process(w.society);
+        assertThat(nts.delivery(m.getId(), Channel.EMAIL)).containsEntry("reason", "NO_CONFIRMED_EMAIL");
+
+        api.requestCode(number, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        api.login(number, codes.lastCode(number).orElseThrow(), "WEB").andExpect(status().isOk());
+        testMessage(w.society, m, "mail:" + UUID.randomUUID());
+        nts.process(w.society);
+        assertThat(mailsTo(a, 5000)).singleElement().satisfies(mail -> assertThat(mail.get("Subject").asString()).isEqualTo("Test message from HSP"));
     }
 
     /** AC-18.3: the log shows the address only masked; the Delivery keeps no readable address. */

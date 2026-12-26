@@ -59,6 +59,14 @@ logging:
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
     # F-003/SEC-2: Hibernate 7 writes the same database error under this category
     org.hibernate.orm.jdbc.error: "OFF"
+    # F-025 (AC-14.2, 14.4): at DEBUG or TRACE these libraries write SQL values, request bodies and whole mails, and with them numbers, addresses and login
+    # codes. They stay at INFO, also when somebody sets the root level to TRACE to look for a fault. NoSecretAnywhereIT and LoginCodeMailpitIT hold the list.
+    org.hibernate.orm.jdbc.bind: INFO
+    org.hibernate.orm.jdbc.extract: INFO
+    org.springframework.jdbc.core.StatementCreatorUtils: INFO
+    org.postgresql: INFO
+    org.apache.coyote: INFO
+    org.eclipse.angus.mail: INFO
 
 server:
   port: 8080
