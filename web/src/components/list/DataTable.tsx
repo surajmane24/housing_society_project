@@ -24,6 +24,8 @@ export interface Column<T> {
   wrap?: 'anywhere' | 'nowrap';
   /** With `stackOnSmall`: show the column header before the stacked value ("Floor: 3"), for values that mean little alone. */
   stackLabel?: boolean;
+  /** The header may break into lines: a long heading above short numbers. */
+  wrapHeader?: boolean;
   /** Align the header and the cell to the right (money columns). */
   align?: 'right';
   cell: (row: T) => ReactNode;
@@ -37,6 +39,7 @@ export function DataTable<T>({
   sort,
   onSort,
   busy,
+  total,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -44,6 +47,8 @@ export function DataTable<T>({
   sort?: string | undefined;
   onSort?: (field: string) => void;
   busy?: boolean;
+  /** A last row in bold with the totals the server sent; nothing is added up here. */
+  total?: T;
 }) {
   const { t } = useTranslation();
   const hiddenOnSmall = (c: Column<T>) => Boolean(c.hideOnSmall || c.stackOnSmall);
@@ -58,7 +63,11 @@ export function DataTable<T>({
               return (
                 <TableHead
                   key={c.key}
-                  className={cn(hiddenOnSmall(c) && 'hidden sm:table-cell', c.align === 'right' && 'text-right')}
+                  className={cn(
+                    hiddenOnSmall(c) && 'hidden sm:table-cell',
+                    c.align === 'right' && 'text-right',
+                    c.wrapHeader && 'whitespace-normal',
+                  )}
                   aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
                 >
                   {c.sortField && onSort ? (
@@ -80,8 +89,11 @@ export function DataTable<T>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={rowKey(row)}>
+          {(total === undefined ? rows : [...rows, total]).map((row) => (
+            <TableRow
+              key={rowKey(row)}
+              {...(row === total ? { className: 'font-semibold', 'data-testid': 'total-row' } : {})}
+            >
               {columns.map((c, index) => (
                 <TableCell
                   key={c.key}
