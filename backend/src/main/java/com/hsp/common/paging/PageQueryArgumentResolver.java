@@ -24,8 +24,9 @@ public class PageQueryArgumentResolver implements HandlerMethodArgumentResolver 
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
             NativeWebRequest request, WebDataBinderFactory binderFactory) {
         List<FieldViolation> errors = new ArrayList<>();
-        int page = intParam(request, "page", 0, errors);
-        int size = intParam(request, "size", PageQuery.DEFAULT_SIZE, errors);
+        boolean orderOnly = parameter.hasMethodAnnotation(SortParameter.class); // the file of a list: every match, whatever page the address names
+        int page = orderOnly ? 0 : intParam(request, "page", 0, errors);
+        int size = orderOnly ? PageQuery.DEFAULT_SIZE : intParam(request, "size", PageQuery.DEFAULT_SIZE, errors);
         if (page < 0) {
             errors.add(new FieldViolation("page", "validation.page.min"));
         }

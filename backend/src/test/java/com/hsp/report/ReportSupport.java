@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -37,6 +39,9 @@ abstract class ReportSupport extends TimeTravelSupport {
     static final String COMPLAINTS = "/api/v1/dashboard/complaints";
     static final String YEAR = "/api/v1/reports/collections-expenses";
     static final String STATISTICS = "/api/v1/reports/complaint-statistics";
+    static final String YEAR_FILE = YEAR + "/export";
+    static final String STATISTICS_FILE = STATISTICS + "/export";
+    static final String DUES_FILE = "/api/v1/dues/export";
 
     private static final String AUDIT = "created_at, created_by, updated_at, updated_by";
     private static final String NOW = "now(), 'test', now(), 'test'";
@@ -85,6 +90,23 @@ abstract class ReportSupport extends TimeTravelSupport {
 
     String json(String path, Object... query) throws Exception {
         return json(admin, path, query);
+    }
+
+    /** The file of an answer that is 200, with the headers every file has (F-012 AC-11.5) and this name. */
+    byte[] file(LoggedIn who, String fileName, String path, String format, Object... query) throws Exception {
+        List<Object> all = new ArrayList<>(List.of("format", format));
+        all.addAll(List.of(query));
+        var answer = call(who, path, all.toArray()).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(answer.getHeader("Content-Disposition")).startsWith("attachment").contains(fileName);
+        assertThat(answer.getHeader("Cache-Control")).contains("no-store");
+        assertThat(answer.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(answer.getContentType()).isEqualTo("pdf".equals(format) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        return answer.getContentAsByteArray();
+    }
+
+    /** The audit rows of the exports of the society, newest last. */
+    List<String> exports() {
+        return owner.queryForList("select detail::text from audit_log where action = 'EXPORT' and society_id = ? order by occurred_at", String.class, societyId());
     }
 
     static <T> T at(String json, String path) {

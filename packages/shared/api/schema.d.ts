@@ -710,6 +710,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dues/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportDues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dues/reminders": {
         parameters: {
             query?: never;
@@ -2326,6 +2343,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/collections-expenses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportCollectionsAndExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/complaint-statistics": {
         parameters: {
             query?: never;
@@ -2334,6 +2367,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["complaintStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/complaint-statistics/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportComplaintStatistics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6969,6 +7018,36 @@ export interface operations {
             };
         };
     };
+    exportDues: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                view?: "DUES" | "ADVANCE";
+                wingId?: string;
+                overdueOnly?: boolean;
+                band?: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+                search?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     sendMany: {
         parameters: {
             query?: never;
@@ -10010,6 +10089,30 @@ export interface operations {
             };
         };
     };
+    exportCollectionsAndExpenses: {
+        parameters: {
+            query: {
+                financialYear?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     complaintStatistics: {
         parameters: {
             query?: {
@@ -10029,6 +10132,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ComplaintStatistics"];
+                };
+            };
+        };
+    };
+    exportComplaintStatistics: {
+        parameters: {
+            query: {
+                month?: string;
+                financialYear?: string;
+                format: "xlsx" | "pdf";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };

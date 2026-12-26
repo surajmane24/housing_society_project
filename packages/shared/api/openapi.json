@@ -9423,6 +9423,92 @@
         "tags" : [ "dues-controller" ]
       }
     },
+    "/api/v1/dues/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportDues",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DUES", "ADVANCE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "overdueOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "band",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "D1_30", "D31_60", "D61_90", "OVER_90" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dues-controller" ]
+      }
+    },
     "/api/v1/dues/reminders" : {
       "post" : {
         "operationId" : "sendMany",
@@ -13881,6 +13967,47 @@
         "tags" : [ "report-controller" ]
       }
     },
+    "/api/v1/reports/collections-expenses/export" : {
+      "get" : {
+        "operationId" : "exportCollectionsAndExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
     "/api/v1/reports/complaint-statistics" : {
       "get" : {
         "operationId" : "complaintStatistics",
@@ -13905,6 +14032,54 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ComplaintStatistics"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/reports/complaint-statistics/export" : {
+      "get" : {
+        "operationId" : "exportComplaintStatistics",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx", "pdf" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
                 }
               }
             },

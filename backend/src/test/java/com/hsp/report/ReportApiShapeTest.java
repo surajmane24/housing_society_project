@@ -72,7 +72,7 @@ class ReportApiShapeTest {
     void everyAddressHasAPermission() {
         List<Method> endpoints = new java.util.ArrayList<>(AnswerTypes.endpoints(DashboardController.class));
         endpoints.addAll(AnswerTypes.endpoints(ReportController.class));
-        assertThat(endpoints).hasSize(5).allSatisfy(m -> assertThat(m.getAnnotation(PreAuthorize.class)).as(m.getName()).isNotNull());
+        assertThat(endpoints).hasSize(7).allSatisfy(m -> assertThat(m.getAnnotation(PreAuthorize.class)).as(m.getName()).isNotNull());
     }
 
     /** AC-11.11: what a log line would show. */

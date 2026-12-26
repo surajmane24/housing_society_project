@@ -59,6 +59,14 @@ class ReportSpeedIT extends ReportSupport {
                 .andExpect(jsonPath("$.total.received").value("5000500.00"));
         within3s(STATISTICS);
         within3s(STATISTICS, "financialYear", FinancialYear.of(lastYear)).andExpect(jsonPath("$.categories.length()").value(11));
+        // the file of the dues list with all 2,000 flats (N-2: 10 s as Excel, 20 s as PDF)
+        for (String format : new String[] {"xlsx", "pdf"}) {
+            long start = System.nanoTime();
+            int size = file(admin, "HSP-dues-", DUES_FILE, format).length;
+            long ms = (System.nanoTime() - start) / 1_000_000;
+            say("dues file " + format + ", 2000 flats, " + size + " bytes", ms);
+            assertThat(ms).as(format).isLessThanOrEqualTo("pdf".equals(format) ? 20_000 : 10_000);
+        }
         // the lists whose summary is the same method
         within3s("/api/v1/bills", "billDateFrom", full.atDay(1), "billDateTo", full.atEndOfMonth());
         within3s("/api/v1/payments", "receivedFrom", lastYear, "receivedTo", lastYear.plusYears(1).minusDays(1)).andExpect(jsonPath("$.liveCount").value(50_000));

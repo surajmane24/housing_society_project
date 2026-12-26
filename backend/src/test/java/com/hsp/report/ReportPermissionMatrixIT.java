@@ -30,7 +30,9 @@ class ReportPermissionMatrixIT extends AbstractPermissionMatrixIT {
                 new Action("dashboard: income and expenses", Permission.EXPENSES_VIEW, id -> get(ReportSupport.INCOME)),
                 new Action("dashboard: complaints", Permission.COMPLAINTS_MANAGE, id -> get(ReportSupport.COMPLAINTS)),
                 new Action("report: collections and expenses", Permission.DUES_VIEW, id -> get(ReportSupport.YEAR)),
-                new Action("report: complaint statistics", Permission.COMPLAINTS_MANAGE, id -> get(ReportSupport.STATISTICS)));
+                new Action("report: complaint statistics", Permission.COMPLAINTS_MANAGE, id -> get(ReportSupport.STATISTICS)),
+                new Action("file: collections and expenses", Permission.DUES_VIEW, id -> get(ReportSupport.YEAR_FILE + "?format=xlsx")),
+                new Action("file: complaint statistics", Permission.COMPLAINTS_MANAGE, id -> get(ReportSupport.STATISTICS_FILE + "?format=pdf")));
     }
 
     /** No address of the reports without a line above. */
@@ -66,6 +68,13 @@ class ReportPermissionMatrixIT extends AbstractPermissionMatrixIT {
             for (String path : allowed.get(Role.SOCIETY_ADMIN)) {
                 assertThat(status(in, path)).as("%s, %s", e.getKey(), path).isEqualTo(e.getValue().contains(path) ? 200 : 403);
                 assertThat(status(in, path + "?month=2099-01")).as("%s, %s, refused before anything is worked out", e.getKey(), path).isIn(e.getValue().contains(path) ? List.of(200, 400) : List.of(403));
+            }
+            // the files: with the list or the report they belong to, in both formats
+            for (String format : List.of("xlsx", "pdf")) {
+                assertThat(status(in, ReportSupport.YEAR_FILE + "?format=" + format)).as("%s, year %s", e.getKey(), format).isEqualTo(e.getValue().contains(ReportSupport.YEAR) ? 200 : 403);
+                assertThat(status(in, ReportSupport.DUES_FILE + "?format=" + format)).as("%s, dues %s", e.getKey(), format).isEqualTo(e.getValue().contains(ReportSupport.YEAR) ? 200 : 403);
+                assertThat(status(in, ReportSupport.STATISTICS_FILE + "?format=" + format)).as("%s, statistics %s", e.getKey(), format)
+                        .isEqualTo(e.getValue().contains(ReportSupport.STATISTICS) ? 200 : 403);
             }
         }
     }

@@ -6,9 +6,11 @@ import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.FlatUse;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.entity.Tenancy;
+import com.hsp.flat.entity.Wing;
 import com.hsp.flat.repository.FlatLinkRepository;
 import com.hsp.flat.repository.FlatRepository;
 import com.hsp.flat.repository.TenancyRepository;
+import com.hsp.flat.repository.WingRepository;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,12 +44,14 @@ public class FlatBillingFacts {
     public record BillViewerLink(UUID flatId, String label, LinkRelation relation, LocalDate visibleFrom) {}
 
     private final FlatRepository flats;
+    private final WingRepository wings;
     private final FlatLinkRepository links;
     private final TenancyRepository tenancies;
     private final ResidentAccessService access;
 
-    public FlatBillingFacts(FlatRepository flats, FlatLinkRepository links, TenancyRepository tenancies, ResidentAccessService access) {
+    public FlatBillingFacts(FlatRepository flats, WingRepository wings, FlatLinkRepository links, TenancyRepository tenancies, ResidentAccessService access) {
         this.flats = flats;
+        this.wings = wings;
         this.links = links;
         this.tenancies = tenancies;
         this.access = access;
@@ -114,8 +119,18 @@ public class FlatBillingFacts {
     @Transactional(readOnly = true)
     public Map<UUID, String> wingNames() {
         Map<UUID, String> out = new HashMap<>();
-        flats.findAllWithWing().forEach(f -> out.put(f.getWing().getId(), f.getWing().getName() != null ? f.getWing().getName() : f.getWing().getCode()));
+        flats.findAllWithWing().forEach(f -> out.put(f.getWing().getId(), name(f.getWing())));
         return out;
+    }
+
+    /** The same for one wing, also one without a flat; empty for a deleted wing or one of another society. */
+    @Transactional(readOnly = true)
+    public Optional<String> wingName(UUID wingId) {
+        return wings.findById(wingId).map(FlatBillingFacts::name);
+    }
+
+    private static String name(Wing wing) {
+        return wing.getName() != null ? wing.getName() : wing.getCode();
     }
 
     /** Live flats among these ids (a deleted flat or another society's flat is simply absent). */
