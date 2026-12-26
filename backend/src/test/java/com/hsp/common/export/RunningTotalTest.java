@@ -21,5 +21,6 @@ class RunningTotalTest {
         assertThat(total.count()).isEqualTo(3);
         assertThat(total).hasSize(4);
         assertThat(total.sum()).isEqualTo("1234.86");
+        assertThat(total.count()).as("a second reading starts from zero").isEqualTo(3);
     }
 }
