@@ -2,10 +2,9 @@
 
 import type { DuesOverview } from '@hsp/shared/api';
 import { DASHBOARD_LINKS } from '@hsp/shared/constants';
-import { formatDateTime, formatInr } from '@hsp/shared/format';
+import { flatsText, formatDateTime, formatInr, leadsTo } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
 import { Figure, FigureList } from '@/components/list/Figure';
-import { flatsText, leadsTo } from './reportTexts';
 
 /** What all flats owe today: total dues, overdue with its four rows, advances. On the dashboard and in the report of a year (F-012 AC-4.7, 6.1). */
 export function DuesFigures({ dues, asOf }: { dues: DuesOverview; asOf: string }) {

@@ -2,7 +2,13 @@
 
 import { downloadReportFile, useComplaintStatistics, type ComplaintStatistics } from '@hsp/shared/api';
 import { DASHBOARD_LINKS } from '@hsp/shared/constants';
-import { formatMonth, selectableFinancialYears, selectableMonths, type Period } from '@hsp/shared/format';
+import {
+  closedHowText,
+  formatMonth,
+  selectableFinancialYears,
+  selectableMonths,
+  type Period,
+} from '@hsp/shared/format';
 import type { TFunction } from 'i18next';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -14,7 +20,6 @@ import { NativeSelect } from '@/components/form/NativeSelect';
 import { DataTable, type Column } from '@/components/list/DataTable';
 import { Loaded } from '@/components/list/Loaded';
 import { ReportFrame } from './ReportFrame';
-import { closedHowText } from './reportTexts';
 
 /** One chooser for months and years, so that never both are asked for. The value of an option is `MONTH:2026-12` or `FINANCIAL_YEAR:2026-27`. */
 const optionOf = ({ kind, value }: Period) => `${kind}:${value}`;

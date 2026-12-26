@@ -1,12 +1,11 @@
-import { ApiError, describeError } from '@hsp/shared/api';
 import { pageCount } from '@hsp/shared/list';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
-import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { colors } from '@/theme';
+import { LoadFailed } from './Loaded';
 
 /**
  * One list screen for every list of the app, the phone twin of the web `ListPage`: title with an action, filters, sort
@@ -88,12 +87,7 @@ export function ListScreen<T>({
         </View>
       ) : null}
       {error && !data ? (
-        <View style={styles.block}>
-          <FormAlert>
-            {error instanceof ApiError && error.isNetworkError ? describeError(error, t) : loadFailedText}
-          </FormAlert>
-          <Button testID="list-retry" variant="outline" label={t('common.tryAgain')} onPress={onRetry} />
-        </View>
+        <LoadFailed testID="list-retry" error={error} text={loadFailedText} onRetry={onRetry} />
       ) : isPending ? (
         <Text style={styles.muted} accessibilityRole="progressbar">
           {t('common.loading')}

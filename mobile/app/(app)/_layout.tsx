@@ -52,6 +52,7 @@ export default function AppLayout() {
       </Stack.Protected>
       <Stack.Protected guard={!invited}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="dashboard" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="status" />
         <Stack.Screen name="people/index" />

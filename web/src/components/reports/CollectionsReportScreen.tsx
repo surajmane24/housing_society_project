@@ -1,7 +1,7 @@
 'use client';
 
 import { downloadReportFile, useCollectionsReport, type CollectionsReport } from '@hsp/shared/api';
-import { formatInr, formatMonth, selectableFinancialYears } from '@hsp/shared/format';
+import { formatInr, formatMonth, selectableFinancialYears, signedAmount } from '@hsp/shared/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
@@ -14,7 +14,6 @@ import { SpokenAs } from '@/components/list/Figure';
 import { Loaded } from '@/components/list/Loaded';
 import { DuesFigures } from './DuesFigures';
 import { ReportFrame } from './ReportFrame';
-import { signedAmount } from './reportTexts';
 
 /** S-60: billed, received and spent of each month of a financial year, and what is owed today (F-012 AC-4.9, 5.5, 5.6). */
 export function CollectionsReportScreen() {

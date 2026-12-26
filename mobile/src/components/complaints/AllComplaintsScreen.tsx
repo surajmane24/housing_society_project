@@ -16,11 +16,11 @@ const NO_FILTER = { search: '', status: '', assigned: '', pastTarget: '' };
 
 /**
  * S-58 on the phone: every complaint of the society with its numbers (US-6). Category, "About", days, rating and one handler are filters of the web only
- * (AC-6.2). `pastTarget`: opened from the weekly summary (AC-13.11).
+ * (AC-6.2). `initial`: the filters of a link, from the weekly summary (AC-13.11) or a number of the dashboard (F-012 AC-12.2).
  */
-export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boolean }) {
+export function AllComplaintsScreen({ initial }: { initial?: Partial<typeof NO_FILTER> }) {
   const { t } = useTranslation();
-  const list = useListState(pastTarget ? { ...NO_FILTER, pastTarget: 'true' } : NO_FILTER, { base: NO_FILTER });
+  const list = useListState({ ...NO_FILTER, ...initial }, { base: NO_FILTER });
   const { filters, setFilter } = list;
   const complaints = useComplaints(useHspClient(), list.query);
   const label = (field: string) => t(`complaints.fields.${field}`);

@@ -211,6 +211,19 @@ describe('dashboard and reports entries (F-012 AC-3.5, 13.3)', () => {
 
   it('the phone never shows the reports', () => expect(shown(['SOCIETY_ADMIN'], 'mobile')).not.toContain('/reports'));
 
+  it.each([
+    [['SOCIETY_ADMIN'], ['/dashboard']],
+    [['TREASURER'], ['/dashboard']],
+    [['COMMITTEE_MEMBER'], ['/dashboard']],
+    [['TREASURER', 'COMMITTEE_MEMBER'], ['/dashboard']],
+    [['OWNER'], []],
+    [['TENANT'], []],
+    [['FAMILY_MEMBER'], []],
+    [['OWNER', 'FAMILY_MEMBER'], []],
+  ] as [RoleName[], string[]][])('%j sees %j on the phone, never the reports (AC-12.1, 12.3)', (roles, paths) =>
+    expect(shown(roles, 'mobile')).toEqual(paths),
+  );
+
   it('expenses alone open the dashboard, not the reports (AC-5.8)', () => {
     const paths = visibleMenu(['EXPENSES_VIEW']).map((i) => i.path);
     expect(paths).toContain('/dashboard');

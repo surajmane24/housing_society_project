@@ -23,12 +23,7 @@ export interface MenuOptions {
  */
 export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.home', path: '/' },
-  {
-    labelKey: 'menu.dashboard',
-    path: '/dashboard',
-    permission: ['DUES_VIEW', 'EXPENSES_VIEW', 'COMPLAINTS_MANAGE'],
-    webOnly: true, // F-012 T-25 builds the screen of the phone and takes this line away; until then the phone has no page behind it
-  },
+  { labelKey: 'menu.dashboard', path: '/dashboard', permission: ['DUES_VIEW', 'EXPENSES_VIEW', 'COMPLAINTS_MANAGE'] },
   { labelKey: 'menu.notices', path: '/notices', permission: 'NOTICES_VIEW' },
   // not `requiresFlat`: a person whom the committee has not linked yet reads there what to wait for (F-009 AC-2.8)
   { labelKey: 'menu.myComplaints', path: '/my-complaints', permission: 'COMPLAINTS_OWN' },

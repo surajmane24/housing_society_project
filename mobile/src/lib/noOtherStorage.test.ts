@@ -1,17 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return name === 'node_modules' ? [] : sourceFiles(full);
-    return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) ? [full] : [];
-  });
-}
+import { appSources } from '@/test/appSources';
 
 describe('nothing is written to ordinary storage (AC-2.8)', () => {
-  const root = path.resolve(__dirname, '../..');
-  const files = [...sourceFiles(path.join(root, 'src')), ...sourceFiles(path.join(root, 'app'))];
+  const files = appSources();
 
   it('the app code does not use AsyncStorage, MMKV, localStorage or SQLite, and only one file uses the file system', () => {
     expect(files.length).toBeGreaterThan(10);

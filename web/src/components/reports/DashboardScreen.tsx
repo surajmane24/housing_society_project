@@ -12,12 +12,16 @@ import {
 import { hasPermission } from '@hsp/shared/auth';
 import { COMPLAINT_FIGURE_FILTERS, DASHBOARD_LINKS } from '@hsp/shared/constants';
 import {
+  closedHowText,
   formatDateTime,
   formatInr,
   formatMonth,
+  leadsTo,
+  paymentsText,
   periodDays,
   ratingAverageText,
   selectableMonths,
+  signedAmount,
 } from '@hsp/shared/format';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +33,6 @@ import { Figure, FigureList } from '@/components/list/Figure';
 import { Loaded } from '@/components/list/Loaded';
 import { Card, CardContent } from '@/components/ui/card';
 import { DuesFigures } from './DuesFigures';
-import { closedHowText, leadsTo, signedAmount } from './reportTexts';
 
 const LINKS = DASHBOARD_LINKS;
 
@@ -104,7 +107,6 @@ function CollectionsPart({ month }: { month: string }) {
 function Collections({ data: { month, billed, received, dues, asOf } }: { data: DashboardCollections }) {
   const { t } = useTranslation();
   const days = periodDays({ kind: 'MONTH', value: month });
-  const payments = received.count;
   return (
     <>
       <MonthHeading month={month} />
@@ -142,9 +144,7 @@ function Collections({ data: { month, billed, received, dues, asOf } }: { data: 
           testId="received"
           label={t('dashboard.collections.received')}
           value={formatInr(received.amount)}
-          sub={
-            payments === 1 ? t('dashboard.collections.paymentsOne') : t('dashboard.collections.payments', { payments })
-          }
+          sub={paymentsText(received.count, t)}
           link={leadsTo(LINKS.received.to(days), 'received', t)}
         />
       </FigureList>
