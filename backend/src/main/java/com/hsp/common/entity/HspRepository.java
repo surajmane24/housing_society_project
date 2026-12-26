@@ -1,5 +1,8 @@
 package com.hsp.common.entity;
 
+import java.util.List;
+import java.util.function.Function;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +28,10 @@ public interface HspRepository<T extends AuditedEntity, ID> extends JpaRepositor
      * with REPEATABLE READ when others may write meanwhile.
      */
     Iterable<T> inChunks(Specification<T> spec, Sort sort, int size);
+
+    /**
+     * The same for a query that is no specification, or for rows that need more than the entity: {@code step} reads one page and may add to all its rows at once
+     * what they need.
+     */
+    <R> Iterable<R> inSteps(Function<Pageable, List<R>> step, Sort sort, int size);
 }

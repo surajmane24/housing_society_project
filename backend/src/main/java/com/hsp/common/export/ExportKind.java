@@ -4,5 +4,7 @@ package com.hsp.common.export;
 public enum ExportKind {
     COLLECTIONS_EXPENSES,
     COMPLAINT_STATISTICS,
-    DUES
+    DUES,
+    PAYMENTS,
+    EXPENSES
 }

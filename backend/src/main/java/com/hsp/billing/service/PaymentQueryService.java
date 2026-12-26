@@ -36,6 +36,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -97,10 +98,15 @@ public class PaymentQueryService {
 
     @Transactional(readOnly = true)
     public PaymentPage list(PaymentFilter filter, PageQuery page) {
-        Page<Payment> found = payments.findAll(filters(filter), page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id"));
+        Page<Payment> found = payments.findAll(filters(filter), pageable(page));
         List<PaymentListItem> items = found.getContent().stream().map(PaymentQueryService::item).toList();
         PaymentTotals totals = totals(filter);
         return new PaymentPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), totals.liveCount(), totals.liveTotal());
+    }
+
+    /** The order of the list, also of its file. */
+    static Pageable pageable(PageQuery page) {
+        return page.toPageable(SORT_PATHS, Sort.by(Sort.Order.desc("receiptNumber")), "id");
     }
 
     /** The summary above the list, and the figure "Received" of the dashboard and the reports (F-012 BR-3): the only sum of payments. A reversed payment is never in it. */
@@ -118,7 +124,12 @@ public class PaymentQueryService {
 
     static PaymentListItem item(Payment p) {
         return new PaymentListItem(p.getId(), p.getReceiptNumber(), p.getReceivedOn(), p.getFlatId(), p.getFlatLabel(), p.getAmount(), p.getMode(),
-                p.getReference() != null ? p.getReference() : p.getChequeNumber(), p.getReceivedFrom(), p.getStatus());
+                reference(p), p.getReceivedFrom(), p.getStatus());
+    }
+
+    /** Of a cheque its number. */
+    static String reference(Payment p) {
+        return p.getReference() != null ? p.getReference() : p.getChequeNumber();
     }
 
     static Specification<Payment> filters(PaymentFilter f) {

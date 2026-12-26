@@ -11,7 +11,10 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.Function;
 import org.springframework.data.domain.AuditorAware;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.DeleteSpecification;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,11 +48,16 @@ public class HspRepositoryImpl<T extends AuditedEntity, ID> extends SimpleJpaRep
 
     @Override
     public Iterable<T> inChunks(Specification<T> spec, Sort sort, int size) {
-        Sort stable = sort.and(Sort.by("id"));
+        return inSteps(page -> query(spec, page.getSort()).setFirstResult(Math.toIntExact(page.getOffset())).setMaxResults(page.getPageSize()).getResultList(), sort, size);
+    }
+
+    @Override
+    public <R> Iterable<R> inSteps(Function<Pageable, List<R>> step, Sort sort, int size) {
+        Sort stable = sort.getOrderFor("id") != null ? sort : sort.and(Sort.by("id"));
         return () -> new Iterator<>() {
 
-            private Iterator<T> chunk = Collections.emptyIterator();
-            private int read;
+            private Iterator<R> chunk = Collections.emptyIterator();
+            private int steps;
             private boolean last;
 
             @Override
@@ -58,11 +66,10 @@ public class HspRepositoryImpl<T extends AuditedEntity, ID> extends SimpleJpaRep
                     if (!TransactionSynchronizationManager.isActualTransactionActive()) {
                         throw new IllegalStateException("inChunks is read inside a transaction");
                     }
-                    if (read > 0) {
+                    if (steps > 0) {
                         entityManager.clear();
                     }
-                    List<T> next = query(spec, stable).setFirstResult(read).setMaxResults(size).getResultList();
-                    read += next.size();
+                    List<R> next = step.apply(PageRequest.of(steps++, size, stable));
                     last = next.size() < size;
                     chunk = next.iterator();
                 }
@@ -70,7 +77,7 @@ public class HspRepositoryImpl<T extends AuditedEntity, ID> extends SimpleJpaRep
             }
 
             @Override
-            public T next() {
+            public R next() {
                 if (!hasNext()) {
                     throw new NoSuchElementException();
                 }

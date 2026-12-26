@@ -51,7 +51,7 @@ class ExportGateTest {
         when(locks.tryLock(anyString())).thenReturn(true);
         when(names.society(any())).thenReturn("Shanti Niketan");
         when(names.person(any())).thenReturn("Asha Patil");
-        gate = new ExportGate(new ExportProperties(2, Duration.ofMillis(150), null, null, null), transactions, locks, tries, audit, names, clock);
+        gate = new ExportGate(new ExportProperties(2, Duration.ofMillis(150), null, null, null, null), transactions, locks, tries, audit, names, clock);
     }
 
     private static CurrentUser person() {

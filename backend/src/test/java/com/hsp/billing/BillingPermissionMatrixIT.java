@@ -66,6 +66,7 @@ class BillingPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("POST payments/preview", pay, id -> json(post("/api/v1/payments/preview"), "{\"flatId\":\"" + id + "\",\"amount\":\"100.00\"}")));
         all.add(new Action("POST payments", pay, id -> json(post("/api/v1/payments").header("Idempotency-Key", UUID.randomUUID().toString()), form)));
         all.add(new Action("GET payments", dues, id -> get("/api/v1/payments")));
+        all.add(new Action("GET payments/export", dues, id -> get("/api/v1/payments/export?format=xlsx&receivedFrom=2026-12-01&receivedTo=2026-12-31"))); // F-012 E9
         all.add(new Action("GET payments/{id}", dues, id -> get("/api/v1/payments/" + id)));
         all.add(new Action("POST payments reverse", pay, id -> json(post("/api/v1/payments/" + id + "/reverse"), "{\"kind\":\"PAYMENT_FAILED\",\"reason\":\"Matrix reason\",\"version\":0}")));
         all.add(new Action("GET dues", dues, id -> get("/api/v1/dues")));

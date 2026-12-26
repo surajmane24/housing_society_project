@@ -3,8 +3,13 @@ package com.hsp.common.export;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.billing.dto.OverdueBand;
+import com.hsp.billing.entity.PaymentMode;
+import com.hsp.billing.entity.PaymentStatus;
+import com.hsp.billing.entity.ReversalKind;
 import com.hsp.complaint.entity.ComplaintCategory;
 import com.hsp.expense.entity.ExpenseCategory;
+import com.hsp.expense.entity.ExpensePaymentMode;
+import com.hsp.expense.entity.ExpenseStatus;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import java.io.IOException;
@@ -34,6 +39,21 @@ class ReportTextsTest {
         for (ExpenseCategory c : ExpenseCategory.values()) {
             assertThat(ReportTexts.expenseCategory(c)).isEqualTo(screen("expenses.category." + c));
         }
+        for (PaymentMode m : PaymentMode.values()) {
+            assertThat(ReportTexts.paymentMode(m)).isEqualTo(screen("payments.mode." + m));
+        }
+        for (ExpensePaymentMode m : ExpensePaymentMode.values()) {
+            assertThat(ReportTexts.paymentMode(m)).isEqualTo(screen("payments.mode." + m));
+        }
+        for (PaymentStatus s : PaymentStatus.values()) {
+            assertThat(ReportTexts.paymentStatus(s)).isEqualTo(screen("payments.status." + s));
+        }
+        for (ExpenseStatus s : ExpenseStatus.values()) {
+            assertThat(ReportTexts.expenseStatus(s)).isEqualTo(screen("expenses.status." + s));
+        }
+        for (ReversalKind k : ReversalKind.values()) {
+            assertThat(ReportTexts.reversalKind(k)).isEqualTo(screen("payments.details.reversedKind." + k));
+        }
         for (ComplaintCategory c : ComplaintCategory.values()) {
             assertThat(ReportTexts.complaintCategory(c)).isEqualTo(screen("complaintCategory." + c));
         }
@@ -58,6 +78,8 @@ class ReportTextsTest {
         assertThat(ReportTexts.NOT_CLOSED).isEqualTo(screen("reports.statistics.notClosed"));
         assertThat(ReportTexts.CLOSED).isEqualTo(screen("reports.statistics.closed"));
         assertThat(ReportTexts.NO_RATINGS).isEqualTo(screen("reports.statistics.noRatings"));
+        assertThat(ReportTexts.PAYMENTS).isEqualTo(screen("payments.title"));
+        assertThat(ReportTexts.EXPENSES).isEqualTo(screen("expenses.title"));
         assertThat(ReportTexts.TOTAL).isEqualTo(screen("reports.total"));
     }
 }

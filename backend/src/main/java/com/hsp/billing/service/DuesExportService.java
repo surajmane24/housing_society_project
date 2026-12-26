@@ -10,6 +10,7 @@ import com.hsp.common.export.ExportGate.Content;
 import com.hsp.common.export.ExportKind;
 import com.hsp.common.export.ExportProperties;
 import com.hsp.common.export.ExportedFile;
+import com.hsp.common.export.FilterCodes;
 import com.hsp.common.export.ReportDocument;
 import com.hsp.common.export.ReportDocument.Column;
 import com.hsp.common.export.ReportDocument.Fact;
@@ -25,7 +26,6 @@ import com.hsp.flat.service.FlatBillingFacts;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Sort;
@@ -104,7 +104,7 @@ public class DuesExportService {
         if (overdue(filter) && filter.band() != null) {
             lines.add(new Line("Days overdue", ReportTexts.band(filter.band())));
         }
-        if (searched(filter)) {
+        if (FilterCodes.searched(filter.search())) {
             lines.add(new Line("Search", filter.search()));
         }
         return lines;
@@ -112,24 +112,8 @@ public class DuesExportService {
 
     /** For the audit row (AC-11.3): codes, and of the search only that there was one. */
     private static Map<String, Object> codes(DuesFilter filter, Sort sort) {
-        Map<String, Object> codes = new LinkedHashMap<>();
-        codes.put("view", filter.view());
-        if (filter.wingId() != null) {
-            codes.put("wingId", filter.wingId());
-        }
-        if (overdue(filter) && filter.overdueOnly()) {
-            codes.put("overdueOnly", true);
-        }
-        if (overdue(filter) && filter.band() != null) {
-            codes.put("band", filter.band());
-        }
-        codes.put("searchUsed", searched(filter));
-        sort.stream().findFirst().ifPresent(o -> codes.put("sort", o.getProperty() + (o.isAscending() ? ",asc" : ",desc")));
-        return codes;
-    }
-
-    private static boolean searched(DuesFilter filter) {
-        return filter.search() != null && !filter.search().isBlank();
+        return new FilterCodes().add("view", filter.view()).add("wingId", filter.wingId()).add("overdueOnly", overdue(filter) && filter.overdueOnly() ? true : null)
+                .add("band", overdue(filter) ? filter.band() : null).end(filter.search(), sort);
     }
 
     private static boolean advances(DuesFilter filter) {

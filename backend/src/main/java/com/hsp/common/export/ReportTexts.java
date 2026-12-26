@@ -33,6 +33,12 @@ public final class ReportTexts {
     public static final String INCOME_NOTE = "Income that is not recorded in HSP (for example bank interest) is not included.";
     public static final String NONE_SPENT = "No expenses are counted in this period.";
 
+    // ---- payments and expenses (AC-10.1 to 10.3)
+    public static final String PAYMENTS = "Payments";
+    public static final String EXPENSES = "Expenses";
+    public static final String STATUS = "Status";
+    public static final String MODE = "Mode";
+
     // ---- complaint statistics (AC-7.1 to 7.4)
     public static final String STATISTICS = "Complaint statistics";
     public static final String RAISED = "Raised in the period";
@@ -41,6 +47,16 @@ public final class ReportTexts {
     public static final String NO_RATINGS = "No ratings in this period";
 
     private static final Map<String, String> BANDS = Map.of("D1_30", "1 to 30 days", "D31_60", "31 to 60 days", "D61_90", "61 to 90 days", "OVER_90", "Over 90 days");
+
+    /** How somebody paid the society, or the society a vendor. */
+    private static final Map<String, String> PAYMENT_MODES = Map.of("CASH", "Cash", "CHEQUE", "Cheque", "UPI", "UPI", "BANK_TRANSFER", "Bank transfer");
+
+    private static final Map<String, String> PAYMENT_STATUSES = Map.of("RECORDED", "Recorded", "REVERSED", "Reversed");
+
+    private static final Map<String, String> REVERSAL_KINDS = Map.of("PAYMENT_FAILED", "Payment failed", "ENTERED_BY_MISTAKE", "Entered by mistake");
+
+    private static final Map<String, String> EXPENSE_STATUSES =
+            Map.of("RECORDED", "Recorded", "WAITING_APPROVAL", "Waiting for approval", "APPROVED", "Approved", "REJECTED", "Rejected", "CANCELLED", "Cancelled");
 
     private static final Map<String, String> EXPENSE_CATEGORIES = Map.ofEntries(
             Map.entry("ELECTRICITY", "Electricity"),
@@ -76,6 +92,22 @@ public final class ReportTexts {
     /** The days overdue of a band of the dues list. */
     public static String band(Enum<?> band) {
         return of(BANDS, band);
+    }
+
+    public static String paymentMode(Enum<?> mode) {
+        return of(PAYMENT_MODES, mode);
+    }
+
+    public static String paymentStatus(Enum<?> status) {
+        return of(PAYMENT_STATUSES, status);
+    }
+
+    public static String reversalKind(Enum<?> kind) {
+        return of(REVERSAL_KINDS, kind);
+    }
+
+    public static String expenseStatus(Enum<?> status) {
+        return of(EXPENSE_STATUSES, status);
     }
 
     public static String expenseCategory(Enum<?> category) {

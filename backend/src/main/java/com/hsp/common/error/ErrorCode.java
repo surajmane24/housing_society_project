@@ -167,8 +167,10 @@ public enum ErrorCode {
     EXPORT_IN_PROGRESS(HttpStatus.CONFLICT),
     /** F-012: this server is making as many files as it may; property {@code retryAfterSeconds}. 429 and not 503: nothing is broken (AC-11.9). */
     EXPORT_SERVER_BUSY(HttpStatus.TOO_MANY_REQUESTS),
-    /** F-012: more rows match than the file may hold; properties {@code limit} and {@code reason} ({@code PDF_ROWS}, {@code ROWS}). */
+    /** F-012: more rows match than the file may hold; properties {@code limit} and {@code reason} ({@code PDF_ROWS}, {@code PAYMENT_ROWS}, {@code EXPENSE_ROWS}, {@code ROWS}). */
     EXPORT_TOO_LARGE(HttpStatus.BAD_REQUEST),
+    /** F-012: the export of a list that needs a period; properties {@code reason} ({@code MISSING}, {@code TOO_LONG}) and, for a long one, {@code maxDays}. */
+    EXPORT_PERIOD_REQUIRED(HttpStatus.BAD_REQUEST),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
     SOCIETY_CONTEXT_MISSING(HttpStatus.INTERNAL_SERVER_ERROR),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);

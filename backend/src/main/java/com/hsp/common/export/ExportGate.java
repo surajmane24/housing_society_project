@@ -13,6 +13,7 @@ import com.hsp.common.time.DateText;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -102,13 +103,28 @@ public class ExportGate {
 
     /** At most {@code max} rows, and at most 2,000 in a PDF (AC-9.5, RF-3). */
     public void refuseTooLarge(ExportFormat format, long rows, int max) {
+        refuseTooLarge(format, rows, max, "ROWS");
+    }
+
+    /** @param reason says in the answer which limit it was */
+    public void refuseTooLarge(ExportFormat format, long rows, int max, String reason) {
         if (format == ExportFormat.PDF && rows > properties.maxRows().pdf()) {
             throw new HspException(ErrorCode.EXPORT_TOO_LARGE, "Too many rows for a PDF").withDetail("error.EXPORT_TOO_LARGE.PDF_ROWS").with("reason", "PDF_ROWS")
                     .with("limit", properties.maxRows().pdf());
         }
         if (rows > max) {
-            throw new HspException(ErrorCode.EXPORT_TOO_LARGE, "Too many rows for a file").with("reason", "ROWS").with("limit", max);
+            throw new HspException(ErrorCode.EXPORT_TOO_LARGE, "Too many rows for a file").with("reason", reason).with("limit", max);
         }
+    }
+
+    /** For a list that is exported only for a period (AC-10.1, AC-10.3); called before {@link #make}, so it takes no place. */
+    public static HspException periodMissing() {
+        return new HspException(ErrorCode.EXPORT_PERIOD_REQUIRED, "The export needs a period").with("reason", "MISSING");
+    }
+
+    public static HspException periodTooLong(int maxDays) {
+        return new HspException(ErrorCode.EXPORT_PERIOD_REQUIRED, "The period of the export is too long", List.of(), String.valueOf(maxDays))
+                .withDetail("error.EXPORT_PERIOD_REQUIRED.TOO_LONG").with("reason", "TOO_LONG").with("maxDays", maxDays);
     }
 
     private ExportedFile inSnapshot(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {

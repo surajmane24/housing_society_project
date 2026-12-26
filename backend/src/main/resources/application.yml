@@ -170,6 +170,10 @@ hsp:
     max-rows:
       pdf: 2000
       dues: 10000
+      payments: 50000
+      expenses: 20000
+    max-days:
+      payments: 366
   complaint:
     # F-009 (design 8.1): closing after 7 days, reminders, the weekly summary (India time); safe on two servers
     clock-cron: "0 */5 * * * *"
