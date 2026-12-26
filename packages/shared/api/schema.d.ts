@@ -646,6 +646,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["collections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/income-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["incomeExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dues": {
         parameters: {
             query?: never;
@@ -2262,6 +2310,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/collections-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["collectionsAndExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/complaint-statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaintStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/society": {
         parameters: {
             query?: never;
@@ -2591,6 +2671,32 @@ export interface components {
             /** @enum {string} */
             paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
         };
+        BilledFigures: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            monthly: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            oneTime: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            outstanding: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            total: string;
+        };
         BillingSettingsUpdate: {
             autoBilling: boolean;
             /** Format: int32 */
@@ -2812,11 +2918,88 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CollectionsReport: {
+            dues: components["schemas"]["DuesOverview"];
+            /** @example 2026-27 */
+            financialYear: string;
+            /** Format: date-time */
+            madeAt: string;
+            months: components["schemas"]["CollectionsReportMonth"][];
+            spentByCategory?: components["schemas"]["ExpenseSummaryRow"][] | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spentTotal?: string | null;
+            total: components["schemas"]["CollectionsReportTotal"];
+        };
+        CollectionsReportMonth: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            billed?: string | null;
+            month: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spent?: string | null;
+        };
+        CollectionsReportTotal: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            billed?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            spent?: string | null;
+        };
         ComplaintAssigneeForm: {
             /** Format: uuid */
             memberId?: string;
             /** Format: int64 */
             stateVersion: number;
+        };
+        ComplaintCategoryCount: {
+            /** @enum {string} */
+            category: "WATER_PLUMBING" | "ELECTRICITY" | "LIFT" | "SECURITY_SAFETY" | "CLEANING_GARBAGE" | "PARKING" | "COMMON_AMENITIES" | "NOISE_NUISANCE" | "PEST_CONTROL" | "BUILDING_REPAIRS" | "OTHER";
+            /** Format: int64 */
+            notClosed: number;
+            /** Format: int64 */
+            raised: number;
         };
         ComplaintCategoryForm: {
             /** @enum {string} */
@@ -2850,6 +3033,12 @@ export interface components {
             stars: number;
             text?: string;
         };
+        ComplaintRatings: {
+            /** Format: double */
+            average?: number;
+            /** Format: int64 */
+            count: number;
+        };
         ComplaintRemovalForm: {
             reason?: string;
             /** @enum {string} */
@@ -2867,6 +3056,16 @@ export interface components {
             /** Format: int64 */
             stateVersion: number;
         };
+        ComplaintStatistics: {
+            categories: components["schemas"]["ComplaintCategoryCount"][];
+            closed: components["schemas"]["ComplaintsClosed"];
+            /** Format: date-time */
+            madeAt: string;
+            now: components["schemas"]["HandlerComplaintFigures"];
+            period: components["schemas"]["ReportPeriod"];
+            ratings: components["schemas"]["ComplaintRatings"];
+            total: components["schemas"]["ComplaintsRaisedTotal"];
+        };
         ComplaintStepForm: {
             /** Format: int64 */
             stateVersion: number;
@@ -2876,12 +3075,63 @@ export interface components {
             stateVersion: number;
             text?: string;
         };
+        ComplaintsClosed: {
+            /** Format: int64 */
+            auto: number;
+            /** Format: int64 */
+            confirmed: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            withdrawn: number;
+        };
+        ComplaintsRaisedTotal: {
+            /** Format: int64 */
+            notClosed: number;
+            /** Format: int64 */
+            raised: number;
+        };
         ConfirmLinksRequest: {
             items: components["schemas"]["Item"][];
         };
         ConfirmLinksResult: {
             /** Format: int32 */
             linked: number;
+        };
+        DashboardCollections: {
+            /** Format: date-time */
+            asOf: string;
+            billed?: components["schemas"]["BilledFigures"];
+            dues: components["schemas"]["DuesOverview"];
+            month: string;
+            received: components["schemas"]["MoneyReceived"];
+        };
+        DashboardComplaints: {
+            /** Format: date-time */
+            asOf: string;
+            closed: components["schemas"]["ComplaintsClosed"];
+            month: string;
+            now: components["schemas"]["HandlerComplaintFigures"];
+            /** Format: int64 */
+            raised: number;
+        };
+        DashboardIncomeExpenses: {
+            byCategory: components["schemas"]["ExpenseSummaryRow"][];
+            month: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            received?: string | null;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            receivedMinusSpent?: string | null;
+            spent: components["schemas"]["ExpenseCountAndAmount"];
+            waiting: components["schemas"]["ExpenseCountAndAmount"];
         };
         DatedVersionRequest: {
             /** Format: date */
@@ -2923,6 +3173,28 @@ export interface components {
             outstandingAfter?: string;
             title?: string;
         };
+        DuesBandRow: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** @enum {string} */
+            band: "D1_30" | "D31_60" | "D61_90" | "OVER_90";
+            /** Format: int64 */
+            flats: number;
+        };
+        DuesFlatsAndAmount: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: int64 */
+            flats: number;
+        };
         DuesListItem: {
             /**
              * Format: decimal
@@ -2962,6 +3234,12 @@ export interface components {
              * @example 1234.50
              */
             totalDues?: string;
+        };
+        DuesOverview: {
+            advance: components["schemas"]["DuesFlatsAndAmount"];
+            bands: components["schemas"]["DuesBandRow"][];
+            overdue: components["schemas"]["DuesFlatsAndAmount"];
+            total: components["schemas"]["DuesFlatsAndAmount"];
         };
         DuesPage: {
             items?: components["schemas"]["DuesListItem"][];
@@ -3853,6 +4131,16 @@ export interface components {
             /** Format: int64 */
             version: number;
             webAppUrl: string;
+        };
+        MoneyReceived: {
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            amount: string;
+            /** Format: int64 */
+            count: number;
         };
         MyBillFlat: {
             /** Format: uuid */
@@ -5000,6 +5288,15 @@ export interface components {
             /** Format: int32 */
             remindedRecently?: number;
         };
+        ReportPeriod: {
+            /** Format: date */
+            from: string;
+            /** @enum {string} */
+            kind: "MONTH" | "FINANCIAL_YEAR";
+            /** Format: date */
+            to: string;
+            value: string;
+        };
         Residence: {
             current: boolean;
             /** Format: uuid */
@@ -5761,6 +6058,8 @@ export interface operations {
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
                 month?: string;
+                billDateFrom?: string;
+                billDateTo?: string;
                 wingId?: string;
                 flatId?: string;
                 status?: "ISSUED" | "CANCELLED";
@@ -6572,6 +6871,72 @@ export interface operations {
             };
         };
     };
+    collections: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardCollections"];
+                };
+            };
+        };
+    };
+    complaints: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardComplaints"];
+                };
+            };
+        };
+    };
+    incomeExpenses: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardIncomeExpenses"];
+                };
+            };
+        };
+    };
     list_13: {
         parameters: {
             query?: {
@@ -6775,6 +7140,7 @@ export interface operations {
                 /** @description field,asc or field,desc; repeatable */
                 sort?: string[];
                 month?: string;
+                financialYear?: string;
                 category?: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
                 status?: ("RECORDED" | "WAITING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED")[];
                 search?: string;
@@ -9618,6 +9984,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    collectionsAndExpenses: {
+        parameters: {
+            query?: {
+                financialYear?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CollectionsReport"];
+                };
+            };
+        };
+    };
+    complaintStatistics: {
+        parameters: {
+            query?: {
+                month?: string;
+                financialYear?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComplaintStatistics"];
                 };
             };
         };
