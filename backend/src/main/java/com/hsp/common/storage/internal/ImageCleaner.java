@@ -64,7 +64,7 @@ public class ImageCleaner {
 
     /**
      * Only a few pictures are worked on at the same time: the heaviest one that {@link #MAX_SAMPLES} allows takes about 145 MB outside the
-     * heap, the default of two about 290 MB (measured, ADR-017 amendment A). With MALLOC_ARENA_MAX=2 the server then needs heap + 1,050 MB
+     * heap, the default of two about 290 MB (measured, ADR-017 amendment A). With MALLOC_ARENA_MAX=2 the server then needs heap + 1,200 MB
      * (README "File storage").
      */
     private final Semaphore places;

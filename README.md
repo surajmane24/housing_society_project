@@ -88,13 +88,14 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
   keys need `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:GetBucketVersioning`. The server checks the
   bucket at every start and stops when it is missing, refused, public or versioned. When the storage does not answer at all, the
   server starts and only files are "not available".
-- **Memory:** give the server **the Java heap + 1,050 MB**, for example a container of 1,562 MB with `-Xmx512m`, and **set the
+- **Memory:** give the server **the Java heap + 1,200 MB**, for example a container of 1,712 MB with `-Xmx512m`, and **set the
   environment variable `MALLOC_ARENA_MAX=2`** for the server process on Linux. It **must** be set: without it the same server was stopped
   (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server
   **refuses to start** on Linux when it is missing, not a number or above 2 (the operator commands `setup` and `change-mobile` run without it).
-  Measured with uploads without a pause for 60 minutes, two pictures at a time: highest use 1,352 MB of 1,562. The heaviest picture that
-  is accepted needs about 145 MB outside the heap, two about 290 MB. The older figure of heap + 900 MB holds for a short burst only
-  (ADR-017, amendment A). Another heap size or more than two pictures at a time was not measured.
+  Measured on 26 December 2026 with uploads without a pause for 120 minutes at three addresses (expenses, notices, complaints), two
+  pictures at a time: highest use 1,363 MB of 1,712, no steady growth found. A run of the day before at 1,562 MB reached 1,402 MB, too close to
+  its mark of 90 %, so the older figure of heap + 1,050 MB is replaced. The heaviest picture that is accepted needs about 145 MB outside
+  the heap, two about 290 MB (ADR-017, amendment A). How it is measured: `tools/load-test/README.md`. Another heap size or more than two pictures at a time was not measured.
 - **Java:** the server needs a full JRE with the module `java.desktop` (for pictures); a "minimal" image without it does not work.
 - **Backup:** the database has only the list of files; back up the bucket too. Files deleted in HSP must also leave the backups.
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
@@ -231,16 +232,16 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 **F-007 (V21, V22): the server needs a file storage from this version on, and more memory.** The migrations run at the next backend start and only add tables (`stored_file`, `expense`, `expense_settings`). Before the update of staging or production:
 
 1. Make a private bucket without versioning and set `S3_ENDPOINT` (`https://`), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (settings `hsp.storage.*`; see [File storage](#file-storage-f-007-adr-017) for the rights of the key). Without them the server does not start. `HSP_STORAGE_IMAGE_MAX_CONCURRENT` can stay at its default 2.
-2. Give the server **the Java heap + 1,050 MB** (1,562 MB with `-Xmx512m`; the figure of the load test of F-008) and set **`MALLOC_ARENA_MAX=2`**.
+2. Give the server **the Java heap + 1,200 MB** (1,712 MB with `-Xmx512m`; the figure of the load test of F-009) and set **`MALLOC_ARENA_MAX=2`**.
 3. Use a full JRE with the module `java.desktop`, and back up the bucket together with the database.
 
 The approval of expenses by a second person is Off until the society switches it on.
 
-**F-008 (V23):** the migration runs at the next backend start and only adds the tables `notice` and `notice_read`. No new setting. The memory of the server is the one above: heap + 1,050 MB **with** `MALLOC_ARENA_MAX=2` replaces the older figure of heap + 900 MB, which was too small.
+**F-008 (V23):** the migration runs at the next backend start and only adds the tables `notice` and `notice_read`. No new setting. The memory of the server is the one above: heap + 1,200 MB **with** `MALLOC_ARENA_MAX=2` (since F-009) replaces the older figures of heap + 900 MB and heap + 1,050 MB.
 
-**F-009 (V24, V25):** the migrations run at the next backend start and only add tables: `upload_attempt` (V24) and `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25).
+**F-009 (V24, V25, V26):** the migrations run at the next backend start. They add tables, `upload_attempt` (V24) and `complaint`, `complaint_entry`, `complaint_photo`, `complaint_reminder`, `complaint_counter` (V25), and one column each to `notice` and `notice_read` (V26); existing read receipts keep their meaning.
 
-1. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. The memory a server needs is under [File storage](#file-storage-f-007-adr-017).
+1. **On Linux a server outside local, dev and test now refuses to start when `MALLOC_ARENA_MAX` is not 1 or 2:** set it before the update. **Give the server the Java heap + 1,200 MB** (before: + 1,050 MB); more is under [File storage](#file-storage-f-007-adr-017).
 2. No new secret and no setting you must set. The two settings of the complaint job are optional, see [Complaints](#complaints-f-009).
 3. The mobile app has two new modules with native code (`expo-image-picker`, `expo-image-manipulator`): run `pnpm install` and build a development build again; Expo Go has both. The app asks for the camera and the photos when a person adds a photo.
 4. What people notice: "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A failed file stays in the list of a form until it is removed or chosen again. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.

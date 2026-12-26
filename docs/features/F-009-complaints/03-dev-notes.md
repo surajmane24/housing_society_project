@@ -1,5 +1,5 @@
 # F-009 Complaints / helpdesk: Developer notes
-**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37), slice 4 (T-19 to T-23; sections 38 to 46) slice 5 (T-24 to T-27; sections 47 to 55), slice 6 (T-28 to T-31; sections 56 to 64) and slice 7 (T-32 to T-34; sections 65 to 74, **with the table of all acceptance criteria in section 69**; the 120-minute run did not pass).
+**Author:** developer · **Date:** 2026-12-25 · **Round:** 1 · **Part:** slice 0 (T-1 to T-6, US-1; sections 1 to 10) slice 1 (T-7 to T-10; sections 11 to 19), slice 2 (T-10a to T-15; sections 20 to 28) slice 3 (T-16 to T-18; sections 29 to 37), slice 4 (T-19 to T-23; sections 38 to 46) slice 5 (T-24 to T-27; sections 47 to 55), slice 6 (T-28 to T-31; sections 56 to 64) and slice 7 (T-32 to T-34; sections 65 to 74, **with the table of all acceptance criteria in section 69**; that 120-minute run did not pass) and the rework of 2026-12-26 (B-071, load tool, second run; sections 75 to 80; **the new run passed**).
 
 ## 1. Task checklist (slice 0)
 | Task | Commit | Result |
@@ -1050,11 +1050,11 @@ No test class was left out (compared by name). After the fix the whole backend w
 **CI runs:** 51818025408 (`eed09f5`) green; **51821633208 (`13fff73`, documents only) red**, 1 of 1,846: `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment:147 [round 3]`, the known chance failure of F-008 (section 33), for the second time; 51824715291 (`b08ed87`, T-32) green; **51847131024 (`6f200e2`, the last push with code: the test, README, registry) green**, all three jobs. After it only documents.
 
 ## 69. All 175 acceptance criteria
-**169 met, 4 partly (AC-1.1, 3.5, 3.6, 17.5), 2 not met (AC-1.20 by plan, AC-17.2).** Phone parts are proven with stand-ins only. "(web, phone)" means a test of that name in both apps.
+**State after the rework of 2026-12-26 (rows AC-1.1, 10.10 and 17.1 to 17.5 are renewed): 172 met, 2 partly (AC-3.5, 3.6), 1 not met (AC-1.20 by plan).** Before it: 169 met, 4 partly (AC-1.1, 3.5, 3.6, 17.5), 2 not met (AC-1.20, AC-17.2). Phone parts are proven with stand-ins only. "(web, phone)" means a test of that name in both apps.
 
 | AC | Status | Evidence |
 |---|---|---|
-| AC-1.1 | ⚠️ | `UploadTriesIT.the61stTryAfter60RefusedPicturesNeverReachesTheDecoder`, `everyTryCountsOnceWhateverBecomesOfIt`, `ComplaintPhotoUploadIT.the61stTryInAnHour`. Open: a file above 5 MB is refused by the web server before HSP code and is not counted as a try (section 8; for the Manager) |
+| AC-1.1 | ✅ against its new wording (version 2) | `UploadTriesIT.the61stTryAfter60RefusedPicturesNeverReachesTheDecoder`, `everyTryCountsOnceWhateverBecomesOfIt`, `ComplaintPhotoUploadIT.the61stTryInAnHour`. File above 5 MB: tried on a running server (section 78): 413, no try written |
 | AC-1.2 | ✅ | `UploadTriesIT.allPurposesShareOneCount`, `theLimitOf20UnattachedFilesStaysAndSuchATryCounts` |
 | AC-1.3 | ✅ | `UploadTriesParallelIT` |
 | AC-1.4 | ✅ | section 6 (a), running server, expenses and notices. At the complaint address the scene was not repeated on a server; same service, `ComplaintPhotoUploadIT.tenAtTheSameMoment`; the security tester repeats it at every address |
@@ -1148,7 +1148,7 @@ No test class was left out (compared by name). After the fix the whole backend w
 | AC-10.4 | ✅ | `HandlerEntryBox.test.tsx`, `ComplaintScreen.handler.test.tsx` (phone) |
 | AC-10.5 | ✅ | `ComplaintApiShapeTest` (no such address) |
 | AC-10.8, 10.9 | ✅ | `ComplaintEntryIT.twentyInAnHour`, `aHundredOnOneComplaint`, `theSameRequestTwice` |
-| AC-10.10 | ✅ as corrected (A-6) | `ComplaintEntryIT.wrongTextsAndKinds` (400), `whoMayNotWrite` (403) |
+| AC-10.10 | ✅ | `ComplaintEntryIT.wrongTextsAndKinds` (400), `whoMayNotWrite` (403); a handler who is the raiser writes a note: `ComplaintEntryPhotoIT.thePhotoOfANoteDoesNotExistForTheRaiser` (section 78) |
 | AC-10.11 | ✅ | `ComplaintNotificationIT.comments`, `ComplaintCommentThrottleIT` |
 | AC-11.1, 11.3 | ✅ | `ComplaintPhotoRemovalIT.aHandlerTakesAnyAwayWithAReason`, `theRaiserTakesHisOwnAwayWithoutAReason` |
 | AC-11.2 | ✅ | `ComplaintTextRemovalIT` |
@@ -1193,11 +1193,11 @@ No test class was left out (compared by name). After the fix the whole backend w
 | AC-16.8 | ✅ | `PageLimitWalkIT`, `complaints.screens.spec.ts` |
 | AC-16.9 | ✅ | `ArchitectureRulesTest.complaintsStayAlone`. Named for the Manager: a query of the people module was changed in slice 2 (section 25 points 7 and 11, same result) |
 | AC-16.10 | ✅ | `complaints.spec.ts` |
-| AC-17.1 | ✅ | section 66: 120 minutes, three addresses, complaints as residents, 1,562 MB, before the handoff to the tester |
-| AC-17.2 | ❌ | section 66: P1 to P5 met, **P6 missed** (+44.2 MB, at most +20) |
-| AC-17.3 | ✅ | section 66, every value; raw files and their place |
-| AC-17.4 | ✅ | 0 of 7,366 upload answers were 429; 150 accounts |
-| AC-17.5 | ⚠️ | fallback and stop rule applied (section 67: S1); no handoff to the tester; README, ADR-017 and B-004 unchanged. Open until a run has passed |
+| AC-17.1 | ✅ | section 77: one new full run, 120 minutes, 1,712 MB, three addresses, complaints as residents, B-071 in the code |
+| AC-17.2 | ✅ | section 77: P1, P2, P3, P5, G1 and G2 all met. The run of 25/26 December stays not passed (section 66) |
+| AC-17.3 | ✅ | section 77 |
+| AC-17.4 | ✅ | section 77: 0 of 7,396 uploads answered 429 |
+| AC-17.5 | ✅ | section 77: a run has passed, so README, `application.yml`, ADR-017 and B-004 say heap + 1,200 MB, and the feature goes to the tester |
 
 ## 70. DC-14: list for B-007 (nothing of it was run)
 On an Android phone (3 to 4 GB of memory) and the iPhone 13. **No real phone and no emulator was used in the whole feature.** The Manager adds the list to B-007. A development build made before `b031890` must be built again.
@@ -1255,3 +1255,103 @@ From design 0.8, where the code differs from an older line:
 ```
 tools/load-test/README.md      # up.sh, be.sh, seed.sh, run.sh B 7200 2000, win.py B, down.sh
 ```
+
+---
+# Rework of 2026-12-26: B-071, the load tool, the new 120-minute run
+
+**Result: the new run PASSED all marks (P1, P2, P3, P5, G1, G2).** Sections 66 and 67 are unchanged: the run of 25/26 December stays "not passed".
+
+## 75. Task checklist (rework)
+| Task | Commit | Result |
+|---|---|---|
+| [x] B-071, V26 | `b39c803` | ✅ CI 51856443018 green before the load run |
+| [x] Load tool: G1, G2, memory areas, 1,712 MB | `e3fc4b0` | ✅ gives the Manager's figures on the old samples; CI 51858626306 green |
+| [x] Rehearsal, then one full run | section 77 | ✅ passed |
+| [x] README, `application.yml`, ADR-017, B-004 | the commit of these notes | ✅ heap + 1,200 MB |
+
+## 76. B-071: who opens a notice while it is being changed has read the old text
+- **Fix:** a notice counts its content changes (`content_version`), and the receipt keeps the version of the text that was shown. "Before the last update" is `receipt < notice` in the summary, the filter and the list. The version comes with the text in the same read, so no time and no lock is needed.
+- **V26:** one column in `notice`, one in `notice_read`, with checks. Old data: a changed notice is at version 1; a receipt that is not before the last change has seen it, an older one stays one version behind. `V26BackfillIT` proves it, also for the same microsecond. V23 is untouched. No change of the API or a screen.
+- **New test:** `NoticeConcurrencyIT.whoOpensANoticeWhileAChangeIsBeingSavedHasReadTheOldText`. The database holds the change after it has taken its time, two people open the notice (one for the first time, one again), then the change is committed. The test checks that this order really happened. **Red on the old code:** `JSON path "$.readBeforeUpdate" expected:<2> but was:<0>`.
+- **The old test** `NoticeTesterIT.whoReadTheOldTextIsMarkedAlsoAtTheSameMoment` is unchanged in the repository. In my own copy only its annotation was `@RepeatedTest(25)`: 25 of 25 green. **This alone proves little:** on the old code it was also green 25 of 25 times on this computer. The forced test is the proof.
+- **Existing tests changed, no check loosened:** `HealthAndFlywayIT` (list of versions, "26"), `NoticeStateTest` (constructor has one value more), `NoticeTimingIT` (its raw rows with a change now have version 1). New in `NoticeSchemaIT`: `theContentVersions`.
+
+| Suite | Local (`b39c803`) | CI 51856443018 |
+|---|---|---|
+| All of `com.hsp.notice` with two inventory tests | 215 in 24 classes, 0 failures | |
+| Backend unit | in the next row | 1,376, 0 failures |
+| Backend, other packages | 437 (billing) and 2,577 (unit tests and the rest), 0 failures, 1 skipped (the known one) | integration with timing 1,849, 0 failures, 1 skipped |
+| Timing, 11 classes alone | 14, 0 failures | in the row above |
+| Front-end, Playwright | not run locally (nothing changed there) | green; 115 browser tests, 0 failures |
+
+All 299 integration test classes of the repository ran locally (compared by name).
+
+## 77. The run record (AC-17.1 to AC-17.4)
+| | |
+|---|---|
+| Code | `e3fc4b0`; its `backend/` is the one of `b39c803`, with B-071. Jar SHA-256 `30a65efb…527172` |
+| Server | container with 1,712 MB, `-Xmx512m -Xms512m`, `MALLOC_ARENA_MAX=2`, 6 processors, two pictures at a time; own PostgreSQL, S3 server and mail catcher, ports 48xxx; started fresh for this run. No Java native memory tracking |
+| Load | 6 upload threads without a pause, 200 reading threads; 150 accounts, 50 for each address, complaints as residents |
+| Start, end | 26-Dec-2026 04:43:26 to 06:43:26 IST; **120 minutes (7,200 s)** |
+| Power | mains power in all 123 readings (one a minute), battery 100 %, longest gap 61 s. Longest gap between two memory samples 6 s |
+| Next to it | no build and no test. The product owner's three containers and ordinary desktop programs were running |
+| Accepted pictures | **5,288**: expenses 1,761, notices 1,745, complaints 1,782. Each was taken back (5,288 times 204) |
+| Refused uploads | 2,108 of 7,396: 503 "busy" 1,643 (the same number of ERROR lines in the log, no other ERROR), 422 465 |
+| HTTP 500; 429 | 0; **0 (0.00 %)** |
+| Reads | 1,242,095, all 200 |
+| Highest `anon` | **1,363.4 MB** (minutes 94 and 99) |
+| `memory.peak`, `oom_kill` | 1,401 MB (with file cache); 0, not restarted |
+| Server threads | at most 238 |
+| Java's direct memory | start 51,200 bytes, end 1,697,792 bytes (1.6 MB) |
+| Server log | complete: 1,528,041 lines kept, 1,528,041 in Docker; no `OutOfMemoryError` |
+
+| Mark | Limit | Measured | |
+|---|---|---|---|
+| P1 | `oom_kill` 0, not restarted | 0, 0 restarts | ✅ |
+| P2 | no HTTP 500, no `OutOfMemoryError` | 0, 0 | ✅ |
+| P3 | highest `anon` at most 1,540.8 MB | 1,363.4 MB | ✅ by 177.4 MB |
+| P5 | 120 minutes, 2,000 pictures, some at each address in every 10 minutes, at most 1 % 429 | 7,200 s, 5,288, at least 128 per address in every window, 0 % | ✅ |
+| **G1** | slope + 2 × standard error at most +20.0 MB an hour | slope **+1.5**, standard error **4.6** (ordinary 4.6, blocks 3.8): **+10.8** | ✅ |
+| **G2** | 5 % value of minutes 90–120 at most 15.0 MB above minutes 20–50 | 1,077.0 − 1,070.8 = **+6.1 MB** | ✅ |
+| P4, P6 | information, not marks | −22.7 MB; +32.4 MB (P6 would have been missed again) | |
+
+The Manager's own script gives the same slope, errors, medians and 5 % values on these samples.
+
+| Minutes | Median | Highest | Accepted (expenses / notices / complaints) | | Minutes | Median | Highest | Accepted |
+|---|---|---|---|---|---|---|---|---|
+| 0–10 | 1,184.6 | 1,321.9 | 136 / 148 / 148 | | 60–70 | 1,185.4 | 1,327.6 | 147 / 134 / 149 |
+| 10–20 | 1,197.3 | 1,359.5 | 164 / 159 / 173 | | 70–80 | 1,219.8 | 1,363.2 | 154 / 147 / 143 |
+| 20–30 | 1,217.5 | 1,325.0 | 144 / 155 / 149 | | 80–90 | 1,185.2 | 1,362.9 | 145 / 151 / 146 |
+| 30–40 | 1,230.5 | 1,360.9 | 141 / 135 / 142 | | 90–100 | 1,217.1 | 1,363.4 | 150 / 155 / 147 |
+| 40–50 | 1,207.4 | 1,361.1 | 156 / 141 / 147 | | 100–110 | 1,198.0 | 1,328.7 | 128 / 141 / 143 |
+| 50–60 | 1,194.9 | 1,327.9 | 146 / 138 / 145 | | 110–120 | 1,227.3 | 1,317.2 | 140 / 131 / 142 |
+
+**Memory areas** (`/proc/1/smaps`, 14 files: before the load, every 10 minutes, after it): Java heap 512 MB, areas of 1 to 8 MB 62 MB, thread stacks 43 MB and files 36 MB are the same in all twelve files under load. The memory of the C library goes up and down without a direction (arenas 145 or 192 MB, main area 94 to 142 MB), and so do the pictures in work. After the load: 1,067 MB.
+
+**What the run does not say:**
+- The lowest value of each window creeps up again: 1,038 MB in minutes 10 to 20, 1,043 MB in minutes 110 to 120, about 3 MB an hour. The Manager saw the same in the first run (about 4). Far below the marks, cause unknown; no area could be named.
+- Shorter pieces scatter: minutes 60 to 120 give +16.9 (standard error 9.9), minutes 80 to 120 +24.0 (18.6), minutes 20 to 60 −8.6 (18.5). They are no marks. A steady leak below about 15 MB an hour can stay unseen (AC-17.2, B-073).
+- It is one run, with one heap size, two pictures at a time and one server.
+
+**Load time (S5):** 2:12 before, rehearsal 0:10, this run 2:00: 4:22 of 6 hours. The rehearsal (580 s, 397 pictures, highest 1,306 MB, no HTTP 500, 0 % 429) does not count.
+
+**Raw files** (not in the repository; kept until the Manager has signed off): `C:\Users\suraj.mane\AppData\Local\Temp\claude\s\990314158383\scratchpad\f9s7\keep-2026-12-26\`: `B.*` with `B.smaps\` and `B.analysis.txt`, the rehearsal as `reh.*`, `jar.sha256`. A cleaning of the temporary folder can remove them.
+
+## 78. Points of the business analyst
+- **AC-1.1, tried on a running server after the run** (own containers, a resident at `/complaint-photos`): 5 MB + 1 byte, 5.9 MB and 7 MB each get 413 `FILE_TOO_LARGE` and write no row in `upload_attempt`; a file of exactly 5 MB is accepted and writes one. The `detail` of this 413 is the general text "The file is larger than the limit. Split it into smaller files.", which does not fit a photo; I did not look at what the web and the phone show for it.
+- **AC-10.10:** a test does show a handler writing an internal note on a complaint he raised himself: `ComplaintEntryPhotoIT.thePhotoOfANoteDoesNotExistForTheRaiser` (201 at the handlers' address; at his own address the photo of the note does not exist). The kind is not named there, so it is the default, a note. No test looks for the **text** of such a note in his own view as raiser. No code was changed.
+
+## 79. Files, reuse, limitations
+- **Backend:** `V26__notice_content_version.sql`, `Notice`, `NoticeRead`, `NoticeReadRepository`, `NoticeReadService`, `NoticeQueryService` (a comment), comments with the memory figure in `application.yml` and `ImageCleaner`. **Tools:** `win.py`, `run.sh`, `watch.py`, `smaps.py`, `env.sh`, README. **Documents:** README, registry (rows `notice` and load tool), ADR-017, plan. Web, phone, shared: nothing.
+- **Reuse:** the lock and helpers of `NoticeConcurrencyIT`, the pattern of `V16BackfillIT`. Nothing new and reusable.
+- **Changed after the run:** only comments and documents. The jar that ran has the same code, not the same comments.
+- `watch.py` was changed but not used in the run, and its new version was not run.
+- Not tried on a real phone or an emulator (section 70). Q1 to Q32 are defaults, none is approved. The list "For the tester" is section 72.
+
+## 80. Self-check list (rework)
+1. Every viewer: the receipts are seen by the committee only; no rule about who sees what was changed. `NoticeReadReceiptIT` and `NoticePermissionMatrixIT` are green.
+2. Traps: no lock at reading, V23 not edited, no mark or figure changed, one run only, no memory tracking, nothing next to the run.
+3. Deviations: none from the Manager's decisions.
+4. Inputs: none new. 5. Screens: none changed.
+6. Nothing weakened: section 76, last point of the list.
+7. Clean push: CI 51856443018 and 51858626306 green; the CI run of the last push is named in `HANDOFF.md`.

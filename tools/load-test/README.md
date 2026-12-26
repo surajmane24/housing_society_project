@@ -1,9 +1,8 @@
 # Load test: how much memory does a server need while people upload pictures?
 
 The tool puts a server in a container with a fixed amount of memory, lets 6 threads upload pictures without a pause to three addresses (expenses,
-notices and, as residents, complaints) and 200 threads read, and measures the memory of the process. It gave the figure "Java heap + 1,050 MB" of the main README, section "File storage" (F-008 T-23b), and is
-used again for every feature that adds an upload address. The figure it has to prove now is heap + 1,200 MB (F-009 AC-17.1); the main README changes only after
-a run has passed.
+notices and, as residents, complaints) and 200 threads read, and measures the memory of the process. It gave the figure "Java heap + 1,200 MB" of the main README, section "File storage" (F-009, run of 26 December 2026), and is
+used again for every feature that adds an upload address.
 
 **Only against a server and a database of its own.** The scripts make their own containers (`hspload-...`) and use their own ports (48xxx). Never
 point `LOAD_API` at a server that somebody uses.

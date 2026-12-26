@@ -156,7 +156,8 @@ hsp:
     purge-enabled: true
     image:
       # pictures decoded at the same time; the heaviest accepted one needs about 145 MB outside the heap, two about 290 MB (measured, B-056);
-      # with the default of 2 and MALLOC_ARENA_MAX=2 the server needs heap + 1,050 MB (60 minutes of uploads, README "File storage");
+      # with the default of 2 and MALLOC_ARENA_MAX=2 the server needs heap + 1,200 MB (120 minutes of uploads on 2026-12-26, highest 1,363 MB
+      # of 1,712 with -Xmx512m, README "File storage");
       # without that variable a staging or production server on Linux refuses to start (B-066)
       max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
   complaint:
