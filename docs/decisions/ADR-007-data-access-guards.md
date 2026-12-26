@@ -218,3 +218,11 @@ List changes, and one named exception to the reading of the `@PreAuthorize` rule
 | New rule `REPORT_ASKS_ONLY_FIGURE_SERVICES` | `com.hsp.report..` uses no `..repository..` class and no entity (enums excepted); with a bad example |
 | New rule `NOBODY_USES_REPORT` | no other `com.hsp` module depends on `com.hsp.report..`; with a bad example |
 The entity manager stays where it is: the new `HspRepository.inChunks` is implemented in `HspRepositoryImpl`, which is on the list already.
+
+## Amended 2026-12-27 (F-025 design, architect; F-025 `02-design.md` sections 4, 5 and 7.3)
+- **Direct SQL allowed (new):** `com.hsp.notification.email.MailBudgetStore` (`mail_daily_count`, `mail_address_attempt`), `com.hsp.common.limit.ActionTries` (`action_attempt`), `com.hsp.auth.store.KnownDeviceStore` (`known_device`). `LoginCodeStore` keeps `login_code`. `EmailStore.takeDailySlot` is removed.
+- **Narrow callers (changed):** `AccessDirectory.findByMobile` is removed; `findForLogin` ← `LoginCodeResolver`, `LoginCodeService`; `confirmLoginEmail` ← `LoginCodeService`; `loginEmailReport` ← `LoginReadinessReport`; `PeopleCommandService.societyOfMobile` ← `SetupCommand` (also for `change-email` and `renew-invite`); `MailBudgetStore.activeSocieties` ← `MailBudget`; the three purge functions ← `NotificationCleanupJob` and `AuthCleanupJob`.
+- **New rule:** only `LoginCodeService` and `com.hsp.auth.service.LoginGuard` take the advisory lock `otp-mobile:…`, and `LoginGuard.lock` is called only by `com.hsp.account.service.LoginEmailChangeService`, before the society lock (lock order in ARCHITECTURE.md). A build rule lists these callers.
+- **New rule:** `PersonRepository` stays inside `com.hsp.people.service`; `LoginAddresses` is the only class that writes `person.email` for an existing person. `ProfileService.update` no longer writes it.
+- **New rule:** no class depends on `com.hsp.account` except `com.hsp.setup`.
+- **Safe start:** `StartupSettingsGuard` also checks, in strict mode and not for operator commands, the settings for real e-mail delivery of login codes (F-025 design 5.10). `LoginCodeSenderGuard` is removed. **The guard checks settings only; it is not a permission to start a server** (README list "Before any server").
