@@ -48,6 +48,14 @@ describe('dues list (S-27; F-005 US-6)', () => {
     expect(queries(s)[0]).toMatchObject({ sort: 'totalDues,desc' });
   });
 
+  it('names each amount that stands under the flat on a small screen (F-012 AC-13.8)', async () => {
+    const s = server();
+    const { container } = renderApp(<DuesListScreen />, { fetch: s.fetch });
+    await screen.findByRole('link', { name: 'Open the account of BL-101' });
+    const stacked = [...container.querySelectorAll('[data-stacked]')].map((line) => line.textContent);
+    expect(stacked).toEqual(['Asha Rao', 'Opening dues: ₹0.00', 'Bills outstanding: ₹0.00', 'Overdue: ₹3,175.00']);
+  });
+
   it('has every column of AC-9.1 in its order, with opening dues and bills outstanding', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(viewer),

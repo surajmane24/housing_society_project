@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 
 const NO_FILTER = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
 
+const MONEY = { align: 'right', wrap: 'nowrap' } as const;
+
 /**
  * S-27: pending dues of every flat: filters by view, wing, overdue and band, sorted by what is owed (F-005 US-6, AC-6.x). With "Overdue only" or
  * a band it is the defaulters list, and says so (F-012 AC-6.2, 6.4). `initial`: the filters of a link.
@@ -57,9 +59,8 @@ export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 
             key: 'advance',
             header: t('dues.columns.advance'),
             sortField: 'advance',
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.advance ?? '0')}</span>
-            ),
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.advance ?? '0'),
           },
         ]
       : [
@@ -67,34 +68,33 @@ export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 
             key: 'opening',
             header: t('dues.columns.openingDues'),
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.openingDues ?? '0')}</span>
-            ),
+            stackLabel: true, // three amounts under each other say nothing without their names (F-012 AC-13.8)
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.openingDues ?? '0'),
           },
           {
             key: 'bills',
             header: t('dues.columns.billsOutstanding'),
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.billsOutstanding ?? '0')}</span>
-            ),
+            stackLabel: true,
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.billsOutstanding ?? '0'),
           },
           {
             key: 'total',
             header: t('dues.columns.total'),
             sortField: 'totalDues',
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.totalDues ?? '0')}</span>
-            ),
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.totalDues ?? '0'),
           },
           {
             key: 'overdue',
             header: t('dues.columns.overdue'),
             sortField: 'overdueAmount',
             stackOnSmall: true,
-            cell: (d: DuesListItem) => (
-              <span className="block text-right whitespace-nowrap">{formatInr(d.overdueAmount ?? '0')}</span>
-            ),
+            stackLabel: true,
+            ...MONEY,
+            cell: (d: DuesListItem) => formatInr(d.overdueAmount ?? '0'),
           },
           {
             key: 'oldest',
