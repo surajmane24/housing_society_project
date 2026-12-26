@@ -102,6 +102,65 @@ class SpreadsheetTest {
         }
     }
 
+    /**
+     * F-012 AC-2.2 (Apache POI 6.0.1): the six beginnings that a spreadsheet could run, in every column of a file with headers, dates and
+     * numbers beside them. Read back by POI: text cell, same value, quote prefix. And no formula anywhere: no cell of any sheet is one, and
+     * no part of the file has a formula element.
+     */
+    @Test
+    void theSixBeginningsAreTextCellsAndNoFormulaIsAnywhereInTheFile() throws Exception {
+        List<String> beginnings = List.of("=1+1", "+1", "-2+3", "@SUM(A1)", "\t=1+1", "\r=1+1", "=HYPERLINK(\"http://x\",\"y\")", "=", "+", "-", "@", "\t", "\r");
+        List<List<Object>> rows = new ArrayList<>();
+        for (String text : beginnings) {
+            rows.add(Arrays.asList(text, text, LocalDate.of(2026, 12, 26)));
+            rows.add(Arrays.asList("Plain", new java.math.BigDecimal("-12.50"), text));
+        }
+        byte[] file = write(rows);
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(file))) {
+            Sheet sheet = wb.getSheet("Data");
+            for (int i = 0; i < beginnings.size(); i++) {
+                for (Cell cell : List.of(sheet.getRow(2 * i + 1).getCell(0), sheet.getRow(2 * i + 1).getCell(1), sheet.getRow(2 * i + 2).getCell(2))) {
+                    String as = "cell " + cell.getAddress() + " with " + beginnings.get(i).replace("\t", "TAB").replace("\r", "CR");
+                    assertThat(cell.getCellType().name()).as(as).isEqualTo("STRING");
+                    assertThat(cell.getStringCellValue()).as(as).isEqualTo(beginnings.get(i));
+                    assertThat(cell.getCellStyle().getQuotePrefixed()).as(as).isTrue();
+                }
+                assertThat(sheet.getRow(2 * i + 2).getCell(1).getCellType().name()).as("a negative number stays a number").isEqualTo("NUMERIC");
+            }
+            int cells = 0;
+            for (Sheet any : wb) {
+                for (Row row : any) {
+                    for (Cell cell : row) {
+                        cells++;
+                        assertThat(cell.getCellType().name()).as(any.getSheetName() + " " + cell.getAddress()).isNotEqualTo("FORMULA");
+                    }
+                }
+            }
+            assertThat(cells).as("headers, rows and the marker").isEqualTo(3 + 3 * rows.size() + 1);
+        }
+        int sheets = 0;
+        // the zip reader of the component: the streaming writer makes zip64 entries, which java.util.zip cannot read as a stream
+        try (var in = new org.apache.commons.compress.archivers.zip.ZipArchiveInputStream(new ByteArrayInputStream(file), "UTF-8", true, true)) {
+            org.apache.commons.compress.archivers.zip.ZipArchiveEntry entry;
+            while ((entry = in.getNextEntry()) != null) {
+                String xml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                sheets += entry.getName().startsWith("xl/worksheets/") ? 1 : 0;
+                assertThat(xml).as(entry.getName()).doesNotContainPattern("<([a-z]+:)?f[ >/]");
+                assertThat(entry.getName()).as("the calculation chain exists only for formulas").doesNotContain("calcChain");
+            }
+        }
+        assertThat(sheets).isEqualTo(2);
+    }
+
+    /** F-012 AC-2.1 (Apache POI 6.0.1): the limits of the zip library are the ones this component sets, not the wider ones of the library. */
+    @Test
+    void theZipLimitsOfTheLibraryAreOurs() {
+        assertThatThrownBy(() -> read(new byte[0])).isInstanceOf(SpreadsheetException.class); // the reader is loaded and has set them
+        assertThat(org.apache.poi.openxml4j.util.ZipSecureFile.getMinInflateRatio()).isEqualTo(0.01);
+        assertThat(org.apache.poi.openxml4j.util.ZipSecureFile.getMaxEntrySize()).isEqualTo(6L * 1024 * 1024);
+        assertThat(org.apache.poi.openxml4j.util.ZipSecureFile.getMaxTextSize()).isEqualTo(10L * 1024 * 1024);
+    }
+
     @Test
     void aFormulaCellIsFlaggedAndNeverEvaluated() throws Exception {
         XSSFWorkbook wb = template();

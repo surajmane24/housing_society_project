@@ -33,6 +33,17 @@ F-003 loads wings, flats and residents from an Excel file (up to 2,000 + 5,000 r
 | 7 | An exported flat file imports again | the F-003 tests and the browser flow, unchanged |
 The security tester repeats 1 to 5 with his own files (AC-2.6). If a guard does not hold and cannot be repaired inside the spreadsheet package, no export is built (AC-2.7).
 
-**Results (developer, T-4):** _to be filled in: the version, each check with its result, and every limit that behaves differently from 5.x._
+**Results (developer, F-012 T-4, 2026-12-26): checked with `poi-ooxml` 6.0.1. Every guard holds; nothing had to be repaired.**
+| # | Result | Evidence |
+|---|---|---|
+| 1 | ✅ `ZipSecureFile` has the same settings with the same defaults in 5.5.1 and 6.0.1, printed from both libraries: smallest inflate ratio 0.01, entry size 4 GiB, text size 10 MiB, 1,000 files, grace size 100 KiB; `IOUtils` without a limit. HSP's own values (0.01, 6 MiB, 10 MiB) are in force | `SpreadsheetLimitsTest` (6), `SpreadsheetTest` (existing 11), unchanged; new `SpreadsheetTest.theZipLimitsOfTheLibraryAreOurs` |
+| 2 | ✅ refused as "encrypted" and "not an xlsx" | `SpreadsheetTest`, `ImportExportTesterIT`, unchanged |
+| 3 | ✅ not read | `SpreadsheetTest`, `SpreadsheetHostileXmlSecTest` (4), unchanged |
+| 4 | ✅ | `SpreadsheetTest`, `FlatImportIT`, unchanged |
+| 5 | ✅ text cell, same value, quote prefix, in every column; no formula cell on any sheet and no formula element in any part of the file | new `SpreadsheetTest.theSixBeginningsAreTextCellsAndNoFormulaIsAnywhereInTheFile` |
+| 6 | ✅ `log4j-core` is not in the dependency tree (only `log4j-api` and `log4j-to-slf4j`); the dependency scan of CI found no issue in 167 packages | `GuardRailRulesTest` (39), `dependency:tree`, CI 51912860629 |
+| 7 | ✅ | `FlatExportIT`, `FlatImport*IT`, `ImportExportTesterIT`, `SecurityImportExportIT`, and `import.spec.ts` in CI, unchanged |
+
+**Limits that behave differently from 5.x: none found.** Seen in both versions, for whoever reads such a file in a test: the streaming writer makes zip64 entries, which `java.util.zip.ZipInputStream` cannot read as a stream; POI and `commons-compress` can.
 
 **Typed cells (F-012 design D-7).** Point 4 ("every text cell is a string cell") stays as it is. New, for values that are not texts: `Cells.money` (number cell, format `#,##0.00`; refuses more than 2 decimals or an absolute value of 10^13 or more, so no paisa is lost), `Cells.count` (format `0`), `Cells.date` (date cell, format `dd-mmm-yyyy`), `Cells.bold(...)`. A plain `BigDecimal`, `LocalDate` or text is written exactly as before, so the flat export and its re-import do not change. A bold text is still checked for the quote prefix. No formula is written; a total row holds a value HSP added up. The streaming writer now compresses its temporary files. Report files are described once (`ReportDocument`, ADR-018) and written through this component only.
