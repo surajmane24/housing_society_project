@@ -221,6 +221,17 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
 - Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend`, then `./mvnw verify` (macOS / Linux), `.\mvnw.cmd verify` (PowerShell, cmd) or `./mvnw.cmd verify` (Git Bash).
 
+### Tests and the time zone (B-080)
+
+A database connection keeps the time zone the JVM had when it was opened. A test that needs another zone uses `JvmTimeZone` (`com.hsp.common.testsupport`), never `TimeZone.setDefault`: it gives the zone back and renews the connections. CI runs in UTC and cannot see a zone that a test leaves behind, so there is a check for it, in the time zone of India (Docker must be running, 2 to 4 minutes). Run it after you add or change a test that uses another zone:
+
+```
+cd backend
+./mvnw verify -Pzone-ist -DskipUnitTests=true -Dit.test=ZoneOrderCheck                 # macOS / Linux
+.\mvnw.cmd verify -Pzone-ist "-DskipUnitTests=true" "-Dit.test=ZoneOrderCheck"          # PowerShell or cmd
+./mvnw.cmd verify -Pzone-ist -DskipUnitTests=true -Dit.test=ZoneOrderCheck             # Git Bash on Windows
+```
+
 ## Release notes
 
 **F-004 (V14):** every user logs in once again after this update: the session seal now also covers the end date and the last use of a session (B-032). Nothing else is needed.
