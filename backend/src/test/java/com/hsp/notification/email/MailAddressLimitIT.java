@@ -1,6 +1,9 @@
 package com.hsp.notification.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,7 +54,6 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired TestLogin login;
     @Autowired MutableClock clock;
-    @Autowired MailBudget budget;
     @Autowired MailBudgetStore store;
     @Autowired AdvisoryLock locks;
     @Autowired PlatformTransactionManager transactions;
@@ -140,7 +142,14 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
     /** AC-2.5, AC-2.7: two servers at the same moment take 3 (proof) and 10 (login) places; the two purposes do not share. */
     @Test
     void twoServersTakeEachPlaceOnceAndThePurposesAreApart() throws Exception {
-        MailBudget second = new MailBudget(store, new NotificationEmailProperties(true, "", null), locks, clock, transactions);
+        // a pause between "count" and "insert": without the lock of the address every thread would count before anybody has written
+        MailBudgetStore slow = spy(store);
+        doAnswer(call -> {
+            Thread.sleep(40);
+            return call.callRealMethod();
+        }).when(slow).addAddressAttempt(any(), any(), any());
+        MailBudget first = new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions);
+        MailBudget second = new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions);
         String hash = UUID.randomUUID().toString().replace("-", "").repeat(2);
         for (Purpose purpose : Purpose.values()) {
             CountDownLatch go = new CountDownLatch(1);
@@ -148,7 +157,7 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
             try (ExecutorService threads = Executors.newFixedThreadPool(6)) {
                 List<Future<Optional<Instant>>> calls = new ArrayList<>();
                 for (int i = 0; i < 24; i++) {
-                    MailBudget server = i % 2 == 0 ? budget : second;
+                    MailBudget server = i % 2 == 0 ? first : second;
                     calls.add(threads.submit(() -> {
                         go.await();
                         return server.takeForAddress(purpose, hash);
