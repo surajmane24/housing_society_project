@@ -984,3 +984,49 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch ✅, statu
 > 4. Your task: the security test of F-009 on a running server of your own → `05-security-report.md`, committed and pushed on the feature branch. AC-1.20 is yours: check AC-1.1 to 1.4, 1.6 and 1.9 on the running server.
 > 5. Focus on: who may see what (the two address families `/my-complaints` and `/complaints`, internal notes and their photos, other people of the same flat, former residents, Treasurer, other society); residents uploading photos (limits, kinds, location data, two people at once at every upload address, two accounts together: ADR-017 amendment C); texts and photos that were taken away (tables, storage, search, audit log; `request_hash` stays, test report O-4); messages and held pushes per person (B-064); known rest R-8; V24 to V26 and row level security; the new phone packages. Watch out: do not repeat the 120-minute load run (the run of 25/26 December stays "not passed"); never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, `backend/target` or `web/.next`; own copies, ports and containers; unused mobile numbers; no skipped or loosened test; do not change product code; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone (DC-14).
 > 6. Finish with `plan-check` (status "Security done", or "Rework – Developer" when a Critical or High finding blocks, ADR-008), `handoff` and your own ▶ START NEXT AGENT block (next: **manager**, or **developer** for rework).
+
+---
+## 2026-12-26 09:45 — security-tester → manager
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE WITH ISSUES
+**Plan status set to:** Security done
+**Branch:** `feature/F-009-complaints`  **Last commit before this note:** `ab0c8e4 F-009: security — tests: ...`  **Pushed:** yes, with this note
+
+### What I did
+- Verdict **PASS WITH RISKS** (`05-security-report.md`): 0 Critical, 0 High, 0 Medium, 4 Low. Nothing blocks.
+- AC-1.20 met: AC-1.1 to 1.4, 1.6 and 1.9 tried on my own running server, at all three upload addresses.
+- Who sees what: 5,055 checked answers, 0 wrong. Also wrong persons, swapped ids, messages, waiting pushes, removed texts and photos, row-level security.
+- 3 new tests in 2 files (`ab0c8e4`), no product code changed. CI 51892697258 green at the second attempt (in the first, Maven Central refused a download with 429 before any test ran).
+
+### Self-verification
+- Checklist: 10 of 11 points covered, payments N/A. Every point of the START block of the tester covered; what was only read is marked "Read".
+- ⚠️ No real phone and no built app: the phone parts are read only (DC-14).
+
+### Instructions for manager
+1. Read: `05-security-report.md` sections 5 and 8, then the files in the prompt below.
+2. Do: final review (mode C); give B-074 to B-077 a phase.
+3. Watch out for: SEC-1 is small to fix (overwrite the hash with the removal, no migration); SEC-2 is an accepted rest and has no backlog number of its own.
+
+### Open questions / blockers
+- Which phase for B-074 to B-077 → Manager. My proposal: Phase 1 phase-end fix round, B-076 together with B-067.
+- Q1 to Q32: defaults, none approved → product owner.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch ✅, status → Security done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` (mode C, final review and sign-off) |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` is done (PASS WITH RISKS, nothing blocks), CI is green on the last push with tests (`ab0c8e4`), status "Security done" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved. A real phone is needed for DC-14 (B-007) |
+
+**Copy-paste prompt:**
+> Use the **manager** agent, mode C (final review and sign-off), for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`).
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (security-tester → manager, 2026-12-26) → `05-security-report.md` → `04-test-report.md` → `01-requirements.md` (version 2, 175 ACs) → `02-design.md` with section 0.8 → `03-dev-notes.md` sections 69 to 80 → your own decisions of 2026-12-26 in `docs/PROJECT_PLAN.md`.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`, never force-push, never rewrite history.
+> 3. Check before starting: the plan status of F-009 is "Security done", `05-security-report.md` exists with the verdict PASS WITH RISKS, the tree is clean, CI 51892697258 on `ab0c8e4` is green (second attempt), and `ab0c8e4` and later commits change tests and documents only. If any is false, stop and report BLOCKED.
+> 4. Your task: check all stages against their input and decide on the sign-off → `06-manager-review.md`, committed and pushed on the feature branch. If you sign off: status "Done" and the pull request to `housing_society_1`, which the product owner merges.
+> 5. Focus on: (a) 175 criteria: 173 met (AC-1.20 is new), AC-3.5 and 3.6 partly, because there was no real phone; (b) a phase for B-074 (Minor) and B-075 to B-077 (Low); SEC-2 is the accepted rest of ADR-017 C, now measured, to look at again with B-004; (c) the points of design 0.8 "For the Manager" (exception in ADR-007, code of Done features touched in slice 2), and O-1 and O-2 of the test report (CI time, a test close to its time limit); (d) say openly: the load run of 25/26 December stays "not passed", the one of 26 December 04:43 passed; nothing was tried on a real phone (DC-14); Q1 to Q32 are defaults, none approved. Do not repeat the 120-minute load run. Never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, his containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, `backend/target` or `web/.next`.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: the product owner for the merge, then the next feature of the plan; or the agent for rework).
