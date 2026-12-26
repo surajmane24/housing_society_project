@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class LoginCodeStore {
 
-    /** A code row. {@code codeHash} is the HMAC over the row id and the code. */
-    public record Row(UUID id, String codeHash, boolean deliverable, int attempts, Instant createdAt, Instant expiresAt, Instant usedAt) {}
+    /** A code row. {@code codeHash} is the HMAC over the row id and the code; {@code mailHash} of the address it was mailed to, null before arming. */
+    public record Row(UUID id, String codeHash, String mailHash, boolean deliverable, int attempts, Instant createdAt, Instant expiresAt, Instant usedAt) {}
 
     private final JdbcClient jdbc;
 
@@ -21,14 +21,24 @@ public class LoginCodeStore {
         this.jdbc = jdbc;
     }
 
-    public void insert(UUID id, String mobileHash, String addressHash, String codeHash, boolean deliverable, Instant now, Instant expiresAt) {
+    /** Stores a request. Its code cannot be used until {@link #arm}. */
+    public void insert(UUID id, String mobileHash, String addressHash, String codeHash, Instant now, Instant expiresAt) {
         jdbc.sql("""
                 insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)
-                values (:id, :mobile, :address, :code, :deliverable, 0, :now, :expires)
+                values (:id, :mobile, :address, :code, false, 0, :now, :expires)
                 """)
                 .param("id", id).param("mobile", mobileHash).param("address", addressHash).param("code", codeHash)
-                .param("deliverable", deliverable).param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
+                .param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
                 .update();
+    }
+
+    /**
+     * F-025 design 5.4: the code may be used from now on, by the person who has this address. False when the row was used or cancelled before, or
+     * is gone; then nothing may be mailed. {@code mailHash}: the keyed hash of the address the code goes to.
+     */
+    public boolean arm(UUID id, String mailHash) {
+        return jdbc.sql("update login_code set deliverable = true, mail_hash = :h where id = :id and used_at is null")
+                .param("h", mailHash).param("id", id).update() == 1;
     }
 
     /** Creation times of the codes of one number since a moment, oldest first. */
@@ -50,11 +60,11 @@ public class LoginCodeStore {
      */
     public Optional<Row> lockByIdAndMobile(UUID id, String mobileHash) {
         return jdbc.sql("""
-                select id, code_hash, deliverable, attempts, created_at, expires_at, used_at
+                select id, code_hash, mail_hash, deliverable, attempts, created_at, expires_at, used_at
                 from login_code where id = :id and mobile_hash = :h for update
                 """)
                 .param("id", id).param("h", mobileHash)
-                .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("code_hash").trim(), rs.getBoolean("deliverable"),
+                .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("code_hash").trim(), rs.getString("mail_hash"), rs.getBoolean("deliverable"),
                         rs.getInt("attempts"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("expires_at").toInstant(),
                         rs.getTimestamp("used_at") == null ? null : rs.getTimestamp("used_at").toInstant()))
                 .optional();

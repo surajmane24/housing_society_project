@@ -84,7 +84,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         MobileNumber m = activeNumber();
         api.requestCode(m, address).andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.maskedMobile").value(m.masked()))
-                .andExpect(jsonPath("$.expiresInSeconds").value(300))
+                .andExpect(jsonPath("$.expiresInSeconds").value(600))
                 .andExpect(jsonPath("$.resendAfterSeconds").value(60));
         assertThat(sender.count(m)).isEqualTo(1);
         assertThat(code(m)).matches("[0-9]{6}");
@@ -337,12 +337,21 @@ class LoginCodeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aCodeOlderThanFiveMinutesIsNotValid() throws Exception {
+    void aCodeOlderThanTenMinutesIsNotValid() throws Exception {
         MobileNumber m = activeNumber();
         api.requestCode(m, address).andExpect(status().isAccepted());
         String code = code(m);
-        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
+        clock.advance(Duration.ofMinutes(10).plusSeconds(1));
         api.login(m, code, "WEB").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OTP_NOT_VALID"));
+    }
+
+    /** F-025 AC-3.3: a mail may take a while, so a code works for ten minutes. */
+    @Test
+    void aCodeStillWorksAfterNineMinutes() throws Exception {
+        MobileNumber m = activeNumber();
+        api.requestCode(m, address).andExpect(status().isAccepted());
+        clock.advance(Duration.ofMinutes(9).plusSeconds(50));
+        api.login(m, code(m), "WEB").andExpect(status().isOk());
     }
 
     @Test

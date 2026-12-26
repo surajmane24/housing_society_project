@@ -86,7 +86,7 @@ public class TestLogin {
         var now = clock.instant();
         // F-024: person and membership in ONE transaction of the society: a person is visible to the app role only through a membership
         return SocietyContext.runAs(society.getId(), () -> tx.execute(s -> {
-            Person person = persons.save(new Person(name, mobile));
+            Person person = persons.save(TestPeople.person(name, mobile));
             return members.save(new Member(person, EnumSet.copyOf(roles),
                     resident ? "A-101" : null, status, null, now, status == MemberStatus.INVITED ? now.plus(Duration.ofDays(30)) : null));
         }));

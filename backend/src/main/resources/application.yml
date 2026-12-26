@@ -41,9 +41,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   mail:
-    # F-010 (AC-8.6): no mail server call waits longer than 10 s
+    # F-010 (AC-8.6): no mail server call waits longer than 10 s; F-025 (AC-3.5): 5 s to connect
     properties:
-      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 10000
       "[mail.smtp.writetimeout]": 10000
   messages:
@@ -111,7 +111,7 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:}
   auth:
     # Login codes (BR-5, BR-6)
-    code-ttl: 5m
+    code-ttl: 10m
     code-max-tries: 5
     resend-after: 60s
     codes-per-number-hour: 5
@@ -136,6 +136,12 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+    # F-025: after the answer to a code request two stages run, both in memory. A full queue drops the code (one WARN line a minute).
+    resolve-queue: 1000
+    send-queue: 200
+    # when a code mail is tried, counted from the first try, and only while the mail server certainly did not take it; one try ends after 10 s
+    send-tries: 0s,5s,20s
+    send-try-timeout: 10s
   storage:
     # F-007 (ADR-017): the S3-compatible file store. No defaults outside local: StartupSettingsGuard refuses a missing or weak value in
     # staging and production. The bucket is private and has no versioning; StorageStartupCheck looks at both when the server starts.

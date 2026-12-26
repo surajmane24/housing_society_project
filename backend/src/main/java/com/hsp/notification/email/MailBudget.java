@@ -41,12 +41,29 @@ public class MailBudget {
         SOCIETY_LIMIT
     }
 
+    /** What {@link #takeForLoginCode} gave. */
+    public enum LoginPlace {
+        TAKEN,
+        /** The mailbox has had its login codes of this hour. */
+        ADDRESS_LIMIT,
+        INSTALLATION_LIMIT,
+        SOCIETY_LIMIT
+    }
+
     static final Duration ADDRESS_WINDOW = Duration.ofHours(1);
     static final Duration SOCIETIES_KEPT = Duration.ofMinutes(10);
     private static final int WARN_PERCENT = 80;
     private static final Logger log = LoggerFactory.getLogger(MailBudget.class);
 
     private record Societies(int count, Instant readAt) {}
+
+    /** What is read before the transaction: the day in India, the limit of the class and the share of one society. */
+    private record Allowance(MailClass mailClass, LocalDate day, int limit, int share) {}
+
+    /** {@code used}: the places of the class that are used now, of the whole installation. */
+    private record Counted(Place place, int used) {}
+
+    private record SocietyClass(MailClass mailClass, UUID society) {}
 
     private final MailBudgetStore store;
     private final Limits limits;
@@ -56,6 +73,7 @@ public class MailBudget {
     private final TransactionTemplate tx;
     private final Map<MailClass, LocalDate> warnedAt80 = new ConcurrentHashMap<>();
     private final Map<MailClass, LocalDate> warnedAt100 = new ConcurrentHashMap<>();
+    private final Map<SocietyClass, LocalDate> warnedSociety = new ConcurrentHashMap<>();
     private volatile Societies societies;
 
     public MailBudget(MailBudgetStore store, NotificationEmailProperties properties, AdvisoryLock locks, Clock clock,
@@ -75,30 +93,44 @@ public class MailBudget {
      * before the mail is handed over.
      */
     public Place take(MailClass mailClass, UUID society) {
-        LocalDate today = BusinessTime.today(clock);
-        int limit = limitOf(mailClass);
-        int share = mailClass.sharedBetweenSocieties() ? share(limit, limits.societyFloor(), activeSocieties()) : limit;
-        // -1: the installation limit; 0: the share of the society; otherwise the places used now
-        Integer used = ownTx.execute(status -> {
-            OptionalInt all = store.take(today, mailClass, MailBudgetStore.INSTALLATION, limit);
-            if (all.isEmpty()) {
-                return -1;
-            }
-            if (mailClass.sharedBetweenSocieties() && store.take(today, mailClass, society, share).isEmpty()) {
+        Allowance allowance = allowance(mailClass);
+        Counted counted = ownTx.execute(status -> {
+            Counted c = takeCounters(allowance, society);
+            if (c.place() != Place.TAKEN) {
                 status.setRollbackOnly();
-                return 0;
             }
-            return all.getAsInt();
+            return c;
         });
-        if (used == null || used < 0) {
-            warn(mailClass, today, limit, limit);
-            return Place.INSTALLATION_LIMIT;
+        return report(allowance, society, counted);
+    }
+
+    /**
+     * Takes every place of one login code, in one transaction of its own and all or none (design 5.3): the place of the mailbox, of the
+     * installation and of the society. A roll-back is the only way back, because the application role may not delete a counter row. So a refused
+     * code uses no place of the mailbox, and a full mailbox uses no place of the society. Call it outside a transaction and with no lock held;
+     * the lock of the mailbox is always the last advisory lock (design 7.3). Only caller: {@link MailLoginCodePlaces}.
+     */
+    public LoginPlace takeForLoginCode(String addressHash, UUID society) {
+        Allowance allowance = allowance(MailClass.LOGIN);
+        // empty: the mailbox is full; nothing was written and nothing is logged (a line would be a trace of one person, AC-14.3)
+        Optional<Counted> counted = ownTx.execute(status -> {
+            if (takeAddress(Purpose.LOGIN, addressHash).isPresent()) {
+                return Optional.empty();
+            }
+            Counted c = takeCounters(allowance, society);
+            if (c.place() != Place.TAKEN) {
+                status.setRollbackOnly();
+            }
+            return Optional.of(c);
+        });
+        if (counted.isEmpty()) {
+            return LoginPlace.ADDRESS_LIMIT;
         }
-        if (used == 0) {
-            return Place.SOCIETY_LIMIT;
-        }
-        warn(mailClass, today, used, limit);
-        return Place.TAKEN;
+        return switch (report(allowance, society, counted.get())) {
+            case TAKEN -> LoginPlace.TAKEN;
+            case INSTALLATION_LIMIT -> LoginPlace.INSTALLATION_LIMIT;
+            case SOCIETY_LIMIT -> LoginPlace.SOCIETY_LIMIT;
+        };
     }
 
     /**
@@ -106,17 +138,47 @@ public class MailBudget {
      * Joins the transaction of the caller, so a request that fails takes nothing. The address comes only as its keyed hash.
      */
     public Optional<Instant> takeForAddress(Purpose purpose, String addressHash) {
+        return tx.execute(status -> takeAddress(purpose, addressHash));
+    }
+
+    private Optional<Instant> takeAddress(Purpose purpose, String addressHash) {
         int max = purpose == Purpose.LOGIN ? limits.loginCodesPerAddressHour() : limits.proofCodesPerAddressHour();
-        return tx.execute(status -> {
-            locks.lock("mail-address:" + addressHash);
-            Instant now = clock.instant();
-            List<Instant> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
-            if (recent.size() >= max) {
-                return Optional.of(recent.get(max - 1).plus(ADDRESS_WINDOW));
-            }
-            store.addAddressAttempt(addressHash, purpose, now);
-            return Optional.empty();
-        });
+        locks.lock("mail-address:" + addressHash);
+        Instant now = clock.instant();
+        List<Instant> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
+        if (recent.size() >= max) {
+            return Optional.of(recent.get(max - 1).plus(ADDRESS_WINDOW));
+        }
+        store.addAddressAttempt(addressHash, purpose, now);
+        return Optional.empty();
+    }
+
+    /** The two counter rows, always in this order: the installation, then the society. A refusal must be rolled back by the caller. */
+    private Counted takeCounters(Allowance a, UUID society) {
+        OptionalInt all = store.take(a.day(), a.mailClass(), MailBudgetStore.INSTALLATION, a.limit());
+        if (all.isEmpty()) {
+            return new Counted(Place.INSTALLATION_LIMIT, a.limit());
+        }
+        if (a.mailClass().sharedBetweenSocieties() && store.take(a.day(), a.mailClass(), society, a.share()).isEmpty()) {
+            return new Counted(Place.SOCIETY_LIMIT, 0);
+        }
+        return new Counted(Place.TAKEN, all.getAsInt());
+    }
+
+    private Allowance allowance(MailClass mailClass) {
+        int limit = limitOf(mailClass);
+        int share = mailClass.sharedBetweenSocieties() ? share(limit, limits.societyFloor(), activeSocieties()) : limit;
+        return new Allowance(mailClass, BusinessTime.today(clock), limit, share);
+    }
+
+    /** The log lines, after the transaction. */
+    private Place report(Allowance a, UUID society, Counted counted) {
+        if (counted.place() == Place.SOCIETY_LIMIT) {
+            warnSociety(a, society);
+        } else {
+            warn(a.mailClass(), a.day(), counted.used(), a.limit());
+        }
+        return counted.place();
     }
 
     private int limitOf(MailClass mailClass) {
@@ -140,6 +202,17 @@ public class MailBudget {
             societies = known;
         }
         return known.count();
+    }
+
+    /**
+     * Design 5.3 (N-10): the first refusal of a day because a society has used its share, once per class, society and server. The line is for the
+     * operator: the id of the society, the share and the class, never a person, a number, an address or a hash.
+     */
+    private void warnSociety(Allowance a, UUID society) {
+        if (!a.day().equals(warnedSociety.put(new SocietyClass(a.mailClass(), society), a.day()))) {
+            log.warn("The society {} has used its share of {} e-mails of the class {} for today: its further e-mails of this class are skipped until midnight",
+                    society, a.share(), a.mailClass());
+        }
     }
 
     /** AC-2.4: one line at 80 % and one when the limit is reached, per class, day and server; no society, no number, no address. */

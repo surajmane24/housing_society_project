@@ -40,8 +40,8 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
         UUID[] keptSessions = new UUID[2];
         int i = 0;
         for (var who : java.util.List.of(a, b)) {
-            codes.insert(UUID.randomUUID(), "mh-old-" + tag + i, "ah-" + tag, "ch", true, oldCode, oldCode.plusSeconds(300));
-            codes.insert(UUID.randomUUID(), "mh-new-" + tag + i, "ah-" + tag, "ch", true, now, now.plusSeconds(300));
+            codes.insert(UUID.randomUUID(), "mh-old-" + tag + i, "ah-" + tag, "ch", oldCode, oldCode.plusSeconds(300));
+            codes.insert(UUID.randomUUID(), "mh-new-" + tag + i, "ah-" + tag, "ch", now, now.plusSeconds(300));
             codes.insertFailure("fh-old-" + tag + i, oldCode);
             codes.insertFailure("fh-new-" + tag + i, now);
             oldSessions[i] = UUID.randomUUID();

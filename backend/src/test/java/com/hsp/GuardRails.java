@@ -128,7 +128,7 @@ final class GuardRails {
      */
     static final Map<String, Set<String>> NARROW_PATH_CALLERS = Map.ofEntries(
             // F-025 (V30, ADR-012 amendment 2026-12-27): the person behind a number with the address of his code, and the confirmation by a login
-            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
+            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeResolver", "com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".confirmLoginEmail", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".recordLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
@@ -147,6 +147,8 @@ final class GuardRails {
             // F-025 (ADR-012 amendment 2026-12-27): the number of active societies, and the mail counters of all societies
             Map.entry("com.hsp.notification.email.MailBudgetStore.activeSocieties", Set.of("com.hsp.notification.email.MailBudget")),
             Map.entry("com.hsp.notification.email.MailBudgetStore.purge", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-025 design 5.4: the mail places of a login code go only through the port LoginCodePlaces
+            Map.entry("com.hsp.notification.email.MailBudget.takeForLoginCode", Set.of("com.hsp.notification.email.MailLoginCodePlaces")),
             // F-007 (ADR-012 X-10): the societies with files to delete
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours

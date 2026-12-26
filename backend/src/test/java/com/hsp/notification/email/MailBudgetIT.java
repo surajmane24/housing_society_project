@@ -15,6 +15,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.config.NotificationEmailProperties.Limits;
+import com.hsp.notification.email.MailBudget.LoginPlace;
 import com.hsp.notification.email.MailBudget.Place;
 import com.hsp.notification.service.NotificationCleanupJob;
 import java.time.Duration;
@@ -70,6 +71,21 @@ class MailBudgetIT extends AbstractIntegrationTest {
         MailBudgetStore counted = spy(store);
         doReturn(activeSocieties).when(counted).activeSocieties();
         return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, null, null)), locks, clock, transactions);
+    }
+
+    /** The same with two login codes an hour for one mailbox. */
+    private MailBudget serverWithSmallMailboxes(int activeSocieties) {
+        MailBudgetStore counted = spy(store);
+        doReturn(activeSocieties).when(counted).activeSocieties();
+        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, 2, null)), locks, clock, transactions);
+    }
+
+    private static String mailbox() {
+        return UUID.randomUUID().toString().replace("-", "").repeat(2);
+    }
+
+    private int codesTo(String mailbox) {
+        return owner.queryForObject("select count(*) from mail_address_attempt where address_hash = ?", Integer.class, mailbox);
     }
 
     private static List<Place> take(MailBudget budget, MailClass mailClass, UUID society, int times) {
@@ -135,6 +151,106 @@ class MailBudgetIT extends AbstractIntegrationTest {
         }
         assertThat(take(many, MailClass.OTHER, UUID.randomUUID(), 2)).containsOnly(Place.TAKEN);
         assertThat(many.take(MailClass.OTHER, UUID.randomUUID())).as("a society with its whole share left").isEqualTo(Place.INSTALLATION_LIMIT);
+    }
+
+    /**
+     * F-025 design 5.3, AC-2.4 to 2.6: a login code takes the place of the mailbox, of the installation and of the society, or none of them. A
+     * full mailbox uses nothing of the society, and a refused share or class uses nothing of the mailbox.
+     */
+    @Test
+    void aLoginCodeTakesAllItsPlacesOrNone() {
+        MailBudget budget = serverWithSmallMailboxes(2);
+        String mailbox = mailbox();
+        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.TAKEN);
+        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.TAKEN);
+        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
+        assertThat(sent(MailClass.LOGIN, a)).as("a full mailbox takes nothing from the society").isEqualTo(2);
+        assertThat(sent(MailClass.LOGIN, MailBudgetStore.INSTALLATION)).isEqualTo(2);
+
+        assertThat(take(budget, MailClass.LOGIN, a, 3)).as("the rest of the share of society a").containsOnly(Place.TAKEN);
+        String second = mailbox();
+        assertThat(budget.takeForLoginCode(second, a)).isEqualTo(LoginPlace.SOCIETY_LIMIT);
+        assertThat(codesTo(second)).as("the place of the mailbox was given back").isZero();
+        assertThat(sent(MailClass.LOGIN, MailBudgetStore.INSTALLATION)).as("the place of the installation was given back").isEqualTo(5);
+
+        assertThat(take(budget, MailClass.LOGIN, b, 5)).containsOnly(Place.TAKEN);
+        UUID third = UUID.randomUUID();
+        assertThat(budget.takeForLoginCode(second, third)).isEqualTo(LoginPlace.INSTALLATION_LIMIT);
+        assertThat(codesTo(second)).isZero();
+        assertThat(sent(MailClass.LOGIN, third)).isZero();
+        assertThat(budget.take(MailClass.OTHER, a)).as("bills go on (AC-2.4)").isEqualTo(Place.TAKEN);
+    }
+
+    /** AC-2.7: the last place of the class, asked for by two servers at the same moment, is taken once; the loser takes nothing. */
+    @Test
+    void twoServersTakeTheLastLoginPlaceOnce() throws Exception {
+        List<MailBudget> servers = List.of(server(1), server(1));
+        for (int round = 0; round < 10; round++) {
+            owner.update("delete from mail_daily_count");
+            assertThat(take(servers.get(0), MailClass.LOGIN, a, 9)).containsOnly(Place.TAKEN);
+            List<String> mailboxes = List.of(mailbox(), mailbox());
+            CountDownLatch go = new CountDownLatch(1);
+            List<LoginPlace> places = new ArrayList<>();
+            try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+                List<Future<LoginPlace>> calls = new ArrayList<>();
+                for (int i = 0; i < 2; i++) {
+                    MailBudget budget = servers.get(i);
+                    String mailbox = mailboxes.get(i);
+                    calls.add(threads.submit(() -> {
+                        go.await();
+                        return budget.takeForLoginCode(mailbox, a);
+                    }));
+                }
+                go.countDown();
+                for (Future<LoginPlace> call : calls) {
+                    places.add(call.get());
+                }
+            }
+            assertThat(places).containsExactlyInAnyOrder(LoginPlace.TAKEN, LoginPlace.INSTALLATION_LIMIT);
+            assertThat(sent(MailClass.LOGIN, MailBudgetStore.INSTALLATION)).isEqualTo(10);
+            assertThat(codesTo(mailboxes.get(0)) + codesTo(mailboxes.get(1))).isEqualTo(1);
+        }
+    }
+
+    /** Design 5.3 (N-10): the operator learns once a day, per class and society, that a society has used its share. */
+    @Test
+    void oneLineWhenASocietyHasUsedItsShare(CapturedOutput output) {
+        MailBudget budget = server(2);
+        String mailbox = mailbox();
+        take(budget, MailClass.LOGIN, a, 5);
+        assertThat(shareLines(output)).as("the share is used, nothing was refused yet").isEmpty();
+        budget.takeForLoginCode(mailbox, a);
+        budget.takeForLoginCode(mailbox, a);
+        budget.take(MailClass.LOGIN, a);
+        assertThat(shareLines(output)).singleElement().asString().endsWith("The society " + a + " has used its share of 5 e-mails of the class LOGIN for "
+                + "today: its further e-mails of this class are skipped until midnight").doesNotContain(mailbox).contains("WARN");
+        // the other shared class of the same society, and another society
+        take(budget, MailClass.OTHER, a, 5);
+        assertThat(shareLines(output)).hasSize(2).last().asString().contains(a + " has used its share of 3 e-mails of the class OTHER");
+        take(budget, MailClass.OTHER, b, 3);
+        assertThat(shareLines(output)).hasSize(2);
+        // another server writes its own line; the next day has a new one
+        server(2).takeForLoginCode(mailbox, a);
+        assertThat(shareLines(output)).hasSize(3);
+        clock.advance(Duration.ofDays(1));
+        take(budget, MailClass.LOGIN, a, 7);
+        assertThat(shareLines(output)).hasSize(4);
+    }
+
+    /** A mailbox that has had its login codes leaves no line: it would be a trace of when codes were asked for one person (AC-14.3). */
+    @Test
+    void aFullMailboxLeavesNoLine(CapturedOutput output) {
+        MailBudget budget = serverWithSmallMailboxes(1);
+        String mailbox = mailbox();
+        for (int i = 0; i < 5; i++) {
+            budget.takeForLoginCode(mailbox, a);
+        }
+        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
+        assertThat(output.getAll()).doesNotContain("MailBudget").doesNotContain(mailbox);
+    }
+
+    private static List<String> shareLines(CapturedOutput output) {
+        return output.getAll().lines().filter(l -> l.contains("has used its share")).toList();
     }
 
     /** AC-2.7: two servers with four threads each take every place once; a restarted server goes on with the same count. */

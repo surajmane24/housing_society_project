@@ -3,6 +3,7 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.dto.ClientType;
 import com.hsp.auth.dto.OtpResponse;
+import com.hsp.auth.service.LoginCodeResolver.Pending;
 import com.hsp.auth.store.LoginCodeStore;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
@@ -20,16 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Login codes (BR-5, BR-6, BR-7, design 5.3). A row is stored for EVERY valid number; only the sending depends on
- * whether the person may log in, and sending happens after the commit on another thread, so the answer and its time do
- * not tell known from unknown numbers.
+ * Login codes (BR-5, BR-6, BR-7; F-002 design 5.3, F-025 design 5.4). A request does the same for EVERY valid number: it counts keyed hashes,
+ * stores a row that cannot be used yet, and answers. Nothing that depends on the number runs before the answer: who the person is, his address
+ * and the mail limits are looked at afterwards, on another thread ({@link LoginCodeDispatcher}), which then arms the row.
  *
  * <p>Neither method throws inside its transaction after it has changed something: that would undo the attempt counter
  * (trap 1). The check returns an outcome and the controller turns it into an error.
@@ -37,7 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class LoginCodeService {
 
-    private static final Logger log = LoggerFactory.getLogger(LoginCodeService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     /** What a check of a code gave. */
@@ -52,8 +49,6 @@ public class LoginCodeService {
         record TooManyWrongCodes(long retryAfterSeconds) implements LoginOutcome {}
     }
 
-    private record Created(UUID id, String code, boolean deliverable) {}
-
     private final LoginCodeStore store;
     private final AccessDirectory directory;
     private final SessionService sessions;
@@ -63,13 +58,12 @@ public class LoginCodeService {
     private final HspAuthProperties props;
     private final Clock clock;
     private final TransactionTemplate tx;
-    private final ObjectProvider<LoginCodeSender> sender;
     private final LoginCodeDispatcher dispatcher;
     private final WrongCodeWatch watch;
 
     public LoginCodeService(LoginCodeStore store, AccessDirectory directory, SessionService sessions, AdvisoryLock locks,
             AuditLog audit, HmacHasher hasher, HspAuthProperties props, Clock clock, TransactionTemplate tx,
-            ObjectProvider<LoginCodeSender> sender, LoginCodeDispatcher dispatcher, WrongCodeWatch watch) {
+            LoginCodeDispatcher dispatcher, WrongCodeWatch watch) {
         this.store = store;
         this.directory = directory;
         this.sessions = sessions;
@@ -79,7 +73,6 @@ public class LoginCodeService {
         this.props = props;
         this.clock = clock;
         this.tx = tx;
-        this.sender = sender;
         this.dispatcher = dispatcher;
         this.watch = watch;
     }
@@ -88,7 +81,7 @@ public class LoginCodeService {
     public OtpResponse requestCode(MobileNumber mobile, String remoteAddress) {
         String mobileHash = hasher.hash("mobile:" + mobile.e164());
         String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
-        Created created = tx.execute(status -> {
+        Pending pending = tx.execute(status -> {
             // Always this order: first the number, then the address (two requests cannot wait for each other)
             locks.lock("otp-mobile:" + mobileHash);
             locks.lock("otp-address:" + addressHash);
@@ -102,19 +95,16 @@ public class LoginCodeService {
             if (wait > 0) {
                 throw new HspException(ErrorCode.RATE_LIMITED, "Limit reached").with("retryAfterSeconds", wait);
             }
-            boolean deliverable = directory.findForLogin(mobile, now).isPresent();
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
-            store.insert(id, mobileHash, addressHash, codeHash(id, code), deliverable, now, now.plus(props.codeTtl()));
-            return new Created(id, code, deliverable);
+            store.insert(id, mobileHash, addressHash, codeHash(id, code), now, now.plus(props.codeTtl()));
+            return new Pending(id, mobile, code);
         });
-        if (created == null) {
+        if (pending == null) {
             throw new IllegalStateException("The transaction template returned nothing");
         }
-        if (created.deliverable()) {
-            dispatcher.dispatch(() -> sendQuietly(mobile, created.code()));
-        }
-        return new OtpResponse(created.id(), mobile.masked(), props.codeTtl().toSeconds(), props.resendAfter().toSeconds());
+        dispatcher.resolve(pending);
+        return new OtpResponse(pending.codeRequestId(), mobile.masked(), props.codeTtl().toSeconds(), props.resendAfter().toSeconds());
     }
 
     /**
@@ -200,20 +190,5 @@ public class LoginCodeService {
 
     private String codeHash(UUID id, String code) {
         return hasher.hash("code:" + id + ":" + code);
-    }
-
-    /** E-1: a failure is logged without the number and the code; the person sees the normal screen. */
-    private void sendQuietly(MobileNumber mobile, String code) {
-        try {
-            LoginCodeSender available = sender.getIfAvailable();
-            if (available == null) {
-                // AC-8.3: LoginCodeSenderGuard stops strict starts; here it is treated like a failed sending (E-1)
-                log.warn("A login code could not be sent (no sender)");
-                return;
-            }
-            available.send(mobile, code);
-        } catch (RuntimeException e) {
-            log.warn("A login code could not be sent ({})", e.getClass().getSimpleName());
-        }
     }
 }

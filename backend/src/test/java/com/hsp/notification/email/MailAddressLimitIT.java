@@ -12,13 +12,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.AuthApi;
 import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.RecordingSender;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.email.MailBudget.Purpose;
+import com.hsp.people.entity.Member;
+import com.hsp.people.entity.MemberStatus;
+import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -45,7 +50,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * F-025 AC-2.5 (B-045, F-010 SEC-6): at most 3 codes that prove a mailbox go to one address in 60 minutes, whoever asks, in whatever
- * society; the address is counted by a keyed hash. The login codes (10 an hour) come with slice B; their counter is tested here alone.
+ * society, and at most 10 login codes (US-11: up to four people may share a mailbox). The address is counted by a keyed hash.
  */
 class MailAddressLimitIT extends AbstractIntegrationTest {
 
@@ -58,6 +63,8 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
     @Autowired AdvisoryLock locks;
     @Autowired PlatformTransactionManager transactions;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender email;
+    @Autowired AuthApi api;
+    @Autowired RecordingLoginCodeSender codes;
     final JdbcTemplate owner = OwnerJdbc.template();
     final String address = "victim." + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
 
@@ -137,6 +144,78 @@ class MailAddressLimitIT extends AbstractIntegrationTest {
         List<String> rows = owner.queryForList("select a::text from mail_address_attempt a where created_at >= ?", String.class, java.sql.Timestamp.from(start));
         String plain = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(("email:" + address).getBytes()));
         assertThat(rows).isNotEmpty().allSatisfy(r -> assertThat(r).matches(".*[0-9a-f]{64}.*").doesNotContain("@", "victim", plain));
+    }
+
+    /**
+     * AC-2.5, 4.1 (f): four people of a society share a mailbox. It gets ten login codes in an hour; for the eleventh the answer is the same, but
+     * no mail goes out, the code can never be used, and the society loses no place of its share.
+     */
+    @Test
+    void aSharedMailboxGetsTenLoginCodesAnHour() throws Exception {
+        var society = login.society();
+        List<Member> people = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Member member = login.member(society, Set.of(Role.OWNER), MemberStatus.ACTIVE);
+            owner.update("update person set email = ? where id = ?", i % 2 == 0 ? address : address.toUpperCase(), member.getPersonId());
+            people.add(member);
+        }
+        List<String> answers = new ArrayList<>();
+        List<Boolean> armed = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            if (i % 4 == 0) {
+                clock.advance(Duration.ofSeconds(61)); // one code a minute per number
+            }
+            var number = people.get(i % 4).getPerson().getMobile();
+            String body = api.requestCode(number, TestLogin.randomAddress()).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+            UUID id = UUID.fromString(JsonPath.read(body, "$.codeRequestId"));
+            answers.add(body.replace(id.toString(), "ID").replace(number.masked(), "NUMBER"));
+            armed.add(owner.queryForObject("select deliverable and mail_hash is not null from login_code where id = ?", Boolean.class, id));
+        }
+        assertThat(answers).as("the same answer for every request").containsOnly(answers.get(0));
+        assertThat(armed.subList(0, 10)).containsOnly(true);
+        assertThat(armed.subList(10, 12)).as("the 11th and the 12th are never armed").containsOnly(false);
+        assertThat(codes.mailsTo(address)).hasSize(10);
+        assertThat(owner.queryForObject("select sum(sent) from mail_daily_count where mail_class = 'LOGIN' and scope_id = ?", Integer.class, society.getId()))
+                .isEqualTo(10);
+
+        // the confirmation codes of the same mailbox are counted apart
+        ask(personWith(address)).andExpect(status().isAccepted());
+
+        clock.advance(Duration.ofMinutes(61));
+        api.requestCode(people.get(0).getPerson().getMobile(), TestLogin.randomAddress()).andExpect(status().isAccepted());
+        assertThat(codes.mailsTo(address)).as("an hour later").hasSize(11);
+    }
+
+    /** AC-2.5, AC-2.7: two servers at the same moment ask for the login places of one mailbox: ten are taken, by both together. */
+    @Test
+    void twoServersTakeTheLoginPlacesOfAMailboxOnce() throws Exception {
+        MailBudgetStore slow = spy(store);
+        doAnswer(call -> {
+            Thread.sleep(40);
+            return call.callRealMethod();
+        }).when(slow).addAddressAttempt(any(), any(), any());
+        List<MailBudget> servers = List.of(new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions),
+                new MailBudget(slow, new NotificationEmailProperties(true, "", null), locks, clock, transactions));
+        String hash = UUID.randomUUID().toString().replace("-", "").repeat(2);
+        UUID society = UUID.randomUUID();
+        CountDownLatch go = new CountDownLatch(1);
+        List<MailBudget.LoginPlace> places = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(6)) {
+            List<Future<MailBudget.LoginPlace>> calls = new ArrayList<>();
+            for (int i = 0; i < 24; i++) {
+                MailBudget server = servers.get(i % 2);
+                calls.add(threads.submit(() -> {
+                    go.await();
+                    return server.takeForLoginCode(hash, society);
+                }));
+            }
+            go.countDown();
+            for (Future<MailBudget.LoginPlace> call : calls) {
+                places.add(call.get());
+            }
+        }
+        assertThat(places.stream().filter(MailBudget.LoginPlace.TAKEN::equals)).hasSize(10);
+        assertThat(places.stream().filter(MailBudget.LoginPlace.ADDRESS_LIMIT::equals)).hasSize(14);
     }
 
     /** AC-2.5, AC-2.7: two servers at the same moment take 3 (proof) and 10 (login) places; the two purposes do not share. */

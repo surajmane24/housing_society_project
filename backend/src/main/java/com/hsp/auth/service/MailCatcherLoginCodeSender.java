@@ -1,13 +1,12 @@
 package com.hsp.auth.service;
 
-import com.hsp.common.contact.MobileNumber;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 /**
- * Local development only (Q1, AC-8.5): the code goes as a mail to {@code <number>@otp.hsp.local} on the local mail
+ * Local development only (Q1, AC-8.5): the code goes as a mail to the address of the person on the local mail
  * catcher (Mailpit, http://localhost:8025), so a tester can log in without an SMS. Active only when
  * {@code hsp.auth.code-delivery=mail-catcher}, which the start-up guard refuses outside local, test and dev.
  */
@@ -25,13 +24,14 @@ public class MailCatcherLoginCodeSender implements LoginCodeSender {
     }
 
     @Override
-    public void send(MobileNumber mobile, String code) {
+    public Result send(LoginCodeMail code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("login@hsp.local");
-        message.setTo(mobile.e164().substring(1) + "@otp.hsp.local");
+        message.setTo(code.toAddress());
         message.setSubject("HSP login code");
-        message.setText(TEXT.formatted(code));
+        message.setText(TEXT.formatted(code.code()));
         mail.send(message);
+        return Result.OK;
     }
 
     @Override

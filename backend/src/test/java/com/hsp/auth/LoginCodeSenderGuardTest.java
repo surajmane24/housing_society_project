@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hsp.auth.service.LoginCodeSender;
 import com.hsp.auth.service.LoginCodeSenderGuard;
 import com.hsp.auth.service.MailCatcherLoginCodeSender;
-import com.hsp.common.contact.MobileNumber;
 import java.lang.reflect.Method;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,9 @@ import org.junit.jupiter.api.Test;
 class LoginCodeSenderGuardTest {
 
     private static final LoginCodeSender REAL = new LoginCodeSender() {
-        public void send(MobileNumber mobile, String code) {}
+        public Result send(com.hsp.auth.service.LoginCodeMail mail) {
+            return Result.OK;
+        }
 
         public boolean deliversToRealPhones() {
             return true;

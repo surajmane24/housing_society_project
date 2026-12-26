@@ -87,4 +87,6 @@ hsp:
     cookie-secure: false
     cleanup-enabled: false
     async-send: false
+    # short pauses between the tries of a code mail
+    send-tries: 0ms,20ms,40ms
     code-delivery: mail-catcher

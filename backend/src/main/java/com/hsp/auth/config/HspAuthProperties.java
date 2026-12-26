@@ -1,6 +1,7 @@
 package com.hsp.auth.config;
 
 import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -28,7 +29,12 @@ public record HspAuthProperties(
         String jwtSecret,
         String hashKey,
         boolean cookieSecure,
-        String codeDelivery) {
+        String codeDelivery,
+        // F-025 design 5.4: the two queues after the answer, when a mail is tried (counted from the first try) and how long one try may take
+        int resolveQueue,
+        int sendQueue,
+        List<Duration> sendTries,
+        Duration sendTryTimeout) {
 
     @Override
     public String toString() {
