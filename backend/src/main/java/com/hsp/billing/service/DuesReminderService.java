@@ -3,6 +3,8 @@ package com.hsp.billing.service;
 import com.hsp.billing.dto.BulkReminderFilter;
 import com.hsp.billing.dto.BulkReminderPreview;
 import com.hsp.billing.dto.BulkReminderResult;
+import com.hsp.billing.dto.DuesFilter;
+import com.hsp.billing.dto.DuesView;
 import com.hsp.billing.dto.FlatAccount;
 import com.hsp.billing.dto.FlatReminderPreview;
 import com.hsp.billing.dto.FlatReminderPreview.ChannelWill;
@@ -159,7 +161,7 @@ public class DuesReminderService {
     public static final int MAX_FLATS = 500;
 
     private Map<UUID, String> listed(BulkReminderFilter f) {
-        Map<UUID, String> flats = duesList.flatIds(f.wingId(), f.overdue(), f.band(), f.search());
+        Map<UUID, String> flats = duesList.flatIds(new DuesFilter(DuesView.DUES, f.wingId(), f.overdue(), f.band(), f.search()));
         if (flats.size() > MAX_FLATS) {
             throw new HspException(ErrorCode.TOO_MANY_FLATS, "More than " + MAX_FLATS + " flats in the list").with("max", MAX_FLATS);
         }
@@ -267,7 +269,7 @@ public class DuesReminderService {
         List<NotificationRequest> requests = new java.util.ArrayList<>();
         java.util.Set<UUID> remindedNow = new java.util.HashSet<>();
 
-        List<UUID> overdue = List.copyOf(duesList.flatIds(null, true, null, null).keySet());
+        List<UUID> overdue = List.copyOf(duesList.flatIds(DuesFilter.OVERDUE).keySet());
         Map<UUID, Instant> recent = nextAllowed(overdue, now);
         Instant repeatSince = today.minusDays(settings.overdueRepeatDays() - 1L).atStartOfDay(com.hsp.common.time.BusinessTime.ASIA_KOLKATA).toInstant();
         Map<UUID, Instant> lastOverdue = notifications.recentRequests(overdue, java.util.Set.of(BillingNotificationTypes.DUES_OVERDUE), repeatSince);

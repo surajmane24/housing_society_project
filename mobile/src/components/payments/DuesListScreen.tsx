@@ -1,4 +1,5 @@
 import { useDues, useWings, type DuesListItem } from '@hsp/shared/api';
+import { DUES_BANDS } from '@hsp/shared/constants';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import { useRouter } from 'expo-router';
@@ -10,15 +11,14 @@ import { BillingNav } from '@/components/payments/BillingNav';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-const INITIAL = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
-const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+const NO_FILTER = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
 
-/** S-27 on the phone: pending dues of every flat with view, wing, overdue and band filters (F-005 US-6), sortable by flat, total dues, overdue amount and days overdue, highest dues first to begin with (AC-9.1). */
-export function DuesListScreen() {
+/** S-27 on the phone: pending dues of every flat with view, wing, overdue and band filters (F-005 US-6), sortable by flat, total dues, overdue amount and days overdue, highest dues first to begin with (AC-9.1). `initial`: the filters of a link, e.g. from "Overdue" on the dashboard (F-012 AC-12.2). */
+export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 'overdueOnly' | 'band', string>> }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const router = useRouter();
-  const list = useListState(INITIAL, { defaultSort: 'totalDues,desc' });
+  const list = useListState({ ...NO_FILTER, ...initial }, { base: NO_FILTER, defaultSort: 'totalDues,desc' });
   const dues = useDues(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const advanceView = list.filters.view === 'ADVANCE';
@@ -64,7 +64,7 @@ export function DuesListScreen() {
             label={t('dues.filterBand')}
             allLabel={t('common.all')}
             value={list.filters.band}
-            options={BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
+            options={DUES_BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
             onChange={(v) => list.setFilter('band', v)}
           />
           {dues.data ? (

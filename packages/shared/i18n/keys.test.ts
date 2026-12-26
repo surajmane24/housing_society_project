@@ -24,8 +24,11 @@ function leafKeys(obj: unknown, prefix = ''): string[] {
   }
   return [prefix];
 }
-const has = (key: string) => leafKeys(en).includes(key);
-const hasPrefix = (prefix: string) => leafKeys(en).some((k) => k.startsWith(prefix));
+// B-079: built once for a run of this file; building it again for every key took most of the 5 seconds a test may take
+const enKeys = leafKeys(en);
+const enKeySet = new Set(enKeys);
+const has = (key: string) => enKeySet.has(key);
+const hasPrefix = (prefix: string) => enKeys.some((k) => k.startsWith(prefix));
 
 describe('texts (AC-8.8)', () => {
   const sources = [

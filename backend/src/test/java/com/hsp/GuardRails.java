@@ -67,6 +67,8 @@ final class GuardRails {
             "com.hsp.complaint.store.ComplaintStore",
             // F-009 (B-063, ADR-017 amendment C): upload_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.storage.internal.UploadTries",
+            // F-012 (ADR-018): export_attempt is not a JPA entity (insert and count only), one narrow function
+            "com.hsp.common.export.ExportTries",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
@@ -142,6 +144,8 @@ final class GuardRails {
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours
             Map.entry("com.hsp.common.storage.internal.UploadTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
+            // F-012 (ADR-012 amendment): export counts of all societies older than 24 hours
+            Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
             Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
@@ -484,6 +488,19 @@ final class GuardRails {
     static final ArchRule COMPLAINTS_STAY_ALONE = noClasses()
             .that().resideInAPackage("com.hsp.complaint..")
             .should().dependOnClassesThat().resideInAnyPackage("com.hsp.billing..", "com.hsp.expense..", "com.hsp.notice..")
+            .allowEmptyShould(true);
+
+    /** F-012 (ADR-018, design 5.7): the reports ask services for figures; they have no repository, no entity and so no sum of their own. The kinds and states are entity enums. */
+    static final ArchRule REPORT_ASKS_ONLY_FIGURE_SERVICES = noClasses()
+            .that().resideInAPackage("com.hsp.report..")
+            .should().dependOnClassesThat(DescribedPredicate.describe("are repositories or entities of HSP, no enums",
+                    (JavaClass c) -> c.getPackageName().startsWith("com.hsp.") && (c.getPackageName().contains(".repository") || c.getPackageName().contains(".entity")) && !c.isEnum()))
+            .allowEmptyShould(true);
+
+    /** F-012 (ADR-018): the reports sit above the features; no feature knows them. */
+    static final ArchRule NOBODY_USES_REPORT = noClasses()
+            .that().resideInAPackage("com.hsp..").and().resideOutsideOfPackage("com.hsp.report..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.report..")
             .allowEmptyShould(true);
 
     /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */

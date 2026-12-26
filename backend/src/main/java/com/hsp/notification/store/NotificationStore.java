@@ -73,7 +73,7 @@ public class NotificationStore {
         return inChunks(rows, INSERT_MANY, List.of(
                 column("uuid", RequestRow::id),
                 column("uuid", RequestRow::societyId),
-                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("timestamptz", r -> moment(r.at())),
                 column("text", RequestRow::actor),
                 column("text", RequestRow::type),
                 column("text", RequestRow::key),
@@ -84,7 +84,7 @@ public class NotificationStore {
                 column("text", RequestRow::ruleJson),
                 column("text", RequestRow::valuesJson),
                 column("boolean", RequestRow::transientValues),
-                column("timestamptz", r -> Timestamp.from(r.notBefore())),
+                column("timestamptz", r -> moment(r.notBefore())),
                 column("uuid", RequestRow::requestedBy)));
     }
 
@@ -93,6 +93,15 @@ public class NotificationStore {
 
     private static <T> Column<T> column(String sqlType, java.util.function.Function<T, Object> value) {
         return new Column<>(sqlType, value);
+    }
+
+    /**
+     * A time as text with its zone ({@code 2026-12-26T18:30:00Z}); null stays null. The driver sends an array as text, and a {@code Timestamp}
+     * has no zone there: the server then read it in the zone the connection was opened with, which is wrong when that is not the zone of the JVM
+     * (B-080; never the case on a running server).
+     */
+    private static String moment(Instant at) {
+        return at == null ? null : at.toString();
     }
 
     /**
@@ -192,7 +201,7 @@ public class NotificationStore {
         inChunks(rows.notifications, INSERT_NOTIFICATIONS, List.of(
                 column("uuid", NotificationRow::id),
                 column("uuid", NotificationRow::societyId),
-                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("timestamptz", r -> moment(r.at())),
                 column("text", NotificationRow::actor),
                 column("uuid", NotificationRow::requestId),
                 column("text", NotificationRow::type),
@@ -209,7 +218,7 @@ public class NotificationStore {
         inChunks(rows.inbox, INSERT_INBOX, List.of(
                 column("uuid", InboxRow::id),
                 column("uuid", InboxRow::societyId),
-                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("timestamptz", r -> moment(r.at())),
                 column("text", InboxRow::actor),
                 column("uuid", InboxRow::notificationId),
                 column("uuid", InboxRow::recipientMemberId),
@@ -224,7 +233,7 @@ public class NotificationStore {
         inChunks(rows.deliveries, INSERT_DELIVERIES, List.of(
                 column("uuid", DeliveryRow::id),
                 column("uuid", DeliveryRow::societyId),
-                column("timestamptz", r -> Timestamp.from(r.at())),
+                column("timestamptz", r -> moment(r.at())),
                 column("text", DeliveryRow::actor),
                 column("uuid", DeliveryRow::notificationId),
                 column("uuid", DeliveryRow::recipientMemberId),
@@ -234,8 +243,8 @@ public class NotificationStore {
                 column("text", r -> r.reason() == null ? null : r.reason().name()),
                 column("text", DeliveryRow::title),
                 column("text", DeliveryRow::body),
-                column("timestamptz", r -> r.nextAttemptAt() == null ? null : Timestamp.from(r.nextAttemptAt())),
-                column("timestamptz", r -> r.finishedAt() == null ? null : Timestamp.from(r.finishedAt()))));
+                column("timestamptz", r -> moment(r.nextAttemptAt())),
+                column("timestamptz", r -> moment(r.finishedAt()))));
     }
 
     /** The id of the request with this type and key (the new one or the one that was there). */

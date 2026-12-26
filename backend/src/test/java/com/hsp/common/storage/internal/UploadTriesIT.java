@@ -220,14 +220,14 @@ class UploadTriesIT extends UploadTriesSupport {
         LoggedIn a = treasurer();
         UUID old = attempt(a, "25 hours");
         StoredFileStore societies = new StoredFileStore(jdbc);
-        new FilePurgeJob(societies, files, store, tx, clock, properties, tries, true).runOnce();
+        new FilePurgeJob(societies, files, store, tx, clock, properties, tries, exports, true).runOnce();
         assertThat(exists(old)).isFalse();
 
         UUID file = pdf(a);
         age(file, "13 hours");
         UploadTries broken = mock(UploadTries.class);
         doThrow(new IllegalStateException("broken by the test")).when(broken).purge();
-        new FilePurgeJob(societies, files, store, tx, clock, properties, broken, true).runOnce();
+        new FilePurgeJob(societies, files, store, tx, clock, properties, broken, exports, true).runOnce();
         assertThat(status(file)).isEqualTo("PURGED");
         assertThat(out.getOut().lines().filter(l -> l.contains("ERROR") && l.contains("old upload tries"))).hasSize(1);
     }

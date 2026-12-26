@@ -2,31 +2,20 @@ package com.hsp.complaint.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hsp.common.testsupport.JvmTimeZone;
 import com.hsp.common.time.BusinessTime;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.TimeZone;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** AC-13.2, AC-13.3: every example of the requirements, on a machine whose own zone is UTC. All times below are times in India. */
 class ComplaintTargetTimesTest {
 
-    private final TimeZone before = TimeZone.getDefault();
-
-    @BeforeEach
-    void aServerInUtc() {
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-    }
-
-    @AfterEach
-    void theZoneOfThisMachineAgain() {
-        TimeZone.setDefault(before);
-    }
+    @RegisterExtension static final JvmTimeZone A_SERVER_IN_UTC = new JvmTimeZone("UTC");
 
     private static Instant india(String at) {
         return LocalDateTime.parse(at).atZone(BusinessTime.ASIA_KOLKATA).toInstant();

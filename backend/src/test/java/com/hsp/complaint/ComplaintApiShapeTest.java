@@ -3,6 +3,7 @@ package com.hsp.complaint;
 import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hsp.common.testsupport.AnswerTypes;
 import com.hsp.complaint.controller.ComplaintController;
 import com.hsp.complaint.controller.ComplaintPhotoController;
 import com.hsp.complaint.controller.MyComplaintController;
@@ -29,10 +30,10 @@ class ComplaintApiShapeTest {
 
     @Test
     void noAnswerHasAMobileNumberOrAnEmailAddress() {
-        Set<Class<?>> answers = new LinkedHashSet<>(ComplaintTypes.answersOf(MyComplaintController.class));
-        answers.addAll(ComplaintTypes.answersOf(ComplaintController.class));
-        answers.addAll(ComplaintTypes.answersOf(ComplaintPhotoController.class));
-        Set<Class<?>> types = ComplaintTypes.recordsBehind(answers);
+        Set<Class<?>> answers = new LinkedHashSet<>(AnswerTypes.answersOf(MyComplaintController.class));
+        answers.addAll(AnswerTypes.answersOf(ComplaintController.class));
+        answers.addAll(AnswerTypes.answersOf(ComplaintPhotoController.class));
+        Set<Class<?>> types = AnswerTypes.recordsBehind(answers);
         assertThat(types).hasSizeGreaterThanOrEqualTo(14);
         for (Class<?> type : types) {
             assertThat(type.getPackageName()).as("a type of another module may hold anything: " + type).isEqualTo("com.hsp.complaint.dto");
@@ -46,7 +47,7 @@ class ComplaintApiShapeTest {
     void twoNumbersForTwoFamilies() {
         Map<String, String> found = new TreeMap<>();
         for (Class<?> controller : List.of(MyComplaintController.class, ComplaintController.class)) {
-            for (Method endpoint : ComplaintTypes.endpoints(controller)) {
+            for (Method endpoint : AnswerTypes.endpoints(controller)) {
                 for (Parameter p : endpoint.getParameters()) {
                     if (p.isAnnotationPresent(RequestBody.class)) {
                         found.put(endpoint.getName(), Arrays.stream(p.getType().getRecordComponents()).map(RecordComponent::getName).filter(n -> n.toLowerCase(Locale.ROOT).contains("version"))
@@ -64,7 +65,7 @@ class ComplaintApiShapeTest {
     @Test
     void thePermissionOfEachPhotoAddress() {
         Map<String, String> found = new TreeMap<>();
-        for (Method endpoint : ComplaintTypes.endpoints(ComplaintPhotoController.class)) {
+        for (Method endpoint : AnswerTypes.endpoints(ComplaintPhotoController.class)) {
             RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(endpoint, RequestMapping.class);
             found.put(mapping.method()[0] + " " + mapping.path()[0], endpoint.getAnnotation(PreAuthorize.class).value());
         }
@@ -72,14 +73,14 @@ class ComplaintApiShapeTest {
         assertThat(found).containsExactlyInAnyOrderEntriesOf(Map.of("POST /complaint-photos", either, "DELETE /complaint-photos/{fileId}", either,
                 "GET /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')",
                 "DELETE /my-complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_OWN')", "GET /complaints/{id}/photos/{photoId}", "hasAuthority('COMPLAINTS_MANAGE')"));
-        assertThat(ComplaintTypes.answersOf(ComplaintPhotoController.class)).containsExactlyInAnyOrder(byte[].class, UploadedComplaintPhoto.class);
+        assertThat(AnswerTypes.answersOf(ComplaintPhotoController.class)).containsExactlyInAnyOrder(byte[].class, UploadedComplaintPhoto.class);
     }
 
     /** Nothing that was written is changed later, and there is no export. */
     @Test
     void noExportAndNoChangeOfAnEntry() {
         for (Class<?> controller : List.of(MyComplaintController.class, ComplaintController.class)) {
-            for (var endpoint : ComplaintTypes.endpoints(controller)) {
+            for (var endpoint : AnswerTypes.endpoints(controller)) {
                 RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(endpoint, RequestMapping.class);
                 String line = Arrays.toString(mapping.method()) + " " + Arrays.toString(mapping.path());
                 assertThat(line).doesNotContainIgnoringCase("export").doesNotContainIgnoringCase("print");

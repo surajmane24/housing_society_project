@@ -1,8 +1,15 @@
 'use client';
 
-import { COUNTED_FILTER, useExpenses, useMe, type ExpenseListItem } from '@hsp/shared/api';
+import { COUNTED_FILTER, downloadExpensesExport, useExpenses, useMe, type ExpenseListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
-import { currentMonthIst, expenseMonths, formatDateOnly, formatInr, formatMonth } from '@hsp/shared/format';
+import {
+  currentMonthIst,
+  expenseMonths,
+  expenseYears,
+  formatDateOnly,
+  formatInr,
+  formatMonth,
+} from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import { EXPENSE_CATEGORIES, EXPENSE_LIMITS, EXPENSE_STATUSES, expenseSearch } from '@hsp/shared/validation';
 import Link from 'next/link';
@@ -10,6 +17,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { ExpenseStatusBadge } from '@/components/expenses/ExpenseStatusBadge';
+import { ExportButtons } from '@/components/documents/ExportButtons';
 import type { Column } from '@/components/list/DataTable';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
@@ -25,12 +33,23 @@ export function ExpensesListScreen({ initial }: { initial?: { month?: string; ca
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const [base] = useState(() => ({ search: '', month: currentMonthIst(), category: '', status: '' }));
+  const [base] = useState(() => ({
+    search: '',
+    month: currentMonthIst(),
+    financialYear: '',
+    category: '',
+    status: '',
+  }));
   const [first] = useState(() => ({ ...base, ...initial }));
   const list = useListState(first, { base, defaultSort: SORT });
   const expenses = useExpenses(client, list.query);
   const canManage = Boolean(me && hasPermission(me.permissions, 'EXPENSES_MANAGE'));
-  const { month, category, status, search } = list.filters;
+  const { month, financialYear, category, status, search } = list.filters;
+  /** One of the two at a time (F-012 AC-10.3). */
+  const setPeriod = (name: 'month' | 'financialYear', value: string) => {
+    list.setFilter(name === 'month' ? 'financialYear' : 'month', '');
+    list.setFilter(name, value);
+  };
   const label = (field: string) => t(`expenses.fields.${field}`);
 
   const columns: Column<ExpenseListItem>[] = [
@@ -97,6 +116,12 @@ export function ExpensesListScreen({ initial }: { initial?: { month?: string; ca
               {t('expenses.new')}
             </Link>
           )}
+          <ExportButtons
+            excelOnly
+            excelLabel={t('export.list')}
+            what={{ ...list.filters, sort: list.sort }}
+            download={(filters) => downloadExpensesExport(client, filters)}
+          />
         </div>
       }
       filters={
@@ -141,7 +166,15 @@ export function ExpensesListScreen({ initial }: { initial?: { month?: string; ca
               value={month}
               allLabel={t('expenses.list.allMonths')}
               options={expenseMonths(first.month).map((m) => ({ value: m, label: formatMonth(m) }))}
-              onChange={(v) => list.setFilter('month', v)}
+              onChange={(v) => setPeriod('month', v)}
+            />
+            <SelectFilter
+              id="expenses-year"
+              label={t('expenses.list.year')}
+              value={financialYear}
+              allLabel={t('expenses.list.allYears')}
+              options={expenseYears().map((y) => ({ value: y, label: y }))}
+              onChange={(v) => setPeriod('financialYear', v)}
             />
             <SelectFilter
               id="expenses-category"

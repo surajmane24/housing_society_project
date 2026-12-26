@@ -5,6 +5,8 @@ export const BUSINESS_TIME_ZONE = 'Asia/Kolkata';
 export const CURRENCY = 'INR';
 export const SUPPORTED_LANGUAGES = ['en', 'hi', 'mr'] as const;
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
+/** F-012 AC-10.1: a payments file covers at most this many days from its first to its last (backend `hsp.export.max-days.payments`). */
+export const PAYMENTS_EXPORT_MAX_DAYS = 366;
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
 /** F-010: the notification Categories of Phase 1 (labels `notificationCategory.<CODE>`); a feature with a new Category adds it here. */
@@ -98,3 +100,8 @@ export const COMPLAINT_FIGURE_FILTERS = {
   pastTarget: { pastTarget: 'true' },
   unassigned: { assigned: 'NONE' },
 } as const;
+
+/** F-005: how long the oldest due of a flat is overdue, the four rows of the dashboard and the filter of the dues list (labels `dues.bands.<CODE>`). */
+export const DUES_BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+
+export * from './dashboardLinks';

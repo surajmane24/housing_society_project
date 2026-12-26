@@ -101,6 +101,39 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 - **Log lines to watch:** `File storage: bucket ... is ready` at the start; `File storage: it cannot be reached`;
   `File purge: ... removed files are still in the storage after more than 23 hours` (the promise "gone within 24 hours" is at risk).
 
+### Exports (F-012, ADR-018)
+
+The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF, the payments and the expenses as Excel only. A file is made when it is asked for, sent once and kept nowhere.
+
+- **Limits:** one file of a person at a time, 30 in an hour (counted in the table `export_attempt`, shared by all servers, emptied after 24
+  hours by the job that also deletes old files), and `HSP_EXPORT_MAX_CONCURRENT` files at the same moment on one server (default 2); the next
+  person waits up to 10 seconds and then reads "Please try again in a minute" (429). A PDF has at most 2,000 rows, a dues file 10,000, a payments
+  file 50,000 (both days needed, at most 366 days apart), an expenses file 20,000 (a month or a
+  financial year needed).
+- **Measured on a development laptop on battery, 26 December 2026.** Heap: the smallest `-Xmx` that was tried and was enough for a program
+  that only makes this file.
+- **Memory of the server:** heap + 1,200 MB (see [File storage](#file-storage-f-007-adr-017)) is enough with exports too. Measured on 26 December 2026: two of the
+  largest files at a time, without a pause, for 15 minutes beside uploads without a pause: highest use 1,391 MB of 1,712 (81 %), no error 500. The files then
+  took up to 55 seconds, and very large pictures (50 megapixels) were mostly refused, because the server had too little processor time for both. More than
+  two exports at a time were not measured; repeat the run of `tools/load-test/README.md` ("With exports") before you raise `HSP_EXPORT_MAX_CONCURRENT`.
+
+| Largest file                                         | Size       | Time      | Heap         |
+| ---------------------------------------------------- | ---------- | --------- | ------------ |
+| Dues list, Excel, 10,000 rows                        | 371 KB     | 0.7 s     | 20 MB        |
+| Dues list, PDF, 2,000 rows, Latin names              | 275 KB     | 0.2 s     | see below    |
+| Dues list, PDF, 2,000 rows, long names in Devanagari | 288 KB     | 9 to 10 s | 24 MB        |
+| Report of a year or of the complaints                | 4 to 26 KB | under 1 s | not measured |
+| Payments, Excel, 50,000 rows with long texts         | 4.2 MB     | 16 s      | 20 MB        |
+| Expenses, Excel, 20,000 rows with long texts         | 1.4 MB     | 3 s       | 16 MB        |
+
+The payments and expenses rows were measured on mains power: size and time with a real server (`-Xmx512m`) and database, heap with the program that only makes the
+file. Two payments files of 50,000 rows at once were made with a heap of 32 MB.
+
+Two of the Excel files of the dues list at once, and two of the PDFs with Latin names at once, were made with a heap of 32 MB.
+
+- **Log line:** `Export DUES PDF: 2000 rows, 508 ms, 183908 bytes`. Who made it and with which filters stands in the audit log (`EXPORT`),
+  without a name, an amount or the search text.
+
 ### Complaints (F-009)
 
 - **Who sees a complaint:** the person who raised it, while he has a current link to the flat (for a common area: to any flat), and the
@@ -221,6 +254,17 @@ Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/m
 - Test-only tables live in `backend/src/test/resources/db/testmigration` (versions from 9000) and never reach the production jar.
 - Tests run on a real PostgreSQL 16 started by Testcontainers (Docker must be running): `cd backend`, then `./mvnw verify` (macOS / Linux), `.\mvnw.cmd verify` (PowerShell, cmd) or `./mvnw.cmd verify` (Git Bash).
 
+### Tests and the time zone (B-080)
+
+A database connection keeps the time zone the JVM had when it was opened. A test that needs another zone uses `JvmTimeZone` (`com.hsp.common.testsupport`), never `TimeZone.setDefault`: it gives the zone back and renews the connections. CI runs in UTC and cannot see a zone that a test leaves behind, so there is a check for it, in the time zone of India (Docker must be running, 2 to 4 minutes). Run it after you add or change a test that uses another zone:
+
+```
+cd backend
+./mvnw verify -Pzone-ist -DskipUnitTests=true -Dit.test=ZoneOrderCheck                 # macOS / Linux
+.\mvnw.cmd verify -Pzone-ist "-DskipUnitTests=true" "-Dit.test=ZoneOrderCheck"          # PowerShell or cmd
+./mvnw.cmd verify -Pzone-ist -DskipUnitTests=true -Dit.test=ZoneOrderCheck             # Git Bash on Windows
+```
+
 ## Release notes
 
 **F-004 (V14):** every user logs in once again after this update: the session seal now also covers the end date and the last use of a session (B-032). Nothing else is needed.
@@ -311,7 +355,9 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Three jobs run in parallel: **backend** (secret scan, dependency scan, `./mvnw verify`, contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e** (PostgreSQL, Mailpit and the S3 server from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the three jobs as required checks (a repository owner action).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Four jobs run in parallel: **backend** (secret scan, dependency scan, unit tests and build rules), **backend-integration** (integration tests on a real database, contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e** (PostgreSQL, Mailpit and the S3 server from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the four jobs `backend`, `backend-integration`, `frontend` and `e2e` as required checks (a repository owner action; on 26 December 2026 the branch was not protected).
+
+The backend tests are in two jobs because one took more than 15 minutes (B-078); every test runs in exactly one of them (`-DskipITs` in the first, `-DskipUnitTests=true` in the second). Both first download everything the build needs in a step of its own (`.github/scripts/maven-download.sh`, at most 3 tries with a pause, no test runs) and then test **offline** (`-o`) and **once**: a test that fails stays red. If a test step says that something is missing in offline mode, the download step has to learn about it.
 
 ## Troubleshooting (general)
 

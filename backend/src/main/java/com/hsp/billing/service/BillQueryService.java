@@ -1,13 +1,17 @@
 package com.hsp.billing.service;
 
 import com.hsp.billing.dto.BillDetails;
+import com.hsp.billing.dto.BillFilter;
 import com.hsp.billing.dto.BillListItem;
 import com.hsp.billing.dto.BillPage;
+import com.hsp.billing.dto.BillTotals;
 import com.hsp.billing.entity.Bill;
 import com.hsp.billing.entity.BillKind;
 import com.hsp.billing.entity.BillStatus;
 import com.hsp.billing.repository.BillRepository;
+import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.society.service.SocietyService;
@@ -19,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.hsp.billing.dto.BillPaymentStatus;
 import com.hsp.common.time.BusinessTime;
+import com.hsp.common.time.DayRange;
 import com.hsp.billing.entity.FlatDue;
 import com.hsp.billing.repository.FlatDueRepository;
 import java.util.Map;
@@ -55,21 +60,35 @@ public class BillQueryService {
         this.societies = societies;
     }
 
+    /** @throws com.hsp.common.error.ValidationFailedException for a bill date out of bounds, or a last one before the first */
     @Transactional(readOnly = true)
-    public BillPage list(YearMonth month, UUID wingId, UUID flatId, BillStatus status, BillPaymentStatus paymentStatus, Boolean overdue, String search, BillKind kind, UUID chargeId,
-            PageQuery page) {
-        Specification<Bill> spec = filters(month, wingId, flatId, status, search).and(ofKind(kind, chargeId)).and(paymentFilter(paymentStatus, Boolean.TRUE.equals(overdue) ? BusinessTime.today(clock) : null));
-        Page<Bill> found = bills.findAll(spec, page.toPageable(SORT_PATHS, NEWEST_FIRST, "id"));
-        Specification<Bill> live = spec.and((r, q, cb) -> cb.equal(r.get("status"), BillStatus.ISSUED));
-        BigDecimal liveTotal = bills.findBy(live, q -> q.project("total").all()).stream().map(Bill::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    public BillPage list(BillFilter filter, PageQuery page) {
+        List<FieldViolation> problems = new ArrayList<>();
+        DayRange.check(problems, "billDateFrom", filter.billDateFrom(), "billDateTo", filter.billDateTo());
+        if (!problems.isEmpty()) {
+            throw new ValidationFailedException("The filter of the bills list is not valid", problems);
+        }
+        Page<Bill> found = bills.findAll(filters(filter), page.toPageable(SORT_PATHS, NEWEST_FIRST, "id"));
         Map<UUID, BillSettlements.Summary> sums = settlements.summaries(found.getContent());
         List<BillListItem> items = found.getContent().stream().map(b -> BillMapper.item(b, sums.get(b.getId()))).toList();
-        List<UUID> liveIds = bills.findBy(live, q -> q.project("id").all()).stream().map(Bill::getId).toList();
+        BillTotals totals = totals(filter);
+        return new BillPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), totals.liveTotal(), totals.outstandingTotal());
+    }
+
+    /** The summary above the list, and the figure "Billed" of the dashboard and the reports (F-012 BR-3): the only sum of bills. A cancelled bill is never in it. */
+    @Transactional(readOnly = true)
+    public BillTotals totals(BillFilter filter) {
+        Specification<Bill> live = filters(filter).and((r, q, cb) -> cb.equal(r.get("status"), BillStatus.ISSUED));
+        // one read for all sums, of three columns only: the report of a year asks this for each of its months
+        List<BillRepository.Summed> rows = bills.findBy(live, q -> q.as(BillRepository.Summed.class).project("id", "total", "kind").all());
+        BigDecimal liveTotal = rows.stream().map(BillRepository.Summed::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal monthly = rows.stream().filter(r -> r.getKind() == BillKind.MONTHLY).map(BillRepository.Summed::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<UUID> liveIds = rows.stream().map(BillRepository.Summed::getId).toList();
         BigDecimal outstanding = BigDecimal.ZERO;
         for (int i = 0; i < liveIds.size(); i += 1000) {
             outstanding = outstanding.add(dues.outstandingOfBills(liveIds.subList(i, Math.min(liveIds.size(), i + 1000))));
         }
-        return new BillPage(items, found.getNumber(), found.getSize(), found.getTotalElements(), liveTotal.setScale(2), outstanding.setScale(2));
+        return new BillTotals(liveIds.size(), liveTotal.setScale(2), monthly.setScale(2), outstanding.setScale(2));
     }
 
     @Transactional(readOnly = true)
@@ -107,25 +126,36 @@ public class BillQueryService {
                 chargeId == null ? cb.conjunction() : cb.equal(root.get("oneTimeChargeId"), chargeId));
     }
 
-    /** {@code month}: a monthly bill by its billing month, a one-time bill by the month of its bill date (F-006 R-3). */
-    static Specification<Bill> filters(YearMonth month, UUID wingId, UUID flatId, BillStatus status, String search) {
+    private Specification<Bill> filters(BillFilter f) {
+        return facts(f).and(ofKind(f.kind(), f.chargeId())).and(paymentFilter(f.paymentStatus(), Boolean.TRUE.equals(f.overdue()) ? BusinessTime.today(clock) : null));
+    }
+
+    /** What the bill itself says; {@link BillFilter} explains the month and the bill dates. */
+    private static Specification<Bill> facts(BillFilter f) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
+            YearMonth month = f.month();
             if (month != null) {
                 p.add(cb.or(cb.equal(root.get("billingMonth"), BillingCalendar.toDate(month)),
                         cb.and(cb.equal(root.get("kind"), BillKind.ONE_TIME), cb.between(root.<LocalDate>get("billDate"), month.atDay(1), month.atEndOfMonth()))));
             }
-            if (wingId != null) {
-                p.add(cb.equal(root.get("wingId"), wingId));
+            if (f.billDateFrom() != null) {
+                p.add(cb.greaterThanOrEqualTo(root.get("billDate"), f.billDateFrom()));
             }
-            if (flatId != null) {
-                p.add(cb.equal(root.get("flatId"), flatId));
+            if (f.billDateTo() != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("billDate"), f.billDateTo()));
             }
-            if (status != null) {
-                p.add(cb.equal(root.get("status"), status));
+            if (f.wingId() != null) {
+                p.add(cb.equal(root.get("wingId"), f.wingId()));
             }
-            if (search != null && !search.isBlank()) {
-                String pattern = com.hsp.common.text.SearchText.contains(search);
+            if (f.flatId() != null) {
+                p.add(cb.equal(root.get("flatId"), f.flatId()));
+            }
+            if (f.status() != null) {
+                p.add(cb.equal(root.get("status"), f.status()));
+            }
+            if (f.search() != null && !f.search().isBlank()) {
+                String pattern = com.hsp.common.text.SearchText.contains(f.search());
                 p.add(cb.or(cb.like(cb.lower(root.get("flatLabel")), pattern, '\\'), cb.like(cb.lower(root.get("billNumber")), pattern, '\\')));
             }
             return cb.and(p.toArray(Predicate[]::new));

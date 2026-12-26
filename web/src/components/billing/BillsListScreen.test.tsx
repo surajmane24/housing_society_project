@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
@@ -183,5 +183,21 @@ describe('one-time bills in the bills list (F-006 AC-4.2, 4.3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show bills of all charges' }));
     await waitFor(() => expect(queries(s).at(-1)).not.toHaveProperty('chargeId'));
     expect(screen.queryByTestId('charge-chip')).not.toBeInTheDocument();
+  });
+});
+
+describe('filter by bill date (F-012 AC-4.3)', () => {
+  it('sends the first and the last bill date and shows the sums of the bills between them', async () => {
+    const s = base({ 'GET /api/v1/bills': () => json({ ...page([billItem()]), outstandingTotal: '10.00' }) });
+    renderApp(<BillsListScreen />, { fetch: s.fetch });
+    await screen.findByTestId('bills-summary');
+    expect(queries(s)[0]).not.toHaveProperty('billDateFrom');
+    fireEvent.change(screen.getByLabelText('Bill date from'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Bill date to'), { target: { value: '2026-12-31' } });
+    await waitFor(() =>
+      expect(queries(s).at(-1)).toMatchObject({ billDateFrom: '2026-12-01', billDateTo: '2026-12-31' }),
+    );
+    expect(queries(s).at(-1)).not.toHaveProperty('month');
+    expect(await screen.findByTestId('bills-summary')).toHaveTextContent('live total ₹3,837.50 · unpaid ₹10.00');
   });
 });

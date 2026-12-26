@@ -33,6 +33,15 @@ public interface BillRepository extends HspRepository<Bill, UUID>, JpaSpecificat
             """)
     List<LateBill> lateBills(@Param("issued") BillStatus issued);
 
+    /** What the sums above the bills list need of a bill. */
+    interface Summed {
+        UUID getId();
+
+        java.math.BigDecimal getTotal();
+
+        BillKind getKind();
+    }
+
     interface LateBill {
         UUID getBillId();
 

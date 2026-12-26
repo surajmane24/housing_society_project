@@ -48,6 +48,7 @@ public final class OwnerJdbc {
             ds.setPassword(c.getPassword());
             ds.setMaximumPoolSize(4);
             ds.setPoolName("owner-test-helper");
+            TestPools.register(ds);
             return ds;
         });
     }

@@ -128,4 +128,10 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule complaintWhoOnlyInTheApprovedList = GuardRails.COMPLAINT_WHO_ONLY_IN_THE_APPROVED_LIST;
+
+    @ArchTest
+    static final ArchRule reportAsksOnlyFigureServices = GuardRails.REPORT_ASKS_ONLY_FIGURE_SERVICES;
+
+    @ArchTest
+    static final ArchRule nobodyUsesReport = GuardRails.NOBODY_USES_REPORT;
 }

@@ -3,6 +3,7 @@ package com.hsp.complaint;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.JvmTimeZone;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.complaint.service.ComplaintClockJob;
 import java.time.DayOfWeek;
@@ -10,19 +11,20 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
-import java.util.TimeZone;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** F-009 AC-13.11: Monday at 10:00 in India, whatever the zone of the server; each person his own number. */
 class ComplaintWeeklySummaryIT extends ComplaintMessageSupport {
 
+    /** A server in UTC; gives the zone and the connections back (B-080). */
+    @RegisterExtension static final JvmTimeZone ZONE = new JvmTimeZone("UTC");
+
     @Autowired ComplaintClockJob job;
 
-    private final TimeZone zone = TimeZone.getDefault();
     LoggedIn admin;
     LoggedIn meera;
     LoggedIn sunil;
@@ -31,18 +33,12 @@ class ComplaintWeeklySummaryIT extends ComplaintMessageSupport {
 
     @BeforeEach
     void people() throws Exception {
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         monday = today().with(TemporalAdjusters.next(DayOfWeek.MONDAY));
         admin = withPhone(handler());
         roles(admin, "SOCIETY_ADMIN");
         meera = committee(admin, "Meera Shah");
         sunil = committee(admin, "Sunil Patil");
         raiser = residentWithPhone(admin, "Ramesh Kulkarni");
-    }
-
-    @AfterEach
-    void theZoneAgain() {
-        TimeZone.setDefault(zone);
     }
 
     /** Past its target since a day before the Monday; the reminder of the day itself is not looked at here. */

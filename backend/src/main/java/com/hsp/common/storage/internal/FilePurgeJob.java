@@ -1,5 +1,6 @@
 package com.hsp.common.storage.internal;
 
+import com.hsp.common.export.ExportTries;
 import com.hsp.common.storage.internal.StoredFileRepository.Doomed;
 import com.hsp.common.tenancy.SocietyContext;
 import java.time.Clock;
@@ -48,10 +49,11 @@ public class FilePurgeJob {
     private final Clock clock;
     private final StorageProperties properties;
     private final UploadTries tries;
+    private final ExportTries exports;
     private final boolean enabled;
 
     public FilePurgeJob(StoredFileStore societies, StoredFileRepository files, ObjectStore store, TransactionTemplate tx, Clock clock,
-            StorageProperties properties, UploadTries tries, @Value("${hsp.storage.purge-enabled:true}") boolean enabled) {
+            StorageProperties properties, UploadTries tries, ExportTries exports, @Value("${hsp.storage.purge-enabled:true}") boolean enabled) {
         this.societies = societies;
         this.files = files;
         this.store = store;
@@ -59,6 +61,7 @@ public class FilePurgeJob {
         this.clock = clock;
         this.properties = properties;
         this.tries = tries;
+        this.exports = exports;
         this.enabled = enabled;
     }
 
@@ -101,12 +104,17 @@ public class FilePurgeJob {
         return new Result(run.expired, run.purged, run.failed, run.overdue);
     }
 
-    /** B-063: tries that no limit looks at any more. A problem here never stops the work on the files. */
+    /** B-063 and F-012 RF-7: tries that no limit looks at any more. A problem here never stops the work on the files. */
     private void forgetOldTries() {
         try {
             tries.purge();
         } catch (RuntimeException e) {
             log.error("File purge: the old upload tries could not be deleted", e);
+        }
+        try {
+            exports.purge();
+        } catch (RuntimeException e) {
+            log.error("File purge: the old export counts could not be deleted", e);
         }
     }
 

@@ -2,6 +2,7 @@ package com.hsp.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hsp.common.testsupport.AnswerTypes;
 import com.hsp.complaint.controller.ComplaintController;
 import com.hsp.complaint.controller.MyComplaintController;
 import com.hsp.complaint.dto.ResidentActions;
@@ -41,11 +42,11 @@ class ResidentViewShapeTest {
 
     @Test
     void everyAnswerOfTheResidentAddressesIsAResidentType() {
-        Set<Class<?>> found = ComplaintTypes.answersOf(MyComplaintController.class);
+        Set<Class<?>> found = AnswerTypes.answersOf(MyComplaintController.class);
         assertThat(found).isNotEmpty();
-        assertThat(ComplaintTypes.recordsBehind(found)).allSatisfy(t -> assertThat(FIELDS).as("a type that is not pinned above").containsKey(t));
-        assertThat(ComplaintTypes.recordsBehind(ComplaintTypes.answersOf(ComplaintController.class))).as("the walk sees through lists and pages").anyMatch(t -> t.getSimpleName().equals("HandlerEntry"));
-        assertThat(ComplaintTypes.answersOf(ComplaintController.class)).allSatisfy(t -> assertThat(t.getSimpleName()).startsWith("Handler"));
+        assertThat(AnswerTypes.recordsBehind(found)).allSatisfy(t -> assertThat(FIELDS).as("a type that is not pinned above").containsKey(t));
+        assertThat(AnswerTypes.recordsBehind(AnswerTypes.answersOf(ComplaintController.class))).as("the walk sees through lists and pages").anyMatch(t -> t.getSimpleName().equals("HandlerEntry"));
+        assertThat(AnswerTypes.answersOf(ComplaintController.class)).allSatisfy(t -> assertThat(t.getSimpleName()).startsWith("Handler"));
     }
 
     /** The kinds a raiser reads are exactly those that are for everybody. */

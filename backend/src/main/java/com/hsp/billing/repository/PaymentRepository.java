@@ -16,4 +16,9 @@ public interface PaymentRepository extends HspRepository<Payment, UUID>, org.spr
     java.util.List<Payment> findByModeAndReferenceAndStatus(com.hsp.billing.entity.PaymentMode mode, String reference, com.hsp.billing.entity.PaymentStatus status);
 
     java.util.List<Payment> findByModeAndChequeNumberAndStatus(com.hsp.billing.entity.PaymentMode mode, String chequeNumber, com.hsp.billing.entity.PaymentStatus status);
+
+    /** What the sum above the payments list needs of a payment. */
+    interface Summed {
+        java.math.BigDecimal getAmount();
+    }
 }

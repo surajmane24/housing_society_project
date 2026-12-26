@@ -74,6 +74,6 @@ class ComplaintPermissionMatrixIT extends AbstractPermissionMatrixIT {
     /** No address of complaints without a line above. */
     @Test
     void everyEndpointIsInTheMatrix() {
-        assertThat(mappings.getHandlerMethods().keySet().stream().filter(i -> i.getPatternValues().stream().anyMatch(p -> p.contains("complaint")))).hasSize(actions().size());
+        assertThat(mappings.getHandlerMethods().values().stream().filter(h -> h.getBeanType().getPackageName().startsWith("com.hsp.complaint"))).hasSize(actions().size());
     }
 }

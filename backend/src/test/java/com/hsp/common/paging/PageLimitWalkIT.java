@@ -77,7 +77,7 @@ class PageLimitWalkIT extends AbstractIntegrationTest {
     void theDescriptionShowsEveryList() {
         Set<String> handlers = new TreeSet<>();
         mapping.getHandlerMethods().forEach((info, method) -> {
-            if (Arrays.asList(method.getMethod().getParameterTypes()).contains(PageQuery.class)) {
+            if (Arrays.asList(method.getMethod().getParameterTypes()).contains(PageQuery.class) && !method.hasMethodAnnotation(SortParameter.class)) { // the file of a list has no pages
                 handlers.addAll(info.getPatternValues());
             }
         });

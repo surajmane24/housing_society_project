@@ -1,4 +1,4 @@
-package com.hsp.complaint;
+package com.hsp.common.testsupport;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
@@ -12,24 +12,24 @@ import java.util.stream.Stream;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/** Finds, by reflection, what the complaint controllers answer with. */
-final class ComplaintTypes {
+/** Finds, by reflection, what controllers answer with. */
+public final class AnswerTypes {
 
-    private ComplaintTypes() {}
+    private AnswerTypes() {}
 
-    static List<Method> endpoints(Class<?> controller) {
+    public static List<Method> endpoints(Class<?> controller) {
         return Arrays.stream(controller.getDeclaredMethods()).filter(m -> AnnotatedElementUtils.hasAnnotation(m, RequestMapping.class)).toList();
     }
 
     /** The answer types of the endpoints, without the wrappers (page, list, response entity). */
-    static Set<Class<?>> answersOf(Class<?> controller) {
+    public static Set<Class<?>> answersOf(Class<?> controller) {
         Set<Class<?>> out = new LinkedHashSet<>();
         endpoints(controller).forEach(m -> inner(m.getGenericReturnType()).forEach(out::add));
         return out;
     }
 
     /** These records and every record they hold, however deep. */
-    static Set<Class<?>> recordsBehind(Set<Class<?>> types) {
+    public static Set<Class<?>> recordsBehind(Set<Class<?>> types) {
         Set<Class<?>> out = new LinkedHashSet<>();
         types.forEach(t -> walk(t, out));
         return out;
@@ -45,7 +45,7 @@ final class ComplaintTypes {
 
     private static Stream<Class<?>> inner(Type type) {
         if (type instanceof ParameterizedType p) {
-            return Arrays.stream(p.getActualTypeArguments()).flatMap(ComplaintTypes::inner);
+            return Arrays.stream(p.getActualTypeArguments()).flatMap(AnswerTypes::inner);
         }
         return type instanceof Class<?> c && c != void.class ? Stream.of(c) : Stream.empty();
     }

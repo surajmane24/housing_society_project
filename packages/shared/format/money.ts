@@ -20,3 +20,8 @@ function groupIndian(digits: string): string {
   const rest = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
   return `${rest},${last3}`;
 }
+
+/** `formatInr` for an amount that may be negative, such as "Received minus spent": "−₹12,000.00" with a real minus sign (U+2212), not a hyphen (F-012 AC-5.4). */
+export function formatInrSigned(amount: string): string {
+  return formatInr(amount).replace(/^-/, '\u2212');
+}
