@@ -1,0 +1,140 @@
+package com.hsp.common.export;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.hsp.common.audit.AuditLog;
+import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.HspException;
+import com.hsp.common.export.ExportGate.Content;
+import com.hsp.common.security.CurrentUser;
+import com.hsp.common.security.Role;
+import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** F-012, written by the security tester: the limits of the exports against somebody who wants to use up the server, and the table that counts them (V28). */
+class ExportGateSecurityIT extends AbstractIntegrationTest {
+
+    @Autowired PlatformTransactionManager transactions;
+    @Autowired AdvisoryLock locks;
+    @Autowired ExportTries tries;
+    @Autowired AuditLog audit;
+    @Autowired ExportNames names;
+    @Autowired Clock clock;
+    @Autowired JdbcClient jdbc;
+    @Autowired TestLogin login;
+    @Autowired TransactionTemplate tx;
+
+    private final JdbcTemplate owner = OwnerJdbc.template();
+
+    private ExportGate server(Duration timeLimit) {
+        return new ExportGate(new ExportProperties(2, Duration.ofMillis(200), 30, timeLimit, null, null), transactions, locks, tries, audit, names, clock);
+    }
+
+    private static ExportedFile make(ExportGate server, LoggedIn who, Supplier<Content> work) {
+        CurrentUser user = new CurrentUser(who.person().getId(), who.member().getId(), who.society().getId(), who.sessionId(), Set.of());
+        return SocietyContext.runAs(who.society().getId(), () -> server.make(user, ExportKind.DUES, ExportFormat.XLSX, work));
+    }
+
+    private int counted(LoggedIn who) {
+        return owner.queryForObject("select count(*) from export_attempt where member_id = ?", Integer.class, who.member().getId());
+    }
+
+    /** The application's own connection, bound to society A, with rows of society B in the table. */
+    @Test
+    void theCountCannotBeReadWrittenOrTakenBackAcrossSocieties() {
+        LoggedIn a = login.active(Set.of(Role.TREASURER));
+        LoggedIn b = login.active(Set.of(Role.TREASURER));
+        make(server(Duration.ofSeconds(60)), b, ExportSupport::content);
+        assertThat(this.<Integer>as(a, () -> jdbc.sql("select count(*) from export_attempt where member_id = :m").param("m", b.member().getId()).query(Integer.class).single())).isZero();
+        String insert = "insert into export_attempt (id, society_id, member_id, made_at) values (gen_random_uuid(), :s, :m, now())";
+        // 30 invented rows would lock the treasurer of B out of his own exports
+        refused(a, () -> jdbc.sql(insert).param("s", b.society().getId()).param("m", b.member().getId()).update());
+        // the member of B under the society of A: the key over both columns refuses it
+        refused(a, () -> jdbc.sql(insert).param("s", a.society().getId()).param("m", b.member().getId()).update());
+        for (String sql : new String[] {"update export_attempt set made_at = now() - interval '2 hours'", "delete from export_attempt", "truncate export_attempt", "alter table export_attempt disable row level security",
+                "drop table export_attempt"}) {
+            refused(a, () -> jdbc.sql(sql).update());
+        }
+        // the only way to delete takes no age and leaves everything that still counts
+        as(a, () -> jdbc.sql("select hsp_rls.purge_export_attempts()").query(Integer.class).single());
+        assertThat(counted(b)).isEqualTo(1);
+        assertThat(owner.queryForObject("select count(*) from information_schema.routine_privileges where routine_name = 'purge_export_attempts' and grantee = 'PUBLIC'", Integer.class)).isZero();
+        assertThat(owner.queryForList("select privilege_type from information_schema.role_table_grants where table_name = 'export_attempt' and grantee = 'hsp_app'", String.class))
+                .containsExactlyInAnyOrder("SELECT", "INSERT");
+    }
+
+    private <T> T as(LoggedIn who, Supplier<T> work) {
+        return SocietyContext.runAs(who.society().getId(), () -> tx.execute(s -> work.get()));
+    }
+
+    private void refused(LoggedIn who, Supplier<Integer> work) {
+        assertThatThrownBy(() -> as(who, work)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+    }
+
+    /**
+     * SEC-2, open: a file that needs longer than the time limit ends in an error without a text of its own (the person reads the general server error, against AC-11.9),
+     * and it is not counted, so the same person can ask for it again and again and keep one of the two places. Holds what happens today.
+     */
+    @Test
+    void knownGap_sec2_aFileOverTheTimeLimitIsAServerErrorAndIsNotCounted() {
+        LoggedIn asha = login.active(Set.of(Role.TREASURER));
+        ExportGate server = server(Duration.ofSeconds(1));
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> make(server, asha, () -> {
+                jdbc.sql("select 1 from pg_sleep(5)").query(Integer.class).single();
+                return ExportSupport.content();
+            })).isNotInstanceOf(HspException.class);
+        }
+        assertThat(counted(asha)).isZero();
+        assertThat(owner.queryForObject("select count(*) from audit_log where action = 'EXPORT' and society_id = ?", Integer.class, asha.society().getId())).isZero();
+        assertThat(make(server(Duration.ofSeconds(60)), asha, ExportSupport::content).content()).as("the place and the lock are free again").isNotEmpty();
+    }
+
+    /** SEC-3, open: the two places are for all societies of a server together, so two people of one society can make everybody else wait. Holds what happens today. */
+    @Test
+    void knownGap_sec3_twoPeopleOfOneSocietyHoldThePlacesOfAllSocieties() throws Exception {
+        ExportGate server = server(Duration.ofSeconds(60));
+        LoggedIn first = login.active(Set.of(Role.TREASURER));
+        LoggedIn second = login.active(first.society(), Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn other = login.active(Set.of(Role.TREASURER));
+        CountDownLatch inside = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        Supplier<Content> slow = () -> {
+            inside.countDown();
+            try {
+                go.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return ExportSupport.content();
+        };
+        CompletableFuture<ExportedFile> one = CompletableFuture.supplyAsync(() -> make(server, first, slow));
+        CompletableFuture<ExportedFile> two = CompletableFuture.supplyAsync(() -> make(server, second, slow));
+        try {
+            inside.await();
+            assertThatThrownBy(() -> make(server, other, ExportSupport::content)).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_SERVER_BUSY));
+        } finally {
+            go.countDown();
+        }
+        assertThat(one.join().content()).isNotEmpty();
+        assertThat(two.join().content()).isNotEmpty();
+        assertThat(make(server, other, ExportSupport::content).content()).isNotEmpty();
+    }
+}
