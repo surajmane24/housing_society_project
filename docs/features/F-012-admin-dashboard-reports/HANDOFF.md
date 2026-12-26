@@ -193,3 +193,59 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: AC-1.1 to AC-1.11, AC-2.1 to AC-2.5, AC-2.7. Reuse: the existing `SpreadsheetTest`, `OwnerJdbc`, the CI workflow. Watch out: the test step of CI is never repeated, only the download step; the 5-second limit of the key test is not raised; no test is removed, skipped or weakened; if a spreadsheet guard fails with 6.0.1 and cannot be repaired in `com.hsp.common.spreadsheet`, stop and report (AC-2.7).
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets a default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` again for slice 1, unless something is blocked).
+
+---
+## 2026-12-26 13:18 — developer → developer (slice 1)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 0 (T-1 to T-4); the developer stage goes on with slice 1
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `711e04e`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-1 (B-078):** CI limit 30 minutes; downloads in a step of their own (3 tries); the test steps run offline and once; the backend job is split into `backend` and `backend-integration`, because the median of the last 10 green runs was 15.6 minutes (rule of T-1). Same 1,376 + 1,864 tests before and after the split.
+- **T-2 (B-079):** the key list is built once: 3 s became 12 ms, same 2,003 keys, limit of 5 s unchanged.
+- **T-3 (B-080):** `JvmTimeZone` gives the zone and every connection back; `ZoneOrderCheck` was red (12) and is green (36). `NotificationStore` sends the times of its bulk inserts with their zone (AC-1.9); the only product code of this slice.
+- **T-4:** Apache POI 6.0.1: every guard holds, nothing differs from 5.5.1, results in ADR-010.
+- **CI of the last code commit:** 51915860952 on `711e04e`, green in all four jobs (1,378 unit, 1,869 integration, 118 browser tests, 1 skipped as before). `backend` 178 s, `backend-integration` 945 s.
+- No F-012 code, no migration, no new business question.
+
+### Self-verification
+- 16 of 18 criteria of US-1 and US-2 met (`03-dev-notes.md` section 10). ⚠️ AC-1.4: a key missing in Hindi or Marathi is found by `translations.test.ts`, not by `keys.test.ts`; it was so before. AC-2.6 is the security tester's.
+- Not run: a full local backend run (CI is the full run). One red CI run on the way, 51914468282: Maven Central answered 429 three times, no test ran in that job.
+
+### Instructions for developer (slice 1)
+1. **Read:** `CLAUDE.md` → `01-requirements.md` section 4.1, 4a and US-3 to US-7 → `02-design.md` sections 0, 3, 5.1 to 5.4, 5.7, 7.1, 7.2, section 9 "Slice 1" and "Order and traps" → ADR-018 → `03-dev-notes.md`.
+2. **Do:** T-5 to T-11, one commit or more per task. The permission tests and `OneSourceIT` come before the code they test.
+3. **Reuse:** as in the architect's note above. For a test in another time zone: `JvmTimeZone` (T-8 asks for a JVM in UTC), never `TimeZone.setDefault`.
+4. **Watch out for:**
+   - `list(...)` calls `totals(...)`; no second sum stays behind.
+   - The first permission decides, a second one only leaves a figure out; ask it before the figure service is called.
+   - A new dependency or plugin that is only needed while tests run must be fetched by `.github/scripts/maven-download.sh`, or the offline test step stops. A changed `pom.xml` starts CI from an empty Maven cache; if Maven Central answers 429 to all three tries, run the job again later: no test ran.
+   - New screens and texts come in slice 2; the server texts of T-9 need en, hi and mr in the same commit.
+
+### Open questions / blockers
+- None blocks slice 1.
+- **For the Manager:** B-078 to B-080 can be closed. Proposed backlog item: CI starts from the old Maven cache when `pom.xml` changes (`restore-keys`), and `e2e` gets the same download step.
+- **For the repository owner:** `housing_society_1` has no branch protection; the README names the four jobs a merge needs (`backend`, `backend-integration`, `frontend`, `e2e`).
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 1) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 0 is built and its CI run 51915860952 is green, so F-012 code may start (AC-1.10); no spreadsheet guard failed (AC-2.7) |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (sections 4.1 and 4a, US-3 to US-7) → `02-design.md` (sections 0, 3, 5.1 to 5.4, 5.7, 7.1, 7.2, section 9 "Slice 1" and "Order and traps", section 10) → `docs/decisions/ADR-018-reports-and-exports.md` → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` → the latest note in `HANDOFF.md` (developer → developer, slice 1).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-1 to T-4 done, CI run 51915860952 is green, the plan status of F-012 is "In development", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 1 only**, T-5 to T-11 (the figures on the server) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 1" in `03-dev-notes.md`.
+> 5. Focus on: the criteria of T-5 to T-11 in the design. Reuse: `BillQueryService`, `PaymentQueryService`, `DuesListService`, `ExpenseFigures`, `ComplaintFigures`, `AbstractPermissionMatrixIT`, `OwnerJdbc`, `TimeTravelSupport`, `JvmTimeZone`. Watch out: `list` calls `totals`, never a second sum; one permission per address, the second one only leaves a figure out and is asked before the figure service; the Treasurer sees no complaints, a Committee member no money, residents nothing; Billed goes by bill date, never by `month`; periods in Asia/Kolkata on a server in UTC; no export and no screen in this slice.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets a default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 2).
