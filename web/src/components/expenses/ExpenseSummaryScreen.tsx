@@ -1,15 +1,17 @@
 'use client';
 
-import { ApiError, COUNTED_FILTER, describeError, useExpenseSummary, type ExpenseSummary } from '@hsp/shared/api';
+import { useExpenseSummary, type ExpenseSummary } from '@hsp/shared/api';
+import { DASHBOARD_LINKS } from '@hsp/shared/constants';
 import { currentMonthIst, expenseMonths, formatInr, formatMonth } from '@hsp/shared/format';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
-import { FormAlert } from '@/components/form/FormAlert';
+import { CategoryTable } from '@/components/expenses/CategoryTable';
 import { FormField } from '@/components/form/FormField';
 import { NativeSelect } from '@/components/form/NativeSelect';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { LoadFailed } from '@/components/list/Loaded';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -46,16 +48,11 @@ export function ExpenseSummaryScreen() {
           {t('common.loading')}
         </p>
       ) : (
-        <div className="flex flex-col items-start gap-3">
-          <FormAlert>
-            {summary.error instanceof ApiError && summary.error.isNetworkError
-              ? describeError(summary.error, t)
-              : t('expenses.summary.loadFailed')}
-          </FormAlert>
-          <Button variant="outline" onClick={() => void summary.refetch()}>
-            {t('common.tryAgain')}
-          </Button>
-        </div>
+        <LoadFailed
+          error={summary.error}
+          text={t('expenses.summary.loadFailed')}
+          onRetry={() => void summary.refetch()}
+        />
       )}
     </section>
   );
@@ -74,40 +71,13 @@ function Figures({ summary }: { summary: ExpenseSummary }) {
               {t('expenses.list.empty', { month: formatMonth(month) })}
             </p>
           ) : (
-            <Table data-testid="summary-categories">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="px-1 sm:px-3">{t('expenses.fields.category')}</TableHead>
-                  <TableHead className="px-1 text-right sm:px-3">{t('expenses.summary.count')}</TableHead>
-                  <TableHead className="px-1 text-right sm:px-3">{t('expenses.fields.amount')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => {
-                  const category = t(`expenses.category.${r.category}`);
-                  return (
-                    <TableRow key={r.category}>
-                      <TableCell className="px-1 sm:px-3">
-                        <Link
-                          href={`/expenses?month=${month}&category=${r.category}&status=${COUNTED_FILTER}`}
-                          className="font-medium underline-offset-4 hover:underline"
-                          aria-label={t('expenses.summary.openCategory', { category })}
-                        >
-                          {category}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="px-1 text-right sm:px-3">{r.count}</TableCell>
-                      <TableCell className="px-1 text-right whitespace-nowrap sm:px-3">{formatInr(r.amount)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-                <TableRow className="font-semibold" data-testid="summary-total">
-                  <TableCell className="px-1 sm:px-3">{t('expenses.summary.total')}</TableCell>
-                  <TableCell className="px-1 text-right sm:px-3">{total.count}</TableCell>
-                  <TableCell className="px-1 text-right whitespace-nowrap sm:px-3">{formatInr(total.amount)}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+            <CategoryTable
+              rows={rows}
+              total={total}
+              hrefOf={(category) => DASHBOARD_LINKS.spentCategory.to(month, category)}
+              testId="summary-categories"
+              totalTestId="summary-total"
+            />
           )}
           {waiting.count > 0 && (
             <p data-testid="summary-waiting">
