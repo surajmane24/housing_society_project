@@ -3,8 +3,8 @@ export interface MenuItem {
   labelKey: string;
   /** Route, the same on web and mobile. */
   path: string;
-  /** The permission needed to see the item and open the page. No permission: every logged-in person. */
-  permission?: string;
+  /** The permission needed to see the item and open the page; a list: one of them is enough. None: every logged-in person. */
+  permission?: string | readonly string[];
   /** Only the web app shows it: import and export of spreadsheets are not on the phone (F-003 Q10). */
   webOnly?: boolean;
   /** Only shown to a person who has at least one current flat (`me.flatLabels`), e.g. "My flat" (F-003 AC-9.5). */
@@ -23,6 +23,12 @@ export interface MenuOptions {
  */
 export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.home', path: '/' },
+  {
+    labelKey: 'menu.dashboard',
+    path: '/dashboard',
+    permission: ['DUES_VIEW', 'EXPENSES_VIEW', 'COMPLAINTS_MANAGE'],
+    webOnly: true, // F-012 T-25 builds the screen of the phone and takes this line away; until then the phone has no page behind it
+  },
   { labelKey: 'menu.notices', path: '/notices', permission: 'NOTICES_VIEW' },
   // not `requiresFlat`: a person whom the committee has not linked yet reads there what to wait for (F-009 AC-2.8)
   { labelKey: 'menu.myComplaints', path: '/my-complaints', permission: 'COMPLAINTS_OWN' },
@@ -32,6 +38,7 @@ export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.wings', path: '/wings', permission: 'FLATS_VIEW' },
   { labelKey: 'menu.billing', path: '/bills', permission: 'BILLS_VIEW' },
   { labelKey: 'menu.expenses', path: '/expenses', permission: 'EXPENSES_VIEW' },
+  { labelKey: 'menu.reports', path: '/reports', permission: ['DUES_VIEW', 'COMPLAINTS_MANAGE'], webOnly: true },
   { labelKey: 'menu.importFlats', path: '/flats/import', permission: 'FLATS_IMPORT', webOnly: true },
   { labelKey: 'menu.linkResidents', path: '/flats/link-residents', permission: 'RESIDENTS_MANAGE' },
   { labelKey: 'menu.myFlat', path: '/my-flat', permission: 'MY_FLAT', requiresFlat: true },
@@ -43,8 +50,12 @@ export const MENU: readonly MenuItem[] = [
   { labelKey: 'menu.profile', path: '/profile' },
 ];
 
-export function hasPermission(permissions: readonly string[], permission: string | undefined): boolean {
-  return permission === undefined || permissions.includes(permission);
+/** Whether a person has the permission, or one of several. */
+export function hasPermission(
+  permissions: readonly string[],
+  permission: string | readonly string[] | undefined,
+): boolean {
+  return permission === undefined || [permission].flat().some((p) => permissions.includes(p));
 }
 
 /**

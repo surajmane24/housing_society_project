@@ -92,7 +92,9 @@
     "expenses": "Expenses",
     "notices": "Notices",
     "myComplaints": "My complaints",
-    "allComplaints": "All complaints"
+    "allComplaints": "All complaints",
+    "dashboard": "Dashboard",
+    "reports": "Reports"
   },
   "profile": {
     "title": "My profile",
@@ -1149,7 +1151,9 @@
       "summaryDues": "{{count}} bills · live total {{total}} · unpaid {{outstanding}}",
       "filterKind": "Kind",
       "chargeChip": "Charge: {{title}}",
-      "removeChargeChip": "Show bills of all charges"
+      "removeChargeChip": "Show bills of all charges",
+      "filterDateFrom": "Bill date from",
+      "filterDateTo": "Bill date to"
     },
     "bill": {
       "title": "Bill {{number}}",
@@ -1495,7 +1499,9 @@
     "empty": "No flat has dues.",
     "noMatch": "No flat matches these filters.",
     "loadFailed": "The dues could not be loaded.",
-    "open": "Open the account of {{flat}}"
+    "open": "Open the account of {{flat}}",
+    "overdueTitle": "Overdue dues (defaulters list)",
+    "overdueNote": "HSP lists flats with dues past the due date. Whether a member is a defaulter under your bye-laws is for the committee to decide."
   },
   "opening": {
     "title": "Opening balances",
@@ -2382,6 +2388,80 @@
       "MET": "met",
       "MISSED": "Past target",
       "PAST": "Past target"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "month": "Month",
+    "today": "Today",
+    "asOf": "As on {{at}}",
+    "loadFailed": "This part could not be loaded.",
+    "minus": "minus {{amount}}",
+    "flats": "{{flats}} flats",
+    "flatsOne": "1 flat",
+    "open": {
+      "bills": "open the bills list",
+      "payments": "open the payments list",
+      "dues": "open the dues list",
+      "expenses": "open the expenses list",
+      "complaints": "open All complaints"
+    },
+    "collections": {
+      "title": "Bills and collections",
+      "billed": "Billed",
+      "monthly": "Monthly bills",
+      "oneTime": "One-time charges",
+      "outstanding": "Still outstanding of these bills",
+      "received": "Received from flats",
+      "payments": "{{payments}} payments",
+      "paymentsOne": "1 payment",
+      "totalDues": "Total dues",
+      "bands": "Overdue by days of the oldest due",
+      "advances": "Advances held",
+      "note": "Total dues is what all flats owe today, from every month and from before HSP. It is not Billed minus Received of one month."
+    },
+    "income": {
+      "title": "Income and expenses",
+      "spent": "Spent",
+      "waiting": "Waiting for approval",
+      "notInSpent": "not in Spent",
+      "difference": "Received minus spent",
+      "byCategory": "Spent by category",
+      "noneSpent": "No expenses are counted in this period.",
+      "note": "Income that is not recorded in HSP (for example bank interest) is not included."
+    },
+    "complaints": {
+      "title": "Complaints",
+      "raised": "Raised",
+      "closed": "Closed",
+      "closedHow": "Confirmed by the resident {{confirmed}} · closed automatically {{auto}} · withdrawn by the resident {{withdrawn}}"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "back": "Back to Reports",
+    "loadFailed": "The report could not be loaded.",
+    "financialYear": "Financial year",
+    "total": "Total",
+    "collections": {
+      "title": "Collections and expenses",
+      "text": "Billed, received and spent for each month of a financial year.",
+      "received": "Received",
+      "byCategory": "Spent by category ({{year}})"
+    },
+    "statistics": {
+      "title": "Complaint statistics",
+      "text": "Complaints by category for a month or a financial year.",
+      "period": "Period",
+      "months": "Months",
+      "years": "Financial years",
+      "category": "Category",
+      "raised": "Raised in the period",
+      "notClosed": "Of these not closed today",
+      "closed": "Closed in the period",
+      "ratings": "Ratings given in the period: {{average}} ({{ratings}} ratings)",
+      "ratingsOne": "Ratings given in the period: {{average}} (1 rating)",
+      "noRatings": "No ratings in this period"
     }
   }
 }

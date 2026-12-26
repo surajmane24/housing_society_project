@@ -171,3 +171,57 @@ describe('complaints entries (F-009 AC-6.8, AC-16.2)', () => {
     );
   });
 });
+
+describe('dashboard and reports entries (F-012 AC-3.5, 13.3)', () => {
+  // the permissions of `RolePermissions` (backend) that matter here
+  const permissions = {
+    SOCIETY_ADMIN: ['BILLS_VIEW', 'DUES_VIEW', 'EXPENSES_VIEW', 'COMPLAINTS_MANAGE'],
+    TREASURER: ['BILLS_VIEW', 'DUES_VIEW', 'EXPENSES_VIEW'],
+    COMMITTEE_MEMBER: ['PEOPLE_VIEW', 'FLATS_VIEW', 'COMPLAINTS_MANAGE'],
+    OWNER: ['MY_FLAT', 'MY_BILLS', 'MY_DUES', 'COMPLAINTS_OWN'],
+    TENANT: ['MY_FLAT', 'MY_BILLS', 'MY_DUES', 'COMPLAINTS_OWN'],
+    FAMILY_MEMBER: ['MY_FLAT', 'COMPLAINTS_OWN'],
+  } as const;
+  type RoleName = keyof typeof permissions;
+  const shown = (roles: readonly RoleName[], platform: 'web' | 'mobile') =>
+    visibleMenu(
+      roles.flatMap((r) => [...permissions[r]]),
+      { platform, hasFlat: true },
+    )
+      .map((i) => i.path)
+      .filter((path) => path === '/dashboard' || path === '/reports');
+
+  it.each([
+    [['SOCIETY_ADMIN'], ['/dashboard', '/reports']],
+    [['TREASURER'], ['/dashboard', '/reports']],
+    [['COMMITTEE_MEMBER'], ['/dashboard', '/reports']],
+    [
+      ['TREASURER', 'COMMITTEE_MEMBER'],
+      ['/dashboard', '/reports'],
+    ],
+    [
+      ['OWNER', 'COMMITTEE_MEMBER'],
+      ['/dashboard', '/reports'],
+    ],
+    [['OWNER'], []],
+    [['TENANT'], []],
+    [['FAMILY_MEMBER'], []],
+    [['OWNER', 'FAMILY_MEMBER'], []],
+  ] as [RoleName[], string[]][])('%j sees %j on the web', (roles, paths) => expect(shown(roles, 'web')).toEqual(paths));
+
+  it('the phone never shows the reports', () => expect(shown(['SOCIETY_ADMIN'], 'mobile')).not.toContain('/reports'));
+
+  it('expenses alone open the dashboard, not the reports (AC-5.8)', () => {
+    const paths = visibleMenu(['EXPENSES_VIEW']).map((i) => i.path);
+    expect(paths).toContain('/dashboard');
+    expect(paths).not.toContain('/reports');
+  });
+
+  it('Dashboard stands after Home', () => expect(visibleMenu(['DUES_VIEW'])[1]?.path).toBe('/dashboard'));
+
+  it('hasPermission with several: one is enough, an empty list is never enough', () => {
+    expect(hasPermission(['B'], ['A', 'B'])).toBe(true);
+    expect(hasPermission(['C'], ['A', 'B'])).toBe(false);
+    expect(hasPermission(['A'], [])).toBe(false);
+  });
+});

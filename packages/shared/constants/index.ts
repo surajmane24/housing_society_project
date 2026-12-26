@@ -98,3 +98,8 @@ export const COMPLAINT_FIGURE_FILTERS = {
   pastTarget: { pastTarget: 'true' },
   unassigned: { assigned: 'NONE' },
 } as const;
+
+/** F-005: how long the oldest due of a flat is overdue, the four rows of the dashboard and the filter of the dues list (labels `dues.bands.<CODE>`). */
+export const DUES_BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+
+export * from './dashboardLinks';

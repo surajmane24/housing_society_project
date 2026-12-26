@@ -13,3 +13,4 @@ export * from './files';
 export * from './expenses';
 export * from './notices';
 export * from './complaints';
+export * from './period';

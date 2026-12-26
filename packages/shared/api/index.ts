@@ -35,3 +35,5 @@ export * from './emailConfirmation';
 export * from './hooks/emailConfirmation';
 export * from './notificationSettings';
 export * from './hooks/notificationSettings';
+export * from './reports';
+export * from './hooks/reports';
