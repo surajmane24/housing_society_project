@@ -16,43 +16,64 @@ import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.util.Matrix;
 
 /**
- * A small, safe PDF writer for the receipt and the bill (ADR-014, F-005 design 5.7). The caller describes the document (heading, label and
+ * A small, safe PDF writer for the receipt, the bill (ADR-014, F-005 design 5.7) and the reports (F-012). The caller describes the document (heading, label and
  * value rows, a table, a note, a stamp) and gets the bytes; nothing else of PDFBox leaves this package.
  *
  * <p>Text is taken literally. Every text is cleaned once before it is measured: NFC, control characters removed, zero-width joiners left
  * out, every character without a glyph in the font replaced by {@code ?}. Nothing here writes a link, an action, a form or a picture.
- * A4, margin 40 pt, the page mark (receipt or bill number) at the top right and "Page x of y" at the bottom of every page. A table row
- * is never split over two pages; the table header repeats.
+ * A4, margin 40 pt, "Page x of y" at the bottom of every page and at its top either the page mark (receipt or bill number) or the header
+ * lines of a report ({@link PageSetup}). A table row is never split over two pages; the table header repeats.
  */
 public final class PdfDocument {
 
     /** A column of a table: its heading, its share of the width and whether the text is right aligned (amounts). */
     public record Column(String heading, float share, boolean right) {}
 
+    /**
+     * The pages of a report (F-012 D-6).
+     *
+     * @param title       the document title
+     * @param landscape   for a wide table
+     * @param headerLines at the top of every page, left aligned; the first two in bold
+     */
+    public record PageSetup(String title, boolean landscape, List<String> headerLines) {
+        public PageSetup {
+            headerLines = List.copyOf(headerLines);
+        }
+    }
+
+    /** The minus sign (U+2212), which the font has: a negative amount is easier to see with it than with a hyphen. */
+    public static final String MINUS = "\u2212";
+
     private static final float MARGIN = 40f;
-    private static final float TOP = PDRectangle.A4.getHeight() - MARGIN - 14f;
     private static final float BOTTOM = MARGIN + 14f;
-    private static final float WIDTH = PDRectangle.A4.getWidth() - 2 * MARGIN;
     private static final byte[] REGULAR = read("/fonts/Mukta-Regular.ttf");
     private static final byte[] BOLD = read("/fonts/Mukta-Bold.ttf");
 
     private final PDDocument doc = new PDDocument();
     private final PDType0Font regular;
     private final PDType0Font bold;
+    private final PDRectangle paper;
+    /** Between the margins. */
+    private final float width;
     private final String pageMark;
+    private final List<String> headerLines;
     private final List<PDPage> pages = new ArrayList<>();
     private PDPageContentStream out;
     private float y;
     private String stamp;
     private boolean finished;
 
-    private PdfDocument(String title, String pageMark) {
+    private PdfDocument(String title, String pageMark, boolean landscape, List<String> headerLines) {
+        this.paper = landscape ? new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth()) : PDRectangle.A4;
+        this.width = paper.getWidth() - 2 * MARGIN;
         try {
             this.regular = PDType0Font.load(doc, new ByteArrayInputStream(REGULAR), true);
             this.bold = PDType0Font.load(doc, new ByteArrayInputStream(BOLD), true);
             doc.getDocumentInformation().setTitle(clean(title));
             doc.getDocumentInformation().setProducer("HSP");
             this.pageMark = clean(pageMark);
+            this.headerLines = headerLines.stream().map(PdfDocument::clean).toList();
             newPage();
         } catch (IOException e) {
             throw new PdfException("Could not start the document", e);
@@ -61,7 +82,12 @@ public final class PdfDocument {
 
     /** A new document; {@code title} is the document title (the number), {@code pageMark} is printed on every page. */
     public static PdfDocument create(String title, String pageMark) {
-        return new PdfDocument(title, pageMark);
+        return new PdfDocument(title, pageMark, false, List.of());
+    }
+
+    /** A new document with these lines at the top of every page. */
+    public static PdfDocument create(PageSetup setup) {
+        return new PdfDocument(setup.title(), "", setup.landscape(), setup.headerLines());
     }
 
     private static byte[] read(String path) {
@@ -78,12 +104,12 @@ public final class PdfDocument {
     // ---- the description of the document ----
 
     public PdfDocument heading(String text) {
-        draw(wrap(clean(text), bold, 16, WIDTH), bold, 16, 20, 6);
+        draw(wrap(clean(text), bold, 16, width), bold, 16, 20, 6);
         return this;
     }
 
     public PdfDocument subheading(String text) {
-        draw(wrap(clean(text), bold, 11, WIDTH), bold, 11, 15, 4);
+        draw(wrap(clean(text), bold, 11, width), bold, 11, 15, 4);
         return this;
     }
 
@@ -91,9 +117,9 @@ public final class PdfDocument {
     public PdfDocument centered(String text, boolean strong) {
         PDType0Font f = strong ? bold : regular;
         float size = strong ? 14 : 10;
-        for (String line : wrap(clean(text), f, size, WIDTH)) {
+        for (String line : wrap(clean(text), f, size, width)) {
             ensure(size + 4);
-            text(line, f, size, MARGIN + (WIDTH - width(line, f, size)) / 2, y - size);
+            text(line, f, size, MARGIN + (width - width(line, f, size)) / 2, y - size);
             y -= size + 4;
         }
         return this;
@@ -103,7 +129,7 @@ public final class PdfDocument {
     public PdfDocument rows(String label, String value) {
         float labelWidth = 150f;
         List<String> labelLines = wrap(clean(label), regular, 10, labelWidth - 6);
-        List<String> valueLines = wrap(clean(value), regular, 10, WIDTH - labelWidth);
+        List<String> valueLines = wrap(clean(value), regular, 10, width - labelWidth);
         int n = Math.max(labelLines.size(), valueLines.size());
         ensure(n * 14f + 2);
         for (int i = 0; i < n; i++) {
@@ -121,6 +147,11 @@ public final class PdfDocument {
 
     /** A table whose header repeats on every page and whose rows are never split. */
     public PdfDocument table(List<Column> columns, List<List<String>> rows) {
+        return table(columns, rows, 0);
+    }
+
+    /** The same with the last {@code boldLastRows} rows in bold: the total rows. */
+    public PdfDocument table(List<Column> columns, List<List<String>> rows, int boldLastRows) {
         float[] x = new float[columns.size() + 1];
         float total = 0;
         for (Column c : columns) {
@@ -128,14 +159,16 @@ public final class PdfDocument {
         }
         x[0] = MARGIN;
         for (int i = 0; i < columns.size(); i++) {
-            x[i + 1] = x[i] + WIDTH * columns.get(i).share() / total;
+            x[i + 1] = x[i] + width * columns.get(i).share() / total;
         }
         header(columns, x);
+        int number = 0;
         for (List<String> row : rows) {
+            PDType0Font font = ++number > rows.size() - boldLastRows ? bold : regular;
             List<List<String>> cells = new ArrayList<>();
             int lines = 1;
             for (int i = 0; i < columns.size(); i++) {
-                List<String> l = wrap(clean(i < row.size() ? row.get(i) : ""), regular, 9.5f, x[i + 1] - x[i] - 8);
+                List<String> l = wrap(clean(i < row.size() ? row.get(i) : ""), font, 9.5f, x[i + 1] - x[i] - 8);
                 cells.add(l);
                 lines = Math.max(lines, l.size());
             }
@@ -147,12 +180,12 @@ public final class PdfDocument {
             for (int i = 0; i < columns.size(); i++) {
                 int k = 0;
                 for (String line : cells.get(i)) {
-                    float tx = columns.get(i).right() ? x[i + 1] - 4 - width(line, regular, 9.5f) : x[i] + 4;
-                    text(line, regular, 9.5f, tx, y - 11 - k * 13f);
+                    float tx = columns.get(i).right() ? x[i + 1] - 4 - width(line, font, 9.5f) : x[i] + 4;
+                    text(line, font, 9.5f, tx, y - 11 - k * 13f);
                     k++;
                 }
             }
-            line(MARGIN, y - height, MARGIN + WIDTH, y - height, 0.3f);
+            line(MARGIN, y - height, MARGIN + width, y - height, 0.3f);
             y -= height;
         }
         y -= 6;
@@ -162,7 +195,7 @@ public final class PdfDocument {
     /** Free text under the document, line breaks kept. */
     public PdfDocument note(String text) {
         for (String paragraph : text.split("\n", -1)) {
-            draw(wrap(clean(paragraph), regular, 9.5f, WIDTH), regular, 9.5f, 13, 0);
+            draw(wrap(clean(paragraph), regular, 9.5f, width), regular, 9.5f, 13, 0);
         }
         y -= 6;
         return this;
@@ -193,7 +226,7 @@ public final class PdfDocument {
                     String footer = "Page " + (i + 1) + " of " + count;
                     c.beginText();
                     c.setFont(regular, 8);
-                    c.newLineAtOffset(MARGIN + (WIDTH - width(footer, regular, 8)) / 2, MARGIN - 4);
+                    c.newLineAtOffset(MARGIN + (width - width(footer, regular, 8)) / 2, MARGIN - 4);
                     c.showText(footer);
                     c.endText();
                     if (stamp != null && !stamp.isEmpty()) {
@@ -204,7 +237,7 @@ public final class PdfDocument {
                         c.beginText();
                         c.setFont(bold, 80);
                         float w = width(stamp, bold, 80);
-                        c.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(35), PDRectangle.A4.getWidth() / 2 - w / 2 * 0.82f, PDRectangle.A4.getHeight() / 2 - w / 2 * 0.57f));
+                        c.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(35), paper.getWidth() / 2 - w / 2 * 0.82f, paper.getHeight() / 2 - w / 2 * 0.57f));
                         c.showText(stamp);
                         c.endText();
                     }
@@ -313,17 +346,45 @@ public final class PdfDocument {
     }
 
     private void header(List<Column> columns, float[] x) {
-        float height = 20f;
+        List<List<String>> headings = new ArrayList<>();
+        int lines = 1;
+        for (int i = 0; i < columns.size(); i++) {
+            List<String> h = wrap(clean(columns.get(i).heading()), bold, 9.5f, x[i + 1] - x[i] - 8);
+            headings.add(h);
+            lines = Math.max(lines, h.size());
+        }
+        float height = 20f + (lines - 1) * 12f;
         if (y - height - 20 < BOTTOM) {
             newPage();
         }
         for (int i = 0; i < columns.size(); i++) {
-            String h = clean(columns.get(i).heading());
-            float tx = columns.get(i).right() ? x[i + 1] - 4 - width(h, bold, 9.5f) : x[i] + 4;
-            text(h, bold, 9.5f, tx, y - 13);
+            int k = 0;
+            for (String h : headings.get(i)) {
+                float tx = columns.get(i).right() ? x[i + 1] - 4 - width(h, bold, 9.5f) : x[i] + 4;
+                text(h, bold, 9.5f, tx, y - 13 - k * 12f);
+                k++;
+            }
         }
-        line(MARGIN, y - height + 2, MARGIN + WIDTH, y - height + 2, 0.8f);
+        line(MARGIN, y - height + 2, MARGIN + width, y - height + 2, 0.8f);
         y -= height;
+    }
+
+    /** Not through {@link #ensure}: they are drawn on a page that has just begun. A name that is too long for the line goes on in the next one. */
+    private void headerLines() {
+        if (headerLines.isEmpty()) {
+            return;
+        }
+        y += 14f;
+        for (int i = 0; i < headerLines.size(); i++) {
+            PDType0Font font = i < 2 ? bold : regular;
+            float size = i < 2 ? 11 : 9;
+            for (String l : wrap(headerLines.get(i), font, size, width)) {
+                text(l, font, size, MARGIN, y - size);
+                y -= size + 4;
+            }
+        }
+        line(MARGIN, y - 2, MARGIN + width, y - 2, 0.8f);
+        y -= 12;
     }
 
     private void ensure(float height) {
@@ -337,14 +398,15 @@ public final class PdfDocument {
             if (out != null) {
                 out.close();
             }
-            PDPage page = new PDPage(PDRectangle.A4);
+            PDPage page = new PDPage(paper);
             doc.addPage(page);
             pages.add(page);
             out = new PDPageContentStream(doc, page);
-            y = TOP;
-            if (pageMark != null && !pageMark.isEmpty()) {
-                text(pageMark, regular, 9, MARGIN + WIDTH - width(pageMark, regular, 9), PDRectangle.A4.getHeight() - MARGIN);
+            y = paper.getHeight() - MARGIN - 14f;
+            if (!pageMark.isEmpty()) {
+                text(pageMark, regular, 9, MARGIN + width - width(pageMark, regular, 9), paper.getHeight() - MARGIN);
             }
+            headerLines();
         } catch (IOException e) {
             throw new PdfException("Could not add a page", e);
         }
