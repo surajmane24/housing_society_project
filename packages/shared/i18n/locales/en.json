@@ -200,6 +200,8 @@
     "personChoice": "Choose a person from the list, or enter a name and a mobile number",
     "residentRoleViaFlat": "Residents are added on the flat, not here",
     "monthRange": "Choose a month from {{min}} to {{max}}",
+    "financialYearRange": "Choose a financial year from {{min}} to {{max}}",
+    "onePeriod": "Choose a month or a financial year, not both",
     "rateRange": "Enter a rate from {{min}} to {{max}}",
     "rateRequired": "Enter at least one rate",
     "rateNotForMethod": "This rate does not belong to the chosen method",
