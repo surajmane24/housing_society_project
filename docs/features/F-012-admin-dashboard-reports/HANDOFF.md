@@ -304,3 +304,57 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: the criteria of T-12 to T-15. Reuse: the generated types in `packages/shared/api`, `useListState`, `useSearchText`, `ListPage`, `DataTable`, `RequirePermission`, `formatInr`. Watch out: no sum in TypeScript; a part without its permission is not rendered and not asked for; an amount that is null or absent is left out, never ₹0.00; `DASHBOARD_LINKS` uses exactly the filters of `OneSourceIT`; no download button and no phone screen in this slice.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 3).
+
+---
+## 2026-12-26 15:48 — developer → developer (slice 3)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 2 (T-12 to T-15); the developer stage goes on with slice 3
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `806c049`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-12:** calls and hooks, menu entries for "one of several permissions", periods, one table of links (`DASHBOARD_LINKS`) and its other end (`linkFilters`), 64 texts in English, Hindi and Marathi.
+- **T-13:** bills by bill date; the lists of bills, dues, payments, expenses and complaints open with the filters of a link; "Overdue dues (defaulters list)" with its line.
+- **T-14, T-15:** dashboard S-59, reports S-60 and S-61. A part without its permission is not there and not asked for; an amount the server leaves out has no line; the screens add up nothing.
+- **Found by opening the pages in a browser:** the five lists did not open at all, because Next.js refuses hooks on the server. Repaired (`bd4d33c`); no unit test had seen it.
+- **CI:** 51931545096 on `806c049` green in all four jobs (1,404 unit, 1,897 of 1,898 integration with 1 skipped as before, 995 shared, 681 web, 397 mobile, 118 browser tests).
+
+### Self-verification
+- All ACs of T-12 to T-15 have evidence (`03-dev-notes.md` S2.7). ⚠️ AC-3.5 (phone, T-25), AC-3.9 (browser test over every link, T-27), AC-13.7 (pictures, T-27).
+- Not run: Playwright tests of F-012 (T-27). The browser look used made-up answers, not a real server.
+
+### Instructions for developer (slice 3)
+1. **Read:** `02-design.md` 3.3, 4, 5.5, 5.6, 7, "Slice 3", "Order and traps"; `03-dev-notes.md` part "Slice 2".
+2. **Do:** T-16 to T-21, one commit or more per task.
+3. **Reuse:** the figures come from the services of `com.hsp.report` and from `DuesListService.all`, never from a new query.
+4. **Watch out for:**
+   - The export calls of the shared code and the texts `export.*`, `errors.EXPORT_*`, `validation.exportFormat` do not exist yet; they belong to this slice.
+   - The heading and line of AC-6.4 on the dues list exist already (T-13); T-21 adds only the buttons.
+   - A page that reads its address imports from `@hsp/shared/links`, never from `@hsp/shared/list`. Only `next build` or a browser shows the mistake.
+   - For T-25: take `webOnly: true` away from "Dashboard" in `auth/menu.ts`.
+
+### Open questions / blockers
+- None blocks slice 3. No new business question.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved. The Hindi and Marathi texts are drafts (B-024).
+- The untracked folder `Claude outputs/` was left as it is and is not committed.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 3) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 2 is built, T-4 (Apache POI 6.0.1) is done, CI run 51931545096 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-8, US-9, US-11, AC-6.4, AC-13.2 to 13.4, section 8) → `02-design.md` (sections 0, 3.1, 3.3, 4, 5.5, 5.6, 5.8, 6.3, 7, section 9 "Slice 3" and "Order and traps", sections 10 and 11) → `docs/decisions/ADR-018-reports-and-exports.md`, ADR-010, ADR-014 → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` (parts "Slice 1" and "Slice 2") → the latest note in `HANDOFF.md` (developer → developer, slice 3).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-12 to T-15 done, CI run 51931545096 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 3 only**, T-16 to T-21 (Excel and PDF of the two reports and of the dues list, safe exports) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 3" in `03-dev-notes.md`.
+> 5. Focus on: the criteria of T-16 to T-21. Reuse: `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `DuesListService.all`, the services of `com.hsp.report`, on the web `download`, `saveDownload`, `Loaded`, `ReportFrame`. Watch out: first thing of T-18 is the test for REPEATABLE READ with the society binding (R-2); every text cell harmless and no formula; an export only through `ExportGate`, never inside another transaction; a refused or failed export leaves no audit row; V28 also into `HealthAndFlywayIT` and `RlsInventoryIT`; the receipt, the bill and the flat export do not change.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 4).

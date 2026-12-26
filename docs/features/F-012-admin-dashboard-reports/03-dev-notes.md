@@ -347,7 +347,7 @@ None was changed, removed, skipped or loosened. Cases were added to `menu.test.t
 | Shared, all | local, `f5b7ef2` | 995 | 0 |
 | Web: billing, payments, complaints, expenses, lists, layout, links | local, T-13 | 356 | 0 |
 | Web: reports, lists | local, T-15 | 46 | 0 |
-| Everything | CI @@RUN@@ | @@CI@@ | @@FAIL@@ |
+| Everything | CI 51931545096 on `806c049`, the last code commit | 1,404 unit, 1,897 of 1,898 integration with 1 skipped as before, 995 shared, 681 web, 397 mobile, 118 browser tests | 0 |
 
 **A fault the tests did not see, found by opening the pages in a browser:** `linkFilters` stood in `@hsp/shared/list` beside hooks. The pages read their address on the server, where Next.js refuses hooks, so bills, dues, payments, expenses and complaints did not open at all. It has an entry of its own now (`bd4d33c`). Two CI runs before it (51930288680 on `d281f3a`, 51930943129 on `adb05a9`) and one after it (51931474593) were cancelled by the next push and have no result.
 
@@ -405,4 +405,22 @@ None was changed, removed, skipped or loosened. Cases were added to `menu.test.t
 6. Nothing weakened: S2.4.
 7. Clean push: lint, types and format green; CI: S2.5.
 
-@@BLOCK@@
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 3) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 2 is built, T-4 (Apache POI 6.0.1) is done, CI run 51931545096 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-8, US-9, US-11, AC-6.4, AC-13.2 to 13.4, section 8) → `02-design.md` (sections 0, 3.1, 3.3, 4, 5.5, 5.6, 5.8, 6.3, 7, section 9 "Slice 3" and "Order and traps", sections 10 and 11) → `docs/decisions/ADR-018-reports-and-exports.md`, ADR-010, ADR-014 → `docs/FEATURE_REGISTRY.md` → `03-dev-notes.md` (parts "Slice 1" and "Slice 2") → the latest note in `HANDOFF.md` (developer → developer, slice 3).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-12 to T-15 done, CI run 51931545096 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 3 only**, T-16 to T-21 (Excel and PDF of the two reports and of the dues list, safe exports) → code and tests, one commit or more per task, pushed, CI green, a part "Slice 3" in `03-dev-notes.md`.
+> 5. Focus on: the criteria of T-16 to T-21. Reuse: `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `DuesListService.all`, the services of `com.hsp.report`, on the web `download`, `saveDownload`, `Loaded`, `ReportFrame`. Watch out: first thing of T-18 is the test for REPEATABLE READ with the society binding (R-2); every text cell harmless and no formula; an export only through `ExportGate`, never inside another transaction; a refused or failed export leaves no audit row; V28 also into `HealthAndFlywayIT` and `RlsInventoryIT`; the receipt, the bill and the flat export do not change.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 4).
