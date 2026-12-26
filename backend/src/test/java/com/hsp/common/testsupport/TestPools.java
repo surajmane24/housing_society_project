@@ -57,6 +57,11 @@ public class TestPools {
         pools.forEach(p -> p.getHikariPoolMXBean().softEvictConnections());
     }
 
+    /** Waits until every pool has its connections again (at most 10 s for each). */
+    static void awaitFull() {
+        open().forEach(TestPools::awaitFull);
+    }
+
     private static void awaitFull(HikariDataSource pool) {
         long end = System.nanoTime() + SETTLE.toNanos();
         while (!pool.isClosed() && pool.getHikariPoolMXBean().getTotalConnections() < pool.getMinimumIdle() && System.nanoTime() < end) {

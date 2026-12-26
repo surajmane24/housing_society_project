@@ -46,6 +46,7 @@ public final class JvmTimeZone implements BeforeAllCallback, AfterAllCallback {
         JvmTimeZone z = new JvmTimeZone(zone);
         z.change();
         try {
+            TestPools.awaitFull(); // all open again, in the other zone
             TimeZone.setDefault(z.before);
             action.run();
         } finally {

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -34,21 +35,23 @@ class NotificationStoreZoneIT extends AbstractIntegrationTest {
     @Autowired TestLogin login;
     @Autowired NotificationStore store;
     @Autowired TransactionTemplate tx;
+    @Autowired JdbcTemplate jdbc;
 
     @ParameterizedTest
     @ValueSource(strings = {"UTC", "Asia/Kolkata"})
     void aServerInThisZoneWritesTheRightMoments(String zone) {
-        JvmTimeZone.in(zone, this::writesTheRightMoments);
+        JvmTimeZone.in(zone, () -> writesTheRightMoments(zone));
     }
 
     @Test
     void alsoOnAConnectionThatWasOpenedInAnotherZone() {
         boolean utc = ZoneId.systemDefault().getRules().getOffset(Instant.now()).equals(ZoneOffset.UTC);
-        JvmTimeZone.withConnectionsOf(utc ? "Asia/Kolkata" : "UTC", this::writesTheRightMoments);
+        String other = utc ? "Asia/Kolkata" : "UTC";
+        JvmTimeZone.withConnectionsOf(other, () -> writesTheRightMoments(other));
     }
 
     /** One row through each of the four bulk inserts, with a different time in every column. */
-    private void writesTheRightMoments() {
+    private void writesTheRightMoments(String zoneOfTheConnection) {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         UUID society = admin.society().getId();
         UUID member = admin.member().getId();
@@ -57,6 +60,9 @@ class NotificationStoreZoneIT extends AbstractIntegrationTest {
         UUID held = UUID.randomUUID();
         UUID skipped = UUID.randomUUID();
         SocietyContext.runAs(society, () -> tx.execute(s -> {
+            // the control: the rows really go through a connection of this zone
+            assertThat(ZoneId.of(jdbc.queryForObject("select current_setting('TimeZone')", String.class)).getRules().getOffset(Instant.now()))
+                    .isEqualTo(ZoneId.of(zoneOfTheConnection).getRules().getOffset(Instant.now()));
             store.insertAll(List.of(new NotificationStore.RequestRow(request, society, Instant.parse("2026-12-26T18:30:00Z"), "test", "NOTICE_PUBLISHED", "zone:" + request,
                     Priority.NORMAL, null, null, null, "{\"kind\":\"PERSONS\"}", "{}", false, Instant.parse("2027-03-31T18:29:59.999999Z"), null)));
             NotificationStore.ExpansionRows rows = new NotificationStore.ExpansionRows();
