@@ -1,5 +1,5 @@
 # F-012 Admin dashboard & reports: Developer notes
-**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7), slice 4 (T-22 to T-24, S4.1 to S4.7)
+**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7), slice 4 (T-22 to T-24, S4.1 to S4.7), slice 5 (T-25, S5.1 to S5.7)
 
 ## 1. Task checklist (slice 0), commits in order (AC-1.10)
 | Task | Commits | Result |
@@ -688,3 +688,103 @@ Heap, smallest `-Xmx` tried that was enough for a program that only makes the fi
 > 5. Focus on: AC-12.1 to 12.4 and AC-3.5. Reuse: the shared calls and hooks of the dashboard, `DASHBOARD_LINKS`, `pickFilters`, the menu with `webOnly`, the list screens of the phone. Watch out: each part is asked only when the person has its permission (the Treasurer no complaints, a Committee member no money, residents nothing); "Dashboard" is hidden on the phone until now, "Reports" stays web only; no export function in the phone app (`noExportOnThePhone.test.ts`; `packages/shared/api` now has them for the reports, dues, payments, expenses and flats); 390 px with ₹99,99,999.99, Hindi and Marathi.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 6, T-26 to T-28).
+
+# Slice 5: the dashboard on the phone (T-25)
+
+## S5.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-25 S-59 on the phone, menu, link filters of dues and complaints, no export | `d509a9c`, `eff985d` | ✅ (real phone: DC-16, not passed) |
+
+## S5.2 Files
+- **Mobile, new:** `app/(app)/dashboard.tsx`; `components/reports/DashboardScreen`, `components/list/Figure`, `components/list/Loaded`, `lib/useAskAgainOnReturn`; tests `DashboardScreen.test.tsx`, `noExportOnThePhone.test.ts`; `test/appSources.ts`.
+- **Mobile, changed:** `app/(app)/_layout.tsx`, `dues/index.tsx`, `complaints/index.tsx` (filters from the address); `DuesListScreen`, `AllComplaintsScreen` (`initial`); `ListScreen` (uses `LoadFailed`, looks the same).
+- **Shared:** `auth/menu.ts` ("Dashboard" is no longer `webOnly`); `format/figures.ts` (moved from the web, where it was `reportTexts.ts`); `test-data/dashboard.ts` (moved from the web test data).
+- **Web:** only the imports of the two moved files. **Backend, database, contract, translations:** nothing.
+
+## S5.3 Reuse
+The hooks and types of the web dashboard, `DASHBOARD_LINKS`, `linkFilters`, `selectableMonths`, `ChoiceField`, `DetailsList`, `RequirePermission`, `useListState` with `base`. New pieces are in the registry (yes).
+
+## S5.4 Existing tests that were changed (AC-13.9)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `AllComplaintsScreen.test.tsx` | the property is `initial: { pastTarget: 'true' }` instead of `pastTarget: true` | the screen takes every filter of a link; same assertions |
+| `noOtherStorage.test.ts` | takes the list of files from `appSources` | used by two tests now; same files, same assertions |
+| `menu.test.ts` | new cases for the phone | T-25 |
+| `reportTestData.ts` (web) | the dashboard answers come from `packages/shared/test-data` | both apps use them; same values |
+
+## S5.5 Results
+| Suite | Where | Result |
+|---|---|---|
+| Mobile, all | local, `d509a9c` | 434 of 434 (52 files) |
+| Mobile: dashboard | local, `eff985d` | 34 of 34 |
+| Shared: formats, menu, lists, calls, texts | local | 367 of 367 |
+| Web: reports, links, export buttons | local | 57 of 57, then 54 of 54 after the test data moved |
+| Types, lint | local | clean |
+| Everything | CI 51956174838 on `eff985d`, last code commit | ✅ four jobs green on the first try: 1,451 unit, 1,933 of 1,934 integration with 1 skipped as before, 1,013 shared, 696 web, 434 mobile, 118 browser tests, 0 failed |
+
+CI 51955380871 on `d509a9c` was stopped by the next push and has no result. CI 51953356988 on `886aa44` (documents of slice 4) is green.
+
+**Wrong code on purpose**, all nine turned a test red: complaint figures asked for without the permission; the income part shown to everyone; no new request after "back"; the amount cut to one line; Advances as a link; the dues list ignores the link; "Clear filters" goes back to the link; a hidden category filter set from an address; an export function imported.
+
+**Not run:** the app on a real phone, a simulator or an emulator (DC-16 open, not passed); no picture of the phone screen exists; Maestro; Playwright tests of F-012 (T-27).
+
+## S5.6 Deviations from the design, limitations
+1. **Added:** the dashboard asks again when the person comes back from a list (`useAskAgainOnReturn`). On the phone the screen stays alive under the list, and AC-3.10 wants the present state. When the app itself comes back from the background nothing is asked; the today figures carry "As on".
+2. `/complaints` on the phone takes status, "Unassigned" and "Past target" from an address, not category and days: the phone has no such filters, and a filter nobody can see would hide complaints.
+3. The dues list on the phone keeps its title "Pending dues" also with "Overdue only": requirements section 6 puts the heading of AC-6.4 on the web list. The dashboard of the phone has the heading and the line. **For the tester and the Manager:** if the phone list should have them too, it is a few lines.
+4. The categories are lines without a link: "₹18,450.75 (Expenses: 2)".
+5. **What the 390 px test proves:** no text is limited to a number of lines, shrunk, given a fixed size or put beside another one without wrapping, and ₹99,99,999.99 fits even when every character is as wide as the letters are high. It does not draw the screen.
+6. "Clear filters" on the phone appears only when the list is empty, as before; single filters are switched off with "All".
+7. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review". The Hindi and Marathi texts are the ones of slice 2, drafts (B-024).
+
+**For the Manager, proposed backlog item (not in the plan yet):** `NoticeTimingIT.sixThousandReaders` failed once in CI 51945493780 (one of 6,001 pushes had "no answer from the provider in time" on a busy runner and was waiting for its next try) and passed when the run was repeated. Not caused by F-012, not changed. It can turn CI red again by chance. Severity Low.
+
+**Run it:** `pnpm --filter @hsp/mobile exec jest src/components/reports src/lib/noExport`. By hand: `mobile/README.md`, log in as the first admin, menu "Dashboard".
+
+## S5.7 Self-verification
+Tests without a file name are in mobile `DashboardScreen.test.tsx`; it opens the real app folder with the real menu, guards and lists on a made-up server.
+
+| ID | Status | Evidence |
+|---|---|---|
+| T-25 | ✅ | S5.1 |
+| AC-12.1 | ✅ by tests | parts and requests of five roles and unions, order, figures and lines word by word, month chooser; same hooks and addresses as the web |
+| AC-12.2 | ✅ by tests | "only the figures the table marks for the phone are links"; nine links pressed, the list asks with exactly the filters `OneSourceIT` compares |
+| AC-12.3 | ✅ | `menu.test.ts`, "it has no Reports", `noExportOnThePhone.test.ts` (finds new export functions by their name) |
+| AC-12.4 | ⚠️ tests ✅, real phone not run | 390 px test in English, Hindi, Marathi (S5.6 no. 5); **DC-16 is not passed** |
+| AC-3.5 | ✅ web and phone | phone: owner, tenant, family member, owner + family member: no menu entry, "You do not have access", no figure asked; `menu.test.ts`; server: `ReportPermissionMatrixIT` |
+| AC-3.1 to 3.4, 3.7, 3.10 to 3.12 on the phone | ✅ | the groups "who sees which part", "links" (back from a list), "month and failures", "an empty society" |
+| AC-4.8, 5.3, 5.4, 5.8, 6.4 (dashboard), 7.1, 7.2 on the phone | ✅ | group "the figures" |
+| AC-13.6, 13.8 on the phone | ✅ | no raw key in three languages; spoken names with "minus" and the target |
+| AC-13.9 | ✅ | S5.4 |
+
+**Self-check list**
+1. Every viewer: Society Admin, Treasurer, Committee member, unions, Owner, Tenant, Family member. Residents ask for no figure, whatever their flat or dates.
+2. Traps of design 6.1: no sum in TypeScript (the totals in the test data are not the sum of their rows); hidden parts are not asked for; a missing figure has no line and is never ₹0.00; the word "minus".
+3. Deviations against the permission table: none touches it.
+4. Inputs: HTML, `1e2`, unknown bands and foreign parameters in an address are ignored.
+5. Screens: tests only; no picture of the phone, see "Not run".
+6. Nothing weakened: S5.4.
+7. Clean push: S5.5.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 6, the last one) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 5 is built, CI run 51956174838 is green. The run of AC-11.10 also needs mains power and about 4 GB of free memory; without them it is reported as not run |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Helpful for slice 6: mains power, and other programs closed so that about 4 GB are free |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012 and the risk about exports beside uploads) → `01-requirements.md` (AC-1.3, 1.11, 3.9, 11.9, 11.10, 13.7 to 13.10) → `02-design.md` (D-11, sections 5.5 and 6.2, section 9 "Slice 6" and "Order and traps" no. 13, sections 10 and 11) → `03-dev-notes.md` (all "Limitations" and "Self-verification" parts, "Slice 5") → the latest note in `HANDOFF.md` (developer → developer, slice 6).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-25 done, CI run 51956174838 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 6 only**, T-26 (load tool with exports and the 15-minute run), T-27 (Playwright flow and screenshots), T-28 (registry, notes with the AC table, CI times) → commits per task, pushed, CI green, a part "Slice 6" in `03-dev-notes.md`, status "Dev done".
+> 5. Focus on: AC-3.9, 11.9, 11.10, 13.7, 13.8, 13.10, 1.3, 1.11, 13.9. Reuse: `tools/load-test`, `win.py`, the existing Playwright helpers, `DASHBOARD_LINKS`. Watch out: change no mark and no memory figure to make the run pass; a run that cannot be made is reported as not run (AC-11.10 not met, stage DONE WITH ISSUES), never as passed; do not touch the user's containers and ports.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`).

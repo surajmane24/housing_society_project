@@ -464,3 +464,53 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: AC-12.1 to 12.4 and AC-3.5. Reuse: the shared calls and hooks of the dashboard, `DASHBOARD_LINKS`, `pickFilters`, the menu with `webOnly`, the list screens of the phone. Watch out: each part is asked only when the person has its permission (the Treasurer no complaints, a Committee member no money, residents nothing); "Dashboard" is hidden on the phone until now, "Reports" stays web only; no export function in the phone app (`noExportOnThePhone.test.ts`; `packages/shared/api` now has them for the reports, dues, payments, expenses and flats); 390 px with ₹99,99,999.99, Hindi and Marathi.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 6, T-26 to T-28).
+
+---
+## 2026-12-26 19:29 — developer → developer (slice 6)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 5 (T-25); the developer stage goes on with slice 6
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `eff985d`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-25:** "Dashboard" on the phone with the parts, requests and rules of the web, the month chooser, and links to the dues list and "All complaints" with their filters. No reports, no export; a test guards that.
+- Texts around the figures and the dashboard test data moved to `packages/shared`, used by web and phone.
+- **CI:** 51956174838 on `eff985d`: ✅ four jobs green on the first try: 1,451 unit, 1,933 of 1,934 integration with 1 skipped as before, 1,013 shared, 696 web, 434 mobile, 118 browser tests, 0 failed
+
+### Self-verification
+- AC-12.1 to 12.3 and AC-3.5 have evidence (`03-dev-notes.md` S5.7). ⚠️ AC-12.4: tests in three languages pass, a real phone was not tried, DC-16 is not passed.
+- Nine wrong versions of the code each turned a test red.
+
+### Instructions for developer (slice 6)
+1. **Read:** `02-design.md` D-11, "Slice 6" and trap 13; the limitations of all slices in `03-dev-notes.md`.
+2. **Do:** T-26 (load tool with exports, 15 minutes), T-27 (browser flow, screenshots), T-28 (registry, notes, CI times).
+3. **Reuse:** `tools/load-test`, `win.py`, the Playwright helpers, `DASHBOARD_LINKS`.
+4. **Watch out for:** the run needs mains power (was connected today) and about 4 GB of free memory (about 3 GB today). No mark and no memory figure is changed to pass.
+
+### Open questions / blockers
+- None blocks slice 6. No new business question.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved.
+- **For the Manager, proposed backlog item:** `NoticeTimingIT` failed once in CI 51945493780 (one of 6,001 pushes timed out) and passed on the second try; not caused by F-012, not changed (`03-dev-notes.md` S5.6).
+- **For the Manager:** the dues list on the phone keeps the title "Pending dues" with "Overdue only" (S5.6 no. 3).
+- The untracked folder `Claude outputs/` was left as it is and is not committed.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 6, the last one) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 5 is built, CI run 51956174838 is green. The run of AC-11.10 also needs mains power and about 4 GB of free memory; without them it is reported as not run |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Helpful for slice 6: mains power, and other programs closed so that about 4 GB are free |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012 and the risk about exports beside uploads) → `01-requirements.md` (AC-1.3, 1.11, 3.9, 11.9, 11.10, 13.7 to 13.10) → `02-design.md` (D-11, sections 5.5 and 6.2, section 9 "Slice 6" and "Order and traps" no. 13, sections 10 and 11) → `03-dev-notes.md` (all "Limitations" and "Self-verification" parts, "Slice 5") → the latest note in `HANDOFF.md` (developer → developer, slice 6).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-25 done, CI run 51956174838 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 6 only**, T-26 (load tool with exports and the 15-minute run), T-27 (Playwright flow and screenshots), T-28 (registry, notes with the AC table, CI times) → commits per task, pushed, CI green, a part "Slice 6" in `03-dev-notes.md`, status "Dev done".
+> 5. Focus on: AC-3.9, 11.9, 11.10, 13.7, 13.8, 13.10, 1.3, 1.11, 13.9. Reuse: `tools/load-test`, `win.py`, the existing Playwright helpers, `DASHBOARD_LINKS`. Watch out: change no mark and no memory figure to make the run pass; a run that cannot be made is reported as not run (AC-11.10 not met, stage DONE WITH ISSUES), never as passed; do not touch the user's containers and ports.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`).

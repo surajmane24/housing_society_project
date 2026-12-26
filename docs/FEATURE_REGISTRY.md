@@ -167,6 +167,7 @@
 | `handlerEntryText`, `handlerEntryFacts`, `assigneeText`; `COMPLAINT_FIGURE_FILTERS` | `packages/shared/format/complaints.ts`, `constants` | Lines of the history for handlers, "Unassigned (was …)"; the filter behind each number | F-009 T-29, T-30 |
 | `PhoneFile` | `packages/shared/api/files.ts` | How a file of the phone is uploaded: `name`, `type`, `bytes()`. **The old part `{ uri }` does not work since Expo 58** | F-009 T-28 |
 | `complaints.ts` (test data) | `packages/shared/test-data` | Test data both apps use. Not `test-fixtures`: that folder is bad code on purpose and is not linted | F-009 T-29 |
+| `dashboard.ts` (test data) | `packages/shared/test-data` | The three dashboard answers and `permissionsOf(roles)` for the screen tests of both apps | F-012 T-25 |
 | `useListState().setFilters` | `packages/shared/list` | Several filters at once with one request (a number above a list sets its filter) | F-009 T-24 |
 | `useSearchText` | `packages/shared/list` | The text of every search field, web and phone: to the list 300 ms after the last key; a key typed while the list takes over the text before it is kept | F-012 (CI 51917663102) |
 | `api/reports.ts`, `api/hooks/reports.ts` | `packages/shared/api` | The calls and hooks of the dashboard parts and the two reports; `enabled` is the permission of the part. Answers are not kept, so no old figure is ever shown | F-012 T-12 |
@@ -174,6 +175,7 @@
 | `linkFilters`, `pickFilters`, `isDay`, `isMonth`, `isId`, `LinkParams` | `@hsp/shared/links` (`packages/shared/list`) | The filters a list takes from its address, everything else is ignored; the other end of `DASHBOARD_LINKS`. **Not in `@hsp/shared/list`:** pages read them on the server, where Next.js refuses hooks | F-012 T-12 |
 | `Period`, `financialYearOf`, `selectableMonths`, `selectableFinancialYears`, `periodDays` | `packages/shared/format/period.ts` | Month or financial year of a figure, the 60 months that can be chosen, the days of a period; the same rule as `ReportPeriod` | F-012 T-12 |
 | `formatInrSigned` | `packages/shared/format/money.ts` | An amount that may be negative, with a real minus sign | F-012 T-12 |
+| `signedAmount`, `leadsTo`, `flatsText`, `paymentsText`, `closedHowText` | `packages/shared/format/figures.ts` | The words around a figure for web and phone: "minus" for a screen reader, where a link leads, "1 flat" / "37 flats", how complaints were closed | F-012 T-25 (from the web) |
 | `MenuItem.permission`, `hasPermission` with a list | `packages/shared/auth/menu.ts` | One of several permissions is enough | F-012 T-12 |
 | `fieldErrorKeys(error)` | `packages/shared/api/errors.ts` | Field errors of any refusal as `{field: text key}` for a form | F-008 T-14 |
 | formatArea | `packages/shared/format/area.ts` | "850.00" gives "850.00 sq.ft" | F-003 T-16 |
@@ -248,6 +250,11 @@
 | `MyComplaintsScreen`, `ComplaintFormScreen`, `ComplaintScreen`, `AllComplaintsScreen` | `mobile/src/components/complaints` | S-55 to S-58 on the phone. Not there: category, removals, "Reopen", "Work given to", the larger filters | F-009 T-29, T-30 |
 | PeopleScreen, InviteScreen, PersonScreen, PersonStatusBadge, ProfileEditForm | `mobile/src/components/home`, `people`, `profile` | People list, invite (share sheet for the invitation text), person with actions, profile edit | F-002 slice B |
 | ChoiceField, DetailsList, RequirePermission | `mobile/src/components/form`, `list`, `layout` | One choice in a form (chips; a long list collapses to "Change"), labelled values, a screen that needs one permission | F-003 T-18 |
+| `Figure` | `mobile/src/components/list/Figure.tsx` | A number with label, line below and optional link, whole width, never cut or shrunk; read out as one sentence. Twin of the web `Figure` | F-012 T-25 |
+| `Loaded`, `LoadFailed` | `mobile/src/components/list/Loaded.tsx` | One part of a screen with its own query, "Try again". `ListScreen` uses `LoadFailed`. Twins of the web pieces | F-012 T-25 |
+| `useAskAgainOnReturn(queryKey)` | `mobile/src/lib` | Asks again when the person comes back to a screen that stayed alive under another one | F-012 T-25 |
+| `DashboardScreen` | `mobile/src/components/reports` | S-59 on the phone. `DuesListScreen` and `AllComplaintsScreen` take `initial`, the filters of a link | F-012 T-25 |
+| `appSources`, `APP_ROOT` | `mobile/src/test/appSources.ts` | Every source file of the app, for a rule about what it must not use (`noOtherStorage`, `noExportOnThePhone`) | F-012 T-25 |
 | SocietyScreen, WingsScreen, FlatsListScreen, FlatFormScreen, FlatScreen | `mobile/src/components/society`, `structure` | S-10 to S-13 (flat data part); routes `mobile/app/(app)/society`, `wings`, `flats` | F-003 T-18 |
 | `HouseholdsSection`, `LinkFormScreen`, `PersonPicker`, `DateField`, `AccessLossSummary`, `MyFlatScreen`, `LinkResidentsScreen`, `useSimpleForm` | `mobile/src/components/households` | Phone twins of the web households screens; `useSimpleForm` runs a shared zod schema for small forms | F-003 T-28 |
 
