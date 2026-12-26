@@ -18,6 +18,7 @@ import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Priority;
 import com.hsp.notification.config.NotificationEmailProperties;
+import com.hsp.notification.config.NotificationEmailProperties.Limits;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.store.EmailStore;
 import com.hsp.notification.template.TemplateCatalogue;
@@ -80,7 +81,7 @@ class EmailSenderTest {
     }
 
     EmailSender sender(boolean enabled, String from, int limit) {
-        return new EmailSender(provider, new NotificationEmailProperties(enabled, from, limit), contacts, societies, templates, catalogue, store, env, clock,
+        return new EmailSender(provider, new NotificationEmailProperties(enabled, from, new Limits(null, null, limit, null, null, null)), contacts, societies, templates, catalogue, store, env, clock,
                 mock(PlatformTransactionManager.class), "https://app.example/");
     }
 

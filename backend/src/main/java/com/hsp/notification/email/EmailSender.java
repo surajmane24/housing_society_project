@@ -113,11 +113,11 @@ public class EmailSender implements ChannelSender {
     @Override
     public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
         LocalDate today = BusinessTime.today(clock);
-        if (store.takeDailySlot(today, properties.dailyLimit())) {
+        if (store.takeDailySlot(today, properties.limits().otherPerDay())) {
             return Optional.empty();
         }
         if (!today.equals(warnedOn.getAndSet(today))) {
-            log.warn("The daily e-mail limit of {} is reached: further e-mails of today are skipped", properties.dailyLimit());
+            log.warn("The daily e-mail limit of {} is reached: further e-mails of today are skipped", properties.limits().otherPerDay());
         }
         return Optional.of(DeliveryReason.DAILY_EMAIL_LIMIT);
     }

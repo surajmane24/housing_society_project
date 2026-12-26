@@ -64,6 +64,9 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),
             Map.entry("email_daily_count", new Line("T", false, Set.of(), "SIU")),
+            // F-025 V29: mails per day and class, codes per target address (keyed hashes); no row can be deleted by the application
+            Map.entry("mail_daily_count", new Line("T", false, Set.of(), "SIU")),
+            Map.entry("mail_address_attempt", new Line("T", false, Set.of(), "SI")),
             // F-007 V21: the file store (a row is never deleted, so no D)
             Map.entry("stored_file", new Line("S", true, Set.of("society_isolation"), "SIU")),
             // F-007 V22: expenses and the approval setting (an expense is cancelled, never deleted)

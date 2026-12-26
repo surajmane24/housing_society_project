@@ -287,6 +287,26 @@ class StartupSettingsGuardTest {
         assertThat(StartupSettingsGuard.problems(env)).anyMatch(p -> p.contains("jwt-secret"));
     }
 
+    /** F-025 AC-2.1: a mail limit is a positive number, and in strict mode at most 100 times its default; no value in the message. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"login-per-day,100000", "account-per-day,20000", "other-per-day,200000", "society-floor,20000",
+            "login-codes-per-address-hour,1000", "proof-codes-per-address-hour,300"})
+    void mailLimitsAreInRange(String key, int most) {
+        String name = "hsp.notification.email.limits." + key;
+        MockEnvironment env = strict();
+        env.setProperty(name, String.valueOf(most));
+        assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        for (String bad : List.of(String.valueOf(most + 1), "0", "-5", "1e2", "2.5", "many")) {
+            env.setProperty(name, bad);
+            assertThat(StartupSettingsGuard.problems(env)).as(bad).singleElement().asString().startsWith(name + " must be ").doesNotContain(bad.equals("0") ? "-0" : " " + bad);
+        }
+        env.setActiveProfiles("local");
+        env.setProperty(name, String.valueOf(most + 1));
+        assertThat(StartupSettingsGuard.problems(env)).as("the upper limit holds in strict mode only").isEmpty();
+        env.setProperty(name, "0");
+        assertThat(StartupSettingsGuard.problems(env)).as("never switched off by a zero").hasSize(1);
+    }
+
     @Test
     void allProblemsComeInOneMessage() {
         MockEnvironment env = strict();

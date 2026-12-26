@@ -193,12 +193,17 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         checkFlatSettings(env, strict, out);
+        MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
         checkDatabaseUsers(env, secretsRequired, out);
         if (strict) {
             checkStorageSettings(env, out);
         }
         return out;
     }
+
+    /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
+    private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 200, "other-per-day", 2000,
+            "society-floor", 200, "login-codes-per-address-hour", 10, "proof-codes-per-address-hour", 3);
 
     private static final java.util.regex.Pattern PLAIN_DB_USER = java.util.regex.Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
 

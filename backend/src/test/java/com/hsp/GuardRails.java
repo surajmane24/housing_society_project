@@ -57,8 +57,10 @@ final class GuardRails {
             "com.hsp.billing.store.BillingSocietyStore",
             // F-010 (ADR-007 amendment 2026-12-21): request insert ON CONFLICT, SKIP LOCKED claims, two narrow functions
             "com.hsp.notification.store.NotificationStore",
-            // F-010 slice B: the e-mail daily counter and the masked address
+            // F-010 slice B: the masked address of a Delivery
             "com.hsp.notification.store.EmailStore",
+            // F-025 (V29): the counters of the mail classes and of the target addresses are no entities (upsert and count), two narrow functions
+            "com.hsp.notification.email.MailBudgetStore",
             // F-010 slice C: device_registration is not a JPA entity (rows really deleted on logout), one narrow function
             "com.hsp.notification.device.DeviceStore",
             // F-007 (ADR-017): one narrow function, the societies with files to delete
@@ -140,6 +142,9 @@ final class GuardRails {
             // F-010 (design 4.2): the societies with notification work, and the retention
             Map.entry("com.hsp.notification.store.NotificationStore.societiesWithWork", Set.of("com.hsp.notification.service.NotificationWorker")),
             Map.entry("com.hsp.notification.store.NotificationStore.purgeOld", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // F-025 (ADR-012 amendment 2026-12-27): the number of active societies, and the mail counters of all societies
+            Map.entry("com.hsp.notification.email.MailBudgetStore.activeSocieties", Set.of("com.hsp.notification.email.MailBudget")),
+            Map.entry("com.hsp.notification.email.MailBudgetStore.purge", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
             // F-007 (ADR-012 X-10): the societies with files to delete
             Map.entry("com.hsp.common.storage.internal.StoredFileStore.societiesWithWork", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-009 (ADR-012 X-11): upload tries of all societies older than 24 hours

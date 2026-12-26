@@ -40,6 +40,9 @@ final class SqlNameRules {
             Map.entry("societies_with_notification_work", "NotificationStore.java"),
             Map.entry("purge_old_notifications", "NotificationStore.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
+            // F-025 (V29): how many societies share a mail limit, and the old mail counters
+            Map.entry("active_society_count", "MailBudgetStore.java"),
+            Map.entry("purge_mail_counters", "MailBudgetStore.java"),
             Map.entry("societies_with_auto_dues_reminders", "BillingSocietyStore.java"),
             // F-007 (V21, X-10): the societies with files to delete from the storage
             Map.entry("societies_with_file_work", "StoredFileStore.java"),
