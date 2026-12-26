@@ -414,3 +414,53 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: AC-10.1 to 10.7 and US-11 for these two files. Reuse: `ExportGate`, `ReportDocument`, `HspRepository.inChunks`, `@FileAnswer`, `@SortParameter`, `HarmlessCellsCheck`, `PoisonedDocument`, `DuesExportService` as the pattern; on the web `ExportButtons`, `useExport`, `exportProblemText`. Watch out: Excel only, no PDF (the two addresses refuse `format=pdf`, design 3.1); no payment file without a period of at most 366 days; reversed payments are listed and not in the total; count before reading, then read in chunks and never hold 50,000 rows; measure time and heap of the largest file; the texts in three languages.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 5, T-25).
+
+---
+
+## 2026-12-26 18:48 — developer → developer (slice 5)
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE for slice 4 (T-22 to T-24); the developer stage goes on with slice 5
+**Plan status set to:** In development
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `c535d30`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-22, T-23:** payments (both days, at most 366 apart, 50,000 rows) and expenses (a month or a financial year, 20,000 rows) as Excel only. Same filter and order as the lists; read in steps of 1,000; reversed payments and uncounted expenses are listed and not in the total.
+- **T-24:** "Export" on S-30 and S-45; "Financial year" beside "Month" on S-45, one of the two at a time.
+- **CI:** 51951485441 on `c535d30`: green in all four jobs.
+
+### Self-verification
+- AC-10.1 to 10.7 and US-11 have evidence for both files (`03-dev-notes.md` S4.7). ⚠️ AC-11.9 (memory of the whole server) and ❌ AC-11.10 stay open: T-26, not run.
+- Both pages were used in Chrome against a server of my own; 5 files opened and added up again. Not opened in Microsoft Excel (not on this computer).
+
+### Instructions for developer (slice 5)
+1. **Read:** `02-design.md` section 6 (links, phone) and "Slice 5"; `03-dev-notes.md` parts "Slice 2" and "Slice 4".
+2. **Do:** T-25, the dashboard on the phone.
+3. **Reuse:** the calls and hooks of the web dashboard, `DASHBOARD_LINKS`, `pickFilters`, the list screens of the phone.
+4. **Watch out for:** no export function in the phone app; "Reports" stays web only; a part without permission is not asked at all; DC-16 stays open.
+
+### Open questions / blockers
+- None blocks slice 5. No new business question.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved. Q11 is built on its default. The Hindi and Marathi texts are drafts (B-024).
+- **For the Manager:** `NoticeTimingIT` was red once by chance in CI 51945493780 (one push of 6,001 timed out on a busy runner), green on the second try. Not changed here.
+- The untracked folder `Claude outputs/` was left as it is and is not committed.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → In development
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 5) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 4 is built, CI run 51951485441 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Q11 is now built on its default: a "no" means taking the two files out again |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-12, AC-3.5, AC-3.9, sections 4a and 8) → `02-design.md` (section 6.2 with the table of links, the part about the phone in section 6, section 9 "Slice 5" and "Order and traps", sections 10 and 11) → `docs/FEATURE_REGISTRY.md` (`DASHBOARD_LINKS`, `pickFilters`, the menu, the mobile components) → `03-dev-notes.md` (parts "Slice 2" and "Slice 4") → the latest note in `HANDOFF.md` (developer → developer, slice 5).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-22 to T-24 done, CI run 51951485441 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 5 only**, T-25 (the dashboard on the phone) → code and tests, one commit or more, pushed, CI green, a part "Slice 5" in `03-dev-notes.md`.
+> 5. Focus on: AC-12.1 to 12.4 and AC-3.5. Reuse: the shared calls and hooks of the dashboard, `DASHBOARD_LINKS`, `pickFilters`, the menu with `webOnly`, the list screens of the phone. Watch out: each part is asked only when the person has its permission (the Treasurer no complaints, a Committee member no money, residents nothing); "Dashboard" is hidden on the phone until now, "Reports" stays web only; no export function in the phone app (`noExportOnThePhone.test.ts`; `packages/shared/api` now has them for the reports, dues, payments, expenses and flats); 390 px with ₹99,99,999.99, Hindi and Marathi.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 6, T-26 to T-28).

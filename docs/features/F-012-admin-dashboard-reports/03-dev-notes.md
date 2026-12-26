@@ -1,5 +1,5 @@
 # F-012 Admin dashboard & reports: Developer notes
-**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7)
+**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7), slice 4 (T-22 to T-24, S4.1 to S4.7)
 
 ## 1. Task checklist (slice 0), commits in order (AC-1.10)
 | Task | Commits | Result |
@@ -562,3 +562,129 @@ Heap, smallest `-Xmx` tried that was enough for a program that only makes the fi
 > 5. Focus on: AC-10.1 to 10.7 and US-11 for these two files. Reuse: `ExportGate`, `ReportDocument`, `HspRepository.inChunks`, `@FileAnswer`, `@SortParameter`, `HarmlessCellsCheck`, `PoisonedDocument`, `DuesExportService` as the pattern; on the web `ExportButtons`, `useExport`, `exportProblemText`. Watch out: Excel only, no PDF (the two addresses refuse `format=pdf`, design 3.1); no payment file without a period of at most 366 days; reversed payments are listed and not in the total; count before reading, then read in chunks and never hold 50,000 rows; measure time and heap of the largest file; the texts in three languages.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 5, T-25).
+
+---
+
+# Slice 4: payments and expenses as Excel (T-22 to T-24)
+
+Built on the default of Q11 ("yes, export them"): **default applied, product owner to review, not approved**.
+
+## S4.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-22 `PaymentExportService`, E9 | `03b14fc`, `c535d30` | ✅ |
+| [x] T-23 `ExpenseExportService`, E10, contract | `87fc4ad` | ✅ |
+| [x] T-24 "Export" on S-30 and S-45, "Financial year" on S-45 | `f059781` | ✅ |
+
+## S4.2 Files
+- **Backend, new:** `billing/service/PaymentExportService`, `expense/service/ExpenseExportService`, `common/export/RunningTotal`, `FilterCodes`, `ExcelAnswer`.
+- **Backend, changed:** `PaymentController`, `ExpenseController` (`GET /api/v1/payments/export`, `/expenses/export`, `format=xlsx` only); `PaymentQueryService`, `ExpenseQueryService`, `ExpenseRepository`, `ExpenseListFilter` (list and file use the same filter and order); `HspRepository(Impl).inSteps`; `ExportGate`, `ExportKind`, `ExportProperties`, `ReportTexts`, `ErrorCode.EXPORT_PERIOD_REQUIRED`; `DuesExportService` (uses `FilterCodes`, same behaviour); `application.yml`, `messages*.properties`. **No migration, no new permission.**
+- **Shared:** `api/payments.ts`, `api/expenses.ts`, `api/files.ts`, `format/expenses.ts` (`expenseYears`), `format/files.ts`, texts in `en`, `hi`, `mr`, contract and types.
+- **Web:** `PaymentsListScreen`, `ExpensesListScreen`, `ExportButtons` (`excelOnly`). **Mobile:** nothing.
+
+## S4.3 Reuse
+`ExportGate`, `ReportDocument`, `inChunks`, `@SortParameter`, `FinancialYear`, `HarmlessCellsCheck`, `PoisonedDocument`, `ExportButtons`, `exportProblemText`. New pieces are in the registry (yes).
+
+## S4.4 Existing tests that were changed (AC-13.9)
+None was removed, skipped or loosened.
+
+| Test | Change | Reason |
+|---|---|---|
+| `ExportGateTest` | one more constructor argument | `ExportProperties` has `max-days` |
+| `ReportTextsTest` | also modes, statuses, kinds of reversal, titles | new texts, same words as the screens |
+| `ReportPermissionMatrixIT`, `BillingPermissionMatrixIT`, `ExpensePermissionMatrixIT` | the two new addresses | hand-written tables |
+| `ReportSpeedIT` | the two largest files and one row more | N-2, AC-10.5 |
+| `ExpensesListScreen`, `ExportButtons`, `files`, `expenses`, `reports` tests | new cases | T-24 |
+
+## S4.5 Results
+| Suite | Where | Result |
+|---|---|---|
+| Unit tests of the export classes | local, own copy | 30 of 30 |
+| 12 integration classes of the two files, permissions, lists | local, own copy | 60 of 60 |
+| Speed, guard rails, texts, isolation (21 classes) | local, own copy | 387 of 387 |
+| Shared: calls, formats, texts | local | 220 of 220 |
+| Web: export buttons, expenses, payments | local | 28 of 29; one new case expected "Clear filters" on a filled list, where the screen has never had it; test data corrected, that file then 12 of 12 |
+| Types, lint | local | clean. `format:check` complains only about the untracked folder `Claude outputs/`, which is not ours |
+| Everything | CI 51948846102 on `f059781`, last commit of product code | ✅ four jobs green: 1,451 unit, 1,933 of 1,934 integration with 1 skipped as before, 1,001 shared, 696 web, 397 mobile, 118 browser tests, 0 failed |
+| Everything, with one more assertion in a test | CI 51951485441 on `c535d30`, last code commit | ✅ four jobs green on the first try, the same numbers, 0 failed |
+
+**A red run that was not ours to cause:** CI 51945493780 (`b132690`, only documents of slice 3) failed in `NoticeTimingIT.sixThousandReaders`: 6,000 of 6,001 pushes sent, one had "no answer from the provider in time" on the busy runner and was waiting for its next try. Second try of the same run: green. The test was not changed. For the Manager: it can happen again.
+
+**Measured**
+
+| File | Rows | Size | Time |
+|---|---|---|---|
+| Payments, long texts, own server with `-Xmx512m`, from the press to the saved file | 50,000 | 4.2 MB | 16.4 s (server 15.5 s) |
+| Expenses, the same | 20,000 | 1.4 MB | 3.2 s (server 2.7 s) |
+| Payments / expenses, short texts, `ReportSpeedIT` local | 50,000 / 20,000 | 2.6 MB / 0.86 MB | 11.9 s / 2.2 s (limits 60 s / 30 s) |
+| The same on CI | | the same | 7.8 s / 1.6 s |
+
+Heap, smallest `-Xmx` tried that was enough for a program that only makes the file: 50,000 payments 20 MB (16 MB: not enough); two at once 32 MB; 20,000 expenses 16 MB (less was not tried). Rows without a database, so the memory of JPA is not in it. On the real server the heap in use after a garbage collection was at most 259 MB during the payments file and 130 to 150 MB before and after it. Budget 64 MB for each file. Offset reads did not get slow (R-6): no keyset read.
+
+**Looked at in a real browser with a real server** (Chrome; own server, database and mail box; 50,000 payments, 20,000 expenses): "Export" without days and with 395 days asks for the period and sends nothing; with days the file is saved; Mode "Cheque" and search "B-" give the 25,000 rows of the filtered list; S-45 as month and as year, "Financial year" empties "Month"; with neither it asks for the period. 12 pictures (en, hi, mr; 1280 and 390 px): nothing scrolls sideways, no raw text key. Console: the known 401 of the login page and one 404 whose address was not caught, most likely the missing `/favicon.ico` of slice 3.
+
+**The 5 files were opened with openpyxl:** columns in the order of AC-10.1 and AC-10.3; 49,000 live payments, ₹7,28,68,459.00, 1,000 reversed ones listed and not counted; 19,500 counted expenses, ₹1,13,59,987.00; both equal the screen, the database and my own sum of the rows; amounts and days are typed cells; `=HYPERLINK(...)`, `@SUM(A1)`, `-2+3`, `+1 ...` are plain text; no formula, no link; filters in the first rows; an empty result gives "No rows match". Five audit rows, codes only, "searchUsed" instead of the text. **Not opened in Microsoft Excel or LibreOffice** (not on this computer).
+
+**Wrong code on purpose** (own copy, unchanged control green first): reversed payments counted; every expense counted; "Reversed on" in UTC; the search not named in the file; the number in the total row not set back to zero for a second reading. Four turned a test red at once; the last one stayed green, so `RunningTotalTest` got the missing assertion (`c535d30`) and now turns red.
+
+**Not run:** two full files at once on the real server and the 15 minutes beside uploads (AC-11.10, T-26); Playwright tests of F-012 (T-27); a full local run (CI is the full run).
+
+## S4.6 Deviations from the design, limitations
+1. Design 5.3 reads expenses with "the specification of the list", but that list has a JPQL query. The file uses the same filter text through `findStep` / `countOf` and `inSteps`. Same intent: file and list cannot match different rows.
+2. The number of live payments stands in the text of the total row ("Total of 49000 payments (reversed payments are not counted)").
+3. "At most 366 days apart" is taken literally: 1 January 2026 to 2 January 2027 is allowed, 3 January is not.
+4. "From" after "to" gives an empty file, as the list gives no rows.
+5. The cases of `PaymentsListScreen.test.tsx` in the design are in `ExportButtons.test.tsx`; `ExportAuditIT` is in the two file tests.
+6. AC-10.5 is tested with the real limits (50,001 and 20,001 rows), not with lowered ones.
+7. The export takes what the list shows; a search text typed less than a moment before the press is not in the file yet (as slice 3).
+8. "Financial year" offers the years of the months in the month filter.
+9. No new business question, no new default. The Hindi and Marathi texts are drafts (B-024).
+
+**Run it:** `mvn -q -Dtest='RunningTotalTest,PaymentExportDocumentTest,ExpenseExportDocumentTest' -Dit.test='PaymentExportIT,ExpenseExportIT' -Dsurefire.failIfNoSpecifiedTests=false verify` in `backend`; `pnpm --filter @hsp/web exec vitest run src/components/documents src/components/expenses`. By hand: log in as the first admin, "Billing" then "Payments", or "Expenses".
+
+## S4.7 Self-verification
+| ID | Status | Evidence |
+|---|---|---|
+| T-22, T-23, T-24 | ✅ | S4.1 |
+| AC-10.1 | ✅ | `PaymentExportIT.everyPaymentOfThePeriodInTheOrderOfTheList`, `theFiltersOfTheList`, `withoutAPeriodNoFile`; `PaymentExportDocumentTest.theColumns`; `ExportButtons.test.tsx` (S-30); browser |
+| AC-10.2 | ✅ | `aReversedPaymentIsMarkedAndNotInTheTotal`; `PaymentExportIT` (total against the list); opened file |
+| AC-10.3 | ✅ | `ExpenseExportIT.theMonthAndTheYearAsTheListShowsThem`, `theFiltersOfTheListAndTheNumberOfFiles`; `ExpensesListScreen.test.tsx` "a month or a financial year, never both" |
+| AC-10.4 | ✅ | `ExpenseExportDocumentTest.theColumns`; opened file: no link, no picture |
+| AC-10.5 | ✅ | `ReportSpeedIT.listFile`: 50,001 and 20,001 rows refused; the text on S-30 in `ExportButtons.test.tsx` |
+| AC-10.6 | ✅ | the three permission tables: 403 for everybody else. The button is on S-30 and S-45 only, which need the same permissions |
+| AC-10.7 | ✅ | the rows below |
+| AC-8.2, 8.6 to 8.9 | ✅ for these files | `PaymentExportIT`, `ExpenseExportIT` (names, first rows, "No rows match"), both `...DocumentTest`; labels are English constants |
+| AC-11.1, 11.2 | ✅ | `everyTextOfTheExcelFileIsHarmless`, `typedTextsStayAsTheyAreAndDoNothing`; pdf, csv, xls and empty format answer 400 |
+| AC-11.3, 11.4, 11.6, 11.7, 11.8, 11.11 | ✅ | the gate of slice 3 (`ExportGateIT`, `ExportGateTest`); the audit rows of these files in the two file tests |
+| AC-11.5 | ✅ | permission tables; `nothingOfAnotherSociety` in both |
+| AC-11.9 | ⚠️ | rows, size, time and heap measured; memory of the server T-26 |
+| AC-11.10 | ❌ not run | T-26 |
+
+**Self-check list**
+1. Every viewer: all roles and unions in the permission tables; residents (owner, tenant, family member) get 403 for both files. No column with a mobile number, an e-mail address or an allocation.
+2. Traps: Excel only; count before reading; steps of 1,000 rows; the total is read after the rows (`addsUpWhatWasRead`); the export never runs inside a transaction (slice 3).
+3. Deviations against the permission table: none touches it.
+4. Inputs: missing, empty, impossible and too long periods, month and year together, unknown mode, order and format, a search text that is too short or too long, formulas and HTML.
+5. Screens: S4.5.
+6. Nothing weakened: S4.4.
+7. Clean push: S4.5.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` (slice 5) |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slice 4 is built, CI run 51951485441 is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. Q11 is now built on its default: a "no" means taking the two files out again |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (US-12, AC-3.5, AC-3.9, sections 4a and 8) → `02-design.md` (section 6.2 with the table of links, the part about the phone in section 6, section 9 "Slice 5" and "Order and traps", sections 10 and 11) → `docs/FEATURE_REGISTRY.md` (`DASHBOARD_LINKS`, `pickFilters`, the menu, the mobile components) → `03-dev-notes.md` (parts "Slice 2" and "Slice 4") → the latest note in `HANDOFF.md` (developer → developer, slice 5).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `03-dev-notes.md` shows T-22 to T-24 done, CI run 51951485441 is green, the plan status of F-012 is "In development", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 5 only**, T-25 (the dashboard on the phone) → code and tests, one commit or more, pushed, CI green, a part "Slice 5" in `03-dev-notes.md`.
+> 5. Focus on: AC-12.1 to 12.4 and AC-3.5. Reuse: the shared calls and hooks of the dashboard, `DASHBOARD_LINKS`, `pickFilters`, the menu with `webOnly`, the list screens of the phone. Watch out: each part is asked only when the person has its permission (the Treasurer no complaints, a Committee member no money, residents nothing); "Dashboard" is hidden on the phone until now, "Reports" stays web only; no export function in the phone app (`noExportOnThePhone.test.ts`; `packages/shared/api` now has them for the reports, dues, payments, expenses and flats); 390 px with ₹99,99,999.99, Hindi and Marathi.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` for slice 6, T-26 to T-28).

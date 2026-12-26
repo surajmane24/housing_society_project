@@ -103,11 +103,13 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 
 ### Exports (F-012, ADR-018)
 
-The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF. A file is made when it is asked for, sent once and kept nowhere.
+The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF, the payments and the expenses as Excel only. A file is made when it is asked for, sent once and kept nowhere.
 
 - **Limits:** one file of a person at a time, 30 in an hour (counted in the table `export_attempt`, shared by all servers, emptied after 24
   hours by the job that also deletes old files), and `HSP_EXPORT_MAX_CONCURRENT` files at the same moment on one server (default 2); the next
-  person waits up to 10 seconds and then reads "Please try again in a minute" (429). A PDF has at most 2,000 rows, a dues file 10,000.
+  person waits up to 10 seconds and then reads "Please try again in a minute" (429). A PDF has at most 2,000 rows, a dues file 10,000, a payments
+  file 50,000 (both days needed, at most 366 days apart), an expenses file 20,000 (a month or a
+  financial year needed).
 - **Measured on a development laptop on battery, 26 December 2026.** Heap: the smallest `-Xmx` that was tried and was enough for a program
   that only makes this file. Memory outside the heap, and exports beside uploads, are **not measured yet** (F-012 AC-11.10).
 
@@ -117,8 +119,13 @@ The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF. A fil
 | Dues list, PDF, 2,000 rows, Latin names              | 275 KB     | 0.2 s     | see below    |
 | Dues list, PDF, 2,000 rows, long names in Devanagari | 288 KB     | 9 to 10 s | 24 MB        |
 | Report of a year or of the complaints                | 4 to 26 KB | under 1 s | not measured |
+| Payments, Excel, 50,000 rows with long texts         | 4.2 MB     | 16 s      | 20 MB        |
+| Expenses, Excel, 20,000 rows with long texts         | 1.4 MB     | 3 s       | 16 MB        |
 
-Two of the Excel files at once, and two of the PDFs with Latin names at once, were made with a heap of 32 MB.
+The payments and expenses rows were measured on mains power: size and time with a real server (`-Xmx512m`) and database, heap with the program that only makes the
+file. Two payments files of 50,000 rows at once were made with a heap of 32 MB.
+
+Two of the Excel files of the dues list at once, and two of the PDFs with Latin names at once, were made with a heap of 32 MB.
 
 - **Log line:** `Export DUES PDF: 2000 rows, 508 ms, 183908 bytes`. Who made it and with which filters stands in the audit log (`EXPORT`),
   without a name, an amount or the search text.
