@@ -935,3 +935,52 @@ Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch `feature/F
 > 4. Your task: test all 175 ACs on the server, the web app and the phone app (tests with stand-ins) → `04-test-report.md` with a result and evidence per AC and a defect list by severity, committed and pushed on the feature branch.
 > 5. Focus on: who may see what (the two views, internal notes, other people of the same flat, former residents, Treasurer, other society), residents uploading photos, the time rules and reminders in Asia/Kolkata, messages without text, name or flat, taking texts and photos away; the fix of B-071 on the read receipts of F-008 (V26, also with old data); the search of the message log. Use the list "Where the code differs from an older line" of the handoff note: these are no defects. Try: a handler who raised the complaint himself writes an internal note; its text must not be in his view as raiser. Watch out: do not repeat the 120-minute load run, check its record against the raw files (`scratchpad\f9s7\keep-2026-12-26\`); the run of 25/26 December stays "not passed"; never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, the containers `hsp-*`, `backend/target` or `web/.next`; unused mobile numbers in new tests; no skipped or loosened test; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone (DC-14).
 > 6. Finish with `plan-check` (status "Testing done", or "Rework – Developer" when a Critical or Major defect is found), `handoff` and your own ▶ START NEXT AGENT block (next: **security-tester**, or **developer** for rework).
+
+---
+## 2026-12-26 08:23 — tester → security-tester
+**Feature:** F-009 Complaints / helpdesk  **Stage result:** DONE WITH ISSUES
+**Plan status set to:** Testing done
+**Branch:** `feature/F-009-complaints`  **Last commit before this note:** `800ed85 F-009: test — own note of a handler who raised the complaint, ...`  **Pushed:** yes, with this note
+
+### What I did
+- Verdict **PASS WITH MINOR ISSUES** (`04-test-report.md`): 0 Critical, 0 Major, 1 Minor (BUG-1).
+- All suites in my own copies: backend 3,220 (0 failures; one error came from my incomplete copy), shared 913, web 622, phone 397, browser 117. 15 new tests (`800ed85`). CI 51884643458 green, all three jobs.
+- Eight scenes on my own running server; V26 with real old rows made by the server before it: the receipts are byte for byte the same.
+- A handler who raised the complaint himself: his internal note is in no part of his view as raiser, also on a closed complaint and after he lost the role.
+- The load record was worked out again from the raw files: same figures. The run was not repeated; the run of 25/26 December stays "not passed".
+
+### Self-verification
+- 175 criteria: 172 pass, 2 partly (AC-3.5, 3.6: no real phone), 1 not tested here (AC-1.20, yours).
+- Some front-end tests ran into their time limit while everything ran at once; green on a quiet computer and in CI (report 4.2, texts kept).
+
+### Instructions for security-tester
+1. Read: `CLAUDE.md` → this note → `01-requirements.md` → `02-design.md` 0.8 and 7 → `04-test-report.md`.
+2. Do: AC-1.20 on a running server, then the points of the prompt below. Write `05-security-report.md`.
+3. Reuse: the people and helpers of `ComplaintTesterIT`, `ComplaintVisibilityTableIT` and `web/e2e/complaint-world.ts`.
+4. Watch out for: O-4 (`request_hash` stays after a text was removed), O-5 (R-8), two accounts that upload at once.
+
+### Open questions / blockers
+- BUG-1 (Minor): BR-18 says "any text", AC-11.2 does not name the place. Default used: no rework now → business analyst and Manager.
+- O-1: the CI backend job took 17 of its 20 minutes once → Manager.
+- Q1 to Q32: defaults, none approved. Nothing was tried on a real phone or an emulator.
+
+Plan check: F-009 in scope ✅, deps F-003 and F-010 Done ✅, branch ✅, status → Testing done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-009 Complaints / helpdesk, folder `docs/features/F-009-complaints/` |
+| **Branch** | `feature/F-009-complaints` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` is done (PASS WITH MINOR ISSUES), CI is green on the last push with tests (`800ed85`), status "Testing done" |
+| **Command** | `/next-step F-009` |
+| **Waiting on you** | Nothing blocks. Q1 to Q32 have their defaults applied for your review; none is approved. A real phone is needed for DC-14 (B-007) |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-009 Complaints / helpdesk** (`docs/features/F-009-complaints/`).
+> 1. Read first: `CLAUDE.md` → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-26) → `01-requirements.md` (version 2, 175 ACs; US-1, US-3, US-5, US-14, US-16) → `02-design.md` with sections 0.8 and 7 → `03-dev-notes.md` sections 69 to 80 → `04-test-report.md`.
+> 2. Work on branch `feature/F-009-complaints` (`git switch feature/F-009-complaints`). Never commit to `housing_society_1`, never force-push, never rewrite history.
+> 3. Check before starting: the plan status of F-009 is "Testing done", `04-test-report.md` exists with the verdict PASS WITH MINOR ISSUES, the tree is clean, CI 51884643458 on `800ed85` is green. If any is false, stop and report BLOCKED.
+> 4. Your task: the security test of F-009 on a running server of your own → `05-security-report.md`, committed and pushed on the feature branch. AC-1.20 is yours: check AC-1.1 to 1.4, 1.6 and 1.9 on the running server.
+> 5. Focus on: who may see what (the two address families `/my-complaints` and `/complaints`, internal notes and their photos, other people of the same flat, former residents, Treasurer, other society); residents uploading photos (limits, kinds, location data, two people at once at every upload address, two accounts together: ADR-017 amendment C); texts and photos that were taken away (tables, storage, search, audit log; `request_hash` stays, test report O-4); messages and held pushes per person (B-064); known rest R-8; V24 to V26 and row level security; the new phone packages. Watch out: do not repeat the 120-minute load run (the run of 25/26 December stays "not passed"); never touch the product owner's ports 8080, 3000, 5432, 9000, 1025, 8025, the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, `backend/target` or `web/.next`; own copies, ports and containers; unused mobile numbers; no skipped or loosened test; do not change product code; Q1 to Q32 are defaults, not approved; nothing was tried on a real phone (DC-14).
+> 6. Finish with `plan-check` (status "Security done", or "Rework – Developer" when a Critical or High finding blocks, ADR-008), `handoff` and your own ▶ START NEXT AGENT block (next: **manager**, or **developer** for rework).
