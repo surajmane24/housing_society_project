@@ -14,7 +14,6 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -74,10 +73,10 @@ class ComplaintSpecifications {
                 all.add(cb.lessThan(c.<Instant>get("solveBy"), now));
             }
             if (f.from() != null) {
-                all.add(cb.greaterThanOrEqualTo(c.<Instant>get("raisedAt"), startOf(f.from())));
+                all.add(cb.greaterThanOrEqualTo(c.<Instant>get("raisedAt"), BusinessTime.startOfDay(f.from())));
             }
             if (f.to() != null) {
-                all.add(cb.lessThan(c.<Instant>get("raisedAt"), startOf(f.to().plusDays(1))));
+                all.add(cb.lessThan(c.<Instant>get("raisedAt"), BusinessTime.startOfDay(f.to().plusDays(1))));
             }
             if (f.rating() != null) {
                 all.add(rated(f.rating(), c, cb));
@@ -122,9 +121,5 @@ class ComplaintSpecifications {
         HibernateCriteriaBuilder h = (HibernateCriteriaBuilder) cb;
         JpaSubQuery<UUID> all = (JpaSubQuery<UUID>) query.subquery(UUID.class);
         return all.select(all.from(h.unnestArray(h.value(ids.toArray(UUID[]::new)))));
-    }
-
-    private static Instant startOf(LocalDate day) {
-        return day.atStartOfDay(BusinessTime.ASIA_KOLKATA).toInstant();
     }
 }

@@ -20,6 +20,11 @@ public class BusinessTime {
         return java.time.LocalDate.now(clock.withZone(ASIA_KOLKATA));
     }
 
+    /** The instant this day starts in India. The end of a day is the start of the next one, not included. */
+    public static java.time.Instant startOfDay(java.time.LocalDate day) {
+        return day.atStartOfDay(ASIA_KOLKATA).toInstant();
+    }
+
     @Bean
     public Clock clock() {
         return Clock.systemUTC();

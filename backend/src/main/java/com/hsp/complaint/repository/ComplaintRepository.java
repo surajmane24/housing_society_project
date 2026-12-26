@@ -1,7 +1,9 @@
 package com.hsp.complaint.repository;
 
 import com.hsp.common.entity.HspRepository;
+import com.hsp.complaint.entity.ClosedHow;
 import com.hsp.complaint.entity.Complaint;
+import com.hsp.complaint.entity.ComplaintCategory;
 import com.hsp.complaint.entity.ComplaintStatus;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -69,6 +71,20 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID>, Jpa
     @Query("select count(c) as count, sum(c.ratingStars) as stars from Complaint c where c.ratingStars is not null and c.ratedAt >= :from")
     Ratings ratingsSince(@Param("from") Instant from);
 
+    /** From this moment until before that one. */
+    @Query("select count(c) as count, sum(c.ratingStars) as stars from Complaint c where c.ratingStars is not null and c.ratedAt >= :from and c.ratedAt < :until")
+    Ratings ratingsBetween(@Param("from") Instant from, @Param("until") Instant until);
+
+    /** From this moment until before that one; a category without a complaint is absent. */
+    @Query("select c.category as category, count(c) as raised, count(case when c.status <> com.hsp.complaint.entity.ComplaintStatus.CLOSED then 1 end) as notClosed"
+            + " from Complaint c where c.raisedAt >= :from and c.raisedAt < :until group by c.category")
+    List<OfCategory> countRaisedByCategory(@Param("from") Instant from, @Param("until") Instant until);
+
+    /** From this moment until before that one; a way of closing without a complaint is absent. */
+    @Query("select c.closedHow as how, count(c) as count from Complaint c where c.status = com.hsp.complaint.entity.ComplaintStatus.CLOSED"
+            + " and c.closedAt >= :from and c.closedAt < :until group by c.closedHow")
+    List<OfClosing> countClosedByHow(@Param("from") Instant from, @Param("until") Instant until);
+
     /** Of the complaints that are not closed. */
     interface Counts {
         long getOpen();
@@ -85,6 +101,20 @@ public interface ComplaintRepository extends HspRepository<Complaint, UUID>, Jpa
     interface OfAssignee {
         /** Null: nobody. */
         UUID getAssignee();
+
+        long getCount();
+    }
+
+    interface OfCategory {
+        ComplaintCategory getCategory();
+
+        long getRaised();
+
+        long getNotClosed();
+    }
+
+    interface OfClosing {
+        ClosedHow getHow();
 
         long getCount();
     }
