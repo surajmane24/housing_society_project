@@ -178,9 +178,8 @@ describe('dashboard: the figures (US-4 to US-7)', () => {
   });
 
   it('a figure the server leaves out, as null or not at all, has no line and is never ₹0.00 (AC-5.8)', async () => {
-    const { billed: _, ...withoutBilled } = collections();
     open(['TREASURER'], {
-      [COLLECTIONS]: () => json(withoutBilled),
+      [COLLECTIONS]: () => json({ ...collections(), billed: undefined }),
       [INCOME]: () => json({ ...incomeExpenses(), received: null, receivedMinusSpent: null }),
     });
     await figure('received');

@@ -106,11 +106,12 @@ describe('collections and expenses of a year (S-60; AC-4.9, 5.5, 5.6)', () => {
   });
 
   it('amounts the server leaves out have no column, no table and no ₹0.00 (AC-5.8)', async () => {
-    const { spentByCategory: _, spentTotal: __, ...rest } = yearReport();
     open(<CollectionsPage />, ['TREASURER'], {
       [YEAR]: () =>
         json({
-          ...rest,
+          ...yearReport(),
+          spentByCategory: undefined,
+          spentTotal: undefined,
           months: [{ month: '2026-04', billed: null, received: '1.00', spent: null, receivedMinusSpent: null }],
           total: { received: '1.00' },
         }),
