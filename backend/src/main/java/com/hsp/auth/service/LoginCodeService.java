@@ -7,12 +7,14 @@ import com.hsp.auth.service.LoginCodeResolver.Pending;
 import com.hsp.auth.store.LoginCodeStore;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.people.store.AccessDirectory;
 import com.hsp.people.store.AccessDirectory.Access;
+import com.hsp.people.store.AccessDirectory.LoginAccess;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -111,11 +113,16 @@ public class LoginCodeService {
      * Checks the code of one request. The id selects the row (with the number), so a newer code of the same number does
      * not matter and a typed code is compared with this one code only. No row for id and number: not valid, no try used.
      * Never throws for a wrong code; see the class text.
+     *
+     * <p>The code is bound to the address it was mailed to (AC-3.4): when the person has another address now, it is not valid any more. A login
+     * with it proves the mailbox, so the address is confirmed (AC-5.2). The lock of the number comes first, as in a request and in a change of the
+     * address (design 7.3), so no session can slip through between "address changed" and "sessions ended".
      */
     public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client, String remoteAddress) {
         String mobileHash = hasher.hash("mobile:" + mobile.e164());
         String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
         LoginOutcome outcome = tx.execute(status -> {
+            locks.lock("otp-mobile:" + mobileHash);
             Instant now = clock.instant();
             Optional<LoginCodeStore.Row> locked = store.lockByIdAndMobile(codeRequestId, mobileHash);
             if (locked.isEmpty()) {
@@ -125,15 +132,16 @@ public class LoginCodeService {
             if (row.usedAt() != null || !row.expiresAt().isAfter(now) || row.attempts() >= props.codeMaxTries()) {
                 return new LoginOutcome.NotValid();
             }
-            // The code can still be used. Lock order: code row (number), then address, as in requestCode (trap 5).
+            // The code can still be used. Lock order: number, code row, network address, as in requestCode (trap 5).
             locks.lock("otp-address:" + addressHash);
             long wrongCodeWait = wrongCodeWait(addressHash, now);
             if (wrongCodeWait > 0) {
                 return new LoginOutcome.TooManyWrongCodes(wrongCodeWait);
             }
             boolean match = HmacHasher.constantTimeEquals(row.codeHash(), codeHash(row.id(), code));
-            Optional<Access> access = match && row.deliverable() ? directory.findForLogin(mobile, now).map(AccessDirectory.LoginAccess::access) : Optional.empty();
-            if (access.isEmpty()) {
+            Optional<LoginAccess> person = match && row.deliverable() ? directory.findForLogin(mobile, now) : Optional.empty();
+            // Nobody who may log in (never armed, or deactivated since): the same answer as a wrong code of any number (AC-4.5)
+            if (person.isEmpty()) {
                 store.addAttempt(row.id());
                 store.insertFailure(addressHash, now);
                 // The address only as the keyed hash: with the key an operator can check a suspected address (design 14.3 rule 5)
@@ -141,16 +149,29 @@ public class LoginCodeService {
                 return new LoginOutcome.Incorrect(Math.max(0, props.codeMaxTries() - row.attempts() - 1));
             }
             store.markUsed(row.id(), now);
-            SessionService.IssuedSession session = sessions.create(access.get(), client);
-            directory.recordLogin(access.get().memberId());
-            audit.record(AuditAction.LOGIN, access.get().societyId(), new AuditLog.Target("member", access.get().memberId()),
-                    Map.of("client", client.name()), access.get().personId().toString());
+            if (!mailedTo(person.get(), row)) {
+                return new LoginOutcome.NotValid();
+            }
+            Access access = person.get().access();
+            SessionService.IssuedSession session = sessions.create(access, client);
+            directory.recordLogin(access.memberId());
+            audit.record(AuditAction.LOGIN, access.societyId(), new AuditLog.Target("member", access.memberId()),
+                    Map.of("client", client.name()), access.personId().toString());
+            if (directory.confirmLoginEmail(access.personId(), person.get().email())) {
+                audit.record(AuditAction.EMAIL_CONFIRMED, access.societyId(), new AuditLog.Target("member", access.memberId()),
+                        Map.of("path", "login"), access.personId().toString());
+            }
             return new LoginOutcome.Success(session);
         });
         if (outcome instanceof LoginOutcome.Incorrect) {
             watch.afterWrongCode();
         }
         return outcome == null ? new LoginOutcome.NotValid() : outcome;
+    }
+
+    /** True when the person still has the address this code was mailed to. */
+    private boolean mailedTo(LoginAccess person, LoginCodeStore.Row row) {
+        return row.mailHash() != null && HmacHasher.constantTimeEquals(row.mailHash(), hasher.hash(EmailAddress.hashKey(person.email())));
     }
 
     /** Seconds until this address may send wrong codes again; 0 = the limits of BR-6 for wrong codes are not reached. */
