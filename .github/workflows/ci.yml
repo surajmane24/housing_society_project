@@ -14,10 +14,13 @@ permissions:
   pull-requests: read
 
 jobs:
+  # B-078 (F-012 T-1): the backend is checked in two jobs, because the median of ten green runs was above 15 minutes: `backend` (scans, unit
+  # tests, build rules) and `backend-integration` (tests on a real database, API contract). Every test runs in exactly one of them, and a
+  # merge needs both. Both download everything first (tried up to 3 times) and then test offline, once.
   backend:
     name: backend
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: checkout (full history for the secret scan)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -37,6 +40,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: backend · download the build dependencies (up to 3 tries, no test runs)
+        working-directory: backend
+        run: bash ../.github/scripts/maven-download.sh
       - name: dependencies · osv-scanner on the Maven dependency list (SBOM) (pinned binary, fails on any known vulnerability)
         working-directory: backend
         run: |
@@ -44,35 +50,63 @@ jobs:
           curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
           chmod +x osv-scanner
-          ./mvnw -B -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputDirectory=target/sbom -DincludeTestScope=false
+          ./mvnw -B -o -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputDirectory=target/sbom -DincludeTestScope=false
           ./osv-scanner scan source -L target/sbom/bom.json
           rm -f osv-scanner
-      - name: backend · mvn verify (unit + integration tests on Testcontainers PostgreSQL)
+      - name: backend · mvn verify, unit tests and build rules (offline, once)
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
-          ./mvnw -B verify 2>&1 | tee mvn.log
+          ./mvnw -B -o verify -DskipITs 2>&1 | tee mvn.log
       - name: tools · the load test compiles (it uses the test classes of the backend, B-070)
         run: javac -d "$RUNNER_TEMP/load-test" -cp backend/target/test-classes tools/load-test/*.java
       - name: backend · show failing tests
         if: failure()
         working-directory: backend
-        run: |
-          if [ -f mvn.log ]; then
-            echo "::error::$(grep -a '\[ERROR\]' mvn.log | head -c 1800 | tr '\n' ' ')"
-          fi
-          for f in target/surefire-reports/*.txt target/failsafe-reports/*.txt; do
-            [ -f "$f" ] || continue
-            if grep -q "FAILURE\|ERROR" "$f"; then
-              echo "::error file=$f::$(head -c 1500 "$f" | tr '\n' ' | ')"
-            fi
-          done
+        run: bash ../.github/scripts/show-failed-backend-tests.sh
       - name: backend · upload coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-jacoco
+          path: |
+            backend/target/site/jacoco
+            backend/target/surefire-reports
+            backend/target/failsafe-reports
+          if-no-files-found: ignore
+
+  backend-integration:
+    name: backend-integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: backend · setup java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: backend · download the build dependencies (up to 3 tries, no test runs)
+        working-directory: backend
+        run: bash ../.github/scripts/maven-download.sh
+      - name: backend · mvn verify, integration tests on Testcontainers PostgreSQL (offline, once)
+        working-directory: backend
+        shell: bash
+        run: |
+          set -o pipefail
+          ./mvnw -B -o verify -DskipUnitTests=true 2>&1 | tee mvn.log
+      - name: backend · show failing tests
+        if: failure()
+        working-directory: backend
+        run: bash ../.github/scripts/show-failed-backend-tests.sh
+      - name: backend · upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backend-integration-jacoco
           path: |
             backend/target/site/jacoco
             backend/target/surefire-reports

@@ -26,6 +26,9 @@
     <awssdk.version>2.61.6</awssdk.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <!-- B-078: CI runs the unit tests and the integration tests in two jobs (-DskipITs, -DskipUnitTests=true); -DskipTests still skips both -->
+    <skipTests>false</skipTests>
+    <skipUnitTests>${skipTests}</skipUnitTests>
   </properties>
 
   <dependencies>
@@ -202,6 +205,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <skipTests>${skipUnitTests}</skipTests>
           <environmentVariables>
             <!-- B-066: some tests start the prod profile, which refuses to start on Linux without it -->
             <MALLOC_ARENA_MAX>2</MALLOC_ARENA_MAX>
