@@ -138,7 +138,11 @@ export interface BillFilters {
   page?: number;
   size?: number;
   sort?: string;
+  /** The billing month; one-time bills have none. */
   month?: string;
+  /** First and last bill date, both included (F-012 AC-4.3). */
+  billDateFrom?: string;
+  billDateTo?: string;
   wingId?: string;
   flatId?: string;
   /** `MONTHLY` or `ONE_TIME` (empty: both). */

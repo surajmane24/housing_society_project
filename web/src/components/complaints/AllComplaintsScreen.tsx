@@ -36,11 +36,23 @@ const NO_FILTER = {
   rating: '',
 };
 
-/** S-58: every complaint of the society with its filters and numbers (US-6). `pastTarget`: opened from the weekly summary (AC-13.11). */
-export function AllComplaintsScreen({ pastTarget = false }: { pastTarget?: boolean }) {
+/**
+ * S-58: every complaint of the society with its filters and numbers (US-6). `initial`: the filters of a link, e.g. of a figure of the dashboard;
+ * `pastTarget`: opened from the weekly summary (AC-13.11).
+ */
+export function AllComplaintsScreen({
+  initial,
+  pastTarget = false,
+}: {
+  initial?: Partial<typeof NO_FILTER>;
+  pastTarget?: boolean;
+}) {
   const { t } = useTranslation();
   const client = useHspClient();
-  const list = useListState(pastTarget ? { ...NO_FILTER, pastTarget: 'true' } : NO_FILTER, { base: NO_FILTER });
+  const list = useListState(
+    { ...NO_FILTER, ...initial, ...(pastTarget ? { pastTarget: 'true' } : {}) },
+    { base: NO_FILTER },
+  );
   const { filters, setFilter } = list;
   const complaints = useComplaints(client, list.query);
   const handlers = useComplaintHandlers(client).data ?? [];

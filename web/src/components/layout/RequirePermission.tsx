@@ -19,8 +19,7 @@ export function RequirePermission({
   const { t } = useTranslation();
   const me = useMe(useHspClient());
   if (!me.data) return null;
-  const granted = me.data.permissions;
-  if ([permission].flat().some((p) => hasPermission(granted, p))) return <>{children}</>;
+  if (hasPermission(me.data.permissions, permission)) return <>{children}</>;
   return (
     <section className="flex flex-col gap-4" data-testid="forbidden">
       <h1 className="text-2xl font-semibold">{t('forbidden.title')}</h1>

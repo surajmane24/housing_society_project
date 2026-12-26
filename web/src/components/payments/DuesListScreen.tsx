@@ -2,6 +2,7 @@
 
 import { useDues, useMe, useWings, type DuesListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
+import { DUES_BANDS } from '@hsp/shared/constants';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
 import Link from 'next/link';
@@ -14,20 +15,21 @@ import { ListPage } from '@/components/list/ListPage';
 import { BulkReminderDialog } from '@/components/payments/BulkReminderDialog';
 import { Button } from '@/components/ui/button';
 
-const BANDS = ['D1_30', 'D31_60', 'D61_90', 'OVER_90'] as const;
+const NO_FILTER = { search: '', view: '', wingId: '', overdueOnly: '', band: '' };
 
-/** S-27: pending dues of every flat: filters by view, wing, overdue and band, sorted by what is owed (F-005 US-6, AC-6.x). */
-export function DuesListScreen() {
+/**
+ * S-27: pending dues of every flat: filters by view, wing, overdue and band, sorted by what is owed (F-005 US-6, AC-6.x). With "Overdue only" or
+ * a band it is the defaulters list, and says so (F-012 AC-6.2, 6.4). `initial`: the filters of a link.
+ */
+export function DuesListScreen({ initial }: { initial?: Partial<Record<'view' | 'overdueOnly' | 'band', string>> }) {
   const { t } = useTranslation();
   const client = useHspClient();
   const me = useMe(client).data;
-  const list = useListState(
-    { search: '', view: '', wingId: '', overdueOnly: '', band: '' },
-    { defaultSort: 'totalDues,desc' },
-  );
+  const list = useListState({ ...NO_FILTER, ...initial }, { base: NO_FILTER, defaultSort: 'totalDues,desc' });
   const dues = useDues(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
   const advanceView = list.filters.view === 'ADVANCE';
+  const defaulters = !advanceView && (list.filters.overdueOnly === 'true' || list.filters.band !== '');
   // F-010 S-41: reminders go to the flats of the list as filtered; the advance view has no dues to remind about.
   const canRemind = Boolean(me && hasPermission(me.permissions, 'DUES_REMIND')) && !advanceView;
 
@@ -113,7 +115,7 @@ export function DuesListScreen() {
     <div className="flex flex-col gap-4">
       <BillingTabs />
       <ListPage
-        title={t('dues.title')}
+        title={t(defaulters ? 'dues.overdueTitle' : 'dues.title')}
         action={
           canRemind ? (
             <BulkReminderDialog
@@ -129,6 +131,7 @@ export function DuesListScreen() {
         }
         filters={
           <>
+            {defaulters && <p className="text-muted-foreground text-sm">{t('dues.overdueNote')}</p>}
             <FilterBar>
               <SearchFilter
                 id="dues-search"
@@ -162,7 +165,7 @@ export function DuesListScreen() {
                 id="dues-band"
                 label={t('dues.filterBand')}
                 value={list.filters.band}
-                options={BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
+                options={DUES_BANDS.map((b) => ({ value: b, label: t(`dues.bands.${b}`) }))}
                 onChange={(v) => list.setFilter('band', v)}
               />
             </FilterBar>

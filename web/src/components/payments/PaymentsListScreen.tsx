@@ -11,15 +11,18 @@ import type { Column } from '@/components/list/DataTable';
 import { DateFilter, FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 
-/** S-30: all payments with filters, newest receipt first, and the live total without reversed payments (AC-6.2). */
-export function PaymentsListScreen() {
+const NO_FILTER = { search: '', mode: '', status: '', wingId: '', receivedFrom: '', receivedTo: '' };
+
+/** S-30: all payments with filters, newest receipt first, and the live total without reversed payments (AC-6.2). `initial`: the filters of a link. */
+export function PaymentsListScreen({
+  initial,
+}: {
+  initial?: Partial<Record<'status' | 'receivedFrom' | 'receivedTo', string>>;
+}) {
   const { t } = useTranslation();
   const client = useHspClient();
   useMe(client);
-  const list = useListState(
-    { search: '', mode: '', status: '', wingId: '', receivedFrom: '', receivedTo: '' },
-    { defaultSort: 'receiptNumber,desc' },
-  );
+  const list = useListState({ ...NO_FILTER, ...initial }, { base: NO_FILTER, defaultSort: 'receiptNumber,desc' });
   const payments = usePayments(client, list.query);
   const wings = useWings(client, { size: 100, sort: 'code,asc' });
 
