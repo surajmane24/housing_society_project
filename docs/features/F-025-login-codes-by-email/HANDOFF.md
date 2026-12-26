@@ -61,3 +61,70 @@ Plan check: F-025 in scope ✅, deps F-002, F-003, F-010, F-012 Done ✅, branch
 > 4. Your task: design F-025 → deliver `02-design.md` and the ADR changes (ADR-006; ADR-016 if the notification service sends the codes), committed and pushed on the feature branch.
 > 5. Focus on: US-1 to US-16, all 132 ACs mapped to a task and a test; task order B-081, then B-086 (own commits), then US-2 (B-045), then the rest. Reuse: `LoginCodeService`, `HmacHasher`, `EmailSender`, `EmailConfirmationService`, `Value.secret`, `TemplateCatalogue`, `SetupCommand`, the start-up guards, `SessionService`. Watch out: the same answer and the same time for every number (AC-4.1 to AC-4.3); no takeover through an address change (US-8, US-9; `PUT /me` sets the address without a check today); the only Society Admin must never be locked out (US-7, US-10); a code and a full address are never stored readable, logged or shown in the notification log (US-14); every test that logs in reads the code by number today (AC-3.7); no real mail provider exists, so OC-1 to OC-8 are never passed; the defaults Q1 to Q19 are applied, none is approved; SMS (F-026), F-012.1 and advertisements are out of scope; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-27 01:45 — architect → developer
+**Feature:** F-025 Login codes by e-mail  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-025-login-codes-by-email`  **Last commit:** `b162578 F-025: design — 02-design.md, ADR-006/007/012/016 amended, architecture, plan status Design done` (this note follows in its own commit)  **Pushed:** yes
+
+### What I did
+- `02-design.md`: 132 of 132 ACs mapped to a task, a place in the design and a test (section 12; checked by a script against the AC list of the requirements). **41 tasks in seven slices, 23.5 developer days (an estimate, not measured).**
+- ADRs amended **before** the task list: ADR-006 (the mailbox is the key; 10 minutes; a code bound to the address; one lock per number; the known device; what ends sessions), ADR-016 (login codes are not Notifications; mail classes; an address only in memory; account types for people who are not Active), ADR-012 (new tables and narrow functions), ADR-007 (lists and build rules). No new ADR.
+- `docs/architecture/ARCHITECTURE.md`: module `account`, row "Login codes and mail limits", the lock order for a number.
+- Dated remarks (nothing rewritten) at the end of the requirements of F-002, F-003 and F-010.
+- `docs/PROJECT_PLAN.md`: F-025 → Design done; one new line in Risks & issues (2026-12-27, F-025 design).
+- Nothing was run, measured or built. No code was written.
+
+### Self-verification
+- Input items covered: 6 of 6 points of the brief; 132 of 132 ACs (design section 12); the six points to settle (slices with estimates: section 9; B-081: 5.1; threats with measure, test and what stays possible: 7.2; existing data, accounts and tests: section 4 and 10.2; changed checks of F-002, F-003, F-010, F-024: 7.5; phone and real provider: 10.3 and 10.4).
+- Partial: three small deviations from the wording of an AC, none changes scope (design 11.3: AC-9.5 no inbox item for a person who is still Invited; AC-4.3 method refined; AC-3.4 answer code).
+- Not decided by the product owner: Q1 to Q17, Q19 and the new N-1 to N-9 (design 11.2) are "Default applied, product owner to review". Q18 is open.
+
+### Instructions for developer
+1. Read: `CLAUDE.md` → `docs/features/F-025-login-codes-by-email/02-design.md` (section 0, then 5, 7, 9, 10.2) → `01-requirements.md` → ADR-006 and ADR-016 (amendments of 2026-12-27) → `docs/FEATURE_REGISTRY.md`.
+2. Do, in this order, one commit per task, **push after each slice and wait for a green CI before the next slice**:
+   1. **Slice 0:** T-0.1 (B-081, own commit, the test red on the old order and green on the new one, both recorded), T-0.2 (B-086, own commit), T-0.3 (both pushed, CI green in all four jobs). **No F-025 code before this.**
+   2. **Slice A:** T-A1 to T-A3 (mail classes, B-045). It must be pushed before T-B4.
+   3. **Slice B:** T-B1 to T-B9 (login by mail works locally). T-B7 moves every test that logs in.
+   4. **Slice C:** T-C1 to T-C8. **Slice D:** T-D1 to T-D8. **Slice E:** T-E1 to T-E5. **Slice End:** T-F1 to T-F4.
+3. Reuse: `LoginCodeService` and its `waitFor` rule, `HmacHasher`, `EmailSender` with `EmailComposer` and `EmailErrors` (extract `SmtpMail`, do not copy), `TemplateCatalogue.text`, `EmailConfirmationService` (becomes `AddressProofs`), `Value.secret` with `requestNow` and `NotificationDispatcher`, `SetupCommand`, `StartupSettingsGuard`, `NotificationChannelGuard`, `SessionService`, `AuditLog`, `AdvisoryLock`, `SocietyService.lock`, the shared validation and list kits. New and generic: `EmailAddress`, `MailBudget`, `ActionTries`, `AddressProofs` (design section 2).
+4. Watch out for:
+   - **Nothing that depends on the number runs before the answer of `/auth/otp`** (design 5.4). No call to `AccessDirectory`, `MailBudget` or a sender on the request thread. The latch test of `SameAnswerIT` proves it.
+   - **Lock order** (design 7.3): `otp-mobile` first, always; never ask for it while the society lock is held. `ChangeRaceIT` looks for deadlocks (SQLSTATE 40P01).
+   - **The address that exists only in memory** (design 5.7) must never be queued for the worker: the worker would mail the person's current address.
+   - **No production back door** (design 10.2): no fixed code, nothing that shows a code, no address built from a number. People without an address in tests are inserted by the table owner with `email_exempt = true`.
+   - No code and no full address in a log, an audit row, a Delivery, an attempt, an error text or a `toString` (US-14). Only made-up names and `example.in` in tests, seeds and documents: the repository is public.
+   - New English texts get the Hindi and Marathi texts in the same commit.
+   - Never edit an applied migration. V29 to V33, one per slice.
+   - `PUT /me` loses the address: the old test "e-mail saved" becomes "e-mail not changed".
+   - The start-up check is no permission to start a server (AC-13.6). OC-1 to OC-8 and DC-15, DC-17 are "not run" in your notes, never "passed".
+   - Machine: the project and the commit hook need Node 24. Do not touch the product owner's containers (`hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`), the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next` of his checkout: build and test in your own copy with your own containers and ports. Stage files by name, never `git add -A`. The untracked folder `Claude outputs/` is another matter: never commit it.
+   - If a design point does not hold when you build it (for example the lock mode of the society lock, risk R-4), stop and report; do not change the design silently.
+
+### Open questions / blockers
+- Q1 to Q17, Q19 and N-1 to N-9: default applied, product owner to review, none approved → product owner. First: Q1, Q3, Q4, Q2, Q5, Q9, Q7, then N-1, N-5, N-6.
+- Q18 (mail provider, sender domain) → product owner; before the first real person logs in, not before development.
+- DC-17 into B-007; the README list "Before any server" must match the Phase 1 phase-end checks; the cut option (known device, 1.75 days) → Manager.
+- No blocker.
+
+Plan check: F-025 in scope ✅, deps F-002, F-003, F-010, F-012 Done ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Design done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` exists, the ADR amendments are written, the plan status is "Design done", all committed and pushed |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19 and the new N-1 to N-9 (design 11.2); the defaults are in use. Q18: name the mail provider and the sender domain before the first real person logs in |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+> 1. Read first: `CLAUDE.md` → `docs/features/F-025-login-codes-by-email/02-design.md` (section 0, then 5, 7, 9, 10.2) → `01-requirements.md` → `docs/decisions/` ADR-006 and ADR-016 (amendments of 2026-12-27) → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-27 01:45).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists and is committed, the plan status of F-025 is "Design done", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice 0** of the design (T-0.1 B-081, then T-0.2 B-086, each its own commit, then T-0.3) → deliver the two commits pushed with CI green in all four jobs and `03-dev-notes.md` started; then go on with slice A, B, C, D, E and End in this order, one commit per task, a push and a green CI after each slice.
+> 5. Focus on: T-0.1 to T-F4, 132 ACs (design section 12). Reuse: `LoginCodeService`, `HmacHasher`, `EmailSender` (extract `SmtpMail`), `TemplateCatalogue`, `EmailConfirmationService` (becomes `AddressProofs`), `Value.secret` and `requestNow`, `SetupCommand`, `StartupSettingsGuard`, `SessionService`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` is always taken first; an address that exists only in memory is never queued for the worker; no production back door for codes (tests read the code at the person's registered address); no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; never edit an applied migration (V29 to V33); OC-1 to OC-8 and DC-15, DC-17 are "not run", never "passed"; the defaults Q1 to Q19 and N-1 to N-9 are applied, none is approved; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
