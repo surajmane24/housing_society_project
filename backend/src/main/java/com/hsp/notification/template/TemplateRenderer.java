@@ -52,6 +52,25 @@ public class TemplateRenderer {
         return new Rendered(language, inAppTitle, inAppBody, pushTitle, pushBody, subject, emailBody, Set.copyOf(cleaned));
     }
 
+    /**
+     * One text of the bundles that belongs to no Notification type (the login code mail, F-025), in the language of the person when it is
+     * approved, else English. Each Placeholder is replaced once, by a Value made safe and on one line, so a name can neither change the layout
+     * nor bring in another Placeholder.
+     */
+    public String plainText(String key, String personLanguage, Map<String, String> values) {
+        String text = templates.text(key, templates.language(personLanguage));
+        if (text == null) {
+            throw new TemplateException("There is no text " + key);
+        }
+        return TemplateCatalogue.PLACEHOLDER.matcher(text).replaceAll(m -> {
+            String value = values.get(m.group(1));
+            if (value == null) {
+                throw new TemplateException(key + ": no Value for the Placeholder " + m.group(1));
+            }
+            return Matcher.quoteReplacement(SafeMessageText.oneLine(value));
+        });
+    }
+
     private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean allowLineBreaks,
             String joiner, Set<String> cleaned) {
         Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language);

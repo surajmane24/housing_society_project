@@ -5,25 +5,18 @@ import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.MailClass;
-import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.store.EmailStore;
 import com.hsp.notification.template.TemplateCatalogue;
 import com.hsp.people.service.NotificationContacts;
 import com.hsp.people.service.NotificationContacts.ContactFacts;
 import com.hsp.society.service.SocietyService;
-import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.env.Environment;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -33,7 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * his language, from "<Society name> via HSP" at the server's no-reply address, with a footer. The address is looked up here and
  * only here (never in a Delivery, attempt or log, AC-8.7, AC-18.3). It is the address of a <b>confirmed</b> person (Q3, BR-9); only the
  * confirmation code goes to an address not yet confirmed (AC-6.5). Set up only when switched on, with a mail server and a From
- * address (AC-19.2). The daily limits are counted just before the call ({@link MailBudget}). Provider answers are mapped by {@link EmailErrors}: a
+ * address (AC-19.2). The daily limits are counted just before the call ({@link MailBudget}), the mail itself goes out through {@link SmtpMail}. Provider answers are mapped by {@link EmailErrors}: a
  * send that may have been delivered is never retried.
  */
 @Component
@@ -42,31 +35,27 @@ public class EmailSender implements ChannelSender {
 
     private static final Logger log = LoggerFactory.getLogger(EmailSender.class);
 
-    private final ObjectProvider<JavaMailSender> mail;
-    private final NotificationEmailProperties properties;
+    private final SmtpMail smtp;
     private final NotificationContacts contacts;
     private final SocietyService societies;
     private final TemplateCatalogue templates;
     private final NotificationCatalogue catalogue;
     private final EmailStore store;
     private final MailBudget budget;
-    private final Environment environment;
     private final TransactionTemplate readTx;
     private final TransactionTemplate writeTx;
     private final String webAppUrl;
 
-    public EmailSender(ObjectProvider<JavaMailSender> mail, NotificationEmailProperties properties, NotificationContacts contacts,
-            SocietyService societies, TemplateCatalogue templates, NotificationCatalogue catalogue, EmailStore store, MailBudget budget,
-            Environment environment, PlatformTransactionManager transactions, @Value("${hsp.web-app-url:}") String webAppUrl) {
-        this.mail = mail;
-        this.properties = properties;
+    public EmailSender(SmtpMail smtp, NotificationContacts contacts, SocietyService societies, TemplateCatalogue templates,
+            NotificationCatalogue catalogue, EmailStore store, MailBudget budget, PlatformTransactionManager transactions,
+            @Value("${hsp.web-app-url:}") String webAppUrl) {
+        this.smtp = smtp;
         this.contacts = contacts;
         this.societies = societies;
         this.templates = templates;
         this.catalogue = catalogue;
         this.store = store;
         this.budget = budget;
-        this.environment = environment;
         this.readTx = new TransactionTemplate(transactions);
         this.readTx.setReadOnly(true);
         this.writeTx = new TransactionTemplate(transactions);
@@ -78,29 +67,14 @@ public class EmailSender implements ChannelSender {
         return Channel.EMAIL;
     }
 
-    /** Why e-mail is off on this server, or empty when it is on (AC-19.2). Never a secret. */
-    Optional<String> offReason() {
-        if (!properties.enabled()) {
-            return Optional.of("switched off");
-        }
-        String host = environment.getProperty("spring.mail.host");
-        if (host == null || host.isBlank() || mail.getIfAvailable() == null) {
-            return Optional.of("no mail host");
-        }
-        if (EmailAddress.parse(properties.fromAddress()).isEmpty()) {
-            return Optional.of("no valid From address");
-        }
-        return Optional.empty();
-    }
-
     @Override
     public boolean isSetUp() {
-        return offReason().isEmpty();
+        return smtp.offReason().isEmpty();
     }
 
     @Override
     public String statusText() {
-        return offReason().map(r -> "off: " + r).orElse("on");
+        return smtp.offReason().map(r -> "off: " + r).orElse("on");
     }
 
     /** AC-18.6, F-025 US-2: one place of the day is taken here, in the class of the type; at a limit the Delivery is skipped. */
@@ -117,8 +91,7 @@ public class EmailSender implements ChannelSender {
     @Override
     public SendResult send(OutgoingMessage message) {
         try {
-            JavaMailSender sender = mail.getIfAvailable();
-            if (sender == null || offReason().isPresent()) {
+            if (smtp.offReason().isPresent()) {
                 return SendResult.permanent(DeliveryReason.PROVIDER_ERROR);
             }
             Prepared prepared = readTx.execute(s -> prepare(message));
@@ -132,21 +105,21 @@ public class EmailSender implements ChannelSender {
             } catch (RuntimeException e) {
                 log.warn("Delivery {}: the masked address could not be saved ({})", message.deliveryId(), e.getClass().getSimpleName());
             }
-            MimeMessage mime = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mime, true, "UTF-8");
-            EmailComposer.Composed composed = prepared.composed;
-            helper.setFrom(new InternetAddress(properties.fromAddress(), composed.fromName(), "UTF-8"));
-            helper.setTo(new InternetAddress(prepared.address, null, "UTF-8"));
-            helper.setSubject(composed.subject());
-            helper.setText(composed.text(), composed.html());
-            sender.send(mime);
-            return SendResult.accepted();
+            SmtpMail.Sent sent = smtp.send(prepared.address, prepared.composed);
+            if (sent.error() != null) {
+                logNotSent(message, sent.error(), sent.result());
+            }
+            return sent.result();
         } catch (Exception e) {
             // only the kind of error is logged: the text of a mail exception can hold the address (AC-18.3)
             SendResult result = EmailErrors.map(e);
-            log.warn("Delivery {}: e-mail not sent ({} -> {} {})", message.deliveryId(), e.getClass().getSimpleName(), result.outcome(), result.reason());
+            logNotSent(message, e.getClass().getSimpleName(), result);
             return result;
         }
+    }
+
+    private static void logNotSent(OutgoingMessage message, String error, SendResult result) {
+        log.warn("Delivery {}: e-mail not sent ({} -> {} {})", message.deliveryId(), error, result.outcome(), result.reason());
     }
 
     private record Prepared(String address, EmailComposer.Composed composed, DeliveryReason refusal) {}
@@ -161,7 +134,7 @@ public class EmailSender implements ChannelSender {
         if (!mayUse || address.isEmpty()) {
             return new Prepared(null, null, DeliveryReason.NO_CONFIRMED_EMAIL);
         }
-        // checked again before the mail library sees it (header injection; an address from before the rule, E-14)
+        // an address from before the format rule (E-14); SmtpMail checks it again
         if (EmailAddress.parse(address).isEmpty()) {
             return new Prepared(null, null, DeliveryReason.ADDRESS_REFUSED);
         }
