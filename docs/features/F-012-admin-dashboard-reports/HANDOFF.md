@@ -570,3 +570,55 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: who sees what (AC-3.2 to 3.6, 11.5, 13.1 to 13.3), one figure one source (AC-3.9, 13.5), the files (US-8 to US-11), months and days at the turn of a month and a year in India (AC-3.8, 7.7), the phone by tests only (US-12). Reuse: `report-world.ts`, `xlsx.ts`, `ReportSupport`, `HarmlessCellsCheck`, `tools/load-test`. Watch out: AC-2.6 is the security tester's; DC-16 (a real phone) is open and never reported as passed; no mark of the load tool is changed; do not touch the user's containers and ports.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, or `developer` when a Critical or Major defect is found).
+
+---
+## 2026-12-26 21:45 — tester → security-tester
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** PASS WITH MINOR ISSUES (`04-test-report.md`)
+**Plan status set to:** Testing done
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** tests `9228592`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- Judged all 114 ACs: 110 pass, 3 partly (AC-1.4, 11.1, 11.10), 0 fail, 1 not run (AC-2.6, yours).
+- Added `ReportTesterIT` (12 tests): figures against own sums of the tables, limits, roles, turn of the year.
+- Tried a live server with 50,000 payments, 20,000 expenses and 10,000 flats, and ran the browser flow on own servers. All of these are stopped and removed.
+
+### Defects (all Minor, none blocks)
+- **BUG-1** (F-012, F-003): `_x003D_1+1` in a typed text is read as `=1+1` from the Excel file, without the quote prefix.
+- **BUG-2** (F-010, older): a push or e-mail is sometimes given up at once and never sent again. This is why `NoticeTimingIT` failed twice in CI; it is not chance.
+- **BUG-3** (F-008/F-009, older): a very large good picture is refused as "cannot be read" after 6 seconds.
+
+### Self-verification
+- CI 51966547012 on `9228592`: first try red in one test (`NoticeTimingIT`, BUG-2), the other three jobs green. Second try: 1,945 of 1,946 (1 skipped), failed: 0.
+- Not run: AC-2.6, the 15-minute load run again (AC-11.10), a real phone (DC-16, not passed), Microsoft Excel.
+
+### Instructions for security-tester
+1. **Read:** `04-test-report.md` sections 2 and 5, ADR-010, ADR-018.
+2. **Do:** AC-2.6 with your own files; judge BUG-1; try the access rules of every address and file; write `05-security-report.md`.
+3. **Reuse:** `ReportSupport`, `HarmlessCellsCheck`, `PoisonedDocument`, `tools/load-test/seed.sql` for many rows.
+4. **Watch out:** a red `NoticeTimingIT` in CI is BUG-2, not your change.
+
+### Open questions / blockers
+- None blocks. No new business question, no new default.
+- **For the Manager, proposed backlog items:** BUG-1; BUG-2 (before F-025, which sends login codes by e-mail); BUG-3 (own text "please try again"); the time limit of a proxy above 120 s (add to B-004); the line of AC-6.4 on the phone's dues list (Low); decide whether AC-1.4 is accepted as it is.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Testing done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: verdict PASS WITH MINOR ISSUES, status "Testing done", no Critical or Major defect |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` (section 4a, US-2, US-11, US-13) → `02-design.md` (sections 3, 7, 10) → `docs/decisions/ADR-010`, `ADR-018` → `04-test-report.md` (section 2, 5) → the latest note in `HANDOFF.md` (tester → security-tester).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Testing done", `04-test-report.md` exists, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: the security test of F-012, with AC-2.6 (repeat AC-2.1 and AC-2.2 with your own files) → deliver `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: AC-2.6; BUG-1 (`_x003D_...` in Excel files: judge the risk, also for the flat export of F-003); who sees what on every address and file (AC-3.2 to 3.6, 11.5, 13.1 to 13.3); limits of exports (AC-11.7 to 11.9); audit rows and log without names (AC-11.3, 11.11). Reuse: `ReportSupport`, `ReportTesterIT`, `HarmlessCellsCheck`, `PoisonedDocument`. Watch out: `NoticeTimingIT` can turn CI red by BUG-2 (F-010); DC-16 is never reported as passed; do not touch the user's containers and ports.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `manager`, or `developer` when a Critical or High finding exists).
