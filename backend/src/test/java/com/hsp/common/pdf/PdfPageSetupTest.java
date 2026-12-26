@@ -120,6 +120,32 @@ class PdfPageSetupTest {
         assertThat(PdfText.pages(pdf)).isEqualTo(1);
     }
 
+    /** What stands on the pages: each character with the number of its glyph and its place, whatever the font object is called. */
+    private static List<String> glyphs(byte[] pdf) throws Exception {
+        List<String> found = new ArrayList<>();
+        try (PDDocument d = Loader.loadPDF(pdf)) {
+            new PDFTextStripper() {
+                @Override
+                protected void processTextPosition(TextPosition p) {
+                    if (p.getY() < 700) { // not the page number, which has another place with a page mark
+                        found.add(p.getUnicode() + " " + p.getCharacterCodes()[0] + " " + Math.round(p.getX() * 10) + " " + p.getFont().getName().replaceAll(".*\\+", ""));
+                    }
+                }
+            }.getText(d);
+        }
+        return found;
+    }
+
+    /** Text without Devanagari takes a quicker way in a report; the glyphs must be those of the receipt. Names in Devanagari still join their letters. */
+    @Test
+    void theQuickWayDrawsTheSameGlyphs() throws Exception {
+        List<Column> columns = List.of(new Column("Name", 3, false), new Column("Amount", 1, true));
+        List<List<String>> rows = List.of(List.of("Office fi ffl AV To 1/2 é–“x” Ünal", "₹12,34,567.89"), List.of("क्षत्रिय श्री प्रज्ञा र्कि Asha", PdfDocument.MINUS + "₹0.10"), List.of("Total", "₹1.00"));
+        byte[] receipt = PdfDocument.create("", "").table(columns, rows, 1).toBytes();
+        byte[] report = PdfDocument.create(new PageSetup("", false, List.of())).table(columns, rows, 1).toBytes();
+        assertThat(glyphs(report)).hasSizeGreaterThan(60).isEqualTo(glyphs(receipt));
+    }
+
     /** RF-4, R-7. */
     @Test
     void theFontHasTheMinusSign() {

@@ -7,6 +7,10 @@ import java.io.InputStream;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.fontbox.ttf.CmapLookup;
+import org.apache.fontbox.ttf.TTFParser;
+import org.apache.fontbox.ttf.TrueTypeFont;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -53,6 +57,9 @@ public final class PdfDocument {
     private final PDDocument doc = new PDDocument();
     private final PDType0Font regular;
     private final PDType0Font bold;
+    /** The same two fonts for text without Devanagari in a report; null in the receipt and the bill. See {@link #fontFor}. */
+    private final PDType0Font plainRegular;
+    private final PDType0Font plainBold;
     private final PDRectangle paper;
     /** Between the margins. */
     private final float width;
@@ -64,12 +71,14 @@ public final class PdfDocument {
     private String stamp;
     private boolean finished;
 
-    private PdfDocument(String title, String pageMark, boolean landscape, List<String> headerLines) {
+    private PdfDocument(String title, String pageMark, boolean landscape, List<String> headerLines, boolean report) {
         this.paper = landscape ? new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth()) : PDRectangle.A4;
         this.width = paper.getWidth() - 2 * MARGIN;
         try {
             this.regular = PDType0Font.load(doc, new ByteArrayInputStream(REGULAR), true);
             this.bold = PDType0Font.load(doc, new ByteArrayInputStream(BOLD), true);
+            this.plainRegular = report ? plain(REGULAR) : null;
+            this.plainBold = report ? plain(BOLD) : null;
             doc.getDocumentInformation().setTitle(clean(title));
             doc.getDocumentInformation().setProducer("HSP");
             this.pageMark = clean(pageMark);
@@ -82,12 +91,30 @@ public final class PdfDocument {
 
     /** A new document; {@code title} is the document title (the number), {@code pageMark} is printed on every page. */
     public static PdfDocument create(String title, String pageMark) {
-        return new PdfDocument(title, pageMark, false, List.of());
+        return new PdfDocument(title, pageMark, false, List.of(), false);
     }
 
     /** A new document with these lines at the top of every page. */
     public static PdfDocument create(PageSetup setup) {
-        return new PdfDocument(setup.title(), "", setup.landscape(), setup.headerLines());
+        return new PdfDocument(setup.title(), "", setup.landscape(), setup.headerLines(), true);
+    }
+
+    /** The font without the joining of letters. */
+    private PDType0Font plain(byte[] font) throws IOException {
+        TrueTypeFont ttf = new TTFParser().parse(new RandomAccessReadBuffer(font));
+        ttf.setEnableGsub(false);
+        return PDType0Font.load(doc, ttf, true);
+    }
+
+    /**
+     * Devanagari letters join, and PDFBox works that out for every text of a font that can do it, whatever the text: 2,000 rows of nine cells took 20 s and more,
+     * nearly all of it for amounts and dates. Latin letters, digits, signs and the rupee sign have nothing to join and are drawn by the plain font.
+     */
+    private PDType0Font fontFor(String s, PDType0Font font) {
+        if (plainRegular == null || !s.codePoints().allMatch(cp -> cp < 0x0300 || cp >= 0x2000 && cp < 0x2C00)) {
+            return font;
+        }
+        return font == bold ? plainBold : plainRegular;
     }
 
     private static byte[] read(String path) {
@@ -225,7 +252,7 @@ public final class PdfDocument {
                 try (PDPageContentStream c = new PDPageContentStream(doc, pages.get(i), PDPageContentStream.AppendMode.APPEND, true, true)) {
                     String footer = "Page " + (i + 1) + " of " + count;
                     c.beginText();
-                    c.setFont(regular, 8);
+                    c.setFont(fontFor(footer, regular), 8);
                     c.newLineAtOffset(MARGIN + (width - width(footer, regular, 8)) / 2, MARGIN - 4);
                     c.showText(footer);
                     c.endText();
@@ -278,10 +305,10 @@ public final class PdfDocument {
         return sb.toString();
     }
 
-    private static final org.apache.fontbox.ttf.CmapLookup CMAP = cmap();
+    private static final CmapLookup CMAP = cmap();
 
-    private static org.apache.fontbox.ttf.CmapLookup cmap() {
-        try (org.apache.fontbox.ttf.TrueTypeFont ttf = new org.apache.fontbox.ttf.TTFParser().parse(new org.apache.pdfbox.io.RandomAccessReadBuffer(REGULAR))) {
+    private static CmapLookup cmap() {
+        try (TrueTypeFont ttf = new TTFParser().parse(new RandomAccessReadBuffer(REGULAR))) {
             return ttf.getUnicodeCmapLookup();
         } catch (IOException e) {
             throw new IllegalStateException("Font unreadable", e);
@@ -418,7 +445,7 @@ public final class PdfDocument {
         }
         try {
             out.beginText();
-            out.setFont(font, size);
+            out.setFont(fontFor(s, font), size);
             out.newLineAtOffset(x, baseline);
             out.showText(s);
             out.endText();
