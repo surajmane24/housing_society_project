@@ -92,6 +92,11 @@ class LoginCodeDispatcherTest {
         return output.getAll().lines().filter(l -> l.contains(text)).toList();
     }
 
+    /** The log pattern depends on the test that ran before in the same process, so the name of the class may be shortened. */
+    private static List<String> warnings(CapturedOutput output) {
+        return output.getAll().lines().filter(l -> l.matches(".* WARN .*hsp\\.auth\\..*")).toList();
+    }
+
     /** AC-3.6: what does not fit is dropped, with one line a minute that counts the codes since the last line and holds nothing else. */
     @Test
     void aFullSendQueueDropsTheCodeAndCountsItOnceAMinute(CapturedOutput output) throws Exception {
@@ -147,14 +152,14 @@ class LoginCodeDispatcherTest {
         assertThat(calls).hasSize(3);
         assertThat(calls.get(1) - calls.get(0)).isGreaterThan(TimeUnit.MILLISECONDS.toNanos(40));
         assertThat(calls.get(2) - calls.get(0)).isGreaterThan(TimeUnit.MILLISECONDS.toNanos(160));
-        assertThat(lines(output, " WARN com.hsp")).singleElement().asString().endsWith("A login code could not be sent (NO_CONNECTION)");
+        assertThat(warnings(output)).singleElement().asString().endsWith("A login code could not be sent (NO_CONNECTION)");
     }
 
     @Test
     void aLaterTryThatSucceedsLeavesNoLine(CapturedOutput output) {
         start(false, 1, 1, Duration.ofSeconds(5), () -> calls.size() < 2 ? new Result(Outcome.TEMPORARY, "PROVIDER_BUSY") : Result.OK).resolve(pending());
         assertThat(calls).hasSize(2);
-        assertThat(lines(output, " WARN com.hsp")).isEmpty();
+        assertThat(warnings(output)).isEmpty();
     }
 
     @Test
@@ -165,7 +170,7 @@ class LoginCodeDispatcherTest {
             throw new IllegalStateException("asha.p@example.in 482913");
         }).resolve(pending());
         assertThat(calls).hasSize(2);
-        assertThat(lines(output, " WARN com.hsp")).hasSize(2).last().asString().endsWith("A login code could not be sent (IllegalStateException)");
+        assertThat(warnings(output)).hasSize(2).last().asString().endsWith("A login code could not be sent (IllegalStateException)");
         assertThat(output.getAll()).doesNotContain("482913").doesNotContain("asha.p");
     }
 
@@ -176,7 +181,7 @@ class LoginCodeDispatcherTest {
         start(false, 1, 1, Duration.ofMillis(150), this::blocked).resolve(pending());
         assertThat(Duration.ofNanos(System.nanoTime() - before)).isBetween(Duration.ofMillis(100), Duration.ofSeconds(5));
         assertThat(calls).hasSize(1);
-        assertThat(lines(output, " WARN com.hsp")).singleElement().asString().endsWith("A login code could not be sent (TIMEOUT)");
+        assertThat(warnings(output)).singleElement().asString().endsWith("A login code could not be sent (TIMEOUT)");
     }
 
     /** AC-3.11: a stop of the server loses what waits; nothing of it is sent afterwards. */

@@ -110,7 +110,7 @@ class LoginCodeResolverTest {
         when(places.take(any(), any())).thenThrow(new IllegalStateException("no connection for asha.p@example.in 482913"));
         assertThat(resolver.resolve(pending)).isEmpty();
         verify(store, never()).arm(any(), any());
-        assertThat(output.getAll().lines().filter(l -> l.contains(" WARN com.hsp"))).singleElement().asString()
+        assertThat(output.getAll().lines().filter(l -> l.matches(".* WARN .*hsp\\.auth\\..*"))).singleElement().asString()
                 .endsWith("A login code could not be prepared (IllegalStateException)");
         assertThat(output.getAll()).doesNotContain("482913").doesNotContain("asha.p");
     }
