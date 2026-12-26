@@ -1,9 +1,9 @@
 package com.hsp.notification.email;
 
-import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.MailClass;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.store.EmailStore;
@@ -13,11 +13,8 @@ import com.hsp.people.service.NotificationContacts.ContactFacts;
 import com.hsp.society.service.SocietyService;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * his language, from "<Society name> via HSP" at the server's no-reply address, with a footer. The address is looked up here and
  * only here (never in a Delivery, attempt or log, AC-8.7, AC-18.3). It is the address of a <b>confirmed</b> person (Q3, BR-9); only the
  * confirmation code goes to an address not yet confirmed (AC-6.5). Set up only when switched on, with a mail server and a From
- * address (AC-19.2). The daily limit is counted just before the call (AC-18.6). Provider answers are mapped by {@link EmailErrors}: a
+ * address (AC-19.2). The daily limits are counted just before the call ({@link MailBudget}). Provider answers are mapped by {@link EmailErrors}: a
  * send that may have been delivered is never retried.
  */
 @Component
@@ -54,16 +51,15 @@ public class EmailSender implements ChannelSender {
     private final TemplateCatalogue templates;
     private final NotificationCatalogue catalogue;
     private final EmailStore store;
+    private final MailBudget budget;
     private final Environment environment;
-    private final Clock clock;
     private final TransactionTemplate readTx;
     private final TransactionTemplate writeTx;
     private final String webAppUrl;
-    private final AtomicReference<LocalDate> warnedOn = new AtomicReference<>();
 
     public EmailSender(ObjectProvider<JavaMailSender> mail, NotificationEmailProperties properties, NotificationContacts contacts,
-            SocietyService societies, TemplateCatalogue templates, NotificationCatalogue catalogue, EmailStore store, Environment environment,
-            Clock clock, PlatformTransactionManager transactions, @Value("${hsp.web-app-url:}") String webAppUrl) {
+            SocietyService societies, TemplateCatalogue templates, NotificationCatalogue catalogue, EmailStore store, MailBudget budget,
+            Environment environment, PlatformTransactionManager transactions, @Value("${hsp.web-app-url:}") String webAppUrl) {
         this.mail = mail;
         this.properties = properties;
         this.contacts = contacts;
@@ -71,8 +67,8 @@ public class EmailSender implements ChannelSender {
         this.templates = templates;
         this.catalogue = catalogue;
         this.store = store;
+        this.budget = budget;
         this.environment = environment;
-        this.clock = clock;
         this.readTx = new TransactionTemplate(transactions);
         this.readTx.setReadOnly(true);
         this.writeTx = new TransactionTemplate(transactions);
@@ -109,17 +105,15 @@ public class EmailSender implements ChannelSender {
         return offReason().map(r -> "off: " + r).orElse("on");
     }
 
-    /** AC-18.6: the day's count is taken here, atomically; at the limit the Delivery is skipped and one line a day is logged. */
+    /** AC-18.6, F-025 US-2: one place of the day is taken here, in the class of the type; at a limit the Delivery is skipped. */
     @Override
     public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
-        LocalDate today = BusinessTime.today(clock);
-        if (store.takeDailySlot(today, properties.limits().otherPerDay())) {
-            return Optional.empty();
-        }
-        if (!today.equals(warnedOn.getAndSet(today))) {
-            log.warn("The daily e-mail limit of {} is reached: further e-mails of today are skipped", properties.limits().otherPerDay());
-        }
-        return Optional.of(DeliveryReason.DAILY_EMAIL_LIMIT);
+        MailClass mailClass = catalogue.isType(message.type()) ? catalogue.type(message.type()).mailClass() : MailClass.OTHER;
+        return switch (budget.take(mailClass, message.societyId())) {
+            case TAKEN -> Optional.empty();
+            case INSTALLATION_LIMIT -> Optional.of(DeliveryReason.DAILY_EMAIL_LIMIT);
+            case SOCIETY_LIMIT -> Optional.of(DeliveryReason.SOCIETY_EMAIL_LIMIT);
+        };
     }
 
     @Override

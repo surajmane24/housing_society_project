@@ -1741,6 +1741,7 @@
     "ALREADY_READ": "पहले ही पढ़ा जा चुका है",
     "TOO_MANY": "बहुत ज़्यादा",
     "DAILY_EMAIL_LIMIT": "रोज़ की ई-मेल सीमा पूरी हो गई",
+    "SOCIETY_EMAIL_LIMIT": "इस सोसाइटी की रोज़ की ई-मेल सीमा पूरी हो गई",
     "PERSON_NOT_ACTIVE": "व्यक्ति अब सक्रिय नहीं है",
     "NO_LONGER_LINKED": "अब फ़्लैट से जुड़े नहीं",
     "SOURCE_CLOSED": "अब उपलब्ध नहीं",

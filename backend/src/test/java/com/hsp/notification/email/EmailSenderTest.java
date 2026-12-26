@@ -2,7 +2,6 @@ package com.hsp.notification.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -15,10 +14,12 @@ import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.ChannelSender.Outcome;
 import com.hsp.notification.api.ChannelSender.SendResult;
 import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.MailClass;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Priority;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.config.NotificationEmailProperties.Limits;
+import com.hsp.notification.email.MailBudget.Place;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.store.EmailStore;
 import com.hsp.notification.template.TemplateCatalogue;
@@ -32,9 +33,6 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 import java.net.ConnectException;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,8 +58,8 @@ class EmailSenderTest {
     final TemplateCatalogue templates = mock(TemplateCatalogue.class);
     final NotificationCatalogue catalogue = mock(NotificationCatalogue.class);
     final EmailStore store = mock(EmailStore.class);
+    final MailBudget budget = mock(MailBudget.class);
     final MockEnvironment env = new MockEnvironment().withProperty("spring.mail.host", "mail.example");
-    final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
     @SuppressWarnings("unchecked")
     final ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
 
@@ -77,11 +75,11 @@ class EmailSenderTest {
         when(catalogue.type("TEST_NOTICE")).thenReturn(NotificationTypeDefinition.of("TEST_NOTICE", "ACCOUNT").channels(Channel.EMAIL).build());
         when(catalogue.isType("EMAIL_CONFIRMATION_CODE")).thenReturn(true);
         when(catalogue.type("EMAIL_CONFIRMATION_CODE"))
-                .thenReturn(NotificationTypeDefinition.of("EMAIL_CONFIRMATION_CODE", "ACCOUNT").channels(Channel.EMAIL).unconfirmedEmailAllowed().build());
+                .thenReturn(NotificationTypeDefinition.of("EMAIL_CONFIRMATION_CODE", "ACCOUNT").channels(Channel.EMAIL).unconfirmedEmailAllowed().accountMail().build());
     }
 
     EmailSender sender(boolean enabled, String from, int limit) {
-        return new EmailSender(provider, new NotificationEmailProperties(enabled, from, new Limits(null, null, limit, null, null, null)), contacts, societies, templates, catalogue, store, env, clock,
+        return new EmailSender(provider, new NotificationEmailProperties(enabled, from, new Limits(null, null, limit, null, null, null)), contacts, societies, templates, catalogue, store, budget, env,
                 mock(PlatformTransactionManager.class), "https://app.example/");
     }
 
@@ -133,7 +131,7 @@ class EmailSenderTest {
         assertThat(m.getHeader("Bcc")).isNull();
         String raw = rawOf(m);
         assertThat(raw).contains("text/plain").contains("text/html").contains("Change it under Profile: https://app.example/profile");
-        verify(store, never()).takeDailySlot(any(), anyInt());
+        verify(budget, never()).take(any(), any());
     }
 
     /** AC-5.4 / BR-9: an address that is not confirmed gets nothing, and never a mail library call. */
@@ -169,10 +167,22 @@ class EmailSenderTest {
     @Test
     void dailyLimit() {
         EmailSender s = sender(true, "no-reply@hsp.local", 2);
-        when(store.takeDailySlot(java.time.LocalDate.of(2026, 12, 21), 2)).thenReturn(true, true, false);
+        when(budget.take(MailClass.OTHER, society)).thenReturn(Place.TAKEN, Place.TAKEN, Place.INSTALLATION_LIMIT, Place.SOCIETY_LIMIT);
         assertThat(s.skipBeforeSend(message("TEST_NOTICE"))).isEmpty();
         assertThat(s.skipBeforeSend(message("TEST_NOTICE"))).isEmpty();
         assertThat(s.skipBeforeSend(message("TEST_NOTICE"))).contains(DeliveryReason.DAILY_EMAIL_LIMIT);
+        assertThat(s.skipBeforeSend(message("TEST_NOTICE"))).contains(DeliveryReason.SOCIETY_EMAIL_LIMIT);
+    }
+
+    /** F-025 AC-2.1: the code counts as an account mail; a type this server does not know counts with "all other mails". */
+    @Test
+    void theClassComesFromTheType() {
+        EmailSender s = sender(true, "no-reply@hsp.local", 2);
+        when(budget.take(any(), any())).thenReturn(Place.TAKEN);
+        s.skipBeforeSend(message("EMAIL_CONFIRMATION_CODE"));
+        verify(budget).take(MailClass.ACCOUNT, society);
+        s.skipBeforeSend(message("NOT_KNOWN_HERE"));
+        verify(budget).take(MailClass.OTHER, society);
     }
 
     /** R-1: a connection that never came up is retried; one that failed after connecting is not. */

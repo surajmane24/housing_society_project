@@ -1741,6 +1741,7 @@
     "ALREADY_READ": "Already read",
     "TOO_MANY": "Too many",
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
+    "SOCIETY_EMAIL_LIMIT": "Daily e-mail limit of this society reached",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
     "SOURCE_CLOSED": "No longer available",

@@ -27,6 +27,7 @@ public final class NotificationTypeDefinition {
     private final Set<SocietySwitch> switches;
     private final boolean transientValues;
     private final boolean unconfirmedEmailAllowed;
+    private final MailClass mailClass;
 
     private NotificationTypeDefinition(Builder b) {
         this.code = b.code;
@@ -38,6 +39,7 @@ public final class NotificationTypeDefinition {
         this.switches = b.switches.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(b.switches));
         this.transientValues = b.transientValues;
         this.unconfirmedEmailAllowed = b.unconfirmedEmailAllowed;
+        this.mailClass = b.mailClass;
     }
 
     public static Builder of(String code, String category) {
@@ -91,6 +93,11 @@ public final class NotificationTypeDefinition {
         return unconfirmedEmailAllowed;
     }
 
+    /** The daily limit the e-mails of this type count for (F-025 US-2). */
+    public MailClass mailClass() {
+        return mailClass;
+    }
+
     @Override
     public String toString() {
         return "NotificationType[" + code + "]";
@@ -106,6 +113,7 @@ public final class NotificationTypeDefinition {
         private final Set<SocietySwitch> switches = EnumSet.noneOf(SocietySwitch.class);
         private boolean transientValues;
         private boolean unconfirmedEmailAllowed;
+        private MailClass mailClass = MailClass.OTHER;
 
         private Builder(String code, String category) {
             if (code == null || !CODE.matcher(code).matches()) {
@@ -155,6 +163,12 @@ public final class NotificationTypeDefinition {
         /** The e-mail Channel of this type may use an address that is not confirmed (only the confirmation code itself, BR-9). */
         public Builder unconfirmedEmailAllowed() {
             this.unconfirmedEmailAllowed = true;
+            return this;
+        }
+
+        /** The e-mails of this type are account mails ({@link MailClass#ACCOUNT}): they have their own small daily limit. */
+        public Builder accountMail() {
+            this.mailClass = MailClass.ACCOUNT;
             return this;
         }
 

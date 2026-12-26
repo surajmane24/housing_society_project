@@ -14,6 +14,7 @@ import com.hsp.notification.api.Value;
 import com.hsp.notification.config.F010NotificationTypes;
 import com.hsp.notification.dto.EmailCodeRequested;
 import com.hsp.notification.dto.EmailConfirmed;
+import com.hsp.notification.email.MailBudget;
 import com.hsp.notification.entity.EmailConfirmation;
 import com.hsp.notification.repository.EmailConfirmationRepository;
 import com.hsp.people.service.NotificationContacts;
@@ -34,7 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * US-6, design 5.11 (N8, N9): a person confirms his e-mail address with a 6-digit code sent to it. The code and the address are stored only
  * as keyed MACs ({@link HmacHasher}, D-17, AC-6.6); the code itself exists in memory and in the e-mail only (a secret Value, never stored,
- * never logged, never audited). Valid 15 minutes; 5 wrong tries kill it (AC-6.3); at most 3 codes per person per hour (AC-6.4); asking
+ * never logged, never audited). Valid 15 minutes; 5 wrong tries kill it (AC-6.3); at most 3 codes per person per hour (AC-6.4) and 3 per target address (F-025 AC-2.5); asking
  * again replaces the open codes; a changed address makes the code worthless (AC-6.5). Nothing is unique on the address (AC-6.7).
  */
 @Service
@@ -50,19 +51,21 @@ public class EmailConfirmationService {
     private final HmacHasher hasher;
     private final AdvisoryLock locks;
     private final NotificationService notifications;
+    private final MailBudget budget;
     private final AuditLog audit;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final int codesPerHour;
 
     public EmailConfirmationService(NotificationContacts contacts, EmailConfirmationRepository rows, HmacHasher hasher, AdvisoryLock locks,
-            NotificationService notifications, AuditLog audit, Clock clock, PlatformTransactionManager transactions,
+            NotificationService notifications, MailBudget budget, AuditLog audit, Clock clock, PlatformTransactionManager transactions,
             @org.springframework.beans.factory.annotation.Value("${hsp.notification.limits.email-codes-per-hour:3}") int codesPerHour) {
         this.contacts = contacts;
         this.rows = rows;
         this.hasher = hasher;
         this.locks = locks;
         this.notifications = notifications;
+        this.budget = budget;
         this.audit = audit;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactions);
@@ -84,14 +87,16 @@ public class EmailConfirmationService {
             Instant now = clock.instant();
             List<EmailConfirmation> recent = rows.findByMemberIdAndCreatedAtAfterOrderByCreatedAtAsc(member, now.minus(WINDOW));
             if (recent.size() >= codesPerHour) {
-                Instant retryAt = recent.get(recent.size() - codesPerHour).getCreatedAt().plus(WINDOW);
-                throw new HspException(ErrorCode.RATE_LIMITED, "Too many e-mail codes")
-                        .with("retryAt", retryAt.toString())
-                        .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
+                throw tooManyCodes(now, recent.get(recent.size() - codesPerHour).getCreatedAt().plus(WINDOW));
             }
+            // F-025 AC-2.5 (B-045): a mailbox gets few codes an hour, whoever types its address; the answer is the same as for the own limit
+            String addressHash = addressHash(facts.email());
+            budget.takeForAddress(MailBudget.Purpose.PROOF, addressHash).ifPresent(retryAt -> {
+                throw tooManyCodes(now, retryAt);
+            });
             List<EmailConfirmation> open = rows.findByMemberIdAndUsedAtIsNullOrderByCreatedAtDesc(member);
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
-            EmailConfirmation row = rows.saveAndFlush(new EmailConfirmation(member, facts.personId(), addressHash(facts.email()),
+            EmailConfirmation row = rows.saveAndFlush(new EmailConfirmation(member, facts.personId(), addressHash,
                     "0".repeat(64), now.plus(VALID_FOR)));
             row.setCodeHash(codeHash(row.getId(), code));
             open.forEach(old -> old.markUsed(now)); // asking again replaces the codes that were still open
@@ -99,6 +104,12 @@ public class EmailConfirmationService {
                     .recipients(RecipientRule.persons(member)).value("code", Value.secret(code)).requestedBy(member).build());
             return new EmailCodeRequested(row.getValidUntil());
         });
+    }
+
+    private static HspException tooManyCodes(Instant now, Instant retryAt) {
+        return new HspException(ErrorCode.RATE_LIMITED, "Too many e-mail codes")
+                .with("retryAt", retryAt.toString())
+                .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
     }
 
     private record Checked(ErrorCode error, int triesLeft) {}
