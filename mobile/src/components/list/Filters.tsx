@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSearchText } from '@hsp/shared/list';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TextField } from '@/components/form/TextField';
 import { colors } from '@/theme';
@@ -20,13 +20,7 @@ export function SearchFilter({
   maxLength?: number;
   testID?: string;
 }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onChange(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onChange]);
+  const [text, setText] = useSearchText(value, onChange);
   return (
     <TextField
       testID={testID}
