@@ -102,7 +102,7 @@ public class LoginCodeService {
             if (wait > 0) {
                 throw new HspException(ErrorCode.RATE_LIMITED, "Limit reached").with("retryAfterSeconds", wait);
             }
-            boolean deliverable = directory.findByMobile(mobile, now).isPresent();
+            boolean deliverable = directory.findForLogin(mobile, now).isPresent();
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
             store.insert(id, mobileHash, addressHash, codeHash(id, code), deliverable, now, now.plus(props.codeTtl()));
@@ -142,7 +142,7 @@ public class LoginCodeService {
                 return new LoginOutcome.TooManyWrongCodes(wrongCodeWait);
             }
             boolean match = HmacHasher.constantTimeEquals(row.codeHash(), codeHash(row.id(), code));
-            Optional<Access> access = match && row.deliverable() ? directory.findByMobile(mobile, now) : Optional.empty();
+            Optional<Access> access = match && row.deliverable() ? directory.findForLogin(mobile, now).map(AccessDirectory.LoginAccess::access) : Optional.empty();
             if (access.isEmpty()) {
                 store.addAttempt(row.id());
                 store.insertFailure(addressHash, now);

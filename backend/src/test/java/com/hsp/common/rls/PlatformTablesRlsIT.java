@@ -78,20 +78,30 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
         assertThat(owner.queryForObject("select count(*) from person where mobile = '+919000000997'", Long.class)).isEqualTo(1);
     }
 
-    /** AC-5.5: the login path gives exactly the five access fields of a person who may log in, for any society, and nothing for others. */
+    /**
+     * AC-5.5, F-025 (V30): the login path gives the five access fields and the four fields of the code mail of the one person who may log in,
+     * for any society, and nothing for others.
+     */
     @Test
-    void loginPathReturnsOnlyTheAccessFields() throws Exception {
+    void loginPathReturnsOnlyTheAccessAndMailFields() throws Exception {
         RlsFixture.Data a = fixture.society("A");
         RlsFixture.Data b = fixture.society("B");
         // no society in the thread: the society is not known before the login
         assertThat(SocietyContext.current()).isNull();
-        var access = directory.findByMobile(MobileNumber.of(b.tenantMobile().substring(3)), Instant.now()).orElseThrow();
+        owner.update("update person set email = 'Nisha.I@example.in' where id = ?", b.tenantPersonId());
+        var found = directory.findForLogin(MobileNumber.of(b.tenantMobile().substring(3)), Instant.now()).orElseThrow();
+        var access = found.access();
         assertThat(access.societyId()).isEqualTo(b.societyId());
         assertThat(access.memberId()).isEqualTo(b.tenantMemberId());
         assertThat(access.personId()).isEqualTo(b.tenantPersonId());
+        assertThat(found.personName()).isEqualTo("Nisha Iyer");
+        assertThat(found.email()).isEqualTo("Nisha.I@example.in");
+        assertThat(found.language()).isEqualTo("en");
+        assertThat(found.societyName()).isEqualTo(owner.queryForObject("select name from society where id = ?", String.class, b.societyId()));
+        assertThat(found.toString()).doesNotContain("Nisha").doesNotContain("@");
         assertThat(directory.loadAccess(a.admin().member().getId(), Instant.now()).orElseThrow().societyId()).isEqualTo(a.societyId());
-        assertThat(directory.findByMobile(MobileNumber.of("9000000000"), Instant.now())).isEmpty();
-        List<String> columns = appJdbc.query("select * from hsp_rls.access_by_mobile(?, now())", rs -> {
+        assertThat(directory.findForLogin(MobileNumber.of("9000000000"), Instant.now())).isEmpty();
+        List<String> columns = appJdbc.query("select * from hsp_rls.login_by_mobile(?, now())", rs -> {
             ResultSetMetaData md = rs.getMetaData();
             java.util.ArrayList<String> names = new java.util.ArrayList<>();
             for (int i = 1; i <= md.getColumnCount(); i++) {
@@ -99,13 +109,33 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
             }
             return names;
         }, b.tenantMobile());
-        assertThat(columns).containsExactly("person_id", "member_id", "society_id", "roles", "status");
+        assertThat(columns).containsExactly("person_id", "member_id", "society_id", "roles", "status", "person_name", "language", "email",
+                "society_name");
         assertThat(appJdbc.queryForObject("select count(*) from hsp_rls.access_by_member(?, now())", Long.class, UUID.randomUUID())).isZero();
         // the login times are written without a society in the thread, one row, no version change
         long version = owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId());
         directory.recordLogin(b.tenantMemberId());
         assertThat(owner.queryForObject("select last_login_at is not null from society_member where id = ?", Boolean.class, b.tenantMemberId())).isTrue();
         assertThat(owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId())).isEqualTo(version);
+    }
+
+    /** F-025 AC-5.2: a login confirms the address it was mailed to, once, and only while it is still the address of the person. */
+    @Test
+    void aLoginConfirmsOnlyTheAddressThePersonStillHas() throws Exception {
+        RlsFixture.Data b = fixture.society("B");
+        UUID person = b.tenantPersonId();
+        String confirmed = "select email_confirmed_at is not null from person where id = ?";
+        owner.update("update person set email = 'Nisha@example.in', email_confirmed_at = null where id = ?", person);
+        long version = owner.queryForObject("select version from person where id = ?", Long.class, person);
+        assertThat(directory.confirmLoginEmail(person, "other@example.in")).isFalse();
+        assertThat(directory.confirmLoginEmail(UUID.randomUUID(), "nisha@example.in")).isFalse();
+        assertThat(owner.queryForObject(confirmed, Boolean.class, person)).isFalse();
+        assertThat(directory.confirmLoginEmail(person, "nisha@EXAMPLE.in")).isTrue();
+        assertThat(owner.queryForObject(confirmed, Boolean.class, person)).isTrue();
+        assertThat(directory.confirmLoginEmail(person, "nisha@example.in")).as("already confirmed").isFalse();
+        assertThat(owner.queryForObject("select version from person where id = ?", Long.class, person)).isEqualTo(version);
+        owner.update("update person set email = null, email_confirmed_at = null where id = ?", person);
+        assertThat(directory.confirmLoginEmail(person, null)).as("no address").isFalse();
     }
 
     /** AC-5.5 */
@@ -144,7 +174,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
     /** AC-5.5: the functions belong to the owner, run with the owner's rights, have a fixed search path, and only the right ones may be called. */
     @Test
     void narrowFunctionsAreOwnerOwnedSecurityDefinerWithAFixedSearchPath() {
-        List<String> narrow = List.of("access_by_mobile", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
+        List<String> narrow = List.of("login_by_mobile", "confirm_login_email", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
                 "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing",
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
                 "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",

@@ -27,7 +27,9 @@ final class SqlNameRules {
             Map.entry("set_config", "DatabaseSocietyBinder.java"),
             Map.entry("hsp.society_id", "DatabaseSocietyBinder.java"),
             Map.entry("binding_key", "DatabaseSocietyBinder.java"),
-            Map.entry("access_by_mobile", "AccessDirectory.java"),
+            // F-025 (V30): replaces access_by_mobile; and the confirmation of an address by a login
+            Map.entry("login_by_mobile", "AccessDirectory.java"),
+            Map.entry("confirm_login_email", "AccessDirectory.java"),
             Map.entry("access_by_member", "AccessDirectory.java"),
             Map.entry("record_login", "AccessDirectory.java"),
             Map.entry("mobile_in_use", "AccessDirectory.java"),

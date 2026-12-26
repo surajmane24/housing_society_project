@@ -127,7 +127,9 @@ final class GuardRails {
      * on its line is a violation, so a new caller needs a line here and a line in ADR-007.
      */
     static final Map<String, Set<String>> NARROW_PATH_CALLERS = Map.ofEntries(
-            Map.entry(ACCESS_DIRECTORY + ".findByMobile", Set.of("com.hsp.auth.service.LoginCodeService")),
+            // F-025 (V30, ADR-012 amendment 2026-12-27): the person behind a number with the address of his code, and the confirmation by a login
+            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
+            Map.entry(ACCESS_DIRECTORY + ".confirmLoginEmail", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".recordLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
             Map.entry(ACCESS_DIRECTORY + ".mobileInUse", Set.of(PEOPLE_COMMANDS)),
