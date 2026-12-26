@@ -1,5 +1,5 @@
 # F-012 Admin dashboard & reports: Developer notes
-**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7), slice 4 (T-22 to T-24, S4.1 to S4.7), slice 5 (T-25, S5.1 to S5.7)
+**Author:** developer · **Date:** 2026-12-26 · **Round:** 1 · **Parts:** slice 0 (T-1 to T-4, sections 1 to 10), slice 1 (T-5 to T-11, S1.1 to S1.9), slice 2 (T-12 to T-15, S2.1 to S2.7), slice 3 (T-16 to T-21, S3.1 to S3.7), slice 4 (T-22 to T-24, S4.1 to S4.7), slice 5 (T-25, S5.1 to S5.7), **slice 6 (T-26 to T-28, S6.1 to S6.9; the table of all 114 ACs is S6.8)**
 
 ## 1. Task checklist (slice 0), commits in order (AC-1.10)
 | Task | Commits | Result |
@@ -788,3 +788,146 @@ Tests without a file name are in mobile `DashboardScreen.test.tsx`; it opens the
 > 5. Focus on: AC-3.9, 11.9, 11.10, 13.7, 13.8, 13.10, 1.3, 1.11, 13.9. Reuse: `tools/load-test`, `win.py`, the existing Playwright helpers, `DASHBOARD_LINKS`. Watch out: change no mark and no memory figure to make the run pass; a run that cannot be made is reported as not run (AC-11.10 not met, stage DONE WITH ISSUES), never as passed; do not touch the user's containers and ports.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`).
+
+---
+
+# Slice 6: the proofs (T-26 to T-28)
+
+## S6.1 Task checklist
+| Task | Commit | Result |
+|---|---|---|
+| [x] T-27 browser flow, screenshots | `b41b644` | ✅ |
+| [x] T-26 load tool with exports, the 15-minute run | `61e557b` | ✅ the run was made; P1, P2 and P3 pass |
+| [x] T-28 registry, this AC table, CI times, changed tests | documents commit after `61e557b` | ✅ |
+
+T-27 came first because free memory was short.
+
+## S6.2 Files and reuse
+- **Browser tests, new:** `web/e2e/report-world.ts` (data and hand-worked figures), `xlsx.ts` (reads a file HSP made), `reports.spec.ts` (5 tests), `reports.screens.spec.ts` (1 test).
+- **Web, changed:** `DuesListScreen`: at 390 px the three amounts under a flat had no name (AC-13.8); now "Opening dues: ₹300.30" and so on. The amount headings stand right, above their amounts.
+- **Load tool:** `Load.java`, `env.sh`, `seed.sh`, `seed.sql`, `win.py` (prints the export lines), `README.md`. **No mark changed.**
+- **Backend, mobile, shared, contract, database:** nothing.
+- **Reused:** `logIn`, `logInAsAdmin`, `checkScreen`, `setLanguage`, `sql`; the threads, accounts, sampler and marks of the load tool. New pieces are in the registry (yes).
+
+## S6.3 The run of AC-11.10, 26 December 2026
+A fresh server in a container of 1,712 MB, `-Xmx512m`, `MALLOC_ARENA_MAX=2`, 6 of 12 processors. The jar was built from the branch; its backend code is that of `c535d30`. The usual load (6 upload threads, 200 readers) and 2 export threads without a pause, about 901 s. Mains power in all 17 readings, no gap in the samples above 6 s. Free memory of the computer: 3.7 GB before the containers started, 1.1 to 1.8 GB during the run. That is less than the 4 GB asked for; the container had its full memory and cannot use swap.
+
+| Mark | Result | Figure |
+|---|---|---|
+| **P1** not stopped | ✅ | `oom_kill` 0, 0 restarts |
+| **P2** no 500 | ✅ | 0 answers 500 (uploads, exports, readers), no `OutOfMemoryError` |
+| **P3** at most 90 % (1,540.8 MB) | ✅ | highest **1,391.1 MB = 81.3 %**, 149.7 MB below the mark; F-009 without exports: 1,363 MB |
+| P5, G1, G2 | not judged | need 120 minutes (design D-11). `win.py` prints P5 as "MISSED" for this reason |
+
+| File, the largest allowed | Made | Size | Slowest |
+|---|---|---|---|
+| Payments, Excel, 50,000 rows | 19 | 4.6 MB | 55.4 s |
+| Dues, PDF, 2,000 rows, long names in Devanagari | 20 | 355 KB | 38.2 s |
+| Dues, Excel, 10,000 rows | 18 | 489 KB | 35.3 s |
+| Expenses, Excel, 20,000 rows | 19 | 1.9 MB | 7.4 s |
+| Collections and expenses, Excel / PDF | 18 / 18 | 5 KB / 21 KB | 3.2 s / 1.8 s |
+| Complaint statistics, Excel / PDF | 18 / 18 | 4 KB / 18 KB | 2.9 s / 0.5 s |
+
+148 export requests, 148 whole files, no 409 and no 429. Both threads waited for a file at the same moment for 884 s.
+Uploads: 791, of them 325 accepted, 324 answered 503 (both picture places taken; the same number of ERROR lines in the log, no other ERROR), 142 answered 422.
+
+**What the run also shows, for the Manager: exports slow the uploads down.** The server had too little processor time for both.
+- 325 pictures were accepted in 15 minutes; the F-009 run accepted 5,260 in 120, about twice as many a minute.
+- Of the 50-megapixel pictures that got a place, 97 of 98 were refused after the limit of 6 seconds; in the F-009 run 155 of 1,115. The person reads that the picture cannot be read, although it is fine. Ordinary phone photos (`phone1` to `phone3`) were never refused with 422.
+- This is the worst case: two of the largest files all the time, with the load generator, database and storage on the same laptop. No mark covers it. Proposed as a backlog item (S6.7).
+
+A try of 2 minutes before it (21 files, highest 1,333.9 MB, no 500) only showed that the tool works. There was one real run; no run was thrown away.
+
+## S6.4 Results
+| Suite | Where | Result |
+|---|---|---|
+| `reports.spec.ts`, `reports.screens.spec.ts` | local, production build, own server | 6 of 6 |
+| The same with `payments`, `complaints`, `residents`, `expenses` | local, final code | 11 of 11 |
+| Web: payments, reports | local | 99 of 99 |
+| Types, lint, format of the changed files | local | clean |
+| Everything | **CI 51961428767 on `61e557b`, the last code commit** | ✅ four jobs green on the first try: 1,451 unit, 1,933 of 1,934 integration with 1 skipped as before, 434 mobile, 124 browser tests (118 + 6), shared and web green, 0 failed |
+
+**On the way:** the clean-up of my test data failed once, because the server had reminded the committee of the late complaints meanwhile; it now removes these messages. The first try of the web unit tests did not start (no worker answered on the busy computer, no test ran); with two workers they are green.
+
+**Wrong code on purpose:** the link of a row "31 to 60 days" without its days turned `reports.spec.ts` red ("Flats 24", expected 6).
+
+**Pictures:** 54 (9 screens, 3 languages, 1280 and 390 px). I looked at the dashboard and S-60 in English at 1280 px, seven screens in Hindi at 390 px, six in Marathi at 1280 px, the dashboard in Marathi at 390 px; the others were checked by the test only. No page scrolls sideways, no raw text key, amounts up to ₹99,13,423.56 are whole. The bills table scrolls inside its frame at 390 px. The pictures are not in the repository; `E2E_SCREENSHOT_DIR=<folder> pnpm --filter @hsp/web e2e reports.screens` makes them again.
+
+## S6.5 Times of the CI jobs, measured again (AC-1.3)
+The last 13 green runs of the branch with F-012 code, in seconds:
+
+| Job | Lowest | Highest | Last code commit | Limit |
+|---|---|---|---|---|
+| `backend` | 154 | 197 | 166 | 1,800 |
+| `backend-integration` | 615 | **994 = 16.6 min** | 739 | 1,800 |
+| `frontend` | 169 | 288 | 286 | 1,200 |
+| `e2e` | 674 | 876 | 876 | 1,800 |
+
+No job is above 20 minutes, so nothing more is split.
+
+## S6.6 Existing tests that were changed, the whole feature (AC-1.11, AC-13.9)
+None was removed, skipped or loosened. The lists with reasons: section 4, S1.4, S2.4, S3.4, S4.4, S5.4. Slice 6 adds one case to `DuesListScreen.test.tsx`; its old cases are untouched. The one skipped integration test was skipped before F-012.
+
+## S6.7 Deviations from the design, limitations, proposals
+1. **The run is harder than D-11 asks:** the dues file has 10,000 flats (the most the server allows), not 2,000, and the people who export are Treasurer and Committee member, because a Treasurer alone may not have the complaint statistics.
+2. The test data of the browser tests are written into the database, not typed in through the screens: dues that are 120 days old cannot be typed in today.
+3. The links of the today figures on S-60 are the same component as on the dashboard and were not pressed a second time.
+4. No new business question, no new default. Q1 to Q23 stay "Default applied, product owner to review". The Hindi and Marathi texts are drafts (B-024).
+
+**Proposed backlog items for the Manager (not in the plan yet):**
+- *Heavy pictures beside large exports* (S6.3): a good picture of 50 megapixels is refused with "cannot be read" when the server is busy. Ideas: another text and "try again" for the time limit, or one export at a time (`HSP_EXPORT_MAX_CONCURRENT=1`). Severity Low.
+- *Bills list at 390 px in Hindi and Marathi:* the words of the column "Payment" break inside a word. Older than F-012 (F-005). Severity Low.
+- *`NoticeTimingIT`* failed once by chance (S5.6). Severity Low.
+- *Maven cache* starts empty after a change of `pom.xml` (section 5.1). Severity Low.
+
+**Not run:** a real phone (DC-16 open), Microsoft Excel, a full local run (CI is the full run), a 120-minute run with exports.
+
+**Run it:** browser tests as in `web/README.md`, then `pnpm --filter @hsp/web e2e reports`; the load as in `tools/load-test/README.md`, "With exports". Test people of the browser tests: Tanvi Desai (Treasurer) 9000001201, Chetan Rao (Committee member) 9000001202, Omkar Sawant (Owner) 9000001203; they exist only while the tests run.
+
+## S6.8 All 114 acceptance criteria
+**Met: 111 · partly met: 2 · not met: 1.** Partly: AC-1.4, AC-12.4. Not met: AC-2.6, the security tester's part.
+"Sn" is the section of these notes with the test names. All tests named there ran in the CI run of S6.4.
+
+| AC | Status | Evidence |
+|---|---|---|
+| 1.1, 1.2 | ✅ | section 10 |
+| 1.3 | ✅ | section 5.1 (10 runs, split); measured again after the last test: S6.5 |
+| 1.4 | ⚠️ | section 5.2: list built once, limit unchanged. A key missing in Hindi or Marathi turns `translations.test.ts` red, not `keys.test.ts`, before and after |
+| 1.5 to 1.10 | ✅ | sections 1, 5.2, 5.3, 6 |
+| 1.11 | ✅ | section 4; the complete list: S6.6 |
+| 2.1 to 2.5, 2.7 | ✅ | sections 5.4, 10; ADR-010 |
+| 2.6 | ❌ open | the security tester repeats AC-2.1 and AC-2.2; this is his stage |
+| 3.1 to 3.4 | ✅ | S1.9, S2.7, S5.7; in the browser `reports.spec.ts` (Treasurer, Committee member) |
+| 3.5 | ✅ | S1.9, S2.7, S5.7; `reports.spec.ts` (Owner: no menu entry, four pages refused) |
+| 3.6 | ✅ | `ReportPermissionMatrixIT` |
+| 3.7, 3.8, 3.10 to 3.13 | ✅ | S1.5, S1.9, S2.7 |
+| 3.9 | ✅ | `reports.spec.ts`: 21 links of the dashboard and 11 of the complaint statistics pressed, each list has the same number; the test compares the links it pressed with all links of the page. `OneSourceIT` on the server |
+| 4.1 to 4.7, 4.9 to 4.11 | ✅ | S1.9, S2.7; `reports.spec.ts` |
+| 4.8 | ✅ | S2.7 (screen), S3.7 (files) |
+| 5.1 to 5.9 | ✅ | S1.9, S2.7, S3.7 |
+| 6.1 to 6.7 | ✅ | S1.9, S2.7, S3.7; `reports.spec.ts` (four rows, 24 flats) |
+| 7.1 to 7.9 | ✅ | S1.5, S1.9, S2.7, S3.7; `reports.spec.ts` |
+| 8.1 to 8.9 | ✅ | S3.7, S4.7; `reports.spec.ts` opens the saved Excel file. Not opened in Microsoft Excel (not on this computer) |
+| 9.1 to 9.6 | ✅ | S3.7 |
+| 10.1 to 10.7 | ✅ | S4.7. Built on the default of Q11 |
+| 11.1 to 11.8, 11.11 | ✅ | S3.7, S4.7 |
+| 11.9 | ✅ | limits and sizes in design 5.5, S3.5, S4.5 and the README; a third export waits or is refused (`ExportGateTest`); the memory of the whole server: S6.3 |
+| 11.10 | ✅ | S6.3: 901 s, 0 answers 500, not stopped, highest 81.3 % |
+| 12.1 to 12.3 | ✅ | S5.7 |
+| 12.4 | ⚠️ | tests at 390 px in three languages pass; no real phone was used, **DC-16 is not passed** |
+| 13.1 to 13.6 | ✅ | S1.9, S3.7, S4.7. Hindi and Marathi are drafts (B-024) |
+| 13.7 | ✅ | `reports.screens.spec.ts`: 54 pictures, looked at (S6.4) |
+| 13.8 | ✅ | `reports.screens.spec.ts` (every link, button and column has a name), S2.7, `DuesListScreen.test.tsx` "names each amount" |
+| 13.9 | ✅ | S6.6 |
+| 13.10 | ✅ | `reports.spec.ts`, five tests |
+
+**Tasks:** T-1 to T-28 ✅ (checklists in section 1 and S1.1 to S6.1).
+
+## S6.9 Self-check list
+1. Every viewer: Treasurer, Committee member and Owner in the browser; all roles and unions in the permission tables; tenant, family member and former resident get 403 (no report depends on their dates).
+2. Traps of the design: no. 13 kept (one real run, no mark changed, mains power recorded); the others in the slices.
+3. Deviations against the permission table: none touches it.
+4. Inputs: S1.9, S2.7, S3.7, S4.7, S5.7.
+5. Screens: S6.4.
+6. Nothing weakened: S6.6.
+7. Clean push: S6.4.

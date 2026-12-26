@@ -514,3 +514,59 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: AC-3.9, 11.9, 11.10, 13.7, 13.8, 13.10, 1.3, 1.11, 13.9. Reuse: `tools/load-test`, `win.py`, the existing Playwright helpers, `DASHBOARD_LINKS`. Watch out: change no mark and no memory figure to make the run pass; a run that cannot be made is reported as not run (AC-11.10 not met, stage DONE WITH ISSUES), never as passed; do not touch the user's containers and ports.
 > 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review". Nothing can be tried on a real phone: DC-16 stays open and is never reported as passed.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `tester`).
+
+---
+## 2026-12-26 20:20 — developer → tester
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE: slice 6, the last one; all 28 tasks are built
+**Plan status set to:** Dev done
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** code `61e557b`; this note is in the documents commit after it  **Pushed:** yes
+
+### What I did
+- **T-26:** the load tool asks for the largest file of every kind beside the uploads. One run of 15 minutes: P1, P2, P3 pass, highest 1,391.1 MB of 1,712 (mark 1,540.8 MB), 148 files, no 500. No mark changed.
+- **T-27:** `reports.spec.ts` presses all 21 links of the dashboard and 11 of the statistics and finds the same number; a Treasurer's exported file is opened and added up; Committee member; Owner. `reports.screens.spec.ts`: 54 pictures.
+- **T-28:** registry, table of all ACs, CI times (longest job 16.6 minutes), list of changed tests.
+- One screen changed: the dues list names its amounts at 390 px.
+- **CI:** 51961428767 on `61e557b`: green in all four jobs, 124 browser tests, 1,451 unit, 1,933 of 1,934 integration with 1 skipped as before.
+
+### Self-verification
+- 114 ACs (`03-dev-notes.md` S6.8): 111 met, 2 partly, 1 open.
+- ⚠️ AC-1.4: a missing Hindi or Marathi key is found by `translations.test.ts`, not by `keys.test.ts`. ⚠️ AC-12.4: no real phone was used, DC-16 is not passed. ❌ AC-2.6 belongs to the security tester.
+
+### Instructions for tester
+1. **Read:** `01-requirements.md`, `02-design.md` section 10 ("For the tester and the security tester"), `03-dev-notes.md` S6.3, S6.7, S6.8.
+2. **Do:** test all 114 ACs with cases of your own; write `04-test-report.md`.
+3. **Reuse:** `report-world.ts` (people and figures), `xlsx.ts`, `ReportSupport`, `HarmlessCellsCheck`, `tools/load-test`.
+4. **How to run:** `web/README.md` for the browser tests, "Run it" in each slice of the notes for the rest. Test people exist only while `reports.spec.ts` runs; the first admin is 9000000101.
+5. **Least sure about:**
+   - Large pictures beside large exports: 97 of 98 pictures of 50 megapixels were refused with "cannot be read" in the load run (S6.3).
+   - The files were never opened in Microsoft Excel.
+   - `PageLimitWalkIT` no longer walks over file addresses (S3.4).
+   - The dues list on the phone keeps the title "Pending dues" with "Overdue only" (S5.6 no. 3).
+
+### Open questions / blockers
+- None blocks testing. No new business question, no new default.
+- **For the product owner:** Q1 to Q23 have the default applied, product owner to review, none approved. Hindi and Marathi texts are drafts (B-024).
+- **For the Manager:** four backlog items proposed, all Low (S6.7).
+- The untracked folder `Claude outputs/` was left as it is and is not committed.
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Dev done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: status "Dev done", CI run 51961428767 on the last code commit `61e557b` is green |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved |
+
+**Copy-paste prompt:**
+> Use the **tester** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012) → `01-requirements.md` → `02-design.md` (sections 3, 6, 7, 10) → `docs/decisions/ADR-018-reports-and-exports.md` → `03-dev-notes.md` (S6.8 = all 114 ACs, S6.3 = the load run, S6.7 = limitations, "Deviations" of each slice) → the latest note in `HANDOFF.md` (developer → tester).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-012 is "Dev done", CI run 51961428767 is green, `03-dev-notes.md` has the part "Slice 6", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another feature: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: test all 114 ACs with cases of your own → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: who sees what (AC-3.2 to 3.6, 11.5, 13.1 to 13.3), one figure one source (AC-3.9, 13.5), the files (US-8 to US-11), months and days at the turn of a month and a year in India (AC-3.8, 7.7), the phone by tests only (US-12). Reuse: `report-world.ts`, `xlsx.ts`, `ReportSupport`, `HarmlessCellsCheck`, `tools/load-test`. Watch out: AC-2.6 is the security tester's; DC-16 (a real phone) is open and never reported as passed; no mark of the load tool is changed; do not touch the user's containers and ports.
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets the recommended default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `security-tester`, or `developer` when a Critical or Major defect is found).
