@@ -17,3 +17,22 @@ F-003 loads wings, flats and residents from an Excel file (up to 2,000 + 5,000 r
 - The import request can take up to about 30 seconds and holds the society lock; other admins' saves wait meanwhile (rare, admin only). A background job with a status page is the upgrade path if it is too slow.
 - POI's object model needs memory; the entry size limit bounds it, and the F-003 timing test measures it.
 - POI brings `log4j-api` (API only); it is routed to SLF4J by Spring Boot. `log4j-core` must not enter the dependency tree.
+
+## Remark of 2026-12-26 (F-012 design, architect): Apache POI 6.0.1, and typed cells
+**The library is now `poi-ooxml` 6.0.1** (pull request #25, merged after F-009; `poi.version` in `backend/pom.xml`). This ADR and the F-003 security check were written for 5.x (checked on 5.5.1). The decision of point 1 ("5.4.0 or later, newest 5.x") is replaced by "the pinned version in `pom.xml`, checked again at every major version". **Nothing below was run in the design stage.**
+
+**What the developer checks before the first new export (F-012 US-2, task T-4), and writes under this remark with the results:**
+| # | Check | How |
+|---|---|---|
+| 1 | Reader limits: file size, unpacked size (40 parts, 6 MiB a part, 8 MiB in all), text size | the existing `SpreadsheetTest` and flat import tests, unchanged; the names and defaults of `ZipSecureFile` compared with 6.x |
+| 2 | A file with a password, an `.xls` renamed to `.xlsx` | existing tests, unchanged |
+| 3 | Outside entities in the XML are not read | existing test, unchanged |
+| 4 | A formula cell is flagged and never worked out; hidden rows and merged cells | existing tests, unchanged |
+| 5 | Writer: a text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is a text cell with the same value and the quote prefix; no formula cell anywhere in the file | new read-back test (AC-2.2) |
+| 6 | The rule "Apache POI only in `com.hsp.common.spreadsheet`", no `log4j-core` in the dependency tree, the dependency scan of CI | `GuardRailRulesTest`, `dependency:tree`, CI |
+| 7 | An exported flat file imports again | the F-003 tests and the browser flow, unchanged |
+The security tester repeats 1 to 5 with his own files (AC-2.6). If a guard does not hold and cannot be repaired inside the spreadsheet package, no export is built (AC-2.7).
+
+**Results (developer, T-4):** _to be filled in: the version, each check with its result, and every limit that behaves differently from 5.x._
+
+**Typed cells (F-012 design D-7).** Point 4 ("every text cell is a string cell") stays as it is. New, for values that are not texts: `Cells.money` (number cell, format `#,##0.00`; refuses more than 2 decimals or an absolute value of 10^13 or more, so no paisa is lost), `Cells.count` (format `0`), `Cells.date` (date cell, format `dd-mmm-yyyy`), `Cells.bold(...)`. A plain `BigDecimal`, `LocalDate` or text is written exactly as before, so the flat export and its re-import do not change. A bold text is still checked for the quote prefix. No formula is written; a total row holds a value HSP added up. The streaming writer now compresses its temporary files. Report files are described once (`ReportDocument`, ADR-018) and written through this component only.

@@ -1,6 +1,8 @@
 # F-012 Admin dashboard & reports: Requirements
 **Author:** business-analyst · **Date:** 2026-12-26 · **Version:** 1
 
+**Added 2026-12-26 by the architect (no AC changed):** questions Q22 and Q23 in section 10, both with the default applied, product owner to review, not approved. The refinements RF-1 to RF-7 are in `02-design.md` section 0.5.
+
 **Inputs:** `docs/PROJECT_PLAN.md` (row F-012 with its eight entry conditions; backlog B-078, B-079, B-080, B-021, B-004, B-006, B-007, B-045; Phase 1 phase-end checks), `docs/FEATURE_REGISTRY.md`, ADR-010 (spreadsheets), ADR-014 (PDF), the requirements of F-005 (payments and dues), F-007 (expenses) and F-009 (complaints, also the model for the form), `HANDOFF.md` (manager → business-analyst, 2026-12-26 11:17), and the code named in sections 11 and 13 (`ExpenseFigures`, `ComplaintFigures`, `DuesListService`, `BillController`, `PaymentController`, `RolePermissions`, `menu.ts`, `ci.yml`).
 
 **Standing decisions of the product owner that apply here**
@@ -461,6 +463,8 @@ All have the default applied. **None is blocking, and none is without a safe def
 | Q19 | Which limits for exports? | Payments 366 days and 50,000 rows; expenses one financial year and 20,000 rows; PDF 2,000 rows; one export of a person at a time; 30 in an hour | Far above the use of a society of 2,000 flats; they keep one person from using up the server | Other numbers are small, as long as the memory check of AC-11.10 passes | Default applied, product owner to review |
 | Q20 | Hindi and Marathi screen texts? | The developer drafts them; used as written; native wording review with B-024 | As every feature so far | — | Default applied, product owner to review |
 | Q21 | Does every export leave an audit row, also a file without names? | Yes, every file that was sent | One simple rule; it shows later who took which figures out | "Only files with names" = slightly smaller, less traceable | Default applied, product owner to review |
+| Q22 | *(added by the architect, 2026-12-26, design 0.4; AC-11.9)* How many files may one server make at the same moment, and what happens to the next person? | 2 at once on a server. The next request waits up to 10 seconds and then reads "The server is making other files. Please try again in a minute." | AC-11.9 asks the design for the number; two keeps what an export adds to the memory small beside the uploads | 1 is safer and slower; 3 or more needs a new memory run (AC-11.10). One setting | Default applied, product owner to review |
+| Q23 | *(added by the architect, 2026-12-26, design 0.4; AC-10.3)* The expenses list has only a month filter. May it get a "Financial year" filter, so that the year can be exported? | Yes: "Financial year" beside "Month" on S-45 (web), one of the two at a time | A file must be a state of its list (BR-3); without the filter the year file would have no list behind it | Exporting a year from a dialog without a list filter: file and list can disagree | Default applied, product owner to review |
 
 ## 11. Reuse notes
 Reuse check run on `docs/FEATURE_REGISTRY.md` and the code. **No dashboard, report or export code exists besides the flat export of F-003**: no figure endpoint, no menu item, no screen. The web home page (`HomeScreen`) holds no figure.

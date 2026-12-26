@@ -205,3 +205,16 @@ List changes, and one named exception to the reading of the `@PreAuthorize` rule
 | `DELETE /api/v1/complaint-photos/{fileId}` | `COMPLAINTS_OWN` or `COMPLAINTS_MANAGE`, and the file is the caller's own and unattached | `ComplaintVisibility.requireEitherPermission`, then the file store | the same |
 
 **Why not the alternatives.** `hasAnyAuthority` in the annotation: the SEC-15 rule would have two patterns in every module, and "one address, one permission" is what makes the permission table readable. A third permission for the upload: it would have to be given to exactly the roles that hold one of the two others, a copy that somebody must keep equal in `RolePermissions` (and in B-006 later). **What this costs:** the API description shows `PROFILE_OWN` for these two addresses, so the permission table of the code no longer tells the whole rule for them; this list does. A later change that drops the check in the service is caught by the tests of point 3, not by the build rule.
+
+## Amended 2026-12-26 (F-012 design, architect; F-012 `02-design.md` 5.5, 5.7 and 7.2)
+**1. A second permission may narrow an answer.** The annotation of an address still names exactly one permission, and that permission alone decides who gets an answer. A service may ask for a second permission only to **leave a figure out**: `caller.can(X) ? figures.something() : null`; the figure service is not called without it. Used by `GET /dashboard/collections` and `GET /reports/collections-expenses` (Billed needs `BILLS_VIEW`; the spent columns of the report need `EXPENSES_VIEW`) and by `GET /dashboard/income-expenses` (Received needs `DUES_VIEW`). No address gives a figure that the list behind it would refuse. This is the opposite direction of the two upload addresses in the list above, which widen through the service and therefore carry `PROFILE_OWN`; narrowing needs no entry there. Tests: `DashboardServiceTest` (a permission set without the second permission gets `null` and the figure service is not called), `ReportPermissionMatrixIT`.
+
+**2. Lists and rules to extend when the code is written (developer, F-012 T-9 and T-18):**
+| List or rule | Change |
+|---|---|
+| `DIRECT_SQL_ALLOWED` | + `com.hsp.common.export.ExportTries` (counts and inserts the rows of `export_attempt`, which is not an entity; one narrow function) |
+| Narrow paths (G-F24-2) | + `ExportTries.purge` only from `com.hsp.common.storage.internal.FilePurgeJob` |
+| `SqlNameRules.ONLY_IN` (G-F24-4) | + `purge_export_attempts` only in `ExportTries.java` |
+| New rule `REPORT_ASKS_ONLY_FIGURE_SERVICES` | `com.hsp.report..` uses no `..repository..` class and no entity (enums excepted); with a bad example |
+| New rule `NOBODY_USES_REPORT` | no other `com.hsp` module depends on `com.hsp.report..`; with a bad example |
+The entity manager stays where it is: the new `HspRepository.inChunks` is implemented in `HspRepositoryImpl`, which is on the list already.

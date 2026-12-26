@@ -126,3 +126,70 @@ Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `featu
 > 5. Focus on: US-1 (B-078, B-079, B-080) and US-2 as slice 0 before any F-012 code; then US-3 to US-13. Answer D-1 to D-11. Reuse: `ExpenseFigures` and `ComplaintFigures` (extend inside, never a second count), the sums of the bills, payments and dues lists, `DuesListService`, `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `FlatExportService` as the pattern, `ListPage`, `ListScreen`, `saveDownload`, `MenuItem.webOnly`. Watch out: every part and every file is checked on the server for the person who asks (the Treasurer no complaints, a Committee member no money); one figure has one source (AC-13.5); the bills list has no filter by bill date yet; names and debts in the dues file need harmless cells and an audit row without free text; state the largest file and the number of exports at once and keep heap + 1,200 MB (AC-11.9, AC-11.10); no CSV, no stored figure, no message, nothing for residents; nothing can be tried on a real phone (DC-16).
 > 6. Business defaults Q1 to Q21 are applied, not approved: do not treat any as decided by the product owner; a new question gets a default and the mark "Default applied, product owner to review".
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer`).
+
+---
+## 2026-12-26 12:04 (clock of the computer; the note before this one gave an approximate time) — architect → developer
+**Feature:** F-012 Admin dashboard & reports  **Stage result:** DONE
+**Plan status set to:** Design done
+**Branch:** `feature/F-012-admin-dashboard-reports`  **Last commit:** this one (`F-012: design — 02-design.md, ADR-018`)  **Pushed:** yes
+
+### What I did
+- Wrote `02-design.md`: **28 tasks in 7 slices, about 21 days; 114 of 114 ACs mapped** to a task, an address or screen, and a named test (section 12). D-1 to D-11 answered (section 0.2).
+- **12 addresses:** 3 dashboard parts, 2 reports, 5 exports, 2 changed lists (bills: filter by bill date; expenses: filter by financial year). **No new permission.**
+- **2 migrations planned:** `V27__complaint_closed_index.sql` (one index), `V28__export_attempts.sql` (technical table with row-level security for "30 files an hour").
+- **New ADR-018** (reports and exports). Amended: ADR-007 (a second permission may only leave a figure out; lists to extend), ADR-010 (Apache POI 6.0.1 remark with the check list, results left for T-4; typed cells), ADR-012 (table and function X-13), ADR-014 (landscape, header lines). `ARCHITECTURE.md` updated.
+- Plan row F-012 → "Design done", one risk, one status-log line. Two new questions Q22 and Q23 added to `01-requirements.md` section 10.
+- **Documents only. No code, no spike, no test, no measurement.** Read for the design: the list and figure services, the spreadsheet and PDF components, the guard rails, the migrations, the menu, the list pages, the load tool.
+
+### Self-verification
+- Input items covered: 114 / 114 ACs (`02-design.md` section 12); D-1 to D-11 (0.2); C-1 to C-10 (0.1, 5, 7, section 9 "Order and traps"); the eight entry conditions of the plan row (slice 0; 7.1, 7.2; 5.2; T-4; 7.3, 7.5; out of scope kept; 5.5).
+- Partial or not done:
+  - **Not tried:** REPEATABLE READ together with the society binding (R-2); every figure of memory, size and time of a file (5.5, estimates); the glyph of the minus sign in the PDF font (RF-4); the offline test step of CI (R-4).
+  - **Not possible now:** the 15-minute run of AC-11.10 (needs mains power and about 4 GB of free memory); anything on a real phone (DC-16).
+  - AC-2.6 is the security tester's.
+  - `FEATURE_REGISTRY.md` is not changed: nothing exists yet; the developer adds each piece when it is built.
+
+### Instructions for developer
+1. **Read:** `CLAUDE.md` → plan row F-012 and B-078 to B-080 → `01-requirements.md` (US-1, US-2, section 4.1) → `02-design.md` section 0, then the slice you build in section 9, then "Order and traps" → ADR-018 → the remark of 2026-12-26 in ADR-010.
+2. **Do, in this order (one run per slice is the safe size):**
+   - **Slice 0 first, and nothing else in that run:** T-1 (B-078: CI limit 30 minutes, a download step tried 3 times, the test step offline), T-2 (B-079: the key list built once, the 5 seconds stay), T-3 (B-080: `JvmTimeZone` extension, profile `zone-ist`, suite `ZoneOrderCheck`), T-4 (Apache POI 6.0.1: existing tests unchanged, the read-back test, results into ADR-010). Own commits, push, CI green, the records in `03-dev-notes.md`. **No F-012 code before that** (AC-1.10).
+   - Slice 1 (T-5 to T-11): the figures on the server. Slice 2 (T-12 to T-15): web. Slice 3 (T-16 to T-21): Excel, PDF, the gate; **T-18 starts with the test for R-2**. Slice 4 (T-22 to T-24): list exports, can be cut by Q11. Slice 5 (T-25): phone. Slice 6 (T-26 to T-28): the load run, the browser flow, the screenshots, the registry.
+3. **Reuse:** `BillQueryService`, `PaymentQueryService`, `DuesListService` (extend with `totals`/`summary`, and make `list` call them); `ExpenseFigures`, `ComplaintFigures`, `ComplaintQueryService.figures()`; `SpreadsheetWriter`, `PdfDocument`, `InrFormat`, `FileResponses`, `AuditLog`, `AdvisoryLock`, `HspRepositoryImpl`; `AbstractPermissionMatrixIT`, `OwnerJdbc`, `TimeTravelSupport`, `PdfText`, `PdfSafety`; `ListPage`, `DataTable`, `DateFilter`, `useListState`, `RequirePermission`, `saveDownload`, `useExportFlats` as the model, `COMPLAINT_FIGURE_FILTERS`; mobile `ListScreen`, `ChoiceField`; `tools/load-test`.
+4. **Watch out for:**
+   - `list(...)` must call `totals(...)`. An old sum left in `list` beside a new one is the second sum that entry condition 4 forbids; no test can see it.
+   - One permission per annotation. A second permission is asked in the service **before** the figure service is called, and only to leave a figure out (`null`).
+   - `BillingFigures.billed` filters by bill date and status Issued, never by `month` (the billing month drops one-time bills).
+   - An export never runs inside a caller's transaction, reads rows only through `inChunks`, writes amounts with `Cells.money`, never writes a formula, and writes no free text into the audit row or the log.
+   - `DuesExportRow` has no mobile number and no e-mail; the complaint DTOs have no name, flat or text.
+   - The texts of the files are English constants on the server; new screen texts need Hindi and Marathi in the same commit.
+   - The estimates of 5.5 are not measurements. Measure each file, write the figures down, and if one is above 64 MB of heap follow the ladder of 5.5. **No mark of the load tool and not the memory figure is changed to pass.**
+   - T-26 needs mains power and about 4 GB of free memory. If it cannot run: DONE WITH ISSUES and AC-11.10 not met; never "passed" without the record.
+   - This computer: Node 24 for the commit hook; the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1` and the ports 8080, 3000, 5432, 9000, 1025, 8025 belong to the product owner.
+
+### Open questions / blockers
+- **No blocker.**
+- For the product owner: **Q22** (2 files at once on a server, then "try again in a minute") and **Q23** ("Financial year" filter on the expenses list) are new, default applied, product owner to review, **not approved**. Q1 to Q21 as before; Q11 decides whether slice 4 is built.
+- For the Manager: add DC-16 to B-007; add the dashboard and report addresses (E1 to E4, E6) to B-004; F-012 changes screens of earlier features (S-24 of F-004, S-27 and S-30 of F-005, S-45 of F-007); RF-7: the existing `FilePurgeJob` gets one more call, although the requirements say "no job".
+- For the developer to decide and record: whether the CI job is split (rule in T-1); whether `NotificationStore` is changed (AC-1.9).
+
+Plan check: F-012 in scope ✅, deps F-005, F-007, F-009 Done ✅, branch `feature/F-012-admin-dashboard-reports` ✅, status → Design done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | F-012 Admin dashboard & reports, folder `docs/features/F-012-admin-dashboard-reports/` |
+| **Branch** | `feature/F-012-admin-dashboard-reports` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` exists (28 tasks in 7 slices, 114 of 114 ACs mapped), plan status "Design done", ADR-018 written, committed and pushed. The first run is slice 0 only (T-1 to T-4) |
+| **Command** | `/next-step F-012` |
+| **Waiting on you** | Nothing blocks. Q1 to Q23 have the default applied, product owner to review, none approved. New in this stage: Q22 (2 files at once per server) and Q23 ("Financial year" filter on the expenses list). Q11 decides whether slice 4 is built |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for **F-012 Admin dashboard & reports** (`docs/features/F-012-admin-dashboard-reports/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-012; B-078, B-079, B-080) → `01-requirements.md` (US-1, US-2, section 4.1) → `02-design.md` (section 0, then section 9 "Slice 0" and "Order and traps") → `docs/decisions/ADR-018-reports-and-exports.md`, the remark of 2026-12-26 in `ADR-010` → `docs/FEATURE_REGISTRY.md` → the latest note in `HANDOFF.md` (architect → developer, 2026-12-26).
+> 2. Work on branch `feature/F-012-admin-dashboard-reports` (`git switch feature/F-012-admin-dashboard-reports`). Never commit to `housing_society_1`.
+> 3. Check before starting: `02-design.md` exists, the plan status of F-012 is "Design done", the working tree is clean. If any is false, stop and report BLOCKED.
+> 4. Your task in this run: **slice 0 only**, tasks T-1 (B-078, CI), T-2 (B-079, key test), T-3 (B-080, time zone), T-4 (US-2, Apache POI 6.0.1) → one commit or more per task, pushed, CI green, `03-dev-notes.md` started with the records AC-1.3, 1.4, 1.5, 1.7, 1.8, 1.9, 1.10, 1.11 and AC-2.1 ask for, and the results under the remark in ADR-010. **No F-012 code in this run.**
+> 5. Focus on: AC-1.1 to AC-1.11, AC-2.1 to AC-2.5, AC-2.7. Reuse: the existing `SpreadsheetTest`, `OwnerJdbc`, the CI workflow. Watch out: the test step of CI is never repeated, only the download step; the 5-second limit of the key test is not raised; no test is removed, skipped or weakened; if a spreadsheet guard fails with 6.0.1 and cannot be repaired in `com.hsp.common.spreadsheet`, stop and report (AC-2.7).
+> 6. Business defaults Q1 to Q23 are applied, not approved. A new question gets a default and the mark "Default applied, product owner to review".
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: `developer` again for slice 1, unless something is blocked).
