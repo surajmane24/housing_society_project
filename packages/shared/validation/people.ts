@@ -1,6 +1,6 @@
 import { z } from './zod';
+import { optionalEmailSchema } from './email';
 import { mobileSchema, nameSchema } from './mobile';
-import { isSafeText } from './text';
 import { COMMITTEE_ROLES, type RoleName } from '../api/people';
 
 // F-003 AC-10.6: a resident is added on the flat; here only the committee roles can be given. The server checks it again.
@@ -18,14 +18,7 @@ export type PersonFormInput = z.input<typeof personSchema>;
 /** My own profile (S-8, AC-7.2, 7.5): name, email (may be empty) and language. */
 export const profileEditSchema = z.object({
   name: nameSchema,
-  email: z
-    .string()
-    .trim()
-    .max(254, { error: 'validation.email' })
-    .refine(isSafeText, { error: 'validation.email' })
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), {
-      error: 'validation.email',
-    }),
+  email: optionalEmailSchema,
   language: z.enum(['en', 'hi', 'mr'], { error: 'validation.required' }),
 });
 export type ProfileEditInput = z.input<typeof profileEditSchema>;

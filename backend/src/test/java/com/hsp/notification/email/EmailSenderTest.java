@@ -35,7 +35,6 @@ import jakarta.mail.internet.MimeMultipart;
 import java.net.ConnectException;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -194,13 +193,6 @@ class EmailSenderTest {
         SendResult r = sender(true, "no-reply@hsp.local", 5).send(message("TEST_NOTICE"));
         assertThat(r.outcome()).isEqualTo(Outcome.TEMPORARY_FAILURE);
         assertThat(r.reason()).isEqualTo(DeliveryReason.NO_CONNECTION);
-    }
-
-    @Test
-    void maskedAddress() {
-        assertThat(EmailSender.mask("asha@gmail.com")).isEqualTo("a***@gmail.com");
-        assertThat(EmailSender.mask("x")).isEqualTo("***");
-        assertThat(Optional.of(EmailSender.mask("\u0906\u0936\u093E@example.com"))).hasValueSatisfying(s -> assertThat(s).endsWith("***@example.com").doesNotContain("\u0936"));
     }
 
     private static String rawOf(MimeMessage m) throws Exception {

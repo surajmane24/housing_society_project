@@ -3,6 +3,7 @@ package com.hsp.notification.service;
 import com.hsp.auth.service.HmacHasher;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -24,7 +25,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -152,7 +152,7 @@ public class EmailConfirmationService {
     }
 
     private String addressHash(String address) {
-        return hasher.hash("email:" + address.strip().toLowerCase(Locale.ROOT));
+        return hasher.hash(EmailAddress.hashKey(address));
     }
 
     private String codeHash(UUID id, String code) {

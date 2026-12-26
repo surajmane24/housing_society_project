@@ -1,10 +1,12 @@
 package com.hsp.people.entity;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.entity.AuditedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.Objects;
 import org.hibernate.annotations.SQLRestriction;
 
 /**
@@ -65,17 +67,10 @@ public class Person extends AuditedEntity {
 
     /** A different address (ignoring case and surrounding spaces) is not confirmed any more (AC-6.5); the same address keeps its state. */
     public void setEmail(String email) {
-        if (!sameAddress(this.email, email)) {
+        if (!Objects.equals(EmailAddress.normalise(this.email), EmailAddress.normalise(email))) {
             this.emailConfirmedAt = null;
         }
         this.email = email;
-    }
-
-    private static boolean sameAddress(String a, String b) {
-        if (a == null || b == null) {
-            return a == b;
-        }
-        return a.strip().equalsIgnoreCase(b.strip());
     }
 
     /** The person typed the right code for the current address (US-6). Refused when there is no address. */

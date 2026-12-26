@@ -1,5 +1,6 @@
 package com.hsp.notification.email;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
@@ -15,7 +16,6 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -41,8 +41,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class EmailSender implements ChannelSender {
 
     private static final Logger log = LoggerFactory.getLogger(EmailSender.class);
-    /** One address, no control character, no list or group syntax (header injection): checked before the mail library sees it. */
-    private static final Pattern ADDRESS = Pattern.compile("^[^\\s@<>()\\[\\],;:\\\\\"\\p{Cntrl}]{1,64}@[^\\s@<>()\\[\\],;:\\\\\"\\p{Cntrl}]{1,190}\\.[^\\s@<>()\\[\\],;:\\\\\"\\p{Cntrl}]{2,}$");
 
     private final ObjectProvider<JavaMailSender> mail;
     private final NotificationEmailProperties properties;
@@ -89,7 +87,7 @@ public class EmailSender implements ChannelSender {
         if (host == null || host.isBlank() || mail.getIfAvailable() == null) {
             return Optional.of("no mail host");
         }
-        if (!validFrom(properties.fromAddress())) {
+        if (EmailAddress.parse(properties.fromAddress()).isEmpty()) {
             return Optional.of("no valid From address");
         }
         return Optional.empty();
@@ -128,7 +126,7 @@ public class EmailSender implements ChannelSender {
                 return SendResult.permanent(prepared == null ? DeliveryReason.NO_CONFIRMED_EMAIL : prepared.refusal);
             }
             // the masked address is kept for the log before the call, so a failed call still shows where it was going (AC-13.2)
-            String masked = mask(prepared.address);
+            String masked = EmailAddress.mask(prepared.address);
             try {
                 writeTx.executeWithoutResult(s -> store.setAddressMasked(message.deliveryId(), masked));
             } catch (RuntimeException e) {
@@ -163,7 +161,8 @@ public class EmailSender implements ChannelSender {
         if (!mayUse || address.isEmpty()) {
             return new Prepared(null, null, DeliveryReason.NO_CONFIRMED_EMAIL);
         }
-        if (!ADDRESS.matcher(address).matches() || address.length() > 254) {
+        // checked again before the mail library sees it (header injection; an address from before the rule, E-14)
+        if (EmailAddress.parse(address).isEmpty()) {
             return new Prepared(null, null, DeliveryReason.ADDRESS_REFUSED);
         }
         String language = templates.language(facts.language());
@@ -176,18 +175,5 @@ public class EmailSender implements ChannelSender {
 
     private static String fill(String template, String society, String url) {
         return template == null ? "" : template.replace("{society}", society == null ? "" : society).replace("{url}", url);
-    }
-
-    private static boolean validFrom(String address) {
-        return address != null && ADDRESS.matcher(address).matches();
-    }
-
-    /** {@code a***@gmail.com}: the first character and the domain (AC-13.2, design 3.2). */
-    static String mask(String address) {
-        int at = address.lastIndexOf('@');
-        if (at < 1) {
-            return "***";
-        }
-        return address.substring(0, address.offsetByCodePoints(0, 1)) + "***" + address.substring(at);
     }
 }

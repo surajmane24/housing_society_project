@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.spreadsheet.CellValue;
 import com.hsp.common.spreadsheet.RowData;
@@ -67,7 +68,6 @@ public class FlatImportValidator {
     private static final int SHOW = 50;
     private static final Pattern WING_CODE = Pattern.compile("[A-Za-z0-9]{1,10}");
     private static final Pattern FLAT_NUMBER = Pattern.compile("[A-Za-z0-9][A-Za-z0-9/-]{0,9}");
-    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
 
     private final WingRepository wings;
@@ -461,7 +461,7 @@ public class FlatImportValidator {
                     }
                 }
                 String email = c.text(FlatSheets.R_EMAIL);
-                if (email != null && (email.length() > 254 || !TextRules.isSafe(email) || !EMAIL.matcher(email).matches())) {
+                if (email != null && EmailAddress.parse(email).isEmpty()) {
                     c.error(FlatSheets.R_EMAIL, "email", "value", shorten(email));
                     email = null;
                 }
