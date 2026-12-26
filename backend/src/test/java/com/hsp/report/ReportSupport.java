@@ -42,6 +42,8 @@ abstract class ReportSupport extends TimeTravelSupport {
     static final String YEAR_FILE = YEAR + "/export";
     static final String STATISTICS_FILE = STATISTICS + "/export";
     static final String DUES_FILE = "/api/v1/dues/export";
+    static final String PAYMENTS_FILE = "/api/v1/payments/export";
+    static final String EXPENSES_FILE = "/api/v1/expenses/export";
 
     private static final String AUDIT = "created_at, created_by, updated_at, updated_by";
     private static final String NOW = "now(), 'test', now(), 'test'";

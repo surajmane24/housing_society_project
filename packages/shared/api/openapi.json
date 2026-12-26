@@ -9813,6 +9813,85 @@
         "tags" : [ "expense-controller" ]
       }
     },
+    "/api/v1/expenses/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportExpenses",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ELECTRICITY", "WATER", "SECURITY", "HOUSEKEEPING", "REPAIRS_MAINTENANCE", "LIFT", "STAFF_SALARIES", "GARDEN_PEST_CONTROL", "INSURANCE", "TAXES_STATUTORY", "AUDIT_LEGAL_PROFESSIONAL", "EVENTS_FESTIVALS", "OFFICE_BANK_CHARGES", "OTHER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "RECORDED", "WAITING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
     "/api/v1/expenses/{id}" : {
       "get" : {
         "operationId" : "get_7",
@@ -13468,6 +13547,102 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PaymentResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/payments/export" : {
+      "get" : {
+        "description" : "Every match, not one page: page and size are ignored.",
+        "operationId" : "exportPayments",
+        "parameters" : [ {
+          "description" : "field,asc or field,desc; as in the list",
+          "in" : "query",
+          "name" : "sort",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "receivedTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wingId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flatId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "mode",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CASH", "CHEQUE", "UPI", "BANK_TRANSFER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "RECORDED", "REVERSED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "xlsx" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
                 }
               }
             },

@@ -73,6 +73,10 @@ class ReportPermissionMatrixIT extends AbstractPermissionMatrixIT {
             for (String format : List.of("xlsx", "pdf")) {
                 assertThat(status(in, ReportSupport.YEAR_FILE + "?format=" + format)).as("%s, year %s", e.getKey(), format).isEqualTo(e.getValue().contains(ReportSupport.YEAR) ? 200 : 403);
                 assertThat(status(in, ReportSupport.DUES_FILE + "?format=" + format)).as("%s, dues %s", e.getKey(), format).isEqualTo(e.getValue().contains(ReportSupport.YEAR) ? 200 : 403);
+                // Excel only: a person who may not see the list is told that first
+                int listFile = !e.getValue().contains(ReportSupport.YEAR) ? 403 : "xlsx".equals(format) ? 200 : 400;
+                assertThat(status(in, ReportSupport.PAYMENTS_FILE + "?receivedFrom=2026-12-01&receivedTo=2026-12-31&format=" + format)).as("%s, payments %s", e.getKey(), format).isEqualTo(listFile);
+                assertThat(status(in, ReportSupport.EXPENSES_FILE + "?month=2026-12&format=" + format)).as("%s, expenses %s", e.getKey(), format).isEqualTo(listFile);
                 assertThat(status(in, ReportSupport.STATISTICS_FILE + "?format=" + format)).as("%s, statistics %s", e.getKey(), format)
                         .isEqualTo(e.getValue().contains(ReportSupport.STATISTICS) ? 200 : 403);
             }

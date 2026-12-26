@@ -29,10 +29,10 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,8 +62,17 @@ public class ExpenseQueryService {
         this.clock = clock;
     }
 
-    /** @param callerId for the number of expenses that wait for him */
-    public ExpensePage list(ExpenseListFilter filter, PageQuery page, UUID callerId) {
+    /** What the queries of {@link ExpenseRepository#FILTER} need; the same for the list, its sum and its file. {@code search} is a pattern in lower case. */
+    record Match(LocalDate from, LocalDate to, Set<ExpenseCategory> categories, Set<ExpenseStatus> statuses, String search) {
+
+        @Override
+        public String toString() {
+            return "Match";
+        }
+    }
+
+    /** @throws com.hsp.common.error.HspException for a wrong period or search text; names all wrong fields at once */
+    Match match(ExpenseListFilter filter) {
         YearMonth month = filter.month();
         String search = filter.search();
         List<FieldViolation> problems = new ArrayList<>();
@@ -75,16 +84,23 @@ public class ExpenseQueryService {
         LocalDate from = year != null ? year.from() : (month == null ? FIRST_MONTH : month).atDay(1);
         LocalDate to = year != null ? year.to() : (month == null ? LAST_MONTH : month).atEndOfMonth();
         Set<ExpenseCategory> categories = filter.category() == null ? EnumSet.allOf(ExpenseCategory.class) : EnumSet.of(filter.category());
-        Set<ExpenseStatus> wanted = EnumSet.noneOf(ExpenseStatus.class);
-        if (filter.statuses() != null) {
-            filter.statuses().stream().filter(Objects::nonNull).forEach(wanted::add);
-        }
+        Set<ExpenseStatus> wanted = filter.chosenStatuses();
         if (wanted.isEmpty()) {
             wanted = EnumSet.allOf(ExpenseStatus.class);
         }
-        String text = search == null || search.isBlank() ? "%" : SearchText.contains(search);
-        Page<Expense> found = expenses.find(from, to, categories, wanted, text, page.toPageable(Map.of(), Sort.by(Sort.Direction.DESC, "expenseDate"), "id"));
-        BigDecimal total = expenses.sumOf(from, to, categories, wanted, text, ExpenseStatus.COUNTED);
+        return new Match(from, to, categories, wanted, search == null || search.isBlank() ? "%" : SearchText.contains(search));
+    }
+
+    /** The order of the list, also of its file. */
+    static Pageable pageable(PageQuery page) {
+        return page.toPageable(Map.of(), Sort.by(Sort.Direction.DESC, "expenseDate"), "id");
+    }
+
+    /** @param callerId for the number of expenses that wait for him */
+    public ExpensePage list(ExpenseListFilter filter, PageQuery page, UUID callerId) {
+        Match m = match(filter);
+        Page<Expense> found = expenses.find(m.from(), m.to(), m.categories(), m.statuses(), m.search(), pageable(page));
+        BigDecimal total = expenses.sumOf(m.from(), m.to(), m.categories(), m.statuses(), m.search(), ExpenseStatus.COUNTED);
         Map<UUID, Integer> bills = files.counts(found.map(Expense::getId).getContent());
         List<ExpenseListItem> items = found.map(e -> new ExpenseListItem(e.getId(), e.getExpenseDate(), e.getCategory(), e.getVendor(), e.getDescription(), e.getAmount(), e.getStatus(),
                 bills.get(e.getId()))).getContent();

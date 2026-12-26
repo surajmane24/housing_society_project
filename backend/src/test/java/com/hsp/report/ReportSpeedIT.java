@@ -4,11 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.common.spreadsheet.HarmlessCellsCheck;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.FinancialYear;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -67,10 +72,43 @@ class ReportSpeedIT extends ReportSupport {
             say("dues file " + format + ", 2000 flats, " + size + " bytes", ms);
             assertThat(ms).as(format).isLessThanOrEqualTo("pdf".equals(format) ? 20_000 : 10_000);
         }
+        // N-2, AC-10.5: the largest files that can be made, and one row more
+        listFile("payments", PAYMENTS_FILE, 50_000, 60_000, "PAYMENT_ROWS", "receivedFrom", lastYear, "receivedTo", lastYear.plusYears(1).minusDays(1));
+        owner.update("update expense set expense_date = ?::date + (abs(hashtext(id::text)) % 365) where society_id = ?", lastYear, societyId());
+        listFile("expenses", EXPENSES_FILE, 20_000, 30_000, "EXPENSE_ROWS", "financialYear", FinancialYear.of(lastYear));
         // the lists whose summary is the same method
         within3s("/api/v1/bills", "billDateFrom", full.atDay(1), "billDateTo", full.atEndOfMonth());
         within3s("/api/v1/payments", "receivedFrom", lastYear, "receivedTo", lastYear.plusYears(1).minusDays(1)).andExpect(jsonPath("$.liveCount").value(50_000));
         within3s("/api/v1/expenses", "financialYear", FinancialYear.of(lastYear));
+    }
+
+    private void listFile(String name, String path, int rows, int limitMs, String reason, Object... period) throws Exception {
+        long start = System.nanoTime();
+        byte[] xlsx = file(admin, "HSP-" + name + "-", path, "xlsx", period);
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        say(name + " file, " + rows + " rows, " + xlsx.length + " bytes", ms);
+        assertThat(ms).as(name).isLessThanOrEqualTo(limitMs);
+        assertThat(exports().getLast()).contains("\"rows\": " + rows);
+        BigDecimal total = new BigDecimal("100.01").multiply(BigDecimal.valueOf(rows));
+        assertThat(HarmlessCellsCheck.rows(xlsx).stream().filter(r -> !r.isEmpty() && String.valueOf(r.getFirst()).startsWith("Total of " + rows + " "))).singleElement()
+                .satisfies(r -> assertThat(r).anySatisfy(v -> assertThat(v).isInstanceOfSatisfying(BigDecimal.class, sum -> assertThat(sum).isEqualByComparingTo(total))));
+        String table = name.substring(0, name.length() - 1);
+        List<String> columns = owner.queryForList("select column_name from information_schema.columns where table_schema = 'public' and table_name = ? and is_generated = 'NEVER' order by ordinal_position",
+                String.class, table);
+        String copied = columns.stream().map(c -> switch (c) {
+            case "id" -> "?";
+            case "request_key" -> "gen_random_uuid()";
+            case "number_in_year" -> "900001";
+            case "receipt_number" -> "'R/2010-11/900001'";
+            default -> c;
+        }).collect(Collectors.joining(", "));
+        UUID oneMore = UUID.randomUUID();
+        owner.update("insert into " + table + " (" + String.join(", ", columns) + ") select " + copied + " from " + table + " where society_id = ? limit 1", oneMore, societyId());
+        List<Object> asked = new ArrayList<>(List.of(period));
+        asked.addAll(List.of("format", "xlsx"));
+        call(admin, path, asked.toArray()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXPORT_TOO_LARGE")).andExpect(jsonPath("$.reason").value(reason))
+                .andExpect(jsonPath("$.limit").value(rows)).andExpect(jsonPath("$.detail").value("Too many rows. Please choose a shorter period or more filters."));
+        owner.update("delete from " + table + " where id = ?", oneMore);
     }
 
     /** 24 billing months up to {@code now}; the payments in the year that starts on {@code lastYear}; expenses and complaints over the 24 months. */

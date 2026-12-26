@@ -37,6 +37,7 @@ class ExpensePermissionMatrixIT extends AbstractPermissionMatrixIT {
         String api = "/api/v1/expenses";
         return List.of(
                 new Action("list", Permission.EXPENSES_VIEW, id -> get(api)),
+                new Action("list as a file", Permission.EXPENSES_VIEW, id -> get(api + "/export?month=2026-12&format=xlsx")), // F-012 E10
                 new Action("details", Permission.EXPENSES_VIEW, id -> get(api + "/" + id)),
                 new Action("see the setting", Permission.EXPENSES_VIEW, id -> get("/api/v1/expense-settings")),
                 new Action("change the setting", Permission.EXPENSE_SETTINGS_MANAGE, id -> json(put("/api/v1/expense-settings"), "{\"approvalRequired\":false}")),

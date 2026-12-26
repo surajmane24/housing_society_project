@@ -839,6 +839,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses/{id}": {
         parameters: {
             query?: never;
@@ -2145,6 +2162,23 @@ export interface paths {
         get: operations["list_2"];
         put?: never;
         post: operations["record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every match, not one page: page and size are ignored. */
+        get: operations["exportPayments"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7267,6 +7301,35 @@ export interface operations {
             };
         };
     };
+    exportExpenses: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                month?: string;
+                financialYear?: string;
+                category?: "ELECTRICITY" | "WATER" | "SECURITY" | "HOUSEKEEPING" | "REPAIRS_MAINTENANCE" | "LIFT" | "STAFF_SALARIES" | "GARDEN_PEST_CONTROL" | "INSURANCE" | "TAXES_STATUTORY" | "AUDIT_LEGAL_PROFESSIONAL" | "EVENTS_FESTIVALS" | "OFFICE_BANK_CHARGES" | "OTHER";
+                status?: ("RECORDED" | "WAITING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED")[];
+                search?: string;
+                format: "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     get_7: {
         parameters: {
             query?: never;
@@ -9738,6 +9801,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentResult"];
+                };
+            };
+        };
+    };
+    exportPayments: {
+        parameters: {
+            query: {
+                /** @description field,asc or field,desc; as in the list */
+                sort?: string[];
+                receivedFrom?: string;
+                receivedTo?: string;
+                wingId?: string;
+                flatId?: string;
+                mode?: "CASH" | "CHEQUE" | "UPI" | "BANK_TRANSFER";
+                status?: "RECORDED" | "REVERSED";
+                search?: string;
+                format: "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };

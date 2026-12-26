@@ -43,6 +43,15 @@ public interface ExpenseRepository extends HspRepository<Expense, UUID> {
     Page<Expense> find(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("categories") Collection<ExpenseCategory> categories,
             @Param("statuses") Collection<ExpenseStatus> statuses, @Param("search") String search, Pageable page);
 
+    /** One page without its count: a step of the file (F-012 E10). */
+    @Query("select e from Expense e where" + FILTER)
+    List<Expense> findStep(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("categories") Collection<ExpenseCategory> categories,
+            @Param("statuses") Collection<ExpenseStatus> statuses, @Param("search") String search, Pageable page);
+
+    @Query("select count(e) from Expense e where" + FILTER)
+    long countOf(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("categories") Collection<ExpenseCategory> categories,
+            @Param("statuses") Collection<ExpenseStatus> statuses, @Param("search") String search);
+
     @Query("select coalesce(sum(e.amount), 0) from Expense e where" + FILTER + " and e.status in :counted")
     BigDecimal sumOf(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("categories") Collection<ExpenseCategory> categories,
             @Param("statuses") Collection<ExpenseStatus> statuses, @Param("search") String search, @Param("counted") Collection<ExpenseStatus> counted);
