@@ -1,8 +1,8 @@
 # F-025 Login codes by e-mail: Developer notes
 
-**Author:** developer · **Date:** 2026-12-27 · **Round:** 1
+**Author:** developer · **Date:** 2026-12-27 · **Round:** 2 (slice B)
 
-These notes grow by slice (design section 9). Done so far: **slice 0** and **slice A**. Slices B to E and End are open.
+These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A** and **slice B** (section 9). Slices C to E and End are open.
 
 ## 1. Task checklist
 
@@ -12,7 +12,16 @@ These notes grow by slice (design section 9). Done so far: **slice 0** and **sli
 - [x] T-A1 `V29`, `MailClass`, `MailBudget`, `MailBudgetStore`, settings, guard, build rules
 - [x] T-A2 `EmailSender` on `MailBudget`, `.accountMail()`, `SOCIETY_EMAIL_LIMIT`, log lines, place per target address
 - [x] T-A3 `MailBudgetIT`, `MailAddressLimitIT`
-- [ ] Slices B, C, D, E, End
+- [x] T-B1 one rule for an e-mail address on server, web and phone (`f5b50ab`, `e33b6db`)
+- [x] T-B2 `V30`: `login_by_mobile`, `confirm_login_email` (`8ccda79`)
+- [x] T-B3 the request answers first; two background stages; mail places through `LoginCodePlaces` (`15e691f`, `3f398cd`)
+- [x] T-B4 `SmtpMail`, `EmailLoginCodeSender`, texts in three languages (`5fe9abf`)
+- [x] T-B5 a code belongs to its address, the login confirms it (`5e83d38`)
+- [x] T-B6 strict start, `StartupNotice`, the mail catcher sender deleted (`5a4e1fd`)
+- [x] T-B7 every test person has an address; the browser tests read the registered mailbox (`9c69a03`)
+- [x] T-B8 S-1 and S-2 on web and phone (`ef29962`)
+- [x] T-B9 the tests of the promises, and the two places in the log they found (`1a1670c`)
+- [ ] Slices C, D, E, End
 
 ## 2. Slice 0
 
@@ -132,9 +141,9 @@ CI 52010610143 (`b68a81d`, holds the last code commit `de5c50a`), attempt 1: gre
 
 ## 7. Known limits and points for later slices
 
-1. **Slice B, `LoginCodeResolver`:** design 5.4 lets this class of `auth` call `MailBudget`, but the build rule `ONLY_THE_NOTIFICATION_API_IS_USED` allows other modules only `com.hsp.notification.api`. Proposal without a new dependency: the port `LoginCodeSender` (in `auth`, implemented in `notification.email`) gets a second method that takes the places. The architect confirms it before T-B3.
-2. **A used-up share of a society leaves no line in the log** (design 5.3 logs only the limit of the class). For bills the notification log shows the reason. For login codes there is no such log, so nobody would notice that one society cannot log in any more that day. Question for the architect before T-B3.
-3. Login codes are not counted yet: the class `LOGIN` gets its first caller in slice B. AC-2.2, AC-2.4 and the 10 an hour of AC-2.5 are proven on the counters only.
+1. *(answered by the architect, built in T-B3)* **Slice B, `LoginCodeResolver`:** design 5.4 lets this class of `auth` call `MailBudget`, but the build rule `ONLY_THE_NOTIFICATION_API_IS_USED` allows other modules only `com.hsp.notification.api`. Proposal without a new dependency: the port `LoginCodeSender` (in `auth`, implemented in `notification.email`) gets a second method that takes the places. The architect confirms it before T-B3.
+2. *(answered by the architect, built in T-B3)* **A used-up share of a society leaves no line in the log** (design 5.3 logs only the limit of the class). For bills the notification log shows the reason. For login codes there is no such log, so nobody would notice that one society cannot log in any more that day. Question for the architect before T-B3.
+3. *(done in slice B)* Login codes are not counted yet: the class `LOGIN` gets its first caller in slice B. AC-2.2, AC-2.4 and the 10 an hour of AC-2.5 are proven on the counters only.
 4. The number of active societies is kept for 10 minutes per server, so a new society changes the shares after at most 10 minutes.
 
 ## 8. Self-verification (slices 0 and A)
@@ -148,10 +157,10 @@ CI 52010610143 (`b68a81d`, holds the last code commit `de5c50a`), attempt 1: gre
 | AC-1.5          | ✅     | the same run: `e2e` uses the download step; no 429. Only a comment had changed (2.2)                                                                                                |
 | T-0.3, AC-1.6   | ✅     | `422298b`, then `077fe4c`, pushed; CI 52003308521 green; first slice A commit `3a87ef2` after it                                                                                    |
 | T-A1, AC-2.1    | ✅     | `MailBudgetIT.aFullClassStopsNoOtherClass`, `MailBudgetTest.defaults`, `EmailSenderTest.theClassComesFromTheType`                                                                  |
-| T-A2, AC-2.2    | ⚠️     | on the counters: `aFullClassStopsNoOtherClass`; with real mails for the class `ACCOUNT`: `EmailDeliveryIT.theMailClassesDoNotUseEachOthersPlaces`. The login code mail is slice B |
-| AC-2.3          | ⚠️     | the same two tests: bills go on when `ACCOUNT` is full. The login code mail is slice B                                                                                              |
-| AC-2.4          | ⚠️     | log lines: `MailBudgetIT.oneLineAt80PercentAndOneAtTheLimit`. "The same answer as always" is slice B (`SameAnswerIT`)                                                                |
-| AC-2.5          | ⚠️     | confirmation codes: `MailAddressLimitIT` (5 tests). Login codes: only the counter (10 an hour); the mail is slice B                                                                 |
+| T-A2, AC-2.2    | ✅ (slice B, 9.11)     | on the counters: `aFullClassStopsNoOtherClass`; with real mails for the class `ACCOUNT`: `EmailDeliveryIT.theMailClassesDoNotUseEachOthersPlaces`. The login code mail is slice B |
+| AC-2.3          | ✅ (slice B, 9.11)     | the same two tests: bills go on when `ACCOUNT` is full. The login code mail is slice B                                                                                              |
+| AC-2.4          | ✅ (slice B, 9.11)     | log lines: `MailBudgetIT.oneLineAt80PercentAndOneAtTheLimit`. "The same answer as always" is slice B (`SameAnswerIT`)                                                                |
+| AC-2.5          | ✅ (slice B, 9.11)     | confirmation codes: `MailAddressLimitIT` (5 tests). Login codes: only the counter (10 an hour); the mail is slice B                                                                 |
 | AC-2.6          | ✅     | `MailBudgetIT` (share, floor, whole limit, number of societies), `EmailDeliveryIT.aSocietyOverItsShareIsSkippedAndTheOthersGoOn`                                                     |
 | T-A3, AC-2.7    | ✅     | `twoServersAndARestartCountEveryPlaceOnce`, `twoServersTakeEachPlaceOnceAndThePurposesAreApart`, `EmailDailySlotIT`                                                                 |
 | AC-2.8          | ✅     | `theCountersStartAgainAtMidnightInIndia`                                                                                                                                           |
@@ -159,21 +168,189 @@ CI 52010610143 (`b68a81d`, holds the last code commit `de5c50a`), attempt 1: gre
 
 **Self-check list:** 1 (viewers): no new view for residents; the notification log keeps its permissions (`*Permission*IT` green). 2 (traps): never edit an applied migration ✅, texts in three languages ✅, address only as keyed hash ✅ (`theAddressIsNeverStoredReadable`). 3: section 6. 4 (inputs): limits `1e2`, `2.5`, `0`, negative, text refused (`mailLimitsAreInRange`); addresses in capital letters and with spaces count as one. 5 (screens): not run, see section 5. 6: section 3.5. 7: `lint`, format check and CI green, run ids in section 5.
 
+## 9. Slice B: login by mail works locally
+
+### 9.1 What was built
+
+1. **The request does nothing that depends on the number.** `/auth/otp` checks the limits, stores hashes and answers. After the commit `LoginCodeDispatcher` works in memory: stage 1 (`LoginCodeResolver`, 2 threads, queue 200) finds the person, reads the address, takes the mail places and arms the row; stage 2 (8 threads, queue 200) sends. A row that was never armed logs nobody in.
+2. **Mail places** go through the port `LoginCodePlaces` (`auth`) → `MailLoginCodePlaces` → `MailBudget.takeForLoginCode`, as the architect decided: one own transaction, all places or none. The build rule `ONLY_THE_NOTIFICATION_API_IS_USED` has no exception.
+   **Confirmed in the code first:** the application role has no DELETE on `mail_daily_count` and `mail_address_attempt`, so only a roll-back gives a place back. It does have UPDATE on the daily counter (needed to count up); no code lowers it.
+3. **A code belongs to the address it was mailed to** (`login_code.mail_hash`). A login with another registered address is "not valid". A login confirms the address and writes `EMAIL_CONFIRMED` with path `login`.
+4. **A strict server starts only with a complete mail set-up.** The mail catcher sender, its guard and `deliversToRealPhones()` are deleted. A build rule refuses the words of a second way to a code in the main code and settings.
+5. **Screens S-1 and S-2** say where the code went without any part of an address, show the masked number, "Valid for 10 minutes" and the fixed hint.
+
+### 9.2 Files
+
+- **Backend, new:** `auth/service/{LoginCodeMail,LoginCodePlaces,LoginCodeResolver}`, `common/contact/{EmailAddress,ValidEmail}`, `common/config/StartupNotice`, `notification/email/{SmtpMail,EmailLoginCodeSender,MailLoginCodePlaces}`, `V30`.
+- **Backend, changed:** `LoginCodeDispatcher`, `LoginCodeService`, `LoginCodeSender`, `LoginCodeStore`, `HspAuthProperties`, `OtpRequest`, `MailBudget`, `EmailSender`, `TemplateRenderer`, `StartupSettingsGuard`, `NotificationChannelGuard`, `FirstSetupService`, `SetupCommand`, `PeopleCommandService`, `AccessDirectory`, `application*.yml`, `notifications*.properties`.
+- **Backend, deleted:** `LoginCodeSenderGuard`, `MailCatcherLoginCodeSender`, and the tests of these two (`LoginCodeSenderGuardTest`, `StartWithoutSenderIT`, `MailCatcherIT`).
+- **Shared, web, phone:** `validation/email.ts`, `api/hooks/auth.ts`, `i18n/locales/*`, `components/auth/LoginScreen.tsx` (web and mobile).
+- **Tools:** `scripts/setup-command.mjs`, `tools/load-test`, `ci.yml` (the address of the first admin).
+
+### 9.3 Reuse
+
+`MailBudget` (one private method for the two counter rows), `HmacHasher`, `TemplateRenderer`, `EmailErrors`, `StartupSettingsGuard`, `FakeSmtpServer`, `MailpitSupport`. New reusable: `SmtpMail`, `EmailAddress` and its TypeScript twin, `TemplateRenderer.plainText`, `TestPeople`. Registry updated: yes.
+
+### 9.4 Do the tests catch a fault? (changed code in a copy only)
+
+| Protection taken away                                  | Red test                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| the roll-back after a refused place                    | `MailBudgetIT.aLoginCodeTakesAllItsPlacesOrNone`, `aSocietyUsesOnlyItsShare`, `twoServersTakeTheLastLoginPlaceOnce` + 1 |
+| the lock of the mailbox                                | `MailAddressLimitIT.twoServersTakeTheLoginPlacesOfAMailboxOnce`, `twoServersTakeEachPlaceOnceAndThePurposesAreApart`  |
+| the limit in the statement of the counter              | `MailBudgetIT.twoServersTakeTheLastLoginPlaceOnce` + 7 others |
+| "once a day" of the line for a society                 | `MailBudgetIT.oneLineWhenASocietyHasUsedItsShare`, `aFullMailboxLeavesNoLine` |
+| the check of the address hash in the login             | `LoginCodeIT.aCodeMailedToAnotherAddressIsNotValid` |
+| the log levels of T-B9                                 | `NoSecretAnywhereIT` and `LoginCodeMailpitIT.nothingOfTheMailIsInTheLogAtTrace`, both red before the repair (9.5)     |
+
+After putting the code back all are green.
+
+### 9.5 Found by the new tests and repaired
+
+At the log levels `DEBUG` and `TRACE` four libraries wrote SQL values, request bodies and whole mails into the log, and with them codes, numbers and addresses. This was so before F-025 too. HSP never runs at these levels by itself, but AC-14.2 says "at every level". `application.yml` now holds them at `INFO`, also when somebody sets the root level to `TRACE`. An operator who raises one of them by name still can; the comment there says why not to. `OtpRequest` hides its number in `toString`, as `LoginRequest` did.
+
+### 9.6 Old tests that changed, and why
+
+- **Deleted, because what they tested is gone:** `MailCatcherIT` (now `LoginCodeMailpitIT`, real sender, registered address), `LoginCodeSenderGuardTest` and `StartWithoutSenderIT` (now `StartupSettingsGuardTest`, AC-13.1 to 13.3).
+- `NotificationChannelsStartIT`: a strict server no longer starts with e-mail switched off (AC-13.1 is stricter than F-010 AC-19.2); the test now starts it with e-mail on.
+- `StartupSettingsGuardTest`: the strict examples got the mail settings. New refusals added, none removed.
+- `LoginCodeIT`: 10 minutes instead of 5 (AC-3.3); a code is refused after 10 minutes and works after 9.
+- 12 test classes, 5 seed files and the browser worlds: people get an address. `EmailConfirmationIT.notConfirmedByDefault` takes the address away for its "no address" case.
+- Browser tests: a login now confirms the address, so a test that needs an address that is not confirmed sets it after the login.
+
+### 9.7 How to run
+
+```
+pnpm setup:first-society      # now asks for the admin's e-mail address too
+cd backend && ./mvnw -Dtest='LoginCode*Test,StartupSettingsGuardTest,ResourceRulesTest' \
+  -Dit.test='LoginCode*IT,SameAnswerIT,AnswerTimeIT,CodeLoadIT,CodeMixIT,NoSecretAnywhereIT,MailBudgetIT,MailAddressLimitIT' verify
+```
+
+Log in locally: type the number, open Mailpit (<http://localhost:8025>), read the mail at the person's address. **A person without an address cannot log in with a code from this slice on.** This also concerns the people in an existing local database: give them an address there, or set up a new database. People invited in the forms get a required address only in slice C.
+
+### 9.8 Results
+
+| What | Run | Passed | Failed |
+| --- | --- | --- | --- |
+| Local, T-B1 and T-B2: unit / integration | 115 / 102 | all | 0 |
+| Local, all of `auth`, `setup`, `notification`, `people`, `common.rls/db/security` | 71 / 538 | 71 / 536 | 1: `EmailConfirmationIT.notConfirmedByDefault`, its "no address" case (9.6). Repaired, green. 1 skipped as before |
+| Local, T-B9, first try | 15 | 13 | 2: `NoSecretAnywhereIT` (a real find, 9.5) and `SameAnswerIT` (the test counted the normal line of every request). Then the mail library, found by a new test in `LoginCodeMailpitIT`. All green after the repair |
+| Local, last state: 19 affected classes | 177 / 79 | all | 0 |
+| Local, `AnswerTimeIT` and `CodeLoadIT`, alone | 2 | 2 | 0 |
+| Local, browser tests (own stack, own ports) | 124 | 124 | 0 |
+| Local, `shared` / `web` / `mobile` | 1,075 / 698 / 435 | all | 0. A first run beside a backend run had 2 time-outs (one in `shared`, one in `mobile`); both suites green in full when nothing else ran |
+| `pnpm lint`, `typecheck`, format of the tracked files | | green | 0 |
+| Local, all unit tests, last state | 1,597 | all | 0 |
+| CI 52025117933 (`1a1670c`), attempt 1 | four jobs | `frontend`, `backend-integration` (1,997, 1 skipped as before), `e2e` (124) green | `backend`: 4 of 1,597. Cause: two new test classes looked for a warning by the full name of its class; the log shortens that name when a test with the Spring log pattern ran before in the same process. Search text corrected (`3f398cd`), product code unchanged, checks not loosened |
+| CI 52027336245 (`3f398cd`, last code commit), attempt 1 | four jobs | green in all four jobs | |
+
+The commits T-B3 to T-B6 were pushed together with T-B7 to T-B9; each was compiled alone with its tests, the test runs were on the last state.
+
+**Measured (AC-4.3, AC-16.6)** on the developer's computer:
+
+| Test | Figures |
+| --- | --- |
+| `AnswerTimeIT`, 200 requests of each kind, each mail takes 3 s | median unknown 10.7 ms, no address 9.7 ms, registered 9.6 ms; 95 % under 16.2 / 15.1 / 15.9 ms; longest 23.8 ms |
+| `CodeLoadIT`, 50 code requests in one minute, mail server answers after 3 s | 95 % under 31.4 ms, longest 43.6 ms; `GET /me` median 24.7 ms without and 23.9 ms with them (1,145 and 1,172 calls) |
+
+The same tests in CI 52025117933: medians 2.2 / 2.2 / 2.0 ms; codes 95 % under 4.8 ms; `GET /me` 5.0 ms without and 4.7 ms with them.
+
+`AnswerTimeIT` and `CodeLoadIT` make `backend-integration` about 4 minutes longer (19.4 minutes in CI 52027336245, limit 30).
+
+**Not run:** OC-1 to OC-8 (no mail provider), DC-15 and DC-17 (no device). Nothing was sent to a real mailbox. The phone screens were tested with jest only.
+
+### 9.9 Deviations from the design
+
+1. **Deactivated after the code was sent:** the answer stays `OTP_INCORRECT`, as for a wrong code (AC-4.5). Design 5.4 can be read as `OTP_NOT_VALID`, which would tell this kind apart.
+2. **The address of the first admin in `setup`** was planned for T-C4. The browser tests need an admin who can log in, so the input came with T-B7. The rest of T-C4 stays there.
+3. **Two society e-mail fields** now show one error text for a wrong address (T-B1).
+4. **`StartupNotice`** writes at the level `WARN`, so a server that shows only warnings shows it too.
+5. **The connect limit of 5 seconds** (AC-3.5) is in `application.yml` from T-B3 on, one commit before the sender.
+6. **T-B6 holds `LoginCodeMailpitIT`** (planned in T-B7), because it replaces the test of the class deleted there.
+7. **`AnswerTimeIT` and `CodeLoadIT` allow a small absolute difference** (20 ms as in AC-4.3; 5 ms for `GET /me`), because 20 % of a call of a few milliseconds is less than the clock can show.
+8. **Changed log levels** (9.5), not in the design.
+
+New defaults: **none.** N-10 and N-11 stay "Default applied, product owner to review".
+
+### 9.10 Known limits and points for later slices
+
+1. The Hindi and Marathi texts of the mail and of the screens are **drafts** (AC-15.1). `HSP_NOTIFICATION_LANGUAGES` allows all three languages today, so a person with one of them would get the draft; the product owner approves the texts before the first real person (T-F2).
+2. The README list "Before any server" that `StartupNotice` names is T-F4.
+3. AC-3.4 is proven by changing the address in the database; the change through the app is slice D (`ChangeRaceIT`).
+4. AC-4.4: the limits per number count known and unknown numbers alike (`LoginCodeIT`); the new limits of US-12 are slice E (`CodeLimitIT`).
+5. A person's name that looks like a web address stays plain text in the mail; some mail programs turn such text into a link. Low; for the security tester.
+6. A number of active societies up to 10 minutes old is used for the share (as in slice A).
+
+### 9.11 Self-verification (slice B)
+
+| ID                  | Status | Evidence                                                                                                                                       |
+| ------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| T-B1, AC-6.7, 11.5  | ✅     | `EmailAddressTest`, `PersonEmailTest`, `email.test.ts` on one fixture file. AC-11.5 in the sharing rules is T-C1                               |
+| T-B2                | ✅     | `V30`, `SqlNameRulesTest`, `RlsInventoryIT`, `PlatformTablesRlsIT`                                                                             |
+| AC-2.2, 2.3         | ✅     | the same counters with login codes: `MailBudgetIT.aLoginCodeTakesAllItsPlacesOrNone`, `aFullClassStopsNoOtherClass`, `SameAnswerIT` kind (f)  |
+| AC-2.4              | ✅     | `SameAnswerIT` (class limit, society share, mailbox, all three): the answer is the same; log lines `MailBudgetIT`                              |
+| AC-2.5              | ✅     | `MailAddressLimitIT.aSharedMailboxGetsTenLoginCodesAnHour`, `twoServersTakeTheLoginPlacesOfAMailboxOnce`                                       |
+| T-B3, AC-3.1        | ✅     | `LoginCodeMailpitIT` (one mail, one address, no copy), `LoginCodeSendIT.aWorkingServerGetsOneMail`                                             |
+| T-B4, AC-3.2        | ✅     | `LoginCodeMailTest.theMailHoldsTheCodeTheNamesAndTheWarningsAndNothingElse`, `LoginCodeMailpitIT`                                              |
+| AC-3.3              | ✅     | `LoginCodeIT.aCodeStillWorksAfterNineMinutes`, `aCodeOlderThanTenMinutesIsNotValid`, `aCodeWorksOnceOnly`, `anUnknownOrForeignIdIsNotValid…`   |
+| T-B5, AC-3.4        | ✅     | `LoginCodeIT.aCodeMailedToAnotherAddressIsNotValid` (address changed in the database; through the app: slice D)                                |
+| AC-3.5              | ✅     | `LoginCodeSendIT` (refused connection, busy server 3 tries, silent server once), `LoginCodeDispatcherTest`                                     |
+| AC-3.6              | ✅     | `LoginCodeDispatcherTest.aFullSendQueueDropsTheCodeAndCountsItOnceAMinute`, `SameAnswerIT` kind (g)                                            |
+| T-B7, AC-3.7        | ✅     | all tests that log in, `LoginCodeMailpitIT`, browser tests; `ResourceRulesTest.mainCodeAndSettingsHaveNoSecondWayToALoginCode`                 |
+| AC-3.8 | ⚠️ | the mail comes in the person's language, any other language gets English: `LoginCodeMailTest.anotherLanguageIsEnglish`, `LoginCodeMailpitIT`. Open: the approval is one switch per language, and hi and mr are switched on since F-010, so the new drafts would be sent (9.10 point 1) |
+| AC-15.6 | ✅ | `LoginCodeMailTest.everyLanguageHasTheSameParts`, `LoginCodeMailpitIT` in en, hi, mr |
+| AC-3.9              | ✅     | `LoginCodeIT.aCodeIsNoNotification`: no request, no Delivery, no inbox item; the path reads no switch                                          |
+| AC-3.10             | ✅     | `LoginCodeIT.unknownDeactivatedExpiredAndCancelledNumbersAnswerLikeARegisteredOne`, `SameAnswerIT` kind (d)                                    |
+| AC-3.11             | ✅     | `LoginCodeDispatcherTest.aStopEmptiesTheQueues`                                                                                                |
+| AC-4.1              | ✅     | `SameAnswerIT`: kinds (a) to (g), status, headers and body, with the resolve stage held until every answer was back                            |
+| T-B8, AC-4.2, 4.6   | ✅     | `LoginScreen.test.tsx` (web, mobile), `auth.spec.ts`, screenshots                                                                              |
+| AC-4.3              | ✅     | `AnswerTimeIT` (figures in 9.8), `SameAnswerIT` (without a clock)                                                                              |
+| AC-4.4              | ⚠️     | today's limits: `LoginCodeIT.atMostFiveCodesPerNumber…`, `atMostThirtyCodesPerAddress…AlsoForUnknownNumbers`. The limits of US-12: slice E     |
+| AC-4.5, 4.8         | ✅     | `SameAnswerIT` (wrong code; log lines), `LoginCodeResolverTest.aPersonWithoutAUsableAddressIsLikeAnUnknownNumber`                              |
+| AC-5.1, 5.2         | ✅     | `LoginCodeIT.aLoginConfirmsTheAddressOnceAndAWrongCodeDoesNot`                                                                                 |
+| AC-5.3              | ✅     | `EmailDeliveryIT.aLoginWithACodeIsTheConfirmation`: skipped before the login, mailed after it |
+| AC-5.4, 11.4        | ✅     | `CodeMixIT`, `LoginCodeMailTest`                                                                                                               |
+| AC-7.1              | ✅     | `LoginCodeIT.aPersonWithoutAnAddressIsLikeAnUnknownNumber`, `SameAnswerIT` kind (b)                                                            |
+| T-B6, AC-13.1, 13.2 | ✅     | `StartupSettingsGuardTest`, `ResourceRulesTest`                                                                                                |
+| AC-13.3, 13.4, 13.5 | ✅     | `StartupSettingsGuardTest.anOperatorCommandAndTheRelaxedProfilesNeedNoMailServer`, `ProductionCookieIT` (a strict server that starts)          |
+| AC-13.6             | ⚠️     | the line: `NotificationChannelsStartIT.theStrictStartNamesTheListInTheReadme`. The README list is T-F4                                         |
+| AC-13.7             | ✅     | `NotificationChannelGuardAddressTest.anUnknownHostNameIsAnErrorLineOfAStrictStart`                                                             |
+| AC-13.8             | ✅     | slice A (`3a87ef2` to `de5c50a`) is before `5fe9abf`; the tester confirms                                                                      |
+| AC-14.1, 14.2, 14.3 | ✅     | `NoSecretAnywhereIT` (all loggers at TRACE, 8 tables, every answer), `LoginCodeMailpitIT` (the mail library), for a login. Changes: slice D    |
+| AC-14.4, 14.5       | ✅     | `EmailAddressTest`, `NoSecretAnywhereIT`, `LoginCodeMailTest.anErrorComesBackAsItsKind`                                                        |
+| AC-14.7             | ✅     | `LoginCodeMailTest.oneMailToTheOneAddress`, `LoginCodeMailpitIT` (Cc and Bcc empty)                                                            |
+| AC-15.1             | ✅     | en, hi, mr in the same commits, key-set tests; hi and mr are drafts                                                                            |
+| AC-15.5             | ⚠️     | number keyboard and one-time-code on S-2 (tests web, mobile). The fields for an address come in slice C                                        |
+| T-B9, AC-16.6       | ✅     | `CodeLoadIT` (figures in 9.8)                                                                                                                  |
+
+**Self-check list**
+
+1. **Every viewer:** the login has no roles. The answer is equal for unknown, no address, registered, invited, deactivated, expired and cancelled (`SameAnswerIT`). Nobody sees an address on S-1 or S-2. Owners, tenants, family: no new view.
+2. **Traps:** nothing before the answer ✅ `SameAnswerIT` with a latch; `otp-mobile` first and never in the resolve stage ✅ code and `LoginCodeResolverTest`; no import of `notification` in `auth` ✅ `GuardRails`; no second way to a code ✅ `ResourceRulesTest`; limits red without protection ✅ 9.4.
+3. **Deviations:** 9.9; none contradicts the permission table.
+4. **Inputs:** addresses with control characters, line breaks, HTML, non-ASCII and over 254 characters (fixture file); a name with HTML and line breaks (`aHostileNameStaysText`).
+5. **Screens:** S-1 and S-2 at 390 px and 1280 px in en, hi, mr: `screenshots/S-1-*`, `S-2-*`. No sideways scrolling.
+6. **Nothing weakened:** 9.6.
+7. **Clean push:** 9.8.
+
+
 ## ▶ START NEXT AGENT
+
 | | |
 |---|---|
-| **Next agent** | `developer` (slice B) |
+| **Next agent** | `developer` (slice C) |
 | **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
 | **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes for T-B1 and T-B2: slices 0 and A are pushed and CI is green. T-B3 waits for the architect's answer to two short questions (notes section 7, points 1 and 2) |
+| **Ready to start?** | ✅ Yes: slices 0, A and B are pushed, CI 52027336245 is green in all four jobs on the last code commit `3f398cd`, slice C needs nothing else |
 | **Command** | `/next-step F-025` |
-| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-9 and the new default on a full mailbox. Q18: mail provider and sender domain before the first real person logs in |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11. The Hindi and Marathi texts of slice B are drafts. Q18 (mail provider and sender domain) before the first real person logs in. In your local database, people without an e-mail address cannot log in with a code any more: give the admin an address before you start this branch |
 
 **Copy-paste prompt:**
+
 > Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
-> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 5.4, 5.10, 7, 9 slice B, 10.2) → `01-requirements.md` (US-3 to US-5, US-7, US-13, US-14) → `03-dev-notes.md` (sections 6 and 7) → ADR-006 and ADR-016 (amendments of 2026-12-27) → the latest note in `HANDOFF.md` (developer → developer, 2026-12-27 03:11).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.5, 5.11, 6, 7, 9 slice C, 10.2, 12) → `01-requirements.md` (US-6, US-7, US-9 AC-9.1 and 9.2, US-10 AC-10.1 and 10.3 to 10.6, US-11, US-15, section 4a) → `03-dev-notes.md` (section 9) → the latest note in `HANDOFF.md` (developer → developer, slice B).
 > 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
-> 3. Check before starting: slices 0 and A are committed (`de5c50a` is in the history), CI 52010610143 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
-> 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
-> 5. Focus on: T-B1 to T-B9. Before T-B3 get the architect's answer to the two questions in `03-dev-notes.md` section 7 (points 1 and 2). Reuse: `MailBudget`, `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first; no production back door for codes; no code and no full address in any log, record or answer; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 3. Check before starting: `3f398cd` is in the history, CI 52027336245 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice C** (T-C1 to T-C8: every new person has an address) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-C1 to T-C8. The next migration is V31. Reuse: `EmailAddress` and `@ValidEmail`, `emailAddressSchema` / `optionalEmailSchema` / `maskEmail`, `TestPeople` (`withoutAddress` must set `email_exempt` once V31 exists), `emailOf` and `setAddress` of `web/e2e/support.ts`. Watch out: `setup` already takes the address of the first admin (T-C4 has less to do); never edit V29 or V30; a refused address never says that it is used in another society; no full address in a log, record or answer except to the person and his Society Admin; Hindi and Marathi texts in the same commit; the browser tests type an address in the forms from now on; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

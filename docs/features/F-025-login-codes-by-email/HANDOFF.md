@@ -245,3 +245,63 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: build **slice B** (T-B1 to T-B9: login by mail works locally) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
 > 5. Focus on: T-B1 to T-B9; T-B3 no longer waits. The architect's answers: (1) the mail places of a login code are taken through a **second port** `com.hsp.auth.service.LoginCodePlaces` (`Result take(String mailHash, UUID societyId)`, `Result { TAKEN, ADDRESS_LIMIT, SOCIETY_LIMIT, INSTALLATION_LIMIT }`), implemented by `com.hsp.notification.email.MailLoginCodePlaces` on the new `MailBudget.takeForLoginCode(addressHash, societyId)`: one transaction of its own, all places or none, lock order `mail-address:<hash>` → installation row → society row, called by the resolve stage with no transaction and no lock, before the row is armed; `LoginCodeSender` keeps one method. (2) `MailBudget` writes one `WARN` line per class, society, day and server when a society has used its share, with the society id, the class and the share only. (3) The answer for a mailbox that has had its 3 confirmation codes stays as built (N-11, product owner to review). Reuse: `MailBudget` (one private method for the two counter rows), `EmailSender` (extract `SmtpMail`), `LoginCodeService`, `HmacHasher`, `TemplateCatalogue`, `StartupSettingsGuard`. Watch out: nothing that depends on the number runs before the answer of `/auth/otp`; the lock `otp-mobile` first and never in the resolve stage; `auth` imports no class of `com.hsp.notification` and the build rule gets no exception; only a roll-back gives a counter place back; no production back door for codes; no code, no full address and no phone number in any log, record or answer; show each limit test red once without its protection; Hindi and Marathi texts in the same commit; the next migration is V30; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-27 05:40 — developer → developer (slice B done, slice C next)
+
+**Feature:** F-025 Login codes by e-mail **Stage result:** DONE (slice B of seven slices)
+**Plan status set to:** Design done (unchanged until all slices are built)
+**Branch:** `feature/F-025-login-codes-by-email` **Last code commit:** `3f398cd` **Pushed:** yes, CI 52027336245 green in all four jobs
+
+### What I did
+
+- T-B1 to T-B9, one commit each (T-B1 and T-B3 have a second small one). Migration V30.
+- A login code goes by mail to the registered address; the request answers before anything is looked up; two background stages look up, take the mail places and send.
+- A code belongs to the address it was mailed to; a login confirms the address.
+- A strict server starts only with a complete mail set-up; `MailCatcherLoginCodeSender`, its guard and `deliversToRealPhones` are deleted.
+- Every test person has an address; the browser tests read the registered mailbox. All 124 browser tests green locally and in CI.
+- Found by the new tests and repaired: four libraries wrote codes, numbers and addresses into the log at DEBUG and TRACE.
+
+### Self-verification
+
+- Table: `03-dev-notes.md` 9.11. ⚠️ AC-3.8 (the hi and mr drafts would be sent, see the open question), AC-4.4 (limits of US-12: slice E), AC-13.6 (README list: T-F4), AC-15.5 (address fields: slice C).
+- Not run, not passed: OC-1 to OC-8, DC-15, DC-17.
+
+### Instructions for developer (slice C)
+
+1. Read: `CLAUDE.md` → `02-design.md` sections 0, 3, 4, 5.5, 5.11, 6, 7, 9 (slice C), 10.2 → `03-dev-notes.md` section 9.
+2. Do: T-C1 to T-C8, one commit per task. The next migration is V31.
+3. Reuse: `EmailAddress`, `@ValidEmail`, the schemas in `packages/shared/validation/email.ts`, `TestPeople`, `emailOf` and `setAddress` in `web/e2e/support.ts`.
+4. Watch out for: `setup` already asks for the address of the first admin; `TestPeople.withoutAddress` must set `email_exempt` once V31 exists; people invited through the forms cannot log in until slice C makes the address a field there; every login in a browser test confirms the address, so more mails go out to that person.
+
+### Open questions / blockers
+
+- Product owner, to review, none approved: Q1 to Q17, Q19, N-1 to N-11 (slice B added no default). Q18 is open.
+- Product owner: the Hindi and Marathi texts of slice B are drafts. `HSP_NOTIFICATION_LANGUAGES` allows both languages today, so they would be sent; approve them before the first real person logs in (T-F2).
+- Manager: B-045 can be closed. No blocker.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Design done (unchanged; slices 0, A and B of seven built)
+
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (slice C) |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices 0, A and B are pushed, CI 52027336245 is green in all four jobs on the last code commit `3f398cd`, slice C needs nothing else |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11. The Hindi and Marathi texts of slice B are drafts. Q18 (mail provider and sender domain) before the first real person logs in. In your local database, people without an e-mail address cannot log in with a code any more: give the admin an address before you start this branch |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.5, 5.11, 6, 7, 9 slice C, 10.2, 12) → `01-requirements.md` (US-6, US-7, US-9 AC-9.1 and 9.2, US-10 AC-10.1 and 10.3 to 10.6, US-11, US-15, section 4a) → `03-dev-notes.md` (section 9) → the latest note in `HANDOFF.md` (developer → developer, slice B).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: `3f398cd` is in the history, CI 52027336245 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice C** (T-C1 to T-C8: every new person has an address) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-C1 to T-C8. The next migration is V31. Reuse: `EmailAddress` and `@ValidEmail`, `emailAddressSchema` / `optionalEmailSchema` / `maskEmail`, `TestPeople` (`withoutAddress` must set `email_exempt` once V31 exists), `emailOf` and `setAddress` of `web/e2e/support.ts`. Watch out: `setup` already takes the address of the first admin (T-C4 has less to do); never edit V29 or V30; a refused address never says that it is used in another society; no full address in a log, record or answer except to the person and his Society Admin; Hindi and Marathi texts in the same commit; the browser tests type an address in the forms from now on; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
