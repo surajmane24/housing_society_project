@@ -479,3 +479,60 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: test all 132 criteria with your own evidence → deliver `04-test-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: US-3, US-4, US-8, US-9, US-12 and the table 4a; confirm AC-13.8. Reuse: `AccountTestBase`, `AuthApi`, `codeMailedBy`, `inEveryLanguage`. Watch out: the same answer and time for every number, also with a device mark; the only Society Admin must never be locked out by a limit; the new limits also meet your own tests; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester).
+
+---
+## 2026-12-27 16:05 — tester → security-tester
+**Feature:** F-025 Login codes by e-mail  **Stage result:** DONE WITH ISSUES
+**Plan status set to:** Testing done
+**Branch:** `feature/F-025-login-codes-by-email`  **Last test commit:** `5dde6dfb` F-025: test — limits at their edge, midnight in India, …  **Pushed:** yes. CI 52092335293 green in all four jobs
+
+### What I did
+
+- All 132 criteria with my own evidence: 129 passed, 3 partly, 0 failed, 0 not run. Report: `04-test-report.md`.
+- Own stack with a test mail server: API as a black box, operator commands, start-up checks of the jar, browser at 390 and 1280 px in three languages.
+- Upgrade from the jar of the main branch (V28) with data to V33: nobody lost an address, a role or a session.
+- 17 new tests: `LoginEmailTesterIT` (12), `UpgradeFromMainTesterIT` (1), `login-email-tester.spec.ts` (4). Three older browser files now clear the mailbox limit like the others.
+- AC-13.8 confirmed from the order of the commits.
+
+### Self-verification
+
+- 132 of 132 criteria covered (table in `04-test-report.md` section 1).
+- Partly: **AC-8.3** (BUG-2), **AC-12.3** (BUG-1), **AC-12.11** (your part: the security report).
+- Not run, not passed: OC-1 to OC-8, DC-15, DC-17.
+
+### Instructions for security-tester
+
+1. Read: `04-test-report.md` sections 2 and 5, design 7, `03-dev-notes.md` 12.9 and 12.10.
+2. Do: `05-security-report.md`; write what stays possible (AC-12.11), BUG-1 included; repeat AC-4.8 and AC-14.2 with your own search.
+3. Reuse: `LoginEmailTesterIT` (moves codes and clocks to the edge of a limit), `AccountTestBase`, `AuthApi`, `NoSecretAnywhereIT`.
+4. Watch out for: refused actions of an admin do not count towards the 50; people with an old address of a wrong format cannot log in and nobody in the society sees it; the ten mails an hour of a mailbox can be used up through a second number.
+
+### Open questions / blockers
+
+- Manager: confirm the severity of BUG-1 (Minor). It can also hit the only Society Admin, in an attack and on a shared device only.
+- Architect: BUG-2, which of AC-8.3 and AC-8.7 counts.
+- Product owner, to review, none approved: Q1 to Q17, Q19, N-1 to N-17. Q18 is open.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Testing done
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `04-test-report.md` is there, verdict PASS WITH MINOR ISSUES, CI 52092335293 is green in all four jobs on `5dde6dfb`, status Testing done |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. The Manager confirms the severity of BUG-1. To review, none approved: Q1 to Q17, Q19, N-1 to N-17. Before the first real society: Q18 (mail provider and sender domain) and the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+
+> Use the **security-tester** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` (US-4, US-8, US-9, US-12, US-14, section 4a, section 8) → `02-design.md` section 7 → `03-dev-notes.md` 12.9 and 12.10 → `04-test-report.md` → the latest note in `HANDOFF.md` (tester → security-tester, 2026-12-27).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: `5dde6dfb` is in the history, CI 52092335293 is green, the plan says Testing done, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: test the security of the login by e-mail and of every change of a login address → deliver `05-security-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: the list "stays possible" (design 7.2) with E-7, E-8, E-10, E-11; the exposure of `hsp_rls.login_by_mobile` (design 7.5); AC-4.8 and AC-14.2 with your own search; AC-12.11: write what stays possible, BUG-1 included; observations 1 to 3 of the test report. Reuse: `LoginEmailTesterIT`, `AccountTestBase`, `AuthApi`, `NoSecretAnywhereIT`. Watch out: the repository is public, so describe a serious weakness by effect and place only; the limits also meet your own tests; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: manager, or developer if a Critical or High finding is open).
