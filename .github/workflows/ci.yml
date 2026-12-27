@@ -212,10 +212,16 @@ jobs:
   # B-009 (F-003 T-11): the browser tests of web/e2e run in CI against the real stack: PostgreSQL, Mailpit and the S3 server from
   # compose.yaml (the same pinned images), the backend jar with the `local` profile on its own database, and the production build of the
   # web app. The database is never `hsp` (web/e2e/db.ts refuses it).
+  # P1 fix round, batch 2: two halves (`e2e-1`, `e2e-2`), each with its own stack, because one job took 16 minutes. Playwright divides the files
+  # itself, so every test runs in exactly one half and a new file needs no entry anywhere.
   e2e:
-    name: e2e
+    name: e2e-${{ matrix.half }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     env:
       E2E_DATABASE: hsp_e2e_ci
       DB_URL: jdbc:postgresql://localhost:5432/hsp_e2e_ci
@@ -302,12 +308,12 @@ jobs:
           done
           echo "::error::the web app did not start"; tail -50 ../web.log; exit 1
       - name: e2e · Playwright in the Chrome of the runner
-        run: pnpm --filter @hsp/web e2e
+        run: pnpm --filter @hsp/web e2e --shard=${{ matrix.half }}/2
       - name: e2e · traces, screenshots and logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-failure
+          name: e2e-${{ matrix.half }}-failure
           path: |
             web/test-results
             backend.log
