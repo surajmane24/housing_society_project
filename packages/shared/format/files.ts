@@ -73,7 +73,8 @@ export function fileProblemText(problem: unknown, t: Translate, limits: FileLimi
  */
 export function exportProblemText(problem: unknown, t: Translate): string {
   if (problem instanceof ApiError) {
-    if (problem.code === 'RATE_LIMITED')
+    // with a name it is the limit of the reports, not the one of the files (B-004)
+    if (problem.code === 'RATE_LIMITED' && problem.details.limit === undefined)
       return t('export.limit', { wait: formatWait(Number(problem.details.retryAfterSeconds) || 3600, t) }) as string;
     if (problem.code === 'EXPORT_TOO_LARGE' && problem.details.reason === 'PDF_ROWS')
       return t('export.tooLongForPdf') as string;

@@ -82,6 +82,8 @@ public enum AuditAction {
     FAMILY_ADD_REFUSED,
     /** F-025: a resident reached the limit of added people or of refused tries. */
     FAMILY_ADD_LIMIT_REACHED,
+    /** B-004: a person, or a society, asked for something heavy more often than allowed; detail {@code limit} and {@code most}, once per window. */
+    REQUEST_LIMIT_REACHED,
     /** F-007 (BR-13): an expense entered (category, amount, expense date, status, number of files; never vendor, texts or a reference). */
     EXPENSE_ENTERED,
     /** F-007: an expense changed (names of the changed fields; from and to of amount, date, category and status; files added and removed). */

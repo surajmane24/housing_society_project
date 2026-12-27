@@ -1,5 +1,7 @@
 package com.hsp.flat.controller;
 
+import com.hsp.common.limit.LimitedRequest;
+import com.hsp.common.limit.RequestLimit;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.web.UploadBytes;
 import com.hsp.flat.dto.ImportPreview;
@@ -44,12 +46,14 @@ public class FlatImportController {
 
     @PostMapping(value = "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('FLATS_IMPORT')")
+    @RequestLimit(LimitedRequest.FLAT_IMPORT_PREVIEW)
     public ImportPreview preview(@RequestParam("file") MultipartFile file) throws IOException {
         return service.preview(CurrentUser.require(), file.getOriginalFilename(), UploadBytes.read(file));
     }
 
     @PostMapping(value = "/error-file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('FLATS_IMPORT')")
+    @RequestLimit(LimitedRequest.FLAT_IMPORT_ERROR_FILE)
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", schema = @Schema(type = "string", format = "binary")))
     public ResponseEntity<byte[]> errorFile(@RequestParam("file") MultipartFile file) throws IOException {
         return file(service.errorFile(CurrentUser.require(), UploadBytes.read(file)), "import-errors.xlsx");
@@ -57,6 +61,7 @@ public class FlatImportController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('FLATS_IMPORT')")
+    @RequestLimit(LimitedRequest.FLAT_IMPORT)
     public ImportResult run(@RequestParam("file") MultipartFile file, @RequestParam("fileHash") String fileHash) throws IOException {
         return service.importFile(CurrentUser.require(), file.getOriginalFilename(), UploadBytes.read(file), fileHash);
     }

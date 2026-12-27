@@ -59,6 +59,11 @@ spring:
     fallback-to-system-locale: false
   web:
     locale: en
+  jackson:
+    factory:
+      constraints:
+        read:
+          max-string-length: ${hsp.web.json-max-string}   # B-004
 
 logging:
   level:
@@ -119,6 +124,53 @@ springdoc:
   group-configs: []
 
 hsp:
+  # B-004 (design P1 fix round 5.2): how often one person, and one society, may ask for something heavy. Counted in the database, so the figures hold for
+  # all servers together and after a restart. One more is 429 with the time to try again
+  limits:
+    flat-import-preview:
+      person: ${HSP_LIMIT_IMPORT_PREVIEW:20}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_PREVIEW_SOCIETY:60}
+      society-window: 1h
+    flat-import:
+      person: ${HSP_LIMIT_IMPORT:10}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_SOCIETY:30}
+      society-window: 1h
+    flat-import-error-file:
+      person: ${HSP_LIMIT_IMPORT_ERROR_FILE:20}
+      person-window: 10m
+      society: ${HSP_LIMIT_IMPORT_ERROR_FILE_SOCIETY:60}
+      society-window: 1h
+    bill-run-preview:
+      person: ${HSP_LIMIT_BILL_RUN_PREVIEW:6}
+      person-window: 1m
+    reminder-preview:
+      person: ${HSP_LIMIT_REMINDER_PREVIEW:6}
+      person-window: 1m
+    reminder-send:
+      person: ${HSP_LIMIT_REMINDER_SEND:6}
+      person-window: 1m
+    # the dashboard and the reports together
+    reads:
+      person: ${HSP_LIMIT_READS:120}
+      person-window: 1m
+    # SEC-25: audit rows "a renewal token was used again" of one person over all sessions; more are left out, nothing is refused
+    session-renewed-again:
+      person: ${HSP_LIMIT_SESSION_RENEWED_AGAIN:60}
+      person-window: 1h
+  web:
+    # B-004: the largest body of a request without a file (413 above it, before it is read). A feature may set less for its paths
+    json-max-bytes: ${HSP_WEB_JSON_MAX_BYTES:65536}
+    # the addresses that may carry one row for every flat: 5,000 rows of opening balances are about 560 KB
+    json-large-max-bytes: ${HSP_WEB_JSON_LARGE_MAX_BYTES:1048576}
+    json-large-paths:
+      - /api/v1/opening-balances
+      - /api/v1/one-time-charges
+      - /api/v1/one-time-charges/preview
+      - /api/v1/charge-heads/*/flats
+    # characters of one text in a body; the longest text HSP takes is a notice with 5,000 characters (10,000 when all are emoji)
+    json-max-string: ${HSP_WEB_JSON_MAX_STRING:20000}
   people:
     # F-025 BR-11: so many invited or active people of a society may have the same e-mail address; a person with a committee role shares it with nobody
     max-people-per-email: ${HSP_PEOPLE_MAX_PER_EMAIL:4}

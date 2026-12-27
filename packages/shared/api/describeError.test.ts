@@ -33,7 +33,38 @@ describe('describeError (AC-8.8)', () => {
     expect(describeError(limit('FAMILY_ADD'), t)).toBe(
       'You tried to add family members too often today. Please try again in 45 seconds.',
     );
-    expect(describeError(limit('OTHER'), t)).toBe('Please wait 45 seconds before you ask for a new code.');
+    // B-004: every limited request, for example the preview of an import; it is no login code
+    expect(describeError(limit('OTHER'), t)).toBe('Too many requests. Please wait a minute and try again.');
+  });
+
+  it.each([
+    [
+      'en',
+      'Too many requests. Please wait a minute and try again.',
+      'Reminders are being sent, try again in a minute.',
+      'The request is too large. Shorten the text and try again.',
+    ],
+    [
+      'hi',
+      'बहुत ज़्यादा अनुरोध। कृपया एक मिनट रुककर फिर कोशिश करें।',
+      'रिमाइंडर भेजे जा रहे हैं, एक मिनट बाद फिर कोशिश करें।',
+      'अनुरोध बहुत बड़ा है। पाठ छोटा करके फिर कोशिश करें।',
+    ],
+    [
+      'mr',
+      'खूप जास्त विनंत्या. कृपया एक मिनिट थांबून पुन्हा प्रयत्न करा.',
+      'स्मरणपत्रे पाठवली जात आहेत, एका मिनिटानंतर पुन्हा प्रयत्न करा.',
+      'विनंती खूप मोठी आहे. मजकूर लहान करून पुन्हा प्रयत्न करा.',
+    ],
+  ])('has the texts of the request limits in %s (B-004)', (lang, requests, reminders, large) => {
+    const own = i18n.getFixedT(lang) as unknown as typeof t;
+    const text = (status: number, code: string, details = {}) =>
+      describeError(new ApiError({ status, code, message: 'server text', details }), own);
+    for (const limit of ['flat-import-preview', 'flat-import-society', 'reads', 'reminder-send']) {
+      expect(text(429, 'RATE_LIMITED', { limit, retryAfterSeconds: 30 })).toBe(requests);
+    }
+    expect(text(409, 'REMINDERS_BUSY')).toBe(reminders);
+    expect(text(413, 'REQUEST_TOO_LARGE')).toBe(large);
   });
 
   it('falls back to the text of the server for a code without translation', () => {

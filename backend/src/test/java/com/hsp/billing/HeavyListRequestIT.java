@@ -68,6 +68,8 @@ class HeavyListRequestIT extends AbstractIntegrationTest {
         final boolean objects;
         final Function<String, String> body;
         final Function<Integer, String> valid;
+        /** On the list of the addresses with one row for every flat, {@code hsp.web.json-large-paths}. */
+        final boolean large;
 
         Request(HttpMethod method, String path, String list, boolean objects, Function<String, String> body, Function<Integer, String> valid) {
             this.method = method;
@@ -76,6 +78,7 @@ class HeavyListRequestIT extends AbstractIntegrationTest {
             this.objects = objects;
             this.body = body;
             this.valid = valid;
+            this.large = List.of(ChargesApi.URL, ChargesApi.URL + "/preview", "/api/v1/opening-balances").contains(path) || path.startsWith("/api/v1/charge-heads/");
         }
 
         private static String charge(String list) {
@@ -95,7 +98,7 @@ class HeavyListRequestIT extends AbstractIntegrationTest {
         return login.login(login.member(admin.society(), Set.of(Role.TENANT), MemberStatus.ACTIVE), "WEB");
     }
 
-    /** AC-1.8: about 200 KB of nothing, as an admin and as a tenant (the fields are checked before the role, B-013). */
+    /** AC-1.8: about 200 KB of nothing, as an admin and as a tenant (the fields are checked before the role, B-013). Where a request may only have 64 KB: also as much as fits. */
     @ParameterizedTest
     @EnumSource
     void fortyThousandEmptyElementsAreRefusedAtOnce(Request r) throws Exception {
@@ -110,9 +113,12 @@ class HeavyListRequestIT extends AbstractIntegrationTest {
                 System.out.println("HeavyListRequestIT " + r + " 40000 x " + element + ": " + answer.getStatus() + " in " + took.toMillis() + " ms");
                 assertThat(took).as(r + " with " + element).isLessThan(Duration.ofSeconds(1));
                 assertThat(answer.getContentAsString().length()).isLessThan(1500);
-                if (r == Request.EXPENSE) {
-                    assertThat(answer.getStatus()).as("larger than the body limit of expenses").isEqualTo(413);
-                    continue;
+                if (!r.large) {
+                    assertThat(answer.getStatus()).as("larger than the body limit of the address (B-004)").isEqualTo(413);
+                    if (r == Request.EXPENSE) {
+                        continue; // the shorter list: ExpenseCreateIT
+                    }
+                    answer = send(who, r, Collections.nCopies(60_000 / (element.length() + 1), element)); // as many as fit into the limit
                 }
                 assertThat(answer.getStatus()).isEqualTo(400);
                 assertThat(answer.getContentType()).startsWith("application/problem+json");

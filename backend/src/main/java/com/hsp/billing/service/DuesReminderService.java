@@ -81,7 +81,11 @@ public class DuesReminderService {
 
     /** The lock of every Dues reminder of the society (E2, E4 and the job; trap 12: after the billing lock, never before it). */
     void lockReminders() {
-        lock.lock("dues-reminder:" + SocietyContext.require());
+        lock.lock(reminderLock());
+    }
+
+    private static String reminderLock() {
+        return "dues-reminder:" + SocietyContext.require();
     }
 
     /** The request of a manual reminder to one flat: its Owners and Tenants, each with his own figures (audience). */
@@ -199,14 +203,17 @@ public class DuesReminderService {
 
     /**
      * E4 (AC-15.2 to AC-15.5): every flat of the list that may get one is reminded, each once (key {@code flat:<id>:<formKey>} under the
-     * lock); the same form again reminds nobody twice and writes no second audit row.
+     * lock); the same form again reminds nobody twice and writes no second audit row. While another
+     * send of the society runs the answer is {@code REMINDERS_BUSY} at once (B-004).
      */
     @Transactional
     public BulkReminderResult sendMany(CurrentUser caller, BulkReminderFilter f) {
         if (f.requestKey() == null) {
             throw new com.hsp.common.error.ValidationFailedException("requestKey missing", List.of(new com.hsp.common.error.FieldViolation("requestKey", "validation.required")));
         }
-        lockReminders();
+        if (!lock.tryLock(reminderLock())) {
+            throw new HspException(ErrorCode.REMINDERS_BUSY, "Dues reminders of the society are being sent"); // B-004: at once, without holding a connection
+        }
         callers.requireStillAllowed(caller, Permission.DUES_REMIND);
         Map<UUID, String> flats = listed(f);
         Instant now = clock.instant();

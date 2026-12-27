@@ -2,7 +2,7 @@ package com.hsp.common.web;
 
 /**
  * The largest request body of some paths (F-007 design 5.4, B-051). A feature declares one as a {@code @Bean}; {@link RequestBodyLimitFilter}
- * applies it before anything reads the body. When several limits match a path, the smallest wins. Not for multipart paths: those have the
+ * applies it before anything reads the body. When several limits match a path, the smallest wins, also against the general one (B-004). Not for multipart paths: those have the
  * limits of {@code spring.servlet.multipart}.
  *
  * @param pathPattern a Spring MVC path pattern, e.g. {@code /api/v1/expenses/**}

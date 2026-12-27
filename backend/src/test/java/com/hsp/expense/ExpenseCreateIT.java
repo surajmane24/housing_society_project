@@ -176,8 +176,8 @@ class ExpenseCreateIT extends ExpenseApiSupport {
         long start = System.nanoTime();
         invalid(send(a, post(API).header("Idempotency-Key", UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON).content(form.replace("%s", "[" + nulls + "]"))), "fileIds");
         refused(send(a, post(API).header("Idempotency-Key", UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON).content(form.replace("%s", "[" + manyNulls + "]"))), 413,
-                "FILE_TOO_LARGE");
-        refused(create(a, form("description", "d".repeat(17 * 1024))), 413, "FILE_TOO_LARGE");
+                "REQUEST_TOO_LARGE");
+        refused(create(a, form("description", "d".repeat(17 * 1024))), 413, "REQUEST_TOO_LARGE");
         assertThat((System.nanoTime() - start) / 1_000_000).as("three refusals, ms").isLessThan(1000);
         invalid(create(a, form("fileIds", java.util.Arrays.asList(pdf(a), null))), "fileIds");
         assertThat(count("expense", a)).isEqualTo(1);

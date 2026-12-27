@@ -26,6 +26,35 @@ class StartupSettingsGuardTest {
     private static final String SMTP = "spring.mail.properties.";
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
+    private static void limits(MockEnvironment env) {
+        Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6, "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60)
+                .forEach((name, most) -> {
+                    env.setProperty("hsp.limits." + name + ".person", String.valueOf(most));
+                    env.setProperty("hsp.limits." + name + ".person-window", "1m");
+                });
+        env.setProperty("hsp.limits.flat-import.society", "30");
+        env.setProperty("hsp.limits.flat-import.society-window", "1h");
+        env.setProperty("hsp.web.json-max-bytes", "65536");
+        env.setProperty("hsp.web.json-large-max-bytes", "1048576");
+        env.setProperty("hsp.web.json-max-string", "20000");
+    }
+
+    /** B-004: a limit that protects nothing is refused; the border values pass. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"hsp.limits.reads.person, 0, 1201, 1200", "hsp.limits.flat-import.person, -1, 101, 100", "hsp.limits.flat-import.society, 0, 301, 300",
+            "hsp.limits.session-renewed-again.person, 0, 601, 600", "hsp.limits.reads.person-window, 59s, 25h, 24h", "hsp.limits.flat-import.society-window, 0s, 2d, 1m",
+            "hsp.web.json-max-bytes, 65535, 1048577, 65536", "hsp.web.json-large-max-bytes, 1048575, 5242881, 5242880", "hsp.web.json-max-string, 9999, 1000001, 10000"})
+    void theRequestLimitsHaveRanges(String key, String tooSmall, String tooLarge, String border) {
+        for (String bad : List.of(tooSmall, tooLarge, "many")) {
+            MockEnvironment env = strict();
+            env.setProperty(key, bad);
+            assertThat(StartupSettingsGuard.problems(env)).as(key + "=" + bad).hasSize(1).first().asString().startsWith(key);
+        }
+        MockEnvironment env = strict();
+        env.setProperty(key, border);
+        assertThat(StartupSettingsGuard.problems(env)).as(key + "=" + border).isEmpty();
+    }
+
     private static MockEnvironment strict() {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
@@ -75,6 +104,8 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.storage.image.max-concurrent", "2");
         env.setProperty("spring.servlet.multipart.max-file-size", "5MB");
         env.setProperty("spring.servlet.multipart.max-request-size", "6MB");
+        // B-004: the request limits
+        limits(env);
         return env;
     }
 

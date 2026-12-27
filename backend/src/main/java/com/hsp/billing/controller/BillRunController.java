@@ -10,6 +10,8 @@ import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
+import com.hsp.common.limit.LimitedRequest;
+import com.hsp.common.limit.RequestLimit;
 import com.hsp.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -40,6 +42,7 @@ public class BillRunController {
 
     @GetMapping("/preview")
     @PreAuthorize("hasAuthority('BILLING_MANAGE')")
+    @RequestLimit(LimitedRequest.BILL_RUN_PREVIEW)
     public BillPreview preview(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
         return runs.preview(month);
     }

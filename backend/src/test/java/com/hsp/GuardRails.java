@@ -92,24 +92,26 @@ final class GuardRails {
     /** Changing the society: the whole tenancy package, and these classes with only these calls. */
     static final String TENANCY_PACKAGE = "com.hsp.common.tenancy";
 
-    static final Map<String, Set<String>> SOCIETY_CONTEXT_ALLOWED = Map.of(
-            "com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear"),
-            "com.hsp.setup.FirstSetupService", Set.of("runAs"),
+    static final Map<String, Set<String>> SOCIETY_CONTEXT_ALLOWED = Map.ofEntries(
+            Map.entry("com.hsp.common.security.SocietyContextFilter", Set.of("set", "clear")),
+            Map.entry("com.hsp.setup.FirstSetupService", Set.of("runAs")),
+            // B-004 (P1 fix round, SEC-25): a renewal has no login; the count of its audit rows is written for the society of its session, after its transaction
+            Map.entry("com.hsp.auth.service.RenewedAgainAudit", Set.of("runAs")),
             // F-024: change-mobile finds the society of the person first, then works inside it
-            "com.hsp.setup.SetupCommand", Set.of("runAs"),
+            Map.entry("com.hsp.setup.SetupCommand", Set.of("runAs")),
             // F-004: the automatic bill run works inside each society in turn (design 5.6)
-            "com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs"),
+            Map.entry("com.hsp.billing.service.BillingAutoRunJob", Set.of("runAs")),
             // F-010 (D-12, design 8.2): the automatic Dues reminders work inside each society with them On in turn
-            "com.hsp.billing.service.DuesReminderJob", Set.of("runAs"),
+            Map.entry("com.hsp.billing.service.DuesReminderJob", Set.of("runAs")),
             // F-007 (ADR-017, design 5.1.6): the purge job works inside each society with files to delete in turn
-            "com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs"),
+            Map.entry("com.hsp.common.storage.internal.FilePurgeJob", Set.of("runAs")),
             // F-009 (design 8.1): the clock of the complaints works inside each society with work in turn
-            "com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs"),
+            Map.entry("com.hsp.complaint.service.ComplaintClockJob", Set.of("runAs")),
             // F-010 (ADR-007 amendment): the worker works inside each society with work in turn (design 5.3); the Delivery worker
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
-            "com.hsp.notification.service.NotificationWorker", Set.of("runAs"),
-            "com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs"),
-            "com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs"));
+            Map.entry("com.hsp.notification.service.NotificationWorker", Set.of("runAs")),
+            Map.entry("com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs")),
+            Map.entry("com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs")));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 

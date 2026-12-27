@@ -40,6 +40,8 @@ public enum ErrorCode {
     /** F-003: the import file cannot be read as a template; the property {@code reason} says why (E-11). */
     IMPORT_FILE_INVALID(HttpStatus.BAD_REQUEST),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
+    /** B-004: a request without a file is larger than allowed; it was not read. */
+    REQUEST_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
     /** F-003: another import of this society is running (AC-11.9). */
     IMPORT_RUNNING(HttpStatus.CONFLICT),
     /** F-003: the file is not the one that was previewed. */
@@ -171,6 +173,8 @@ public enum ErrorCode {
     PREFERENCE_LOCKED(HttpStatus.BAD_REQUEST),
     /** F-010: no dues reminder for this flat; property {@code reason} ({@code NO_DUES}, {@code NOBODY}). */
     REMINDER_NOT_ALLOWED(HttpStatus.CONFLICT),
+    /** B-004: dues reminders of the society are being sent; the answer comes at once, nobody waits for the lock. */
+    REMINDERS_BUSY(HttpStatus.CONFLICT),
     /** F-010: a bulk reminder over more flats than allowed; property {@code max}. */
     TOO_MANY_FLATS(HttpStatus.BAD_REQUEST),
     /** F-012: an export of the same person is still being made, on this or another server (AC-11.7). */

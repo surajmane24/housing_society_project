@@ -7,6 +7,8 @@ import com.hsp.billing.dto.FlatReminderPreview;
 import com.hsp.billing.dto.ReminderSent;
 import com.hsp.billing.dto.SendReminderRequest;
 import com.hsp.billing.service.DuesReminderService;
+import com.hsp.common.limit.LimitedRequest;
+import com.hsp.common.limit.RequestLimit;
 import com.hsp.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -41,12 +43,14 @@ public class DuesReminderController {
 
     @PostMapping("/api/v1/dues/reminders/preview")
     @PreAuthorize("hasAuthority('DUES_REMIND')")
+    @RequestLimit(LimitedRequest.REMINDER_PREVIEW)
     public BulkReminderPreview previewMany(@Valid @RequestBody BulkReminderFilter request) {
         return service.previewMany(request);
     }
 
     @PostMapping("/api/v1/dues/reminders")
     @PreAuthorize("hasAuthority('DUES_REMIND')")
+    @RequestLimit(LimitedRequest.REMINDER_SEND)
     public BulkReminderResult sendMany(@Valid @RequestBody BulkReminderFilter request) {
         return service.sendMany(CurrentUser.require(), request);
     }

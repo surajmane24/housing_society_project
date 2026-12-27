@@ -194,6 +194,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         checkFlatSettings(env, strict, out);
+        checkRequestLimits(env, strict, out);
         MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
         checkDatabaseUsers(env, secretsRequired, out);
         if (strict) {
@@ -319,6 +320,34 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                     out.add(key + " is not a size");
                 }
             }
+        }
+    }
+
+    private static final String LIMITS = "hsp.limits.";
+    /** B-004: the limits of heavy requests with the usual figure of one person; at most ten times as much, or the limit protects nothing. */
+    private static final Map<String, Integer> PERSON_LIMITS = Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6,
+            "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60);
+    /** The ones that count the whole society too. */
+    private static final Map<String, Integer> SOCIETY_LIMITS = Map.of("flat-import-preview", 60, "flat-import", 30, "flat-import-error-file", 60);
+
+    /** B-004: a limit that is zero, or switched off by a huge value or a short window, is refused. One that is missing stops the start in {@code LimitProperties}. */
+    private static void checkRequestLimits(Environment env, boolean strict, List<String> out) {
+        PERSON_LIMITS.forEach((name, usual) -> checkLimit(env, name, "person", usual, strict, out));
+        SOCIETY_LIMITS.forEach((name, usual) -> checkLimit(env, name, "society", usual, strict, out));
+        long usualBody = checkRange(env, "hsp.web.json-max-bytes", 64 * 1024, 1024 * 1024, strict, out); // a notice in JSON escapes needs 60 KB
+        long largeBody = checkRange(env, "hsp.web.json-large-max-bytes", 1024 * 1024, 5L * 1024 * 1024, strict, out); // 5,000 rows need about 560 KB
+        if (!strict && usualBody > 0 && largeBody > 0 && largeBody < usualBody) {
+            out.add("hsp.web.json-large-max-bytes must be at least hsp.web.json-max-bytes"); // a strict profile: the two ranges see to it
+        }
+        checkRange(env, "hsp.web.json-max-string", 10_000, 1_000_000, strict, out); // the text of a notice: 5,000 characters, as emoji 10,000
+    }
+
+    private static void checkLimit(Environment env, String name, String who, int usual, boolean strict, List<String> out) {
+        checkRange(env, LIMITS + name + "." + who, 1, 10L * usual, strict, out);
+        String key = LIMITS + name + "." + who + "-window";
+        Duration window = duration(env, key, out);
+        if (window != null && (window.isNegative() || window.isZero() || window.compareTo(Duration.ofHours(24)) > 0 || strict && window.compareTo(Duration.ofMinutes(1)) < 0)) {
+            out.add(key + " must be between 1 minute and 24 hours");
         }
     }
 

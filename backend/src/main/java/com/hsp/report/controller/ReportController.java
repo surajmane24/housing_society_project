@@ -2,6 +2,8 @@ package com.hsp.report.controller;
 
 import com.hsp.common.export.ExportFormat;
 import com.hsp.common.export.FileAnswer;
+import com.hsp.common.limit.LimitedRequest;
+import com.hsp.common.limit.RequestLimit;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.report.dto.CollectionsReport;
 import com.hsp.report.dto.ComplaintStatistics;
@@ -37,6 +39,7 @@ public class ReportController {
     /** {@code financialYear} for example {@code 2026-27}; absent: the current one in India. */
     @GetMapping("/collections-expenses")
     @PreAuthorize("hasAuthority('DUES_VIEW')")
+    @RequestLimit(LimitedRequest.READS)
     public CollectionsReport collectionsAndExpenses(@RequestParam(required = false) String financialYear) {
         return collections.report(CurrentUser.require(), financialYear);
     }
@@ -44,6 +47,7 @@ public class ReportController {
     /** At most one of the two; none: the current month in India. */
     @GetMapping("/complaint-statistics")
     @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
+    @RequestLimit(LimitedRequest.READS)
     public ComplaintStatistics complaintStatistics(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String financialYear) {
         return complaints.statistics(month, financialYear);
     }
@@ -51,6 +55,7 @@ public class ReportController {
     /** The report of this year as a file. */
     @GetMapping("/collections-expenses/export")
     @PreAuthorize("hasAuthority('DUES_VIEW')")
+    @RequestLimit(LimitedRequest.READS)
     @FileAnswer
     public ResponseEntity<byte[]> exportCollectionsAndExpenses(@RequestParam(required = false) String financialYear,
             @Parameter(required = true, schema = @Schema(allowableValues = {"xlsx", "pdf"})) @RequestParam(required = false) String format) {
@@ -61,6 +66,7 @@ public class ReportController {
     /** The statistics of this period as a file. */
     @GetMapping("/complaint-statistics/export")
     @PreAuthorize("hasAuthority('COMPLAINTS_MANAGE')")
+    @RequestLimit(LimitedRequest.READS)
     @FileAnswer
     public ResponseEntity<byte[]> exportComplaintStatistics(@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String financialYear,
             @Parameter(required = true, schema = @Schema(allowableValues = {"xlsx", "pdf"})) @RequestParam(required = false) String format) {

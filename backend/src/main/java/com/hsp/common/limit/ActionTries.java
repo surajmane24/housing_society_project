@@ -31,6 +31,16 @@ public class ActionTries {
                 .query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list();
     }
 
+    /** The same for all people of a society together. */
+    List<Instant> newestOfSociety(UUID society, String action, Instant after, int most) {
+        return jdbc.sql("""
+                select attempted_at from action_attempt
+                 where society_id = :society and action = :action and attempted_at > :after
+                 order by attempted_at desc limit :most""")
+                .param("society", society).param("action", action).param("after", utc(after)).param("most", most)
+                .query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant()).list();
+    }
+
     void add(UUID society, UUID member, String action, Instant at) {
         jdbc.sql("insert into action_attempt (id, society_id, member_id, action, attempted_at) values (:id, :society, :member, :action, :at)")
                 .param("id", UUID.randomUUID()).param("society", society).param("member", member).param("action", action).param("at", utc(at)).update();

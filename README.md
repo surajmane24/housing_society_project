@@ -208,6 +208,25 @@ API docs (local, dev, test only): <http://localhost:8080/swagger-ui.html>.
 
 Database connections (B-046): `HSP_DB_POOL_SIZE` is the number of connections of one server (default 20; all servers together must stay below `max_connections` of PostgreSQL, 100 by default). `HSP_DB_STATEMENT_TIMEOUT` stops a single statement (default `60s`; an export has its own limit of 120 seconds). Never set a time limit on the database role: the start is refused then.
 
+### Limits for heavy requests (B-004)
+
+One person cannot slow the server down for the others. The counts are in the database, so they hold after a restart and for all servers together. A refusal is 429 `RATE_LIMITED` with `Retry-After`; it is in the audit log once for each window (`REQUEST_LIMIT_REACHED`). A limit counts only people who have the permission.
+
+| Setting                                                              | Default | Counts                                                                                     |
+| -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `HSP_LIMIT_IMPORT_PREVIEW`, `HSP_LIMIT_IMPORT_PREVIEW_SOCIETY`       | 20, 60  | previews of the flat import: a person in 10 minutes, a society in 1 h                      |
+| `HSP_LIMIT_IMPORT`, `HSP_LIMIT_IMPORT_SOCIETY`                       | 10, 30  | flat imports, the same                                                                     |
+| `HSP_LIMIT_IMPORT_ERROR_FILE`, `HSP_LIMIT_IMPORT_ERROR_FILE_SOCIETY` | 20, 60  | files with the errors of an import, the same                                               |
+| `HSP_LIMIT_BILL_RUN_PREVIEW`                                         | 6       | previews of a bill run: a person in a minute                                               |
+| `HSP_LIMIT_REMINDER_PREVIEW`, `HSP_LIMIT_REMINDER_SEND`              | 6, 6    | bulk reminders: a person in a minute; a society sends one at a time (409 `REMINDERS_BUSY`) |
+| `HSP_LIMIT_READS`                                                    | 120     | dashboard and reports together: a person in a minute                                       |
+| `HSP_LIMIT_SESSION_RENEWED_AGAIN`                                    | 60      | audit rows of one person in an hour; nothing is refused                                    |
+| `HSP_WEB_JSON_MAX_BYTES`                                             | 65536   | bytes of a request without a file (413 `REQUEST_TOO_LARGE`)                                |
+| `HSP_WEB_JSON_LARGE_MAX_BYTES`                                       | 1048576 | the same for the addresses with one row for every flat (`hsp.web.json-large-paths`)        |
+| `HSP_WEB_JSON_MAX_STRING`                                            | 20000   | characters of one text in a request (400)                                                  |
+
+In staging and production the start is refused when a limit is 0 or more than 10 times its default. The figures are defaults: product owner to review (D-30).
+
 ## E-mail settings (F-010)
 
 The notification service sends e-mail through SMTP. Locally every mail goes to Mailpit (<http://localhost:8025>) and nothing leaves your machine. Settings come from environment variables only:

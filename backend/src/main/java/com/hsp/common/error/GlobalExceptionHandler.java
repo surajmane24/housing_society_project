@@ -175,18 +175,38 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
         if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && numberKey(ife.getTargetType()) != null && !ife.getPath().isEmpty()) {
             String key = numberKey(ife.getTargetType());
-            StringBuilder path = new StringBuilder();
-            for (tools.jackson.core.JacksonException.Reference r : ife.getPath()) {
-                if (r.getPropertyName() != null) {
-                    path.append(path.length() == 0 ? "" : ".").append(r.getPropertyName());
-                } else if (r.getIndex() >= 0) {
-                    path.append('[').append(r.getIndex()).append(']');
-                }
-            }
             HttpServletRequest request = servlet(webRequest);
-            return respond(validation(request, List.of(new FieldErrorDto(path.toString(), key, problems.message(key, request)))));
+            return respond(validation(request, List.of(new FieldErrorDto(pathOf(ife), key, problems.message(key, request)))));
+        }
+        FieldErrorDto tooLong = textTooLong(ex, webRequest);
+        if (tooLong != null) {
+            return respond(validation(servlet(webRequest), List.of(tooLong)));
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, webRequest);
+    }
+
+    /** B-004: the reader stopped at a text that is longer than any text HSP takes ({@code hsp.web.json-max-string}). Null for every other reason. */
+    private FieldErrorDto textTooLong(Exception ex, WebRequest webRequest) {
+        for (Throwable t = ex.getCause(); t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof tools.jackson.core.exc.StreamConstraintsException) {
+                String path = ex.getCause() instanceof tools.jackson.core.JacksonException jackson ? pathOf(jackson) : "";
+                return new FieldErrorDto(path, "validation.textTooLong", problems.message("validation.textTooLong", servlet(webRequest)));
+            }
+        }
+        return null;
+    }
+
+    /** The field an error of the JSON reader is about, as {@code rows[2].owes}; empty when it names none. */
+    private static String pathOf(tools.jackson.core.JacksonException ex) {
+        StringBuilder path = new StringBuilder();
+        for (tools.jackson.core.JacksonException.Reference r : ex.getPath()) {
+            if (r.getPropertyName() != null) {
+                path.append(path.length() == 0 ? "" : ".").append(r.getPropertyName());
+            } else if (r.getIndex() >= 0) {
+                path.append('[').append(r.getIndex()).append(']');
+            }
+        }
+        return path.toString();
     }
 
     /** The text for a refused number of this type; null for every other type. */
