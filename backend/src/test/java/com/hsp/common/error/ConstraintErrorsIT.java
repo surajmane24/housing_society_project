@@ -71,7 +71,7 @@ class ConstraintErrorsIT extends AbstractIntegrationTest {
                 }
                 f = pool.submit(() -> {
                     var result = mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"name\":\"Loser\",\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andReturn().getResponse();
+                            .content("{\"name\":\"Loser\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andReturn().getResponse();
                     body[0] = result.getContentAsString();
                     return result.getStatus();
                 });

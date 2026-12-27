@@ -134,7 +134,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
         assertThat(owner.queryForObject(confirmed, Boolean.class, person)).isTrue();
         assertThat(directory.confirmLoginEmail(person, "nisha@example.in")).as("already confirmed").isFalse();
         assertThat(owner.queryForObject("select version from person where id = ?", Long.class, person)).isEqualTo(version);
-        owner.update("update person set email = null, email_confirmed_at = null where id = ?", person);
+        owner.update("update person set email = null, email_confirmed_at = null, email_exempt = true where id = ?", person);
         assertThat(directory.confirmLoginEmail(person, null)).as("no address").isFalse();
     }
 
@@ -174,7 +174,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
     /** AC-5.5: the functions belong to the owner, run with the owner's rights, have a fixed search path, and only the right ones may be called. */
     @Test
     void narrowFunctionsAreOwnerOwnedSecurityDefinerWithAFixedSearchPath() {
-        List<String> narrow = List.of("login_by_mobile", "confirm_login_email", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
+        List<String> narrow = List.of("login_by_mobile", "confirm_login_email", "login_email_report", "access_by_member", "record_login", "any_society_exists", "mobile_in_use",
                 "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing",
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
                 "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",

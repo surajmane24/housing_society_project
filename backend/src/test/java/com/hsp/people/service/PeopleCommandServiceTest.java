@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -56,14 +57,14 @@ class PeopleCommandServiceTest {
     private CurrentUser user;
 
     private Member member(Role role, MemberStatus status) {
-        Member m = new Member(new Person("Name Here", MobileNumber.of("9876543210")), EnumSet.of(role), null, status, null, clock.instant(), null);
+        Member m = new Member(new Person("Name Here", MobileNumber.of("9876543210"), EmailAddress.of("name@example.in")), EnumSet.of(role), null, status, null, clock.instant(), null);
         ReflectionTestUtils.setField(m, "id", UUID.randomUUID());
         return m;
     }
 
     @BeforeEach
     void setUp() {
-        service = new PeopleCommandService(persons, members, societies, query, audit, events, directory, clock, Duration.ofDays(30));
+        service = new PeopleCommandService(persons, members, societies, query, audit, events, directory, new LoginAddresses(members, 4), clock, Duration.ofDays(30));
         caller = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         target = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         user = new CurrentUser(UUID.randomUUID(), caller.getId(), societyId, UUID.randomUUID(), Set.of(Permission.PEOPLE_DEACTIVATE, Permission.PEOPLE_EDIT));

@@ -41,6 +41,14 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
     Page<Member> search(String status, int linked, int expired, Instant now, String role, String text, String namePattern,
             String mobilePattern, Pageable pageable);
 
+    /** F-025 (LoginAddresses): the invited (also expired) and active members with one of these addresses ({@code EmailAddress.normalised()}), with their person. */
+    @Query("""
+            select m from Member m join fetch m.person p
+            where lower(trim(p.email)) in :emails
+              and m.status in (com.hsp.people.entity.MemberStatus.INVITED, com.hsp.people.entity.MemberStatus.ACTIVE)
+            """)
+    java.util.List<Member> findLiveByEmailIn(java.util.Collection<String> emails);
+
     /** Active Society Admins, for the rule that one must remain (BR-11). */
     @Query("select count(m) from Member m where m.status = com.hsp.people.entity.MemberStatus.ACTIVE and array_contains(m.roles, :role) and m.id <> :except")
     long countActiveWithRoleExcept(String role, UUID except);

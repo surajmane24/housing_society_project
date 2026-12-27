@@ -1,5 +1,6 @@
 package com.hsp.flat;
 
+import com.hsp.common.testsupport.TestPeople;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
@@ -69,6 +70,6 @@ public class FlatApi {
     }
 
     public static String newPerson(String name, String mobile) {
-        return "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\"}";
+        return "{\"name\":\"" + name + "\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\"}";
     }
 }

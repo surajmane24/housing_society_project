@@ -2,6 +2,7 @@ package com.hsp.flat.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -135,7 +136,7 @@ public class LinkCommandService {
     public LinkResult addOwner(CurrentUser caller, UUID flatId, AddOwnerRequest request) {
         Flat flat = begin(caller, flatId, request.flatVersion());
         LocalDate since = pastDate(request.ownerSince(), "ownerSince");
-        Who who = resolve(caller, request.person(), Role.OWNER);
+        Who who = resolve(caller, request.person(), "person", Role.OWNER);
         List<FlatLink> current = links.findCurrentOfFlat(flatId);
         FlatLink oldPrimary = primaryOf(current, Household.OWNER);
         boolean primary = oldPrimary == null || Boolean.TRUE.equals(request.primary());
@@ -167,8 +168,8 @@ public class LinkCommandService {
         // people first (a new person is invited, a deactivated one needs the confirmation), then the changes
         List<Who> owners = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
-        for (PersonChoice choice : request.newOwners()) {
-            Who who = resolve(caller, choice, Role.OWNER);
+        for (int i = 0; i < request.newOwners().size(); i++) {
+            Who who = resolve(caller, request.newOwners().get(i), "newOwners[" + i + "]", Role.OWNER);
             if (!seen.add(who.memberId())) {
                 throw new HspException(ErrorCode.ALREADY_LINKED, "The same person twice in the new owners");
             }
@@ -312,8 +313,8 @@ public class LinkCommandService {
         }
         List<Who> tenants = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
-        for (PersonChoice choice : request.tenants()) {
-            Who who = resolve(caller, choice, Role.TENANT);
+        for (int i = 0; i < request.tenants().size(); i++) {
+            Who who = resolve(caller, request.tenants().get(i), "tenants[" + i + "]", Role.TENANT);
             if (!seen.add(who.memberId())) {
                 throw new HspException(ErrorCode.ALREADY_LINKED, "The same person twice in the tenants");
             }
@@ -354,7 +355,7 @@ public class LinkCommandService {
         Tenancy tenancy = currentTenancy(flatId, tenancyId);
         tenancy.requireVersion(request.version());
         LocalDate movedIn = pastDate(request.movedInOn(), "movedInOn");
-        Who who = resolve(caller, request.person(), Role.TENANT);
+        Who who = resolve(caller, request.person(), "person", Role.TENANT);
         FlatLink link = create(flat, who, tenancy, LinkRelation.TENANT, Household.TENANT, null, false, movedIn, caller.memberId());
         tenancies.forceIncrementVersion(tenancy);
         syncRoles(List.of(who.memberId()), reactivation(who));
@@ -422,7 +423,7 @@ public class LinkCommandService {
         List<FlatLink> current = links.findCurrentOfFlat(flatId);
         Tenancy tenancy = requireHousehold(flat, current, request.household());
         requireRoom(current, request.household());
-        Who who = resolve(caller, request.person(), Role.FAMILY_MEMBER);
+        Who who = resolve(caller, request.person(), "person", Role.FAMILY_MEMBER);
         FlatLink link = create(flat, who, tenancy, LinkRelation.FAMILY, request.household(), request.familyRelation(), false, movedIn, caller.memberId());
         flats.forceIncrementVersion(flat);
         syncRoles(List.of(who.memberId()), reactivation(who));
@@ -447,7 +448,7 @@ public class LinkCommandService {
             }
         });
         requireRoom(current, mine.getHousehold());
-        Who who = resolve(caller, new PersonChoice(null, request.name(), request.mobile(), null), Role.FAMILY_MEMBER, true);
+        Who who = invited(access.inviteResident(caller, request.name(), mobile, EmailAddress.of(request.email()), "email", Role.FAMILY_MEMBER, true));
         create(flat, who, mine.getTenancy(), LinkRelation.FAMILY, mine.getHousehold(), request.familyRelation(), false, movedIn, caller.memberId());
         flats.forceIncrementVersion(flat);
         syncRoles(List.of(who.memberId()), Set.of());
@@ -668,22 +669,28 @@ public class LinkCommandService {
         return flat;
     }
 
-    /** An existing person of this society, or a new one invited as in F-002 (no message is sent, BR-17). */
-    Who resolve(CurrentUser caller, PersonChoice choice, Role role) {
-        return resolve(caller, choice, role, false);
-    }
-
-    Who resolve(CurrentUser caller, PersonChoice choice, Role role, boolean neutral) {
+    /**
+     * An existing person of this society, or a new one invited as in F-002 (no message is sent, BR-17). A new one needs an e-mail address; one for an
+     * existing person is refused, because his stored address is never changed here (F-025 AC-6.2). {@code path} is where the choice is in the request.
+     */
+    Who resolve(CurrentUser caller, PersonChoice choice, String path, Role role) {
         boolean existing = choice.memberId() != null;
         boolean fresh = choice.name() != null && !choice.name().isBlank() && choice.mobile() != null && !choice.mobile().isBlank();
-        if (existing == fresh) {
+        boolean address = choice.email() != null && !choice.email().isBlank();
+        if (existing == fresh || existing && address) {
             throw invalid("person", "validation.personChoice");
         }
         if (existing) {
             MemberRef ref = access.requireLinkable(choice.memberId(), choice.reactivates());
             return new Who(ref.memberId(), ref.name(), false, choice.reactivates());
         }
-        MemberRef ref = access.inviteResident(caller, choice.name(), MobileNumber.of(choice.mobile()), role, neutral);
+        if (!address) {
+            throw invalid(path + ".email", "validation.required");
+        }
+        return invited(access.inviteResident(caller, choice.name(), MobileNumber.of(choice.mobile()), EmailAddress.of(choice.email()), path + ".email", role, false));
+    }
+
+    private static Who invited(MemberRef ref) {
         return new Who(ref.memberId(), ref.name(), true, false);
     }
 

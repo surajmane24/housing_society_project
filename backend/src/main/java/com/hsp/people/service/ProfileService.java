@@ -2,6 +2,7 @@ package com.hsp.people.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
@@ -92,14 +93,17 @@ public class ProfileService {
         if (name.length() < 2) {
             throw new ValidationFailedException("Name too short", List.of(FieldViolation.size("name", 2, 100)));
         }
-        String email = request.email() == null || request.email().isBlank() ? null : request.email().trim();
         Member checked = load(user);
         checked.requireVersion(request.version());
         Member member = checked;
         members.forceIncrementVersion(member);
         Person person = member.getPerson();
         person.setName(name);
-        person.setEmail(email);
+        // F-025 BR-10: an address is replaced, never removed; a request without one leaves it as it is
+        if (request.email() != null && request.email().isBlank() && person.getEmail() != null) {
+            throw new ValidationFailedException("An e-mail address cannot be removed", List.of(new FieldViolation("email", "validation.required")));
+        }
+        EmailAddress.parse(request.email()).ifPresent(person::setEmail);
         person.setLanguage(request.language());
         members.saveAndFlush(member);
         audit.record(AuditAction.PERSON_CHANGED, member.getSocietyId(), new AuditLog.Target("member", member.getId()), Map.of("field", "profile"));

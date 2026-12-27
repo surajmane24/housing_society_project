@@ -2,6 +2,7 @@ package com.hsp.people.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -64,17 +65,20 @@ public class ResidentAccessService {
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
     private final AccessDirectory directory;
+    private final LoginAddresses addresses;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public ResidentAccessService(MemberRepository members, PersonRepository persons, PeopleCommandService commands, AuditLog audit,
-            ApplicationEventPublisher events, AccessDirectory directory, Clock clock, @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
+            ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, Clock clock,
+            @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.members = members;
         this.persons = persons;
         this.commands = commands;
         this.audit = audit;
         this.events = events;
         this.directory = directory;
+        this.addresses = addresses;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -83,24 +87,20 @@ public class ResidentAccessService {
      * A new person for a flat, invited as in F-002 (status Invited, 30 days, no message, BR-17) with the resident role of the link.
      * An existing number is refused: the admin gets the name of the person in his society (to use him instead), a resident
      * ({@code neutral}) and everybody for a number of another society get the neutral answer (F-003 D-1, E-4).
+     * The number is looked at before the address (F-025 BR-11), so the answer about a number is the same as before.
+     *
+     * @param emailField where the address is in the request, for a refusal by the sharing rules
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, boolean neutral) {
-        return inviteResident(caller, name, mobile, residentRole, neutral, null);
-    }
-
-    /** As above with the e-mail address of the person (the import has a column for it); blank means none. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, boolean neutral, String email) {
+    public MemberRef inviteResident(CurrentUser caller, String name, MobileNumber mobile, EmailAddress email, String emailField, Role residentRole,
+            boolean neutral) {
         if (!residentRole.isResident()) {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
         }
         commands.refuseNumberInUse(mobile, null, neutral);
+        addresses.check(email, null, Set.of(residentRole), emailField);
         Instant now = clock.instant();
-        Person person = persons.save(new Person(name.strip(), mobile));
-        if (email != null && !email.isBlank()) {
-            person.setEmail(email.strip());
-        }
+        Person person = persons.save(new Person(name.strip(), mobile, email));
         Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
         member.setRolesFollowLinks(true);
         member = members.saveAndFlush(member);
@@ -111,16 +111,12 @@ public class ResidentAccessService {
 
     /**
      * For the import only (F-003 T-31): invites a person without the per-person check of the number and without a flush, so 5,000 people
-     * are saved in batches. The caller has checked every number under the society lock and flushes once at the end.
+     * are saved in batches. The caller has checked every number and address (LoginAddresses.uses) under the society lock and flushes once at the end.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public MemberRef inviteResidentUnchecked(CurrentUser caller, String name, MobileNumber mobile, Role residentRole, String email) {
+    public MemberRef inviteResidentUnchecked(CurrentUser caller, String name, MobileNumber mobile, EmailAddress email, Role residentRole) {
         Instant now = clock.instant();
-        Person person = new Person(name.strip(), mobile);
-        if (email != null && !email.isBlank()) {
-            person.setEmail(email.strip());
-        }
-        person = persons.save(person);
+        Person person = persons.save(new Person(name.strip(), mobile, email));
         Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));
         member.setRolesFollowLinks(true);
         member = members.save(member);
@@ -168,6 +164,7 @@ public class ResidentAccessService {
             ended = true;
         } else if (before == MemberStatus.DEACTIVATED && !newRoles.isEmpty() && reactivate) {
             reactivated = true;
+            addresses.checkStored(m, newRoles); // F-025 N-8: others may use his address now
             if (m.getActivatedAt() == null) {
                 m.setStatus(MemberStatus.INVITED);
                 m.setInviteExpiresAt(clock.instant().plus(inviteTtl));

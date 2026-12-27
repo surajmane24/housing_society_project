@@ -44,10 +44,14 @@ class ProfileUpdateIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.language").value("hi")).andExpect(jsonPath("$.version").value(v + 1));
         mvc.perform(get("/api/v1/me").header("Authorization", in.bearer())).andExpect(jsonPath("$.name").value("Asha Patil"))
                 .andExpect(jsonPath("$.language").value("hi")).andExpect(jsonPath("$.version").value(v + 1));
-        // an empty email removes it
-        update(in, "{\"name\":\"Asha Patil\",\"email\":\"\",\"language\":\"hi\",\"version\":" + (v + 1) + "}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").doesNotExist());
-        assertThat(jdbc.queryForObject("select email is null from person where id = ?", Boolean.class, in.person().getId())).isTrue();
+        // F-025 BR-10: it cannot be removed (F-002 AC-7.2 could); a request without the field leaves it as it is
+        for (String blank : new String[] {"", "   "}) {
+            update(in, "{\"name\":\"Asha Patil\",\"email\":\"" + blank + "\",\"language\":\"hi\",\"version\":" + (v + 1) + "}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+        }
+        update(in, "{\"name\":\"Asha Patil\",\"language\":\"hi\",\"version\":" + (v + 1) + "}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("asha@example.com"));
+        assertThat(jdbc.queryForObject("select email from person where id = ?", String.class, in.person().getId())).isEqualTo("asha@example.com");
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'PERSON_CHANGED' and target_id = ?", Integer.class, in.member().getId())).isEqualTo(2);
     }
 

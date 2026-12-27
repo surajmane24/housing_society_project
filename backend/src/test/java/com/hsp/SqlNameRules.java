@@ -30,6 +30,8 @@ final class SqlNameRules {
             // F-025 (V30): replaces access_by_mobile; and the confirmation of an address by a login
             Map.entry("login_by_mobile", "AccessDirectory.java"),
             Map.entry("confirm_login_email", "AccessDirectory.java"),
+            // F-025 (V31): two numbers for the log at the start
+            Map.entry("login_email_report", "AccessDirectory.java"),
             Map.entry("access_by_member", "AccessDirectory.java"),
             Map.entry("record_login", "AccessDirectory.java"),
             Map.entry("mobile_in_use", "AccessDirectory.java"),

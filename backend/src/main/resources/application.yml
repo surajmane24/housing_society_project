@@ -102,6 +102,9 @@ springdoc:
   group-configs: []
 
 hsp:
+  people:
+    # F-025 BR-11: so many invited or active people of a society may have the same e-mail address; a person with a committee role shares it with nobody
+    max-people-per-email: ${HSP_PEOPLE_MAX_PER_EMAIL:4}
   flat:
     # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
     max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}

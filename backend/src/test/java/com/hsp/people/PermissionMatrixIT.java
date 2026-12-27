@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.hsp.common.security.Permission;
 import com.hsp.common.testsupport.AbstractPermissionMatrixIT;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,7 @@ class PermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("GET /people", Permission.PEOPLE_VIEW, id -> get("/api/v1/people")));
         all.add(new Action("GET /people/{id}", Permission.PEOPLE_VIEW, id -> get("/api/v1/people/" + id)));
         all.add(new Action("POST /people", Permission.PEOPLE_INVITE, id -> json(post("/api/v1/people"),
-                "{\"name\":\"Matrix Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")));
+                "{\"name\":\"Matrix Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")));
         all.add(new Action("PUT /people/{id}", Permission.PEOPLE_EDIT, id -> json(put("/api/v1/people/" + id),
                 "{\"name\":\"Matrix Person\",\"roles\":[\"COMMITTEE_MEMBER\"],\"version\":0}")));
         all.add(new Action("PUT /people/{id}/mobile", Permission.PEOPLE_EDIT, id -> json(put("/api/v1/people/" + id + "/mobile"),

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.people.entity.Member;
@@ -47,7 +48,7 @@ class ResidentAccessServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ResidentAccessService(members, persons, commands, audit, events, directory, clock, Duration.ofDays(30));
+        service = new ResidentAccessService(members, persons, commands, audit, events, directory, new LoginAddresses(members, 4), clock, Duration.ofDays(30));
     }
 
     private static Set<Role> roleSet(Role... roles) {
@@ -57,7 +58,7 @@ class ResidentAccessServiceTest {
     }
 
     private Member member(MemberStatus status, boolean followsLinks, Role... roles) {
-        Member m = new Member(new Person("Asha Patil", MobileNumber.of("9876543210")), roleSet(roles), null, status, null, clock.instant(), null);
+        Member m = new Member(new Person("Asha Patil", MobileNumber.of("9876543210"), EmailAddress.of("asha@example.in")), roleSet(roles), null, status, null, clock.instant(), null);
         m.setRolesFollowLinks(followsLinks);
         ReflectionTestUtils.setField(m, "id", UUID.randomUUID());
         ReflectionTestUtils.setField(m, "societyId", UUID.randomUUID());

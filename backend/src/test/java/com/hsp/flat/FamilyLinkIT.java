@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -39,7 +40,7 @@ class FamilyLinkIT extends AbstractIntegrationTest {
     }
 
     private static String family(String name, String mobile) {
-        return "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
+        return "{\"name\":\"" + name + "\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
     }
 
     private String rolesOf(String mobile) {

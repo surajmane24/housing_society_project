@@ -13,6 +13,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -43,7 +44,7 @@ class PeopleWriteIT extends AbstractIntegrationTest {
     }
 
     private ResultActions invite(LoggedIn in, String name, String mobile, String roles) throws Exception {
-        return send(post("/api/v1/people"), in, "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\",\"roles\":" + roles + "}");
+        return send(post("/api/v1/people"), in, "{\"name\":\"" + name + "\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":" + roles + "}");
     }
 
     private ResultActions action(LoggedIn in, UUID id, String path, long version) throws Exception {

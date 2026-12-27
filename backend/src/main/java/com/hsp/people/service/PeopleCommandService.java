@@ -56,11 +56,12 @@ public class PeopleCommandService {
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
     private final AccessDirectory directory;
+    private final LoginAddresses addresses;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public PeopleCommandService(PersonRepository persons, MemberRepository members, SocietyService societies,
-            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, Clock clock,
+            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, Clock clock,
             @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.persons = persons;
         this.members = members;
@@ -69,6 +70,7 @@ public class PeopleCommandService {
         this.audit = audit;
         this.events = events;
         this.directory = directory;
+        this.addresses = addresses;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -82,9 +84,7 @@ public class PeopleCommandService {
     @Transactional
     public Member createFirstAdmin(String name, MobileNumber mobile, EmailAddress email) {
         Instant now = clock.instant();
-        Person person = new Person(name, mobile);
-        person.setEmail(email.value());
-        persons.save(person);
+        Person person = persons.save(new Person(name, mobile, email)); // the society is new: nobody can share the address
         return members.save(new Member(person, EnumSet.of(Role.SOCIETY_ADMIN), null, MemberStatus.INVITED, null,
                 now, now.plus(inviteTtl)));
     }
@@ -130,10 +130,12 @@ public class PeopleCommandService {
         String name = cleanName(request.name());
         requireCommitteeRolesOnly(request.roles());
         MobileNumber mobile = MobileNumber.of(request.mobile());
+        EmailAddress email = EmailAddress.of(request.email());
         Member admin = activeAdmin(caller);
         refuseNumberInUse(mobile, null);
+        addresses.check(email, null, request.roles(), "email");
         Instant now = clock.instant();
-        Person person = persons.save(new Person(name, mobile));
+        Person person = persons.save(new Person(name, mobile, email));
         Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
                 admin.getPersonId(), now, now.plus(inviteTtl)));
         audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles())));
@@ -165,6 +167,10 @@ public class PeopleCommandService {
         if (rolesChanged && target.getStatus() == MemberStatus.ACTIVE && target.hasRole(Role.SOCIETY_ADMIN)
                 && !newRoles.contains(Role.SOCIETY_ADMIN)) {
             requireAnotherAdmin(target);
+        }
+        if (newRoles.stream().anyMatch(r -> !r.isResident() && !oldRoles.contains(r))) {
+            // F-025 AC-11.3: a committee role needs an address of one's own. Not asked again for a role he has already, so another change stays possible
+            addresses.checkStored(target, newRoles);
         }
         Member m = target;
         members.forceIncrementVersion(m);
@@ -235,6 +241,7 @@ public class PeopleCommandService {
             // F-003 BR-11: his last flat link ended and he has no committee role; a new link gives him access again
             throw new HspException(ErrorCode.INVALID_STATE, "The person has no role and no current flat link");
         }
+        addresses.checkStored(target, target.getRoles()); // F-025 N-8: others may use his address now
         if (target.getActivatedAt() == null) {
             target.setStatus(MemberStatus.INVITED);
             target.setInviteExpiresAt(clock.instant().plus(inviteTtl));

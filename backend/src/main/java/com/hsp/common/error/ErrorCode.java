@@ -157,6 +157,10 @@ public enum ErrorCode {
     EMAIL_CODE_WRONG(HttpStatus.BAD_REQUEST),
     /** F-010: the e-mail code expired, was replaced, used up, or never asked for; all look the same from outside. */
     EMAIL_CODE_NOT_VALID(HttpStatus.BAD_REQUEST),
+    /** F-025 (AC-11.2): the most people of the society use this address already. Names nobody. */
+    EMAIL_SHARE_LIMIT(HttpStatus.CONFLICT),
+    /** F-025 (AC-11.3): a person with a committee role shares his address with nobody. Names nobody. */
+    EMAIL_COMMITTEE_SHARED(HttpStatus.CONFLICT),
     /** F-010: a mandatory Category cannot be switched off (AC-9.3). */
     PREFERENCE_LOCKED(HttpStatus.BAD_REQUEST),
     /** F-010: no dues reminder for this flat; property {@code reason} ({@code NO_DUES}, {@code NOBODY}). */

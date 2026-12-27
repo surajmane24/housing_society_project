@@ -12,6 +12,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -149,7 +150,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         numbers.add(green.member().getPerson().getMobile());
         for (MobileNumber n : numbers) {
             for (var request : List.of(
-                    post("/api/v1/people").content("{\"name\":\"Probe\",\"mobile\":\"" + n.e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"),
+                    post("/api/v1/people").content("{\"name\":\"Probe\"," + TestPeople.emailField(n.e164()) + "\"mobile\":\"" + n.e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"),
                     put("/api/v1/people/" + blueTarget.getId() + "/mobile").content("{\"mobile\":\"" + n.e164() + "\",\"version\":" + version(blueTarget.getId()) + "}"))) {
                 String body = mvc.perform(request.header("Authorization", blue.bearer()).contentType(MediaType.APPLICATION_JSON))
                         .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE"))

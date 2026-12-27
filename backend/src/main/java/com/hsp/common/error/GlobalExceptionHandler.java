@@ -81,7 +81,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (known.isPresent()) {
             ConstraintErrors mapped = known.get();
             List<FieldErrorDto> fields = mapped.field() == null ? List.of()
-                    : List.of(new FieldErrorDto(mapped.field(), "validation.duplicate", problems.message("validation.duplicate", request)));
+                    : List.of(new FieldErrorDto(mapped.field(), mapped.messageKey(), problems.message(mapped.messageKey(), request)));
             return respond(problems.create(mapped.code(), request, fields));
         }
         return respond(problems.create(ErrorCode.CONFLICT, request));

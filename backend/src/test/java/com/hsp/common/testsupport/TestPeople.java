@@ -1,5 +1,6 @@
 package com.hsp.common.testsupport;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.people.entity.Person;
 import java.util.UUID;
@@ -23,18 +24,27 @@ public final class TestPeople {
 
     /** The same for a number in any notation. */
     public static String emailOf(String mobile) {
-        return "t" + mobile.substring(mobile.length() - 10) + "@example.in";
+        String digits = mobile.replaceAll("[^0-9]", "");
+        return "t" + digits.substring(Math.max(0, digits.length() - 10)) + "@example.in";
+    }
+
+    /** {@code "email":"t8123456789@example.in",} for the JSON body of a new person with this number. */
+    public static String emailField(String mobile) {
+        return "\"email\":\"" + emailOf(mobile) + "\",";
+    }
+
+    /** The same with an address nobody has, for a body whose number is made on the spot. */
+    public static String emailField() {
+        return "\"email\":\"p" + UUID.randomUUID().toString().substring(0, 13) + "@example.in\",";
     }
 
     /** A new person with his address, not confirmed. */
     public static Person person(String name, MobileNumber mobile) {
-        Person person = new Person(name, mobile);
-        person.setEmail(emailOf(mobile));
-        return person;
+        return new Person(name, mobile, EmailAddress.of(emailOf(mobile)));
     }
 
-    /** People from before F-025 have no address (US-7). Only the table owner can make such a row. */
+    /** People from before F-025 have no address (US-7). Only the table owner can make such a row: the mark {@code email_exempt} is what V31 gave them. */
     public static void withoutAddress(JdbcTemplate owner, UUID personId) {
-        owner.update("update person set email = null, email_confirmed_at = null where id = ?", personId);
+        owner.update("update person set email = null, email_confirmed_at = null, email_exempt = true where id = ?", personId);
     }
 }

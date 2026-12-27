@@ -135,7 +135,7 @@ class ReportSecurityIT extends ReportSupport {
         api.pay(admin, PaymentsApi.form(flats.get(0), "10.00", "UPI", TODAY, "REF100001", null, null, null, "_x003D_2*3", "_x003D_1+1")).andExpect(status().isCreated());
         byte[] file = file(admin, "HSP-payments-", PAYMENTS_FILE, "xlsx", "receivedFrom", TODAY, "receivedTo", TODAY);
         assertThat(HarmlessCellsCheck.text(file)).contains("=1+1").contains("=2*3").doesNotContain("_x003D_");
-        api.post(admin, "/api/v1/flats/" + flats.get(0) + "/owners", "{\"person\":{\"name\":\"_x003D_1+1\",\"mobile\":\"9811122234\"},\"ownerSince\":\"2020-01-01\",\"flatVersion\":0}")
+        api.post(admin, "/api/v1/flats/" + flats.get(0) + "/owners", "{\"person\":{\"name\":\"_x003D_1+1\",\"email\":\"t9811122234@example.in\",\"mobile\":\"9811122234\"},\"ownerSince\":\"2020-01-01\",\"flatVersion\":0}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.length()").value(1)).andExpect(jsonPath("$.fieldErrors[0].field").value("person.name"));
     }
 }
