@@ -58,11 +58,12 @@ public class PeopleCommandService {
     private final ApplicationEventPublisher events;
     private final AccessDirectory directory;
     private final LoginAddresses addresses;
+    private final PeopleAdminLimit limit;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public PeopleCommandService(PersonRepository persons, MemberRepository members, SocietyService societies,
-            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, Clock clock,
+            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, PeopleAdminLimit limit, Clock clock,
             @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.persons = persons;
         this.members = members;
@@ -72,6 +73,7 @@ public class PeopleCommandService {
         this.events = events;
         this.directory = directory;
         this.addresses = addresses;
+        this.limit = limit;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -134,6 +136,7 @@ public class PeopleCommandService {
         MobileNumber mobile = MobileNumber.of(request.mobile());
         EmailAddress email = EmailAddress.of(request.email());
         Member admin = activeAdmin(caller);
+        limit.take(caller);
         refuseNumberInUse(mobile, null);
         addresses.check(email, null, request.roles(), "email");
         Instant now = clock.instant();
@@ -204,6 +207,7 @@ public class PeopleCommandService {
         if (old.equals(mobile)) {
             throw new ValidationFailedException("same number", List.of(new FieldViolation("mobile", "validation.invalid")));
         }
+        limit.take(caller);
         refuseNumberInUse(mobile, target.getPersonId());
         Member m = target;
         members.forceIncrementVersion(m);
@@ -263,6 +267,7 @@ public class PeopleCommandService {
         Member target = load(id);
         target.requireVersion(version);
         requireState(target, MemberStatus.INVITED);
+        limit.take(caller);
         target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
         members.saveAndFlush(target);
         audit.record(AuditAction.INVITE_RENEWED, target.getSocietyId(), target(target), Map.of());
@@ -343,26 +348,31 @@ public class PeopleCommandService {
      * the caller learns nothing about who is in the society.
      */
     void refuseNumberInUse(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
+        numberRefusal(mobile, exceptPersonId, neutral).ifPresent(refusal -> {
+            throw refusal;
+        });
+    }
+
+    /** The same, given back instead of thrown: throwing would undo what the caller wants to record about the refusal. */
+    Optional<HspException> numberRefusal(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
         // F-024: this society's people only (row-level security); a number of another society is asked through the narrow function
         Optional<Person> existing = persons.findByMobile(mobile.e164());
         if (existing.isEmpty()) {
-            if (directory.mobileInUse(mobile)) {
-                throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
-            }
-            return;
+            return directory.mobileInUse(mobile)
+                    ? Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society")) : Optional.empty();
         }
         if (existing.get().getId().equals(exceptPersonId)) {
-            return;
+            return Optional.empty();
         }
         if (neutral) {
-            throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number already in HSP (neutral answer)");
+            return Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number already in HSP (neutral answer)"));
         }
         Optional<Member> inMySociety = members.findByPerson_Id(existing.get().getId());
         if (inMySociety.isPresent()) {
-            throw new HspException(ErrorCode.MOBILE_IN_USE, "Number already in this society", List.of(), existing.get().getName())
-                    .with("existingPersonId", inMySociety.get().getId()).with("existingName", existing.get().getName());
+            return Optional.of(new HspException(ErrorCode.MOBILE_IN_USE, "Number already in this society", List.of(), existing.get().getName())
+                    .with("existingPersonId", inMySociety.get().getId()).with("existingName", existing.get().getName()));
         }
-        throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
+        return Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society"));
     }
 
     private static String cleanName(String raw) {

@@ -300,6 +300,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     /** F-003 design 4.4: family limit and import limits; the upload limit of Spring must not be smaller than the import limit. */
     private static void checkFlatSettings(Environment env, boolean strict, List<String> out) {
         checkRange(env, "hsp.flat.max-family-per-household", 1, 50, strict, out);
+        // F-025 AC-12.7, 8.9: a limit that is switched off by a huge value is refused
+        checkRange(env, "hsp.people.admin-actions-per-hour", 1, 500, strict, out);
+        checkRange(env, "hsp.account.email-changes-per-day", 1, 20, strict, out);
         checkRange(env, "hsp.flat.import.max-flat-rows", 1, 10_000, strict, out);
         checkRange(env, "hsp.flat.import.max-resident-rows", 1, 20_000, strict, out);
         long maxBytes = checkRange(env, "hsp.flat.import.max-file-bytes", 1, 10L * 1024 * 1024, strict, out);

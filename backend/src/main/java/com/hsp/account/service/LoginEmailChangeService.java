@@ -62,21 +62,14 @@ public class LoginEmailChangeService {
 
     /** Begins, or begins again: what this session had proved is gone, and a code goes to the current address (AC-8.2). 3 times in 24 hours (AC-8.9). */
     public EmailChangeState start(CurrentUser user) {
-        try {
-            tx.executeWithoutResult(status -> {
-                proofs.cancel(user.memberId(), user.sessionId());
-                limiter.take(user.societyId(), user.memberId(), starts);
-                Facts me = own(user);
-                if (me.email() != null) {
-                    proofs.issue(Purpose.CHANGE_CURRENT, user.memberId(), user.sessionId(), current(me), proofs.addressHash(me.email()));
-                }
-            });
-        } catch (HspException e) {
-            if (ActionLimiter.refusedBy(e, starts)) {
-                limiter.noteRefusal(user.societyId(), user.memberId(), starts);
+        tx.executeWithoutResult(status -> {
+            proofs.cancel(user.memberId(), user.sessionId());
+            limiter.take(user.societyId(), user.memberId(), starts);
+            Facts me = own(user);
+            if (me.email() != null) {
+                proofs.issue(Purpose.CHANGE_CURRENT, user.memberId(), user.sessionId(), current(me), proofs.addressHash(me.email()));
             }
-            throw e;
-        }
+        });
         return state(user);
     }
 

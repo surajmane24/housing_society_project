@@ -66,11 +66,12 @@ public class ResidentAccessService {
     private final ApplicationEventPublisher events;
     private final AccessDirectory directory;
     private final LoginAddresses addresses;
+    private final PeopleAdminLimit limit;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public ResidentAccessService(MemberRepository members, PersonRepository persons, PeopleCommandService commands, AuditLog audit,
-            ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, Clock clock,
+            ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, PeopleAdminLimit limit, Clock clock,
             @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.members = members;
         this.persons = persons;
@@ -79,6 +80,7 @@ public class ResidentAccessService {
         this.events = events;
         this.directory = directory;
         this.addresses = addresses;
+        this.limit = limit;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -96,6 +98,9 @@ public class ResidentAccessService {
             boolean neutral) {
         if (!residentRole.isResident()) {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
+        }
+        if (!neutral) {
+            limit.take(caller); // F-025 AC-12.7; a resident has his own limit (FamilyAddLimit)
         }
         commands.refuseNumberInUse(mobile, null, neutral);
         addresses.check(email, null, Set.of(residentRole), emailField);

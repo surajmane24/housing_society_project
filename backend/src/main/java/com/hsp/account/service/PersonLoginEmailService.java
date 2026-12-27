@@ -8,7 +8,6 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.ForbiddenException;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
-import com.hsp.common.limit.ActionLimiter;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Role;
 import com.hsp.people.dto.PersonDetails;
@@ -30,14 +29,12 @@ public class PersonLoginEmailService {
 
     private final LoginAddresses addresses;
     private final AddressChanges changes;
-    private final ActionLimiter limiter;
     private final PeopleAdminLimit adminLimit;
     private final PeopleQueryService people;
 
-    public PersonLoginEmailService(LoginAddresses addresses, AddressChanges changes, ActionLimiter limiter, PeopleAdminLimit adminLimit, PeopleQueryService people) {
+    public PersonLoginEmailService(LoginAddresses addresses, AddressChanges changes, PeopleAdminLimit adminLimit, PeopleQueryService people) {
         this.addresses = addresses;
         this.changes = changes;
-        this.limiter = limiter;
         this.adminLimit = adminLimit;
         this.people = people;
     }
@@ -57,14 +54,11 @@ public class PersonLoginEmailService {
                     throw AddressChanges.changedMeanwhile();
                 }
                 changes.refuseUnchanged(person, address);
-                limiter.take(caller.societyId(), caller.memberId(), adminLimit.limit());
+                adminLimit.take(caller);
                 changes.apply(person, address, new Actor(Path.ADMIN, caller.memberId(), null));
                 return people.get(caller, id);
             });
         } catch (HspException e) {
-            if (ActionLimiter.refusedBy(e, adminLimit.limit())) {
-                limiter.noteRefusal(caller.societyId(), caller.memberId(), adminLimit.limit());
-            }
             changes.recordRefusal(e, id, Path.ADMIN);
             throw e;
         }

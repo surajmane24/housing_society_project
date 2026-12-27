@@ -221,6 +221,8 @@ class StartupSettingsGuardTest {
                 refusal("no limit per number and address", e -> e.setProperty("hsp.auth.codes-per-number-address-day", ""), "codes-per-number-address-day must not be blank"),
                 refusal("reserve of a known device", e -> e.setProperty("hsp.auth.device-reserve-per-day", "6"), "device-reserve-per-day must be at most 5"),
                 refusal("a device known for longer than it is kept", e -> e.setProperty("hsp.auth.device-ttl", "91d"), "device-ttl must be at most"),
+                refusal("actions of a Society Admin", e -> e.setProperty("hsp.people.admin-actions-per-hour", "501"), "hsp.people.admin-actions-per-hour must be between 1 and 500"),
+                refusal("changes of the own address", e -> e.setProperty("hsp.account.email-changes-per-day", "0"), "hsp.account.email-changes-per-day must be between 1 and 20"),
                 refusal("wrong codes per address and hour", e -> e.setProperty("hsp.auth.wrong-codes-per-address-hour", "101"), "wrong-codes-per-address-hour must be at most 100"),
                 refusal("wrong codes per address and day", e -> e.setProperty("hsp.auth.wrong-codes-per-address-day", "301"), "wrong-codes-per-address-day must be at most 300"),
                 refusal("warning limit", e -> e.setProperty("hsp.auth.wrong-codes-warn-day", "1001"), "wrong-codes-warn-day must be at most 1000"),

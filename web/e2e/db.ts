@@ -18,9 +18,12 @@ export function sql(statement: string): string {
 
 /**
  * Forgets the login codes and the wrong-code counters of every number (BR-6: one code a minute and a few an hour, and
- * wrong codes per connection; F-025: ten codes an hour to one mailbox). One place for every spec that only needs to be logged in (F-003/BUG-12): the specs that test
+ * wrong codes per connection; F-025: ten codes an hour to one mailbox, and 50 administrative actions an hour of one Society Admin: all specs
+ * share him). One place for every spec that only needs to be logged in (F-003/BUG-12): the specs that test
  * the limits themselves log in with `logInWithCode` and decide for themselves when to clear.
  */
 export function clearLoginLimits() {
-  sql('DELETE FROM login_code; DELETE FROM login_failure; DELETE FROM mail_address_attempt;');
+  sql(
+    'DELETE FROM login_code; DELETE FROM login_failure; DELETE FROM mail_address_attempt; DELETE FROM action_attempt;',
+  );
 }
