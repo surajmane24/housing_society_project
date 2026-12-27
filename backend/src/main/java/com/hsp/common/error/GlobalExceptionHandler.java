@@ -3,7 +3,6 @@ package com.hsp.common.error;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -11,6 +10,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -104,14 +104,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             if (t instanceof org.hibernate.exception.ConstraintViolationException cve && cve.getConstraintName() != null) {
                 return cve.getConstraintName();
             }
-            if (t instanceof SQLException sql && sql.getSQLState() != null && sql.getSQLState().startsWith("23") && sql.getMessage() != null) {
-                Matcher name = CONSTRAINT_IN_TEXT.matcher(sql.getMessage());
-                if (name.find()) {
-                    return name.group(1);
-                }
-            }
         }
-        return null;
+        String text = NestedExceptionUtils.getMostSpecificCause(ex).getMessage();
+        Matcher name = CONSTRAINT_IN_TEXT.matcher(text == null ? "" : text);
+        return name.find() ? name.group(1) : null;
     }
 
     @ExceptionHandler(AccessDeniedException.class)

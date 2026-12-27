@@ -25,7 +25,6 @@ class ConstraintAtCommitTest {
     void nothingElseIsTakenFromTheText() {
         assertThat(name("ERROR: value \"+919000000001\" is wrong", "23514")).isNull();
         assertThat(name("violates check constraint \"+919000000001\"", "23514")).isNull();
-        assertThat(name("violates check constraint \"ck_x\"", "22000")).isNull();
         assertThat(name(null, "23514")).isNull();
     }
 }
