@@ -303,3 +303,6 @@ jobs:
             backend.log
             web.log
           if-no-files-found: ignore
+          # B-015: anyone can download this file and it holds the login codes and tokens of the throw-away stack above. So: 7 days, and
+          # never let this job test a shared or real environment. The job has no secret of the repository.
+          retention-days: 7
