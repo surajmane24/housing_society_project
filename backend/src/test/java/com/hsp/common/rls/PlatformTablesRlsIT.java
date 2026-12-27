@@ -186,6 +186,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_upload_attempts",
                 // F-012 (V28, ADR-012 amendment): export counts older than 24 hours
                 "purge_export_attempts",
+                // F-025 (V32, ADR-012 amendment): counted actions older than 48 hours
+                "purge_action_attempts",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock
                 "societies_with_complaint_work");
         for (String name : narrow) {

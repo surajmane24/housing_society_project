@@ -1,5 +1,6 @@
 package com.hsp.account.service;
 
+import com.hsp.notification.api.AddressProofs.Purpose;
 import com.hsp.notification.api.Categories;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.NotificationTypeDefinition;
@@ -7,8 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The messages about a changed login address (F-025 US-8, US-9, design 5.7). The two mails go to the old and to the new address, which exist only
- * in memory, whatever the status of the person is, and count as account mails. No text of any type holds an address or a number. Templates:
+ * The codes and the messages of a changed login address (F-025 US-8, US-9, design 5.7). The mails go to the old and to the new address, which exist
+ * only in memory, whatever the status of the person is, and count as account mails. No text of any type holds an address or a number. Templates:
  * {@code notifications-f025*.properties} (drafts in Hindi and Marathi until they are approved).
  */
 @Configuration
@@ -22,6 +23,18 @@ public class AccountNotificationTypes {
     public static final String LOGIN_EMAIL_CHANGED = "LOGIN_EMAIL_CHANGED";
     /** To the other Active Society Admins when somebody else changed the address or the number of a person with a committee role (AC-9.6). */
     public static final String COMMITTEE_LOGIN_CHANGED = "COMMITTEE_LOGIN_CHANGED";
+
+    /** The code of step 1, to the address the person has now. */
+    @Bean
+    public NotificationTypeDefinition emailChangeCodeCurrentType() {
+        return code(Purpose.CHANGE_CURRENT);
+    }
+
+    /** The code of step 2, to the address he wants. */
+    @Bean
+    public NotificationTypeDefinition emailChangeCodeNewType() {
+        return code(Purpose.CHANGE_NEW);
+    }
 
     @Bean
     public NotificationTypeDefinition loginEmailChangedOldType() {
@@ -42,6 +55,11 @@ public class AccountNotificationTypes {
     public NotificationTypeDefinition committeeLoginChangedType() {
         return NotificationTypeDefinition.of(COMMITTEE_LOGIN_CHANGED, Categories.COMMITTEE_ALERTS).channels(Channel.IN_APP, Channel.PUSH)
                 .placeholders("who", "what", "person").build();
+    }
+
+    private static NotificationTypeDefinition code(Purpose purpose) {
+        return NotificationTypeDefinition.of(purpose.notificationType(), Categories.ACCOUNT).channels(Channel.EMAIL).placeholders("code", "name", "society")
+                .transientValues().addressFromRequest().unconfirmedEmailAllowed().anyStatus().accountMail().build();
     }
 
     private static NotificationTypeDefinition changed(String code) {

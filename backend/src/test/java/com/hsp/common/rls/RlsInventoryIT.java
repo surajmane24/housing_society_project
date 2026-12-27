@@ -79,6 +79,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("upload_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
             // F-012 V28: files made by an export; the same
             Map.entry("export_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
+            // F-025 V32: actions with a limit per person; the same
+            Map.entry("action_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
             // F-009 V25: complaints; nothing is ever deleted, and a reminder that was made is never changed
             Map.entry("complaint", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("complaint_entry", new Line("S", true, Set.of("society_isolation"), "SIU")),

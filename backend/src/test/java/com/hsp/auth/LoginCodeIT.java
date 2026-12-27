@@ -53,6 +53,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
     JdbcTemplate jdbc = OwnerJdbc.template();
     @Autowired com.hsp.auth.store.LoginCodeStore codeStore;
     @Autowired com.hsp.auth.store.SessionStore sessionStore;
+    @Autowired com.hsp.common.limit.ActionTries actionTries;
     @Autowired com.hsp.auth.service.HmacHasher hasher;
 
     private String address;
@@ -620,7 +621,7 @@ class LoginCodeIT extends AbstractIntegrationTest {
         jdbc.update("update login_session set ended_at = now() - interval '2 days', end_reason = 'LOGOUT' where id = ?", recent.sessionId());
         jdbc.update("update login_code set created_at = now() - interval '49 hours' where mobile_hash = (select mobile_hash from login_code order by created_at desc limit 1)");
         // the job is switched off in tests (hsp.auth.cleanup-enabled=false): run it by hand
-        new AuthCleanupJob(codeStore, sessionStore, clock).run();
+        new AuthCleanupJob(codeStore, sessionStore, actionTries, clock).run();
         assertThat(jdbc.queryForObject("select count(*) from login_session where id = ?", Integer.class, old.sessionId())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from login_session where id = ?", Integer.class, recent.sessionId())).isEqualTo(1);
     }

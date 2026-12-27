@@ -54,6 +54,8 @@ final class SqlNameRules {
             Map.entry("purge_upload_attempts", "UploadTries.java"),
             // F-012 (V28): export counts older than 24 hours
             Map.entry("purge_export_attempts", "ExportTries.java"),
+            // F-025 (V32): counted actions older than 48 hours
+            Map.entry("purge_action_attempts", "ActionTries.java"),
             // F-009 (V25, X-12): the societies with work for the complaint clock (the class comes with its job, slice 4)
             Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 

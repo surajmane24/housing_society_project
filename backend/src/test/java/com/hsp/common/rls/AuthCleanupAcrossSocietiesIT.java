@@ -23,6 +23,7 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
 
     @Autowired LoginCodeStore codes;
     @Autowired SessionStore sessions;
+    @Autowired com.hsp.common.limit.ActionTries actionTries;
     @Autowired Clock clock;
     @Autowired TestLogin login;
     final JdbcTemplate owner = OwnerJdbc.template();
@@ -53,7 +54,7 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
         assertThat(count("login_session where id in (?, ?)", oldSessions[0], oldSessions[1])).isEqualTo(2);
         assertThat(com.hsp.common.tenancy.SocietyContext.current()).isNull();
 
-        int removed = new AuthCleanupJob(codes, sessions, clock).run();
+        int removed = new AuthCleanupJob(codes, sessions, actionTries, clock).run();
 
         assertThat(removed).isGreaterThanOrEqualTo(2 + 2 + 2);
         assertThat(count("login_code where mobile_hash like ?", "mh-old-" + tag + "%")).isZero();
