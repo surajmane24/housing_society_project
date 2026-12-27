@@ -18,7 +18,10 @@ function resetCodes() {
 function resetAdminInvited() {
   sql(readFileSync(path.resolve(import.meta.dirname, 'reset.sql'), 'utf8'));
 }
-/** Five codes for a number in the last hour (each older than 60 s), so that the sixth request meets the limit of BR-6. */
+/**
+ * Five codes for a number in the last hour (each older than 60 s), so that the sixth request meets the limit of BR-6. Each came from another
+ * network address: one address alone gets three (F-025 AC-12.2).
+ */
 async function fillHourLimit(request: APIRequestContext, mobile: string) {
   for (let i = 0; i < 5; i++) {
     const r = await request.post(`${API}/api/v1/auth/otp`, {
@@ -27,7 +30,7 @@ async function fillHourLimit(request: APIRequestContext, mobile: string) {
     });
     expect(r.status()).toBe(202);
     sql(
-      `update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes'`,
+      `update login_code set created_at = created_at - interval '2 minutes', expires_at = expires_at - interval '2 minutes', address_hash = repeat('${i}', 64)`,
     );
   }
 }

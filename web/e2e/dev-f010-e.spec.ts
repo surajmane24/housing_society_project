@@ -21,7 +21,7 @@ const reset = () =>
     DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
     DELETE FROM refresh_token; DELETE FROM login_session; DELETE FROM login_code;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile LIKE '+91900000070_');
-    DELETE FROM person WHERE mobile LIKE '+91900000070_';
+    DELETE FROM known_device; DELETE FROM person WHERE mobile LIKE '+91900000070_';
     UPDATE person SET language = 'en' WHERE mobile = '+919000000101';
   `);
 

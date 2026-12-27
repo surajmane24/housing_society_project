@@ -10,7 +10,7 @@ const LONG_NAME = 'Subramaniam'.repeat(9) + 'X';
 test.afterAll(() => {
   // the test people of the other specs must not meet this one in the list
   sql(
-    `DELETE FROM society_member WHERE id = '22222222-2222-4222-8222-222222222501'; DELETE FROM person WHERE id = '11111111-1111-4111-8111-111111111501';`,
+    `DELETE FROM society_member WHERE id = '22222222-2222-4222-8222-222222222501'; DELETE FROM known_device; DELETE FROM person WHERE id = '11111111-1111-4111-8111-111111111501';`,
   );
 });
 

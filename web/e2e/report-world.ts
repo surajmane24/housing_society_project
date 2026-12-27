@@ -46,7 +46,7 @@ export const cleanUp = () =>
     DELETE FROM flat_link WHERE member_id IN (${MEMBERS});
     DELETE FROM flat WHERE wing_id = '${ID(29)}'; DELETE FROM wing WHERE id = '${ID(29)}';
     DELETE FROM society_member WHERE id IN (${MEMBERS});
-    DELETE FROM person WHERE id IN (${[1, 2, 3].map((n) => `'${ID(n)}'`).join(',')});
+    DELETE FROM known_device; DELETE FROM person WHERE id IN (${[1, 2, 3].map((n) => `'${ID(n)}'`).join(',')});
     UPDATE person SET language = 'en' WHERE mobile = '+919000000101';
   `);
 

@@ -38,7 +38,7 @@ export const cleanUp = () =>
     DELETE FROM flat WHERE id IN ('${ID(30)}', '${ID(31)}');
     DELETE FROM wing WHERE id = '${ID(29)}';
     DELETE FROM society_member WHERE id IN (${MEMBERS});
-    DELETE FROM person WHERE id IN (${[1, 2, 3, 4].map((n) => `'${ID(n)}'`).join(',')});
+    DELETE FROM known_device; DELETE FROM person WHERE id IN (${[1, 2, 3, 4].map((n) => `'${ID(n)}'`).join(',')});
   `);
 
 const AUDITED = "now(), 'e2e-f009', now(), 'e2e-f009', 0";

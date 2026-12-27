@@ -49,7 +49,7 @@ const cleanUp = () =>
     DELETE FROM flat WHERE id = '${ID(30)}';
     DELETE FROM wing WHERE id = '${ID(29)}';
     DELETE FROM society_member WHERE id IN (${MEMBERS});
-    DELETE FROM person WHERE id IN ('${ID(1)}', '${ID(2)}', '${ID(3)}');
+    DELETE FROM known_device; DELETE FROM person WHERE id IN ('${ID(1)}', '${ID(2)}', '${ID(3)}');
     UPDATE person SET language = 'en' WHERE mobile = '+91${ASHA}';
   `);
 

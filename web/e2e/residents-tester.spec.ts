@@ -59,7 +59,7 @@ const cleanup = () =>
   sql(`
     DELETE FROM flat_link; DELETE FROM tenancy;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000601');
-    DELETE FROM person WHERE mobile = '+919000000601';
+    DELETE FROM known_device; DELETE FROM person WHERE mobile = '+919000000601';
     DELETE FROM flat WHERE wing_id IN (SELECT id FROM wing WHERE code = 'TB');
     DELETE FROM wing WHERE code = 'TB';
     UPDATE society_member SET status = 'ACTIVE', roles = ARRAY['OWNER']::varchar[], roles_follow_links = false,

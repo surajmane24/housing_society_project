@@ -29,7 +29,7 @@ const cleanUp = () =>
     DELETE FROM flat WHERE id = '${ID(30)}';
     DELETE FROM wing WHERE id = '${ID(29)}';
     DELETE FROM society_member WHERE id = '${ID(11)}';
-    DELETE FROM person WHERE id = '${ID(1)}';
+    DELETE FROM known_device; DELETE FROM person WHERE id = '${ID(1)}';
   `);
 
 test.beforeAll(() => {

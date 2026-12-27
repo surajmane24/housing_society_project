@@ -37,7 +37,7 @@ const cleanUp = () =>
     DELETE FROM login_session WHERE member_id = '${MEMBER}';
     DELETE FROM login_code;
     DELETE FROM society_member WHERE id = '${MEMBER}';
-    DELETE FROM person WHERE id = '${PERSON}';
+    DELETE FROM known_device; DELETE FROM person WHERE id = '${PERSON}';
     UPDATE person SET language = 'en' WHERE mobile = '+91${ASHA}';
   `);
 
