@@ -23,6 +23,7 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
      * (not past its end), {@code role} a role name or empty. The caller builds the patterns (lower case, {@code %}
      * and {@code _} escaped with a backslash); {@code mobilePattern} is empty when the number must not be searched. {@code linked} is 0
      * (any), 1 (roles follow the flat links) or 2 (a resident role set by hand, not linked yet: "Not linked to a flat", F-003 AC-10.5).
+     * {@code emailState} is empty or a name of {@link com.hsp.people.entity.EmailState} (F-025 AC-7.5).
      * The old free flat label is searched only for people who are not linked (F-003 D-2).
      */
     @Query("""
@@ -34,12 +35,23 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
               and (:expired = 0 or (:expired = 1 and m.inviteExpiresAt <= :now)
                    or (:expired = 2 and (m.inviteExpiresAt is null or m.inviteExpiresAt > :now)))
               and (:role = '' or array_contains(m.roles, :role))
+              and (:emailState = '' or (:emailState = 'MISSING' and p.email is null)
+                   or (:emailState = 'NOT_CONFIRMED' and p.email is not null and p.emailConfirmedAt is null)
+                   or (:emailState = 'CONFIRMED' and p.emailConfirmedAt is not null))
               and (:text = '' or lower(p.name) like :namePattern escape '\\'
                    or (m.rolesFollowLinks = false and lower(coalesce(m.flatLabel, '')) like :namePattern escape '\\')
                    or (:mobilePattern <> '' and p.mobile like :mobilePattern))
             """)
-    Page<Member> search(String status, int linked, int expired, Instant now, String role, String text, String namePattern,
+    Page<Member> search(String status, int linked, int expired, Instant now, String role, String emailState, String text, String namePattern,
             String mobilePattern, Pageable pageable);
+
+    /** F-025 AC-7.5: active or invited people of the society (invite not expired) without an address. */
+    @Query("""
+            select count(m) from Member m join m.person p
+            where p.email is null and (m.status = com.hsp.people.entity.MemberStatus.ACTIVE
+              or (m.status = com.hsp.people.entity.MemberStatus.INVITED and (m.inviteExpiresAt is null or m.inviteExpiresAt > :now)))
+            """)
+    long countWithoutAddress(Instant now);
 
     /** F-025 (LoginAddresses): the invited (also expired) and active members with one of these addresses ({@code EmailAddress.normalised()}), with their person. */
     @Query("""

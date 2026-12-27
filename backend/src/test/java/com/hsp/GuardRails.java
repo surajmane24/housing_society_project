@@ -134,6 +134,7 @@ final class GuardRails {
             Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
             Map.entry(ACCESS_DIRECTORY + ".mobileInUse", Set.of(PEOPLE_COMMANDS)),
             Map.entry(ACCESS_DIRECTORY + ".societyOfMobile", Set.of(PEOPLE_COMMANDS)),
+            Map.entry(ACCESS_DIRECTORY + ".loginEmailReport", Set.of("com.hsp.auth.service.LoginReadinessReport")),
             Map.entry(ACCESS_DIRECTORY + ".mobilesInUse", Set.of("com.hsp.people.service.ResidentAccessService")),
             Map.entry(SOCIETY_STORE + ".anyExists", Set.of("com.hsp.setup.FirstSetupService")),
             Map.entry(SOCIETY_STORE + ".insert", Set.of("com.hsp.setup.FirstSetupService")),

@@ -120,4 +120,13 @@ public class AccessDirectory {
         return new Access(rs.getObject("person_id", UUID.class), rs.getObject("member_id", UUID.class),
                 rs.getObject("society_id", UUID.class), roles, MemberStatus.valueOf(rs.getString("status")));
     }
+
+    /** F-025 AC-7.7: only two numbers, of all societies together. */
+    public record LoginEmailReport(long peopleWithoutAddress, long societiesWithoutAdmin) {}
+
+    /** How many invited or active people have no usable address, and in how many societies that is so for every Society Admin (V31). */
+    public LoginEmailReport loginEmailReport() {
+        return jdbc.sql("SELECT people_without, societies_without_admin FROM hsp_rls.login_email_report()")
+                .query((rs, n) -> new LoginEmailReport(rs.getLong(1), rs.getLong(2))).single();
+    }
 }

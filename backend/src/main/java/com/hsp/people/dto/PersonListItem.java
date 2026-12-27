@@ -1,5 +1,6 @@
 package com.hsp.people.dto;
 
+import com.hsp.people.entity.EmailState;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -18,4 +19,5 @@ public record PersonListItem(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> roles,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"INVITED", "INVITE_EXPIRED", "ACTIVE", "DEACTIVATED"}) String status,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant invitedAt,
-        String invitedByName) {}
+        String invitedByName,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) EmailState emailState) {}

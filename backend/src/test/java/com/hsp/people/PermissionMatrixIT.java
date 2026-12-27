@@ -24,6 +24,7 @@ class PermissionMatrixIT extends AbstractPermissionMatrixIT {
         List<Action> all = new ArrayList<>();
         all.add(new Action("GET /people", Permission.PEOPLE_VIEW, id -> get("/api/v1/people")));
         all.add(new Action("GET /people/{id}", Permission.PEOPLE_VIEW, id -> get("/api/v1/people/" + id)));
+        all.add(new Action("GET /people/email-summary", Permission.PEOPLE_LOGIN_EMAIL, id -> get("/api/v1/people/email-summary")));
         all.add(new Action("POST /people", Permission.PEOPLE_INVITE, id -> json(post("/api/v1/people"),
                 "{\"name\":\"Matrix Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")));
         all.add(new Action("PUT /people/{id}", Permission.PEOPLE_EDIT, id -> json(put("/api/v1/people/" + id),
