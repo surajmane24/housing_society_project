@@ -100,3 +100,57 @@ Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `p
 > 5. Correct the old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060). Use the defaults D-1 to D-14 and mark each "Default applied, product owner to review"; none is approved. Leave open what the architect decides (plan section 4), and say so at the item. No new scope.
 > 6. Watch out: the repository is public. Describe open weaknesses by their effect only, no personal data, no secret. Stage files by name, no `git add -A`. Use Node 24 for commits (the pre-commit hook needs it).
 > 7. Set step 2 in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit (`P1: requirements — 01-requirements.md`) and push. The round runs without stopping: the next agent is **architect** (step 3, `02-design.md`). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-28 (after the note of 01:23) — business-analyst → architect (step 2, requirements for batches 2 to 11)
+**Phase:** Phase 1, fix round  **Stage result:** DONE
+**Plan status set to:** features unchanged (all Done); step 2 of `fix-round-plan.md` Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** made by the coordinator (`P1: requirements — 01-requirements.md`); the business analyst has no shell  **Pushed:** by the coordinator
+
+### What I did
+- `01-requirements.md`: 42 items, 166 criteria, each with a number `AC-B0XX.n`; who may see or do what; texts in English, Hindi and Marathi (Hindi and Marathi are drafts, D-14).
+- Old criteria corrected in their feature files, old wording kept as replaced with the date: F-009 AC-11.2 (B-074), F-005 AC-11.1 and AC-15.4 (B-052), F-007 AC-5.5 (B-060).
+- Defaults D-1 to D-14 used and marked "Default applied, product owner to review". New defaults D-15 to D-24 (section 5 of the requirements; one line in `fix-round-plan.md` section 5). None is approved. No question held back.
+- I ran nothing. Where a criterion depends on today's behaviour, I read the texts and the list of removal kinds in the merged code.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| Every item of batches 2 to 11 has criteria | ✅ | `01-requirements.md` section 10: 42 items, 166 criteria |
+| Who may see or do what; texts in three languages | ✅ | At each item; tables of texts |
+| Three corrections of old criteria, old wording visible | ✅ | Section 4; the three feature files |
+| Defaults marked, none approved | ✅ | Section 5 |
+| What the architect decides is left open | ✅ | "Architect decides" at the items; section 11 |
+| No new scope | ⚠️ | Two points follow from an item without being its words: AC-B046.5 (login codes when the queue is full) and D-21 (shared mailbox that is not confirmed). Both are named in section 11 |
+
+### Instructions for the architect
+1. Read `01-requirements.md` whole; section 11 holds seven points for you.
+2. Key rules: nobody is kept out by a stranger (B-089, B-090, B-095 as one design, never telling whether a number is registered); the old mailbox is always told (B-091); a Tenant or Owner never sees a bill from before his time, also not in the late-fee details (B-052); a removed text is gone for good (B-074, B-075).
+3. Riskiest parts: the proxy and the limits with two servers (B-004); the design of batch 5; the scan service and its memory (B-065); the API change of the bill breakdown (B-052); the migration for B-074 (next free: V34).
+4. You decide B-092 and write the dated note into F-025 (wording for both ways: AC-B092.3).
+
+### Open questions / blockers
+- None blocks. For the product owner: D-1 to D-24 to review, first D-5 with D-17 (B-089).
+- Contradictions found: F-025 AC-3.2 / AC-11.4 against D-11 (solved by D-21 for mailboxes that are not confirmed); F-025 AC-12.4 against extra places for known devices (D-16 keeps the total at 10); the society name is typed by another person too (B-097, left to the architect).
+
+Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 2 → Done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` |
+| **Feature** | Phase 1 phase-end fix round, step 3 (design for batches 2 to 11), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, once `01-requirements.md` is committed and pushed by the coordinator (the business analyst has no shell) |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: defaults D-1 to D-24 (none approved), first D-5 with D-17 (B-089) |
+
+**Copy-paste prompt:**
+> Use the **architect** agent for the **Phase 1 phase-end fix round, step 3 (design for batches 2 to 11)** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2 to 6) → `docs/phases/P1-core/01-requirements.md` (all of it; section 11 is written for you) → the latest note in `docs/phases/P1-core/HANDOFF.md` (business-analyst → architect, 2026-12-28) → the rows of the items in `docs/PROJECT_PLAN.md` section 5 → ADR-006, ADR-015, ADR-017 and the designs of F-025, F-010, F-009 and F-005 where an item changes them.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 2 in `fix-round-plan.md` says Done, `01-requirements.md` exists, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: write `docs/phases/P1-core/02-design.md`: the decisions of plan section 4 (B-092: which criterion gives way, with the dated note in F-025; the proxy as an ADR; where limits are counted so that they hold with two servers, and every figure; B-028; migration as its own step; pool and queue; one design for B-089, B-090 and B-095 with ADR-006 amended; the places and the share per society for B-091, how far back a role counts for B-096; the scan service with ADR-017 amended; the way of the warning; key and change of the key; the plural in Templates; the API change of the bill breakdown; the new message type), a task list for each batch with the criteria `AC-B0XX.n` each task meets, and the numbers of the new migrations (the next free one is V34; B-074 needs one).
+> 5. Use the defaults D-1 to D-24 as they stand; none is approved, mark each "Default applied, product owner to review". Do not widen the scope. Answer the seven points of `01-requirements.md` section 11. A design must not tell a stranger whether a number is registered.
+> 6. Watch out: the repository is public. Describe open weaknesses by their effect only, no personal data, no secret. No hosting provider is chosen: the server definition must not depend on one. Stage files by name, no `git add -A`. Use Node 24 for commits.
+> 7. Set step 3 in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit (`P1: design — 02-design.md`) and push. The round runs without stopping: the next agent is **developer** (step 4, batches 2, 3, 4). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

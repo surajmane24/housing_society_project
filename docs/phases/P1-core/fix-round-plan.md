@@ -16,7 +16,7 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | Step | Who | What | State |
 |---|---|---|---|
 | 1 | developer | Batch 1 (CI) | Built 2026-12-28 (`03-dev-notes.md`, CI 52158737276 green twice); checked at G-1 |
-| 2 | business-analyst | `01-requirements.md` in this folder: a few testable criteria for each item of batches 2 to 11, with the defaults of section 5; corrections to old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060) | Pending |
+| 2 | business-analyst | `01-requirements.md` in this folder: a few testable criteria for each item of batches 2 to 11, with the defaults of section 5; corrections to old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060) | Done 2026-12-28 (`01-requirements.md`: 42 items, 166 criteria; the old criteria corrected in their feature files; new defaults D-15 to D-24, none approved; no question held back) |
 | 3 | architect | `02-design.md` in this folder: the questions of section 4, ADR amendments, task list per batch, the numbers of the new migrations (the next free one is V34) | Pending |
 | 4 | developer | Batches 2, 3, 4 (before any server) | Pending |
 | 5 | tester, then security-tester | **Gate G-1** over batches 1 to 4 | Pending |
@@ -182,6 +182,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | D-12 | B-006, B-013 | Configurable permissions move to Phase 2, first batch; B-013 goes with them because it changes the same checks |
 | D-13 | B-044 | Encryption of push tokens is built in this round |
 | D-14 | New Hindi and Marathi texts | Drafts, like the ones of F-025; mails go out in English until they are approved |
+| D-15 to D-24 | B-090, B-095, B-089, B-094, B-073, B-065, B-097, B-067, B-076, B-052 | Added by the business analyst 2026-12-28; question and default of each in `01-requirements.md` section 5. None is approved |
 
 **Held back, no safe default:** mail provider and sender domain (F-025 Q18), F-012.1, public or private repository, required CI jobs (B-088).
 
