@@ -193,6 +193,10 @@ public class LoginCodeService {
         wait = Math.max(wait, waitFor(mobileHour, props.codesPerNumberHour(), Duration.ofMinutes(60), now));
         wait = Math.max(wait, waitFor(mobileDay, props.codesPerNumberDay(), Duration.ofHours(24), now));
         wait = Math.max(wait, waitFor(addressHour, props.codesPerAddressHour(), Duration.ofMinutes(60), now));
+        List<Instant> pairDay = store.createdSinceForMobileAndAddress(mobileHash, addressHash, now.minus(Duration.ofHours(24)));
+        List<Instant> pairHour = pairDay.stream().filter(t -> t.isAfter(now.minus(Duration.ofMinutes(60)))).toList();
+        wait = Math.max(wait, waitFor(pairHour, props.codesPerNumberAddressHour(), Duration.ofMinutes(60), now));
+        wait = Math.max(wait, waitFor(pairDay, props.codesPerNumberAddressDay(), Duration.ofHours(24), now));
         return wait;
     }
 

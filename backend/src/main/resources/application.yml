@@ -136,6 +136,9 @@ hsp:
     codes-per-number-hour: 5
     codes-per-number-day: 10
     codes-per-address-hour: 30
+    # F-025 AC-12.2: one network address can use only a part of the codes of one number, so that one connection alone cannot use up his day
+    codes-per-number-address-hour: 3
+    codes-per-number-address-day: 5
     # Wrong codes per network address (BR-6, SEC-13); over the limit every code and every code request is refused
     wrong-codes-per-address-hour: 20
     wrong-codes-per-address-day: 60

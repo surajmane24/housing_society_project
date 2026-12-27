@@ -16,6 +16,9 @@ public record HspAuthProperties(
         int codesPerNumberHour,
         int codesPerNumberDay,
         int codesPerAddressHour,
+        // F-025 AC-12.2: of these a single network address may use so many for one number
+        int codesPerNumberAddressHour,
+        int codesPerNumberAddressDay,
         int wrongCodesPerAddressHour,
         int wrongCodesPerAddressDay,
         int wrongCodesWarnDay,

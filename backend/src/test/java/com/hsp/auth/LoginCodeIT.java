@@ -487,15 +487,15 @@ class LoginCodeIT extends AbstractIntegrationTest {
     void atMostFiveCodesPerNumberInAnHourAndTenInADay() throws Exception {
         MobileNumber m = activeNumber();
         for (int i = 0; i < 5; i++) {
-            api.requestCode(m, address).andExpect(status().isAccepted());
+            api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
             clock.advance(Duration.ofSeconds(61));
         }
         // the first request was 305 seconds ago: the sixth in the hour is refused until it is 60 minutes old
-        api.requestCode(m, address).andExpect(status().isTooManyRequests())
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.retryAfterSeconds").value(60 * 60 - 305));
         clock.advance(Duration.ofMinutes(56));
         for (int i = 0; i < 5; i++) {
-            api.requestCode(m, address).andExpect(status().isAccepted());
+            api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
             clock.advance(Duration.ofSeconds(61));
             if (i == 4) {
                 break;
@@ -503,10 +503,10 @@ class LoginCodeIT extends AbstractIntegrationTest {
         }
         // 10 in 24 hours reached
         clock.advance(Duration.ofMinutes(61));
-        api.requestCode(m, address).andExpect(status().isTooManyRequests());
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isTooManyRequests());
         assertThat(sender.count(m)).isEqualTo(10);
         clock.advance(Duration.ofHours(24));
-        api.requestCode(m, address).andExpect(status().isAccepted());
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
     }
 
     @Test

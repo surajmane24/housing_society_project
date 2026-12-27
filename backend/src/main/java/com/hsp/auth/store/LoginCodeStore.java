@@ -48,6 +48,13 @@ public class LoginCodeStore {
                 .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
     }
 
+    /** The same for one number asked for from one network address (F-025 AC-12.2). */
+    public List<Instant> createdSinceForMobileAndAddress(String mobileHash, String addressHash, Instant since) {
+        return jdbc.sql("select created_at from login_code where mobile_hash = :m and address_hash = :a and created_at > :since order by created_at")
+                .param("m", mobileHash).param("a", addressHash).param("since", Timestamp.from(since))
+                .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
+    }
+
     public List<Instant> createdSinceForAddress(String addressHash, Instant since) {
         return jdbc.sql("select created_at from login_code where address_hash = :h and created_at > :since order by created_at")
                 .param("h", addressHash).param("since", Timestamp.from(since))

@@ -38,8 +38,8 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     private static final List<String> DURATIONS = List.of("code-ttl", "resend-after", "access-ttl", "reuse-window",
             "idle-web", "idle-mobile", "session-max", "invite-ttl");
     private static final List<String> COUNTS = List.of("code-max-tries", "codes-per-number-hour",
-            "codes-per-number-day", "codes-per-address-hour", "wrong-codes-per-address-hour", "wrong-codes-per-address-day",
-            "wrong-codes-warn-day", "reuse-max-uses");
+            "codes-per-number-day", "codes-per-address-hour", "codes-per-number-address-hour", "codes-per-number-address-day",
+            "wrong-codes-per-address-hour", "wrong-codes-per-address-day", "wrong-codes-warn-day", "reuse-max-uses");
 
     /** Upper limits in strict mode (SEC-18, design 5.7): a limit that is switched off by a huge value is refused. */
     private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15),
@@ -47,8 +47,8 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             "session-max", Duration.ofDays(180), "invite-ttl", Duration.ofDays(90));
     private static final Duration MIN_RESEND_AFTER = Duration.ofSeconds(30);
     private static final Map<String, Integer> MAX_COUNT = Map.of("code-max-tries", 10, "codes-per-number-hour", 10,
-            "codes-per-number-day", 20, "codes-per-address-hour", 300, "wrong-codes-per-address-hour", 100,
-            "wrong-codes-per-address-day", 300, "wrong-codes-warn-day", 1000, "reuse-max-uses", 20);
+            "codes-per-number-day", 20, "codes-per-address-hour", 300, "codes-per-number-address-hour", 10, "codes-per-number-address-day", 19,
+            "wrong-codes-per-address-hour", 100, "wrong-codes-per-address-day", 300, "wrong-codes-warn-day", 1000, "reuse-max-uses", 20);
     private static final Set<String> HEALTH_ONLY = Set.of("/actuator/health", "/actuator/health/**");
 
     @Override
@@ -112,6 +112,12 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                     out.add(AUTH + key + " must be a whole number");
                 }
             }
+        }
+        // F-025 AC-12.2: one connection alone must not be able to use up the day of a number
+        Integer day = wholeNumber(env, AUTH + "codes-per-number-day");
+        Integer dayOfOneAddress = wholeNumber(env, AUTH + "codes-per-number-address-day");
+        if (strict && day != null && dayOfOneAddress != null && dayOfOneAddress >= day) {
+            out.add(AUTH + "codes-per-number-address-day must be less than " + AUTH + "codes-per-number-day");
         }
         Duration access = duration(env, AUTH + "access-ttl", new ArrayList<>());
         if (access != null && access.compareTo(MAX_ACCESS_TTL) > 0) {
@@ -196,6 +202,16 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         return out;
+    }
+
+    /** The number, or null when there is none or it cannot be read (that is reported where the setting itself is checked). */
+    private static Integer wholeNumber(Environment env, String key) {
+        try {
+            String raw = blankToNull(read(env, key, new ArrayList<>()));
+            return raw == null ? null : Integer.valueOf(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
