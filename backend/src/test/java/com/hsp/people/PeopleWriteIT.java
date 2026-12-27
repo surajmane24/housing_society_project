@@ -82,8 +82,8 @@ class PeopleWriteIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("select invited_by = ? from society_member where id = ?::uuid", Boolean.class, admin.person().getId(), id)).isTrue();
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'INVITE' and target_id = ?::uuid and actor = ?", Integer.class,
                 id, admin.person().getId().toString())).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select count(*) from audit_log where target_id = ?::uuid and detail::text like '%9%'", Integer.class, id))
-                .as("no number in the audit row").isEqualTo(0);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where target_id = ?::uuid and (detail - 'emailHash')::text like '%9%'", Integer.class, id))
+                .as("no number in the audit row; F-025 AC-14.6 adds the keyed hash of the address, which has digits").isEqualTo(0);
     }
 
     /** F-003 AC-10.6: residents get their roles from flat links; the people invite takes committee roles only. */

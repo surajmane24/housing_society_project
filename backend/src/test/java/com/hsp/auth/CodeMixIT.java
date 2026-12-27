@@ -26,8 +26,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * F-025 design 7.2 "a code mixed up", login part (AC-5.4, 11.4): a code works only for the number and the request it was made for, also when two people
- * share a mailbox, and a login code and a confirmation code never open the other's door. The codes of an address change come with slice D.
+ * F-025 design 7.2 "a code mixed up", AC-5.4, 11.4: a code works only for the number and the request it was made for, also when two people
+ * share a mailbox, and a login code, a confirmation code and the two codes of an address change never open another door than their own.
  */
 class CodeMixIT extends AbstractIntegrationTest {
 
@@ -82,8 +82,7 @@ class CodeMixIT extends AbstractIntegrationTest {
         api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
         String loginCode = sender.lastCode(m).orElseThrow();
         mvc.perform(post("/api/v1/me/email-confirmation").header("Authorization", in.bearer())).andExpect(status().isAccepted());
-        String mail = mails.calls().get(mails.calls().size() - 1).body();
-        String confirmationCode = Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(mail).results().findFirst().orElseThrow().group();
+        String confirmationCode = lastMailedCode();
         if (loginCode.equals(confirmationCode)) {
             return; // one time in a million both are the same six digits
         }
@@ -91,5 +90,53 @@ class CodeMixIT extends AbstractIntegrationTest {
                 .content("{\"code\":\"" + loginCode + "\"}")).andExpect(status().isBadRequest());
         refused(api.lastRequestId(m), m, confirmationCode);
         assertThat(owner.queryForObject("select email_confirmed_at is null from person where id = ?", Boolean.class, in.person().getId())).isTrue();
+    }
+
+    private String lastMailedCode() {
+        return Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(mails.calls().getLast().body()).results().findFirst().orElseThrow().group();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions call(LoggedIn in, String path, String body) throws Exception {
+        return mvc.perform(post("/api/v1/me/" + path).header("Authorization", in.bearer()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** Slice D: all four codes of one person are open at the same time. Each is tried at every other door, then works at its own. */
+    @Test
+    void theCodesOfAnAddressChangeOpenNoOtherDoorAndNoOtherCodeOpensTheirs() throws Exception {
+        LoggedIn in = login.active(Set.of(Role.OWNER));
+        MobileNumber m = in.person().getMobile();
+        String address = "mix." + m.e164().substring(3) + "@example.in";
+        api.requestCode(m, TestLogin.randomAddress()).andExpect(status().isAccepted());
+        String loginCode = sender.lastCode(m).orElseThrow();
+        String requestId = api.lastRequestId(m);
+        call(in, "email-confirmation", "").andExpect(status().isAccepted());
+        String confirmation = lastMailedCode();
+        call(in, "login-email/change", "").andExpect(status().isOk());
+        String current = lastMailedCode();
+        org.junit.jupiter.api.Assumptions.assumeTrue(Set.copyOf(java.util.List.of(loginCode, confirmation, current)).size() == 3, "equal by chance");
+
+        for (String other : java.util.List.of(loginCode, confirmation)) {
+            call(in, "login-email/change/current-code", "{\"code\":\"" + other + "\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_CODE_WRONG"));
+        }
+        call(in, "login-email/change/current-code", "{\"code\":\"" + current + "\"}").andExpect(status().isOk());
+        call(in, "login-email/change/new-address", "{\"email\":\"" + address + "\"}").andExpect(status().isOk());
+        String fresh = lastMailedCode();
+        org.junit.jupiter.api.Assumptions.assumeTrue(!Set.of(loginCode, confirmation, current).contains(fresh), "equal by chance");
+
+        for (String other : java.util.List.of(loginCode, confirmation, current)) {
+            call(in, "login-email/change/new-code", "{\"email\":\"" + address + "\",\"code\":\"" + other + "\"}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("EMAIL_CODE_WRONG"));
+        }
+        for (String other : java.util.List.of(loginCode, current, fresh)) {
+            call(in, "email-confirmation/verify", "{\"code\":\"" + other + "\"}").andExpect(status().isBadRequest());
+        }
+        for (String other : java.util.List.of(confirmation, current, fresh)) {
+            refused(requestId, m, other);
+        }
+        assertThat(owner.queryForMap("select email, email_confirmed_at from person where id = ?", in.person().getId()))
+                .containsEntry("email", com.hsp.common.testsupport.TestPeople.emailOf(m)).containsEntry("email_confirmed_at", null);
+        call(in, "login-email/change/new-code", "{\"email\":\"" + address + "\",\"code\":\"" + fresh + "\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(address));
+        refused(requestId, m, loginCode); // the change cancelled it (AC-8.6)
     }
 }

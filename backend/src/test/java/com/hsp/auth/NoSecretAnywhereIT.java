@@ -13,6 +13,8 @@ import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.notification.RecordingSender;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.society.entity.Society;
@@ -36,13 +38,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * F-025 AC-14.1 to 14.5, 4.8, design 7.2 (login part; the changes of an address come with slice D). Logins over a real HTTP connection with every logger
+ * F-025 AC-14.1 to 14.5, 4.8, design 7.2. Logins and both ways to change an address over a real HTTP connection with every logger
  * at the level TRACE; then the codes, the addresses, the numbers and the hash of the address are searched in every log line, in every answer, and in
  * every text column of the tables that could keep one.
  */
@@ -56,6 +59,7 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
     @Autowired TestLogin login;
     @Autowired RecordingLoginCodeSender sender;
     @Autowired HmacHasher hasher;
+    @Autowired @Qualifier("recordingEmailSender") RecordingSender mails;
     final JdbcTemplate owner = OwnerJdbc.template();
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<String> answers = new ArrayList<>();
@@ -129,6 +133,18 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             secrets.put("address " + secrets.size(), address);
             secrets.put("number " + secrets.size(), m.e164().substring(3));
         }
+        assertThat(leaks(log, secrets)).isEmpty();
+
+        // the line of a used-up share holds no hash of the mailbox either
+        String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(3))));
+        assertThat(log.lines().filter(l -> l.contains("has used its share"))).singleElement().asString().doesNotContain(hash);
+        // AC-14.1: only the keyed hash of a code is stored
+        assertThat(requests).hasSize(4).allSatisfy(id -> assertThat(owner.queryForList("select code_hash from login_code where id = ?", String.class, id))
+                .as("the stored code of request " + id).singleElement().satisfies(h -> assertThat(h.trim()).matches("[0-9a-f]{64}")));
+    }
+
+    /** Where a secret was found: in the log, in an answer of the API or in a table. */
+    private Map<String, List<String>> leaks(String log, Map<String, String> secrets) {
         Map<String, List<String>> found = new LinkedHashMap<>();
         secrets.forEach((name, secret) -> {
             // six digits can be part of a longer number (nanoseconds, a UUID): the code counts when it stands alone
@@ -146,13 +162,73 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
                         .filter(row -> pattern.matcher(row).find()).forEach(row -> found.computeIfAbsent(name.split(" ")[0] + " in " + table, k -> new ArrayList<>()).add(row));
             }
         });
-        assertThat(found).isEmpty();
+        return found;
+    }
 
-        // the line of a used-up share holds no hash of the mailbox either
-        String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(3))));
-        assertThat(log.lines().filter(l -> l.contains("has used its share"))).singleElement().asString().doesNotContain(hash);
-        // AC-14.1: only the keyed hash of a code is stored
-        assertThat(requests).hasSize(4).allSatisfy(id -> assertThat(owner.queryForList("select code_hash from login_code where id = ?", String.class, id))
-                .as("the stored code of request " + id).singleElement().satisfies(h -> assertThat(h.trim()).matches("[0-9a-f]{64}")));
+    private String request(String method, String path, LoggedIn in, String body) throws Exception {
+        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/" + path)).header("Content-Type", "application/json")
+                .header("Authorization", in.bearer()).method(method, HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        return r.statusCode() + " " + r.body();
+    }
+
+    /** Only the person himself and a Society Admin may read an address, and only as part of the profile; so these answers are searched, the profile is not. */
+    private void step(LoggedIn in, String path, String body, String expected) throws Exception {
+        String answer = request("POST", "me/login-email/change" + path, in, body);
+        assertThat(answer).startsWith(expected);
+        answers.add(answer);
+    }
+
+    private String mailedCode() {
+        return java.util.regex.Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(mails.calls().getLast().body()).results().findFirst().orElseThrow().group();
+    }
+
+    /** Slice D: the own change with a wrong code, a refused address and a mail that fails, then a change by the Society Admin. */
+    @Test
+    void noCodeNoAddressAndNoNumberIsLeftBehindByAChange(CapturedOutput output) throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn me = login.login(login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE), "WEB");
+        String digits = me.person().getMobile().e164().substring(3);
+        String first = "first." + digits + "@example.in";
+        String failed = "failed." + digits + "@example.in";
+        String second = "second." + digits + "@example.in";
+        Map<String, String> secrets = new LinkedHashMap<>();
+        for (LoggedIn in : List.of(admin, me)) {
+            secrets.put("address " + secrets.size(), TestPeople.emailOf(in.person().getMobile()));
+            secrets.put("number " + secrets.size(), in.person().getMobile().e164().substring(3));
+        }
+        List.of(first, failed, second).forEach(a -> secrets.put("address " + secrets.size(), a));
+
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level before = root.getLevel();
+        int start = output.getAll().length();
+        root.setLevel(Level.TRACE);
+        try {
+            step(me, "", "", "200");
+            String current = mailedCode();
+            secrets.put("code " + secrets.size(), current);
+            step(me, "/current-code", "{\"code\":\"" + (current.equals("918273") ? "918274" : "918273") + "\"}", "400");
+            step(me, "/current-code", "{\"code\":\"" + current + "\"}", "200");
+            step(me, "/new-address", "{\"email\":\"" + TestPeople.emailOf(me.person().getMobile()) + "\"}", "409");
+            mails.failWith(new IllegalStateException("550 " + failed + " refused, code " + current));
+            answers.add(request("POST", "me/login-email/change/new-address", me, "{\"email\":\"" + failed + "\"}"));
+            mails.reset();
+            step(me, "/new-address", "{\"email\":\"" + first + "\"}", "200");
+            String fresh = mailedCode();
+            secrets.put("code " + secrets.size(), fresh);
+            step(me, "/new-code", "{\"email\":\"" + failed + "\",\"code\":\"" + fresh + "\"}", "40");
+            assertThat(request("POST", "me/login-email/change/new-code", me, "{\"email\":\"" + first + "\",\"code\":\"" + fresh + "\"}")).startsWith("200").contains(first);
+            Long version = owner.queryForObject("select version from society_member where id = ?", Long.class, me.member().getId());
+            assertThat(request("PUT", "people/" + me.member().getId() + "/login-email", admin, "{\"email\":\"" + second + "\",\"version\":" + version
+                    + ",\"confirmed\":true}")).startsWith("200").contains(second);
+        } finally {
+            root.setLevel(before);
+            mails.reset();
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/login-email");
+        assertThat(leaks(log, secrets)).isEmpty();
+        // AC-14.6: the audit rows have the hashes, so two of them can be compared without an address
+        assertThat(owner.queryForList("select detail ->> 'newHash' from audit_log where target_id = ? and action = 'EMAIL_CHANGED' order by occurred_at", String.class,
+                me.member().getId())).containsExactly(hasher.hash(EmailAddress.hashKey(first)), hasher.hash(EmailAddress.hashKey(second)));
     }
 }

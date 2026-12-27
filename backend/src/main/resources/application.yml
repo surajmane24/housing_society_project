@@ -62,6 +62,9 @@ logging:
     # F-025 (AC-14.2, 14.4): at DEBUG or TRACE these libraries write SQL values, request bodies and whole mails, and with them numbers, addresses and login
     # codes. They stay at INFO, also when somebody sets the root level to TRACE to look for a fault. NoSecretAnywhereIT and LoginCodeMailpitIT hold the list.
     org.hibernate.orm.jdbc.bind: INFO
+    # every changed object with all its fields, and every answer of the API
+    org.hibernate.orm.core: INFO
+    org.springframework.web.servlet.mvc.method.annotation: INFO
     org.hibernate.orm.jdbc.extract: INFO
     org.springframework.jdbc.core.StatementCreatorUtils: INFO
     org.postgresql: INFO
