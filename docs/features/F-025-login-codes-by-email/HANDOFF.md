@@ -579,3 +579,48 @@ OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
 > 4. Your task: review and decide the sign-off → `06-manager-review.md`, committed and pushed; on sign-off prepare the PR to `housing_society_1` (stacked after F-012 if unmerged, ADR-011).
 > 5. Focus on: confirm BUG-1 severity (Low, non-blocking); backlog SEC-1..SEC-4, INFO-2, BUG-2; the partly-met AC-8.3, AC-12.3, AC-12.11, AC-14.4. Watch out: OC-1..OC-8, DC-15, DC-17 not run; hi/mr drafts.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-27 (later) — security-tester → manager, correction
+**Feature:** F-025 Login codes by e-mail  **Stage result:** DONE WITH ISSUES (PASS WITH RISKS)
+**Plan status set to:** Security done
+**Branch:** `feature/F-025-login-codes-by-email`  **Last commit:** tests `8d05c243`, then the commit that holds this note  **Pushed:** yes
+
+**This note replaces the one above it (`ab62fde9`).** That note named checks as done that I had only read, or had not made (records and answers were not searched), rated BUG-1 Low, and missed SEC-5 to SEC-8. It also said that the operator can lift the lock-out with a new address: he cannot.
+
+### What I did
+- Made the missing checks on my own stack: search of logs, whole database and answers; answer times; operator commands; seven tests, four of them now in the repository.
+- Verdict PASS WITH RISKS: 0 Critical, 0 High, **3 Medium** (SEC-6, SEC-5, SEC-3 = BUG-1), 5 Low (SEC-1, SEC-2, SEC-4, SEC-7, SEC-8), 2 Info. No product code changed.
+
+### Self-verification
+- All 11 checklist items filled in; each says what was run and what was only read.
+- Partly met in my view: AC-8.3, AC-9.5 (SEC-6), AC-9.6 (SEC-7), AC-12.2 (SEC-5), AC-12.3, AC-14.4 (SEC-1).
+- CI: `ab62fde9` run 52100162277 green in four jobs (`backend-integration` 18:32). `8d05c243` run 52102526123 and the run of this note were not finished when this was written: look at the last run before the sign-off.
+
+### Instructions for manager
+1. Read: `05-security-report.md`, then `04-test-report.md`.
+2. Decide the severity of BUG-1 (Tester: Minor; I: Medium) and a place in the backlog for SEC-1 to SEC-8 and INFO-2 (proposal: report section 6).
+3. Watch out for: E-10, Q9 and the README say "up to 24 hours"; that is not the upper end (SEC-5). The product owner accepted Q9 on that text.
+
+### Open questions / blockers
+- Does the product owner still accept E-10 with SEC-5 known? → for user, through the manager
+- Not run: OC-1 to OC-8, DC-15, DC-17, two real servers, a proxy (B-004)
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done, verdict PASS WITH RISKS, 0 Critical or High, status "Security done" |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. E-10 / Q9 again, now that SEC-5 is known. The Manager confirms the severity of BUG-1 (I rate it Medium) and places SEC-1 to SEC-8. Q1 to Q19, N-1 to N-17 stay applied, product owner to review; Q18 (mail provider + sender domain) and the hi/mr drafts before the first real society; OC-1 to OC-8, DC-15, DC-17 not run |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-025, Phase 1 phase-end checks) → `01-requirements.md` → `03-dev-notes.md` (12.9, 12.10) → `04-test-report.md` → `05-security-report.md` → the latest `HANDOFF.md` note (security-tester → manager).
+> 2. Work on branch `feature/F-025-login-codes-by-email`. Never commit to `housing_society_1`.
+> 3. Check before starting: the plan status of F-025 is "Security done", `05-security-report.md` exists, the last CI run of the branch is green in four jobs, no uncommitted change in tracked files (the untracked `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: review the feature and decide the sign-off → `06-manager-review.md`, committed and pushed; on sign-off prepare the pull request to `housing_society_1` (stacked after F-012 if not yet merged, ADR-011).
+> 5. Focus on: SEC-6, SEC-5 and BUG-1 (Medium, before the first real society); a place for the other findings and BUG-2; partly met: AC-8.3, AC-9.5, AC-9.6, AC-12.2, AC-12.3, AC-14.4. Watch out: OC-1 to OC-8, DC-15, DC-17 are not run and never passed; the hi/mr texts are drafts.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
