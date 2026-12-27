@@ -26,6 +26,7 @@ import { confirmAction } from '@/components/form/confirm';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { ChangeEmailForm } from '@/components/people/ChangeEmailForm';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -88,7 +89,9 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
   const action = usePersonAction(useHspClient(), person.id);
   const [editing, setEditing] = useState(false);
   const [changingNumber, setChangingNumber] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
   const canEdit = hasPermission(permissions, 'PEOPLE_EDIT');
+  const canSetEmail = hasPermission(permissions, 'PEOPLE_LOGIN_EMAIL');
   const canDeactivate = hasPermission(permissions, 'PEOPLE_DEACTIVATE') && !person.self;
   const canInvite = hasPermission(permissions, 'PEOPLE_INVITE');
   const isInvite = person.status === 'INVITED' || person.status === 'INVITE_EXPIRED';
@@ -133,6 +136,18 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
           value={[person.email, t(`loginEmail.state.${person.emailState}`)].filter(Boolean).join('\n')}
           testID="person-email"
         />
+        {/* F-025 AC-9.7: his own address only with a code from his old mailbox */}
+        {canSetEmail && person.self ? (
+          <>
+            <Text style={styles.muted}>{t('personEmail.own')}</Text>
+            <Button
+              testID="person-own-email"
+              variant="link"
+              label={t('personEmail.ownLink')}
+              onPress={() => router.push('/profile/email')}
+            />
+          </>
+        ) : null}
         <Row label={t('people.columns.flat')} value={residenceText(person, t) || '—'} testID="person-flats" />
         <Row label={t('people.columns.roles')} value={person.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row
@@ -183,6 +198,14 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
           onPress={() => setChangingNumber(true)}
         />
       ) : null}
+      {canSetEmail && !person.self && !changingEmail ? (
+        <Button
+          testID="person-change-email"
+          variant="outline"
+          label={t('personEmail.change')}
+          onPress={() => setChangingEmail(true)}
+        />
+      ) : null}
       {canDeactivate && person.status === 'ACTIVE' ? ask('deactivate', 'deactivate', 'person-deactivate') : null}
       {canDeactivate && person.status === 'DEACTIVATED' ? ask('reactivate', 'reactivate', 'person-reactivate') : null}
       {canInvite && isInvite ? (
@@ -198,6 +221,7 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
         onPress={() => router.replace('/people')}
       />
       {editing ? <EditPersonForm person={person} onDone={() => setEditing(false)} /> : null}
+      {changingEmail ? <ChangeEmailForm person={person} onDone={() => setChangingEmail(false)} /> : null}
       {changingNumber ? <ChangeMobileForm person={person} onDone={() => setChangingNumber(false)} /> : null}
     </AppScreen>
   );

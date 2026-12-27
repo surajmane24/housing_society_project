@@ -12,16 +12,16 @@ import { TextField } from '@/components/form/TextField';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-type Values = { name: string; email: string; language: 'en' | 'hi' | 'mr' };
+type Values = { name: string; language: 'en' | 'hi' | 'mr' };
 
-/** S-8, edit part: name, email and language (AC-7.2, 7.4, 7.5). The number, roles and flat are not here on purpose. */
+/** S-8, edit part: name and language (AC-7.2, 7.4, 7.5). The number, the login address (S-62), roles and flat are not here on purpose. */
 export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) {
   const { t } = useTranslation();
   const update = useUpdateMe(useHspClient());
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(profileEditSchema),
-    defaultValues: { name: me.name, email: me.email ?? '', language: me.language as Values['language'] },
+    defaultValues: { name: me.name, language: me.language as Values['language'] },
   });
   const errors = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
@@ -32,7 +32,7 @@ export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) 
       onDone();
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'email', 'language'] as const) {
+      for (const field of ['name', 'language'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) setFailure(describeError(error, t));
@@ -54,22 +54,6 @@ export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) 
           />
         )}
       />
-      <Controller
-        control={form.control}
-        name="email"
-        render={({ field }) => (
-          <TextField
-            testID="profile-edit-email"
-            label={t('profile.email')}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={field.value}
-            onChangeText={field.onChange}
-            error={msg(errors.email?.message)}
-          />
-        )}
-      />
-      <Text style={styles.muted}>{t('profile.emailHint')}</Text>
       <Text style={styles.label}>{t('profile.language')}</Text>
       <LanguageChoice
         value={form.watch('language')}

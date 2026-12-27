@@ -13,7 +13,7 @@ export function NoEmailNotice({ me }: { me: Me }) {
   return (
     <View style={styles.box} testID="no-email-notice">
       <FormAlert>{t('home.noEmail')}</FormAlert>
-      <Button testID="no-email-add" label={t('home.addEmail')} onPress={() => router.push('/profile')} />
+      <Button testID="no-email-add" label={t('home.addEmail')} onPress={() => router.push('/profile/email')} />
     </View>
   );
 }

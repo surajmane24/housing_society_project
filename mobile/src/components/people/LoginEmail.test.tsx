@@ -37,7 +37,7 @@ describe('home and log out without an address (AC-7.2, 7.3)', () => {
     await renderApp(<HomeScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json(noEmail) }).fetch });
     expect(await screen.findByText('Add your e-mail address. Without it you cannot log in again.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('no-email-add'));
-    expect(mockPush).toHaveBeenCalledWith('/profile');
+    expect(mockPush).toHaveBeenCalledWith('/profile/email');
   });
 
   it('shows no notice to a person with an address', async () => {

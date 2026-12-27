@@ -74,7 +74,14 @@ export function ProfileScreen() {
       <View style={styles.card}>
         <Row label={t('profile.name')} value={me.name} testID="profile-name" />
         <Row label={t('profile.mobile')} value={me.mobile} testID="profile-mobile" />
-        <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} />
+        <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} testID="profile-email" />
+        {/* F-025 AC-8.1: it cannot be typed over here */}
+        <Button
+          testID="profile-change-email"
+          variant="link"
+          label={t('changeEmail.title')}
+          onPress={() => router.push('/profile/email')}
+        />
         <Row label={t('profile.language')} value={LANGUAGE_NAMES[me.language] ?? me.language} />
         <Row label={t('profile.society')} value={me.society.name} />
         {me.flatLabels.length > 0 ? <Row label={t('profile.flat')} value={me.flatLabels.join(', ')} /> : null}
