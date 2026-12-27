@@ -113,34 +113,56 @@ public class DuesLedger {
     }
 
 
+    /** What becomes of the opening balance of one flat; either row may be null (nothing before, or cleared). */
+    public record OpeningChange(UUID flatId, OpeningBalance oldRow, OpeningBalance newRow) {}
+
     /**
-     * An opening balance of a flat is set, changed or cleared. {@code oldRow} and {@code newRow} are saved (and flushed, the old one
-     * soft-deleted) by the caller; either may be null. Money from or to the old amount is released (OPENING_CHANGED), then the new
-     * dues or advance are inserted and settled.
+     * Opening balances are set, changed or cleared, each flat at most once in a call. The rows are saved (and flushed, the old ones
+     * soft-deleted) by the caller. Money from or to the old amounts is released (OPENING_CHANGED), then the new dues or advances are
+     * inserted and all flats are settled. Every step reads and writes the flats together (B-062): money never moves between flats, so the
+     * result is the same as one flat after the other.
      */
-    public void replaceOpening(UUID flatId, OpeningBalance oldRow, OpeningBalance newRow, LocalDate asOn) {
+    public void replaceOpenings(List<OpeningChange> changes, LocalDate asOn) {
         lock.requireHeld();
-        if (oldRow != null) {
-            if (oldRow.getKind() == OpeningKind.DUES) {
-                FlatDue d = dues.findByOpeningBalanceId(oldRow.getId()).orElseThrow(() -> new IllegalStateException("Opening dues without a due"));
-                releaseDues(List.of(d), ReleaseReason.OPENING_CHANGED);
-                d.voidIt(clock.instant());
-                dues.saveAndFlush(d);
+        if (changes.isEmpty()) {
+            return;
+        }
+        List<UUID> oldDues = oldIds(changes, OpeningKind.DUES);
+        List<UUID> oldAdvances = oldIds(changes, OpeningKind.ADVANCE);
+        List<FlatDue> replacedDues = oldDues.isEmpty() ? List.of() : dues.findByOpeningBalanceIdIn(oldDues);
+        List<FlatCredit> replacedCredits = oldAdvances.isEmpty() ? List.of() : credits.findByOpeningBalanceIdIn(oldAdvances);
+        if (replacedDues.size() != oldDues.size() || replacedCredits.size() != oldAdvances.size()) {
+            throw new IllegalStateException("Opening balances without a due or a credit");
+        }
+        releaseDues(replacedDues, ReleaseReason.OPENING_CHANGED);
+        releaseCredits(replacedCredits, ReleaseReason.OPENING_CHANGED);
+        replacedDues.forEach(d -> d.voidIt(clock.instant()));
+        replacedCredits.forEach(c -> c.voidIt(clock.instant()));
+        dues.saveAll(replacedDues);
+        credits.saveAll(replacedCredits);
+        dues.flush(); // trap 5: voided before the replacement is inserted
+
+        List<FlatDue> newDues = new ArrayList<>();
+        List<FlatCredit> newCredits = new ArrayList<>();
+        for (OpeningChange c : changes) {
+            OpeningBalance row = c.newRow();
+            if (row == null) {
+                continue;
+            }
+            if (row.getKind() == OpeningKind.DUES) {
+                newDues.add(FlatDue.forOpening(c.flatId(), row.getId(), asOn, row.getAmount()));
             } else {
-                FlatCredit c = credits.findByOpeningBalanceId(oldRow.getId()).orElseThrow(() -> new IllegalStateException("Opening advance without a credit"));
-                releaseCredits(List.of(c), ReleaseReason.OPENING_CHANGED);
-                c.voidIt(clock.instant());
-                credits.saveAndFlush(c);
+                newCredits.add(FlatCredit.forOpening(c.flatId(), row.getId(), asOn, row.getAmount()));
             }
         }
-        if (newRow != null) {
-            if (newRow.getKind() == OpeningKind.DUES) {
-                dues.saveAndFlush(FlatDue.forOpening(flatId, newRow.getId(), asOn, newRow.getAmount()));
-            } else {
-                credits.saveAndFlush(FlatCredit.forOpening(flatId, newRow.getId(), asOn, newRow.getAmount()));
-            }
-        }
-        settle(Set.of(flatId), null);
+        dues.saveAll(newDues);
+        credits.saveAll(newCredits);
+        dues.flush();
+        settle(changes.stream().map(OpeningChange::flatId).collect(Collectors.toCollection(LinkedHashSet::new)), null);
+    }
+
+    private static List<UUID> oldIds(List<OpeningChange> changes, OpeningKind kind) {
+        return changes.stream().map(OpeningChange::oldRow).filter(o -> o != null && o.getKind() == kind).map(OpeningBalance::getId).toList();
     }
 
     /**

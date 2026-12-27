@@ -20,9 +20,23 @@ public interface MoneyAllocationRepository extends HspRepository<MoneyAllocation
     /** All allocations of one payment (its credit), released or not, in the order they were made. */
     List<MoneyAllocation> findByPaymentIdOrderByCreatedAtAscIdAsc(UUID paymentId);
 
-    /** The lowest receipt number of a payment that gave money to this due when it was recorded and is not reversed; null when none (AC-8.6). */
-    @Query("select min(c.receiptNumber) from MoneyAllocation a, FlatCredit c where c.id = a.creditId and a.dueId = :dueId and a.origin = :origin and c.voidedAt is null")
-    String livePaymentReceiptOfDue(@Param("dueId") UUID dueId, @Param("origin") AllocationOrigin origin);
+    /**
+     * Of these opening balances, the ones whose dues got money from a payment when it was recorded that is not reversed, each with the
+     * lowest receipt number (AC-8.6). One query for a whole save (B-062).
+     */
+    @Query("""
+            select d.openingBalanceId as openingBalanceId, min(c.receiptNumber) as receiptNumber
+            from FlatDue d, MoneyAllocation a, FlatCredit c
+            where d.openingBalanceId in :openings and a.dueId = d.id and c.id = a.creditId and a.origin = :origin and c.voidedAt is null
+            group by d.openingBalanceId
+            """)
+    List<OpeningReceipt> livePaymentReceiptsOfOpenings(@Param("openings") Collection<UUID> openings, @Param("origin") AllocationOrigin origin);
+
+    interface OpeningReceipt {
+        UUID getOpeningBalanceId();
+
+        String getReceiptNumber();
+    }
 
     /** Bills among these that have an allocation of this origin (released or not) whose credit is not voided (trap 9). */
     @Query("select distinct a.billId from MoneyAllocation a, FlatCredit c where c.id = a.creditId and a.billId in :billIds and a.origin = :origin and c.voidedAt is null")
