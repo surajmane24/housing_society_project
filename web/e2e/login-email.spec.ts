@@ -10,6 +10,7 @@ import {
   inEveryLanguage,
   logIn,
   logInAsAdmin,
+  MAILPIT,
   mailsTo,
   setAddress,
   setLanguage,
@@ -141,6 +142,88 @@ test('S-3: the welcome step shows my address and who can log in with it (AC-11.8
     await expect(page.getByTestId('welcome-email')).toContainText(text(code, 'loginEmail.mailboxSelf'));
   });
   await page.context().close();
+});
+
+test('S-1 and S-2: a number without an address and an unknown one get the same screen and no mail (AC-4.1, 7.1)', async ({
+  page,
+  request,
+}) => {
+  withoutAddress(WITHOUT.mobile);
+  const all = async () =>
+    ((await (await request.get(`${MAILPIT}/api/v1/messages`, { params: { limit: '1' } })).json()) as { total: number })
+      .total;
+  const before = await all();
+  const seen: string[] = [];
+  for (const mobile of [WITHOUT.mobile, '9000000977']) {
+    clearLoginLimits();
+    await page.goto('/login');
+    await page.getByLabel('Mobile number').fill(mobile);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.getByTestId('code-sent-to')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('@');
+    // a wrong code is refused as for everybody
+    await page.getByLabel('Code', { exact: true }).fill('123456');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Wrong code' })).toContainText('Tries left: 4.');
+    seen.push((await page.getByRole('main').innerText()).replace(mobile.slice(-4), 'NNNN').replace(/\d:\d\d/g, 'M:SS'));
+  }
+  expect(seen[1]).toBe(seen[0]);
+  // the next mail of the server is the one of a person with an address, so nothing was on its way before it
+  clearLoginLimits();
+  await page.goto('/login');
+  await page.getByLabel('Mobile number').fill(NEW.mobile);
+  await codeMailedBy(request, emailOf(NEW.mobile), () => page.getByRole('button', { name: 'Send code' }).click());
+  expect(await all()).toBe(before + 1);
+  setAddress(WITHOUT.mobile);
+});
+
+test('S-1, S-2, S-3, S-5, S-8: what the screens say when something is wrong (AC-15.2)', async ({
+  page: login,
+  browser,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await login.goto('/login');
+  await inEveryLanguage(login, NEW.mobile, 'S-1-error', async (code) => {
+    await login.locator('#mobile').fill('12345');
+    await login.locator('form button[type=submit]').click();
+    await expect(login.locator('#mobile-error')).toContainText(text(code, 'validation.mobile'));
+  });
+  await inEveryLanguage(login, NEW.mobile, 'S-2-error', async () => {
+    clearLoginLimits();
+    await login.locator('#mobile').fill(NEW.mobile);
+    await login.locator('form button[type=submit]').click();
+    await expect(login.getByTestId('code-sent-to')).toBeVisible();
+    await login.locator('#code').fill('12');
+    await login.locator('form button[type=submit]').click();
+    await expect(login.locator('#code-error')).toBeVisible();
+  });
+
+  const page = await logIn(browser, request, NEW);
+  await page.goto('/profile');
+  await inEveryLanguage(page, NEW.mobile, 'S-8-error', async (code) => {
+    await page.getByRole('button', { name: text(code, 'profile.edit'), exact: true }).click();
+    await page.locator('#profile-edit-name').fill('');
+    await page.locator('form button[type=submit]').click();
+    await expect(page.locator('#profile-edit-name-error')).toContainText(text(code, 'validation.required'));
+  });
+  sql(`UPDATE society_member SET status = 'INVITED' WHERE id = '${NEW.id}'`);
+  await page.goto('/welcome');
+  await inEveryLanguage(page, NEW.mobile, 'S-3-error', async (code) => {
+    await page.locator('#name').fill('');
+    await page.locator('form button[type=submit]').click();
+    await expect(page.locator('#name-error')).toContainText(text(code, 'validation.required'));
+  });
+  sql(`UPDATE society_member SET status = 'ACTIVE' WHERE id = '${NEW.id}'`);
+  await page.context().close();
+
+  const admin = await logIn(browser, request, { mobile: ADMIN_MOBILE, digits: `91${ADMIN_MOBILE}` });
+  await admin.route('**/api/v1/people?*', (route) => route.abort());
+  await admin.goto('/people');
+  await inEveryLanguage(admin, ADMIN_MOBILE, 'S-5-error', async (code) => {
+    await expect(admin.getByText(text(code, 'errors.NETWORK_ERROR'))).toBeVisible({ timeout: 20_000 });
+  });
+  await admin.context().close();
 });
 
 const RAW_KEY = /\b(changeEmail|personEmail|loginEmail|profile|people|errors|validation)\.[a-z]\w+/;
