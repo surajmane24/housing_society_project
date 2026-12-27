@@ -1,8 +1,8 @@
 # F-025 Login codes by e-mail: Developer notes
 
-**Author:** developer · **Date:** 2026-12-27 · **Round:** 4 (slice D)
+**Author:** developer · **Date:** 2026-12-27 · **Round:** 5 (slice E and the end tasks)
 
-These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A**, **slice B** (section 9), **slice C** (section 10) and **slice D** (section 11). Slices E and End are open.
+These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A**, **slice B** (section 9), **slice C** (section 10), **slice D** (section 11), **slice E and End** (section 12). All 41 tasks are built. **The table with all 132 criteria is 12.11.**
 
 ## 1. Task checklist
 
@@ -39,7 +39,15 @@ These notes grow by slice (design section 9). Done so far: **slice 0**, **slice 
 - [x] T-D7 phone (`97e1872f`)
 - [x] T-D8 races, all codes mixed up, no secret left behind (`5371fd70`)
 - [x] A test of the complaint form waits for its uploads (`bc8d46be`)
-- [ ] Slices E, End
+- [x] T-E1 limit per number and network address (`e2d06cc8`)
+- [x] T-E2a, T-E2b known device: server (`e5c42718`), browser and phone (`de928aad`)
+- [x] T-E3 administrative actions (`823d9620`)
+- [x] T-E4 family members (`1417d32c`, `577fa944`); clean-up of the browser tests (`3ef26441`)
+- [x] T-E5 two servers, the same moment (`5f9a65cf`)
+- [x] T-F1 browser flows and pictures (`4c2e49fd`)
+- [x] T-F2 mails in three languages, bundles (`3e566382`)
+- [x] T-F3 permission table, other society (`7136e47f`)
+- [x] T-F4 README, registry (`677006ae`), these notes
 
 ## 2. Slice 0
 
@@ -715,3 +723,270 @@ The ⚠️ of slice C (10.12) for AC-8.11, 9.1, 10.4, 10.6, 11.7 and 11.8 are cl
 > 4. Your task: build **slice E** (T-E1 to T-E5: limits against misuse, known device) and the **end tasks** T-F1 to T-F4 → deliver the code, one commit per task, pushed with CI green in all four jobs, `03-dev-notes.md` completed with every AC, status `Dev done`.
 > 5. Focus on: T-E1 to T-E5, T-F1 to T-F4. The next migration is V33. Reuse: `ActionLimiter` and `PeopleAdminLimit` (the other actions of a Society Admin join in T-E3), `LoginGuard.afterAddressChange` (known devices are forgotten there), `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`. Watch out: a limit must never lock out the only Society Admin; the lock `otp-mobile` stays first; every new mail text goes into `notifications-f025*.properties`; never edit V29 to V32; a new migration also goes into `HealthAndFlywayIT`; Hindi and Marathi texts in the same commit; a test in the shared database checks its own rows only; `backend-integration` takes 15 to 22 of 30 minutes; never weaken, skip or repeat a test automatically; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
+
+## 12. Slice E and the end tasks
+
+### 12.1 What was built
+
+- **T-E1:** one network address (an IPv6 /64 counts as one) gets at most 3 codes in 60 minutes and 5 in 24 hours for one number. Counted before anything is known about the number, so the answer is the same for all.
+- **T-E2a, T-E2b, the known device:** after a login the device keeps a random mark. Web: cookie `hsp_device` (HttpOnly, SameSite=Strict, only for `/api/v1/auth`, 90 days). Phone: protected storage. The server keeps keyed hashes only (`V33`, table `known_device`). When the limits of the number are used up, a known device still gets 3 codes in 24 hours, **per number over all its devices**. It gives nothing else: no login, no shorter pause, no way around the 30 requests of an address or the limits for wrong codes. The mark is forgotten when somebody else changes the number or the address, and when the access ends. It stays after a log-out (N-9).
+- **T-E3:** 50 actions an hour for one Society Admin, counted together: invites (committee form and flat screens), renewed invites, changed numbers, addresses. One record `ADMIN_LIMIT_REACHED` an hour. The import and the operator are not counted.
+- **T-E4:** one resident has 5 refused tries and 10 added family members in 24 hours; then every number gets the same answer with the time to try again. Records `FAMILY_ADD_REFUSED` (reason only) and `FAMILY_ADD_LIMIT_REACHED`. The text is on S-18 on web and phone in three languages.
+- **T-E5:** all limits count in the database: tested with two sets of services that share nothing else, and at the same moment.
+- **T-F1 to T-F4:** the fifth flow in the browser and the missing pictures; the mails about a changed address read from the test mail server; every cell of 4a on real data; another society; README and registry.
+
+**The only Society Admin cannot be locked out by these limits:** the 50 actions do not touch the login, the import or reading (`AdminLimitIT.theOnlySocietyAdminAtTheLimitStillRunsHisSociety`). If strangers use up the codes of his number, his known devices keep the reserve; the operator commands are not limited. On a device he never used he can be kept out for up to 24 hours: that is E-10, accepted in the requirements (Q9).
+
+### 12.2 Files
+
+- **Backend:** `V33__known_device.sql`; `auth`: `KnownDevices`, `KnownDeviceStore`, `AuthCookie`, `DeviceCookie`, `LoginCodeStore`, `LoginGuard`, `AccessEndedListener`, `AuthCleanupJob`; `common.limit`: `ActionLimiter`, `ActionLimitReached`; `HspException.afterRollback`; `people`: `PeopleAdminLimit`, `PeopleCommandService`, `ResidentAccessService`, `LoginAddresses`; `flat`: `FamilyAddLimit`, `FamilyTry`, `LinkCommandService`; `StartupSettingsGuard`, `application.yml`, `messages*.properties`.
+- **Shared, web, phone:** `auth/session.ts` (`DeviceMarkStore`), `api/auth.ts`, contract and types, three languages; `mobile/src/lib/secureTokenStore.ts`. The web app needed no code for the cookie.
+- **New tests:** `CodeLimitIT`, `KnownDeviceIT`, `KnownDeviceForgottenIT`, `AdminLimitIT`, `FamilyLimitIT`, `LimitsAcrossServersIT`, `AddressChangedMailpitIT`, `LoginEmailMatrixIT`, `OtherSocietyIT`.
+
+### 12.3 Reuse
+
+`ActionLimiter` and `PeopleAdminLimit` (extended, no second counter), `LoginGuard.afterAddressChange`, `HmacHasher`, the renewal cookie (its look moved to `AuthCookie`), `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`. Registry updated: yes.
+
+### 12.4 Do the tests catch a fault? (changed code in a copy only)
+
+Each protection was taken away alone. Every one of these runs was red; with the protection all are green.
+
+| Taken away | Red |
+| --- | --- |
+| Limit per number and address | 3 of 4 tests in `CodeLimitIT` |
+| The most of the reserve | `aPhoneAndABrowserShareTheThree`, `whenStrangersUsedUpTheDayAKnownBrowserStillGetsThreeCodes` |
+| The reserve itself | 5 tests in `KnownDeviceIT` |
+| Pause and address limit for a known device | `theOtherLimitsHoldForAKnownDevice` |
+| "The reserve does not count for the number" | `whenStrangersUsedUpTheDayAKnownBrowserStillGetsThreeCodes` |
+| The mark belongs to one number; allowed origin only (two runs) | `anyOtherMarkIsLikeNoMark` |
+| 90 days | `aDeviceIsKnownFor90DaysAfterItsLastLogin` |
+| Ten devices of a person | `tenDevicesOfAPersonAreKept` |
+| Forgotten after a changed address | 2 tests in `KnownDeviceForgottenIT` |
+| Forgotten after a changed number or an end of access | 2 tests in `KnownDeviceForgottenIT` |
+| 50 actions: the limit; then invite and number (two runs) alone | `AdminLimitIT` (3, 3 and 1 tests) |
+| 50 actions: renewal alone; flat forms alone (two runs) | `invitesNumbersAddressesAndRenewalsCountTogether` in both runs |
+| One record in a window | 4 tests in `AdminLimitIT` and `FamilyLimitIT` |
+| 5 refused tries; 10 additions (two runs) | `fiveRefusedTriesInADay`, `theLastPlaceIsTakenOnce`; `tenAddedPeopleInADay` |
+
+### 12.5 Found on the way
+
+1. **The web server library wrote every cookie into the log at DEBUG** (found by `NoSecretAnywhereIT`). It stays at INFO now. That protects the renewal cookie too.
+2. **CI 52072620635, `e2e` red (23 tests):** the clean-up of the browser tests deletes people from the database, and a known device now belongs to a person. The clean-up deletes the devices first. In the app a person is only marked as deleted, so nothing there fails.
+3. **CI 52074965468, `backend-integration` red (2 tests in `ResidentsTesterIT`):** one resident made more tries than the new limit allows; see 12.6.
+4. One new browser test of my own expected the wrong text for a broken connection; the app was right.
+
+### 12.6 Old tests that changed, and why
+
+No test was deleted, disabled or loosened.
+
+- `LoginCodeIT` (5 an hour, 10 a day), `explore.spec.ts` (hour limit): the requests come from different addresses, because one address gets 3. The figures are the same.
+- `SecuritySliceBIT` (F-003 SEC-3): it recorded that a resident can try numbers without a limit. Now it expects the limit. A free number is added first, because after five refused tries even that one is refused.
+- `ResidentsTesterIT`: two owners of the flat share the 8 refused tries and the 13 additions. 20 added, 6 refused and one answer for every number stay as they were.
+- `auth.spec.ts`, `fixround-tester.spec.ts`: they looked for "the" HttpOnly cookie; there are two now, so the name is used. The first also checks the new one.
+- `web/e2e/db.ts`: the reset before a login also clears the counted actions: all specs share one Society Admin.
+- `WrongCodeLimitIT`, `AuthCleanupAcrossSocietiesIT`, `PeopleCommandServiceTest`, `ResidentAccessServiceTest`: only a new parameter.
+
+### 12.7 How to run
+
+- Test data and logins: section 9.7 (`pnpm db:seed`; codes in Mailpit). Known device: log in once, then ask for codes until the limit; a private window has no mark.
+- Affected tests: `mvn -q -Dit.test='CodeLimitIT,KnownDevice*IT,AdminLimitIT,FamilyLimitIT,LimitsAcrossServersIT,LoginEmailMatrixIT,OtherSocietyIT,AddressChangedMailpitIT' -Dsurefire.failIfNoSpecifiedTests=false verify`; browser: `login-email`, `auth`, `residents`, `import`, `explore`, `fixround`.
+- To try the limits by hand: the settings in the README, release notes of F-025, point 5.
+
+### 12.8 Results
+
+| Run | Commit | Result |
+| --- | --- | --- |
+| CI 52072620635 | `de928aad` | red: `e2e` 23 failed (12.5, 2); the other three green, `backend-integration` 2,083 tests, 20:16 |
+| CI 52074965468 | `5f9a65cf` | red: `backend-integration` 2 of 2,094 (12.5, 3); the other three green |
+| CI 52077936246 | `577fa944` | **slice E green in all four jobs:** 1,624 unit, 2,094 integration (1 skipped: the known one, not of this slice), 1,089 + 717 vitest, 454 jest, 129 browser |
+| CI 52080504297 | `677006ae` | **the last code commit, green in all four jobs:** 1,624 unit, 2,101 integration (1 skipped, as before), 1,089 + 717 vitest, 454 jest, 131 browser |
+
+- **Time of `backend-integration`: 18:01 to 20:16 of 30 minutes.** The limit was not changed.
+- Answer time with the new statements (CI 52077936246, 200 requests of each kind): middle values unknown 2.0 ms, no address 1.9 ms, registered 1.8 ms. 50 requests in a minute: 95 % under 4.3 ms, other requests not slower.
+- Local, in a copy: every new class green; browser: six spec groups, 62 passed and one of my own new tests red (12.5, 4), green after the repair.
+- **Not run, not passed:** OC-1 to OC-8 (no mail provider), DC-15 and DC-17 (no phone). No full backend run on this computer: CI is the full run.
+
+### 12.9 What stays possible (AC-12.11, for the security tester)
+
+In general words; the figures are in the requirements, section 8, and in design 7.2.
+
+1. **E-10:** somebody with several network addresses can use up the codes of a number for a day. People who are logged in and people on a known device notice nothing; on a new device the person waits up to 24 hours. Nobody in the society can lift it.
+2. **E-11:** with many known numbers and several addresses the login mails of one society can be used up for a day. A log line says so; the README says what to do.
+3. **A mailbox shared by up to four people** can get the codes of each of them, at most 10 an hour in all.
+4. **Whoever holds the device** can ask for 3 more codes a day. The code still goes to the registered mailbox only.
+5. **A resident** can still learn from 5 refused tries a day that a number cannot be used, not why. Each try is recorded.
+6. **A Society Admin or the operator** can move an account to another mailbox (Q4): recorded and told, not prevented.
+
+### 12.10 Deviations from the design, defaults, known limits
+
+**Deviations**
+
+1. The names are `FamilyAddLimit` and `FamilyTry` instead of `FamilyAddGate`. There is no lock of its own: the lock of the society is already held.
+2. A refused family try comes back as a result, and the error is thrown after the transaction. So one transaction keeps the counter and the record.
+3. The record "limit reached" is written after the rollback of the refused action (`HspException.afterRollback`). If it cannot be written, the answer stays 429.
+4. The second server in `LimitsAcrossServersIT` is a second set of the services on the same database, not a second process.
+5. The matrix of 4a is `LoginEmailMatrixIT`; `PermissionMatrixIT` keeps the list of all endpoints.
+6. A phone gets a new mark at each login; the ten newest of a person are kept.
+
+**Defaults applied, product owner to review**
+
+- **N-16** Refusals because of the address (used by four people or by a committee person) count as refused tries of a resident too. A form that is not complete and a full household do not count.
+- **N-17** A person keeps the ten newest known devices.
+
+Q1 to Q17, Q19 and N-1 to N-15 stay "Default applied, product owner to review". Q18 is open.
+
+**Known limits**
+
+1. A changed number does not take the lock `otp-mobile`. A login at the same moment can leave a mark that belongs to the old number. It is worth nothing for the new one.
+2. A refusal that comes only from the unique index of the database (two people add the same number at the same moment) is not counted.
+3. All limits per network address need the real address of the caller behind a proxy: B-004.
+4. The Hindi and Marathi texts are drafts.
+
+### 12.11 Self-verification: all 132 criteria
+
+**130 met, 2 partly met, 0 not met.** The two partly met ones need an act of another stage. This table replaces the ⚠️ of the tables in 8, 9.11, 10.12 and 11.13. Tasks: 41 of 41 built (section 1).
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| AC-1.1 | ✅ | `SendTaskOrderTest` (2.1) |
+| AC-1.2 | ✅ | red on the old order, green on the new one (2.1) |
+| AC-1.3 | ✅ | 20 of 20 rounds for `NoticeTimingIT` and `EmailNoDoubleSendIT` (2.3) |
+| AC-1.4 | ✅ | CI 52008152128: the cache was restored under another key in all three Java jobs (2.2) |
+| AC-1.5 | ✅ | the same run: `e2e` uses the download step, no 429 (2.2) |
+| AC-1.6 | ✅ | `422298b`, then `077fe4c`; CI 52003308521 green; slice A after it (2.4) |
+| AC-2.1 | ✅ | `MailBudgetIT.aFullClassStopsNoOtherClass`, `EmailSenderTest.theClassComesFromTheType` |
+| AC-2.2 | ✅ | `MailBudgetIT.aFullClassStopsNoOtherClass`, `EmailDeliveryIT.theMailClassesDoNotUseEachOthersPlaces` |
+| AC-2.3 | ✅ | the same two tests; `SameAnswerIT` kind (f) |
+| AC-2.4 | ✅ | `MailBudgetIT.oneLineAt80PercentAndOneAtTheLimit`, `SameAnswerIT` (same answer) |
+| AC-2.5 | ✅ | `MailAddressLimitIT.aSharedMailboxGetsTenLoginCodesAnHour`; proof codes: `MyLoginEmailIT.threeCodesAnHourToNewAddresses` |
+| AC-2.6 | ✅ | `EmailDeliveryIT.aSocietyOverItsShareIsSkippedAndTheOthersGoOn`, `MailBudgetIT` |
+| AC-2.7 | ✅ | `MailBudgetIT.twoServersAndARestartCountEveryPlaceOnce` |
+| AC-2.8 | ✅ | `MailBudgetIT.theCountersStartAgainAtMidnightInIndia` |
+| AC-2.9 | ✅ | `ChannelSetupTest.limitsLineShowsTheThreeLimits`. That the sum fits the plan of a provider is OC-3, not run |
+| AC-3.1 | ✅ | `LoginCodeMailpitIT`, `LoginCodeSendIT.aWorkingServerGetsOneMail` |
+| AC-3.2 | ✅ | `LoginCodeMailTest.theMailHoldsTheCodeTheNamesAndTheWarningsAndNothingElse` |
+| AC-3.3 | ✅ | `LoginCodeIT.aCodeStillWorksAfterNineMinutes`, `LoginCodeIT.aCodeOlderThanTenMinutesIsNotValid`, `LoginCodeIT.aCodeWorksOnceOnly` |
+| AC-3.4 | ✅ | `LoginCodeIT.aCodeMailedToAnotherAddressIsNotValid`; through the app: `ChangeRaceIT` |
+| AC-3.5 | ✅ | `LoginCodeSendIT`, `LoginCodeDispatcherTest` |
+| AC-3.6 | ✅ | `LoginCodeDispatcherTest.aFullSendQueueDropsTheCodeAndCountsItOnceAMinute` |
+| AC-3.7 | ✅ | every test that logs in; `ResourceRulesTest.mainCodeAndSettingsHaveNoSecondWayToALoginCode` |
+| AC-3.8 | ✅ | section 10.2. The Hindi and Marathi mail texts are drafts, so the mails go out in English |
+| AC-3.9 | ✅ | `LoginCodeIT.aCodeIsNoNotification` |
+| AC-3.10 | ✅ | `LoginCodeIT.unknownDeactivatedExpiredAndCancelledNumbersAnswerLikeARegisteredOne` |
+| AC-3.11 | ✅ | `LoginCodeDispatcherTest.aStopEmptiesTheQueues` |
+| AC-4.1 | ✅ | `SameAnswerIT`, kinds (a) to (g); with a device mark: `KnownDeviceIT.theLookUpAndTheAnswerDoNotDependOnTheNumber` |
+| AC-4.2 | ✅ | `LoginScreen.test.tsx` (web, phone), `auth.spec.ts` |
+| AC-4.3 | ✅ | `AnswerTimeIT` (figures in 9.8); with the statements of the known device in every request: green in the CI run of slice E |
+| AC-4.4 | ✅ | `CodeLimitIT.everyRefusalIsTheSameForKnownAndUnknownNumbers`, `LoginCodeIT.atMostThirtyCodesPerAddress` |
+| AC-4.5 | ✅ | `SameAnswerIT` (wrong code, log lines) |
+| AC-4.6 | ✅ | `LoginScreen.test.tsx`, `login-email.spec.ts` (the same screen for both numbers) |
+| AC-4.7 | ✅ | `SharingRulesIT.anotherSocietyIsNeverCompared` |
+| AC-4.8 | ✅ | `LoginCodeResolverTest.aPersonWithoutAUsableAddressIsLikeAnUnknownNumber` |
+| AC-5.1 | ✅ | `LoginCodeIT.aLoginConfirmsTheAddressOnceAndAWrongCodeDoesNot` |
+| AC-5.2 | ✅ | the same test |
+| AC-5.3 | ✅ | `EmailDeliveryIT.aLoginWithACodeIsTheConfirmation` |
+| AC-5.4 | ✅ | `CodeMixIT`, `LoginCodeMailTest` |
+| AC-5.5 | ✅ | `EmailConfirmationIT` |
+| AC-6.1 | ✅ | `EveryWayToCreateAPersonIT`, `InviteScreen.test.tsx`, `login-email.spec.ts` |
+| AC-6.2 | ✅ | `EveryWayToCreateAPersonIT`, `LinkForms.test.tsx`, `Households.test.tsx`, `residents.spec.ts` |
+| AC-6.3 | ✅ | `EveryWayToCreateAPersonIT`, `MyFlatScreen.test.tsx` |
+| AC-6.4 | ✅ | `FlatImportAddressIT.aNewPersonNeedsOneAddressOfTheUsualFormat`, `FlatImportAddressIT.theAddressOfAnExistingPersonIsNeverChanged` |
+| AC-6.5 | ✅ | `FlatImportAddressIT.theTemplateSaysThatTheAddressIsRequired` |
+| AC-6.6 | ✅ | `FirstSetupIT` |
+| AC-6.7 | ✅ | `EmailAddressTest`, `PersonEmailTest`, `email.test.ts` |
+| AC-6.8 | ✅ | `EveryWayToCreateAPersonIT` |
+| AC-6.9 | ✅ | `inviteText.test.ts`, `people.spec.ts` |
+| AC-7.1 | ✅ | `LoginCodeIT.aPersonWithoutAnAddressIsLikeAnUnknownNumber` |
+| AC-7.2 | ✅ | `LoginEmail.test.tsx` (web, phone), `login-email.spec.ts` |
+| AC-7.3 | ✅ | the same tests |
+| AC-7.4 | ✅ | `MyLoginEmailIT.aPersonWithoutAnAddressProvesOnlyTheNewOne` |
+| AC-7.5 | ✅ | `EmailStateIT`, `LoginEmail.test.tsx` |
+| AC-7.6 | ✅ | `login-email.spec.ts`, `PersonLoginEmailIT.anInvitedOrDeactivatedPersonIsToldByMail` |
+| AC-7.7 | ✅ | `LoginReadinessReportIT` |
+| AC-7.8 | ✅ | `OperatorCommandIT.theOperatorGivesTheOnlySocietyAdminAnotherAddress` |
+| AC-8.1 | ✅ | `MyLoginEmailIT.savingTheProfileDoesNotTouchTheAddress`, `ProfileScreen.test.tsx` |
+| AC-8.2 | ✅ | `MyLoginEmailIT.afterBothCodesTheNewAddressIsTheConfirmedLoginAddress` |
+| AC-8.3 | ✅ | `MyLoginEmailIT.noStepCanBeSkipped`, `MyLoginEmailIT.fiveWrongTriesKillEachCode` |
+| AC-8.4 | ✅ | `MyLoginEmailIT.aCancelledChangeIsOver`, `MyLoginEmailIT.everythingEndsAfterFifteenMinutes` |
+| AC-8.5 | ✅ | `AccountTextsTest`, `AddressFromRequestIT`, `AddressChangedMailpitIT` |
+| AC-8.6 | ✅ | `ChangeRaceIT.aLoginAndTheOwnChangeLeaveOnlyTheSessionOfTheChange`, `login-email.spec.ts` |
+| AC-8.7 | ✅ | `MyLoginEmailIT.aProofIsWorthNothingInAnotherSession` |
+| AC-8.8 | ✅ | `MyLoginEmailIT.aPersonWithoutAnAddressProvesOnlyTheNewOne`, `ChangeEmailScreen.test.tsx` |
+| AC-8.9 | ✅ | `MyLoginEmailIT.threeStartsInADay`, `describeError.test.ts` |
+| AC-8.10 | ✅ | `MyLoginEmailIT.theSharingRulesAreToldOnlyAfterTheProof` |
+| AC-8.11 | ✅ | `ProfileUpdateIT`, `MyLoginEmailIT.savingTheProfileDoesNotTouchTheAddress` (see 11.10, point 10) |
+| AC-8.12 | ✅ | `MyLoginEmailIT.ofTwoChangesOneWins` |
+| AC-9.1 | ✅ | `PersonLoginEmailIT.onlyASocietyAdminOfTheSameSociety`, `LoginEmailMatrixIT` |
+| AC-9.2 | ✅ | `EmailStateIT.theCommitteeSeesTheStateAndOnlyTheSocietyAdminTheAddress` |
+| AC-9.3 | ✅ | `ChangeEmailScreen.test.tsx`, `PersonLoginEmailIT.refusedRequestsChangeNothing` |
+| AC-9.4 | ✅ | `PersonLoginEmailIT.theNewAddressIsNotConfirmedAndEverythingOfThePersonEnds` |
+| AC-9.5 | ✅ | `ChangeRaceIT` |
+| AC-9.6 | ✅ | `PersonLoginEmailIT.theOtherSocietyAdminsAreToldAboutACommitteePerson` |
+| AC-9.7 | ✅ | `PersonLoginEmailIT.notHisOwn` |
+| AC-9.8 | ✅ | `PersonLoginEmailIT.refusedRequestsChangeNothing` |
+| AC-9.9 | ✅ | the same test; `ChangeEmailScreen.test.tsx` (a stale page says so) |
+| AC-9.10 | ✅ | `PersonLoginEmailIT.fiftyActionsInAnHour`, `AdminLimitIT.invitesNumbersAddressesAndRenewalsCountTogether` |
+| AC-9.11 | ✅ | jest: `ChangeEmailScreen.test.tsx`, `LoginEmail.test.tsx`. On a real phone: DC-17, not run |
+| AC-10.1 | ✅ | `FirstSetupIT` |
+| AC-10.2 | ✅ | `OperatorCommandIT.theOperatorGivesTheOnlySocietyAdminAnotherAddress` |
+| AC-10.3 | ✅ | `OperatorCommandIT.theExpiredInviteOfASocietyAdminIsRenewedAndHeCanLogIn` |
+| AC-10.4 | ✅ | `FirstSetupIT`, `OperatorCommandIT.changeEmailSaysWhatItDidAndWhatItDidNot` |
+| AC-10.5 | ✅ | `OperatorCommandIT.theTestMailIsHandedToTheMailServerWithoutACode`. That a mail arrives is OC-1, not run |
+| AC-10.6 | ✅ | `HspApplicationCommandTest` |
+| AC-10.7 | ✅ | README, "The only Society Admin cannot log in" |
+| AC-11.1 | ✅ | `SharingRulesIT.fourResidentsMayShareAndTheFifthMayNot` |
+| AC-11.2 | ✅ | `SharingRulesIT.theLastPlaceIsGivenOnce`, `V31PersonEmailIT` |
+| AC-11.3 | ✅ | `SharingRulesIT.aCommitteePersonSharesWithNobody`, `SharingRulesIT.aCommitteeRoleNeedsAnOwnAddress` |
+| AC-11.4 | ✅ | `CodeMixIT` |
+| AC-11.5 | ✅ | `EmailAddressTest`, `SharingRulesIT` |
+| AC-11.6 | ✅ | `FlatImportAddressIT.theLimitCountsTheSocietyAndTheFile` |
+| AC-11.7 | ✅ | `InviteScreen.test.tsx`, `ChangeEmailScreen.test.tsx` |
+| AC-11.8 | ✅ | `LoginEmail.test.tsx`, `ChangeEmailScreen.test.tsx` |
+| AC-12.1 | ✅ | `LoginCodeIT.atMostFiveCodesPerNumber`, `LoginCodeIT.atMostThirtyCodesPerAddress` |
+| AC-12.2 | ✅ | `CodeLimitIT.oneAddressGetsThreeCodesOfANumberInAnHour`, `CodeLimitIT.oneAddressCannotUseUpTheDayOfANumber` |
+| AC-12.3 | ✅ | `KnownDeviceIT` (12 tests), `KnownDeviceForgottenIT` (5), `auth.spec.ts` (cookie), `secureTokenStore.test.ts` (phone) |
+| AC-12.4 | ✅ | `KnownDeviceIT.aPhoneAndABrowserShareTheThree` (10 + 3), `MailAddressLimitIT.aSharedMailboxGetsTenLoginCodesAnHour` |
+| AC-12.5 | ✅ | `CodeLimitIT.everyRefusalIsTheSameForKnownAndUnknownNumbers` |
+| AC-12.6 | ✅ | `WrongCodeLimitIT`, unchanged |
+| AC-12.7 | ✅ | `AdminLimitIT` (4 tests) |
+| AC-12.8 | ✅ | `FamilyLimitIT` (3 tests), `MyFlatScreen.test.tsx`, `Households.test.tsx` |
+| AC-12.9 | ✅ | `FamilyLimitIT.fiveRefusedTriesInADay` |
+| AC-12.10 | ✅ | `LimitsAcrossServersIT` (4 tests) |
+| AC-12.11 | ⚠️ | written here (12.9) and in requirements section 8 (E-10). The part "in the security report" belongs to the security tester |
+| AC-13.1 | ✅ | `StartupSettingsGuardTest`, `ResourceRulesTest` |
+| AC-13.2 | ✅ | the same tests |
+| AC-13.3 | ✅ | `StartupSettingsGuardTest`, `ProductionCookieIT` |
+| AC-13.4 | ✅ | `StartupSettingsGuardTest.anOperatorCommandAndTheRelaxedProfilesNeedNoMailServer` |
+| AC-13.5 | ✅ | the same tests |
+| AC-13.6 | ✅ | `NotificationChannelsStartIT.theStrictStartNamesTheListInTheReadme`; README, "Before any server" |
+| AC-13.7 | ✅ | `NotificationChannelGuardAddressTest.anUnknownHostNameIsAnErrorLineOfAStrictStart` |
+| AC-13.8 | ⚠️ | slice A (`3a87ef2` to `de5c50a`) is before the sender (`5fe9abf`); the criterion asks the tester to confirm it |
+| AC-14.1 | ✅ | `MyLoginEmailIT`, `NoSecretAnywhereIT`; the device mark too: `KnownDeviceIT.theCookieIsProtectedAndOnlyHashesAreStored` |
+| AC-14.2 | ✅ | `NoSecretAnywhereIT` (all loggers at TRACE, also the device mark) |
+| AC-14.3 | ✅ | `AddressFromRequestIT` |
+| AC-14.4 | ✅ | `NoSecretAnywhereIT`, `EmailAddressTest` |
+| AC-14.5 | ✅ | `LoginCodeMailTest.anErrorComesBackAsItsKind` |
+| AC-14.6 | ✅ | `MyLoginEmailIT`, `PersonLoginEmailIT`, `OperatorCommandIT`; limits: `AdminLimitIT`, `FamilyLimitIT` |
+| AC-14.7 | ✅ | `LoginCodeMailTest.oneMailToTheOneAddress` |
+| AC-15.1 | ✅ | the three languages in the same commits, key-set tests; hi and mr are drafts |
+| AC-15.2 | ✅ | pictures in `screenshots/`: normal state and main error of all eleven screens at 1280 and 390 px, looked at (12.6) |
+| AC-15.3 | ✅ | jest: `LoginScreen.test.tsx`, `InviteScreen.test.tsx`, `LoginEmail.test.tsx`, `ChangeEmailScreen.test.tsx`, `Households.test.tsx`; CI builds the bundles for Android and iOS, also done locally. A real phone: DC-15 and DC-17, not run |
+| AC-15.4 | ✅ | `login-email.spec.ts` (all five flows, codes read from the mail server); CI `e2e` |
+| AC-15.5 | ✅ | `LoginScreen.test.tsx`, `LoginEmail.test.tsx`, `InviteScreen.test.tsx`; seen on a real phone: DC-17, not run |
+| AC-15.6 | ✅ | `LoginCodeMailpitIT`, `AddressChangedMailpitIT`, `AccountTextsTest` |
+| AC-16.1 | ✅ | every test above runs without a provider, a domain or a phone |
+| AC-16.2 | ✅ | OC-1 to OC-8, DC-15 and DC-17 are listed as "not run" (README, 12.8) |
+| AC-16.3 | ✅ | README, "Mail provider (F-025)" |
+| AC-16.4 | ✅ | `LoginEmailMatrixIT`, `PermissionMatrixIT` |
+| AC-16.5 | ✅ | `OtherSocietyIT` |
+| AC-16.6 | ✅ | `CodeLoadIT` (figures in 9.8) |
+
+**Self-check list**
+
+1. **Every viewer:** `LoginEmailMatrixIT` has a row for each action of 4a and a column for each role; a resident of another flat and an admin of another society get nothing (`OtherSocietyIT`). The refusal of a family try names nobody and is the same for every number (`FamilyLimitIT`).
+2. **Traps:** the only Society Admin ✅ 12.1; the same answer and time ✅ `CodeLimitIT`, `KnownDeviceIT.theLookUpAndTheAnswerDoNotDependOnTheNumber`, `AnswerTimeIT`; `otp-mobile` first ✅; each limit red without it ✅ 12.4; three languages in the same commit ✅; `V29` to `V32` unchanged, `V33` in `HealthAndFlywayIT` ✅; no code, address, number or mark in a log ✅ `NoSecretAnywhereIT`; build rules without an exception ✅.
+3. **Deviations:** 12.10; none contradicts the permission table.
+4. **Inputs:** a mark that is too long, empty or not a mark counts as none (`anyOtherMarkIsLikeNoMark`); a hostile name in a mail (`AddressChangedMailpitIT`); limits outside their range stop the start (`StartupSettingsGuardTest`).
+5. **Screens:** eleven screens at 390 and 1280 px in en, hi, mr; the normal state of S-6, S-14, S-17 and S-18 in English only. No raw text key, no sideways scrolling; looked at.
+6. **Nothing weakened:** 12.6.
+7. **Clean push:** 12.8.

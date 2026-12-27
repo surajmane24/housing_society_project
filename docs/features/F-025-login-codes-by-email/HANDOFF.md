@@ -421,3 +421,61 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: build **slice E** (T-E1 to T-E5: limits against misuse, known device) and the **end tasks** T-F1 to T-F4 → deliver the code, one commit per task, pushed with CI green in all four jobs, `03-dev-notes.md` completed with every AC, status `Dev done`.
 > 5. Focus on: T-E1 to T-E5, T-F1 to T-F4. The next migration is V33. Reuse: `ActionLimiter` and `PeopleAdminLimit` (the other actions of a Society Admin join in T-E3), `LoginGuard.afterAddressChange` (known devices are forgotten there), `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`. Watch out: a limit must never lock out the only Society Admin; the lock `otp-mobile` stays first; every new mail text goes into `notifications-f025*.properties`; never edit V29 to V32; a new migration also goes into `HealthAndFlywayIT`; Hindi and Marathi texts in the same commit; a test in the shared database checks its own rows only; `backend-integration` takes 15 to 22 of 30 minutes; never weaken, skip or repeat a test automatically; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
+
+---
+## 2026-12-27 14:13 — developer → tester
+**Feature:** F-025 Login codes by e-mail  **Stage result:** DONE
+**Plan status set to:** Dev done
+**Branch:** `feature/F-025-login-codes-by-email`  **Last code commit:** `677006ae` F-025: dev — T-F4 README  **Pushed:** yes. CI 52080504297 green in all four jobs
+
+### What I did
+
+- Slice E (T-E1 to T-E5): 3 codes an hour and 5 a day for one number from one network address; the known device with 3 codes a day more (`V33`); 50 administrative actions an hour; 5 refused and 10 added family members a day; tested with two servers and at the same moment. The known device was not cut.
+- End (T-F1 to T-F4): the five flows in the browser, pictures of eleven screens, mails about a changed address in three languages, every cell of 4a, another society, README and registry.
+- Each limit was taken away in a copy, one at a time, and its test was red (notes 12.4).
+- CI 52072620635 and 52074965468 were red; causes read, repaired, nothing loosened (notes 12.5, 12.6).
+
+### Self-verification
+
+- Table with all 132 criteria: `03-dev-notes.md` 12.11. 130 met, 2 partly: **AC-12.11** (the part in the security report), **AC-13.8** (you confirm the order of the commits). 0 not met.
+- Not run, not passed: OC-1 to OC-8, DC-15, DC-17.
+
+### Instructions for tester
+
+1. Read: `CLAUDE.md` → `01-requirements.md` → `02-design.md` sections 7 and 10 → `03-dev-notes.md` section 12, then 9.7, 10.8, 11.8 (how to run) → this note.
+2. Do: test all 16 stories, every criterion with your own evidence; write `04-test-report.md`. Confirm AC-13.8: slice A (`3a87ef2` to `de5c50a`) before the sender (`5fe9abf`).
+3. Reuse: `AccountTestBase`, `TestLogin`, `AuthApi` (devices), `codeMailedBy`, `inEveryLanguage`, `clearLoginLimits`.
+4. Watch out for: what I am least sure about:
+   - the known device in a real browser over several days and after "Log out of all devices"; on the phone only jest covers it;
+   - `backend-integration` takes 18 to 20 of its 30 minutes: ask the Manager before the limit or a split is changed;
+   - a new test that logs one number in more than 3 times an hour from one address, invites more than 50 people an hour with one admin, or adds more than 10 family members with one resident meets the new limits. Use other addresses or people, never a higher limit;
+   - browser tests that delete people from the database must delete `known_device` first.
+
+### Open questions / blockers
+
+- Product owner, to review, none approved: Q1 to Q17, Q19 and N-1 to N-17 (N-16 and N-17 are new: notes 12.10). Q18 (mail provider, sender domain) is open. The Hindi and Marathi texts are drafts.
+- No blocker for the tests.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Dev done
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: all 41 tasks are built and pushed, CI 52080504297 is green in all four jobs on `677006ae`, status Dev done |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-17. Before the first real society: Q18 (mail provider and sender domain) and the approval of the Hindi and Marathi texts |
+
+**Copy-paste prompt:**
+
+> Use the **tester** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+>
+> 1. Read first: `CLAUDE.md` → `01-requirements.md` → `02-design.md` (sections 7 and 10) → `03-dev-notes.md` (section 12, then 9.7, 10.8, 11.8) → the latest note in `HANDOFF.md` (developer → tester, 2026-12-27 14:13).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: `677006ae` is in the history, CI 52080504297 is green, the plan says Dev done, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: test all 132 criteria with your own evidence → deliver `04-test-report.md`, committed and pushed on the feature branch.
+> 5. Focus on: US-3, US-4, US-8, US-9, US-12 and the table 4a; confirm AC-13.8. Reuse: `AccountTestBase`, `AuthApi`, `codeMailedBy`, `inEveryLanguage`. Watch out: the same answer and time for every number, also with a device mark; the only Society Admin must never be locked out by a limit; the new limits also meet your own tests; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: security-tester).
