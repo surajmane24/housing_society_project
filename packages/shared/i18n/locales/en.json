@@ -1790,7 +1790,13 @@
     "COMPLAINT_STATUS_CHANGED": "News of a complaint",
     "COMPLAINT_COMMENT_ADDED": "New comment on a complaint",
     "COMPLAINT_SLA_DUE": "Reminder about a complaint",
-    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints"
+    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints",
+    "EMAIL_CHANGE_CODE_CURRENT": "Code from the current e-mail address",
+    "EMAIL_CHANGE_CODE_NEW": "Code from the new e-mail address",
+    "LOGIN_EMAIL_CHANGED_OLD": "Login e-mail address changed (old address)",
+    "LOGIN_EMAIL_CHANGED_NEW": "Login e-mail address changed (new address)",
+    "LOGIN_EMAIL_CHANGED": "Login e-mail address changed",
+    "COMMITTEE_LOGIN_CHANGED": "Login data of a committee person changed"
   },
   "notificationLog": {
     "title": "Notification log",

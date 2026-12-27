@@ -1,5 +1,6 @@
 package com.hsp.notification.api;
 
+import com.hsp.common.contact.EmailAddress;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,9 +47,16 @@ public interface ChannelSender {
     /**
      * One message to one member on this Channel: the texts as stored on the Delivery (already cut and cleaned). No address or
      * token here: the sender looks it up (e-mail address, phones), so it never travels through logs or attempt rows (AC-8.7).
+     * The one exception is {@code addressOverride} (F-025 design 5.7): the address a request brought along in memory, else null; its text form is masked.
      */
     record OutgoingMessage(UUID societyId, UUID deliveryId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
-            Priority priority, String type, String title, String body, int attempt) {
+            Priority priority, String type, String title, String body, int attempt, EmailAddress addressOverride) {
+
+        /** A message to the address or the phones of the member. */
+        public OutgoingMessage(UUID societyId, UUID deliveryId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
+                Priority priority, String type, String title, String body, int attempt) {
+            this(societyId, deliveryId, notificationId, inboxItemId, memberId, channel, priority, type, title, body, attempt, null);
+        }
 
         /** Ids only: never the texts (AC-18.3). */
         @Override

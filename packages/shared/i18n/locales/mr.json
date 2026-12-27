@@ -1790,7 +1790,13 @@
     "COMPLAINT_STATUS_CHANGED": "तक्रारीची नवीन स्थिती",
     "COMPLAINT_COMMENT_ADDED": "तक्रारीवर नवीन टिप्पणी",
     "COMPLAINT_SLA_DUE": "तक्रारीचे स्मरणपत्र",
-    "COMPLAINT_OVERDUE_SUMMARY": "उशीर झालेल्या तक्रारींची साप्ताहिक यादी"
+    "COMPLAINT_OVERDUE_SUMMARY": "उशीर झालेल्या तक्रारींची साप्ताहिक यादी",
+    "EMAIL_CHANGE_CODE_CURRENT": "सध्याच्या ई-मेल पत्त्याचा कोड",
+    "EMAIL_CHANGE_CODE_NEW": "नव्या ई-मेल पत्त्याचा कोड",
+    "LOGIN_EMAIL_CHANGED_OLD": "लॉगिन ई-मेल पत्ता बदलला (जुना पत्ता)",
+    "LOGIN_EMAIL_CHANGED_NEW": "लॉगिन ई-मेल पत्ता बदलला (नवा पत्ता)",
+    "LOGIN_EMAIL_CHANGED": "लॉगिन ई-मेल पत्ता बदलला",
+    "COMMITTEE_LOGIN_CHANGED": "समितीतील व्यक्तीची लॉगिन माहिती बदलली"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

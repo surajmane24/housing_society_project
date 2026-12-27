@@ -28,6 +28,8 @@ public final class NotificationTypeDefinition {
     private final boolean transientValues;
     private final boolean unconfirmedEmailAllowed;
     private final MailClass mailClass;
+    private final boolean addressFromRequest;
+    private final boolean anyStatus;
 
     private NotificationTypeDefinition(Builder b) {
         this.code = b.code;
@@ -40,6 +42,8 @@ public final class NotificationTypeDefinition {
         this.transientValues = b.transientValues;
         this.unconfirmedEmailAllowed = b.unconfirmedEmailAllowed;
         this.mailClass = b.mailClass;
+        this.addressFromRequest = b.addressFromRequest;
+        this.anyStatus = b.anyStatus;
     }
 
     public static Builder of(String code, String category) {
@@ -98,6 +102,16 @@ public final class NotificationTypeDefinition {
         return mailClass;
     }
 
+    /** F-025: the e-mail goes to {@link NotificationRequest#toAddress()} and never to the address of the person (an address he had, or wants). */
+    public boolean addressFromRequest() {
+        return addressFromRequest;
+    }
+
+    /** F-025: the type also reaches a person who is Invited or Deactivated; every other type reaches Active people only (F-010 BR-4). */
+    public boolean anyStatus() {
+        return anyStatus;
+    }
+
     @Override
     public String toString() {
         return "NotificationType[" + code + "]";
@@ -114,6 +128,8 @@ public final class NotificationTypeDefinition {
         private boolean transientValues;
         private boolean unconfirmedEmailAllowed;
         private MailClass mailClass = MailClass.OTHER;
+        private boolean addressFromRequest;
+        private boolean anyStatus;
 
         private Builder(String code, String category) {
             if (code == null || !CODE.matcher(code).matches()) {
@@ -172,9 +188,27 @@ public final class NotificationTypeDefinition {
             return this;
         }
 
+        /**
+         * The e-mail goes to the address of the request ({@link NotificationRequest.Builder#toAddress}), which exists only in memory: such a type is
+         * sent by {@code requestNow} only and never by the worker (F-025 design 5.7). E-mail only.
+         */
+        public Builder addressFromRequest() {
+            this.addressFromRequest = true;
+            return this;
+        }
+
+        /** Also for people who are Invited or Deactivated: only for the messages about their own login address (F-025). E-mail only. */
+        public Builder anyStatus() {
+            this.anyStatus = true;
+            return this;
+        }
+
         public NotificationTypeDefinition build() {
             if (channels.isEmpty()) {
                 throw new IllegalArgumentException("Type " + code + " has no Channel");
+            }
+            if ((addressFromRequest || anyStatus) && !channels.equals(EnumSet.of(Channel.EMAIL))) {
+                throw new IllegalArgumentException("Type " + code + " must be e-mail only");
             }
             return new NotificationTypeDefinition(this);
         }

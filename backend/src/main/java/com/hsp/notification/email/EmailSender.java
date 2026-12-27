@@ -5,6 +5,7 @@ import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.MailClass;
+import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.store.EmailStore;
 import com.hsp.notification.template.TemplateCatalogue;
@@ -126,11 +127,21 @@ public class EmailSender implements ChannelSender {
 
     private Prepared prepare(OutgoingMessage message) {
         ContactFacts facts = contacts.contacts(List.of(message.memberId())).get(message.memberId());
-        if (facts == null || !facts.isActive()) {
+        NotificationTypeDefinition type = catalogue.isType(message.type()) ? catalogue.type(message.type()) : null;
+        if (facts == null || !facts.isActive() && (type == null || !type.anyStatus())) {
             return new Prepared(null, null, DeliveryReason.NO_CONFIRMED_EMAIL);
         }
-        boolean mayUse = facts.emailConfirmed() || catalogue.isType(message.type()) && catalogue.type(message.type()).unconfirmedEmailAllowed();
-        String address = facts.email() == null ? "" : facts.email().strip();
+        boolean fromRequest = type != null && type.addressFromRequest();
+        String address;
+        boolean mayUse;
+        if (fromRequest || message.addressOverride() != null) {
+            // F-025 design 5.7: this address is in memory only. Without it (a Delivery the worker found) nothing goes to the address of the person instead
+            address = message.addressOverride() == null ? "" : message.addressOverride().value();
+            mayUse = fromRequest;
+        } else {
+            address = facts.email() == null ? "" : facts.email().strip();
+            mayUse = facts.emailConfirmed() || type != null && type.unconfirmedEmailAllowed();
+        }
         if (!mayUse || address.isEmpty()) {
             return new Prepared(null, null, DeliveryReason.NO_CONFIRMED_EMAIL);
         }

@@ -1790,7 +1790,13 @@
     "COMPLAINT_STATUS_CHANGED": "शिकायत की नई स्थिति",
     "COMPLAINT_COMMENT_ADDED": "शिकायत पर नई टिप्पणी",
     "COMPLAINT_SLA_DUE": "शिकायत का रिमाइंडर",
-    "COMPLAINT_OVERDUE_SUMMARY": "विलंबित शिकायतों की साप्ताहिक सूची"
+    "COMPLAINT_OVERDUE_SUMMARY": "विलंबित शिकायतों की साप्ताहिक सूची",
+    "EMAIL_CHANGE_CODE_CURRENT": "मौजूदा ई-मेल पते का कोड",
+    "EMAIL_CHANGE_CODE_NEW": "नए ई-मेल पते का कोड",
+    "LOGIN_EMAIL_CHANGED_OLD": "लॉगिन ई-मेल पता बदला (पुराना पता)",
+    "LOGIN_EMAIL_CHANGED_NEW": "लॉगिन ई-मेल पता बदला (नया पता)",
+    "LOGIN_EMAIL_CHANGED": "लॉगिन ई-मेल पता बदला",
+    "COMMITTEE_LOGIN_CHANGED": "समिति के व्यक्ति की लॉगिन जानकारी बदली"
   },
   "notificationLog": {
     "title": "सूचना लॉग",

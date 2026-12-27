@@ -60,8 +60,8 @@ public class DefaultNotificationService implements NotificationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean request(NotificationRequest request) {
         NotificationTypeDefinition type = check(request);
-        if (type.transientValues()) {
-            throw new IllegalArgumentException("Type " + type.code() + " carries secret Values and is expanded at once: use requestNow");
+        if (onlyAtOnce(type)) {
+            throw new IllegalArgumentException("Type " + type.code() + " carries secret Values or an address and is expanded at once: use requestNow");
         }
         boolean created = store.insert(row(request, type));
         if (created) {
@@ -76,7 +76,7 @@ public class DefaultNotificationService implements NotificationService {
         List<RequestRow> rows = new ArrayList<>(requests.size());
         for (NotificationRequest r : requests) {
             NotificationTypeDefinition type = check(r);
-            if (type.transientValues()) {
+            if (onlyAtOnce(type)) {
                 throw new IllegalArgumentException("Type " + type.code() + " is expanded at once: use requestNow");
             }
             rows.add(row(r, type));
@@ -99,18 +99,23 @@ public class DefaultNotificationService implements NotificationService {
         List<Recipient> recipients;
         if (!store.claimRequest(id)) {
             recipients = processor.recipientsOf(id);
-        } else if (type.transientValues()) {
+        } else if (onlyAtOnce(type)) {
             // design 5.11: the stored texts show the secret as bullets; the dispatcher sends the real text after the commit, from memory only
             recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()));
             if (created) {
                 requests.flush();
-                dispatcher.sendAfterCommit(id, type, request.values());
+                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress());
             }
         } else {
             recipients = processor.expand(requests.findById(id).orElseThrow(), request.values());
         }
         events.publishEvent(new NotificationsRequested(1));
         return recipients;
+    }
+
+    /** What the worker cannot send, because a part of the message is in no table: a secret Value, or the address of the request (F-025). */
+    private static boolean onlyAtOnce(NotificationTypeDefinition type) {
+        return type.transientValues() || type.addressFromRequest();
     }
 
     /** What is stored and shown in the Delivery body instead of a secret (design 5.11). */
@@ -181,6 +186,9 @@ public class DefaultNotificationService implements NotificationService {
             if (e.getValue() instanceof Value.Secret && !type.transientValues()) {
                 throw new IllegalArgumentException("Type " + type.code() + " does not accept secret Values");
             }
+        }
+        if (type.addressFromRequest() != (r.toAddress() != null)) {
+            throw new IllegalArgumentException("Type " + type.code() + (type.addressFromRequest() ? " needs" : " does not accept") + " an address in the request");
         }
         if (r.priority() != null && r.priority() != type.priority() && !type.priorityFromRequest()) {
             throw new IllegalArgumentException("Type " + type.code() + " is always " + type.priority());
