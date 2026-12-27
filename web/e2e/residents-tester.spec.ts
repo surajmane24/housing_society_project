@@ -59,7 +59,7 @@ async function apiLogin(request: APIRequestContext, who: { mobile: string; digit
 const cleanup = () =>
   sql(`
     DELETE FROM flat_link; DELETE FROM tenancy;
-    DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000601');
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000601');
     DELETE FROM known_device; DELETE FROM person WHERE mobile = '+919000000601';
     DELETE FROM flat WHERE wing_id IN (SELECT id FROM wing WHERE code = 'TB');
     DELETE FROM wing WHERE code = 'TB';

@@ -8,7 +8,7 @@ import {
   type BulkReminderResult,
   type ReminderFilters,
 } from '@hsp/shared/api';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
 import { FormAlert } from '@/components/form/FormAlert';
@@ -26,7 +26,8 @@ import { Button } from '@/components/ui/button';
 /**
  * S-41 (F-010 US-15): "Send reminders" on the dues list. It counts the flats of the list (with its filters), the ones skipped and
  * why, and the people; then it reminds them in one go and lists the flats it skipped. More than 500 flats: TOO_MANY_FLATS, the
- * screen asks to narrow the list. A new request key on every open keeps a double click to one reminder per flat.
+ * screen asks to narrow the list. A new request key on every open keeps a retry to one reminder per flat; a double click sends one request, because a
+ * second one would be answered REMINDERS_BUSY and hide the result of the first (B-004).
  */
 export function BulkReminderDialog({ filters, trigger }: { filters: ReminderFilters; trigger: ReactNode }) {
   const { t } = useTranslation();
@@ -36,14 +37,25 @@ export function BulkReminderDialog({ filters, trigger }: { filters: ReminderFilt
   const [result, setResult] = useState<BulkReminderResult | null>(null);
   const preview = useBulkReminderPreview(client, filters, open);
   const send = useSendBulkReminders(client);
+  const sending = useRef(false); // the button is switched off a moment after the click only
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
+    sending.current = false;
     if (next) {
       setRequestKey(newRequestKey());
       setResult(null);
       send.reset();
     }
+  };
+
+  const sendOnce = () => {
+    if (sending.current) return;
+    sending.current = true;
+    send.mutate(
+      { filters, requestKey },
+      { onSuccess: (r) => setResult(r), onSettled: () => (sending.current = false) },
+    );
   };
 
   const p = preview.data;
@@ -93,10 +105,7 @@ export function BulkReminderDialog({ filters, trigger }: { filters: ReminderFilt
         <AlertDialogFooter>
           <AlertDialogCancel>{t('sendReminder.cancel')}</AlertDialogCancel>
           {!result && (
-            <Button
-              disabled={!canSend}
-              onClick={() => send.mutate({ filters, requestKey }, { onSuccess: (r) => setResult(r) })}
-            >
+            <Button disabled={!canSend} onClick={sendOnce}>
               {send.isPending ? t('sendReminder.sending') : t('sendReminder.bulk.confirm')}
             </Button>
           )}

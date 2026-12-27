@@ -28,7 +28,7 @@ const cleanUp = () =>
     DELETE FROM flat_link WHERE member_id = '${ID(11)}';
     DELETE FROM flat WHERE id = '${ID(30)}';
     DELETE FROM wing WHERE id = '${ID(29)}';
-    DELETE FROM society_member WHERE id = '${ID(11)}';
+    DELETE FROM action_attempt; DELETE FROM society_member WHERE id = '${ID(11)}';
     DELETE FROM known_device; DELETE FROM person WHERE id = '${ID(1)}';
   `);
 

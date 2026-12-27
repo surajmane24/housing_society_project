@@ -211,8 +211,9 @@ class MoneySecurityTesterIT extends ResidentWorldSupport {
         String preview = body(api.post(admin, "/api/v1/dues/reminders/preview", foreign).andExpect(status().isOk()));
         assertThat(JsonPath.<Integer>read(preview, "$.flatsInList")).isEqualTo(1);
         assertThat(JsonPath.<Integer>read(preview, "$.flatsToRemind")).isZero();
+        LoggedIn colleague = login.active(admin.society(), Set.of(Role.SOCIETY_ADMIN)); // B-004: 6 previews in a minute for one person
         for (String search : List.of("' or 1=1 --", "%", "_", "\\\\", "SB-1' union select", "*")) {
-            String s = body(api.post(admin, "/api/v1/dues/reminders/preview", "{\"search\":\"" + search + "\"}").andExpect(status().isOk()));
+            String s = body(api.post(colleague, "/api/v1/dues/reminders/preview", "{\"search\":\"" + search + "\"}").andExpect(status().isOk()));
             assertThat(JsonPath.<Integer>read(s, "$.flatsInList")).as(search).isZero();
         }
         api.post(admin, "/api/v1/dues/reminders/preview", "{\"search\":\"" + "x".repeat(31) + "\"}").andExpect(status().isBadRequest());

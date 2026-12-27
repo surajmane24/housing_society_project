@@ -193,9 +193,10 @@ class ImportExportTesterIT extends AbstractIntegrationTest {
             assertThat(body).as("flats col " + c).contains("import.errors.formula");
             assertThat(JsonPath.<Boolean>read(body, "$.canImport")).isFalse();
         }
+        LoggedIn colleague = login.active(a.society(), Set.of(Role.SOCIETY_ADMIN)); // B-004: 20 previews in 10 minutes for one person
         for (int c = 0; c < FlatSheets.RESIDENT_HEADERS.size(); c++) {
             byte[] f = withFormula("Residents", c);
-            MvcResult r = preview(a, f);
+            MvcResult r = preview(colleague, f);
             String body = r.getResponse().getContentAsString();
             assertThat(r.getResponse().getStatus()).as("res col " + c).isEqualTo(200);
             assertThat(body).as("res col " + c).contains("import.errors.formula");
@@ -220,17 +221,18 @@ class ImportExportTesterIT extends AbstractIntegrationTest {
         List<String> misses = new ArrayList<>();
         for (String lead : new String[] {"=", "+", "-", "@", "\t", "\r"}) {
             String bad = lead + "abc";
+            LoggedIn one = login.active(a.society(), Set.of(Role.SOCIETY_ADMIN)); // B-004: 20 previews in 10 minutes for one person
             // wing code, wing name, flat number
             for (int col : new int[] {FlatSheets.F_WING, FlatSheets.F_WING_NAME, FlatSheets.F_NUMBER}) {
                 List<Object> row = flat("A", "Tower A", "101", 1, "2BHK", "Residential", 800, null, "Y");
                 row.set(col, bad);
-                MvcResult r = preview(a, file(rows(row), rows()));
+                MvcResult r = preview(one, file(rows(row), rows()));
                 String body = r.getResponse().getContentAsString();
                 assertThat(r.getResponse().getStatus()).as("lead " + (int) lead.charAt(0) + " col " + col).isEqualTo(200);
                 if (JsonPath.<Integer>read(body, "$.errorCount") == 0) { misses.add("lead " + (int) lead.charAt(0) + " col " + col); }
             }
             List<Object> person = resident("A", "101", "Owner", null, bad, mobile(), "Y", "01-04-2020");
-            MvcResult r = preview(a, file(rows(flat("A", "101")), rows(person)));
+            MvcResult r = preview(one, file(rows(flat("A", "101")), rows(person)));
             if (JsonPath.<Integer>read(r.getResponse().getContentAsString(), "$.errorCount") == 0) { misses.add("lead " + (int) lead.charAt(0) + " resident name"); }
         }
         System.out.println("TESTER leading chars NOT refused: " + misses);
