@@ -1,6 +1,7 @@
 package com.hsp.auth.config;
 
 import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -15,6 +16,12 @@ public record HspAuthProperties(
         int codesPerNumberHour,
         int codesPerNumberDay,
         int codesPerAddressHour,
+        // F-025 AC-12.2: of these a single network address may use so many for one number
+        int codesPerNumberAddressHour,
+        int codesPerNumberAddressDay,
+        // F-025 AC-12.3: so many codes more in 24 hours for a number on a device it logged in on, and for how long a device is known
+        int deviceReservePerDay,
+        Duration deviceTtl,
         int wrongCodesPerAddressHour,
         int wrongCodesPerAddressDay,
         int wrongCodesWarnDay,
@@ -28,7 +35,12 @@ public record HspAuthProperties(
         String jwtSecret,
         String hashKey,
         boolean cookieSecure,
-        String codeDelivery) {
+        String codeDelivery,
+        // F-025 design 5.4: the two queues after the answer, when a mail is tried (counted from the first try) and how long one try may take
+        int resolveQueue,
+        int sendQueue,
+        List<Duration> sendTries,
+        Duration sendTryTimeout) {
 
     @Override
     public String toString() {

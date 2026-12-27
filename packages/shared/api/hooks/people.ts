@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { updateMe, type UpdateMeInput } from '../people';
 import {
   changePersonMobile,
+  fetchEmailSummary,
   fetchPerson,
   invitePerson,
   listPeople,
@@ -12,6 +13,7 @@ import {
   type PersonAction,
   type UpdatePersonInput,
 } from '../people';
+import { changePersonEmail } from '../loginEmail';
 import type { HspClient } from '../client';
 import { meQueryKey } from './auth';
 
@@ -32,12 +34,22 @@ export function usePerson(client: HspClient, id: string, enabled = true) {
   return useQuery({ queryKey: personQueryKey(id), queryFn: () => fetchPerson(client, id), enabled });
 }
 
+/** The number above the people list (F-025 AC-7.5); ask only with `PEOPLE_LOGIN_EMAIL`. */
+export function useEmailSummary(client: HspClient, enabled: boolean) {
+  return useQuery({
+    queryKey: [...peopleQueryKey, 'email-summary'],
+    queryFn: () => fetchEmailSummary(client),
+    enabled,
+  });
+}
+
 /** Every change makes the lists stale; the one person is replaced by the answer. */
 function useAfterChange() {
   const queryClient = useQueryClient();
   return (id?: string, answer?: unknown) => {
     if (id && answer) queryClient.setQueryData(personQueryKey(id), answer);
     void queryClient.invalidateQueries({ queryKey: [...peopleQueryKey, 'list'] });
+    void queryClient.invalidateQueries({ queryKey: [...peopleQueryKey, 'email-summary'] });
   };
 }
 
@@ -61,6 +73,15 @@ export function useChangeMobile(client: HspClient, id: string) {
   const after = useAfterChange();
   return useMutation({
     mutationFn: (input: { mobile: string; version: number }) => changePersonMobile(client, id, input),
+    onSuccess: (person) => after(id, person),
+  });
+}
+
+/** Another login address for somebody else (S-7, F-025 US-9); only with `PEOPLE_LOGIN_EMAIL`. */
+export function useChangePersonEmail(client: HspClient, id: string) {
+  const after = useAfterChange();
+  return useMutation({
+    mutationFn: (input: { email: string; version: number; confirmed: true }) => changePersonEmail(client, id, input),
     onSuccess: (person) => after(id, person),
   });
 }

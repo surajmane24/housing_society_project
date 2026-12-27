@@ -10,7 +10,8 @@ logging:
     format:
       console: ecs
 
-# F-010 (AC-19.1): the mail server comes only from environment variables; without MAIL_HOST e-mail is "not set up" and the server starts
+# F-010 (AC-19.1): the mail server comes only from environment variables. F-025 (AC-13.1): login codes go by e-mail, so without MAIL_HOST,
+# MAIL_USERNAME, MAIL_PASSWORD, HSP_MAIL_ENABLED=true, HSP_MAIL_FROM, HSP_CODE_DELIVERY=email and encryption the server does not start
 spring:
   mail:
     host: ${MAIL_HOST:}

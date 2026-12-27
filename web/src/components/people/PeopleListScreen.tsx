@@ -1,6 +1,6 @@
 'use client';
 
-import { PERSON_STATUSES, ROLES, usePeople, type PersonListItem } from '@hsp/shared/api';
+import { PERSON_STATUSES, ROLES, useEmailSummary, usePeople, type PersonListItem } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatDate, residenceText } from '@hsp/shared/format';
 import { nextSort, useListState } from '@hsp/shared/list';
@@ -8,13 +8,15 @@ import { useMe } from '@hsp/shared/api';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { FormAlert } from '@/components/form/FormAlert';
 import { FilterBar, SearchFilter, SelectFilter } from '@/components/list/FilterBar';
 import { ListPage } from '@/components/list/ListPage';
 import type { Column } from '@/components/list/DataTable';
+import { EmailStateText } from '@/components/people/EmailStateText';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 
-const INITIAL = { search: '', role: '', status: '', linked: '' };
+const INITIAL = { search: '', role: '', status: '', linked: '', emailState: '' };
 
 /** S-5: the people of the society with search, filters, sorting and paging (AC-6.1). */
 export function PeopleListScreen() {
@@ -23,6 +25,8 @@ export function PeopleListScreen() {
   const me = useMe(client).data;
   const list = useListState(INITIAL, { defaultSort: 'name,asc' });
   const people = usePeople(client, list.query);
+  const mayHelp = Boolean(me && hasPermission(me.permissions, 'PEOPLE_LOGIN_EMAIL'));
+  const cannotLogIn = useEmailSummary(client, mayHelp).data?.cannotLogIn ?? 0;
 
   const columns: Column<PersonListItem>[] = [
     {
@@ -59,6 +63,13 @@ export function PeopleListScreen() {
     },
     { key: 'status', header: t('people.columns.status'), cell: (p) => <PersonStatusBadge status={p.status} /> },
     {
+      key: 'email',
+      header: t('loginEmail.column'),
+      stackOnSmall: true,
+      stackLabel: true, // "Yes" alone says nothing on a phone
+      cell: (p) => <EmailStateText state={p.emailState} />,
+    },
+    {
       key: 'invited',
       header: t('people.columns.invited'),
       sortField: 'invitedAt',
@@ -87,39 +98,60 @@ export function PeopleListScreen() {
         ) : undefined
       }
       filters={
-        <FilterBar>
-          <SearchFilter
-            id="people-search"
-            label={t('people.searchLabel')}
-            placeholder={t('people.searchPlaceholder')}
-            value={list.filters.search}
-            onChange={(text) => list.setFilter('search', text)}
-          />
-          <SelectFilter
-            id="people-role"
-            label={t('people.roleFilter')}
-            value={list.filters.role}
-            options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
-            onChange={(v) => list.setFilter('role', v)}
-          />
-          <SelectFilter
-            id="people-status"
-            label={t('people.statusFilter')}
-            value={list.filters.status}
-            options={PERSON_STATUSES.map((s) => ({ value: s, label: t(`member.status.${s}`) }))}
-            onChange={(v) => list.setFilter('status', v)}
-          />
-          <SelectFilter
-            id="people-linked"
-            label={t('people.linkedFilter')}
-            value={list.filters.linked}
-            options={[
-              { value: 'true', label: t('people.linkedYes') },
-              { value: 'false', label: t('people.linkedNo') },
-            ]}
-            onChange={(v) => list.setFilter('linked', v)}
-          />
-        </FilterBar>
+        <>
+          {cannotLogIn > 0 && (
+            <FormAlert>
+              <span data-testid="cannot-log-in">{t('loginEmail.cannotLogIn', { count: cannotLogIn })}</span>{' '}
+              <button
+                type="button"
+                className="underline underline-offset-4"
+                onClick={() => list.setFilter('emailState', 'MISSING')}
+              >
+                {t('loginEmail.showThem')}
+              </button>
+            </FormAlert>
+          )}
+          <FilterBar>
+            <SearchFilter
+              id="people-search"
+              label={t('people.searchLabel')}
+              placeholder={t('people.searchPlaceholder')}
+              value={list.filters.search}
+              onChange={(text) => list.setFilter('search', text)}
+            />
+            <SelectFilter
+              id="people-role"
+              label={t('people.roleFilter')}
+              value={list.filters.role}
+              options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))}
+              onChange={(v) => list.setFilter('role', v)}
+            />
+            <SelectFilter
+              id="people-status"
+              label={t('people.statusFilter')}
+              value={list.filters.status}
+              options={PERSON_STATUSES.map((s) => ({ value: s, label: t(`member.status.${s}`) }))}
+              onChange={(v) => list.setFilter('status', v)}
+            />
+            <SelectFilter
+              id="people-linked"
+              label={t('people.linkedFilter')}
+              value={list.filters.linked}
+              options={[
+                { value: 'true', label: t('people.linkedYes') },
+                { value: 'false', label: t('people.linkedNo') },
+              ]}
+              onChange={(v) => list.setFilter('linked', v)}
+            />
+            <SelectFilter
+              id="people-email"
+              label={t('loginEmail.filter')}
+              value={list.filters.emailState}
+              options={[{ value: 'MISSING', label: t('loginEmail.filterMissing') }]}
+              onChange={(v) => list.setFilter('emailState', v)}
+            />
+          </FilterBar>
+        </>
       }
       columns={columns}
       rowKey={(p) => p.id}

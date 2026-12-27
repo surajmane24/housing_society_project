@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.MemberStatus;
 import java.util.Set;
@@ -33,7 +34,7 @@ class NameTextRulesIT extends AbstractIntegrationTest {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         for (String bad : BAD_NAMES) {
             mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"" + bad + "\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"))
+                    .content("{\"name\":\"" + bad + "\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                     .andExpect(jsonPath("$.fieldErrors[0].field").value("name")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.text"));
         }
@@ -43,7 +44,7 @@ class NameTextRulesIT extends AbstractIntegrationTest {
     void inviteAcceptsOrdinaryDevanagariWithItsJoiners() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"आशा क्‍ष\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"))
+                .content("{\"name\":\"आशा क्‍ष\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}"))
                 .andExpect(status().isCreated());
     }
 

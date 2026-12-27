@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 class HouseholdPermissionMatrixIT extends AbstractPermissionMatrixIT {
 
-    private static final String PERSON = "{\"name\":\"Matrix Person\",\"mobile\":\"+919876500001\"}";
+    private static final String PERSON = "{\"name\":\"Matrix Person\",\"email\":\"t9876500001@example.in\",\"mobile\":\"+919876500001\"}";
 
     @Override
     protected List<Action> actions() {
@@ -50,7 +50,7 @@ class HouseholdPermissionMatrixIT extends AbstractPermissionMatrixIT {
         all.add(new Action("GET my-flats", Permission.MY_FLAT, id -> get("/api/v1/my-flats")));
         all.add(new Action("GET my-flats/{id}", Permission.MY_FLAT, id -> get("/api/v1/my-flats/" + id)));
         all.add(new Action("POST my-flats family", Permission.HOUSEHOLD_FAMILY, id -> json(post("/api/v1/my-flats/" + id + "/family"),
-                "{\"name\":\"Matrix Person\",\"mobile\":\"+919876500002\",\"familyRelation\":\"SPOUSE\"}")));
+                "{\"name\":\"Matrix Person\",\"email\":\"t9876500002@example.in\",\"mobile\":\"+919876500002\",\"familyRelation\":\"SPOUSE\"}")));
         all.add(new Action("POST my-flats family end", Permission.HOUSEHOLD_FAMILY, id -> json(post("/api/v1/my-flats/" + id + "/family/" + UUID.randomUUID() + "/end"),
                 "{\"date\":\"2024-06-01\",\"version\":0}")));
         return all;

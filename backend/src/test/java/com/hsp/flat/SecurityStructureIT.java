@@ -139,7 +139,9 @@ class SecurityStructureIT extends AbstractIntegrationTest {
         }
         assertThat(societyVersion(id)).isEqualTo(before);
         LoggedIn tenant = login.active(admin.society(), Set.of(Role.TENANT));
-        doPut(tenant, "/api/v1/me", "{\"name\":\"Asha Patil\",\"email\":\"off\\u202Eice@lotus.example\",\"language\":\"en\",\"version\":999}")
+        // since F-025 the own address is not part of PUT /me but of its own change
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/me/login-email/change/new-address").header("Authorization", tenant.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"off\\u202Eice@lotus.example\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[?(@.field=='email')]").isNotEmpty());
     }
 

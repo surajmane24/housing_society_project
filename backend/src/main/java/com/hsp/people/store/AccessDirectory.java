@@ -37,17 +37,38 @@ public class AccessDirectory {
         }
     }
 
+    /**
+     * The one person who may log in with a number, and what the code mail needs (F-025 design 5.4). {@code email} is as stored: null or blank
+     * when there is none, and it may be an old one that breaks the format rule. Nothing of it goes to a log.
+     */
+    public record LoginAccess(Access access, String personName, String language, String email, String societyName) {
+
+        @Override
+        public String toString() {
+            return "LoginAccess[" + access.memberId() + ", " + access.status() + "]";
+        }
+    }
+
     private final JdbcClient jdbc;
 
     public AccessDirectory(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** The person behind a mobile number who may log in right now, if there is one (BR-3). */
-    public Optional<Access> findByMobile(MobileNumber mobile, Instant now) {
-        return jdbc.sql("select person_id, member_id, society_id, roles, status from hsp_rls.access_by_mobile(:mobile, :now)")
-                .param("now", Timestamp.from(now)).param("mobile", mobile.e164())
-                .query(AccessDirectory::map).optional();
+    /** The person behind a mobile number who may log in right now, if there is one (BR-3), with the address of his code. */
+    public Optional<LoginAccess> findForLogin(MobileNumber mobile, Instant now) {
+        return jdbc.sql("""
+                select person_id, member_id, society_id, roles, status, person_name, language, email, society_name
+                from hsp_rls.login_by_mobile(:mobile, :now)
+                """).param("now", Timestamp.from(now)).param("mobile", mobile.e164())
+                .query((rs, row) -> new LoginAccess(map(rs, row), rs.getString("person_name"), rs.getString("language"), rs.getString("email"),
+                        rs.getString("society_name"))).optional();
+    }
+
+    /** A login with a mailed code proves the mailbox (AC-5.2): true when the address was confirmed now; false when it was already, or changed. */
+    public boolean confirmLoginEmail(UUID personId, String email) {
+        return jdbc.sql("select hsp_rls.confirm_login_email(:id, :email)").param("id", personId).param("email", email)
+                .query(Integer.class).single() == 1;
     }
 
     /** The access of one membership, checked again with every request (BR-9). Empty = no longer allowed. */
@@ -59,12 +80,12 @@ public class AccessDirectory {
 
     /**
      * Writes the login times by direct SQL without a version change: a login must not break an open edit form, and an
-     * edit must not undo the login time (design 5.5).
+     * edit must not undo the login time (design 5.5). False when the member was deactivated a moment ago.
      */
-    public void recordLogin(UUID memberId) {
+    public boolean recordLogin(UUID memberId) {
         // B-026: the time is the database's own (transaction start); only ACTIVE or INVITED members change.
         // A function that returns a count: a void function would give a row without a value (F-024 spike)
-        jdbc.sql("select hsp_rls.record_login(:id)").param("id", memberId).query(Integer.class).single();
+        return jdbc.sql("select hsp_rls.record_login(:id)").param("id", memberId).query(Integer.class).single() == 1;
     }
 
     /** True when the number belongs to any person of any society (F-024 X-5, X-7); the answer is only yes or no. */
@@ -98,5 +119,14 @@ public class AccessDirectory {
         }
         return new Access(rs.getObject("person_id", UUID.class), rs.getObject("member_id", UUID.class),
                 rs.getObject("society_id", UUID.class), roles, MemberStatus.valueOf(rs.getString("status")));
+    }
+
+    /** F-025 AC-7.7: only two numbers, of all societies together. */
+    public record LoginEmailReport(long peopleWithoutAddress, long societiesWithoutAdmin) {}
+
+    /** How many invited or active people have no usable address, and in how many societies that is so for every Society Admin (V31). */
+    public LoginEmailReport loginEmailReport() {
+        return jdbc.sql("SELECT people_without, societies_without_admin FROM hsp_rls.login_email_report()")
+                .query((rs, n) -> new LoginEmailReport(rs.getLong(1), rs.getLong(2))).single();
     }
 }

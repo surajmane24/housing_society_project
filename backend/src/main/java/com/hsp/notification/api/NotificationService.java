@@ -58,6 +58,15 @@ public interface NotificationService {
      */
     String previewText(String type, String language, java.util.Map<String, Value> values);
 
+    /**
+     * What became of the e-mails of the request of this type and key: whether the mail server took them, and if not why. Empty when there is no
+     * such request or it has no e-mail. For an operator command, which prints it (F-025 AC-10.2).
+     */
+    java.util.List<MailOutcome> mailOutcomes(String type, String key);
+
+    /** {@code reason} is null when it was accepted or is still waiting. */
+    record MailOutcome(boolean accepted, DeliveryReason reason) {}
+
     /** The society's automatic Dues reminder settings (US-11, N13 values; the defaults while never saved), for the billing job (AC-16.1, AC-16.2). */
     ReminderSettings reminderSettings();
 

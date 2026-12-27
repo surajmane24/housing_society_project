@@ -23,8 +23,8 @@ ON CONFLICT DO NOTHING;
 CREATE TEMP TABLE bl_person (n int, nm text, mob text, role text);
 INSERT INTO bl_person VALUES (1, 'Asha Rao', '+919000000701', 'OWNER'), (2, 'Bela Joshi', '+919000000702', 'OWNER'),
   (3, 'Vikram Shah', '+919000000703', 'TENANT'), (4, 'Meera Joshi', '+919000000704', 'FAMILY_MEMBER');
-INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-SELECT ('b3000000-0000-4000-8000-00000000000' || n)::uuid, now(), 'e2e-seed', now(), 'e2e-seed', 0, nm, mob, 'en' FROM bl_person
+INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+SELECT ('b3000000-0000-4000-8000-00000000000' || n)::uuid, now(), 'e2e-seed', now(), 'e2e-seed', 0, nm, mob, 'u' || right(mob, 10) || '@example.in', 'en' FROM bl_person
 ON CONFLICT DO NOTHING;
 INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status,
                             invited_by, invited_at, invite_expires_at, activated_at, roles_follow_links)

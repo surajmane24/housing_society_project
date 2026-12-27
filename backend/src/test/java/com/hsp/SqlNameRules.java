@@ -27,7 +27,11 @@ final class SqlNameRules {
             Map.entry("set_config", "DatabaseSocietyBinder.java"),
             Map.entry("hsp.society_id", "DatabaseSocietyBinder.java"),
             Map.entry("binding_key", "DatabaseSocietyBinder.java"),
-            Map.entry("access_by_mobile", "AccessDirectory.java"),
+            // F-025 (V30): replaces access_by_mobile; and the confirmation of an address by a login
+            Map.entry("login_by_mobile", "AccessDirectory.java"),
+            Map.entry("confirm_login_email", "AccessDirectory.java"),
+            // F-025 (V31): two numbers for the log at the start
+            Map.entry("login_email_report", "AccessDirectory.java"),
             Map.entry("access_by_member", "AccessDirectory.java"),
             Map.entry("record_login", "AccessDirectory.java"),
             Map.entry("mobile_in_use", "AccessDirectory.java"),
@@ -40,6 +44,9 @@ final class SqlNameRules {
             Map.entry("societies_with_notification_work", "NotificationStore.java"),
             Map.entry("purge_old_notifications", "NotificationStore.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
+            // F-025 (V29): how many societies share a mail limit, and the old mail counters
+            Map.entry("active_society_count", "MailBudgetStore.java"),
+            Map.entry("purge_mail_counters", "MailBudgetStore.java"),
             Map.entry("societies_with_auto_dues_reminders", "BillingSocietyStore.java"),
             // F-007 (V21, X-10): the societies with files to delete from the storage
             Map.entry("societies_with_file_work", "StoredFileStore.java"),
@@ -47,6 +54,10 @@ final class SqlNameRules {
             Map.entry("purge_upload_attempts", "UploadTries.java"),
             // F-012 (V28): export counts older than 24 hours
             Map.entry("purge_export_attempts", "ExportTries.java"),
+            // F-025 (V32): counted actions older than 48 hours
+            Map.entry("purge_action_attempts", "ActionTries.java"),
+            // F-025 (V33): known devices without a login for 90 days
+            Map.entry("purge_known_devices", "KnownDeviceStore.java"),
             // F-009 (V25, X-12): the societies with work for the complaint clock (the class comes with its job, slice 4)
             Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 

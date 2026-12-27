@@ -1,0 +1,106 @@
+{
+  "_note": "Shared by the Java test EmailAddressTest and the TypeScript test email.test.ts (F-025 AC-6.7, 11.5). Same file, same answers. The addresses are invented.",
+  "valid": [
+    {
+      "input": "asha.p@example.in",
+      "normalised": "asha.p@example.in",
+      "masked": "a***@example.in"
+    },
+    {
+      "input": "ashap@example.in",
+      "normalised": "ashap@example.in",
+      "masked": "a***@example.in"
+    },
+    {
+      "input": "Asha.P@Example.IN",
+      "normalised": "asha.p@example.in",
+      "masked": "A***@Example.IN"
+    },
+    {
+      "input": "  asha@example.in ",
+      "normalised": "asha@example.in",
+      "masked": "a***@example.in"
+    },
+    {
+      "input": "asha+hsp@mail.example.co.in",
+      "normalised": "asha+hsp@mail.example.co.in",
+      "masked": "a***@mail.example.co.in"
+    },
+    {
+      "input": "o'neil_99@ex-ample.com",
+      "normalised": "o'neil_99@ex-ample.com",
+      "masked": "o***@ex-ample.com"
+    },
+    {
+      "input": "9000000101@example.in",
+      "normalised": "9000000101@example.in",
+      "masked": "9***@example.in"
+    },
+    {
+      "input": "a@b.in",
+      "normalised": "a@b.in",
+      "masked": "a***@b.in"
+    },
+    {
+      "input": "asha@xn--p1b6ci4b4b3a.xn--h2brj9c",
+      "normalised": "asha@xn--p1b6ci4b4b3a.xn--h2brj9c",
+      "masked": "a***@xn--p1b6ci4b4b3a.xn--h2brj9c"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccc",
+      "normalised": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccc",
+      "masked": "a***@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccc"
+    }
+  ],
+  "invalid": [
+    "",
+    "   ",
+    "asha",
+    "asha@",
+    "@example.in",
+    "asha@example",
+    "asha@@example.in",
+    "a@b@example.in",
+    "asha @example.in",
+    "asha@ example.in",
+    "asha@example .in",
+    ".asha@example.in",
+    "asha.@example.in",
+    "as..ha@example.in",
+    "asha@.example.in",
+    "asha@example..in",
+    "asha@-example.in",
+    "asha@example-.in",
+    "asha@example.i",
+    "asha@example.12",
+    "asha@127.0.0.1",
+    "asha@[127.0.0.1]",
+    "asha@example.in.",
+    "asha@exam_ple.in",
+    "a@b.in,c@d.in",
+    "a@b.in;c@d.in",
+    "Asha <asha@example.in>",
+    "<asha@example.in>",
+    "\"asha\"@example.in",
+    "(x)asha@example.in",
+    "mailto:asha@example.in",
+    "asha\\@example.in",
+    "asha@example.in\n",
+    "asha@example.in\r\nBcc: x@evil.example",
+    "as\tha@example.in",
+    "as\u0000ha@example.in",
+    "as\u200bha@example.in",
+    "\u202easha@example.in",
+    "asha@example.in\u00a0",
+    "\ufeffasha@example.in",
+    "as\u00adha@example.in",
+    "as\u0085ha@example.in",
+    "\u0906\u0936\u093e@example.in",
+    "asha@\u0909\u0926\u093e\u0939\u0930\u0923.\u092d\u093e\u0930\u0924",
+    "\u0430sha@example.in",
+    "asha@example.\uff49\uff4e",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.in",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccc",
+    "asha@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.in"
+  ]
+}

@@ -1,4 +1,4 @@
-import type { RefreshTokenStore } from '@hsp/shared/auth';
+import type { DeviceMarkStore, RefreshTokenStore } from '@hsp/shared/auth';
 import * as SecureStore from 'expo-secure-store';
 
 export const REFRESH_TOKEN_KEY = 'hsp.refreshToken';
@@ -18,6 +18,15 @@ export function createSecureTokenStore(): RefreshTokenStore {
     clear: () => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   };
 }
+
+export const DEVICE_MARK_KEY = 'hsp.deviceMark';
+
+/** F-025 (AC-12.3): the mark of a known device. It stays after a log-out; a new install or cleared app data has none. */
+export const deviceMarkStore: DeviceMarkStore = {
+  get: () => SecureStore.getItemAsync(DEVICE_MARK_KEY),
+  set: (mark) =>
+    SecureStore.setItemAsync(DEVICE_MARK_KEY, mark, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+};
 
 export const INSTALLATION_KEY = 'hsp.installationId';
 

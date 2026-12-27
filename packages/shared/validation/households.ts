@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { emailAddressSchema } from './email';
 import { mobileSchema, nameSchema, normalizeMobile } from './mobile';
 import { FAMILY_RELATIONS, POLICE_VERIFICATIONS, type PersonChoice } from '../api/households';
 import { todayIst } from '../format/date';
@@ -26,13 +27,16 @@ const anyOptionalDate = z.union([
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'validation.invalid' }),
 ]);
 
-/** The person of a link: one who is in HSP already (chosen from the list), or a new one by name and number (design 3.4). */
+/**
+ * The person of a link: one who is in HSP already (chosen from the list), or a new one by name, number and e-mail address (design 3.4;
+ * F-025 AC-6.2).
+ */
 export const personChoiceSchema = z
-  .object({ memberId: z.string(), name: z.string(), mobile: z.string(), reactivate: z.boolean() })
+  .object({ memberId: z.string(), name: z.string(), mobile: z.string(), email: z.string(), reactivate: z.boolean() })
   .partial()
   .superRefine((v, ctx) => {
     const existing = !!v.memberId;
-    const fresh = !!v.name?.trim() || !!v.mobile?.trim();
+    const fresh = !!v.name?.trim() || !!v.mobile?.trim() || !!v.email?.trim();
     if (existing === fresh) {
       ctx.addIssue({ code: 'custom', message: 'validation.personChoice' });
       return;
@@ -43,6 +47,10 @@ export const personChoiceSchema = z
       }
       if (!mobileSchema.safeParse(v.mobile ?? '').success) {
         ctx.addIssue({ code: 'custom', path: ['mobile'], message: 'validation.mobile' });
+      }
+      const email = emailAddressSchema.safeParse(v.email ?? '');
+      if (!email.success) {
+        ctx.addIssue({ code: 'custom', path: ['email'], message: email.error.issues[0]!.message });
       }
     }
   });
@@ -89,11 +97,12 @@ export function familySchema(today: () => string = () => todayIst()) {
   });
 }
 
-/** A resident adds a family member to his own household (AC-7.1): always a new person by name and number. */
+/** A resident adds a family member to his own household (AC-7.1): always a new person by name, number and e-mail address (F-025 AC-6.3). */
 export function myFamilySchema(today: () => string = () => todayIst()) {
   return z.object({
     name: nameSchema,
     mobile: mobileSchema,
+    email: emailAddressSchema,
     familyRelation: z.enum(FAMILY_RELATIONS as [string, ...string[]], { error: 'validation.required' }),
     movedInOn: optionalDate(today),
   });
@@ -121,9 +130,23 @@ export function linkDatesSchema(today: () => string = () => todayIst()) {
   });
 }
 
-/** The person of a form as the API wants it: an existing member, or name and normalised number; empty parts are left out. */
+/** The person of a form as the API wants it: an existing member, or name, normalised number and address; empty parts are left out. */
 export function toChoice(value: PersonChoiceInput): PersonChoice {
   if (value.memberId) return { memberId: value.memberId, ...(value.reactivate ? { reactivate: true } : {}) };
   const mobile = value.mobile?.trim() ?? '';
-  return { name: value.name?.trim() ?? '', mobile: normalizeMobile(mobile) ?? mobile };
+  return {
+    name: value.name?.trim() ?? '',
+    mobile: normalizeMobile(mobile) ?? mobile,
+    email: value.email?.trim() ?? '',
+  };
+}
+
+/**
+ * Where the form shows an address that the server refuses for the new person of a link (the sharing rules, F-025 BR-11): the server names the place in
+ * the request (`person.email`, `tenants[0].email`, `newOwners[1].email`), and the tenancy form has its one tenant as `person`. Null: another field.
+ */
+export function personEmailPath(field: string): 'person.email' | `newOwners.${number}.email` | null {
+  if (field === 'person.email' || field === 'tenants[0].email') return 'person.email';
+  const owner = /^newOwners\[(\d+)\]\.email$/.exec(field);
+  return owner ? `newOwners.${Number(owner[1])}.email` : null;
 }

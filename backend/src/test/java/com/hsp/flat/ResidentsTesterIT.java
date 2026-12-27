@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -312,7 +313,7 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
         api.post(b, "/api/v1/flats/" + bFlat + "/family", "{\"household\":\"OWNER\",\"person\":" + FlatApi.existing(fam.getId()) + ",\"familyRelation\":\"SPOUSE\"}").andExpect(status().isNotFound());
         LoggedIn bOwnerIn = login.login(bOwner, "WEB");
         api.get(bOwnerIn, "/api/v1/my-flats/" + flat).andExpect(status().isNotFound());
-        api.post(bOwnerIn, "/api/v1/my-flats/" + flat + "/family", "{\"name\":\"Intruder Two\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SPOUSE\"}")
+        api.post(bOwnerIn, "/api/v1/my-flats/" + flat + "/family", "{\"name\":\"Intruder Two\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SPOUSE\"}")
                 .andExpect(status().isNotFound());
         api.post(bOwnerIn, "/api/v1/my-flats/" + bFlat + "/family/" + famLink + "/end", "{\"date\":\"2024-06-01\",\"version\":0}").andExpect(status().isNotFound());
         api.get(bOwnerIn, "/api/v1/my-flats").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].label").value("S2-1"));
@@ -470,13 +471,16 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
         String flat = api.flat(admin, api.wing(admin, "L"), "1");
         Member owner = person(admin, "Big Family Owner", Set.of(Role.OWNER));
         addOwner(api, admin, flat, owner, "2015-01-01");
-        LoggedIn ownerIn = login.login(owner, "WEB");
+        Member coOwner = person(admin, "Big Family Co-Owner", Set.of(Role.OWNER));
+        addOwner(api, admin, flat, coOwner, "2015-01-01");
+        // two owners share the 13 requests of the residents: one person may add ten a day (F-025 AC-12.8)
+        List<LoggedIn> owners = List.of(login.login(owner, "WEB"), login.login(coOwner, "WEB"));
         List<Callable<Integer>> jobs = new ArrayList<>();
         for (int i = 0; i < 26; i++) {
-            LoggedIn who = i % 2 == 0 ? ownerIn : admin;
+            LoggedIn who = i % 2 == 0 ? owners.get(i / 2 % 2) : admin;
             String path = i % 2 == 0 ? "/api/v1/my-flats/" + flat + "/family" : "/api/v1/flats/" + flat + "/family";
             String body = i % 2 == 0
-                    ? "{\"name\":\"Kin Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}"
+                    ? "{\"name\":\"Kin Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}"
                     : "{\"household\":\"OWNER\",\"person\":" + FlatApi.newPerson("Kin Person", TestLogin.randomMobile().e164()) + ",\"familyRelation\":\"SON\"}";
             jobs.add(() -> api.post(who, path, body).andReturn().getResponse().getStatus());
         }
@@ -571,11 +575,16 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
         addOwner(api, admin, neighbourFlat, neighbour, "2015-01-01");
         String pastLink = addOwner(api, admin, flat, pastOwner, "2010-01-01");
         api.post(admin, "/api/v1/flats/" + flat + "/links/" + pastLink + "/end", "{\"date\":\"2012-01-01\",\"version\":" + linkVersion(api, admin, flat, pastLink) + "}").andExpect(status().isOk());
+        Member coOwner = person(admin, "Neutral Co-Owner", Set.of(Role.OWNER));
+        addOwner(api, admin, flat, coOwner, "2015-01-01");
+        // two owners share the eight refused tries: one person has five a day (F-025 AC-12.8)
         LoggedIn ownerIn = login.login(owner, "WEB");
+        LoggedIn coOwnerIn = login.login(coOwner, "WEB");
         String path = "/api/v1/my-flats/" + flat + "/family";
         String shape = null;
         for (Member m : List.of(neighbour, invitedOnly, deactivated, committee, foreigner, pastOwner)) {
-            String text = api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + m.getPerson().getMobile().e164() + "\",\"familyRelation\":\"SON\"}")
+            LoggedIn asks = List.of(neighbour, invitedOnly, deactivated).contains(m) ? ownerIn : coOwnerIn;
+            String text = api.post(asks, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField(m.getPerson().getMobile().e164()) + "\"mobile\":\"" + m.getPerson().getMobile().e164() + "\",\"familyRelation\":\"SON\"}")
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE")).andReturn().getResponse().getContentAsString();
             String normal = text.replaceAll("\"(requestId|traceId|instance|timestamp)\":\"[^\"]*\"", "").replaceAll("[0-9a-f]{8}-[0-9a-f-]{27}", "ID");
             if (shape == null) {
@@ -585,15 +594,15 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
             }
             assertThat(text).doesNotContain(m.getPerson().getName()).doesNotContain("existingPersonId").doesNotContain("existingName");
         }
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + tenant.getPerson().getMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict())
+        api.post(coOwnerIn, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField(tenant.getPerson().getMobile().e164()) + "\"mobile\":\"" + tenant.getPerson().getMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MOBILE_NOT_AVAILABLE"));
         String raw = owner.getPerson().getMobile().e164().substring(3);
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + raw + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isCreated());
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"12345\",\"familyRelation\":\"SON\"}").andExpect(status().isBadRequest());
-        api.post(ownerIn, path, "{\"name\":\"=cmd|x\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isBadRequest());
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\"}").andExpect(status().isBadRequest());
-        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"BOSS\"}").andExpect(status().isBadRequest());
+        api.post(ownerIn, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField(raw) + "\"mobile\":\"" + raw + "\",\"familyRelation\":\"SON\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
+        api.post(ownerIn, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isCreated());
+        api.post(ownerIn, path, "{\"name\":\"Probe Person\",\"email\":\"t12345@example.in\",\"mobile\":\"12345\",\"familyRelation\":\"SON\"}").andExpect(status().isBadRequest());
+        api.post(ownerIn, path, "{\"name\":\"=cmd|x\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"SON\"}").andExpect(status().isBadRequest());
+        api.post(ownerIn, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\"}").andExpect(status().isBadRequest());
+        api.post(ownerIn, path, "{\"name\":\"Probe Person\"," + TestPeople.emailField() + "\"mobile\":\"" + TestLogin.randomMobile().e164() + "\",\"familyRelation\":\"BOSS\"}").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -643,9 +652,9 @@ class ResidentsTesterIT extends AbstractIntegrationTest {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         String mobile = TestLogin.randomMobile().e164();
         for (String bad : List.of("[\"OWNER\"]", "[\"TENANT\"]", "[\"FAMILY_MEMBER\"]", "[\"TREASURER\",\"OWNER\"]")) {
-            api.post(admin, "/api/v1/people", "{\"name\":\"Hand Roles\",\"mobile\":\"" + mobile + "\",\"roles\":" + bad + "}").andExpect(status().isBadRequest());
+            api.post(admin, "/api/v1/people", "{\"name\":\"Hand Roles\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":" + bad + "}").andExpect(status().isBadRequest());
         }
-        int code = api.post(admin, "/api/v1/people", "{\"name\":\"Hand Roles\",\"mobile\":\"" + mobile + "\",\"roles\":[\"TREASURER\"],\"flatLabel\":\"A-1\"}").andReturn().getResponse().getStatus();
+        int code = api.post(admin, "/api/v1/people", "{\"name\":\"Hand Roles\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":[\"TREASURER\"],\"flatLabel\":\"A-1\"}").andReturn().getResponse().getStatus();
         assertThat(code).isIn(201, 400);
         assertThat(jdbc.queryForObject("select count(*) from society_member where society_id = ? and flat_label is not null", Integer.class, admin.society().getId())).isZero();
         String flat = api.flat(admin, api.wing(admin, "W"), "1");

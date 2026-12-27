@@ -32,12 +32,12 @@ public class F010NotificationTypes {
     @Bean
     public NotificationTypeDefinition emailConfirmationCode() {
         return NotificationTypeDefinition.of(EMAIL_CONFIRMATION_CODE, Categories.ACCOUNT)
-                .channels(Channel.EMAIL).placeholders("code").transientValues().unconfirmedEmailAllowed().build();
+                .channels(Channel.EMAIL).placeholders("code").transientValues().unconfirmedEmailAllowed().accountMail().build();
     }
 
     @Bean
     public NotificationTypeDefinition testNotification() {
         return NotificationTypeDefinition.of(TEST_NOTIFICATION, Categories.ACCOUNT)
-                .channels(Channel.IN_APP, Channel.PUSH, Channel.EMAIL).build();
+                .channels(Channel.IN_APP, Channel.PUSH, Channel.EMAIL).accountMail().build();
     }
 }

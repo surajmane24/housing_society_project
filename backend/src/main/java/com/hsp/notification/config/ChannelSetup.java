@@ -1,6 +1,7 @@
 package com.hsp.notification.config;
 
 import com.hsp.notification.api.Channel;
+import com.hsp.notification.config.NotificationEmailProperties.Limits;
 import com.hsp.notification.delivery.ChannelSenders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,18 +18,28 @@ public class ChannelSetup implements SmartInitializingSingleton {
     private static final Logger log = LoggerFactory.getLogger(ChannelSetup.class);
 
     private final ChannelSenders senders;
+    private final NotificationEmailProperties email;
 
-    public ChannelSetup(ChannelSenders senders) {
+    public ChannelSetup(ChannelSenders senders, NotificationEmailProperties email) {
         this.senders = senders;
+        this.email = email;
     }
 
     @Override
     public void afterSingletonsInstantiated() {
         log.info(line());
+        log.info(limitsLine());
     }
 
     /** {@code Notification channels: in-app on, e-mail on, push off}. */
     public String line() {
         return "Notification channels: in-app on, e-mail " + senders.statusOf(Channel.EMAIL) + ", push " + senders.statusOf(Channel.PUSH);
+    }
+
+    /** F-025 AC-2.9: {@code E-mails per day at most: login codes 1000, other account mails 200, all other mails 2000}; the sum must fit the provider's plan. */
+    public String limitsLine() {
+        Limits limits = email.limits();
+        return "E-mails per day at most: login codes " + limits.loginPerDay() + ", other account mails " + limits.accountPerDay()
+                + ", all other mails " + limits.otherPerDay();
     }
 }

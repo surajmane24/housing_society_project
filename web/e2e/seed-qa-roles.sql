@@ -13,8 +13,8 @@ INSERT INTO seed_roles VALUES
   (4, 'QA Admin Two',  '+919000000304', ARRAY['SOCIETY_ADMIN'],    NULL,    'A'),
   (5, 'Blue Admin',    '+919000000401', ARRAY['SOCIETY_ADMIN'],    NULL,    'B'),
   (6, 'Bela Bluehills','+919000000402', ARRAY['OWNER'],            'B-402', 'B');
-INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-SELECT ('77777777-7777-4777-8777-77777777770' || n)::uuid, now(), 'e2e-seed', now(), 'e2e-seed', 0, nm, mob, 'en'
+INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+SELECT ('77777777-7777-4777-8777-77777777770' || n)::uuid, now(), 'e2e-seed', now(), 'e2e-seed', 0, nm, mob, 'u' || right(mob, 10) || '@example.in', 'en'
 FROM seed_roles ON CONFLICT DO NOTHING;
 INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles,
                             flat_label, status, invited_by, invited_at, invite_expires_at, activated_at)

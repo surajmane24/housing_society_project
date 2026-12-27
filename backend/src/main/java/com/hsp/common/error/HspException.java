@@ -39,6 +39,12 @@ public class HspException extends RuntimeException {
         return this;
     }
 
+    /**
+     * For an error that has to leave a record although the transaction of the request was rolled back (F-025: a limit was reached). The {@link
+     * GlobalExceptionHandler} calls it once, when that transaction has ended.
+     */
+    protected void afterRollback() {}
+
     /** The message key of the text, or null for the default of the code. */
     public String detailKey() {
         return detailKey;

@@ -5,6 +5,7 @@ import { visibleMenu } from '@hsp/shared/auth';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { NoEmailNotice } from '@/components/home/NoEmailNotice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** S-4: name, society, roles and the menu of what this person may use (AC-1.2, 3.2, 4.5). */
@@ -20,6 +21,7 @@ export function HomeScreen() {
       <h1 className="text-2xl font-semibold" data-testid="greeting">
         {t('home.greeting', { name: me.name })}
       </h1>
+      <NoEmailNotice me={me} />
       <Card>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <div>

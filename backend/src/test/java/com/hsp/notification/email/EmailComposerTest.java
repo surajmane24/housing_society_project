@@ -99,7 +99,7 @@ class EmailComposerTest {
     private static final F010NotificationTypes F010 = new F010NotificationTypes();
     private static final TemplateRenderer RENDERER = new TemplateRenderer(new TemplateCatalogue(
             new NotificationCatalogue(MONEY_TYPES, List.of(MONEY.billsPaymentsCategory(), F010.accountCategory(), F010.committeeAlertsCategory())),
-            List.of("notifications"), List.of("en", "hi", "mr")));
+            List.of("notifications"), List.of("en", "hi", "mr"), List.of()));
     /** The only Values a money type may carry: none names a person or holds a contact detail. */
     private static final Set<String> MONEY_PLACEHOLDERS = Set.of("society", "flat", "total", "overdue", "date", "amount", "dueDate", "receiptNumber",
             "reversalKind", "month");

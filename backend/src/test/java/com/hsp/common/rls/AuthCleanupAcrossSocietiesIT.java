@@ -23,6 +23,8 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
 
     @Autowired LoginCodeStore codes;
     @Autowired SessionStore sessions;
+    @Autowired com.hsp.common.limit.ActionTries actionTries;
+    @Autowired com.hsp.auth.store.KnownDeviceStore knownDevices;
     @Autowired Clock clock;
     @Autowired TestLogin login;
     final JdbcTemplate owner = OwnerJdbc.template();
@@ -40,8 +42,8 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
         UUID[] keptSessions = new UUID[2];
         int i = 0;
         for (var who : java.util.List.of(a, b)) {
-            codes.insert(UUID.randomUUID(), "mh-old-" + tag + i, "ah-" + tag, "ch", true, oldCode, oldCode.plusSeconds(300));
-            codes.insert(UUID.randomUUID(), "mh-new-" + tag + i, "ah-" + tag, "ch", true, now, now.plusSeconds(300));
+            codes.insert(UUID.randomUUID(), "mh-old-" + tag + i, "ah-" + tag, "ch", oldCode, oldCode.plusSeconds(300), false);
+            codes.insert(UUID.randomUUID(), "mh-new-" + tag + i, "ah-" + tag, "ch", now, now.plusSeconds(300), false);
             codes.insertFailure("fh-old-" + tag + i, oldCode);
             codes.insertFailure("fh-new-" + tag + i, now);
             oldSessions[i] = UUID.randomUUID();
@@ -53,7 +55,7 @@ class AuthCleanupAcrossSocietiesIT extends AbstractIntegrationTest {
         assertThat(count("login_session where id in (?, ?)", oldSessions[0], oldSessions[1])).isEqualTo(2);
         assertThat(com.hsp.common.tenancy.SocietyContext.current()).isNull();
 
-        int removed = new AuthCleanupJob(codes, sessions, clock).run();
+        int removed = new AuthCleanupJob(codes, sessions, actionTries, knownDevices, clock).run();
 
         assertThat(removed).isGreaterThanOrEqualTo(2 + 2 + 2);
         assertThat(count("login_code where mobile_hash like ?", "mh-old-" + tag + "%")).isZero();

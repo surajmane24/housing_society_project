@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -25,7 +26,7 @@ class TesterSec4IT extends AbstractIntegrationTest {
     }
 
     private String fam(String mobile) {
-        return "{\"name\":\"Probe Name\",\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
+        return "{\"name\":\"Probe Name\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
     }
 
     @Test

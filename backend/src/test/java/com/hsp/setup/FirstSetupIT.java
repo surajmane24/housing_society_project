@@ -5,14 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hsp.HspApplication;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.testsupport.AuthApi;
 import com.hsp.common.testsupport.TestDatabase;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
+import com.hsp.common.testsupport.TestPeople;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -21,11 +19,8 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -65,15 +60,18 @@ class FirstSetupIT {
     @BeforeEach
     void emptySystem() {
         // audit_log is append-only, also against TRUNCATE (V7): it is never emptied, and the tests count their own rows only
-        jdbc.execute("truncate table login_code, login_session, refresh_token, society_member, person, society cascade");
+        jdbc.execute("truncate table mail_address_attempt, login_code, login_session, refresh_token, society_member, person, society cascade");
     }
 
     private int count(String table) {
         return jdbc.queryForObject("select count(*) from " + table, Integer.class);
     }
 
+    /** The address of the test data for this number, so {@code sender.lastCode(mobile)} finds the code. */
+    private static final String EMAIL = TestPeople.emailOf("9876543210");
+
     private static FirstSetupService.Input input() {
-        return FirstSetupService.Input.validated("Green Park Society", "Asha Patil", "98765 43210");
+        return FirstSetupService.Input.validated("Green Park Society", "Asha Patil", "98765 43210", EMAIL);
     }
 
     @Test
@@ -86,13 +84,14 @@ class FirstSetupIT {
         assertThat(member.get("invited_by")).isNull();
         assertThat(member.get("roles").toString()).contains("SOCIETY_ADMIN");
         assertThat(jdbc.queryForObject("select mobile from person", String.class)).isEqualTo("+919876543210");
+        assertThat(jdbc.queryForMap("select email, email_confirmed_at from person")).containsEntry("email", EMAIL).containsEntry("email_confirmed_at", null);
         assertThat(jdbc.queryForObject("select name from society", String.class)).isEqualTo("Green Park Society");
         assertThat(jdbc.queryForObject("select created_by from society", String.class)).isEqualTo("operator");
         assertThat(jdbc.queryForObject("select society_id = (select id from society) from society_member", Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("select invite_expires_at > invited_at + interval '29 days' from society_member", Boolean.class)).isTrue();
         var event = jdbc.queryForMap("select * from audit_log where action = 'SETUP' and society_id = (select id from society)");
         assertThat(event).containsEntry("actor", "operator");
-        assertThat(event.get("detail").toString()).doesNotContain("9876543210");
+        assertThat(event.get("detail").toString()).doesNotContain("9876543210").contains("t***@example.in");
     }
 
     @Test
@@ -100,7 +99,7 @@ class FirstSetupIT {
         setup.setUp(input());
         String before = jdbc.queryForObject("select string_agg(id::text || version, ',') from (select id, version from society union all select id, version from person union all select id, version from society_member) x", String.class);
         assertThat(setup.setUp(input())).isEqualTo(FirstSetupService.Result.ALREADY_SET_UP);
-        assertThat(setup.setUp(FirstSetupService.Input.validated("Other Society", "Someone Else", "9123456780")))
+        assertThat(setup.setUp(FirstSetupService.Input.validated("Other Society", "Someone Else", "9123456780", "other@example.in")))
                 .isEqualTo(FirstSetupService.Result.ALREADY_SET_UP);
         assertThat(count("society")).isEqualTo(1);
         assertThat(count("person")).isEqualTo(1);
@@ -127,11 +126,15 @@ class FirstSetupIT {
 
     @Test
     void invalidInputStopsWithAMessageAndCreatesNothing() {
-        assertThatThrownBy(() -> FirstSetupService.Input.validated("", "Asha", "9876543210")).hasMessageContaining("society name");
-        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "A", "9876543210")).hasMessageContaining("admin name");
-        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "Asha", "12345")).hasMessageContaining("mobile number");
-        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "Asha", null)).hasMessageContaining("mobile number");
-        assertThatThrownBy(() -> FirstSetupService.Input.validated(null, "Asha", "9876543210")).hasMessageContaining("society name");
+        assertThatThrownBy(() -> FirstSetupService.Input.validated("", "Asha", "9876543210", EMAIL)).hasMessageContaining("society name");
+        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "A", "9876543210", EMAIL)).hasMessageContaining("admin name");
+        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "Asha", "12345", EMAIL)).hasMessageContaining("mobile number");
+        assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "Asha", null, EMAIL)).hasMessageContaining("mobile number");
+        assertThatThrownBy(() -> FirstSetupService.Input.validated(null, "Asha", "9876543210", EMAIL)).hasMessageContaining("society name");
+        for (String bad : new String[] {null, "", "asha", "Asha <asha@example.in>", "a@example.in, b@example.in", "a@example.in\r\nBcc: b@example.in"}) {
+            assertThatThrownBy(() -> FirstSetupService.Input.validated("Society", "Asha", "9876543210", bad)).as(String.valueOf(bad))
+                    .hasMessage("The admin needs a valid e-mail address, the login codes go there (HSP_SETUP_ADMIN_EMAIL).");
+        }
         assertThat(count("society")).isZero();
         assertThat(count("person")).isZero();
     }
@@ -190,42 +193,21 @@ class FirstSetupIT {
 
     // ---- the real command, started like `java -jar hsp-backend.jar setup` ------------------------------------
 
-    /** Starts the application in command mode against this database and returns the exit code and what it printed. */
-    private record CommandRun(int exitCode, String output, int port) {}
-
-    private CommandRun command(String name, String... properties) {
-        PrintStream original = System.out;
-        ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        System.setOut(new PrintStream(captured, true));
-        try {
-            SpringApplication app = new SpringApplication(HspApplication.class);
-            java.util.List<String> args = new java.util.ArrayList<>(List.of(name, "--spring.profiles.active=test",
-                    "--spring.datasource.url=" + POSTGRES.getJdbcUrl(), "--spring.datasource.username=" + TestDatabase.APP_USER,
-                    "--spring.datasource.password=" + TestDatabase.APP_PASSWORD, "--spring.flyway.user=" + POSTGRES.getUsername(),
-                    "--spring.flyway.password=" + POSTGRES.getPassword(), "--server.port=-1", "--hsp.command=" + name,
-                    "--hsp.auth.cleanup-enabled=false", "--spring.main.banner-mode=off"));
-            for (String p : properties) {
-                args.add("--" + p);
-            }
-            try (ConfigurableApplicationContext ctx = app.run(args.toArray(String[]::new))) {
-                int port = ctx instanceof WebServerApplicationContext w && w.getWebServer() != null ? w.getWebServer().getPort() : -1;
-                return new CommandRun(SpringApplication.exit(ctx), captured.toString(), port);
-            }
-        } finally {
-            System.setOut(original);
-        }
+    private static CommandRunner.Run command(String name, String... properties) {
+        return CommandRunner.run(POSTGRES, name, properties);
     }
 
     @Test
     void theSetupCommandCreatesTheSocietyPrintsAMaskedNumberAndOpensNoPort() {
-        CommandRun run = command("setup", "HSP_SETUP_SOCIETY_NAME=Green Park Society", "HSP_SETUP_ADMIN_NAME=Asha Patil",
-                "HSP_SETUP_ADMIN_MOBILE=+91 98765 43210");
+        CommandRunner.Run run = command("setup", "HSP_SETUP_SOCIETY_NAME=Green Park Society", "HSP_SETUP_ADMIN_NAME=Asha Patil",
+                "HSP_SETUP_ADMIN_MOBILE=+91 98765 43210", "HSP_SETUP_ADMIN_EMAIL=" + EMAIL);
         assertThat(run.exitCode()).isZero();
-        assertThat(run.output()).contains("Set-up done").contains("+91 ******3210").doesNotContain("9876543210");
+        assertThat(run.output()).contains("Set-up done").contains("+91 ******3210").contains("t***@example.in").doesNotContain("9876543210");
         assertThat(run.port()).isLessThanOrEqualTo(0);
         assertThat(count("society")).isEqualTo(1);
 
-        CommandRun again = command("setup", "HSP_SETUP_SOCIETY_NAME=Other", "HSP_SETUP_ADMIN_NAME=Someone", "HSP_SETUP_ADMIN_MOBILE=9123456780");
+        CommandRunner.Run again = command("setup", "HSP_SETUP_SOCIETY_NAME=Other", "HSP_SETUP_ADMIN_NAME=Someone", "HSP_SETUP_ADMIN_MOBILE=9123456780",
+                "HSP_SETUP_ADMIN_EMAIL=other@example.in");
         assertThat(again.exitCode()).isZero();
         assertThat(again.output()).contains("Already set up");
         assertThat(count("society")).isEqualTo(1);
@@ -233,12 +215,16 @@ class FirstSetupIT {
 
     @Test
     void theSetupCommandRefusesBadInputWithExitCode2AndCreatesNothing() {
-        CommandRun run = command("setup", "HSP_SETUP_SOCIETY_NAME=Green Park Society", "HSP_SETUP_ADMIN_NAME=Asha Patil",
+        CommandRunner.Run run = command("setup", "HSP_SETUP_SOCIETY_NAME=Green Park Society", "HSP_SETUP_ADMIN_NAME=Asha Patil",
                 "HSP_SETUP_ADMIN_MOBILE=12345");
         assertThat(run.exitCode()).isEqualTo(2);
         assertThat(run.output()).contains("NOT DONE").contains("HSP_SETUP_ADMIN_MOBILE");
         assertThat(count("society")).isZero();
         assertThat(command("setup").exitCode()).isEqualTo(2);
+        CommandRunner.Run noAddress = command("setup", "HSP_SETUP_SOCIETY_NAME=Green Park Society", "HSP_SETUP_ADMIN_NAME=Asha Patil", "HSP_SETUP_ADMIN_MOBILE=9876543210");
+        assertThat(noAddress.exitCode()).isEqualTo(2);
+        assertThat(noAddress.output()).contains("NOT DONE").contains("HSP_SETUP_ADMIN_EMAIL");
+        assertThat(count("society")).isZero();
     }
 
     /** E-6: the only admin loses the number; the operator changes it, the old number stops working. */
@@ -250,7 +236,7 @@ class FirstSetupIT {
         api.login(oldNumber, sender.lastCode(oldNumber).orElseThrow(), "MOBILE").andExpect(status().isOk());
         assertThat(jdbc.queryForObject("select count(*) from login_session where ended_at is null", Integer.class)).isEqualTo(1);
 
-        CommandRun run = command("change-mobile", "HSP_SETUP_OLD_MOBILE=9876543210", "HSP_SETUP_NEW_MOBILE=9123456780");
+        CommandRunner.Run run = command("change-mobile", "HSP_SETUP_OLD_MOBILE=9876543210", "HSP_SETUP_NEW_MOBILE=9123456780");
         assertThat(run.exitCode()).isZero();
         assertThat(run.output()).contains("+91 ******3210").contains("+91 ******6780").doesNotContain("9123456780");
         assertThat(jdbc.queryForObject("select mobile from person", String.class)).isEqualTo("+919123456780");
@@ -263,12 +249,13 @@ class FirstSetupIT {
 
         // the old number no longer gets a code; the new one does
         clock.advance(java.time.Duration.ofSeconds(61));
-        int before = sender.count(oldNumber);
+        // the address of the person did not change (F-002 AC-6.6): both numbers would be mailed there
+        int before = sender.mailsTo(EMAIL).size();
         api.requestCode(oldNumber, TestLogin.randomAddress()).andExpect(status().isAccepted());
-        assertThat(sender.count(oldNumber)).isEqualTo(before);
+        assertThat(sender.mailsTo(EMAIL)).hasSize(before);
         MobileNumber newNumber = MobileNumber.of("9123456780");
         api.requestCode(newNumber, TestLogin.randomAddress()).andExpect(status().isAccepted());
-        api.login(newNumber, sender.lastCode(newNumber).orElseThrow(), "WEB").andExpect(status().isOk());
+        api.login(newNumber, sender.lastCodeTo(EMAIL).orElseThrow(), "WEB").andExpect(status().isOk());
         clock.reset();
     }
 
@@ -276,8 +263,8 @@ class FirstSetupIT {
     void theChangeMobileCommandRefusesAnUnknownOldNumberAndANumberInUse() {
         setup.setUp(input());
         assertThat(command("change-mobile", "HSP_SETUP_OLD_MOBILE=9000000001", "HSP_SETUP_NEW_MOBILE=9123456780").exitCode()).isEqualTo(2);
-        jdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile) values (gen_random_uuid(), now(), 't', now(), 't', 'Other', '+919123456780')");
-        CommandRun inUse = command("change-mobile", "HSP_SETUP_OLD_MOBILE=9876543210", "HSP_SETUP_NEW_MOBILE=9123456780");
+        jdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 't', now(), 't', 'Other', '+919123456780', 'other@example.in')");
+        CommandRunner.Run inUse = command("change-mobile", "HSP_SETUP_OLD_MOBILE=9876543210", "HSP_SETUP_NEW_MOBILE=9123456780");
         assertThat(inUse.exitCode()).isEqualTo(2);
         assertThat(inUse.output()).doesNotContain("9123456780");
         assertThat(jdbc.queryForObject("select count(*) from person where mobile = '+919876543210'", Integer.class)).isEqualTo(1);

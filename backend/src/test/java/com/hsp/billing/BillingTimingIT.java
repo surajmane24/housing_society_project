@@ -8,6 +8,7 @@ import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -107,7 +108,7 @@ class BillingTimingIT extends AbstractIntegrationTest {
                     java.math.BigDecimal.valueOf(500 + i % 700, 0).setScale(2)});
             UUID ownerPerson = UUID.randomUUID();
             UUID ownerMember = UUID.randomUUID();
-            personRows.add(new Object[] {ownerPerson, "Owner " + i, "+91" + mobile++});
+            personRows.add(new Object[] {ownerPerson, "Owner " + i, "+91" + mobile, TestPeople.emailOf("+91" + mobile++)});
             memberRows.add(new Object[] {ownerMember, society, ownerPerson, "OWNER"});
             linkRows.add(new Object[] {UUID.randomUUID(), society, flat, ownerMember, null, "OWNER", "OWNER", true, movedIn});
             if (i >= COMMERCIAL && i < COMMERCIAL + TENANCIES) {
@@ -115,13 +116,13 @@ class BillingTimingIT extends AbstractIntegrationTest {
                 UUID tenantPerson = UUID.randomUUID();
                 UUID tenantMember = UUID.randomUUID();
                 tenancyRows.add(new Object[] {tenancy, society, flat, movedIn});
-                personRows.add(new Object[] {tenantPerson, "Tenant " + i, "+91" + mobile++});
+                personRows.add(new Object[] {tenantPerson, "Tenant " + i, "+91" + mobile, TestPeople.emailOf("+91" + mobile++)});
                 memberRows.add(new Object[] {tenantMember, society, tenantPerson, "TENANT"});
                 linkRows.add(new Object[] {UUID.randomUUID(), society, flat, tenantMember, tenancy, "TENANT", "TENANT", true, movedIn});
             }
         }
         jdbc.batchUpdate("insert into flat (id, society_id, " + AUDIT + ", wing_id, number, floor, type, use, area, owner_lives_here) values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, true)", flatRows);
-        jdbc.batchUpdate("insert into person (id, " + AUDIT + ", name, mobile) values (?, " + NOW + ", ?, ?)", personRows);
+        jdbc.batchUpdate("insert into person (id, " + AUDIT + ", name, mobile, email) values (?, " + NOW + ", ?, ?, ?)", personRows);
         jdbc.batchUpdate("insert into society_member (id, society_id, " + AUDIT + ", person_id, roles, status, invited_at, roles_follow_links)"
                 + " values (?, ?, " + NOW + ", ?, ARRAY[?]::varchar[], 'ACTIVE', now(), true)", memberRows);
         jdbc.batchUpdate("insert into tenancy (id, society_id, " + AUDIT + ", flat_id, moved_in_on) values (?, ?, " + NOW + ", ?, ?)", tenancyRows);

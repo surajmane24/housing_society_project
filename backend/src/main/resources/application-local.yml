@@ -38,7 +38,7 @@ hsp:
     jwt-secret: local-only-jwt-secret-0123456789abcdef-hsp
     hash-key: local-only-hash-key-0123456789abcdef-hsp
     cookie-secure: false
-    code-delivery: mail-catcher
+    code-delivery: email
   storage:
     # F-007: the S3 server of compose.yaml with the LOCAL ONLY keys of .env.example (the guard refuses them outside local, test and dev)
     endpoint: ${S3_ENDPOINT:http://localhost:${S3_API_PORT:9000}}

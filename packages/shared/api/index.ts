@@ -31,6 +31,8 @@ export * from './dues';
 export * from './hooks/dues';
 export * from './notifications';
 export * from './hooks/notifications';
+export * from './loginEmail';
+export * from './hooks/loginEmail';
 export * from './emailConfirmation';
 export * from './hooks/emailConfirmation';
 export * from './notificationSettings';

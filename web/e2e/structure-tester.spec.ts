@@ -12,7 +12,7 @@ import {
   shot,
   test,
 } from './support';
-import { sql } from './db';
+import { clearLoginLimits, sql } from './db';
 
 /**
  * F-003 slices 0 and A, the Tester's own browser checks (structure-tester.spec.ts), written from the requirements:
@@ -29,7 +29,8 @@ const TENANT = { mobile: '9000000303', digits: '919000000303' };
 const BLUE_ADMIN = { mobile: '9000000401', digits: '919000000401' };
 const LONG_CODE = 'WING0123456'.slice(0, 10); // 10 characters, the longest wing code
 
-const forgetCodes = () => sql('DELETE FROM login_code; DELETE FROM login_failure;');
+/** Also the ten codes an hour of one mailbox (F-025 AC-2.5): the admin logs in in every test of this file. */
+const forgetCodes = clearLoginLimits;
 
 async function startSession(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
   forgetCodes();
@@ -232,6 +233,7 @@ test('Admin: names with hidden characters are refused in the forms; Devanagari j
   await page.goto('/people/invite');
   await page.getByLabel('Name').fill('Asha​Patil');
   await page.getByLabel('Mobile number').fill('9000000501');
+  await page.getByLabel('E-mail address').fill('u9000000501@example.in');
   await page.getByRole('checkbox', { name: 'Committee member' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByText(text)).toBeVisible();

@@ -9,6 +9,7 @@ import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.UniqueMobiles;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -54,13 +55,13 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
     /** F-024: a person is visible and changeable only through a membership, so person and membership are saved in ONE transaction of the society. */
     private Member member(Society s, String name, MobileNumber mobile, EnumSet<Role> roles) {
         SocietyContext.set(s.getId());
-        return tx.execute(t -> members.save(new Member(persons.save(new Person(name, mobile)), roles, "A-101", MemberStatus.INVITED, null,
+        return tx.execute(t -> members.save(new Member(persons.save(TestPeople.person(name, mobile)), roles, "A-101", MemberStatus.INVITED, null,
                 Instant.now(), Instant.now().plusSeconds(3600))));
     }
 
     /** A person alone is inserted inside a bound transaction (the insert policy needs one); it has no membership yet. */
     private Person person(Society s, String name, MobileNumber mobile) {
-        return SocietyContext.runAs(s.getId(), () -> persons.save(new Person(name, mobile)));
+        return SocietyContext.runAs(s.getId(), () -> persons.save(TestPeople.person(name, mobile)));
     }
 
     @Test
@@ -86,7 +87,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
         MobileNumber m = randomMobile();
         Society s = society();
         person(s, "First", m);
-        assertThatThrownBy(() -> SocietyContext.runAs(s.getId(), () -> persons.saveAndFlush(new Person("Second", m))))
+        assertThatThrownBy(() -> SocietyContext.runAs(s.getId(), () -> persons.saveAndFlush(TestPeople.person("Second", m))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -100,7 +101,7 @@ class MemberPersistenceIT extends AbstractIntegrationTest {
             persons.delete(first);
             assertThat(persons.findById(first.getId())).isEmpty();
             assertThat(persons.findByMobile(m.e164())).isEmpty();
-            assertThat(persons.save(new Person("Back", m)).getId()).isNotEqualTo(first.getId());
+            assertThat(persons.save(TestPeople.person("Back", m)).getId()).isNotEqualTo(first.getId());
         });
     }
 

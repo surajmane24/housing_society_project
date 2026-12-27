@@ -255,7 +255,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_2"];
+        post: operations["cancel_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -623,7 +623,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start"];
+        post: operations["start_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,7 +864,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["change_1"];
+        put: operations["change_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -897,7 +897,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1480,6 +1480,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/login-email/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post: operations["start"];
+        delete: operations["cancel_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/current-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["proveCurrent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/new-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/login-email/change/new-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notification-settings": {
         parameters: {
             query?: never;
@@ -1888,7 +1952,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["open"];
-        put: operations["change"];
+        put: operations["change_1"];
         post?: never;
         delete: operations["delete_1"];
         options?: never;
@@ -2265,6 +2329,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/email-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["emailSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{id}": {
         parameters: {
             query?: never;
@@ -2323,6 +2403,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["renewInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{id}/login-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2865,6 +2961,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ChangePersonEmailRequest: {
+            confirmed: boolean;
+            /** Format: email */
+            email: string;
+            /** Format: int64 */
+            version: number;
+        };
         ChannelWill: {
             reason?: string | null;
             willSend?: boolean;
@@ -3351,6 +3454,17 @@ export interface components {
              */
             totalOverdue?: string;
         };
+        EmailChangeState: {
+            /** Format: date-time */
+            currentCodeValidUntil?: string;
+            hasAddress: boolean;
+            /** Format: date-time */
+            newCodeValidUntil?: string;
+            /** Format: date-time */
+            proofValidUntil?: string;
+            /** @enum {string} */
+            step: "NONE" | "PROVE_CURRENT" | "ENTER_NEW" | "PROVE_NEW";
+        };
         EmailCodeRequest: {
             /** @example 123456 */
             code: string;
@@ -3361,6 +3475,10 @@ export interface components {
         };
         EmailConfirmed: {
             emailConfirmed: boolean;
+        };
+        EmailSummary: {
+            /** Format: int64 */
+            cannotLogIn: number;
         };
         EndPreview: {
             endingLinks: components["schemas"]["LinkView"][];
@@ -3960,6 +4078,8 @@ export interface components {
         };
         ImportCounts: {
             /** Format: int32 */
+            existingPeopleAddressUnchanged: number;
+            /** Format: int32 */
             linksToExistingPeople: number;
             /** Format: int32 */
             newFlats: number;
@@ -4040,6 +4160,8 @@ export interface components {
             kind: string;
         };
         InviteRequest: {
+            /** Format: email */
+            email: string;
             mobile: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
@@ -4309,6 +4431,8 @@ export interface components {
             confirmed: boolean;
         };
         MyFamilyRequest: {
+            /** Format: email */
+            email: string;
             /** @enum {string} */
             familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
             mobile: string;
@@ -4402,6 +4526,16 @@ export interface components {
             size?: number;
             /** Format: int64 */
             totalItems?: number;
+        };
+        NewAddressCodeRequest: {
+            /** @example 123456 */
+            code: string;
+            /** Format: email */
+            email: string;
+        };
+        NewAddressRequest: {
+            /** Format: email */
+            email: string;
         };
         NewRateRequest: {
             /**
@@ -4638,14 +4772,14 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             result?: string | null;
         };
         NotificationLogDelivery: {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
         };
@@ -4656,7 +4790,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
             title?: string | null;
@@ -4874,6 +5008,8 @@ export interface components {
             setupVersion?: number;
         };
         OtpRequest: {
+            /** @description Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored. */
+            deviceMark?: string;
             mobile: string;
         };
         OtpResponse: {
@@ -5153,6 +5289,8 @@ export interface components {
             name: string;
         };
         PersonChoice: {
+            /** Format: email */
+            email?: string;
             /** Format: uuid */
             memberId?: string;
             mobile?: string;
@@ -5160,6 +5298,9 @@ export interface components {
             reactivate?: boolean;
         };
         PersonDetails: {
+            email?: string;
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             /** Format: date-time */
             firstLoginAt?: string;
             flatLabels: string[];
@@ -5185,6 +5326,8 @@ export interface components {
             version: number;
         };
         PersonListItem: {
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             flatLabels: string[];
             /** Format: uuid */
             id: string;
@@ -5279,6 +5422,10 @@ export interface components {
             title: string;
             /** @example urn:hsp:problem:validation-failed */
             type: string;
+        };
+        ProofCodeRequest: {
+            /** @example 123456 */
+            code: string;
         };
         Proposal: {
             droppedRoles: string[];
@@ -5664,7 +5811,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "SENT" | "NOT_SENT";
         };
@@ -5673,6 +5820,8 @@ export interface components {
         };
         TokenResponse: {
             accessToken: string;
+            /** @description After a login on MOBILE: keep it in the secure store and send it with every code request */
+            deviceMark?: string;
             /** Format: int64 */
             expiresInSeconds: number;
             /** Format: uuid */
@@ -5689,8 +5838,6 @@ export interface components {
             primaryIndex?: number;
         };
         UpdateMeRequest: {
-            /** Format: email */
-            email?: string;
             language: string;
             name: string;
             /** Format: int64 */
@@ -6215,7 +6362,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6898,7 +7045,7 @@ export interface operations {
             };
         };
     };
-    start: {
+    start_1: {
         parameters: {
             query?: never;
             header?: {
@@ -7352,7 +7499,7 @@ export interface operations {
             };
         };
     };
-    change_1: {
+    change_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -7404,7 +7551,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -8470,6 +8617,136 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    proveCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    newAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeState"];
+                };
+            };
+        };
+    };
+    finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAddressCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
     get_5: {
         parameters: {
             query?: never;
@@ -9201,7 +9478,7 @@ export interface operations {
             };
         };
     };
-    change: {
+    change_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9943,6 +10220,7 @@ export interface operations {
                 role?: string;
                 status?: string;
                 linked?: boolean;
+                emailState?: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             };
             header?: never;
             path?: never;
@@ -9981,6 +10259,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    emailSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSummary"];
                 };
             };
         };
@@ -10095,6 +10393,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePersonEmailRequest"];
             };
         };
         responses: {

@@ -4,6 +4,7 @@ import {
   familySchema,
   linkDatesSchema,
   myFamilySchema,
+  personEmailPath,
   ownerSchema,
   personChoiceSchema,
   pastDateSchema,
@@ -32,17 +33,26 @@ describe('pastDateSchema (design 5.3)', () => {
 describe('personChoiceSchema', () => {
   it('takes an existing person or a new one, never both and never none', () => {
     expect(personChoiceSchema.safeParse({ memberId: 'abc' }).success).toBe(true);
-    expect(personChoiceSchema.safeParse({ name: 'Asha Patil', mobile: '98765 43210' }).success).toBe(true);
+    expect(
+      personChoiceSchema.safeParse({ name: 'Asha Patil', mobile: '98765 43210', email: 'asha@example.in' }).success,
+    ).toBe(true);
+    expect(messages(personChoiceSchema.safeParse({ memberId: 'abc', email: 'asha@example.in' }))).toEqual([
+      ':validation.personChoice',
+    ]);
     expect(messages(personChoiceSchema.safeParse({}))).toEqual([':validation.personChoice']);
     expect(
       messages(personChoiceSchema.safeParse({ memberId: 'abc', name: 'Asha Patil', mobile: '9876543210' })),
     ).toEqual([':validation.personChoice']);
   });
-  it('checks name and number of a new person', () => {
+  it('checks name, number and address of a new person (F-025 AC-6.2)', () => {
     expect(messages(personChoiceSchema.safeParse({ name: 'A', mobile: '12345' }))).toEqual([
       'name:validation.size',
       'mobile:validation.mobile',
+      'email:validation.required',
     ]);
+    expect(messages(personChoiceSchema.safeParse({ name: 'Asha Patil', mobile: '9876543210', email: 'asha' }))).toEqual(
+      ['email:validation.email'],
+    );
   });
 });
 
@@ -75,17 +85,24 @@ describe('forms of the households', () => {
     expect(familySchema(today).safeParse({ ...ok, familyRelation: '' }).success).toBe(false);
     expect(familySchema(today).safeParse({ ...ok, household: 'NONE' }).success).toBe(false);
   });
-  it('my family: always a new person with name and number', () => {
+  it('my family: always a new person with name, number and address', () => {
     expect(
       myFamilySchema(today).safeParse({
         name: 'Kiran Patil',
         mobile: '9876543210',
+        email: 'kiran@example.in',
         familyRelation: 'SPOUSE',
         movedInOn: '',
       }).success,
     ).toBe(true);
     expect(
-      myFamilySchema(today).safeParse({ name: 'K', mobile: '1', familyRelation: 'SPOUSE', movedInOn: '' }).success,
+      myFamilySchema(today).safeParse({
+        name: 'Kiran',
+        mobile: '9876543210',
+        email: '',
+        familyRelation: 'SPOUSE',
+        movedInOn: '',
+      }).success,
     ).toBe(false);
   });
   it('end, transfer and the correction of dates', () => {
@@ -103,9 +120,20 @@ describe('toChoice', () => {
   it('sends an existing person by id, a new person by name and the +91 number', () => {
     expect(toChoice({ memberId: 'm', reactivate: true })).toEqual({ memberId: 'm', reactivate: true });
     expect(toChoice({ memberId: 'm' })).toEqual({ memberId: 'm' });
-    expect(toChoice({ name: ' Asha Patil ', mobile: '98765 43210' })).toEqual({
+    expect(toChoice({ name: ' Asha Patil ', mobile: '98765 43210', email: ' asha@example.in ' })).toEqual({
       name: 'Asha Patil',
       mobile: '+919876543210',
+      email: 'asha@example.in',
     });
+  });
+});
+
+describe('personEmailPath (F-025 BR-11)', () => {
+  it('finds the form field of an address the server refuses', () => {
+    expect(personEmailPath('person.email')).toBe('person.email');
+    expect(personEmailPath('tenants[0].email')).toBe('person.email');
+    expect(personEmailPath('newOwners[2].email')).toBe('newOwners.2.email');
+    for (const other of ['email', 'person.name', 'newOwners[x].email', 'date'])
+      expect(personEmailPath(other)).toBeNull();
   });
 });

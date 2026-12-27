@@ -156,6 +156,7 @@ class FlatImportIT extends AbstractIntegrationTest {
             r1.createCell(2).setCellValue("Owner");
             r1.createCell(4).setCellValue("@evil");
             r1.createCell(5).setCellValue(mobile());
+            r1.createCell(6).setCellValue("evil@example.in"); // F-025: a new person needs an address
             r1.createCell(8).setCellValue("01-01-2020");
             var r2 = res.createRow(2);
             r2.createCell(0).setCellValue("A");
@@ -163,6 +164,7 @@ class FlatImportIT extends AbstractIntegrationTest {
             r2.createCell(2).setCellValue("Owner");
             r2.createCell(4).setCellValue("Plus Person");
             r2.createCell(5).setCellValue("+91 98765 43210"); // a number written +91 is fine
+            r2.createCell(6).setCellValue("plus@example.in");
             r2.createCell(8).setCellValue("01-01-2020");
             wb.createSheet("_hsp").createRow(0).createCell(0).setCellValue(FlatSheets.MARKER);
             wb.setSheetHidden(2, true);

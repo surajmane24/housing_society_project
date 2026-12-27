@@ -11,8 +11,8 @@ import org.springframework.test.context.TestPropertySource;
 /**
  * Starts the application with the real {@code prod} profile and nothing else. The set of values is the same in
  * every class that uses it, so they all share one application context. The start-up guard (ADR-007) is active:
- * the secrets are test values of the right length, and the code sender is the stand-in of {@code src/test}
- * ({@code hsp.auth.code-delivery=recording}), because F-002 has no sender that reaches real phones (AC-8.3).
+ * the secrets are test values of the right length, and the mail settings are those of a real
+ * server with an invented host (F-025 AC-13.1). The recording sender of {@code src/test} still replaces the real one, so no code mail leaves.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
@@ -25,7 +25,8 @@ import org.springframework.test.context.TestPropertySource;
     "HSP_WEB_APP_URL=https://app.example",
     "HSP_JWT_SECRET=prod-like-jwt-secret-for-tests-0123456789abcdef",
     "HSP_AUTH_HASH_KEY=prod-like-hash-key-for-tests-0123456789abcdef",
-    "HSP_CODE_DELIVERY=recording",
+    "HSP_CODE_DELIVERY=email", "HSP_MAIL_ENABLED=true", "HSP_MAIL_FROM=no-reply@example.in", "MAIL_HOST=smtp.example.in", "MAIL_USERNAME=prod-like-mail-user",
+    "MAIL_PASSWORD=prod-like-mail-password",
     // F-007: what the guard sees; the test storage of TestStorage replaces the address and the keys afterwards
     "S3_ENDPOINT=https://storage.example", "S3_REGION=ap-south-1", "S3_BUCKET=hsp-prod-like", "S3_ACCESS_KEY=prod-like-access",
     "S3_SECRET_KEY=prod-like-secret-for-tests",

@@ -55,6 +55,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         } else {
             log.debug("Application error code={} message={}", ex.code(), ex.getMessage());
         }
+        try {
+            ex.afterRollback();
+        } catch (RuntimeException e) {
+            log.error("The record of a refusal could not be written code={} ({})", ex.code(), e.getClass().getSimpleName()); // the answer stays the refusal
+        }
         List<FieldErrorDto> fields = ex.violations().stream()
                 .map(v -> new FieldErrorDto(v.field(), v.messageKey(), filled(problems.message(v.messageKey(), request), v.params())))
                 .toList();
@@ -81,7 +86,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (known.isPresent()) {
             ConstraintErrors mapped = known.get();
             List<FieldErrorDto> fields = mapped.field() == null ? List.of()
-                    : List.of(new FieldErrorDto(mapped.field(), "validation.duplicate", problems.message("validation.duplicate", request)));
+                    : List.of(new FieldErrorDto(mapped.field(), mapped.messageKey(), problems.message(mapped.messageKey(), request)));
             return respond(problems.create(mapped.code(), request, fields));
         }
         return respond(problems.create(ErrorCode.CONFLICT, request));

@@ -13,7 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class HspApplication {
 
     /** The operator commands (design 5.6): the first word of the command line. They start the application without a port. */
-    static final Set<String> COMMANDS = Set.of("setup", "change-mobile");
+    static final Set<String> COMMANDS = Set.of("setup", "change-mobile", "change-email", "renew-invite", "mail-check");
 
     /** The first word that is not an option ({@code --name=value}): the Maven plugin puts {@code --spring.profiles.active} first. */
     static String commandOf(String[] args) {
@@ -27,7 +27,8 @@ public class HspApplication {
             // no port is opened, the command runs once (SetupCommand) and the process ends with its exit code.
             // Command-line arguments beat application.yml, which sets the port to 8080.
             String[] withFlags = Stream.concat(Arrays.stream(args), Stream.of("--server.port=-1", "--hsp.command=" + command,
-                    "--hsp.auth.cleanup-enabled=false")).toArray(String[]::new);
+                    // the mails of the command are handed over before it ends; what waits in the outbox is for the running server
+                    "--hsp.auth.cleanup-enabled=false", "--hsp.notification.async=false", "--hsp.notification.worker-enabled=false")).toArray(String[]::new);
             System.exit(SpringApplication.exit(app.run(withFlags)));
         }
         SpringApplication.run(HspApplication.class, args);

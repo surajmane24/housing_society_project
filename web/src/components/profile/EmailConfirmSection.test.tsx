@@ -22,7 +22,9 @@ describe('e-mail confirmation in the profile (AC-6.1, 6.3, 6.4)', () => {
     expect(await screen.findByTestId('email-confirm-status')).toHaveTextContent('Confirmed');
     expect(screen.queryByRole('button', { name: 'Send code' })).not.toBeInTheDocument();
     unmount();
-    renderApp(<ProfileScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json({ ...ME }) }).fetch });
+    renderApp(<ProfileScreen />, {
+      fetch: fakeServer({ 'GET /api/v1/me': () => json({ ...ME, email: undefined }) }).fetch,
+    });
     await screen.findByTestId('profile-name');
     expect(screen.queryByTestId('email-confirm-status')).not.toBeInTheDocument();
   });

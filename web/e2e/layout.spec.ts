@@ -10,14 +10,14 @@ const LONG_NAME = 'Subramaniam'.repeat(9) + 'X';
 test.afterAll(() => {
   // the test people of the other specs must not meet this one in the list
   sql(
-    `DELETE FROM society_member WHERE id = '22222222-2222-4222-8222-222222222501'; DELETE FROM person WHERE id = '11111111-1111-4111-8111-111111111501';`,
+    `DELETE FROM society_member WHERE id = '22222222-2222-4222-8222-222222222501'; DELETE FROM known_device; DELETE FROM person WHERE id = '11111111-1111-4111-8111-111111111501';`,
   );
 });
 
 test('S-5 at 390 px: a 100 character name wraps, number and roles stay visible', async ({ page, request }) => {
   sql(`
-    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-    VALUES ('11111111-1111-4111-8111-111111111501', now(), 'e2e-seed', now(), 'e2e-seed', 0, '${LONG_NAME}', '+919000000501', 'en')
+    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+    VALUES ('11111111-1111-4111-8111-111111111501', now(), 'e2e-seed', now(), 'e2e-seed', 0, '${LONG_NAME}', '+919000000501', 'u9000000501@example.in', 'en')
     ON CONFLICT DO NOTHING;
     INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles,
                                 flat_label, status, invited_by, invited_at, invite_expires_at, activated_at)

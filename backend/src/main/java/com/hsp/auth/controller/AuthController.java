@@ -6,6 +6,7 @@ import com.hsp.auth.dto.OtpRequest;
 import com.hsp.auth.dto.OtpResponse;
 import com.hsp.auth.dto.RefreshRequest;
 import com.hsp.auth.dto.TokenResponse;
+import com.hsp.auth.service.DeviceCookie;
 import com.hsp.auth.service.LoginCodeService;
 import com.hsp.auth.service.LoginCodeService.LoginOutcome;
 import com.hsp.auth.service.RefreshCookie;
@@ -47,34 +48,40 @@ public class AuthController {
 
     private final LoginCodeService codes;
     private final RefreshCookie cookie;
+    private final DeviceCookie deviceCookie;
     private final SessionService sessions;
     private final AuditLog audit;
     private final ProblemFactory problems;
     private final HspCorsProperties cors;
 
-    public AuthController(LoginCodeService codes, RefreshCookie cookie, SessionService sessions, AuditLog audit,
+    public AuthController(LoginCodeService codes, RefreshCookie cookie, DeviceCookie deviceCookie, SessionService sessions, AuditLog audit,
             ProblemFactory problems, HspCorsProperties cors) {
         this.codes = codes;
         this.cookie = cookie;
+        this.deviceCookie = deviceCookie;
         this.sessions = sessions;
         this.audit = audit;
         this.problems = problems;
         this.cors = cors;
     }
 
-    /** The caller address is the direct connection only; {@code X-Forwarded-For} is not trusted (design 7). */
+    /**
+     * The caller address is the direct connection only; {@code X-Forwarded-For} is not trusted (design 7). The mark of the device comes in the cookie
+     * (web) or in the body (phone).
+     */
     @PostMapping("/otp")
     @PublicEndpoint
     @ResponseStatus(HttpStatus.ACCEPTED)
     public OtpResponse requestCode(@Valid @RequestBody OtpRequest request, HttpServletRequest http) {
-        return codes.requestCode(MobileNumber.of(request.mobile()), http.getRemoteAddr());
+        String cookieMark = deviceMarkOfOurWebApp(http);
+        return codes.requestCode(MobileNumber.of(request.mobile()), http.getRemoteAddr(), cookieMark == null ? request.deviceMark() : cookieMark);
     }
 
     @PostMapping("/login")
     @PublicEndpoint
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         LoginOutcome outcome = codes.login(request.codeRequestId(), MobileNumber.of(request.mobile()), request.code(), request.client(),
-                http.getRemoteAddr());
+                http.getRemoteAddr(), request.client() == ClientType.WEB ? deviceMarkOfOurWebApp(http) : null);
         // Thrown here, after the transaction ended, so the attempt counter stays counted (trap 1)
         if (outcome instanceof LoginOutcome.Incorrect incorrect) {
             throw new HspException(ErrorCode.OTP_INCORRECT, "Wrong code").with("triesLeft", incorrect.triesLeft());
@@ -86,7 +93,18 @@ public class AuthController {
         if (!(outcome instanceof LoginOutcome.Success success)) {
             throw new HspException(ErrorCode.OTP_NOT_VALID, "Code not valid");
         }
-        return tokens(success.session());
+        return tokens(success.session(), success.deviceMark());
+    }
+
+    /** The cookie counts only for a call of our own web app, like the renewal cookie (design 5.9). */
+    private String deviceMarkOfOurWebApp(HttpServletRequest http) {
+        Cookie mark = findCookie(http, DeviceCookie.NAME);
+        return mark != null && fromOurWebApp(http) ? mark.getValue() : null;
+    }
+
+    private boolean fromOurWebApp(HttpServletRequest http) {
+        String origin = http.getHeader(HttpHeaders.ORIGIN);
+        return origin != null && cors.allowedOrigins().contains(origin);
     }
 
     /**
@@ -98,10 +116,9 @@ public class AuthController {
     @PublicEndpoint
     @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = TokenResponse.class)))
     public ResponseEntity<?> refresh(@RequestBody(required = false) RefreshRequest body, HttpServletRequest http) {
-        Cookie webCookie = findCookie(http);
+        Cookie webCookie = findCookie(http, RefreshCookie.NAME);
         if (webCookie != null) {
-            String origin = http.getHeader(HttpHeaders.ORIGIN);
-            if (origin == null || !cors.allowedOrigins().contains(origin)) {
+            if (!fromOurWebApp(http)) {
                 return problem(ErrorCode.FORBIDDEN, http, false);
             }
             return answer(sessions.renew(webCookie.getValue(), ClientType.WEB), http, true);
@@ -136,7 +153,7 @@ public class AuthController {
 
     private ResponseEntity<?> answer(RenewalOutcome outcome, HttpServletRequest http, boolean web) {
         if (outcome instanceof RenewalOutcome.Renewed renewed) {
-            return tokens(renewed.session());
+            return tokens(renewed.session(), null);
         }
         if (outcome instanceof RenewalOutcome.TooManyUses tooMany) {
             // 429, no new token, no Set-Cookie: the session lives and the cookie stays (design 14.4)
@@ -154,27 +171,32 @@ public class AuthController {
         return response.body(detail);
     }
 
-    private static Cookie findCookie(HttpServletRequest http) {
+    private static Cookie findCookie(HttpServletRequest http, String name) {
         if (http.getCookies() == null) {
             return null;
         }
         for (Cookie c : http.getCookies()) {
-            if (RefreshCookie.NAME.equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+            if (name.equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
                 return c;
             }
         }
         return null;
     }
 
-    /** Body for the client; on web the renewal token goes into the cookie and not into the body (AC-2.8). */
-    private ResponseEntity<TokenResponse> tokens(IssuedSession session) {
+    /** Body for the client; on web the renewal token and the mark of the device go into cookies and not into the body (AC-2.8, F-025 AC-12.3). */
+    private ResponseEntity<TokenResponse> tokens(IssuedSession session, String deviceMark) {
         ResponseEntity.BodyBuilder response = ResponseEntity.ok();
         String bodyToken = null;
+        String bodyMark = null;
         if (session.client() == ClientType.WEB) {
             response.header(HttpHeaders.SET_COOKIE, cookie.issue(session.refreshToken(), session.refreshLifetime()).toString());
+            if (deviceMark != null) {
+                response.header(HttpHeaders.SET_COOKIE, deviceCookie.issue(deviceMark).toString());
+            }
         } else {
             bodyToken = session.refreshToken();
+            bodyMark = deviceMark;
         }
-        return response.body(new TokenResponse(session.accessToken(), session.expiresInSeconds(), session.personId(), bodyToken));
+        return response.body(new TokenResponse(session.accessToken(), session.expiresInSeconds(), session.personId(), bodyToken, bodyMark));
     }
 }

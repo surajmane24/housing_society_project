@@ -20,6 +20,7 @@ import {
 import { buildInviteText } from '@hsp/shared/auth';
 import {
   coTenantSchema,
+  personEmailPath,
   endSchema,
   familySchema,
   ownerSchema,
@@ -93,6 +94,13 @@ function useFormSubmit<V extends FieldValues>(
       for (const name of fields) {
         if (found[name]) {
           form.setError(name as Path<V>, { message: found[name] });
+          shown = true;
+        }
+      }
+      for (const [field, text] of Object.entries(found)) {
+        const path = personEmailPath(field);
+        if (path) {
+          form.setError(path as Path<V>, { message: text });
           shown = true;
         }
       }
@@ -212,13 +220,21 @@ function useAfterSave(flat: FlatDetails) {
 }
 
 const personErrors = (
-  errors: { person?: { message?: string; name?: { message?: string }; mobile?: { message?: string } } },
+  errors: {
+    person?: {
+      message?: string;
+      name?: { message?: string };
+      mobile?: { message?: string };
+      email?: { message?: string };
+    };
+  },
   t: (k: string) => string,
 ) => ({
   error: errors.person?.message ? t(errors.person.message) : undefined,
   errors: {
     name: errors.person?.name?.message ? t(errors.person.name.message) : undefined,
     mobile: errors.person?.mobile?.message ? t(errors.person.mobile.message) : undefined,
+    email: errors.person?.email?.message ? t(errors.person.email.message) : undefined,
   },
 });
 

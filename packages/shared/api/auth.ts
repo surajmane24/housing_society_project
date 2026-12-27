@@ -9,8 +9,9 @@ export type ClientType = components['schemas']['LoginRequest']['client'];
 
 /** The typed calls of the login API. Every screen and hook goes through these; none uses fetch (AC-6.4). */
 
-export async function requestCode(client: HspClient, mobile: string): Promise<OtpResponse> {
-  const { data } = await client.POST('/api/v1/auth/otp', { body: { mobile } });
+/** `deviceMark`: phone only, see `DeviceMarkStore`; the web app sends its cookie. */
+export async function requestCode(client: HspClient, mobile: string, deviceMark?: string | null): Promise<OtpResponse> {
+  const { data } = await client.POST('/api/v1/auth/otp', { body: deviceMark ? { mobile, deviceMark } : { mobile } });
   if (!data) throw new Error('Empty response');
   return data;
 }

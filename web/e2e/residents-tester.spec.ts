@@ -12,7 +12,7 @@ import {
   shot,
   test,
 } from './support';
-import { sql } from './db';
+import { clearLoginLimits, sql } from './db';
 
 /**
  * F-003 slice B, the Tester's own browser checks (residents-tester.spec.ts), written from the requirements: the end of access
@@ -28,7 +28,8 @@ const qa = (n: number) => ({
   memberId: `22222222-2222-4222-8222-2222222222${String(n).padStart(2, '0')}`,
 });
 
-const forgetCodes = () => sql('DELETE FROM login_code; DELETE FROM login_failure;');
+/** Also the ten codes an hour of one mailbox (F-025 AC-2.5): the admin logs in in every test of this file. */
+const forgetCodes = clearLoginLimits;
 
 async function startSession(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
   forgetCodes();
@@ -59,7 +60,7 @@ const cleanup = () =>
   sql(`
     DELETE FROM flat_link; DELETE FROM tenancy;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile = '+919000000601');
-    DELETE FROM person WHERE mobile = '+919000000601';
+    DELETE FROM known_device; DELETE FROM person WHERE mobile = '+919000000601';
     DELETE FROM flat WHERE wing_id IN (SELECT id FROM wing WHERE code = 'TB');
     DELETE FROM wing WHERE code = 'TB';
     UPDATE society_member SET status = 'ACTIVE', roles = ARRAY['OWNER']::varchar[], roles_follow_links = false,
@@ -388,7 +389,12 @@ test('AC-7.8: a family member added by a resident shows "added by <name>" to the
   const owner = await apiLogin(request, qa(4));
   const added = await request.post(`${API}/api/v1/my-flats/${flat3}/family`, {
     headers: { Authorization: `Bearer ${owner.accessToken}` },
-    data: { name: 'Added By Owner', mobile: '9000000601', familyRelation: 'DAUGHTER' },
+    data: {
+      name: 'Added By Owner',
+      mobile: '9000000601',
+      email: 'u9000000601@example.in',
+      familyRelation: 'DAUGHTER',
+    },
   });
   expect(added.status(), await added.text()).toBe(201);
   await startSession(page, request, ADMIN);

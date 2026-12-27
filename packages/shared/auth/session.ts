@@ -8,6 +8,8 @@ export interface TokenResult {
   expiresInSeconds: number;
   personId: string;
   refreshToken?: string | undefined;
+  /** After a login on MOBILE: the mark of this device (F-025 AC-12.3). Web has it in a cookie that scripts cannot read. */
+  deviceMark?: string | undefined;
 }
 
 export type SignedOutReason = 'none' | 'expired' | 'loggedOut';
@@ -26,6 +28,15 @@ export interface RefreshTokenStore {
   clear(): Promise<void>;
 }
 
+/**
+ * Mobile keeps the mark of a known device in the same protected storage (F-025 AC-12.3). It is no login: it only gives this phone a few more
+ * code requests when somebody else used up those of the number. So a log-out does not remove it.
+ */
+export interface DeviceMarkStore {
+  get(): Promise<string | null>;
+  set(mark: string): Promise<void>;
+}
+
 export interface SessionOptions {
   client: SessionClientType;
   /**
@@ -35,6 +46,8 @@ export interface SessionOptions {
   renewCall: (refreshToken?: string) => Promise<TokenResult>;
   /** Mobile only. */
   refreshTokenStore?: RefreshTokenStore;
+  /** Mobile only. */
+  deviceMarkStore?: DeviceMarkStore;
   /**
    * A flag without any secret that says "this device had a session". It lets the login screen say "Please log in again"
    * (AC-2.3) after the session ended, when the cookie cannot be read. Web keeps it in localStorage.
@@ -56,6 +69,8 @@ export interface Session {
   subscribe(listener: () => void): () => void;
   /** The access token, kept in memory only. */
   getAccessToken(): string | null;
+  /** The mark this phone sends with a code request; null on web, and when there is none. Never fails. */
+  getDeviceMark(): Promise<string | null>;
   /** Page load / app start: renews once with what the device holds, and says where we are. Also the "Try again" action. */
   start(): Promise<void>;
   /** After a successful login. */
@@ -114,6 +129,13 @@ export function createSession(options: SessionOptions): Session {
       if (!tokens.refreshToken || !store) throw new Error('A mobile session needs a refresh token and a secure store');
       // save the new renewal token BEFORE the new access token is used: the old one may already be used up
       await store.set(tokens.refreshToken);
+      if (tokens.deviceMark) {
+        try {
+          await options.deviceMarkStore?.set(tokens.deviceMark);
+        } catch {
+          // the login works without it
+        }
+      }
     }
     const before = state.status === 'signedIn' ? state.personId : null;
     accessToken = tokens.accessToken;
@@ -180,6 +202,13 @@ export function createSession(options: SessionOptions): Session {
       return () => listeners.delete(listener);
     },
     getAccessToken: () => accessToken,
+    async getDeviceMark() {
+      try {
+        return (await options.deviceMarkStore?.get()) ?? null;
+      } catch {
+        return null; // a code can be asked for without it
+      }
+    },
     async start() {
       setState({ status: 'starting' });
       await renew();

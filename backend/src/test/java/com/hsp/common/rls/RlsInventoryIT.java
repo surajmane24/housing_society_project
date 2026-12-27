@@ -64,6 +64,9 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),
             Map.entry("email_daily_count", new Line("T", false, Set.of(), "SIU")),
+            // F-025 V29: mails per day and class, codes per target address (keyed hashes); no row can be deleted by the application
+            Map.entry("mail_daily_count", new Line("T", false, Set.of(), "SIU")),
+            Map.entry("mail_address_attempt", new Line("T", false, Set.of(), "SI")),
             // F-007 V21: the file store (a row is never deleted, so no D)
             Map.entry("stored_file", new Line("S", true, Set.of("society_isolation"), "SIU")),
             // F-007 V22: expenses and the approval setting (an expense is cancelled, never deleted)
@@ -76,6 +79,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("upload_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
             // F-012 V28: files made by an export; the same
             Map.entry("export_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
+            // F-025 V32: actions with a limit per person; the same
+            Map.entry("action_attempt", new Line("S", true, Set.of("society_isolation"), "SI")),
             // F-009 V25: complaints; nothing is ever deleted, and a reminder that was made is never changed
             Map.entry("complaint", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("complaint_entry", new Line("S", true, Set.of("society_isolation"), "SIU")),
@@ -92,6 +97,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("login_code", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("login_failure", new Line("T", false, Set.of(), "SID")),
             Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
+            // F-025 V33: the devices a number logged in on (keyed hashes), asked before the login
+            Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
             Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),

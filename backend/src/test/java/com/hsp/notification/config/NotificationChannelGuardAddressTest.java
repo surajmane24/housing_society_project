@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.env.MockEnvironment;
 
 /**
@@ -17,6 +20,7 @@ import org.springframework.mock.env.MockEnvironment;
  * resolves to a loopback, any-local or link-local address, whatever its spelling; a real or private relay is still allowed; local,
  * test and dev keep the catcher; the message never repeats the host.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class NotificationChannelGuardAddressTest {
 
     /** IP literals and catcher names: no DNS look-up is needed for any of them. */
@@ -61,6 +65,21 @@ class NotificationChannelGuardAddressTest {
         assertThat(NotificationChannelGuard.problems(true, "203.0.113.10")).isEmpty();
         assertThat(NotificationChannelGuard.problems(true, "not-resolvable.example", LOOKUP)).as("missing settings never stop the start").isEmpty();
         assertThat(NotificationChannelGuard.problems(true, ".", LOOKUP)).isEmpty();
+    }
+
+    /** F-025 AC-13.7: an unknown host name does not stop a strict start, but the operator sees an error line; the line holds no host. */
+    @Test
+    void anUnknownHostNameIsAnErrorLineOfAStrictStart(CapturedOutput output) {
+        MockEnvironment env = new MockEnvironment().withProperty("spring.mail.host", "smtp.provider.example");
+        env.setActiveProfiles("prod");
+        new NotificationChannelGuard(env, LOOKUP).afterSingletonsInstantiated();
+        env.setProperty("spring.mail.host", "not-resolvable.example");
+        env.setActiveProfiles("local");
+        new NotificationChannelGuard(env, LOOKUP).afterSingletonsInstantiated();
+        assertThat(output.getAll()).doesNotContain("login codes cannot be sent");
+        env.setActiveProfiles("prod");
+        new NotificationChannelGuard(env, LOOKUP).afterSingletonsInstantiated();
+        assertThat(output.getAll()).contains("ERROR").contains("login codes cannot be sent: mail host not found").doesNotContain("resolvable");
     }
 
     @Test

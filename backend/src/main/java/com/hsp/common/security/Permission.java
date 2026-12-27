@@ -14,6 +14,8 @@ public enum Permission {
     PEOPLE_INVITE,
     PEOPLE_EDIT,
     PEOPLE_DEACTIVATE,
+    /** F-025: see the full e-mail address of a person of the society, where his login codes go, and how many people cannot log in for want of one. */
+    PEOPLE_LOGIN_EMAIL,
     /** See the society profile (every member of the society). */
     SOCIETY_VIEW,
     /** See PAN and GSTIN of the society (Q12). */

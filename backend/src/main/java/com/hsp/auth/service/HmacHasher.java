@@ -1,6 +1,8 @@
 package com.hsp.auth.service;
 
 import com.hsp.auth.config.HspAuthProperties;
+import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.security.KeyedHasher;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +18,7 @@ import org.springframework.stereotype.Component;
  * in clear (design section 4). Also the keyed MAC of renewal tokens and sessions (SEC-2), and the constant-time compare.
  */
 @Component
-public class HmacHasher {
+public class HmacHasher implements KeyedHasher {
 
     private final SecretKeySpec key;
 
@@ -24,7 +26,7 @@ public class HmacHasher {
         this.key = new SecretKeySpec(props.hashKey().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
-    /** 64 hex characters. */
+    @Override
     public String hash(String value) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -33,6 +35,11 @@ public class HmacHasher {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HmacSHA256 is not available", e);
         }
+    }
+
+    /** The hash of a mobile number, the same everywhere (design 7.4). */
+    public String mobileHash(MobileNumber mobile) {
+        return hash("mobile:" + mobile.e164());
     }
 
     public static boolean constantTimeEquals(String a, String b) {

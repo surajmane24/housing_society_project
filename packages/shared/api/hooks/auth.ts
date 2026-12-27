@@ -18,8 +18,10 @@ import type { HspClient } from '../client';
 export const meQueryKey = ['me'] as const;
 
 /** Asks for a login code. The answer is the same for every valid number (BR-7). */
-export function useRequestCode(client: HspClient) {
-  return useMutation({ mutationFn: (mobile: string) => requestCode(client, mobile) });
+export function useRequestCode(client: HspClient, session?: Pick<Session, 'getDeviceMark'>) {
+  return useMutation({
+    mutationFn: async (mobile: string) => requestCode(client, mobile, await session?.getDeviceMark()),
+  });
 }
 
 /** Enters the code. On success the session is signed in and the profile is read again. */
@@ -91,7 +93,7 @@ export function useActivate(client: HspClient) {
   });
 }
 
-export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; masked: string };
+export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; masked: string; validMinutes: number };
 
 /**
  * The state of the login screens (S-1, S-2), the same for web and mobile: which step is shown, asking for a code, the
@@ -104,7 +106,7 @@ export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; mas
 export function useLoginFlow(client: HspClient, session: Session, clientType: ClientType) {
   const [step, setStep] = useState<LoginStep>({ kind: 'mobile' });
   const countdown = useCountdown();
-  const request = useRequestCode(client);
+  const request = useRequestCode(client, session);
   const login = useLogin(client, session, clientType);
   const codeRequestId = useRef<string | null>(null);
 
@@ -112,7 +114,12 @@ export function useLoginFlow(client: HspClient, session: Session, clientType: Cl
     const answer = await request.mutateAsync(mobile);
     codeRequestId.current = answer.codeRequestId;
     countdown.start(answer.resendAfterSeconds);
-    setStep({ kind: 'code', mobile, masked: answer.maskedMobile });
+    setStep({
+      kind: 'code',
+      mobile,
+      masked: answer.maskedMobile,
+      validMinutes: Math.ceil(answer.expiresInSeconds / 60),
+    });
   };
   const submitCode = async (code: string) => {
     if (step.kind !== 'code' || !codeRequestId.current) throw new Error('No code was asked for yet');

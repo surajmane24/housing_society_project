@@ -35,20 +35,21 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     static final Duration MAX_ACCESS_TTL = Duration.ofMinutes(15);
 
     private static final String AUTH = "hsp.auth.";
-    private static final List<String> DURATIONS = List.of("code-ttl", "resend-after", "access-ttl", "reuse-window",
+    private static final List<String> DURATIONS = List.of("code-ttl", "device-ttl", "resend-after", "access-ttl", "reuse-window",
             "idle-web", "idle-mobile", "session-max", "invite-ttl");
     private static final List<String> COUNTS = List.of("code-max-tries", "codes-per-number-hour",
-            "codes-per-number-day", "codes-per-address-hour", "wrong-codes-per-address-hour", "wrong-codes-per-address-day",
-            "wrong-codes-warn-day", "reuse-max-uses");
+            "codes-per-number-day", "codes-per-address-hour", "codes-per-number-address-hour", "codes-per-number-address-day",
+            "device-reserve-per-day", "wrong-codes-per-address-hour", "wrong-codes-per-address-day", "wrong-codes-warn-day", "reuse-max-uses");
 
     /** Upper limits in strict mode (SEC-18, design 5.7): a limit that is switched off by a huge value is refused. */
-    private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15),
+    private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15), "device-ttl", Duration.ofDays(90),
             "reuse-window", Duration.ofMinutes(2), "idle-web", Duration.ofDays(30), "idle-mobile", Duration.ofDays(90),
             "session-max", Duration.ofDays(180), "invite-ttl", Duration.ofDays(90));
     private static final Duration MIN_RESEND_AFTER = Duration.ofSeconds(30);
-    private static final Map<String, Integer> MAX_COUNT = Map.of("code-max-tries", 10, "codes-per-number-hour", 10,
-            "codes-per-number-day", 20, "codes-per-address-hour", 300, "wrong-codes-per-address-hour", 100,
-            "wrong-codes-per-address-day", 300, "wrong-codes-warn-day", 1000, "reuse-max-uses", 20);
+    private static final Map<String, Integer> MAX_COUNT = Map.ofEntries(Map.entry("code-max-tries", 10), Map.entry("codes-per-number-hour", 10), Map.entry("codes-per-number-day", 20),
+            Map.entry("codes-per-address-hour", 300), Map.entry("codes-per-number-address-hour", 10), Map.entry("codes-per-number-address-day", 19),
+            Map.entry("device-reserve-per-day", 5), Map.entry("wrong-codes-per-address-hour", 100), Map.entry("wrong-codes-per-address-day", 300),
+            Map.entry("wrong-codes-warn-day", 1000), Map.entry("reuse-max-uses", 20));
     private static final Set<String> HEALTH_ONLY = Set.of("/actuator/health", "/actuator/health/**");
 
     @Override
@@ -113,6 +114,12 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                 }
             }
         }
+        // F-025 AC-12.2: one connection alone must not be able to use up the day of a number
+        Integer day = wholeNumber(env, AUTH + "codes-per-number-day");
+        Integer dayOfOneAddress = wholeNumber(env, AUTH + "codes-per-number-address-day");
+        if (strict && day != null && dayOfOneAddress != null && dayOfOneAddress >= day) {
+            out.add(AUTH + "codes-per-number-address-day must be less than " + AUTH + "codes-per-number-day");
+        }
         Duration access = duration(env, AUTH + "access-ttl", new ArrayList<>());
         if (access != null && access.compareTo(MAX_ACCESS_TTL) > 0) {
             out.add(AUTH + "access-ttl must be at most 15 minutes");
@@ -129,18 +136,12 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
 
-        // cookie, code delivery, web address
+        // cookie, web address
         String cookieSecure = read(env, AUTH + "cookie-secure", out);
-        String delivery = read(env, AUTH + "code-delivery", out);
         String webUrl = read(env, "hsp.web-app-url", out);
         if (strict) {
             if (!"true".equalsIgnoreCase(blankToNull(cookieSecure))) {
                 out.add("hsp.auth.cookie-secure must be true");
-            }
-            if (delivery == null || delivery.isBlank()) {
-                out.add("hsp.auth.code-delivery (HSP_CODE_DELIVERY) is required");
-            } else if ("mail-catcher".equalsIgnoreCase(delivery.trim())) {
-                out.add("hsp.auth.code-delivery: mail-catcher is not allowed here");
             }
             if (webUrl == null || webUrl.isBlank()) {
                 out.add("hsp.web-app-url (HSP_WEB_APP_URL) is required");
@@ -193,11 +194,81 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         checkFlatSettings(env, strict, out);
+        MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
         checkDatabaseUsers(env, secretsRequired, out);
         if (strict) {
             checkStorageSettings(env, out);
+            if (blankToNull(read(env, "hsp.command", out)) == null) {
+                checkLoginMail(env, out); // an operator command sends no login code (AC-13.5)
+            }
         }
         return out;
+    }
+
+    /** The number, or null when there is none or it cannot be read (that is reported where the setting itself is checked). */
+    private static Integer wholeNumber(Environment env, String key) {
+        try {
+            String raw = blankToNull(read(env, key, new ArrayList<>()));
+            return raw == null ? null : Integer.valueOf(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
+    private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 200, "other-per-day", 2000,
+            "society-floor", 200, "login-codes-per-address-hour", 10, "proof-codes-per-address-hour", 3);
+
+    private static final String MAIL = "hsp.notification.email.";
+
+    /**
+     * F-025 AC-13.1 (ADR-006 amendment 2026-12-27): login codes go by e-mail, so a strict server does not start when they could not be sent, or would
+     * go to the mail server without encryption or without a login of its own. The host itself is looked at by {@code NotificationChannelGuard}.
+     * Every message names the variable, never a value.
+     */
+    private static void checkLoginMail(Environment env, List<String> out) {
+        if (!"email".equals(blankToNull(read(env, AUTH + "code-delivery", out)))) {
+            out.add(AUTH + "code-delivery (HSP_CODE_DELIVERY) must be email");
+        }
+        if (!"true".equalsIgnoreCase(blankToNull(read(env, MAIL + "enabled", out)))) {
+            out.add(MAIL + "enabled (HSP_MAIL_ENABLED) must be true: login codes go by e-mail");
+        }
+        if (!"smtp".equals(blankToNull(read(env, MAIL + "sender", out)))) {
+            out.add(MAIL + "sender must be smtp");
+        }
+        if (com.hsp.common.contact.EmailAddress.parse(read(env, MAIL + "from-address", out)).isEmpty()) {
+            out.add(MAIL + "from-address (HSP_MAIL_FROM) must be a valid e-mail address");
+        }
+        for (Map.Entry<String, String> setting : Map.of("host", "MAIL_HOST", "username", "MAIL_USERNAME", "password", "MAIL_PASSWORD").entrySet()) {
+            if (blankToNull(read(env, "spring.mail." + setting.getKey(), out)) == null) {
+                out.add("spring.mail." + setting.getKey() + " (" + setting.getValue() + ") is required: login codes go by e-mail");
+            }
+        }
+        for (String key : List.of("login-per-day", "account-per-day", "other-per-day")) {
+            if (blankToNull(read(env, MAIL + "limits." + key, out)) == null) {
+                out.add(MAIL + "limits." + key + " must not be blank");
+            }
+        }
+        // a map with dotted keys is not visible to getProperty in every notation, so it is read with the Binder
+        Map<String, String> smtp;
+        try {
+            smtp = Binder.get(env).bind("spring.mail.properties", Bindable.mapOf(String.class, String.class)).orElse(Map.of());
+        } catch (RuntimeException e) {
+            out.add("spring.mail.properties cannot be read");
+            return;
+        }
+        boolean startTls = isTrue(smtp.get("mail.smtp.starttls.enable")) && isTrue(smtp.get("mail.smtp.starttls.required"));
+        if (!startTls && !isTrue(smtp.get("mail.smtp.ssl.enable"))) {
+            out.add("The connection to the mail server must be encrypted: MAIL_SMTP_STARTTLS and MAIL_SMTP_STARTTLS_REQUIRED must be true "
+                    + "(or mail.smtp.ssl.enable)");
+        }
+        if (!isTrue(smtp.get("mail.smtp.ssl.checkserveridentity"))) {
+            out.add("spring.mail.properties: mail.smtp.ssl.checkserveridentity must be true");
+        }
+    }
+
+    private static boolean isTrue(String value) {
+        return value != null && "true".equalsIgnoreCase(value.trim());
     }
 
     private static final java.util.regex.Pattern PLAIN_DB_USER = java.util.regex.Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
@@ -229,6 +300,11 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     /** F-003 design 4.4: family limit and import limits; the upload limit of Spring must not be smaller than the import limit. */
     private static void checkFlatSettings(Environment env, boolean strict, List<String> out) {
         checkRange(env, "hsp.flat.max-family-per-household", 1, 50, strict, out);
+        // F-025 AC-12.7, 12.8, 8.9: a limit that is switched off by a huge value is refused
+        checkRange(env, "hsp.people.admin-actions-per-hour", 1, 500, strict, out);
+        checkRange(env, "hsp.account.email-changes-per-day", 1, 20, strict, out);
+        checkRange(env, "hsp.flat.family-refused-per-day", 1, 20, strict, out);
+        checkRange(env, "hsp.flat.family-added-per-day", 1, 50, strict, out);
         checkRange(env, "hsp.flat.import.max-flat-rows", 1, 10_000, strict, out);
         checkRange(env, "hsp.flat.import.max-resident-rows", 1, 20_000, strict, out);
         long maxBytes = checkRange(env, "hsp.flat.import.max-file-bytes", 1, 10L * 1024 * 1024, strict, out);

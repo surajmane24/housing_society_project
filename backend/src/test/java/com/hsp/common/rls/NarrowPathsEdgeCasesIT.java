@@ -34,8 +34,8 @@ class NarrowPathsEdgeCasesIT extends AbstractIntegrationTest {
         assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use('')", Boolean.class)).isFalse();
         assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, "' or '1'='1")).isFalse();
         assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, a.tenantMobile())).isTrue();
-        assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_mobile(null, now())")).isEmpty();
-        assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_mobile(?, now())", "%")).isEmpty();
+        assertThat(appJdbc.queryForList("select * from hsp_rls.login_by_mobile(null, now())")).isEmpty();
+        assertThat(appJdbc.queryForList("select * from hsp_rls.login_by_mobile(?, now())", "%")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_member(null, now())")).isEmpty();
         assertThat(appJdbc.queryForList("select * from hsp_rls.access_by_member(?, null)", UUID.randomUUID())).isEmpty();
         assertThat(appJdbc.queryForObject("select hsp_rls.record_login(null)", Integer.class)).isZero();

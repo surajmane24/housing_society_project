@@ -2,6 +2,7 @@ package com.hsp.people.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -19,6 +20,7 @@ import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
 import com.hsp.people.event.AccessEnded;
+import com.hsp.people.event.LoginIdentityChangedByOther;
 import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
 import com.hsp.people.store.AccessDirectory;
@@ -55,11 +57,13 @@ public class PeopleCommandService {
     private final AuditLog audit;
     private final ApplicationEventPublisher events;
     private final AccessDirectory directory;
+    private final LoginAddresses addresses;
+    private final PeopleAdminLimit limit;
     private final Clock clock;
     private final Duration inviteTtl;
 
     public PeopleCommandService(PersonRepository persons, MemberRepository members, SocietyService societies,
-            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, Clock clock,
+            PeopleQueryService query, AuditLog audit, ApplicationEventPublisher events, AccessDirectory directory, LoginAddresses addresses, PeopleAdminLimit limit, Clock clock,
             @Value("${hsp.auth.invite-ttl}") Duration inviteTtl) {
         this.persons = persons;
         this.members = members;
@@ -68,6 +72,8 @@ public class PeopleCommandService {
         this.audit = audit;
         this.events = events;
         this.directory = directory;
+        this.addresses = addresses;
+        this.limit = limit;
         this.clock = clock;
         this.inviteTtl = inviteTtl;
     }
@@ -76,12 +82,12 @@ public class PeopleCommandService {
 
     /**
      * The first Society Admin of a new society (AC-4.1): status Invited, role Society Admin, no inviter (the operator's
-     * set-up). The society context must already be the new society.
+     * set-up). The society context must already be the new society. The address is where his login codes go (F-025).
      */
     @Transactional
-    public Member createFirstAdmin(String name, MobileNumber mobile) {
+    public Member createFirstAdmin(String name, MobileNumber mobile, EmailAddress email) {
         Instant now = clock.instant();
-        Person person = persons.save(new Person(name, mobile));
+        Person person = persons.save(new Person(name, mobile, email)); // the society is new: nobody can share the address
         return members.save(new Member(person, EnumSet.of(Role.SOCIETY_ADMIN), null, MemberStatus.INVITED, null,
                 now, now.plus(inviteTtl)));
     }
@@ -101,6 +107,7 @@ public class PeopleCommandService {
             throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "The new number belongs to someone else");
         }
         moveNumber(person, oldMobile, newMobile, null);
+        members.findByPerson_Id(person.getId()).ifPresent(m -> events.publishEvent(new LoginIdentityChangedByOther(m.getId(), null)));
     }
 
     /**
@@ -127,13 +134,16 @@ public class PeopleCommandService {
         String name = cleanName(request.name());
         requireCommitteeRolesOnly(request.roles());
         MobileNumber mobile = MobileNumber.of(request.mobile());
+        EmailAddress email = EmailAddress.of(request.email());
         Member admin = activeAdmin(caller);
+        limit.take(caller);
         refuseNumberInUse(mobile, null);
+        addresses.check(email, null, request.roles(), "email");
         Instant now = clock.instant();
-        Person person = persons.save(new Person(name, mobile));
+        Person person = persons.save(new Person(name, mobile, email));
         Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
                 admin.getPersonId(), now, now.plus(inviteTtl)));
-        audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles())));
+        audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles()), "path", "ADMIN", "emailHash", addresses.hash(email)));
         return query.details(caller, member);
     }
 
@@ -162,6 +172,10 @@ public class PeopleCommandService {
         if (rolesChanged && target.getStatus() == MemberStatus.ACTIVE && target.hasRole(Role.SOCIETY_ADMIN)
                 && !newRoles.contains(Role.SOCIETY_ADMIN)) {
             requireAnotherAdmin(target);
+        }
+        if (newRoles.stream().anyMatch(r -> !r.isResident() && !oldRoles.contains(r))) {
+            // F-025 AC-11.3: a committee role needs an address of one's own. Not asked again for a role he has already, so another change stays possible
+            addresses.checkStored(target, newRoles);
         }
         Member m = target;
         members.forceIncrementVersion(m);
@@ -193,10 +207,12 @@ public class PeopleCommandService {
         if (old.equals(mobile)) {
             throw new ValidationFailedException("same number", List.of(new FieldViolation("mobile", "validation.invalid")));
         }
+        limit.take(caller);
         refuseNumberInUse(mobile, target.getPersonId());
         Member m = target;
         members.forceIncrementVersion(m);
         moveNumber(m.getPerson(), old, mobile, m.getSocietyId());
+        events.publishEvent(new LoginIdentityChangedByOther(m.getId(), admin.getId()));
         members.saveAndFlush(m);
         return query.details(caller, m);
     }
@@ -232,6 +248,7 @@ public class PeopleCommandService {
             // F-003 BR-11: his last flat link ended and he has no committee role; a new link gives him access again
             throw new HspException(ErrorCode.INVALID_STATE, "The person has no role and no current flat link");
         }
+        addresses.checkStored(target, target.getRoles()); // F-025 N-8: others may use his address now
         if (target.getActivatedAt() == null) {
             target.setStatus(MemberStatus.INVITED);
             target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
@@ -250,10 +267,28 @@ public class PeopleCommandService {
         Member target = load(id);
         target.requireVersion(version);
         requireState(target, MemberStatus.INVITED);
+        limit.take(caller);
         target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
         members.saveAndFlush(target);
         audit.record(AuditAction.INVITE_RENEWED, target.getSocietyId(), target(target), Map.of());
         return query.details(caller, target);
+    }
+
+    /**
+     * F-025 AC-10.3 (B-010): the operator gives a Society Admin with an open or expired invite another 30 days, so that a society whose only admin
+     * did not log in in time is not locked out. Refused for everybody else. Runs inside the society of the person, see {@link #societyOfMobile}.
+     */
+    @Transactional
+    public void renewInviteAsOperator(MobileNumber mobile) {
+        Member target = persons.findByMobile(mobile.e164()).flatMap(p -> members.findByPerson_Id(p.getId()))
+                .orElseThrow(() -> new HspException(ErrorCode.NOT_FOUND, "No person with this number"));
+        if (!target.getRoles().contains(Role.SOCIETY_ADMIN)) {
+            throw new HspException(ErrorCode.INVALID_STATE, "This person is not a Society Admin. A Society Admin renews the invites of the others.");
+        }
+        requireState(target, MemberStatus.INVITED);
+        target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
+        members.saveAndFlush(target);
+        audit.record(AuditAction.INVITE_RENEWED, target.getSocietyId(), target(target), Map.of());
     }
 
     /** AC-5.8: member and person are soft-deleted, so the number is free again. */
@@ -313,26 +348,31 @@ public class PeopleCommandService {
      * the caller learns nothing about who is in the society.
      */
     void refuseNumberInUse(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
+        numberRefusal(mobile, exceptPersonId, neutral).ifPresent(refusal -> {
+            throw refusal;
+        });
+    }
+
+    /** The same, given back instead of thrown: throwing would undo what the caller wants to record about the refusal. */
+    Optional<HspException> numberRefusal(MobileNumber mobile, UUID exceptPersonId, boolean neutral) {
         // F-024: this society's people only (row-level security); a number of another society is asked through the narrow function
         Optional<Person> existing = persons.findByMobile(mobile.e164());
         if (existing.isEmpty()) {
-            if (directory.mobileInUse(mobile)) {
-                throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
-            }
-            return;
+            return directory.mobileInUse(mobile)
+                    ? Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society")) : Optional.empty();
         }
         if (existing.get().getId().equals(exceptPersonId)) {
-            return;
+            return Optional.empty();
         }
         if (neutral) {
-            throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number already in HSP (neutral answer)");
+            return Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number already in HSP (neutral answer)"));
         }
         Optional<Member> inMySociety = members.findByPerson_Id(existing.get().getId());
         if (inMySociety.isPresent()) {
-            throw new HspException(ErrorCode.MOBILE_IN_USE, "Number already in this society", List.of(), existing.get().getName())
-                    .with("existingPersonId", inMySociety.get().getId()).with("existingName", existing.get().getName());
+            return Optional.of(new HspException(ErrorCode.MOBILE_IN_USE, "Number already in this society", List.of(), existing.get().getName())
+                    .with("existingPersonId", inMySociety.get().getId()).with("existingName", existing.get().getName()));
         }
-        throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society");
+        return Optional.of(new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "Number belongs to a person of another society"));
     }
 
     private static String cleanName(String raw) {

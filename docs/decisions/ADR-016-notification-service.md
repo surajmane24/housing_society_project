@@ -33,7 +33,7 @@ Facts checked (2026-12-21): `expo-notifications` `getDevicePushTokenAsync` gives
 - One extra insert in each causing transaction (one JDBC batch of 2,000 rows in a bill run, about 0.3 s).
 - Messages arrive within seconds (worker poll 5 s, woken after commit on the same server).
 - Two push providers to configure on a real server (FCM for Android, APNs for iOS); without one, those Deliveries are `Skipped NOT_SET_UP`. Real push is proven only by DC-10 (B-007).
-- Hindi and Marathi Templates are used only once approved (`hsp.notification.approved-languages`, F-010 Q11).
+- Hindi and Marathi Templates are used only once approved (`hsp.notification.approved-languages`, F-010 Q11). *Remark of 2026-12-27 (F-025 AC-3.8, Q19):* that switch is per language and covers the texts approved with F-010. Texts that are not approved yet live in a bundle of their own, named in `hsp.notification.unapproved-bundles` (today `notifications-f025`); a type or text of such a bundle goes out in English until the product owner approves it.
 - New rows in `DIRECT_SQL_ALLOWED` (`NotificationStore`, `DeviceStore`), four narrow functions (ADR-012 amendment), five permissions.
 - Later: F-014 adds action buttons (a column and an SPI); F-025 / B-001 add `ChannelSender`s for SMS and WhatsApp; scheduled sends use `notBefore`, already built.
 
@@ -64,3 +64,23 @@ Cost: one query of the feature per claimed batch and kind (for complaints three 
 | Make the Category relation-bound and give the request the flat (`LinkChecks`) | Covers the raiser of a flat complaint only: not a handler who lost the role, not a common-area complaint, not a reminder whose reason is gone. And a flat on the request hides the Inbox item from every handler who does not live in that flat (`InboxItemRepository.VISIBLE`) |
 | Check when the push is made and not again | That is the gap of B-064 |
 | Give the gate the whole `ClaimedDelivery` | Opens title, body and internal ids of F-010 to every feature; four values are enough |
+
+## Amended 2026-12-27 (F-025 design, architect)
+Design: `docs/features/F-025-login-codes-by-email/02-design.md` (D-1, D-4, D-6, sections 5.3, 5.6, 5.7). The decision above stands. Four additions.
+
+**1. Login codes are sent by the e-mail channel code, but they are not Notifications.** `EmailLoginCodeSender` (package `com.hsp.notification.email`) implements the port `LoginCodeSender` of `auth` (ADR-006). It uses the same building blocks as `EmailSender` (`TemplateCatalogue.text`, `EmailComposer`, `EmailErrors`, the extracted `SmtpMail`, `MailBudget`) and writes **nothing**: no request, no Notification, no Delivery, no attempt, no Inbox item, no line in the notification log, no copy. It reads no preference, no quiet hours and no society switch. Reasons: a Recipient must be Active in a bound society (an invited person could never log in); a Delivery row would show an admin when each person asked for a code; the work must run after the answer of `/auth/otp` in any case. The sentence "F-025 / B-001 add `ChannelSender`s for SMS and WhatsApp" under Consequences now reads "F-026 / B-001". *Remark of 2026-12-27 (F-025 design clarification; the decision is unchanged):* the sender itself does not call `MailBudget`. The places are taken before the code is armed, through a second port of `auth`, `LoginCodePlaces`, implemented in the same package by `MailLoginCodePlaces` on `MailBudget.takeForLoginCode`; `auth` still uses no class of `com.hsp.notification`.
+
+**2. Mail classes replace the one daily cap (decision 5, AC-18.6 of F-010; backlog B-045).** Every e-mail belongs to one class: `LOGIN` (login codes), `ACCOUNT` (confirmation and change codes, "address changed", the test message, the operator's check mail), `OTHER` (everything else; the default of a type). Each class has its own daily limit (1,000 / 200 / 2,000; settings) in the table `mail_daily_count`; `LOGIN` and `OTHER` also have a share per society (limit ÷ active societies, at least 200, at most the limit). A place is taken in one short transaction just before the mail is handed over; a class never uses a place of another. A target address (keyed MAC) gets at most 10 login codes and 3 proof codes an hour, whoever asks. `NotificationTypeDefinition` gets `mailClass()`; the Delivery reasons are `DAILY_EMAIL_LIMIT` and the new `SOCIETY_EMAIL_LIMIT`. `email_daily_count` is no longer written.
+
+**3. An address that exists only in memory (extends decision 8).** `NotificationRequest.toAddress(...)` is accepted only by `requestNow` and only for a type built with `addressFromRequest()`. The dispatcher carries it like a secret Value and the e-mail sender uses it instead of the person's address; the Delivery stores only the masked form. Such a Delivery is finished by the dispatcher and never queued for the worker. Use: the code to a **new** address before it is the person's address, and the message "your login address was changed" to the **old** address after it was replaced.
+
+**4. Account types for people who are not Active (narrows decision 4 for four types).** A type built with `anyStatus()` also reaches an Invited or Deactivated person. Only e-mail-only account types may use it: the two change codes and the two "address changed" mails. Every other type keeps "only Active persons".
+
+`EmailConfirmationService` becomes the implementation of `com.hsp.notification.api.AddressProofs` ("prove this address": purposes `CONFIRM`, `CHANGE_CURRENT`, `CHANGE_NEW`, each with its own domain in the code MAC). The module `account` contributes the types `EMAIL_CHANGE_CODE_CURRENT`, `EMAIL_CHANGE_CODE_NEW`, `LOGIN_EMAIL_CHANGED_OLD`, `LOGIN_EMAIL_CHANGED_NEW`, `LOGIN_EMAIL_CHANGED` (Inbox) and `COMMITTEE_LOGIN_CHANGED` (Inbox and push for the other Society Admins), with Templates in en, hi, mr.
+
+| Alternative | Why not |
+|---|---|
+| Login codes as a Notification type with `requestNow` | See point 1; and the Delivery would have to be hidden from the log by a special rule |
+| A second, independent mail sender in `auth` | Two copies of composing, error mapping, limits and Templates |
+| Store the old address in the Delivery | A full address in a table that F-010 keeps free of addresses (AC-8.7, AC-18.3) |
+| One counter with reserved parts | A reservation is a second counter in disguise; three rows are simpler to read and to test |

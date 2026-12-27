@@ -134,4 +134,7 @@ class GuardRailRulesTest {
 
     @ArchTest
     static final ArchRule nobodyUsesReport = GuardRails.NOBODY_USES_REPORT;
+
+    @ArchTest
+    static final ArchRule nobodyUsesAccount = GuardRails.NOBODY_USES_ACCOUNT;
 }

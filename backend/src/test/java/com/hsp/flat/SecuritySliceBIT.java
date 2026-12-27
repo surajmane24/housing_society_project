@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -55,7 +56,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
     }
 
     private String fam(String name, String mobile) {
-        return "{\"name\":\"" + name + "\",\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
+        return "{\"name\":\"" + name + "\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"familyRelation\":\"SPOUSE\"}";
     }
 
     /** The answer without the fields that differ by request (ids of the request, times). */
@@ -156,6 +157,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         login.member(other.society(), mOther, "Other Society Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         String url = "/api/v1/my-flats/" + flat1 + "/family";
         String[] numbers = {neighbour.getPerson().getMobile().e164(), mOther.e164(), mDeact.e164(), mInvited.e164(), mCommittee.e164()};
+        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isCreated()); // an unused number works
         Map<String, Object> first = null;
         for (String n : numbers) {
             var r = api.post(ownerIn, url, fam("Probe Name", n)).andExpect(status().isConflict()).andReturn().getResponse();
@@ -167,9 +169,8 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
             }
             assertThat(body).isEqualTo(first);
         }
-        // an unused number works; the number of the neighbour never became a family member
-        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isCreated());
-        // a number of a person who is not in any society yet is accepted: that bit (registered or not) is what D-1 leaves; see F-003/SEC-3
+        // F-003/SEC-3, turned round by F-025 AC-12.8: D-1 still tells a registered number from a free one, but only five times a day (FamilyLimitIT)
+        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isTooManyRequests());
     }
 
     @Test
@@ -289,7 +290,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         addOwner(api, admin, flat, owner);
         LoggedIn ownerIn = login.login(owner, "WEB");
         String mob = TestLogin.randomMobile().e164();
-        String body = "{\"name\":\"Evil Kid\",\"mobile\":\"" + mob + "\",\"familyRelation\":\"SPOUSE\",\"roles\":[\"SOCIETY_ADMIN\",\"OWNER\"],\"role\":\"SOCIETY_ADMIN\","
+        String body = "{\"name\":\"Evil Kid\"," + TestPeople.emailField(mob) + "\"mobile\":\"" + mob + "\",\"familyRelation\":\"SPOUSE\",\"roles\":[\"SOCIETY_ADMIN\",\"OWNER\"],\"role\":\"SOCIETY_ADMIN\","
                 + "\"status\":\"ACTIVE\",\"memberStatus\":\"ACTIVE\",\"societyId\":\"" + other.society().getId() + "\",\"household\":\"TENANT\",\"relation\":\"OWNER\","
                 + "\"primary\":true,\"addedByMemberId\":\"" + UUID.randomUUID() + "\",\"addedByName\":\"The Chairman\",\"memberId\":\"" + other.member().getId() + "\",\"reactivate\":true}";
         api.post(ownerIn, "/api/v1/my-flats/" + flat + "/family", body).andExpect(status().isCreated());

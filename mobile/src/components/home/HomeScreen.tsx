@@ -4,6 +4,7 @@ import { formatUnreadCount } from '@hsp/shared/format';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NoEmailNotice } from '@/components/home/NoEmailNotice';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
@@ -26,6 +27,7 @@ export function HomeScreen() {
       <Text style={styles.title} testID="greeting">
         {t('home.greeting', { name: me.name })}
       </Text>
+      <NoEmailNotice me={me} />
       <View style={styles.card}>
         <Text style={styles.muted}>{t('home.society')}</Text>
         <Text style={styles.value} testID="home-society">

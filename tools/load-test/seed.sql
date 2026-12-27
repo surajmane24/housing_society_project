@@ -2,8 +2,8 @@
 INSERT INTO society (id, created_at, created_by, updated_at, updated_by, version, name)
 VALUES ('10ad0000-0000-4000-8000-000000000000', now(), 'load-test', now(), 'load-test', 0, 'Load Test Society')
 ON CONFLICT DO NOTHING;
-INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-SELECT ('10ad0001-0000-4000-8000-00' || n)::uuid, now(), 'load-test', now(), 'load-test', 0, 'Load Person ' || n, '+91' || n, 'en'
+INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+SELECT ('10ad0001-0000-4000-8000-00' || n)::uuid, now(), 'load-test', now(), 'load-test', 0, 'Load Person ' || n, '+91' || n, 'u' || n || '@example.in', 'en'
 FROM generate_series(:first, :last) AS n
 ON CONFLICT DO NOTHING;
 INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status,
@@ -40,8 +40,8 @@ INSERT INTO wing (id, society_id, created_at, created_by, updated_at, updated_by
 SELECT ('10ad0003-0000-4000-8000-00000000000' || n)::uuid, '10ad0000-0000-4000-8000-000000000000', now(), 'load-test', now(), 'load-test', 0, 'E' || n FROM generate_series(1, 2) n
 ON CONFLICT DO NOTHING;
 CREATE TEMP TABLE e AS SELECT n, lpad(n::text, 12, '0') AS id, 1 + (n > 2000)::int AS wing FROM generate_series(1, 10000) n;
-INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-SELECT ('10ad0101-0000-4000-8000-' || id)::uuid, now(), 'load-test', now(), 'load-test', 0, 'वेंकटसुब्रमण्यन लक्ष्मीनारायणन कृष्णमूर्ती शास्त्री ' || n, '+9181' || lpad(n::text, 8, '0'), 'en' FROM e
+INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+SELECT ('10ad0101-0000-4000-8000-' || id)::uuid, now(), 'load-test', now(), 'load-test', 0, 'वेंकटसुब्रमण्यन लक्ष्मीनारायणन कृष्णमूर्ती शास्त्री ' || n, '+9181' || lpad(n::text, 8, '0'), 'u81' || lpad(n::text, 8, '0') || '@example.in', 'en' FROM e
 ON CONFLICT DO NOTHING;
 INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status, invited_at, invite_expires_at, activated_at)
 SELECT ('10ad0102-0000-4000-8000-' || id)::uuid, '10ad0000-0000-4000-8000-000000000000', now(), 'load-test', now(), 'load-test', 0, ('10ad0101-0000-4000-8000-' || id)::uuid,

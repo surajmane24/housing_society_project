@@ -11,6 +11,7 @@ export const ME = {
   personId: '00000000-0000-4000-8000-000000000002',
   name: 'Asha Patil',
   mobile: '+919000000101',
+  email: 'asha@example.com',
   language: 'en',
   society: { id: '00000000-0000-4000-8000-000000000003', name: 'Green Meadows Society' },
   flatLabels: [] as string[],

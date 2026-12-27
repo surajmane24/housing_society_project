@@ -41,9 +41,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   mail:
-    # F-010 (AC-8.6): no mail server call waits longer than 10 s
+    # F-010 (AC-8.6): no mail server call waits longer than 10 s; F-025 (AC-3.5): 5 s to connect
     properties:
-      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 10000
       "[mail.smtp.writetimeout]": 10000
   messages:
@@ -59,6 +59,19 @@ logging:
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
     # F-003/SEC-2: Hibernate 7 writes the same database error under this category
     org.hibernate.orm.jdbc.error: "OFF"
+    # F-025 (AC-14.2, 14.4): at DEBUG or TRACE these libraries write SQL values, request bodies and whole mails, and with them numbers, addresses and login
+    # codes. They stay at INFO, also when somebody sets the root level to TRACE to look for a fault. NoSecretAnywhereIT and LoginCodeMailpitIT hold the list.
+    org.hibernate.orm.jdbc.bind: INFO
+    # every changed object with all its fields, and every answer of the API
+    org.hibernate.orm.core: INFO
+    org.springframework.web.servlet.mvc.method.annotation: INFO
+    org.hibernate.orm.jdbc.extract: INFO
+    org.springframework.jdbc.core.StatementCreatorUtils: INFO
+    org.postgresql: INFO
+    org.apache.coyote: INFO
+    # every cookie: the renewal token and the mark of a known device
+    org.apache.tomcat.util.http: INFO
+    org.eclipse.angus.mail: INFO
 
 server:
   port: 8080
@@ -94,9 +107,20 @@ springdoc:
   group-configs: []
 
 hsp:
+  people:
+    # F-025 BR-11: so many invited or active people of a society may have the same e-mail address; a person with a committee role shares it with nobody
+    max-people-per-email: ${HSP_PEOPLE_MAX_PER_EMAIL:4}
+    # F-025 AC-12.7: so many administrative actions on people by one Society Admin in one hour
+    admin-actions-per-hour: ${HSP_PEOPLE_ADMIN_ACTIONS_PER_HOUR:50}
+  account:
+    # F-025 AC-8.9: so many times in 24 hours a person may start to change his own login address
+    email-changes-per-day: ${HSP_ACCOUNT_EMAIL_CHANGES_PER_DAY:3}
   flat:
     # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
     max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}
+    # F-025 AC-12.8: in 24 hours one resident may try so many numbers that are refused, and add so many people
+    family-refused-per-day: ${HSP_FLAT_FAMILY_REFUSED_PER_DAY:5}
+    family-added-per-day: ${HSP_FLAT_FAMILY_ADDED_PER_DAY:10}
     # F-003 BR-14, ADR-010: the import file and its rows (the multipart limits of Spring below must not be smaller)
     import:
       max-file-bytes: ${HSP_FLAT_IMPORT_MAX_BYTES:5242880}
@@ -111,12 +135,19 @@ hsp:
   web-app-url: ${HSP_WEB_APP_URL:}
   auth:
     # Login codes (BR-5, BR-6)
-    code-ttl: 5m
+    code-ttl: 10m
     code-max-tries: 5
     resend-after: 60s
     codes-per-number-hour: 5
     codes-per-number-day: 10
     codes-per-address-hour: 30
+    # F-025 AC-12.2: one network address can use only a part of the codes of one number, so that one connection alone cannot use up his day
+    codes-per-number-address-hour: 3
+    codes-per-number-address-day: 5
+    # F-025 AC-12.3: when these limits stop a number, a device on which it logged in within device-ttl still gets so many codes in 24 hours
+    # (over all devices of the number). Together at most 10 + 3 code mails a day for one number.
+    device-reserve-per-day: 3
+    device-ttl: 90d
     # Wrong codes per network address (BR-6, SEC-13); over the limit every code and every code request is refused
     wrong-codes-per-address-hour: 20
     wrong-codes-per-address-day: 60
@@ -136,6 +167,12 @@ hsp:
     hash-key: ${HSP_AUTH_HASH_KEY:}
     cookie-secure: true
     code-delivery: ${HSP_CODE_DELIVERY:}
+    # F-025: after the answer to a code request two stages run, both in memory. A full queue drops the code (one WARN line a minute).
+    resolve-queue: 1000
+    send-queue: 200
+    # when a code mail is tried, counted from the first try, and only while the mail server certainly did not take it; one try ends after 10 s
+    send-tries: 0s,5s,20s
+    send-try-timeout: 10s
   storage:
     # F-007 (ADR-017): the S3-compatible file store. No defaults outside local: StartupSettingsGuard refuses a missing or weak value in
     # staging and production. The bucket is private and has no versioning; StorageStartupCheck looks at both when the server starts.
@@ -181,12 +218,23 @@ hsp:
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
     approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}
+    # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles are drafts, so everybody gets them in English. The product owner has not
+    # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
+    unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025}
     email:
       # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
       sender: smtp
       enabled: ${HSP_MAIL_ENABLED:false}
       from-address: ${HSP_MAIL_FROM:}
-      daily-limit: ${HSP_MAIL_DAILY_LIMIT:2000}
+      # F-025 US-2: three mail classes with a daily limit each (their sum must fit the plan of the mail provider), the smallest daily share
+      # of one society, and the codes to one target address in an hour. The old names (HSP_MAIL_DAILY_LIMIT, daily-limit) set other-per-day.
+      limits:
+        login-per-day: ${HSP_MAIL_LOGIN_PER_DAY:1000}
+        account-per-day: ${HSP_MAIL_ACCOUNT_PER_DAY:200}
+        other-per-day: ${HSP_MAIL_OTHER_PER_DAY:${hsp.notification.email.daily-limit:${HSP_MAIL_DAILY_LIMIT:2000}}}
+        society-floor: 200
+        login-codes-per-address-hour: 10
+        proof-codes-per-address-hour: 3
     # F-010 slice C (design 5.7, 8.4): push. recording = the stand-in that keeps the messages in memory (local, dev, CI; refused
     # in staging and production); providers = FCM (Android) and APNs (iOS) from the environment. A provider without its settings
     # is off (its phones get NOT_SET_UP); nothing here stops the start. No secret has a default.

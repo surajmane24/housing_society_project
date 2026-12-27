@@ -531,6 +531,15 @@ Reuse check: searched `docs/FEATURE_REGISTRY.md`, `docs/architecture/ARCHITECTUR
 - **Privacy of tenant amounts** (BR-6): the same mistake as F-005 SEC-1 is easy to repeat in Recipient-specific Values.
 - **Two copies of the reminder wording** (shared front-end keys and server Templates) can drift (D-4).
 
+## Remark 2026-12-27 (architect, F-025 design): what F-025 changes here
+Nothing above is rewritten. F-025 "Login codes by e-mail" (`docs/features/F-025-login-codes-by-email/02-design.md` sections 5.3, 5.6, 5.7 and 7.5; ADR-016 amendment of 2026-12-27) changes these points once it is built:
+- **US-6, BR-9:** an address is also confirmed by a login with a code that was mailed to it. The confirm function of the profile (N8, N9, S-37) stays as it is. Bills, receipts and notices still go only to a confirmed address.
+- **AC-18.6:** the one daily cap becomes three classes with own limits: login codes 1,000, other account mails 200, all other mails 2,000 (as before), with a share per society for the first and the last, and limits per target address.
+- **BR-4:** four new e-mail-only account types (codes and messages of an address change) also reach a person who is not Active. Every other type is unchanged.
+- **AC-19.1, AC-19.3:** a strict start is refused without a mail host, encryption, credentials and a valid From address; a local mail catcher is still refused; a host name that cannot be found still starts.
+- **S-39:** login-code mails are not Notifications and never appear in the notification log.
+The figures are defaults that are applied and not approved by the product owner.
+
 ## ▶ START NEXT AGENT
 | | |
 |---|---|

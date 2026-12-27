@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * {@code hsp.notification.*} of the worker (design 5.3, 5.4, 8.4). Defaults are the design's numbers; tests switch the worker off and
- * call it themselves. The Template settings ({@code template-bundles}, {@code approved-languages}) are read by {@code TemplateCatalogue}.
+ * call it themselves. The Template settings ({@code template-bundles}, {@code approved-languages},
+ * {@code unapproved-bundles}) are read by {@code TemplateCatalogue}.
  *
  * @param workerEnabled the background loop runs (false in tests)
  * @param requestBatch requests expanded in one transaction (50)

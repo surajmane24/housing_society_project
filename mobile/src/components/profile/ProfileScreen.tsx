@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
+import { confirmAction } from '@/components/form/confirm';
 import { FormAlert } from '@/components/form/FormAlert';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { EmailConfirmSection } from '@/components/profile/EmailConfirmSection';
@@ -46,10 +47,26 @@ export function ProfileScreen() {
   // when the API cannot be reached the person stays signed in and is told so (design 6.2); on success the navigation
   // guard shows the login screen because the session has ended
   const askLogoutAll = () =>
-    Alert.alert(t('profile.logoutAllConfirmTitle'), t('profile.logoutAllConfirmText'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('profile.logoutAll'), style: 'destructive', onPress: () => logoutAll.mutate() },
-    ]);
+    Alert.alert(
+      t(`profile.${me.email ? 'logoutAllConfirmTitle' : 'logoutNoEmailTitle'}`),
+      t(`profile.${me.email ? 'logoutAllConfirmText' : 'logoutNoEmailText'}`),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('profile.logoutAll'), style: 'destructive', onPress: () => logoutAll.mutate() },
+      ],
+    );
+
+  // F-025 AC-7.3: without an address there is no way back in, so the simple log-out asks too
+  const askLogout = () =>
+    me.email
+      ? logout.mutate()
+      : confirmAction({
+          title: t('profile.logoutNoEmailTitle'),
+          text: t('profile.logoutNoEmailText'),
+          confirmLabel: t('profile.logout'),
+          cancelLabel: t('common.cancel'),
+          onConfirm: () => logout.mutate(),
+        });
 
   return (
     <AppScreen>
@@ -57,7 +74,14 @@ export function ProfileScreen() {
       <View style={styles.card}>
         <Row label={t('profile.name')} value={me.name} testID="profile-name" />
         <Row label={t('profile.mobile')} value={me.mobile} testID="profile-mobile" />
-        <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} />
+        <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} testID="profile-email" />
+        {/* F-025 AC-8.1: it cannot be typed over here */}
+        <Button
+          testID="profile-change-email"
+          variant="link"
+          label={t('changeEmail.title')}
+          onPress={() => router.push('/profile/email')}
+        />
         <Row label={t('profile.language')} value={LANGUAGE_NAMES[me.language] ?? me.language} />
         <Row label={t('profile.society')} value={me.society.name} />
         {me.flatLabels.length > 0 ? <Row label={t('profile.flat')} value={me.flatLabels.join(', ')} /> : null}
@@ -85,7 +109,7 @@ export function ProfileScreen() {
         variant="outline"
         label={logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
         disabled={busy}
-        onPress={() => logout.mutate()}
+        onPress={askLogout}
       />
       <Button
         testID="logout-all"

@@ -26,6 +26,7 @@
     <awssdk.version>2.61.6</awssdk.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <!-- B-086: CI keeps the Maven cache by the hash of this file; after a change here it starts from the last cache, not from an empty one -->
     <!-- B-078: CI runs the unit tests and the integration tests in two jobs (-DskipITs, -DskipUnitTests=true); -DskipTests still skips both -->
     <skipTests>false</skipTests>
     <skipUnitTests>${skipTests}</skipUnitTests>

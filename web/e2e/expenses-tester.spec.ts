@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { sql } from './db';
-import { API, checkScreen, expect, logIn, logInAsAdmin, RESIDENT, shot, test } from './support';
+import { API, checkScreen, emailOf, expect, logIn, logInAsAdmin, RESIDENT, shot, test } from './support';
 
 /**
  * F-007, tester: what goes wrong in the real browser. A storage that does not answer, a lost answer, a real server error, a page that is old when
@@ -22,15 +22,15 @@ const cleanUp = () =>
     DELETE FROM login_session WHERE member_id = '${MEMBER}';
     DELETE FROM login_code;
     DELETE FROM society_member WHERE id = '${MEMBER}';
-    DELETE FROM person WHERE id = '${PERSON}';
+    DELETE FROM known_device; DELETE FROM person WHERE id = '${PERSON}';
     UPDATE person SET language = 'en' WHERE mobile = '+91${ASHA}';
   `);
 
 test.beforeAll(() => {
   cleanUp();
   sql(`
-    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-    VALUES ('${PERSON}', now(), 'e2e-f007t', now(), 'e2e-f007t', 0, 'Nila Sen', '+91${NILA.mobile}', 'en');
+    INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+    VALUES ('${PERSON}', now(), 'e2e-f007t', now(), 'e2e-f007t', 0, 'Nila Sen', '+91${NILA.mobile}', '${emailOf(NILA.digits)}', 'en');
     INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, status, invited_at,
                                 invite_expires_at, activated_at)
     SELECT '${MEMBER}', m.society_id, now(), 'e2e-f007t', now(), 'e2e-f007t', 0, '${PERSON}', ARRAY['TREASURER']::varchar[], 'ACTIVE', now(),

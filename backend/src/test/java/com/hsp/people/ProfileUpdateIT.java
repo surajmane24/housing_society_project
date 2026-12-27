@@ -11,6 +11,7 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,18 +37,19 @@ class ProfileUpdateIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void iChangeMyNameEmailAndLanguageAndSeeThemAtOnce() throws Exception {
+    void iChangeMyNameAndLanguageAndSeeThemAtOnceAndTheAddressStays() throws Exception {
         LoggedIn in = login.active(Set.of(Role.OWNER));
         long v = version(in);
+        String address = TestPeople.emailOf(in.person().getMobile());
+        // F-025 AC-8.1: the address of F-002 AC-7.2 is no part of the profile any more; a sent one, also an empty one, is ignored
         update(in, "{\"name\":\"  Asha Patil \",\"email\":\"asha@example.com\",\"language\":\"hi\",\"version\":" + v + "}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Asha Patil")).andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.name").value("Asha Patil")).andExpect(jsonPath("$.email").value(address))
                 .andExpect(jsonPath("$.language").value("hi")).andExpect(jsonPath("$.version").value(v + 1));
         mvc.perform(get("/api/v1/me").header("Authorization", in.bearer())).andExpect(jsonPath("$.name").value("Asha Patil"))
                 .andExpect(jsonPath("$.language").value("hi")).andExpect(jsonPath("$.version").value(v + 1));
-        // an empty email removes it
         update(in, "{\"name\":\"Asha Patil\",\"email\":\"\",\"language\":\"hi\",\"version\":" + (v + 1) + "}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").doesNotExist());
-        assertThat(jdbc.queryForObject("select email is null from person where id = ?", Boolean.class, in.person().getId())).isTrue();
+                .andExpect(jsonPath("$.email").value(address));
+        assertThat(jdbc.queryForObject("select email from person where id = ?", String.class, in.person().getId())).isEqualTo(address);
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'PERSON_CHANGED' and target_id = ?", Integer.class, in.member().getId())).isEqualTo(2);
     }
 
@@ -63,14 +65,12 @@ class ProfileUpdateIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void anEmptyNameOrABadEmailIsRefusedOnTheFieldAndNothingIsSaved() throws Exception {
+    void anEmptyNameOrABadLanguageIsRefusedOnTheFieldAndNothingIsSaved() throws Exception {
         LoggedIn in = login.active(Set.of(Role.OWNER));
         long v = version(in);
         update(in, "{\"name\":\"\",\"language\":\"en\",\"version\":" + v + "}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
         update(in, "{\"name\":\" A \",\"language\":\"en\",\"version\":" + v + "}").andExpect(status().isBadRequest());
-        update(in, "{\"name\":\"Asha\",\"email\":\"not-an-email\",\"language\":\"en\",\"version\":" + v + "}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
         update(in, "{\"name\":\"Asha\",\"language\":\"fr\",\"version\":" + v + "}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("language"));
         update(in, "{\"name\":\"Asha\",\"language\":\"en\"}").andExpect(status().isBadRequest());

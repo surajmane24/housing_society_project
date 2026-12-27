@@ -71,3 +71,38 @@ The renewal token is no longer stored as a plain SHA-256. `refresh_token.token_h
 
 ## Amended 2026-12-18 (F-004 design, B-032)
 The session seal (V13) now also covers the session's times: `login_session.seal` = MAC of `session2|id|person_id|member_id|society_id|client|expires_at|last_used_at` (times as microseconds since the epoch; the application truncates its clock to microseconds before storing). A renewal (`touch`) writes a new seal; ending a session sets the seal to `NULL`, so a session un-ended by SQL has no valid seal. The seal is checked on **every request** (`SessionAuthenticator`) as well as at renewal; a mismatch is answered like an unknown session (401, renewal refused, the session ends with `TAMPERED` at its next renewal). `V14` clears every seal: every user logs in once more after the update (README "Release notes").
+
+## Amended 2026-12-27 (F-025 design, architect): the mailbox is the key to the account
+Design: `docs/features/F-025-login-codes-by-email/02-design.md` (D-2, D-3, D-9, D-10, sections 5.4, 5.8, 5.9, 7). Decided by the product owner on 2026-12-26: people type their mobile number and the login code goes to their registered e-mail address; SMS comes later (F-026). Every other business rule below rests on a default that is applied and **not approved** (F-025 requirements Q1 to Q19, design N-1 to N-9).
+
+**1. What the second step proves.** A login proves that somebody can read the mailbox registered for the number. It does **not** prove who holds the number. Whoever can read the mailbox, or can change the address in HSP, can log in as that person. The session rules of this ADR (points 1 to 8 and the amendments) are unchanged: the code step only decides whether a session is created.
+
+**2. The code.** Six random digits, stored only as a keyed MAC over the row id and the code, valid **10 minutes** (was 5: e-mail is slower than SMS), once, 5 tries, selected by `codeRequestId` and the number (amendment B of 2026-12-11, unchanged). New: a code is **bound to the address it was mailed to** (`login_code.mail_hash`, the keyed MAC of the normalised address). At login the person's current address must give the same MAC, else the code is not valid. Every change of an address also marks the open codes of the number used.
+
+**3. The request reveals nothing, also not by time.** `POST /auth/otp` does nothing that depends on the number: it counts keyed hashes, stores a row that cannot be used yet (`deliverable = false`) and answers. A background stage then looks up the person and the address, takes the mail limits, **arms** the row (`deliverable = true`, `mail_hash`) and hands the mail to a second stage. A row that was never armed logs nobody in, so a stop of the server or a full queue loses a code and never sends one later. The answer holds no address and no part of one.
+
+**4. One lock for a number.** A login and every change of an address take the advisory lock `otp-mobile:<keyed hash of the number>` first: the login before the code row, the change before the society lock. So a change either sees the session of a login that finished (and ends it) or the login sees the new address (and refuses the code). No other code takes this lock.
+
+**5. What ends sessions (added to BR-9).**
+| Event | Sessions of the person |
+|---|---|
+| The person changed his own address (two proofs) | all **other** sessions end; the one that made the change stays |
+| A Society Admin or the operator changed the address | all end |
+| Unchanged: logout, log out everywhere, deactivation, number change, cancelled invite, a renewal token used again after 30 seconds, a broken seal | as before |
+In every case the open login codes of the number stop working.
+
+**6. The known device (answer to "Not solved by B", E-10).** After a successful login the server gives the device a random mark of 256 bits and stores its keyed MAC with the keyed MAC of the number. Web: cookie `hsp_device`, `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, 90 days, counted only when the request carries an `Origin` from the CORS allow-list. Phone: `expo-secure-store`, sent in the body of `/auth/otp`. The mark does one thing: when the limit of code requests per number (or per number and network address) is used up, a request with a valid mark for that number may still get up to 3 codes in 24 hours (per number, over all its devices). It is no credential: it is accepted by no other endpoint, and a code still goes only to the registered mailbox. It is forgotten 90 days after the last login, and at once when somebody else changes the number or the address or the person is deactivated. The row has no seal (amendment of 2026-12-18): a forged row gives three code requests, not a session.
+
+**7. No stand-in sender in production code.** `LoginCodeSender` keeps one implementation for e-mail (`EmailLoginCodeSender`, ADR-016 amendment of 2026-12-27); `MailCatcherLoginCodeSender`, `deliversToRealPhones()` and `LoginCodeSenderGuard` are removed. `hsp.auth.code-delivery` has the one value `email`. Locally and in CI the mail host is the mail catcher; a strict start refuses a catcher or local host and a mail set-up without encryption, credentials or a valid From address. There is no fixed code and no way to show a code. F-026 adds a second implementation of the port for SMS and amends this ADR again.
+
+| Alternative | Why not |
+|---|---|
+| Look the person up inside the request, as before, and send afterwards | The address look-up, its hash and the mail limits would run before the answer for some numbers only (F-025 AC-4.3) |
+| Show a masked address on the code screen | Tells a stranger that the number is registered, and a part of the address (Q2, default applied) |
+| Only cancel open codes at a change, no binding | A code armed between the change and its commit would still work |
+| Only the binding, no lock | A session created with a code from the old mailbox could be committed after the change had ended the sessions |
+| A login link ("magic link") instead of a code | A link works on any device that opens the mail; the code works only on the screen that asked (out of scope, requirements section 9) |
+| The device mark in `localStorage` | Readable by any script on the page |
+| A reserve per device | More than 13 code mails a day for one number |
+
+**Consequences.** One more `UPDATE` per code that is really sent (arming). A person who is not logged in and has no address cannot log in; the Society Admin or the operator sets one. Rotating `HSP_AUTH_HASH_KEY` also ends open codes and known devices. **Still possible (defaults applied, product owner to review; written in the F-025 design 7.2):** a Society Admin or the operator can move an account to another mailbox (recorded and told, not prevented); a stranger can keep a person from logging in on a new device for as long as he goes on asking for codes (corrected 2026-12-27 after the security test of F-025; repairs B-089, B-090); everybody who reads a shared mailbox can log in as each of its people.

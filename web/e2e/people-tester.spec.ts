@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, ADMIN, RESIDENT, knownMailIds, logInWithCode, newLoginCode, shot, API } from './support';
-import { sql } from './db';
+import {
+  emailOf,
+  expect,
+  test,
+  ADMIN,
+  RESIDENT,
+  knownMailIds,
+  logInWithCode,
+  newLoginCode,
+  shot,
+  API,
+} from './support';
+import { clearLoginLimits, sql } from './db';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 /**
@@ -25,7 +36,7 @@ test.beforeAll(() => {
 
 /** The limits of BR-6 (60 seconds between two codes for one number) would make these tests wait: like global-setup.ts, forget the codes. */
 function forgetCodes() {
-  sql('DELETE FROM login_code; DELETE FROM login_failure;');
+  clearLoginLimits(); // also the ten codes an hour of one mailbox (F-025 AC-2.5)
 }
 
 async function startSession(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
@@ -112,7 +123,11 @@ test('Resident: no People in the menu, every people address and every people cal
   for (const [method, url, data] of [
     ['get', `${API}/api/v1/people`, undefined],
     ['get', `${API}/api/v1/people/${QA201}`, undefined],
-    ['post', `${API}/api/v1/people`, { name: 'Sneaky', mobile: '9000000977', roles: ['SOCIETY_ADMIN'] }],
+    [
+      'post',
+      `${API}/api/v1/people`,
+      { name: 'Sneaky', mobile: '9000000977', email: 'sneaky@example.in', roles: ['SOCIETY_ADMIN'] },
+    ],
     ['put', `${API}/api/v1/people/${QA201}`, { name: 'Sneaky', roles: ['SOCIETY_ADMIN'], flatLabel: 'x', version: 0 }],
     ['put', `${API}/api/v1/people/${QA201}/mobile`, { mobile: '9000000976', version: 0 }],
     ['post', `${API}/api/v1/people/${QA201}/deactivate`, { version: 0 }],
@@ -151,6 +166,8 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   await page.keyboard.type(`Key <b>Board</b> ${stamp} ${'Longname'.repeat(8)}`);
   await page.keyboard.press('Tab');
   await page.keyboard.type(`96${stamp}1`);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(emailOf(`96${stamp}1`)); // F-025: the address comes after the number
   await page.keyboard.press('Tab');
   // walk to the Owner checkbox with Tab and press Space
   for (let i = 0; i < 12; i++) {
@@ -239,6 +256,7 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   await page.goto('/people/invite');
   await page.getByLabel('Name').fill('Second Try');
   await page.getByLabel('Mobile number').fill('+91 90000 00201');
+  await page.getByLabel('E-mail address').fill('second.try@example.in');
   await page.getByRole('checkbox', { name: 'Treasurer' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'already belongs to QA Person 201' })).toBeVisible();
@@ -253,8 +271,8 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   // a new person with an invite that ended 10 days ago (a new number every run: a cancelled invite is deleted for good)
   const expiredMobile = `+9190001${String(Date.now()).slice(-5)}`;
   sql(`WITH p AS (
-         INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, language)
-         VALUES (gen_random_uuid(), now(), 'e2e-seed', now(), 'e2e-seed', 0, 'QA Expired Invite', '${expiredMobile}', 'en') RETURNING id)
+         INSERT INTO person (id, created_at, created_by, updated_at, updated_by, version, name, mobile, email, language)
+         VALUES (gen_random_uuid(), now(), 'e2e-seed', now(), 'e2e-seed', 0, 'QA Expired Invite', '${expiredMobile}', '${emailOf(expiredMobile)}', 'en') RETURNING id)
        INSERT INTO society_member (id, society_id, created_at, created_by, updated_at, updated_by, version, person_id, roles, flat_label,
                                    status, invited_by, invited_at, invite_expires_at)
        SELECT gen_random_uuid(), (SELECT society_id FROM society_member WHERE id='${QA201}'), now(), 'e2e-seed', now(), 'e2e-seed', 0,

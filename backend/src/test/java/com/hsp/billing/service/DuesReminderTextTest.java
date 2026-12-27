@@ -40,7 +40,7 @@ class DuesReminderTextTest {
     static DuesReminderText text() {
         NotificationTypeDefinition reminder = MONEY.duesReminderType();
         NotificationCatalogue catalogue = new NotificationCatalogue(List.of(reminder), List.of(MONEY.billsPaymentsCategory(), F010.accountCategory(), F010.committeeAlertsCategory()));
-        TemplateRenderer renderer = new TemplateRenderer(new TemplateCatalogue(catalogue, List.of("notifications"), List.of("en", "hi", "mr")));
+        TemplateRenderer renderer = new TemplateRenderer(new TemplateCatalogue(catalogue, List.of("notifications"), List.of("en", "hi", "mr"), List.of()));
         NotificationService notifications = mock(NotificationService.class);
         when(notifications.previewText(anyString(), anyString(), any())).thenAnswer(inv -> {
             @SuppressWarnings("unchecked")

@@ -17,14 +17,15 @@ import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/form/Button';
 import { CheckboxGroup } from '@/components/form/CheckboxGroup';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { useHspClient } from '@/providers';
 import { colors } from '@/theme';
 
-type FormValues = { name: string; mobile: string; roles: (typeof COMMITTEE_ROLES)[number][] };
-const EMPTY: FormValues = { name: '', mobile: '', roles: [] };
+type FormValues = { name: string; mobile: string; email: string; roles: (typeof COMMITTEE_ROLES)[number][] };
+const EMPTY: FormValues = { name: '', mobile: '', email: '', roles: [] };
 
 /** S-6: invite a person (AC-5.1 to 5.5). The system sends nothing: the admin shares the text (Q6), here with the phone's share sheet. */
 export function InviteScreen() {
@@ -47,12 +48,13 @@ export function InviteScreen() {
         await invite.mutateAsync({
           name: values.name,
           mobile: normalizeMobile(values.mobile) ?? values.mobile,
+          email: values.email,
           roles: values.roles,
         }),
       );
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'mobile', 'roles'] as const) {
+      for (const field of ['name', 'mobile', 'email', 'roles'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) {
@@ -137,6 +139,18 @@ export function InviteScreen() {
         )}
       />
       <Text style={styles.muted}>{t('people.form.mobileHint')}</Text>
+      <Controller
+        control={form.control}
+        name="email"
+        render={({ field }) => (
+          <EmailAddressField
+            testID="invite-email"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={msg(errors.email?.message)}
+          />
+        )}
+      />
       <Controller
         control={form.control}
         name="roles"

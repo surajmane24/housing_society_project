@@ -393,7 +393,7 @@ test.describe('a 429 on the renewal does not sign the person out (design 14.4, F
     await page.goto('/login');
     await askOnScreen(page, request, '9000000201').then((c) => typeCode(page, c));
     await expect(page).not.toHaveURL(/\/login(\?|$)/);
-    const before = (await context.cookies()).find((c) => c.httpOnly)?.value;
+    const before = (await context.cookies()).find((c) => c.name === 'hsp_refresh')?.value;
     await page.route('**/api/v1/auth/refresh', async (route) => {
       if (route.request().method() === 'OPTIONS')
         return route.fulfill({
@@ -408,7 +408,7 @@ test.describe('a 429 on the renewal does not sign the person out (design 14.4, F
     });
     await page.reload();
     await expect(page.getByText('You are not logged out')).toBeVisible({ timeout: 20_000 });
-    expect((await context.cookies()).find((c) => c.httpOnly)?.value).toBe(before);
+    expect((await context.cookies()).find((c) => c.name === 'hsp_refresh')?.value).toBe(before);
     await page.unroute('**/api/v1/auth/refresh');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('QA Person 201')).toBeVisible({ timeout: 15_000 });

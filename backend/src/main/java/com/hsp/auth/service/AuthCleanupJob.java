@@ -1,7 +1,9 @@
 package com.hsp.auth.service;
 
+import com.hsp.auth.store.KnownDeviceStore;
 import com.hsp.auth.store.LoginCodeStore;
 import com.hsp.auth.store.SessionStore;
+import com.hsp.common.limit.ActionTries;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,8 +15,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Daily clean-up at 03:30 IST (design 8): login codes and wrong-code records older than 48 hours and sessions that ended or expired more than
- * 30 days ago (their renewal tokens go with them). Safe to run twice, so no ShedLock yet. Off in tests
+ * Daily clean-up at 03:30 IST (design 8): login codes, wrong-code records and counted actions older than 48 hours and sessions that ended or expired more than
+ * 30 days ago (their renewal tokens go with them); devices nobody logged in on for 90 days. Safe to run twice, so no ShedLock yet. Off in tests
  * ({@code hsp.auth.cleanup-enabled=false}).
  */
 @Component
@@ -28,11 +30,15 @@ public class AuthCleanupJob {
 
     private final LoginCodeStore codes;
     private final SessionStore sessions;
+    private final ActionTries actions;
+    private final KnownDeviceStore devices;
     private final Clock clock;
 
-    public AuthCleanupJob(LoginCodeStore codes, SessionStore sessions, Clock clock) {
+    public AuthCleanupJob(LoginCodeStore codes, SessionStore sessions, ActionTries actions, KnownDeviceStore devices, Clock clock) {
         this.codes = codes;
         this.sessions = sessions;
+        this.actions = actions;
+        this.devices = devices;
         this.clock = clock;
     }
 
@@ -45,8 +51,10 @@ public class AuthCleanupJob {
     public int run() {
         Instant now = clock.instant();
         int deletedCodes = codes.deleteCreatedBefore(now.minus(CODE_RETENTION)) + codes.deleteFailuresBefore(now.minus(CODE_RETENTION));
+        int deletedActions = actions.purge();
+        int deletedDevices = devices.purge();
         int deletedSessions = sessions.deleteFinishedBefore(now.minus(SESSION_RETENTION));
-        log.info("Clean-up removed {} login codes and {} sessions", deletedCodes, deletedSessions);
+        log.info("Clean-up removed {} login codes, {} counted actions, {} known devices and {} sessions", deletedCodes, deletedActions, deletedDevices, deletedSessions);
         return deletedCodes + deletedSessions;
     }
 }

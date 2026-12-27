@@ -1,6 +1,7 @@
 package com.hsp.notification.delivery;
 
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
@@ -88,8 +89,9 @@ public class NotificationDispatcher {
     /**
      * Inside the transaction of {@code requestNow}, after the expansion has been flushed: claims the Deliveries of the request and, when
      * the transaction commits, sends them. After a rollback nothing was stored and nothing is sent (BR-2). The Values stay in memory only.
+     * {@code to} is the address of a type with {@code addressFromRequest} (F-025 design 5.7), else null; it stays in memory only, too.
      */
-    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values) {
+    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("The dispatcher is called inside the transaction of requestNow");
         }
@@ -110,7 +112,7 @@ public class NotificationDispatcher {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                Future<?> done = executor.submit(() -> SocietyContext.runAs(society, () -> sendAll(type, secret, claimed, languageOf, leaseUntil, actor)));
+                Future<?> done = executor.submit(() -> SocietyContext.runAs(society, () -> sendAll(type, secret, to, claimed, languageOf, leaseUntil, actor)));
                 if (!async) {
                     try {
                         done.get(2, TimeUnit.MINUTES);
@@ -124,7 +126,7 @@ public class NotificationDispatcher {
         });
     }
 
-    private void sendAll(NotificationTypeDefinition type, Map<String, Value> values, List<ClaimedDelivery> claimed, Map<UUID, String> languageOf,
+    private void sendAll(NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, List<ClaimedDelivery> claimed, Map<UUID, String> languageOf,
             Instant leaseUntil, String actor) {
         UUID society = SocietyContext.require();
         // SEC-7 (T-END): the same link rule as the worker; no query unless a Delivery is of a relation-bound Category with a flat
@@ -146,7 +148,7 @@ public class NotificationDispatcher {
                     worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PROVIDER_ERROR, Finish.FAILED, null, actor);
                     continue;
                 }
-                sendOne(society, type, values, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);
+                sendOne(society, type, values, to, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);
             } catch (RuntimeException e) {
                 // a Delivery that was claimed is always finished: the lease would otherwise end it as INTERRUPTED later
                 log.error("Delivery {} ({} {}): the dispatcher failed: {}", c.id(), c.channel(), c.type(), e.getClass().getSimpleName());
@@ -155,7 +157,7 @@ public class NotificationDispatcher {
         }
     }
 
-    private void sendOne(UUID society, NotificationTypeDefinition type, Map<String, Value> values, ClaimedDelivery c, String language, Instant leaseUntil,
+    private void sendOne(UUID society, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, ClaimedDelivery c, String language, Instant leaseUntil,
             String actor) {
         Optional<ChannelSender> sender = senders.of(c.channel());
         if (sender.isEmpty()) {
@@ -173,7 +175,7 @@ public class NotificationDispatcher {
         String title = c.channel() == Channel.PUSH ? text.pushTitle() : text.emailSubject();
         String body = c.channel() == Channel.PUSH ? text.pushBody() : text.emailBody();
         OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(), c.priority(),
-                c.type(), title, body, c.attemptCount());
+                c.type(), title, body, c.attemptCount(), to);
         Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
         if (skip.isPresent()) {
             worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);

@@ -37,7 +37,7 @@ public class TemplateRenderer {
     }
 
     public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values) {
-        String language = templates.language(personLanguage);
+        String language = templates.languageOfType(type.code(), personLanguage);
         Set<String> cleaned = new LinkedHashSet<>();
         boolean inApp = type.channels().contains(Channel.IN_APP);
         boolean push = type.channels().contains(Channel.PUSH);
@@ -50,6 +50,25 @@ public class TemplateRenderer {
         String subject = email ? PushText.cut(text(type, Part.EMAIL_SUBJECT, language, values, false, " ", cleaned), TITLE_ROOM) : null;
         String emailBody = email ? PushText.cut(text(type, Part.EMAIL_BODY, language, values, true, "\n", cleaned), BODY_ROOM) : null;
         return new Rendered(language, inAppTitle, inAppBody, pushTitle, pushBody, subject, emailBody, Set.copyOf(cleaned));
+    }
+
+    /**
+     * One text of the bundles that belongs to no Notification type (the login code mail, F-025), in the language of the person when it is
+     * approved, else English. Each Placeholder is replaced once, by a Value made safe and on one line, so a name can neither change the layout
+     * nor bring in another Placeholder.
+     */
+    public String plainText(String key, String personLanguage, Map<String, String> values) {
+        String text = templates.text(key, templates.languageOfText(key, personLanguage));
+        if (text == null) {
+            throw new TemplateException("There is no text " + key);
+        }
+        return TemplateCatalogue.PLACEHOLDER.matcher(text).replaceAll(m -> {
+            String value = values.get(m.group(1));
+            if (value == null) {
+                throw new TemplateException(key + ": no Value for the Placeholder " + m.group(1));
+            }
+            return Matcher.quoteReplacement(SafeMessageText.oneLine(value));
+        });
     }
 
     private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean allowLineBreaks,

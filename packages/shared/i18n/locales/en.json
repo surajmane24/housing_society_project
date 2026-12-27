@@ -42,13 +42,15 @@
     "mobileLabel": "Mobile number",
     "sendCode": "Send code",
     "sending": "Sending…",
-    "help": "No code? Ask your society's committee.",
+    "help": "No mail? Look in the spam folder. Still nothing? Ask your society's committee to check your e-mail address.",
     "language": "Language",
     "expired": "Please log in again."
   },
   "code": {
     "title": "Enter the code",
-    "sentTo": "Code sent to {{mobile}}",
+    "sentTo": "If this number is registered, we sent a code to the e-mail address registered for it",
+    "number": "Mobile number: {{mobile}}",
+    "validFor": "Valid for {{minutes}} minutes",
     "label": "Code",
     "submit": "Log in",
     "submitting": "Checking…",
@@ -71,7 +73,9 @@
     "greeting": "Hello, {{name}}",
     "society": "Society",
     "roles": "Your roles",
-    "menu": "Menu"
+    "menu": "Menu",
+    "noEmail": "Add your e-mail address. Without it you cannot log in again.",
+    "addEmail": "Change e-mail address"
   },
   "menu": {
     "home": "Home",
@@ -121,8 +125,9 @@
     "saving": "Saving…",
     "saved": "Saved",
     "cancel": "Cancel",
-    "emailHint": "Optional.",
-    "numberHint": "To change your mobile number, ask a Society Admin."
+    "numberHint": "To change your mobile number, ask a Society Admin.",
+    "logoutNoEmailTitle": "Log out without an e-mail address?",
+    "logoutNoEmailText": "You have no e-mail address. After logging out you cannot log in again until your committee adds one."
   },
   "emailConfirm": {
     "label": "E-mail confirmation",
@@ -165,7 +170,7 @@
     "unreachable": "The server cannot be reached. You are not logged out. Please check your connection and try again."
   },
   "invite": {
-    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number."
+    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number; the code comes to the e-mail address you gave the committee."
   },
   "validation": {
     "required": "This field is required",
@@ -199,7 +204,7 @@
     "dateFuture": "The date must not be in the future",
     "dateOld": "The date is too long ago",
     "dateOrder": "This date must not be before the move-in date",
-    "personChoice": "Choose a person from the list, or enter a name and a mobile number",
+    "personChoice": "Choose a person from the list, or enter a name, a mobile number and an e-mail address",
     "residentRoleViaFlat": "Residents are added on the flat, not here",
     "monthRange": "Choose a month from {{min}} to {{max}}",
     "financialYearRange": "Choose a financial year from {{min}} to {{max}}",
@@ -228,7 +233,9 @@
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"
     },
-    "exportFormat": "Choose a file format that is offered here"
+    "exportFormat": "Choose a file format that is offered here",
+    "emailShareLimit": "This e-mail address is already used by the most people allowed. Use another one.",
+    "emailCommitteeShared": "A person with a committee role cannot share an e-mail address. Use another one."
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -336,7 +343,14 @@
     "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
-    "EXPORT_PERIOD_REQUIRED": "Please set the period first."
+    "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
+    "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
+    "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address.",
+    "EMAIL_UNCHANGED": "This is already the e-mail address. Nothing was changed.",
+    "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
+    "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
+    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}."
   },
   "people": {
     "title": "People",
@@ -711,7 +725,7 @@
       "label": "Person",
       "search": "Search a person in HSP",
       "searchPlaceholder": "Name or number",
-      "noResult": "Nobody found. Enter the name and the mobile number below.",
+      "noResult": "Nobody found. Choose \"Add a new person\" and enter the name, the mobile number and the e-mail address.",
       "useNew": "Add a new person",
       "useExisting": "Choose a person from the list",
       "chosen": "Chosen: {{name}}",
@@ -820,7 +834,8 @@
       "newPeople": "New people",
       "linksToExistingPeople": "Links to people already in HSP",
       "newLinks": "New links to flats",
-      "unchangedLinks": "Links already in HSP"
+      "unchangedLinks": "Links already in HSP",
+      "existingPeopleAddressUnchanged": "Rows of people already in HSP: e-mail address unchanged"
     },
     "ignoredSheets": "These sheets are ignored: {{names}}",
     "noErrors": "The file has no errors.",
@@ -878,7 +893,11 @@
       "primaryTwice": "More than one primary person for the same household of the flat.",
       "primaryExists": "The household already has a primary person.",
       "familyLimit": "A household can have at most {{limit}} family members.",
-      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification."
+      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification.",
+      "emailRequired": "A new person needs an e-mail address: the login codes go there.",
+      "emailShareLimit": "At most {{max}} people of the society can have the same e-mail address.",
+      "emailCommitteeShared": "A person with a committee role in your society has this e-mail address. Use another one.",
+      "emailConflict": "The same mobile number has different e-mail addresses (rows {{rows}})."
     },
     "warnings": {
       "nameDiffers": "This number belongs to {{name}} in HSP. The name in HSP is kept.",
@@ -886,7 +905,8 @@
       "alreadyLinked": "This person is linked to the flat already. The row is skipped."
     },
     "errorsTitle": "Errors ({{count}})",
-    "warningsTitle": "Warnings ({{count}})"
+    "warningsTitle": "Warnings ({{count}})",
+    "emailRequired": "Every new person needs an e-mail address in the column Email: the login codes go there."
   },
   "billing": {
     "tabs": {
@@ -1741,6 +1761,7 @@
     "ALREADY_READ": "Already read",
     "TOO_MANY": "Too many",
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
+    "SOCIETY_EMAIL_LIMIT": "Daily e-mail limit of this society reached",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
     "SOURCE_CLOSED": "No longer available",
@@ -1773,7 +1794,13 @@
     "COMPLAINT_STATUS_CHANGED": "News of a complaint",
     "COMPLAINT_COMMENT_ADDED": "New comment on a complaint",
     "COMPLAINT_SLA_DUE": "Reminder about a complaint",
-    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints"
+    "COMPLAINT_OVERDUE_SUMMARY": "Weekly list of late complaints",
+    "EMAIL_CHANGE_CODE_CURRENT": "Code from the current e-mail address",
+    "EMAIL_CHANGE_CODE_NEW": "Code from the new e-mail address",
+    "LOGIN_EMAIL_CHANGED_OLD": "Login e-mail address changed (old address)",
+    "LOGIN_EMAIL_CHANGED_NEW": "Login e-mail address changed (new address)",
+    "LOGIN_EMAIL_CHANGED": "Login e-mail address changed",
+    "COMMITTEE_LOGIN_CHANGED": "Login data of a committee person changed"
   },
   "notificationLog": {
     "title": "Notification log",
@@ -2478,5 +2505,64 @@
     "limit": "You made too many files in one hour. Please try again in {{wait}}.",
     "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
     "periodTooLong": "Please choose a shorter period. At most {{max}} days."
+  },
+  "loginEmail": {
+    "label": "E-mail address",
+    "hint": "The login codes of this person go to this address.",
+    "mailboxSelf": "Everyone who can read this mailbox can log in as you.",
+    "mailboxOther": "Everyone who can read this mailbox can log in as this person.",
+    "yours": "Your e-mail address",
+    "column": "E-mail",
+    "state": {
+      "CONFIRMED": "Yes",
+      "NOT_CONFIRMED": "Not confirmed",
+      "MISSING": "Missing"
+    },
+    "filter": "E-mail address",
+    "filterMissing": "No e-mail address",
+    "cannotLogIn": "{{count}} people cannot log in: no e-mail address",
+    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address",
+    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address",
+    "showThem": "Show them"
+  },
+  "changeEmail": {
+    "change": "Change",
+    "title": "Change e-mail address",
+    "step": "Step {{n}} of 2",
+    "intro": "Your login codes go to {{email}}. To change this, we first send a code to this address and then one to the new address.",
+    "introNoAddress": "You have no e-mail address yet. We send a code to the address you enter here.",
+    "start": "Send a code to my current address",
+    "sending": "Sending…",
+    "sentCurrent": "We sent a code to your current e-mail address.",
+    "validFor": "The code is valid for 15 minutes.",
+    "lostMailbox": "Cannot read that mailbox any more? Ask your Society Admin to change the address.",
+    "codeCurrent": "Code from the current address",
+    "continue": "Continue",
+    "newAddress": "New e-mail address",
+    "send": "Send code",
+    "sendAgain": "Send again",
+    "sendAgainIn": "Send again in {{time}}",
+    "sentNew": "We sent a code to the new e-mail address.",
+    "codeNew": "Code from the new address",
+    "finish": "Change address",
+    "checking": "Checking…",
+    "otherDevices": "Other devices will be logged out.",
+    "doneTitle": "Your e-mail address was changed",
+    "done": "Your login codes now go to {{email}}.",
+    "doneOthers": "Other devices were logged out. The old and the new address get an e-mail about this change.",
+    "cancel": "Cancel",
+    "back": "Back to my profile",
+    "loadFailed": "This page could not be loaded."
+  },
+  "personEmail": {
+    "change": "Change e-mail address",
+    "title": "Change the e-mail address of {{name}}",
+    "text": "All sessions of this person end. The next login code goes to the new address. The old and the new address are both told about the change.",
+    "confirm": "I have read this and want to change the address",
+    "confirmRequired": "Please tick this box first",
+    "save": "Change address",
+    "saving": "Saving…",
+    "own": "You change your own e-mail address in \"My profile\".",
+    "ownLink": "Change my e-mail address"
   }
 }

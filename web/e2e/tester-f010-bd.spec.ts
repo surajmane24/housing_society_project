@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { sql } from './db';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, fitsTheWidth, logInAsAdmin, MAILPIT, shot, test } from './support';
+import { ADMIN, setAddress, expect, fitsTheWidth, logInAsAdmin, MAILPIT, shot, test } from './support';
 
 /**
  * QA (tester) F-010, slices B, C, D (round 3): the screens that were only tested as components. Profile (e-mail confirmation,
@@ -25,7 +25,7 @@ const cleanUp = () =>
     DELETE FROM wing WHERE code = 'QF';
     DELETE FROM inbox_item WHERE notification_id IN (SELECT n.id FROM notification n WHERE n.recipient_member_id IN (SELECT m.id FROM society_member m JOIN person p ON p.id = m.person_id WHERE p.mobile = '${MOBILE}'));
     DELETE FROM notification WHERE recipient_member_id IN (SELECT m.id FROM society_member m JOIN person p ON p.id = m.person_id WHERE p.mobile = '${MOBILE}');
-    UPDATE person SET email = NULL, email_confirmed_at = NULL, language = 'en' WHERE mobile = '${MOBILE}';
+    UPDATE person SET email = '${ADMIN.email}', email_confirmed_at = NULL, language = 'en' WHERE mobile = '${MOBILE}';
     DELETE FROM email_confirmation WHERE person_id IN (SELECT id FROM person WHERE mobile = '${MOBILE}');
     DELETE FROM notification_preference WHERE member_id IN (SELECT m.id FROM society_member m JOIN person p ON p.id = m.person_id WHERE p.mobile = '${MOBILE}');
   `);
@@ -33,7 +33,6 @@ const cleanUp = () =>
 test.beforeAll(() => {
   cleanUp();
   sql(`
-    UPDATE person SET email = '${ADDRESS}', email_confirmed_at = NULL WHERE mobile = '${MOBILE}';
     INSERT INTO wing (id, society_id, created_at, created_by, updated_at, updated_by, version, code, name)
     SELECT 'f0100000-0000-4000-8000-0000000000a1', id, now(), 'qa-f010bd', now(), 'qa-f010bd', 0, 'QF', 'QA reminder wing'
     FROM society ORDER BY created_at LIMIT 1;
@@ -70,6 +69,7 @@ test('AC-6.1 to 6.3, 9.1 to 9.4, 12.1, 12.2, 13.1, 13.4: confirm the e-mail, swi
   request,
 }) => {
   await logInAsAdmin(page, request);
+  setAddress(MOBILE, ADDRESS); // a login confirms the address (F-025 AC-5.2); this new one is not confirmed
   await setLanguage(page, 'en');
   await page.goto('/profile');
   // AC-6.1: not confirmed, with "Send code"
@@ -124,6 +124,7 @@ test('AC-6.1 to 6.3, 9.1 to 9.4, 12.1, 12.2, 13.1, 13.4: confirm the e-mail, swi
   expect(text).not.toContain(ADDRESS);
   expect(text).not.toMatch(/\b\d{6}\b.*code/i);
   await shot(page, 'S-F010bd-log-entry-en', QA);
+  setAddress(MOBILE);
 });
 
 for (const [code, name] of [

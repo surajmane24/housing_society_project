@@ -31,7 +31,7 @@ class ComplaintTemplatesTest {
             .map(k -> "complaintEvent." + k).toList();
     private static final List<String> REMINDERS = Stream.of(ReminderKind.values()).map(k -> "complaintReminder." + k).toList();
 
-    private final TemplateRenderer renderer = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(ALL, List.of(TYPES.complaintsCategory())), List.of("notifications"), List.of("en", "hi", "mr")));
+    private final TemplateRenderer renderer = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(ALL, List.of(TYPES.complaintsCategory())), List.of("notifications"), List.of("en", "hi", "mr"), List.of()));
 
     private static Map<String, Value> values(String what, String category, Value lastDay) {
         return new HashMap<>(Map.of("number", Value.text("C-123456"), "category", Value.label("complaintCategory." + category), "what", Value.label(what), "lastDay", lastDay, "count", Value.text("3")));

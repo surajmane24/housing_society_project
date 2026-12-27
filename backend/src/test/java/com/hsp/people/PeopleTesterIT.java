@@ -12,6 +12,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
@@ -225,7 +226,7 @@ class PeopleTesterIT extends AbstractIntegrationTest {
         putJson(admin, "/" + other.getId() + "/mobile", "{\"mobile\":\"" + freed.e164().substring(3) + "\",\"version\":" + version(other.getId()) + "}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.mobile").value(freed.e164()));
         // and the old number of that person is free again too
-        postJson(admin, "", "{\"name\":\"Takes The Old One\",\"mobile\":\"" + other.getPerson().getMobile().e164().substring(3) + "\",\"roles\":[\"TREASURER\"]}")
+        postJson(admin, "", "{\"name\":\"Takes The Old One\"," + TestPeople.emailField() + "\"mobile\":\"" + other.getPerson().getMobile().e164().substring(3) + "\",\"roles\":[\"TREASURER\"]}")
                 .andExpect(status().isCreated());
     }
 
@@ -243,7 +244,7 @@ class PeopleTesterIT extends AbstractIntegrationTest {
         LoggedIn owner = login.active(Set.of(Role.OWNER));
         UUID unknown = UUID.randomUUID();
         mvc.perform(get("/api/v1/people/" + unknown).header("Authorization", owner.bearer())).andExpect(status().isForbidden());
-        postJson(owner, "", "{\"name\":\"Valid Name\",\"mobile\":\"9123456700\",\"roles\":[\"TREASURER\"]}").andExpect(status().isForbidden());
+        postJson(owner, "", "{\"name\":\"Valid Name\",\"email\":\"t9123456700@example.in\",\"mobile\":\"9123456700\",\"roles\":[\"TREASURER\"]}").andExpect(status().isForbidden());
         postJson(owner, "/" + unknown + "/deactivate", "{\"version\":1}").andExpect(status().isForbidden());
         putJson(owner, "/" + unknown, "{\"name\":\"Valid Name\",\"roles\":[\"TREASURER\"],\"version\":1}").andExpect(status().isForbidden());
         list(owner, "?role=BOGUS").andExpect(status().isForbidden());

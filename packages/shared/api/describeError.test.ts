@@ -18,6 +18,24 @@ describe('describeError (AC-8.8)', () => {
     expect(describeError(limit, t)).toBe('Please wait 45 seconds before you ask for a new code.');
   });
 
+  it('says which limit it was, and uses the general text for a limit without its own (F-025)', () => {
+    const limit = (name: string) =>
+      new ApiError({
+        status: 429,
+        code: 'RATE_LIMITED',
+        message: 'x',
+        details: { retryAfterSeconds: 42, limit: name },
+      });
+    expect(describeError(limit('EMAIL_CHANGE'), t)).toBe(
+      'You started this change too often today. Please try again in 45 seconds.',
+    );
+    expect(describeError(limit('ADMIN_ACTIONS'), t)).toContain('You changed too many people in one hour.');
+    expect(describeError(limit('FAMILY_ADD'), t)).toBe(
+      'You tried to add family members too often today. Please try again in 45 seconds.',
+    );
+    expect(describeError(limit('OTHER'), t)).toBe('Please wait 45 seconds before you ask for a new code.');
+  });
+
   it('falls back to the text of the server for a code without translation', () => {
     expect(describeError(new ApiError({ status: 409, code: 'SOMETHING_NEW', message: 'Server says no' }), t)).toBe(
       'Server says no',

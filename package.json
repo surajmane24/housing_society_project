@@ -22,6 +22,9 @@
     "dev:mobile": "pnpm --filter @hsp/mobile start",
     "setup:first-society": "node scripts/setup-command.mjs first-society",
     "setup:change-mobile": "node scripts/setup-command.mjs change-mobile",
+    "setup:change-email": "node scripts/setup-command.mjs change-email",
+    "setup:renew-invite": "node scripts/setup-command.mjs renew-invite",
+    "setup:mail-check": "node scripts/setup-command.mjs mail-check",
     "prepare": "husky"
   },
   "devDependencies": {

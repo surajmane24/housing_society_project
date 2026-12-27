@@ -1,8 +1,11 @@
 // Operator commands for LOCAL work (F-002, design 5.6). On a server the operator runs the jar directly:
-//   HSP_SETUP_SOCIETY_NAME=... HSP_SETUP_ADMIN_NAME=... HSP_SETUP_ADMIN_MOBILE=... java -jar hsp-backend.jar setup
+//   HSP_SETUP_SOCIETY_NAME=... HSP_SETUP_ADMIN_NAME=... HSP_SETUP_ADMIN_MOBILE=... HSP_SETUP_ADMIN_EMAIL=... java -jar hsp-backend.jar setup
 // This script asks for the values and passes them as environment variables, so nobody fights with quotes on Windows.
 //   pnpm setup:first-society     the first society and its first Society Admin
 //   pnpm setup:change-mobile     a new mobile number for a person (E-6)
+//   pnpm setup:change-email      another login e-mail address for a person who cannot read the old one (F-025 AC-10.2)
+//   pnpm setup:renew-invite      30 more days for a Society Admin who has not logged in yet (F-025 AC-10.3)
+//   pnpm setup:mail-check        one test mail without a code (F-025 AC-10.5)
 // Values can also be given in advance as HSP_SETUP_* environment variables; then nothing is asked.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
@@ -16,6 +19,7 @@ const COMMANDS = {
       ['HSP_SETUP_SOCIETY_NAME', 'Society name'],
       ['HSP_SETUP_ADMIN_NAME', 'Name of the first Society Admin'],
       ['HSP_SETUP_ADMIN_MOBILE', 'Mobile number of the first Society Admin'],
+      ['HSP_SETUP_ADMIN_EMAIL', 'E-mail address of the first Society Admin (the login codes go there)'],
     ],
   },
   'change-mobile': {
@@ -24,6 +28,21 @@ const COMMANDS = {
       ['HSP_SETUP_OLD_MOBILE', 'Old mobile number'],
       ['HSP_SETUP_NEW_MOBILE', 'New mobile number'],
     ],
+  },
+  'change-email': {
+    command: 'change-email',
+    fields: [
+      ['HSP_SETUP_MOBILE', 'Mobile number of the person'],
+      ['HSP_SETUP_NEW_EMAIL', 'New e-mail address (the login codes go there)'],
+    ],
+  },
+  'renew-invite': {
+    command: 'renew-invite',
+    fields: [['HSP_SETUP_MOBILE', 'Mobile number of the invited Society Admin']],
+  },
+  'mail-check': {
+    command: 'mail-check',
+    fields: [['HSP_SETUP_MAIL_TO', 'E-mail address for the test mail']],
   },
 };
 

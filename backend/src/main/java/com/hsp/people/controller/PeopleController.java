@@ -6,6 +6,7 @@ import com.hsp.common.paging.PagingParameters;
 import com.hsp.common.paging.SortableFields;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.people.dto.ChangeMobileRequest;
+import com.hsp.people.dto.EmailSummary;
 import com.hsp.people.dto.InviteRequest;
 import com.hsp.people.dto.PersonDetails;
 import com.hsp.people.dto.PersonListItem;
@@ -14,6 +15,7 @@ import com.hsp.people.dto.VersionRequest;
 import com.hsp.people.service.PeopleCommandService;
 import com.hsp.people.service.PeopleQueryService;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -47,8 +49,16 @@ public class PeopleController {
     public PageResponse<PersonListItem> list(@RequestParam(required = false) String search,
             @RequestParam(required = false) String role, @RequestParam(required = false) String status,
             @RequestParam(required = false) Boolean linked,
+            @Parameter(schema = @Schema(allowableValues = {"MISSING", "NOT_CONFIRMED", "CONFIRMED"})) @RequestParam(required = false) String emailState,
             @Parameter(hidden = true) @SortableFields({"name", "invitedAt"}) PageQuery page) {
-        return query.list(CurrentUser.require(), search, role, status, linked, page);
+        return query.list(CurrentUser.require(), search, role, status, linked, emailState, page);
+    }
+
+    /** F-025 AC-7.5: how many people cannot log in for want of an address. */
+    @GetMapping("/email-summary")
+    @PreAuthorize("hasAuthority('PEOPLE_LOGIN_EMAIL')")
+    public EmailSummary emailSummary() {
+        return query.emailSummary();
     }
 
     @GetMapping("/{id}")

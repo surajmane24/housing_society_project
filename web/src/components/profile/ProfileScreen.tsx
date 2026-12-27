@@ -60,7 +60,22 @@ export function ProfileScreen() {
           <dl className="grid gap-4 sm:grid-cols-2">
             <Row label={t('profile.name')} value={me.name} testId="profile-name" />
             <Row label={t('profile.mobile')} value={me.mobile} testId="profile-mobile" />
-            <Row label={t('profile.email')} value={me.email ?? t('profile.emailEmpty')} />
+            <div>
+              <dt className="text-muted-foreground text-sm">{t('profile.email')}</dt>
+              <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-medium break-all" data-testid="profile-email">
+                  {me.email ?? t('profile.emailEmpty')}
+                </span>
+                {/* F-025 AC-8.1: it cannot be typed over here */}
+                <Link
+                  href="/profile/email"
+                  aria-label={t('changeEmail.title')}
+                  className="text-sm underline underline-offset-4"
+                >
+                  {t('changeEmail.change')}
+                </Link>
+              </dd>
+            </div>
             <Row
               label={t('profile.language')}
               value={me.language === 'en' ? 'English' : me.language === 'hi' ? 'हिन्दी' : 'मराठी'}
@@ -97,17 +112,33 @@ export function ProfileScreen() {
         <TestMessageSection />
       </NotificationSettingsSection>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" disabled={busy} onClick={() => end(logout)}>
-          {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
-        </Button>
+        {me.email ? (
+          <Button variant="outline" disabled={busy} onClick={() => end(logout)}>
+            {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
+          </Button>
+        ) : (
+          // F-025 AC-7.3: without an address there is no way back in
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" disabled={busy}>
+                {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
+              </Button>
+            }
+            title={t('profile.logoutNoEmailTitle')}
+            description={t('profile.logoutNoEmailText')}
+            confirmLabel={t('profile.logout')}
+            cancelLabel={t('common.cancel')}
+            onConfirm={() => end(logout)}
+          />
+        )}
         <ConfirmDialog
           trigger={
             <Button variant="outline" disabled={busy}>
               {t('profile.logoutAll')}
             </Button>
           }
-          title={t('profile.logoutAllConfirmTitle')}
-          description={t('profile.logoutAllConfirmText')}
+          title={me.email ? t('profile.logoutAllConfirmTitle') : t('profile.logoutNoEmailTitle')}
+          description={me.email ? t('profile.logoutAllConfirmText') : t('profile.logoutNoEmailText')}
           confirmLabel={t('profile.logoutAll')}
           cancelLabel={t('common.cancel')}
           onConfirm={() => end(logoutAll)}

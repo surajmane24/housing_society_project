@@ -2,6 +2,7 @@ package com.hsp.people.mapper;
 
 import com.hsp.people.dto.PersonDetails;
 import com.hsp.people.dto.PersonListItem;
+import com.hsp.people.entity.EmailState;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import java.time.Instant;
@@ -32,15 +33,16 @@ public final class PeopleMapper {
 
     public static PersonListItem toListItem(Member m, Instant now, String invitedByName, List<String> flatLabels) {
         return new PersonListItem(m.getId(), m.getPerson().getName(), m.getPerson().getMobile().masked(), flatLabels, legacyFlatLabel(m),
-                roles(m), status(m, now), m.getInvitedAt(), invitedByName);
+                roles(m), status(m, now), m.getInvitedAt(), invitedByName, EmailState.of(m.getPerson()));
     }
 
-    /** {@code mobile} is filled only when the caller may see full numbers. */
-    public static PersonDetails toDetails(Member m, Instant now, String invitedByName, boolean mayViewMobile, UUID callerMemberId,
+    /** {@code mobile} and {@code email} are filled only when the caller may see full numbers and login addresses. */
+    public static PersonDetails toDetails(Member m, Instant now, String invitedByName, boolean mayViewMobile, boolean mayViewEmail, UUID callerMemberId,
             List<String> flatLabels, List<com.hsp.people.dto.Residence> residences) {
         return new PersonDetails(m.getId(), m.getPerson().getName(), m.getPerson().getMobile().masked(),
                 mayViewMobile ? m.getPerson().getMobile().e164() : null, flatLabels, legacyFlatLabel(m), residences, roles(m), status(m, now),
                 m.getInvitedAt(), invitedByName, m.getStatus() == MemberStatus.INVITED ? m.getInviteExpiresAt() : null,
-                m.getFirstLoginAt(), m.getLastLoginAt(), m.getId().equals(callerMemberId), m.getVersion());
+                m.getFirstLoginAt(), m.getLastLoginAt(), m.getId().equals(callerMemberId), m.getVersion(),
+                EmailState.of(m.getPerson()), mayViewEmail ? m.getPerson().getEmail() : null);
     }
 }

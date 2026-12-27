@@ -36,7 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Slice E, T-E0b, SEC-5 (Manager ruling B4 c) with the real e-mail sender and a slow but working mail server: the daily e-mail slot
- * ({@code email_daily_count}) is taken only for a call that really started. One send thread and a short lease make some calls of a
+ * ({@code mail_daily_count}, F-025) is taken only for a call that really started. One send thread and a short lease make some calls of a
  * round wait too long for a thread, so they go back to the queue unsent (BUG-2); each is sent once later and takes exactly one slot.
  * Also the second caller of {@code skipBeforeSend}, the dispatcher of the e-mail code: one slot for its one call.
  */
@@ -87,7 +87,7 @@ class EmailDailySlotIT extends AbstractIntegrationTest {
 
     private int slotsToday() {
         LocalDate today = BusinessTime.today(clock);
-        Integer n = owner.query("select sent from email_daily_count where day = ?", rs -> rs.next() ? rs.getInt(1) : 0, today);
+        Integer n = owner.query("select sent from mail_daily_count where day = ? and mail_class = 'ACCOUNT' and scope_id = '00000000-0000-0000-0000-000000000000'", rs -> rs.next() ? rs.getInt(1) : 0, today);
         return n == null ? 0 : n;
     }
 

@@ -1,4 +1,16 @@
-import { expect, fitsTheWidth, logInAsAdmin, logInWithCode, RESIDENT, SCREENSHOTS_F003, shot, test } from './support';
+import {
+  emailOf,
+  expect,
+  fitsTheWidth,
+  inEveryLanguage,
+  logInAsAdmin,
+  logInWithCode,
+  RESIDENT,
+  SCREENSHOTS_F003,
+  shot,
+  test,
+  text,
+} from './support';
 import { sql } from './db';
 
 /**
@@ -10,7 +22,7 @@ const reset = () =>
   sql(`
     DELETE FROM inbox_item; DELETE FROM notification_request; DELETE FROM flat_link; DELETE FROM tenancy; DELETE FROM flat; DELETE FROM wing;
     DELETE FROM society_member WHERE person_id IN (SELECT id FROM person WHERE mobile IN ('+919000000501', '+919000000502', '+919000000503'));
-    DELETE FROM person WHERE mobile IN ('+919000000501', '+919000000502', '+919000000503');
+    DELETE FROM known_device; DELETE FROM person WHERE mobile IN ('+919000000501', '+919000000502', '+919000000503');
     UPDATE society_member SET roles_follow_links = false, status = 'ACTIVE', roles = ARRAY['OWNER']::varchar[] WHERE id = '22222222-2222-4222-8222-222222222102';
     UPDATE society_member SET roles_follow_links = false WHERE flat_label IS NOT NULL;
   `);
@@ -58,11 +70,14 @@ test('S-13 to S-18: link residents, households, forms, my flat', async ({ page, 
   // S-14: add tenants (a new person), then see both households
   await page.getByRole('link', { name: 'Add tenants' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Choose a person from the list, or enter a name and a mobile number')).toBeVisible();
+  await expect(
+    page.getByText('Choose a person from the list, or enter a name, a mobile number and an e-mail address'),
+  ).toBeVisible();
   await shot(page, 'S-14-tenancy-form-errors', SCREENSHOTS_F003);
   await page.getByRole('button', { name: 'Add a new person' }).click();
   await page.locator('#tenant-person-name').fill('Nisha Iyer');
   await page.locator('#tenant-person-mobile').fill('90000 00501');
+  await page.locator('#tenant-person-email').fill(emailOf('90000 00501'));
   await page.getByLabel('Move-in date').fill('2026-01-15');
   await page.getByLabel('Agreement start').fill('2026-01-15');
   await page.getByLabel('Agreement end').fill('2026-12-01');
@@ -76,9 +91,18 @@ test('S-13 to S-18: link residents, households, forms, my flat', async ({ page, 
 
   // a family member in the owner household
   await page.getByTestId('owner-household').getByRole('link', { name: 'Add family member' }).click();
+  // F-025 AC-6.2: without an address nothing is saved, in the three languages
+  await inEveryLanguage(page, '9000000101', 'S-14-no-address', async (code) => {
+    await page.getByRole('button', { name: text(code, 'households.picker.useNew') }).click();
+    await page.locator('#family-person-name').fill('Kabir Kulkarni');
+    await page.locator('#family-person-mobile').fill('90000 00502');
+    await page.locator('form button[type=submit]').click();
+    await expect(page.locator('#family-person-email-error')).toContainText(text(code, 'validation.required'));
+  });
   await page.getByRole('button', { name: 'Add a new person' }).click();
   await page.locator('#family-person-name').fill('Kabir Kulkarni');
   await page.locator('#family-person-mobile').fill('90000 00502');
+  await page.locator('#family-person-email').fill(emailOf('90000 00502'));
   await page.getByLabel('Relation').selectOption('SON');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Kabir Kulkarni is invited')).toBeVisible();
@@ -92,6 +116,7 @@ test('S-13 to S-18: link residents, households, forms, my flat', async ({ page, 
   await page.getByRole('button', { name: 'Add a new person' }).click();
   await page.locator('#new-owner-0-name').fill('Meera Joshi');
   await page.locator('#new-owner-0-mobile').fill('90000 00503');
+  await page.locator('#new-owner-0-email').fill(emailOf('90000 00503'));
   await expect(page.getByTestId('access-loss')).toContainText('Ravi Kulkarni');
   await shot(page, 'S-15-transfer', SCREENSHOTS_F003);
   await page.goto(flatUrl);
@@ -131,4 +156,10 @@ test('S-13 to S-18: link residents, households, forms, my flat', async ({ page, 
   await expect(page.getByText('This field is required').first()).toBeVisible();
   await shot(page, 'S-18-my-flat-form-errors', SCREENSHOTS_F003);
   expect(await fitsTheWidth(page)).toBe(true);
+  // F-025 AC-6.3: the address is required here too
+  await inEveryLanguage(page, RESIDENT.mobile, 'S-18-no-address', async (code) => {
+    await page.getByRole('button', { name: text(code, 'myFlat.addFamily') }).click();
+    await page.locator('form button[type=submit]').click();
+    await expect(page.locator('input[type=email]')).toHaveAttribute('aria-invalid', 'true');
+  });
 });
