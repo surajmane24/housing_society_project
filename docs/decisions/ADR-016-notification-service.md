@@ -84,3 +84,11 @@ Design: `docs/features/F-025-login-codes-by-email/02-design.md` (D-1, D-4, D-6, 
 | A second, independent mail sender in `auth` | Two copies of composing, error mapping, limits and Templates |
 | Store the old address in the Delivery | A full address in a table that F-010 keeps free of addresses (AC-8.7, AC-18.3) |
 | One counter with reserved parts | A reservation is a second counter in disguise; three rows are simpler to read and to test |
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): mail classes, held mail, bounded dispatcher, Template variants
+Design: `docs/phases/P1-core/02-design.md` (A-6, A-8, A-10, A-12, A-14). Defaults applied, not approved: D-7, D-10, D-27, D-29.
+1. **Two more mail classes.** `CHANGED`: the message to the old mailbox about a changed login address, 40 a day, taken out of the account mails (now 160). `OPERATOR`: warnings to the operator, 20 a day, sent outside the Notification service. A class never uses a place of another. `ACCOUNT` and `CHANGED` now have a share for each society, with the formula of the other classes.
+2. **Held mail.** When `CHANGED` has no place, the message is not skipped: the Delivery waits with the reason `HELD_FOR_NEXT_DAY`, and the old address is kept in `held_mail` until the send, at most 3 days. This is the one case in which an address from a request is stored.
+3. **A place inside the request.** The code of an address change takes its mail place in the request, all or none, so the person is told at once when none is left.
+4. **The dispatcher is bounded:** 4 threads and 200 waiting sends for each server. A full queue refuses the action with 503 before anything is stored. Login codes keep their own queues (amendment of 2026-12-27).
+5. **Template variants.** A Template may have variants: `<key>.one` is used when the type names a count (`pluralBy`) and the count is 1; `<key>.unnamed` when the request says that the mail must not name the person (an address that is not confirmed). Without the variant the base text is used. The catalogue refuses an `unnamed` text that uses `{name}`.

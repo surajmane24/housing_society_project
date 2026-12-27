@@ -106,3 +106,26 @@ In every case the open login codes of the number stop working.
 | A reserve per device | More than 13 code mails a day for one number |
 
 **Consequences.** One more `UPDATE` per code that is really sent (arming). A person who is not logged in and has no address cannot log in; the Society Admin or the operator sets one. Rotating `HSP_AUTH_HASH_KEY` also ends open codes and known devices. **Still possible (defaults applied, product owner to review; written in the F-025 design 7.2):** a Society Admin or the operator can move an account to another mailbox (recorded and told, not prevented); a stranger can keep a person from logging in on a new device for as long as he goes on asking for codes (corrected 2026-12-27 after the security test of F-025; repairs B-089, B-090); everybody who reads a shared mailbox can log in as each of its people.
+
+## Amended 2026-12-28 (Phase 1 fix round, architect): nobody is kept out by a stranger (B-089, B-090, B-095, B-092)
+Design: `docs/phases/P1-core/02-design.md` (A-1, A-7, sections 5.4, 5.5). Every rule here rests on a default that is applied and **not approved** (D-5, D-15 to D-17, D-25, D-26).
+
+**1. A device keeps up to 5 marks (changes point 6 of 2026-12-27).** The cookie `hsp_device` and the `deviceMark` of the phone hold a short list of marks, newest first, made and read by the server only; the clients store it as it is. Each mark still belongs to one number. The check runs as one statement with always 5 hashes. Nothing in the database ties the people of one device to each other. When the devices of one person are forgotten, the marks of the others keep working.
+
+**2. "Known" has a second way: an address the operator opened.** The operator command `free-number --mobile --address` opens one number for one network address for 30 minutes (`operator_pass`, keyed hashes only). A request for a code is known when it carries a valid mark for the number or comes from such an address. A known request gets what a known device got before, and nothing more: when the limits of the number are used up it may take from the reserve of the number (3 in 24 hours, over devices and passes together). The pass is no credential: codes go only to the registered mailbox. It ends with the first login. The operator calls back the registered number before he acts (README).
+
+**3. Two of the ten mail places an hour of a mailbox are kept for known requests.** The total stays 10 (F-025 AC-12.4 is unchanged).
+
+**4. What a stranger sees does not change.** The answer of `/auth/otp` and its time are the same for every number, with or without a mark, with or without an open pass; both look-ups always run. A request from an address that was not opened is answered exactly as before the pass.
+
+**5. The proof of an address change (B-092).** F-025 AC-8.7 gives way: the proof of step one lives as long as the code from the new mailbox that was asked for with it. A new address can be named only in the first 15 minutes, so the proof ends after 30 minutes at the latest.
+
+| Alternative | Why not |
+|---|---|
+| The command resets the counts of the number for everybody | Whoever goes on asking takes the new places at once, and sees from the answers that the number was freed, so that it is registered |
+| A code that the operator reads out, or a pass code by mail typed on the login screen | The first breaks "codes go only to the mailbox"; the second needs a new field on the login screen and a count of tries that a stranger can use up |
+| A link in a mail that makes the device known | A link in a mail was ruled out in F-025; it does not reach the phone app |
+| A mark for each person stored as one shared mark of the device | The database would show which people share a device |
+| The screen and the mail show the real time left of the proof | A code asked for late would be valid for a minute or two; the person starts again and uses one of his three starts of the day |
+
+**Still possible (named, not hidden):** somebody on the same network address as the freed person sees for up to 30 minutes that requests for the number work again. A person without a known device who cannot name a stable network address (mobile data) is helped only by trying again on Wi-Fi, or by a new mobile number.

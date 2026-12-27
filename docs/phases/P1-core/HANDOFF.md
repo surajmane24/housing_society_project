@@ -154,3 +154,62 @@ Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `p
 > 5. Use the defaults D-1 to D-24 as they stand; none is approved, mark each "Default applied, product owner to review". Do not widen the scope. Answer the seven points of `01-requirements.md` section 11. A design must not tell a stranger whether a number is registered.
 > 6. Watch out: the repository is public. Describe open weaknesses by their effect only, no personal data, no secret. No hosting provider is chosen: the server definition must not depend on one. Stage files by name, no `git add -A`. Use Node 24 for commits.
 > 7. Set step 3 in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit (`P1: design — 02-design.md`) and push. The round runs without stopping: the next agent is **developer** (step 4, batches 2, 3, 4). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-28 (after the note of the business analyst) — architect → developer (step 3, design for batches 2 to 11)
+**Phase:** Phase 1, fix round  **Stage result:** DONE
+**Plan status set to:** features unchanged (all Done); step 3 of `fix-round-plan.md` Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** `P1: design — 02-design.md` (the commit that holds this note)  **Pushed:** yes
+
+### What I did
+- `02-design.md`: 18 decisions (section 0.1), answers to the seven points of the business analyst (0.2), 56 tasks for batches 2 to 11 with the tests that prove each, migrations V34 to V42 (none for batch 10).
+- New **ADR-019** (server definition: Caddy as the proxy, the migration as its own step, request limits counted in the database). Amended ADR-006, ADR-016, ADR-017, ADR-018. ADR-015 is not changed.
+- B-092 decided: **F-025 AC-8.7 gives way**; dated note with the old wording in `docs/features/F-025-login-codes-by-email/01-requirements.md`.
+- `docs/architecture/ARCHITECTURE.md`: two new rows (server, proxy and request limits; operator).
+- New defaults D-25 to D-33 (section 0.3). None is approved. No question held back.
+- I wrote no product code and ran no test or container. Versions and licences of Caddy and ClamAV were looked up on 2026-12-28.
+
+### Self-verification
+- Input items covered: 166 of 166 criteria, each with a task and a place (`02-design.md` section 12; checked by a script against the criteria of `01-requirements.md`, for section 9 and for section 12).
+- Every decision of plan section 4: section 0.1, A-1 to A-18. B-100: not done, stays in Phase 2 (A-17).
+- ⚠️ Not checked by me, left to the developer with the place named (section 11.4): digests of the new images and whether the mirrors hold them; that the ClamAV image takes the setting I name; the memory of the scan service (2,048 MB is a figure to measure); that the check of the migration history works with the application role; where roles of the past are stored; how the worker reads the address of a held message.
+
+### Instructions for the developer
+1. Read: `fix-round-plan.md` (sections 2, 3, 5) → `01-requirements.md` (your batch) → `02-design.md` (section 0, then the parts of your batch in sections 3, 4, 5, 9) → `03-dev-notes.md` (CI times of batch 1).
+2. Do: one batch for each run, in the order 2, 3, 4 (then gate G-1), 5, 6 (then G-2), 7 to 11. Inside a batch the order of the items of the plan. One commit for each item. The tests named in section 9 are part of the task.
+3. Reuse: section 1 of the design. Above all `ActionLimiter` for every limit, `ExportGate`, `NotificationDispatcher`, `MailBudget`, `KnownDevices`, the operator commands, `NoticeLock`, `BillingVisibility`, the recipe of F-010 design 2.3.
+4. Watch out for:
+   - Nothing may tell a stranger whether a number is registered. In batch 5 the look-ups for marks and for a pass always run, and the answer of `/auth/otp` never depends on them for a request that is not known.
+   - No figure of a limit is raised in a test profile to make an old test green. If an old test needs more, stop and report.
+   - Migrations: one for each batch, V34 to V42 in the order of the batches; never edit an applied one. If a batch needs a second one, the later numbers move up: note it.
+   - CI: every job stays below 13 minutes in a green run; write the times down after each batch. New images go into `.github/scripts/ci-images.sh` by digest, with sources that need no account.
+   - The scan service is never started by a local default command (memory of the laptop). The server definition is started only by `smoke.sh`, with its own names and ports, and stopped afterwards.
+   - "A real server, a real domain and a certificate" stay **not run** in every note.
+   - If an old migration needs superuser rights, or a mirror lacks an image, or B-062 needs another transaction rule: stop and report, do not work around it.
+
+### Open questions / blockers
+- None blocks. For the product owner: D-1 to D-33 to review, first **D-25 with D-5 and D-17** (the operator frees a number for one network address that the person reads out; risks R-1 and R-2 of the design), then D-26 (B-092), D-27 (B-091), D-30 (figures of the limits).
+- For the Manager (design 11.3): three proposals for new Low backlog items (society name in mails to a mailbox nobody confirmed; scanning stored PDFs again; dropping the plain push-token column later) and the job names for B-088 (`server` is new with batch 4).
+
+Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 3 → Done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 4, **batch 2** (B-062, B-046, B-093, B-028), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` exists, step 3 of `fix-round-plan.md` says Done, the branch is pushed |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: defaults D-1 to D-33 (none approved), first **D-25 with D-5 and D-17** (how a number is freed), then D-26, D-27, D-30 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for the **Phase 1 phase-end fix round, step 4, batch 2: load and stored data on the server** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3 and 5) → `docs/phases/P1-core/01-requirements.md` (batch 2: B-062, B-046, B-093, B-028) → `docs/phases/P1-core/02-design.md` (sections 0, 1, 3, 4, 5.1, 9 "Batch 2", 10, 11) → the latest note in `docs/phases/P1-core/HANDOFF.md` (architect → developer, 2026-12-28) → `docs/phases/P1-core/03-dev-notes.md` (batch 1, for the CI times).
+> 2. Work on branch `phase/P1-phase-end-fix-round` (`git switch phase/P1-phase-end-fix-round`). Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 3 in `fix-round-plan.md` says Done, `02-design.md` exists, CI of the last commit is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build tasks **T-2.1 to T-2.7** in this order of items: B-062, B-046, B-093, B-028. Deliver the code, the tests named in the design, the migration `V34__person_needs_membership.sql`, and a section "Batch 2" in `03-dev-notes.md` with the criteria AC-B062.1 to .4, AC-B046.1 to .5, AC-B093.1 to .3 and AC-B028.1 to .3 marked done, not done or partly, each with its evidence. One commit for each item (`P1: dev — B-0XX <what>`), pushed; CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch).
+> 5. Reuse: `OpeningBalanceService` with `DuesLedger` (same transaction, same billing lock, no change of ADR-015), `NotificationDispatcher`, `TestNotificationService`, `ConstraintErrors`, the schema `hsp_rls`, `NoSecretAnywhereIT`, `RlsSecurityTesterIT`. Run the API sync after the change of the test message and commit the contract with it.
+> 6. Watch out: measure B-062 before you change it; if the target needs another transaction rule, stop and report. The trigger of B-028 fires for every role, so read every place that inserts a `person`, also in test fixtures. The statement time limit is set on the connection, never on the database role. Login codes keep their own queues: change nothing there, add the test. Run `NoSecretAnywhereIT` once without the fix and note that it was red. The defaults are not approved: write "Default applied, product owner to review" where you use one. The repository is public: no personal data, no secret, weaknesses by their effect only.
+> 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own ports and containers, and stop only what you started. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 to 3 backend test parts at a time (memory).
+> 8. Set step 4 in `fix-round-plan.md` to "batch 2 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`. The round runs without stopping: the next agent is **developer** again for batch 3 (design sections 5.2 and 9 "Batch 3"), then batch 4, then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

@@ -1,0 +1,600 @@
+# Phase 1 phase-end fix round: Technical design (batches 2 to 11)
+**Author:** architect · **Date:** 2026-12-28 · **Based on:** `01-requirements.md` v1 (42 items, 166 criteria) · **Plan:** `fix-round-plan.md` sections 3 and 4
+**Branch:** `phase/P1-phase-end-fix-round` · **ADRs of this design:** new ADR-019; amended ADR-006, ADR-016, ADR-017, ADR-018
+
+How to read this file
+- Section 0 holds every decision of plan section 4, in one or two sentences each. Sections 1 to 8 follow the design template. Section 9 is the task list for each batch. Section 12 maps all 166 criteria.
+- **No default is approved.** D-1 to D-24 are used as they stand. D-25 to D-33 are new in this file (section 0.3). Each is **"Default applied, product owner to review"**.
+- The repository is public: open weaknesses are named by their effect only. All examples use invented data.
+- What I read and what I did not check is in section 11.4. I wrote no product code and ran no test.
+
+## 0. Decisions
+
+### 0.1 The decisions of plan section 4
+| # | Item | Decision |
+|---|---|---|
+| A-1 | B-092 | **F-025 AC-8.7 gives way** (wording (a)). The proof of step one lives as long as the code from the new mailbox that was asked for with it. A new address can be named only in the first 15 minutes, so a proof never lives longer than 30 minutes. Screen, mail and server keep "15 minutes". Dated note written into F-025 `01-requirements.md`. **D-26** |
+| A-2 | B-004, proxy | **Caddy 2.11** in front of web and API (ADR-019): TLS with certificates it fetches itself, HSTS, redirect from HTTP, size limits, a time limit of 150 s. The API port is not published; the API trusts the forwarded address only from the address of the proxy |
+| A-3 | B-004, where limits are counted | **In PostgreSQL**, in the existing table `action_attempt` through `ActionLimiter` (F-025). One count for all servers, kept over a restart. Only "places" (exports, pictures, the message queue) are per server, because they protect the memory of one server. All figures: section 5.2 (**D-30**) |
+| A-4 | B-028 | **A check in the same transaction**, not a clean-up: a deferred database trigger refuses the commit of a person who has no membership. No window in which the number is blocked, no job |
+| A-5 | B-030 | **The migration is its own run of the same jar** (`--hsp.command=migrate`) with the owner's name and password. The running application has `hsp.db.migrate-at-start=false`, holds no owner password, only compares the database with its own list of migrations and refuses to start when they differ. Local development keeps the migration at start |
+| A-6 | B-046 | Message sender: 4 threads, **200 waiting sends**, a full queue is answered at once with 503. Connection pool **20** for each server. Time limit for one statement **60 s** (120 s inside an export). Login codes keep their own two queues, which exist already |
+| A-7 | B-089, B-090, B-095 | **One idea: "known".** A request for a code is known when it carries a valid mark of a device for the number, **or** comes from a network address that the operator has opened for the number for 30 minutes. A known request may use the reserve of the number (3 in 24 hours, unchanged) and the 2 of 10 mail places an hour that are kept for known requests. A device keeps up to 5 marks. A stranger sees no change in any answer. ADR-006 amended. **D-25** |
+| A-8 | B-091 | A new mail class `CHANGED` for the message to the old mailbox: **40 places a day** taken out of the 200 account mails (which become 160), so codes can never use them up. Both classes get a share for each society. When no place is left, the message is **held and sent the next day**; the old address is kept for that time only. **D-27** |
+| A-9 | B-096 | A role counts **7 days back**, and a role given within 7 days **after** the change sends the item then. **D-28** |
+| A-10 | B-097 | One rule in one place: a mail names the person only when it goes to the address of that person **and** this address is confirmed. Otherwise the Template variant without a name is used |
+| A-11 | B-065 | **ClamAV 1.4 (LTS)** as its own container, asked over the network (`INSTREAM`). HSP links no code of it. 2,048 MB for the container. A server starts when the scan service is away, and refuses PDFs until it is back. Locally and in the browser tests a stand-in is used that knows only the standard test file. ADR-017 amended. **D-31** |
+| A-12 | B-073 | A small component `OperatorWarnings`: a WARN line in the log and a mail in English to `HSP_OPERATOR_EMAIL`, from a mail class of its own (20 a day), sent on its own thread. Figures in section 8.2. **D-29** |
+| A-13 | B-044 | AES-256-GCM with a key from the environment (`HSP_DATA_KEY`, with a key number). A change of the key: the new key beside the old one, then the command `rekey-data`. Old rows are encrypted by the application at its first start |
+| A-14 | B-072 | **Template variants**: when the bundle has `<key>.one` and the count is 1, that text is used. The same mechanism gives the texts without a name (`<key>.unnamed`, A-10) |
+| A-15 | B-052 | One new field `earlierDuesAmount` beside the list of late bills. The list holds only the bills the reader may see. No row with empty ids |
+| A-16 | B-060 | New type `EXPENSE_APPROVAL_SWITCHED`, category Committee alerts, Inbox and push, no e-mail. Made with the recipe of F-010 design 2.3; nothing in `com.hsp.notification` changes for it |
+| A-17 | B-100 | **Not done in this round.** `UploadTries` and `ExportTries` hold tested limits; moving them costs a migration and new tests. It stays in Phase 2 |
+| A-18 | B-062 | No other transaction rule is needed. ADR-015 is **not** changed: same transaction, same lock, `DuesLedger` stays the one writer |
+
+### 0.2 Answers to the seven points of `01-requirements.md` section 11
+1. **Society name in the same mails (B-097).** Not changed in this round. The name of a society is set by the operator (`setup`) and can be changed by a Society Admin. It is typed by a person with a role, not by anybody. The effect stays possible through that role, and I name it for the Manager as a proposal for a new Low backlog item (section 11.3). **D-33**
+2. **F-025 AC-3.2 and AC-11.4.** D-21 stands. The design builds it with the Template variant `unnamed` (A-10). The feature file is not changed until the product owner has reviewed D-11 and D-21.
+3. **F-025 AC-12.4.** The design needs no place on top. The 2 kept places are inside the 10 (B-095), and the address opened by the operator uses the existing reserve of 3 (B-089). At most 13 code mails in 24 hours for one number and 10 an hour for one mailbox, as today.
+4. **Numbers in texts (B-077, B-067).** Built as written.
+5. **Two labels (B-052).** Both stay: "Other dues of the flat" (payments) and "Earlier dues of the flat" (late fee).
+6. **Login codes and a full queue (AC-B046.5).** Read in the code: login codes already have their own two queues and threads (`LoginCodeDispatcher`), apart from `NotificationDispatcher`. The design keeps them apart and adds the missing test.
+7. **Draft texts (D-14).** A new mail text in Hindi or Marathi goes into the new bundle `notifications-p1*.properties`, which is listed in `hsp.notification.unapproved-bundles`. Texts of the screens and of Inbox items may be shown as drafts.
+
+### 0.3 New defaults (none is approved)
+| # | Item | Question | Default applied, product owner to review |
+|---|---|---|---|
+| D-25 | B-089 | How does the operator free a number without telling a stranger anything? | He opens the number for **one network address**, which the person reads out during the call back, for **30 minutes**. From there the person gets what a known device gets (up to 3 codes in 24 hours). Nothing changes for any other address |
+| D-26 | B-092 | Which criterion gives way? | F-025 AC-8.7. The proof lives as long as the code asked for with it, at most 30 minutes; a new address can be named in the first 15 minutes only |
+| D-27 | B-091 | How many places are kept, and may HSP keep the old address until the next day? | 40 of the 200 account mails a day are kept for the message to the old mailbox; each society has a share (at least 5 of the 40, at least 20 of the 160). A held message keeps the old address until it is sent, at most 3 days, then it is deleted |
+| D-28 | B-096 | How far back does a role count? | 7 days before the change, and 7 days after it |
+| D-29 | B-073 | When is the operator warned? | A complaint that failed in 12 runs in a row (one hour); memory above 90 % for 5 minutes; memory rising by 5 MB an hour or more over 12 hours. At most 20 warning mails a day |
+| D-30 | B-004 | The figures of the request limits | Table in section 5.2. JSON requests are limited to 64 KB, with 1 MB for the few addresses that carry a row for every flat |
+| D-31 | B-065 | What happens without a scan service, and are stored PDFs scanned again later? | On a server: no PDF is accepted, everything else works. Locally and in the browser tests: a stand-in that refuses only the standard test file. Stored PDFs are not scanned again when the signatures change (not built; ADR-017 names it) |
+| D-32 | B-050 | How is a joined emoji counted? | As its parts (code points), the same way the database counts. Server, forms and database then never disagree |
+| D-33 | B-097 | Does the society name need the same care as the name of a person? | Not in this round (answer 1 above) |
+
+**Held back, no safe default:** nothing new. Unchanged with the product owner: Q18, F-012.1, public or private repository, B-088.
+
+## 1. Reuse plan
+| Need | Existing component | Decision | Reason |
+|---|---|---|---|
+| Limits for heavy requests, per person and per society (B-004) | `ActionLimiter`, `ActionTries`, `ActionLimit`, table `action_attempt` (F-025, V32) | Extend: `takeAlone(...)` in a short transaction of its own, and a count for a whole society | Counted in the database already, purged already, records a refusal once per window already |
+| One society, one export place (B-004) | `ExportGate` | Extend | The places live there |
+| Flat export through the gate (B-085) | `ExportGate.make` | Extend: split into `guard` (checks, place, count) and the rendering | The flat export renders its own sheet and keeps its own audit row |
+| Limit of renewed-session audit rows (SEC-25) | `ActionTries`; the per-session cap of V8 | Extend | Same kind of count, the session knows member and society |
+| Bounded message queue (B-046) | `NotificationDispatcher` | Change | Same class, a `Semaphore` beside the executor |
+| Test message off the request thread (B-046) | `TestNotificationService`, `NotificationDispatcher` | Change | The dispatcher already sends after the commit |
+| Opening balances in batches (B-062) | `OpeningBalanceService`, `DuesLedger`, Hibernate `batch_size: 50` | Change | No new writer (ADR-015) |
+| Person needs a membership (B-028) | Schema `hsp_rls` with definer functions (ADR-012) | Extend: one trigger function | Same place and same style as `mobile_in_use` |
+| Migration as its own step (B-030) | Flyway settings, the operator commands (`OperatorCommandIT`), `StartupSettingsGuard`, `DatabaseRoleCheck` | Extend: command `migrate`, a validating strategy | The same jar and the same Flyway settings; no second tool |
+| Server definition (B-004 part 2) | None (the repository has no container file) | **New**: `infra/server/` | Nothing exists |
+| Proxy tests in CI | Testcontainers, `TestImages`, `ci-images.sh` | Extend | Same way as the other images |
+| Operator warning (B-073) | `SmtpMail`, `MailBudget`, `ComplaintClockJob` | **New** small component `OperatorWarnings`, reuses the mail parts | `NotificationService` sends to members of a society; the operator is none |
+| Known device, several people (B-090) | `KnownDevices`, `DeviceCookie`, table `known_device` | Change, no new table | The device token becomes a short list made by the server |
+| Operator frees a number (B-089) | `KnownDevices.isKnown`, `LoginCodeService.turn`, commands `change-email`, `renew-invite` | Extend + **new** table `operator_pass` | A pass is one more way to be known |
+| Kept mail places (B-095) | `MailBudget.takeForLoginCode`, table `mail_address_attempt` | Extend: one column | Same count |
+| Old mailbox always told (B-091) | `MailBudget`, `MailClass`, `NotificationDispatcher`, `DeliveryWorker`, `AddressChangeMessages` | Extend + **new** table `held_mail` | The old address lives in memory only today; a message for tomorrow needs a place for it |
+| Role lately (B-096) | `AddressChangeMessages.tellTheOtherAdmins`, audit rows `ROLES_CHANGED` and of the changes | Extend | Same message, same type |
+| No name in a mail (B-097), "1 complaint is" (B-072) | `TemplateRenderer`, `TemplateCatalogue`, `LoginCodeMail` | Extend: Template variants | One mechanism for both |
+| Refused admin actions (B-094) | `ActionLimiter`, `AuditLog` | Extend | D-18: the same count |
+| Count "cannot log in" (B-098) | `EmailSummary`, `EmailAddress.parse` | Change | One query |
+| Virus scan (B-065) | `FileStorageService.upload`, `FileRefusal`, `StorageStartupCheck`, `StartupSettingsGuard` | Extend + **new** SPI `FileScanner` with two implementations | Sketched in ADR-017 |
+| Picture time limit text (B-084), order of files (B-069) | `FileRefusal`, `FileStorageService.attach` | Change | |
+| Excel character codes (B-082) | `SpreadsheetWriter`, `Cells` | Change | One writer for all sheets |
+| Push token encryption (B-044) | `DeviceStore`, `DeviceRegistration`, `push_token_hash` | Change + **new** `DataCipher` in `com.hsp.common.security` | No cipher exists; `KeyedHasher` only makes hashes |
+| Notice limit (B-067) | `NoticeLock` with the Urgent limit | Extend | Same lock, same pattern |
+| Complaint limit (B-076), place (B-074), hashes (B-075) | The removals of F-009, the lock of a complaint | Extend | |
+| Reasons (B-055, B-057) | `ExpenseRules.text`, `expense-rules.json`, `cancelReasonSchema` | Extend into **one shared rule** (section 2) | Three copies today |
+| Folded row (B-052) | `BillingVisibility` (F-005 AC-15.4), `LateFeeItemView` | Extend | Same rule of who sees which bill |
+| New message type (B-060) | `NotificationTypeDefinition`, `Categories.COMMITTEE_ALERTS`, `RecipientRule.persons` | Reuse | Recipe of F-010 design 2.3 |
+| Natural order (B-043) | `SortableFields`, the list kits | Extend + one SQL function | Sorted in the database, so it holds across pages |
+
+## 2. Generic opportunities
+| Building block | Where | Used by |
+|---|---|---|
+| `ActionLimiter.takeAlone` and society-wide limits; `@RequestLimit` on a controller method, read by one `HandlerInterceptor` | `com.hsp.common.limit` | Every limit of B-004 part 1; later features get a limit with one annotation |
+| `JsonBodyLimitFilter` and the strict number rule (`StrictNumbersModule`) | `com.hsp.common.web`, `com.hsp.common.json` | Every JSON request of every feature |
+| `ExportGate.guard` | `com.hsp.common.export` | Flat export now; every later file that is not a `ReportDocument` |
+| Template variants (`one`, `unnamed`) | `com.hsp.notification.template` | B-072, B-097; every later text with a count |
+| `ReasonText` (annotation + cleaner) and `reasonSchema` with one shared test list `reason-rules.json` | `com.hsp.common.text`, `packages/shared/validation` | Every reason of billing, expenses, complaints, late fee |
+| `DataCipher` | `com.hsp.common.security` | Push tokens now; any later secret at rest |
+| `FileScanner` | `com.hsp.common.storage` | Every feature that stores a PDF |
+| `OperatorWarnings` | `com.hsp.common.ops` | Clock job and memory now; any later job |
+| `hsp_natural_key(text)` | Database | Every stored flat label |
+| `infra/server/` | Repository | The first server and every later one |
+
+## 3. API contract (changes only)
+All addresses stay under `/api/v1`. Roles do not change anywhere. Errors are RFC 7807 as before. A refusal by a limit is always `429 RATE_LIMITED` with `limit` (its name) and `retryAfterSeconds`, and the header `Retry-After`.
+
+| Batch | Method and path | Change | Errors |
+|---|---|---|---|
+| 2 | `POST /me/test-notification` | Answers **202** at once with `{ id, results: [{channel, status: SENDING \| SENT \| NOT_SENT, reason}] }` | `429` (3 an hour, unchanged), `503 NOTIFICATIONS_BUSY` |
+| 2 | `GET /me/test-notification/{id}` (new; `NOTIFICATIONS_OWN`, own tests only, kept 1 hour) | `{ id, results }` as above; the clients ask every 2 s for at most 60 s | `404` for the id of somebody else |
+| 2 | Every address that starts a send through the dispatcher | New `503 NOTIFICATIONS_BUSY`, `retryAfterSeconds: 60`, text of AC-B046.1; nothing is stored | |
+| 2 | Every JSON body | A whole number is a JSON integer or a string of digits only (optional minus). `3.5`, `1e1`, `"3\u0000"` give `400 VALIDATION_FAILED` with the field | |
+| 3 | `POST /flat-imports/preview`, `POST /flat-imports`, `POST /flat-imports/error-file`, `GET /bill-runs/preview`, reminder preview and send, `/dashboard/**`, `/reports/**` | `429 RATE_LIMITED` with `limit` = `flat-import-preview`, `flat-import`, `flat-import-error-file`, `bill-run-preview`, `reminder-preview`, `reminder-send`, `reads`; a society-wide limit has the same name with `-society` | |
+| 3 | Reminder send | `409 REMINDERS_BUSY` at once while a send of the society runs (text of AC-B004.3) | |
+| 3 | Every request with a JSON body | `413 REQUEST_TOO_LARGE` above the size limit (text of AC-B004.5); `400 VALIDATION_FAILED` for one text above the largest text | |
+| 3 | Every export | `429 EXPORT_SERVER_BUSY` also when the society already holds a place of this server | |
+| 5 | `POST /auth/otp`, `POST /auth/login` | `deviceMark` (phone) is an opaque text of up to 219 characters that the phone stores and sends back as it is. Web: the cookie `hsp_device` holds the same text. No answer changes | |
+| 6 | Start and steps of the own change of an address | `429 RATE_LIMITED` with `limit: account-mail` when no place for the code is left; nothing is changed | |
+| 7 | Every upload of a PDF | `422 FILE_REFUSED` with reason `VIRUS` (text of AC-B065.2); `503 FILE_SCAN_UNAVAILABLE` (text of AC-B065.3). The developer keeps the status that refused files have today | |
+| 7 | Every upload of a picture | Reason `TOOK_TOO_LONG` instead of "cannot be read" when the time limit ended the reading (text of AC-B084.1) | |
+| 8 | Every export | New `EXPORT_TOOK_TOO_LONG` with the status of `EXPORT_TOO_LARGE`, detail key `.PERIOD` or `.NO_PERIOD` | |
+| 8 | Flat export | Now also `EXPORT_IN_PROGRESS`, `EXPORT_SERVER_BUSY`, `429 RATE_LIMITED` | |
+| 9 | Removal of a text of a complaint | The kind `PLACE` is accepted | as the other kinds |
+| 9 | Publishing a normal notice | `429` with the code of the Urgent limit and the reason `NORMAL` (text of AC-B067.1 with the figure and the time) | |
+| 9 | Steps of a handler that send a message | `429 RATE_LIMITED`, `limit: complaint-updates` (text of AC-B076.1) | |
+| 10 | Bill details (the late-fee part) | New field `earlierDuesAmount` (money as a string, or `null`). `items` holds only the late bills the reader may see. `items` plus `earlierDuesAmount` add up to the line "Late fee" | |
+| 11 | Search of payments | A zero byte in the search and a year of 9 digits give `400 VALIDATION_FAILED` with the field, not `409` | |
+
+No endpoint exists for freeing a number, for the migration or for the change of the key. They are operator commands of the jar (section 5.9).
+After each batch that changes the contract the developer runs the API sync (`scripts/api-sync.mjs`) and commits the changed contract and types with the item.
+
+## 4. Data model
+The next free migration is **V34**. One migration for each batch that needs one, numbered in the order the batches are built. If an item needs a second migration inside a batch, it takes the next number and the later batches move up; the developer notes the real numbers in `03-dev-notes.md`.
+
+| Migration | Batch | Item | Content |
+|---|---|---|---|
+| `V34__person_needs_membership.sql` | 2 | B-028 | Function `hsp_rls.person_needs_member()` (definer, fixed `search_path`) and `CREATE CONSTRAINT TRIGGER … AFTER INSERT ON person DEFERRABLE INITIALLY DEFERRED`: at the commit the person must have a row in `society_member`, else the commit fails with the constraint name `ck_person_has_member`. Before it: persons without any membership that nothing refers to are deleted; if one is referred to, the migration stops and names the count only |
+| `V35__request_limits.sql` | 3 | B-004 | `ck_action_attempt_action` gets the new actions (section 5.2, at most 24 characters each); index `ix_action_attempt_society (society_id, action, attempted_at DESC)` |
+| `V36__server_start.sql` | 4 | B-030, B-073 | `GRANT SELECT ON flyway_schema_history TO ${approle}`; `ck_mail_daily_count_class` gets `OPERATOR`; table `operator_warning` |
+| `V37__known_requests.sql` | 5 | B-089, B-095 | Table `operator_pass`; column `mail_address_attempt.known boolean NOT NULL DEFAULT false` |
+| `V38__changed_address_mail.sql` | 6 | B-091 | `ck_mail_daily_count_class` gets `CHANGED`; table `held_mail` |
+| `V39__file_scan.sql` | 7 | B-065 | Columns on `stored_file` and their check |
+| `V40__push_token_cipher.sql` | 8 | B-044 | Columns on `device_registration` |
+| `V41__complaint_place_removal.sql` | 9 | B-074 | The list of `removed_kind` gets `PLACE`; the place of a complaint can be empty after a removal, as the developer finds it done for the title |
+| `V42__natural_label_order.sql` | 11 | B-043 | Function `hsp_natural_key`; a stored generated column `…_sort` beside every stored flat label that a list sorts by |
+
+Batch 10 needs no migration. No applied migration is edited.
+
+New tables
+| Table | Column | Type | Constraints | Notes |
+|---|---|---|---|---|
+| `operator_warning` | `cause` | varchar(80) | PK | `COMPLAINT_CLOCK:<complaint id>`, `MEMORY_HIGH:<server name>`, `MEMORY_RISING:<server name>` |
+| | `kind` | varchar(20) | CHECK in the three kinds | |
+| | `society_id`, `subject_id` | uuid | NULL | ids only; no name, no text |
+| | `fail_count` | integer | NOT NULL DEFAULT 0 | runs in a row that failed |
+| | `first_seen_at`, `last_sent_at`, `ended_at` | timestamptz | `first_seen_at` NOT NULL | "once in 24 hours" reads `last_sent_at` |
+| | | | No RLS (platform table like `mail_daily_count`); the application may SELECT, INSERT, UPDATE; rows older than 30 days after `ended_at` are deleted by the clean-up job through a definer function | |
+| `operator_pass` | `id` | uuid | PK | |
+| | `mobile_hash` | char(64) | NOT NULL, hex check | keyed hash, as `known_device.mobile_hash` |
+| | `address_hash` | char(64) | NOT NULL, hex check | keyed hash of the network address key (`HmacHasher.addressKey`) |
+| | `person_id` | uuid | NOT NULL, FK `person` | forgotten with the devices of the person |
+| | `created_at`, `expires_at` | timestamptz | NOT NULL | 30 minutes |
+| | | | Index `(mobile_hash, address_hash, expires_at)`; no RLS (as `known_device`); purge by a definer function after 24 hours | |
+| `held_mail` | `id` | uuid | PK | |
+| | `society_id` | uuid | NOT NULL, FK, RLS as every society table | |
+| | `delivery_id` | uuid | NOT NULL, UNIQUE, FK to the Delivery | one held message for one Delivery |
+| | `to_address` | varchar(254) | NOT NULL | the old address; the row is deleted in the transaction that records the send |
+| | `send_after` | timestamptz | NOT NULL | 00:05 of the next day in India |
+| | `created_at` | timestamptz | NOT NULL | rows older than 3 days are deleted and the Delivery ends as Skipped with `DAILY_EMAIL_LIMIT` |
+
+Changed tables
+| Table | Column | Type | Constraints | Notes |
+|---|---|---|---|---|
+| `stored_file` | `scan_required` | boolean | NOT NULL DEFAULT true; the migration sets it to false for rows that exist | D-20: stored PDFs are not scanned afterwards |
+| | `scan_result` | varchar(8) | NULL, CHECK `= 'CLEAN'` | |
+| | `scanned_at` | timestamptz | NULL | |
+| | | | CHECK `kind <> 'PDF' OR NOT scan_required OR scan_result = 'CLEAN'` | A PDF that was not scanned cannot be stored at all (AC-B065.6) |
+| `device_registration` | `push_token_cipher` | bytea | NULL | 12 bytes nonce, cipher text, 16 bytes tag |
+| | `push_token_key` | smallint | NULL | number of the key |
+| | `push_token` | varchar(512) | becomes NULL-able | CHECK: exactly one of `push_token` and `push_token_cipher` is set. The plain column is dropped in a later release (section 11.3) |
+
+## 5. Backend components
+
+### 5.1 Batch 2
+**B-062 `OpeningBalanceService.save`.** One transaction and the billing lock, as today. The per-row `saveAndFlush` and `flush` go. The changed rows are worked on in chunks of 500: the dues, credits and allocations of the flats of a chunk are read with one query each, the rows are saved, `DuesLedger` runs its `settle` step for each flat on the loaded rows, and the chunk is flushed once (`batch_size: 50` is set already; add `order_updates: true`). One audit row for each changed flat stays. The developer measures first where the 45 ms a row go, and writes it down. If the target cannot be met without another transaction rule, he stops and comes back (AC-B062.3 is fixed).
+
+**B-046.**
+- `NotificationDispatcher`: 4 threads and a `Semaphore` of `hsp.notification.dispatch-queue` (default **200**) sends. `sendAfterCommit` takes a place inside the transaction; no place: `HspException(NOTIFICATIONS_BUSY)` (503), the transaction rolls back and nothing was stored. The place is given back when the send ends or the transaction rolls back.
+- Test message: `TestNotificationService.send` makes the request, hands it to the dispatcher and answers `SENDING`; the result is read later by id (section 3).
+- `StrictNumbersModule` (`com.hsp.common.json`): deserializers for `int`, `long`, `short` and their boxes and `BigInteger`. Accepted: a JSON integer; a string that is only digits with an optional minus. Everything else: the existing 400 with the field. Decimal fields (money) are not touched.
+- Pool and time limit: `spring.datasource.hikari.maximum-pool-size: ${HSP_DB_POOL_SIZE:20}` and `connection-init-sql` that sets `statement_timeout` to `${HSP_DB_STATEMENT_TIMEOUT:60s}`. Not as a setting of the database role: `DatabaseRoleCheck` refuses a role with own settings. `ExportGate` sets `SET LOCAL statement_timeout` to its own time limit (120 s) at the start of its transaction. Why 20: about 8 connections for background work (dispatcher 4, login codes 2, workers and jobs 2), 2 for exports, 10 for requests; two servers use 40 of the 100 connections PostgreSQL allows by default. A statement that is cancelled keeps the answer it has today; no new text in this round.
+- AC-B046.5: no code change. A test fills the queue of the dispatcher and shows that a login code still goes out.
+
+**B-093.** `application.yml` keeps the category that the finding names at INFO, like the others in the list. `NoSecretAnywhereIT` runs its scenes with the root level TRACE and searches the log for a full mobile number and a full e-mail address of its test people (masked forms allowed). The developer runs it once without the change, to see it red, and notes it.
+
+**B-028.** V34 (section 4). `ConstraintErrors` learns the name `ck_person_has_member`. The developer reads every place that inserts a `person` (invite, flat screens, import, `setup`, test fixtures) and confirms that the membership is written in the same transaction.
+
+### 5.2 Batch 3: request limits
+`ActionLimiter.takeAlone(society, member, limit)`: a short transaction of its own, advisory lock `limit:<action>:<member>`, count, insert. A society-wide limit locks `limit:<action>:<society>` and counts all members. A refusal is recorded once per window, as today. `@RequestLimit(person = …, society = …)` on the controller method names the limits; one interceptor calls the limiter after the login and the permission check, before the work. The figures are settings under `hsp.limits.*`; `StartupSettingsGuard` checks their ranges.
+
+| Limit (`limit` in the answer) | Per person | Per society | Action in `action_attempt` |
+|---|---|---|---|
+| `flat-import-preview` | 20 in 10 minutes | 60 an hour | `IMPORT_PREVIEW` |
+| `flat-import` | 10 in 10 minutes | 30 an hour | `IMPORT_RUN` |
+| `flat-import-error-file` | 20 in 10 minutes | 60 an hour | `IMPORT_ERRFILE` |
+| `bill-run-preview` | 6 a minute | none | `BILLRUN_PREVIEW` |
+| `reminder-preview` | 6 a minute | none | `REMINDER_PREVIEW` |
+| `reminder-send` | 6 a minute | one at a time (lock) | `REMINDER_SEND` |
+| `reads` (`/dashboard/**`, `/reports/**`) | 120 a minute | none | `READS` |
+| Audit rows `SESSION_RENEWED_AGAIN` | 60 an hour over all sessions | | `RENEWED_AGAIN` |
+Each action has a second name ending in `_NOTED` for the one record per window.
+
+- **Reminder send:** `AdvisoryLock.tryLock("dues-reminder:<society>")`; not free: `409 REMINDERS_BUSY` at once.
+- **JSON size:** `JsonBodyLimitFilter` before Spring MVC. A body that is not multipart: `Content-Length` above the limit is refused with 413 before a byte is read; without a length the stream is counted and cut at the limit. Limit `hsp.web.json-max-bytes` (65,536). The addresses in `hsp.web.json-large-paths` get `hsp.web.json-large-max-bytes` (1,048,576): those that carry one row for every flat (opening balances; a one-time charge and a reminder for chosen flats; the developer lists them with a test of 5,000 rows and 2,000 flats). Multipart keeps the limits of Spring (5 MB a file).
+- **One text:** `StreamReadConstraints.maxStringLength` = `hsp.web.json-max-string` (default 20,000; the developer lists the largest `@Size` of the code and raises the figure if one is larger).
+- **SEC-25:** before the audit row `SESSION_RENEWED_AGAIN` is written, the rows of the person in the last hour are counted; from the 61st on none is written. The answer and the session do not change.
+- **Exports:** `ExportGate` keeps the societies that hold a place. A society that holds one waits for `slot-wait` and then gets `EXPORT_SERVER_BUSY`. With `max-concurrent: 1` nothing changes.
+- **AC-B004.9:** the developer repeats the measurement of F-009 SEC-2 with `tools/load-test` (two accounts with heavy pictures, a third person uploads) and writes the figures into `03-dev-notes.md`. **Remedy, built only if the third person still gets a refusal:** a person whose pictures ended at the time limit 5 times in an hour is refused further picture uploads for the rest of that hour (429, counted by `UploadTries`). No third picture place: it would cost about 145 MB more memory.
+
+### 5.3 Batch 4: server definition (ADR-019)
+New folder `infra/server/`:
+| File | Content |
+|---|---|
+| `compose.yaml` | Services `proxy` (Caddy), `api`, `web`, `migrate` (same image as `api`, runs once and ends), and behind compose profiles `db` (PostgreSQL) and `scan` (ClamAV, batch 7). Only `proxy` publishes ports (80, 443). `api` and `web` have no published port and sit on an internal network with a fixed subnet (`HSP_SERVER_SUBNET`); the proxy has a fixed address in it. Every value comes from an `.env` file; no secret and no domain is in the repository |
+| `Caddyfile` | Two site blocks, `{$HSP_WEB_HOST}` → `web:3000` and `{$HSP_API_HOST}` → `api:8080`. `tls {$HSP_TLS}` (`internal` for a test; empty on a server, then Caddy fetches the certificate itself). `header Strict-Transport-Security "max-age=31536000"`. `request_body` limits: 65,536 bytes for JSON, 1,048,576 for the large paths, 5,505,024 (5 MB + 256 KB) for multipart. `response_header_timeout {$HSP_PROXY_TIMEOUT:150s}`. `/actuator/*` is not forwarded. No `trusted_proxies`: Caddy then overwrites a forwarded address that the caller sent |
+| `backend.Dockerfile`, `web.Dockerfile` | They only pack what was built outside: the jar on `eclipse-temurin` 21 JRE; the stand-alone output of Next.js on `node` 24. `next.config.ts` gets `output: 'standalone'` |
+| `postgres/` | Start settings `-c log_error_verbosity=terse`; a script that makes the owner role (`NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS`, owner of the database) and the application role. The bootstrap superuser exists only in the database container |
+| `smoke.sh`, `compose.smoke.yaml`, `.env.smoke` | Start the definition for a test: project name `hsp-servertest`, ports 18080 and 18443, `HSP_TLS=internal`, profile `dev` with the mail catcher and the local S3 image as extra services, invented values only. Then the checks of section 10, then `down -v`. It stops only what it started |
+
+`api` settings in the definition: `JAVA_TOOL_OPTIONS=-Xmx${HSP_API_HEAP_MB:-512}m -XX:+ExitOnOutOfMemoryError`, `MALLOC_ARENA_MAX=2`, memory limit `${HSP_API_MEMORY_MB:-1712}m` (heap + 1,200 MB; `smoke.sh` fails when the limit is smaller than heap + 1,200), `restart: unless-stopped`, `HSP_DB_MIGRATE_AT_START=false`, no owner name or password. `server.forward-headers-strategy=native`, `server.tomcat.remoteip.remote-ip-header=X-Forwarded-For`, `protocol-header=X-Forwarded-Proto`, `internal-proxies` = exactly the address of the proxy. `StartupSettingsGuard` learns: with `native`, `internal-proxies` must be set by hand and must not be one of the wide default ranges; outside local, test and dev `migrate-at-start=true` and a present `DB_OWNER_PASSWORD` are refused.
+
+**Migration step (B-030).** Command `migrate`: starts no web server, runs Flyway with `DB_OWNER_USERNAME` and `DB_OWNER_PASSWORD`, prints the versions, ends with 0 or an error code. In the running application with `migrate-at-start=false` a `FlywayMigrationStrategy` uses the application's own connection, runs no migration, and stops the start with one line (`The database is at V33, this version needs V42. Run the migration step first.`) when a migration is pending, unknown or changed. It writes nothing.
+
+**B-073:** section 8.2.
+
+### 5.4 Batch 5: nobody can be kept out (ADR-006 amended)
+What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, the two stages after the answer, the lock of a number.
+
+- **B-090, the device token.** The cookie `hsp_device` (web) and `deviceMark` (phone) hold up to **5 marks** joined by `.`, newest first. The server makes and reads the text; the clients keep it as it is. After a login: the mark of the list that is known for this number is refreshed and moved to the front; if there is none, a new mark is made and put in front; the list is cut to 5. `KnownDevices.isKnown` checks all marks in **one** statement that always gets exactly 5 hashes (missing ones are filled with the hash of the empty mark), so the work is the same with and without marks. The table does not change, and nothing in the database ties the people of one device to each other. `forget(person)` removes the rows of one person; the marks of the others keep working (AC-B090.4).
+- **B-089, the address opened by the operator.** Command `free-number --mobile <number> --address <network address>`: looks up the person, writes `operator_pass` (keyed hashes, 30 minutes), writes the audit row `NUMBER_FREED` with the actor `operator` and the person as target, without number and address, and prints masked values. Unknown number, missing or invalid value: `NOT DONE`, error code, nothing written. In `LoginCodeService.requestCode`: `known = a mark is known OR an open pass exists for (number, address)`; both look-ups always run. A known request is treated exactly as a known device today: when the limits of the number are used up it may take from the reserve (3 in 24 hours for the number, over devices and passes together). Requests from every other address are answered as before, so a stranger learns nothing from the answer or its time. The pass ends after 30 minutes, with the first login of the number, and when the devices of the person are forgotten.
+- **B-095, kept places.** `MailBudget.takeForLoginCode(addressHash, society, known)`: at most `login-codes-per-address-hour` (10) rows in the hour in all, and at most 10 − `login-codes-kept-for-known` (2) = 8 of them from requests that are not known. The row stores `known`. `known` travels in memory from the request to the stage that takes the place (`Pending`); no column on `login_code`.
+- **Count of network addresses (asked with B-089).** Read in `HmacHasher.addressKey`: an IPv6 caller counts as its /64 network, an IPv4 caller as its address. Behind the proxy the real address is used (A-2). No figure changes.
+- **README**, part "The only Society Admin cannot log in": a fourth case with the command and the rule of D-17 and D-25: the operator calls back the registered mobile number, asks the person to stay on one connection (Wi-Fi, not mobile data) and to read out the public network address of that connection, runs the command, asks the person to request a code within 30 minutes, and notes date and case. A resident asks through a Society Admin of his society.
+
+### 5.5 Batch 6: messages about an address
+- **B-092.** `DefaultAddressProofs`: a new address can be named while the proof is younger than 15 minutes (as today). The check at the last step accepts the proof when it is younger than 15 minutes **or** the code that is being entered was asked for with this proof and is still valid. No setting changes; the texts keep "15 minutes".
+- **B-091.**
+  - `MailClass.CHANGED` for the type `LOGIN_EMAIL_CHANGED_OLD` only. Settings: `account-per-day` 160 (was 200), `changed-per-day` 40, `account-society-floor` 20, `changed-society-floor` 5. `ACCOUNT` and `CHANGED` are shared between societies with the existing formula (the limit divided by the active societies, at least the floor, at most the limit; one society has it all).
+  - No place today: the dispatcher writes `held_mail` (the address it holds in memory) and puts the Delivery back as Queued with the new reason `HELD_FOR_NEXT_DAY` and the time 00:05 of the next day in India. `DeliveryWorker` reads the address of such a Delivery from `held_mail`, takes the place first, sends, and deletes the row in the transaction that records the result. The values of this type hold no secret (`name`, `society`, `when`, `by`) and are stored with the request, so the text names the real time of the change (AC-B091.4). The lease and the rule for an interrupted send stay: never twice.
+  - Codes of a change (AC-B091.5): the place of the code is taken **inside the request** (all or none, as for a login code). No place: `429` with `limit: account-mail` and the seconds until the next day; nothing is changed. The sender does not take a second place for such a code.
+  - All three ways go through `AddressChangeMessages.addressChanged`, so one change covers them.
+- **B-097.** `AddressChangeMessages`, `LoginCodeMail` and the code mails of a change ask one helper whether the mail may name the person: only when the target address is the stored address of the person and it is confirmed. Otherwise the request carries the variant `unnamed`, and the renderer uses `<key>.unnamed` (texts of the requirements). `TemplateCatalogue` refuses to start when an `unnamed` Template uses `{name}`.
+- **B-096.** `tellTheOtherAdmins` asks "committee role now, or at any moment in the last `hsp.account.committee-lookback` (7 days)", read from the role rows and the audit rows `ROLES_CHANGED`. Second half: when a committee role is given, and somebody else changed the address or the number of that person within the last 7 days, and no item was sent for that change, the item is sent now (request key = the key of the change, so it is made once).
+- **B-094.** A refused invite, change of a number or change of an address (refused because of stored data) throws inside the transaction, which rolls back. After the roll-back the same hook that records a reached limit today writes, in its own transaction, one `PEOPLE_ADMIN` row and the audit row `ADMIN_ACTION_REFUSED` (admin, kind of action; no number, no address). A validation error (wrong format) is not counted.
+- **B-098.** The count and the list behind it use one condition: no address, or `EmailAddress.parse` fails. The developer puts the condition into the query (a format check in SQL that agrees with `EmailAddress` for the test list) or filters in Java; one place only.
+
+### 5.6 Batch 7: files (ADR-017 amended)
+- `FileScanner` (`com.hsp.common.storage`): `Result scan(byte[] content)` → `CLEAN`, `INFECTED`, `NOT_AVAILABLE`.
+  - `ClamAvScanner`: opens a TCP connection to `hsp.storage.scan.host:port` (3310), sends `zINSTREAM` with the bytes in chunks, reads one line. `OK` → clean, `FOUND` → infected, everything else and every I/O error → not available. Connect 2 s, answer 30 s. About 60 lines, no library.
+  - `EicarStubScanner`: infected when the bytes hold the standard test string, else clean. Allowed in local, test and dev only.
+  - `hsp.storage.scan.mode`: `clamav` or `stub`. `StartupSettingsGuard` refuses `stub` and a missing host in staging and production.
+- `FileStorageService.upload`: for a PDF, after the content check and before the store: clean → stored with `scan_result = CLEAN`, `scanned_at`; infected → `FileRefusal.VIRUS`, nothing stored, audit row `FILE_REFUSED_BY_SCAN` (who, when; no file, no name); not available → 503. The try counts in `UploadTries` as today. Pictures are not scanned (they are made anew, ADR-017 rule 6).
+- `StorageStartupCheck` sends `PING`. No answer: one WARN line, the server starts (E-3). The scan service is not part of the readiness check.
+- **B-084:** the listener that ends a reading at the time limit marks the refusal as `TOOK_TOO_LONG`; texts in three languages on the server and in both apps.
+- **B-069:** `FileStorageService.attach` stores the position of each file as its place in the list that was sent. Same for expenses.
+
+### 5.7 Batch 8: exports and push tokens
+- **B-082:** `SpreadsheetWriter` writes a text so that Excel shows the typed characters: an underscore that starts the pattern `_xHHHH_` is written as `_x005F_`. The quote prefix rule stays and is applied to the typed text.
+- **B-083:** `ExportGate` catches the end of its time limit (the time-out of the transaction or of a statement), counts the try in a transaction of its own and throws `EXPORT_TOOK_TOO_LONG`.
+- **B-085:** `ExportGate.guard(caller, kind, work)` holds the checks of `make` (one at a time, place, 30 an hour, count). `make` = `guard` + rendering + the audit row `EXPORT`. The flat export calls `guard` with the new `ExportKind.FLATS` and keeps its own audit row.
+- **B-044:** `DataCipher` (AES-256-GCM; the id of the row is bound in as associated data, so a cipher text copied to another row does not open). Settings `HSP_DATA_KEY` (32 bytes, base64), `HSP_DATA_KEY_ID` (1 to 32,767), `HSP_DATA_KEY_OLD` (optional list `id:key`). `StartupSettingsGuard` refuses a missing or short key and the marked local key outside local, test and dev. `DeviceStore` writes cipher and key number and reads through the cipher. A step at the start (and every hour while a plain row exists) encrypts the old rows in chunks under an advisory lock, safe with two servers. Change of the key: start with the new key and number and the old one in `HSP_DATA_KEY_OLD`, run `rekey-data`, remove the old key. The token stays out of `toString`, answers, logs, tries and audit, as today.
+
+### 5.8 Batches 9 to 11
+- **B-067:** under `NoticeLock`: the count of the steps of the last 24 hours that made an Inbox item for every reader (publishing a normal notice, and each other such step the developer lists, D-22), against `hsp.notice.normal-per-day` (20). Urgent notices keep their own count.
+- **B-074:** the removals get the kind `PLACE` (V41); the place reads "Removed by the committee on <date>"; search, lists, history and messages must give nothing (the developer checks each read he finds and lists them). The hint stands beside the reason field of every removal dialog.
+- **B-075:** when a text is removed, the `request_hash` of **every** row whose hash was made from that text is overwritten with a random value: title, description, place, comment, internal note, resolution note, reason, text of a rating (`RATE`, and `CONFIRM` with a rating), "Work given to". The request key stays, so the same request sent again is refused and makes no entry.
+- **B-076:** one constant `ComplaintRules.NOTIFYING_HANDLER_KINDS` names the steps of a handler that send a message. The notifier and the limit both read it. Under the lock of the complaint: 10 such entries in the last hour → 429. A test shows for every kind that it sends exactly when it is in the list.
+- **B-077, B-072 (text), B-059, B-049:** texts only. `DocumentService.categoryText` reads the labels that the screens use.
+- **B-072 (plural):** `NotificationTypeDefinition.Builder.pluralBy("count")`; the renderer uses `<key>.one` when the value is 1 and the bundle has it. English, Hindi and Marathi need only "one" and "more".
+- **B-048:** `FlatBillingFacts.billViewerLinks`: a link without a date of its own whose tenancy is deleted gives no bill (the row is skipped).
+- **B-055, B-057:** `ReasonText`: every code point at both ends that is white space, a separator (Unicode Z) or an invisible format character (zero width space and joiners, word joiner, byte order mark) is removed; then 5 to 200 code points. One annotation on every reason field; the cleaned text is stored. `reason-rules.json` holds the cases for the server test and the shared `reasonSchema`. The developer lists every reason field he finds in `03-dev-notes.md`.
+- **B-050:** titles are counted in code points on the server (`codePointCount`) and in the forms (`[...text].length`), as the database does (D-32).
+- **B-052:** the late-fee details are built for the reader: `BillingVisibility` says which late bills he may see; the others are summed into `earlierDuesAmount`; `null` when the sum is zero (E-6). The same code feeds the API and the PDF.
+- **B-060:** in the transaction that saves the switch: `notifications.request(EXPENSE_APPROVAL_SWITCHED)` to `RecipientRule.persons(...)` of every Active Society Admin and Treasurer except the one who switched. Values `who`, `state`, `when`.
+- **B-043:** `hsp_natural_key` turns every run of digits into a fixed width. `SortableFields` maps the sort by flat label to the generated column, once. The "Status" cell shows the existing text of the state, or "-".
+- **B-022, B-087, B-024, B-007:** as the requirements say; no design question.
+
+### 5.9 Operator commands (new)
+| Command | Needs | Does | Output |
+|---|---|---|---|
+| `migrate` | Owner name and password in its own environment | Runs the migrations, starts no server | Versions; error code when it fails |
+| `free-number --mobile --address` | Application role | Section 5.4 | Masked values; `NOT DONE` with the reason |
+| `rekey-data` | Application role, both keys | Section 5.7 | Counts only |
+All follow the pattern of `change-email` and `renew-invite` (`OperatorCommandIT`).
+
+## 6. Front-end (web and mobile)
+| Batch | Web | Mobile | Shared |
+|---|---|---|---|
+| 2 | Test message: shows "Sending…" and asks for the result | Same | API client for the two addresses; text of `NOTIFICATIONS_BUSY` |
+| 3 | Texts of the new refusals in the existing error display | Same | Texts; `Retry-After` handling exists |
+| 5 | Nothing (the cookie is made and read by the server) | `secureTokenStore`: the stored mark may be up to 219 characters and is never parsed | Schema of `deviceMark` |
+| 6 | Own change of an address shows the wait when no place is left; People list: new text of the count | Same where the phone has the screen | Texts |
+| 7 | Texts for `VIRUS`, `FILE_SCAN_UNAVAILABLE`, `TOOK_TOO_LONG` in the upload component (one place) | Same | Texts |
+| 8 | Text of `EXPORT_TOOK_TOO_LONG` in the export button (one place) | Same | Texts |
+| 9 | Removal dialog: kind "place", hint beside the reason; texts of the limits | Texts of the limits; the place reads "Removed by the committee on <date>" (removal is web only, as F-009) | Texts; type of the removal kind |
+| 10 | Late-fee details: row "Earlier dues of the flat"; forms use `reasonSchema` and the code-point count; Inbox label of the new type | Same | `reasonSchema`, `charges.ts`, texts, label `notificationType.EXPENSE_APPROVAL_SWITCHED` |
+| 11 | "Status" cell, warnings table in file order, no left-over file name, column "Payment" at 390 px | Heading "Overdue dues (defaulters list)"; test for the renewal token | |
+
+## 7. Security design
+| Endpoint / data | Who can access | Scoping rule |
+|---|---|---|
+| Every limit of batch 3 | The logged-in person | Counted per member and society in `action_attempt` (RLS by society). Nobody sees a count of another person. Counted after the permission check, so a person without the permission uses no place |
+| `/auth/otp` | Public | The answer and its time do not depend on the number, on a mark or on a pass (section 5.4). The look-ups for marks and for a pass always run |
+| `operator_pass`, `known_device` | The application, by keyed hash only | No number and no address is stored readable. A forged row gives code requests, not a session; codes go to the registered mailbox only |
+| `free-number`, `migrate`, `rekey-data` | The operator at the server | No endpoint, no screen. Audit row with `operator`, without number and address |
+| `held_mail` | The application, RLS by society | Holds one old address for at most 3 days; deleted with the send. Never in an answer, a log or the audit log |
+| API port | The proxy only | Not published; forwarded address trusted from the proxy's address only |
+| Owner password of the database | The migration step only | Not in the environment of the running application; the guard refuses it there |
+| `GET /me/test-notification/{id}` | The person who asked | Member and society from the session; another id: 404 |
+| PDF uploads | As today | Scanned before the store; a PDF without a clean scan cannot be stored (database check) |
+| Push token | The application with the key | Cipher text in the database; key in the environment only |
+| Late-fee details | As today | The answer holds only rows the reader may see, plus one amount |
+| Operator warning | The operator address | Ids only; no name, number, address or text of a complaint |
+
+Rate limits: section 5.2 and the limits of items B-067, B-076, B-094. Sensitive data in logs: B-093 for every root level; the proxy logs no request body and no cookie (access log off by default, or without headers).
+
+## 8. Jobs, notifications, integrations
+
+### 8.1 Notification types
+| Type | Category | Channels | Recipients | Values | Request key |
+|---|---|---|---|---|---|
+| `EXPENSE_APPROVAL_SWITCHED` (new, B-060) | `COMMITTEE_ALERTS` | Inbox, push | Every other Active Society Admin and Treasurer | `who` (name), `state` (label on / off), `when` | `expense-approval:<audit id of the switch>` |
+| `LOGIN_EMAIL_CHANGED_OLD` (changed, B-091) | unchanged | E-mail | unchanged | unchanged | Mail class `CHANGED`; may be held for the next day |
+| `COMMITTEE_LOGIN_CHANGED` (changed, B-096) | unchanged | unchanged | Also when the role ended up to 7 days before, or began up to 7 days after | unchanged | The key of the change |
+| `COMPLAINT_OVERDUE_SUMMARY` (changed, B-072) | unchanged | unchanged | unchanged | `pluralBy("count")`, Templates `.one` | unchanged |
+Templates of B-060 and the `.one` and `.unnamed` variants: English in the normal bundles; Hindi and Marathi of every text that can go out as a mail in `notifications-p1_hi/_mr.properties` (unapproved, D-14).
+
+### 8.2 Operator warnings (B-073)
+| Cause | Begins | Ends | Read from |
+|---|---|---|---|
+| `COMPLAINT_CLOCK` | The same complaint was left out in `hsp.ops.clock-fail-runs` (12) runs in a row | The complaint goes through a run, or is closed | `ComplaintClockWork`, where a complaint is "left out" today |
+| `MEMORY_HIGH` | Memory above 90 % of the limit in 5 samples in a row (one a minute) | Below 85 % for 15 minutes | Linux: `memory.current` and `memory.max` of the container. No such limit: `HSP_MEMORY_LIMIT_MB`. Neither: the check is off, with one INFO line at the start |
+| `MEMORY_RISING` | Not in the first 6 hours after the start. The lowest sample of an hour is at least 60 MB above the one 12 hours before, and at least 9 of the 12 hours went up | The next 12 hours do not meet the rule | Same samples |
+`OperatorWarnings.begin(cause, …)` and `.end(cause)`: a WARN line every time; a mail when `HSP_OPERATOR_EMAIL` is set and `last_sent_at` is older than 24 hours; one mail "ended". The mail takes a place of the class `OPERATOR` (20 a day) and is sent on a thread of its own through `SmtpMail`. It never touches the queues or the places of the login codes (AC-B073.6). Text in English, ids only.
+
+### 8.3 Scan service and images
+| Image | Version (checked 2026-12-28) | Licence | Used in |
+|---|---|---|---|
+| `caddy` | 2.11.9 (released 2026-11-05) | Apache-2.0 | Server definition, proxy tests |
+| `clamav/clamav` | 1.4.7 (LTS line; 1.5.5 is the newest feature release, both of 2026-11-18) | GPL-2.0. HSP does not link it and ships no part of it; it talks to the running service over the network | Server definition (profile `scan`), one test class |
+| `eclipse-temurin` 21 JRE, `node` 24 | The developer pins the exact tags | GPL-2.0 with Classpath Exception; MIT | Server definition |
+Every new image gets a line in `.github/scripts/ci-images.sh` with its digest and two sources that need no account (the developer checks with `docker buildx imagetools inspect` that the mirror has the same digest; if no second public mirror has an image, Docker Hub is the second source, as for `ryuk`).
+
+**Memory of the scan service.** The official page asks for at least 3 GiB and advises 4 GiB, because a reload of the signatures holds two copies for a short time. The definition switches that off (`ConcurrentDatabaseReload no`): scanning then stops for some seconds during a reload, and HSP answers "cannot be checked at the moment" in that time. Limit of the container: **2,048 MB**. The developer measures the real use after a start and after a reload in batch 7 and corrects the figure in the README and in ADR-017. It is on top of the 1,712 MB of the API.
+**Locally.** This laptop has 15.7 GB, 4.6 GB were free when I looked, and Docker has 8 GB. The scan service is therefore not started by any local command by default: `stub` is the local mode, and `ClamAvScannerIT` runs locally only with `HSP_TEST_SCAN=1`. In CI it always runs.
+**CI time.** Both integration jobs stood at about 11.5 to 12 minutes after batch 1. Rule for every batch: the developer writes the times of all jobs into `03-dev-notes.md`; a job above 13 minutes in a green run is brought down in the same batch (move a package in `it-part-1.txt`, or add a third part). The proxy tests and `ClamAvScannerIT` go into the new job `server` (below) if they would push a part above 13 minutes.
+
+### 8.4 CI
+New job **`server`** (batch 4): builds the jar and the web output, runs `infra/server/smoke.sh`. Target below 10 minutes. From batch 7 on it starts the profile `scan` too and sends the standard test file through the proxy. **The job names for B-088 become:** `backend`, `backend-integration-1`, `backend-integration-2`, `frontend`, `e2e`, `server` (and `backend-integration-3` if the rule of 8.3 needs it).
+
+## 9. Task breakdown for the developer
+One commit for each item (`P1: dev — B-0XX <what>`); an item with several tasks may have several commits. Each task ends with its tests green. "Turned round" means: the test that recorded the weakness now proves the repair, and loses `knownGap_` or `_recorded` in its name.
+
+### Batch 2: Load and stored data (V34)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-2.1 | B-062: chunks of 500 in `OpeningBalanceService.save` and a bulk path in `DuesLedger`; measurement written down | AC-B062.1 to .4 | New `OpeningBalanceTimingIT` (2,000 rows in 10 s, 5,000 in 30 s; a billing write of the same society gets "busy" during the save, another society does not; one audit row a flat); the old opening-balance and ledger tests unchanged and green |
+| T-2.2 | B-046: bounded dispatcher, error `NOTIFICATIONS_BUSY`, texts in three languages | AC-B046.1 | `NotificationDispatcherQueueIT`: full queue → 503 at once, nothing stored, place free again after a roll-back |
+| T-2.3 | B-046: test message through the dispatcher, the read by id, web and phone | AC-B046.2 | `TestNotificationIT` extended (202 at once with a slow mail server; result by id; id of another person 404); component tests web and phone |
+| T-2.4 | B-046: `StrictNumbersModule` | AC-B046.3 | `StrictNumbersTest` (unit) and `StrictNumbersIT` over one endpoint of each feature: three bad forms 400 with the field, `3` and `"3"` as before |
+| T-2.5 | B-046: pool 20, statement time limit, `SET LOCAL` in `ExportGate`; test that a login code goes out while the dispatcher queue is full | AC-B046.4, AC-B046.5 | `StatementTimeLimitIT` (a statement of 61 s is cancelled, an export statement is not); the bulk reminder timing test to 500 flats green; `LoginCodeWhileBusyIT` |
+| T-2.6 | B-093: log category, `NoSecretAnywhereIT` at TRACE for numbers and addresses | AC-B093.1 to .3 | `NoSecretAnywhereIT` (red without the change, noted) |
+| T-2.7 | B-028: V34, `ConstraintErrors`, reading of every insert of a person | AC-B028.1 to .3 | `RlsSecurityTesterIT.sec5_…` turned round (the commit is refused; the number is free afterwards and an invite works); invite, flat, import and `setup` tests green; migration test from V33 with a person without a membership |
+
+### Batch 3: Request limits (V35)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-3.1 | `ActionLimiter.takeAlone`, society-wide limits, `@RequestLimit` and its interceptor, settings and guard, V35, texts | AC-B004.10, AC-B004.11 | `RequestLimitIT`: after a restart of the context; two limiters on one database at the same moment take the last place once; 429 with `Retry-After`, `limit` and the text in three languages; a person without the permission uses no place |
+| T-3.2 | Limits on the three import addresses | AC-B004.1 | `FlatImportLimitIT`: per person and per society, each address |
+| T-3.3 | Limits on the bill-run preview, the reminder preview and send; `REMINDERS_BUSY` | AC-B004.2, AC-B004.3 | `BillRunPreviewLimitIT`, `ReminderLimitIT` (the 7th in a minute; a second send during a send gets 409 within a second) |
+| T-3.4 | Limit `reads` on dashboard and reports | AC-B004.4 | `ReadsLimitIT` |
+| T-3.5 | `JsonBodyLimitFilter`, large paths, largest text | AC-B004.5, AC-B004.6 | `JsonBodyLimitIT`: 413 with and without `Content-Length`, the body is not read; a text above the limit 400; opening balances of 5,000 rows and a charge for 2,000 flats pass; an upload of 5 MB passes |
+| T-3.6 | SEC-25: cap of audit rows | AC-B004.7 | `SessionRenewedAgainCapIT`: 61st row not written over two sessions, the sessions behave as before |
+| T-3.7 | One export place for one society | AC-B004.8 | `ExportGateSecurityIT.sec3_…` turned round |
+| T-3.8 | Measurement of F-009 SEC-2 again, written down; the remedy of 5.2 only if needed | AC-B004.9 | Figures in `03-dev-notes.md`; if the remedy is built: `HeavyPictureLimitIT` |
+| T-3.9 | All browser tests and timing tests with the limits on, no figure raised in a test profile | AC-B004.11 | Full `e2e` and the timing tests of 2,000 flats green; the figures in the test profile equal the defaults (a test reads the two files) |
+
+### Batch 4: Server and proxy (V36, ADR-019)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-4.1 | Command `migrate`, `migrate-at-start`, validating strategy, guard rules, V36 (grant), owner script | AC-B030.1 to .4 | `MigrationStepIT`: empty database with an owner without superuser rights → newest version; database at V33 with data → newest version; application against a database that is behind refuses with the line and the history is unchanged; the environment and the settings of the running application hold no owner password; local start as before |
+| T-4.2 | `infra/server/` (compose, Caddyfile, two container files, PostgreSQL settings), `output: 'standalone'`, guard rule for `internal-proxies`, images in `ci-images.sh`, README "Server" | AC-B004.12, .13, .15, .16, .18, .19 | `ProxyIT` (Caddy in a test container with the same Caddyfile, in front of the test server): HSTS header; HTTP is redirected and carries no data; 413 from the proxy for JSON above 64 KB and a file above 5 MB + 256 KB, and no HSP code ran (no request id in the log); with the time limit set to 6 s an answer of 4 s passes and one of 8 s is cut, and a unit test shows the default is above 120 s. `smoke.sh`: the API port gives no answer from outside; memory limit, `-Xmx`, `MALLOC_ARENA_MAX` and the restart rule are read from the running containers; a killed `api` comes back; own names and ports; everything stopped at the end |
+| T-4.3 | The real address of the caller; all limits per network address again behind the proxy | AC-B004.14 | `ProxyLimitsIT`: an invented `X-Forwarded-For` changes no count, through the proxy and straight to the port; the limits of F-025 AC-12.1, 12.2 and 12.6 and of wrong codes hold behind the proxy |
+| T-4.4 | Short error lines of the database | AC-B004.17 | `DatabaseLogIT`: a PostgreSQL container with the settings of the definition, a second person with the same number, the log of the container holds no full number |
+| T-4.5 | `OperatorWarnings`, V36 (table, class `OPERATOR`), the three causes, settings | AC-B073.1 to .6 | `OperatorWarningsIT`: 12 failed runs → one mail and one line with ids only; a second mail only after 24 hours; "ended" once; no address set → line only; login places untouched while 20 warnings go out. `MemoryWatchTest` (unit, fed with samples): above 90 %, rising, the first 6 hours, the end |
+| T-4.6 | CI job `server`; the sentence "a real server, a real domain and a certificate: not run" in the dev notes and the README | AC-B004.19, AC-B004.20 | The job green twice, times written down |
+
+### Batch 5: Nobody can be kept out (V37, ADR-006)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-5.1 | B-090: list of 5 marks in `KnownDevices`, `DeviceCookie`, the phone store and the schema | AC-B090.1 to .4 | `LoginEmailTesterIT.bug1_…` turned round; `KnownDevicesIT`: A then B on one device, both keep the reserve; the sixth pushes out the oldest; A is forgotten and B stays; the cookie is `HttpOnly`; one statement with 5 hashes for every request; `secureTokenStore.test.ts` |
+| T-5.2 | B-095: kept places, V37 column | AC-B095.1 to .3 | `MailLoginPlacesIT`: 8 places used by others, the known device gets its mail; a request that is not known never gets the 9th; the total is 10 |
+| T-5.3 | B-089: `operator_pass`, command `free-number`, the pass in `requestCode`, audit `NUMBER_FREED`, purge | AC-B089.1 to .4 | `KeptOutIT`: the scene of the finding over more than 24 hours of the test clock and many addresses: the known device logs in; without a device and after the command the person logs in from the named address while the requests of the stranger go on. `OperatorCommandIT`: masked output, record without the number, `NOT DONE` cases, nothing changed |
+| T-5.4 | B-089: nothing is told | AC-B089.6 | `SameAnswerIT` and `AnswerTimeIT` extended: the answers and the count of statements for a registered and an unknown number are the same, with and without marks, with and without an open pass, before and at the limit |
+| T-5.5 | B-089: README, fourth case; no button | AC-B089.5, AC-B089.7 | Read in the README; a test that the contract has no address for freeing a number and the People screens have no such action |
+
+### Batch 6: Messages about an address (V38)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-6.1 | B-091: class `CHANGED`, shares, V38, `held_mail`, the worker and the dispatcher, the place of a change code inside the request | AC-B091.1 to .5 | `AccountMailLimitSecurityTesterIT.atTheDailyLimit…` turned round for all three ways; `HeldMailIT`: all places used → the message goes out after midnight with the real time of the change, once, and the row is gone; two societies: one uses up its share, the other gets codes and messages; no place for a code → 429 with the wait, nothing changed, the Inbox item of a done change is there |
+| T-6.2 | B-092: life of the proof; dated note in F-025 (written by the architect, checked by the developer) | AC-B092.1 to .3 | `LoginEmailChangeIT`: code asked for at minute 14 is accepted at minute 28; a new address cannot be named at minute 16; after minute 30 nothing works; the screen and the mail say 15 minutes |
+| T-6.3 | B-097: Template variant `unnamed`, the helper, the texts | AC-B097.1 to .4 | `UnnamedMailIT`: each of the three mails to an address that is not confirmed, in English, Hindi and Marathi, holds no name; with a confirmed address the name is there; a name that looks like a web address is saved; two people on one mailbox: each code works only for its number and screen |
+| T-6.4 | B-096: 7 days back and after | AC-B096.1 to .3 | `CommitteeLoginChangedIT`: role taken away an hour before the change; role given a day after it; item without address and number; the one who changed gets none; a resident without such a role: nobody is told |
+| T-6.5 | B-094: refused actions count and are recorded | AC-B094.1 to .3 | `AdminLimitIT` extended: 50 refused tries reach the limit; record without number and address; a format mistake is not counted |
+| T-6.6 | B-098: the count and its text | AC-B098.1 to .3 | `EmailSummaryIT` with an old address of a wrong format: in the count and in the list; corrected → one less; component test of the text for 1 and 2 |
+
+### Batch 7: Files (V39, ADR-017)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-7.1 | B-065: `FileScanner`, two implementations, V39, guard, start check, audit row, texts, image in `ci-images.sh`, compose profile `scan`, memory measured | AC-B065.1 to .6 | `ClamAvScannerIT` (the real service in a test container): clean PDF stored with the result; the standard test file inside a PDF upload refused, nothing stored, record without file and name; service stopped → PDF 503, JPEG and PNG go on. `FileScanIT` (stand-in): a resident cannot attach a PDF anywhere; the try counts; a PDF row without a clean scan is refused by the database; old PDFs can still be downloaded |
+| T-7.2 | B-084: own reason and text | AC-B084.1 to .3 | `PictureTimeLimitIT` (time limit forced): the new text in three languages; a broken picture keeps the old text; the try is counted as before; component tests web and phone |
+| T-7.3 | B-069: order of the form | AC-B069.1 to .3 | `NoticeFilesIT.aChangeOfTheFilesIsAContentChange` changed; a new case in `ExpenseFilesIT`: first of three removed, one added → it is last |
+
+### Batch 8: Exports and push tokens (V40)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-8.1 | B-082: `SpreadsheetWriter`, README line | AC-B082.1 to .3 | Both `knownGap_sec1_` tests turned round (payments, expenses, dues, flat export): the file is read back and holds the typed characters as a text |
+| T-8.2 | B-083: own code and text, counted | AC-B083.1 to .3 | `ExportGateSecurityIT.sec2_…` turned round; texts in three languages, the form without a period for the flat export |
+| T-8.3 | B-085: `ExportGate.guard`, flat export through it | AC-B085.1 to .3 | `FlatExportGateIT`: the 31st file of the hour refused; a second one at the same moment refused; rights, content and audit row as before |
+| T-8.4 | B-044: `DataCipher`, V40, the step for old rows, `rekey-data`, guard | AC-B044.1 to .4 | `PushTokenCipherIT`: the application role reads no token in the table; a row from before the change still gets its push; a strict start without the key is refused; `NoSecretAnywhereIT` finds no token; `DataCipherTest`: a cipher text moved to another row does not open; change of the key |
+
+### Batch 9: Notices and complaints (V41)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-9.1 | B-067: limit under `NoticeLock`, text | AC-B067.1 to .4 | `NoticeLimitIT`: the 21st refused and still a draft, with the time; two at the same moment take the last place once; Urgent apart; the figure from the settings in three languages |
+| T-9.2 | B-074: V41, kind `PLACE`, the hint in every removal dialog | AC-B074.1 to .4 | `ComplaintRemovalIT`: the place is gone from the record, lists, search, history, messages and answers; audit row names the kind only; old removals readable after the migration; component test of the hint |
+| T-9.3 | B-075: every hash made from a removed text | AC-B075.1 to .3 | One test for each of the nine kinds: no value that stays in the database equals a hash of the removed text; the same request again makes no entry and brings nothing back |
+| T-9.4 | B-076: limit of steps that send a message | AC-B076.1 to .4 | `ComplaintUpdateLimitIT`: the 11th refused; an internal note still works; all handlers together; the raiser and HSP itself not counted; every kind sends exactly when it is in the list |
+| T-9.5 | B-077, B-072: texts, Template variant `one`, `pluralBy` | AC-B077.1 to .3, AC-B072.1 to .4 | `TemplateVariantTest` for 1 and 2 in three languages; text tests on the server and in both apps that the two limit texts hold no digit; the refused-file text names JPEG and PNG only |
+
+### Batch 10: Billing and expenses (no migration)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-10.1 | B-048: fail closed | AC-B048.1, .2 | `LinkReadsSecurityTesterIT.sec10_…` turned round; the bill tests of a normal Tenant and Owner green |
+| T-10.2 | B-055, B-057: `ReasonText`, `reasonSchema`, `reason-rules.json`, every reason field | AC-B055.1 to .3, AC-B057.1, .2 | `ReasonRulesTest` (server) and its twin in shared read the same file; `ExpenseTesterIT.aReasonPadded…` turned round; one IT case for each place of a reason |
+| T-10.3 | B-050: code points | AC-B050.1 to .3 | `OneTimeTesterIT.aTitleWithEmoji…` turned round; the shared test |
+| T-10.4 | B-049, B-059: texts, the code comment | AC-B049.1, .2, AC-B059.1 to .4 | `OneTimeTesterIT.categoryOnThePdf…` turned round; text tests in three languages |
+| T-10.5 | B-052: `earlierDuesAmount` in the API, web, phone, PDF | AC-B052.1 to .6 | `OneTimeSecurityTesterIT.theLateFeeBreakdown…` turned round; `LateFeeDetailsIT`: Tenant, Owner with "owner since", committee; monthly and one-time; the rows add up; no row of ₹0.00; the PDF shows the same; component tests |
+| T-10.6 | B-060: the new type | AC-B060.1 to .5 | `ExpenseApprovalSwitchIT`: who gets it and who does not, on and off; the text holds no amount and no vendor; waiting expenses as before; audit rows stay |
+
+### Batch 11: Screens (V42)
+| Task | Description | Satisfies | Tests that prove it |
+|---|---|---|---|
+| T-11.1 | B-043: V42, `SortableFields`, the "Status" cell | AC-B043.1 to .3 | `NaturalOrderIT` over every list that sorts by flat label, across two pages; component tests of the cell |
+| T-11.2 | B-022 | AC-B022.1, .2 | Browser test of the import preview |
+| T-11.3 | B-087 | AC-B087.1 to .3 | Phone component test of the heading in three languages; browser test at 390 px in Hindi and Marathi; `PaymentSearchIT`: 400 with the field for both inputs |
+| T-11.4 | B-024: pictures by a browser script into `docs/phases/P1-core/pictures/<hi\|mr>/<width>/` | AC-B024.1, .2 | The files exist (invented data only); the item stays open |
+| T-11.5 | B-007 O-4: the test | AC-B007.1, .2 | Phone unit test: a 429 on the renewal, the stored token changes meanwhile, the one retry uses the new one and the session lives |
+
+## 10. Test strategy hints
+- **Unit:** `StrictNumbersTest`, `MemoryWatchTest`, `DataCipherTest`, `TemplateVariantTest`, `ReasonRulesTest`, the share formula of `MailBudget`, the mark list of `KnownDevices`.
+- **Integration (one for each endpoint that changed, and one for each limit):** the classes named in section 9. Every limit is tested at the border (the last accepted, the first refused), with two requests at the same moment, and after a restart of the context.
+- **Two servers:** the pattern F-025 used for AC-12.10. Places that are per server by design (exports, pictures, the queue of messages) are named as such in the test report.
+- **Behind the proxy:** `ProxyIT`, `ProxyLimitsIT` in CI; `smoke.sh` in the job `server` and by the tester at G-1.
+- **Gate G-1, tester:** counts of the tests against the last run; `smoke.sh` on his machine (about 2.5 GB of memory; not together with a backend test part); the timing tests of batch 2; the update from V33 with data through the migration step.
+- **Gate G-1, security tester:** tries to get around each limit of batch 3 (two sessions, two people, the society-wide count, chunked bodies); an invented caller address; B-028 and B-093 again; the workflow holds no secret; the owner password is nowhere in the running process.
+- **Gate G-2, security tester:** the three items of batch 5 together; whether the answer of `/auth/otp` or its time tells anything, with marks, with a pass, at the limit; the change of an address on all three ways, with the day's places used up.
+- **Final run:** as plan section 7. The load test runs again (batches 2 to 4 and 7 changed memory, pool and upload code). B-065 against the real service. B-048 and B-052 with an Owner with and without a date and a Tenant.
+- **Never counted as run:** a real server, a real domain and certificate, a real mailbox, the device checks DC-1 to DC-17.
+
+## 11. Risks, limits and decisions
+
+### 11.1 ADRs
+| ADR | Change |
+|---|---|
+| **ADR-019 (new)** | The server definition: Caddy as the proxy, the migration as its own step, request limits counted in the database |
+| ADR-006, amended 2026-12-28 | The device keeps 5 marks; "known" also by an address the operator opened; kept mail places; the life of the proof (B-092) |
+| ADR-016, amended 2026-12-28 | Mail classes `CHANGED` and `OPERATOR`, shares for account mails, held mail, the bounded dispatcher, Template variants |
+| ADR-017, amended 2026-12-28 | The scan service is built: what it is, its memory, its place at the start, what is not built |
+| ADR-018, amended 2026-12-28 | One place for one society, `guard`, the time-limit answer |
+| ADR-015 | Not changed (A-18) |
+
+### 11.2 Risks
+| # | Risk | What is done about it |
+|---|---|---|
+| R-1 | The person must read out a network address to the operator (D-25). It fails on mobile data, where the address changes, and it is awkward for many people | README says Wi-Fi; the pass can be made again. The other ways I looked at either tell a stranger that a number was freed, or need a new field on the login screen. The product owner should look at D-25 first, with D-5 and D-17 |
+| R-2 | Somebody on the **same** network address as the freed person (same Wi-Fi) sees that requests work again for 30 minutes | Accepted and named; the pass ends with the first login |
+| R-3 | The request limits could refuse real work or the older browser tests | T-3.9; no figure may be raised in a test profile. If a test needs more, the developer stops and comes back |
+| R-4 | 64 KB for JSON breaks an address that carries many rows and is not on the list | T-3.5 finds them with 5,000 rows and 2,000 flats; the proxy and the application read the same list |
+| R-5 | The deferred trigger of B-028 breaks a test fixture that makes a person alone | T-2.7 reads every insert; fixtures are corrected, product code is not bent to them |
+| R-6 | CI time: new tests, a proxy container and the scan service | Rule of 8.3 (13 minutes), the job `server`, a third part if needed. New job names go to the product owner for B-088 |
+| R-7 | Memory of the scan service is larger than 2 GB in practice | Measured in T-7.1; the figure is corrected before G-2 ends; the service is its own container, so it cannot take memory from the API |
+| R-8 | A mirror does not hold the image of the scan service or of the proxy by digest | Second source in `ci-images.sh`; if none without an account exists, the developer stops and reports before he changes the way of batch 1 |
+| R-9 | An old migration needs superuser rights when run by the new owner | `MigrationStepIT` shows it in batch 4. If one does, the developer does not edit it: he stops and reports, and the remedy (a prepared database step for the operator) is decided then |
+| R-10 | The held message keeps an old address for up to 3 days (D-27) | Deleted with the send; RLS; never in a log. It is the same kind of data as the stored address of a person |
+| R-11 | The pull request of the round becomes very large | One commit an item, two gates (plan section 7) |
+| R-12 | `smoke.sh` runs with the profile `dev`, because a strict profile refuses the mail catcher | The strict start is covered by the tests of `StartupSettingsGuard`; a real server stays "not run" |
+
+### 11.3 For the Manager (proposals, not decided by me)
+- A new Low backlog item: the name of a society in mails to a mailbox that nobody confirmed (D-33).
+- A new Low backlog item: scan stored PDFs again when the signatures change (ADR-017, D-31).
+- A new Low backlog item for Phase 2: drop the plain column `device_registration.push_token` once every server has run the step of B-044.
+- B-088: the job names of section 8.4.
+
+### 11.4 What I checked and what I did not
+- **Read in the merged code:** `ActionLimiter`, `ActionTries`, `ExportGate`, `NotificationDispatcher`, `MailBudget`, `MailClass`, `KnownDevices`, `LoginCodeService` (request and limits), `AddressChangeMessages`, `AccountNotificationTypes`, the start of `OpeningBalanceService`, `HmacHasher.addressKey`, `application.yml`, `application-prod.yml`, `compose.yaml`, `ci-images.sh`, the migrations V25, V28, V29, V32, V33 (constraints), the recipe of F-010 design 2.3, ADR-006, ADR-015, the scan part of ADR-017.
+- **Checked on official pages on 2026-12-28:** the newest releases and the licences of Caddy (2.11.9, Apache-2.0) and ClamAV (1.5.5 and 1.4.7, GPL-2.0), and the image tags on Docker Hub. The memory advice of ClamAV (3 GiB at least, 4 GiB advised) comes from a search result of its Docker page.
+- **Not checked, the developer does:** the digests of the new images and whether the mirrors hold them; the exact tags of the Java and Node images; that the ClamAV image takes a `clamd.conf` with `ConcurrentDatabaseReload no` the way I describe, and until when the 1.4 line is supported; the size of that image and its start time in CI; that Flyway's check of the history works with the application role and with the placeholder `approle`; whether Spring Boot 4 uses the Jackson API the strict number module needs; how `DeliveryWorker` can read an address for a held Delivery; where roles of the past are stored; the largest `@Size` in the code; every list that sorts by flat label; whether the stored-file order and the place of a complaint need more columns than section 4 names.
+- **Not run:** any test, any container, any build. The free memory of the laptop was read once (4.6 GB of 15.7 GB).
+
+## 12. AC → design mapping (166 of 166)
+| Item | Criteria | Task(s) | Endpoint, screen or place |
+|---|---|---|---|
+| B-062 | AC-B062.1, .2, .3, .4 | T-2.1 | Save of opening balances |
+| B-046 | AC-B046.1 | T-2.2 | Every send through the dispatcher |
+| | AC-B046.2 | T-2.3 | `POST`, `GET /me/test-notification` |
+| | AC-B046.3 | T-2.4 | Every JSON body |
+| | AC-B046.4, .5 | T-2.5 | Pool, time limit, login code queues |
+| B-093 | AC-B093.1, .2, .3 | T-2.6 | Server log |
+| B-028 | AC-B028.1, .2, .3 | T-2.7 | V34; invite |
+| B-004 part 1 | AC-B004.1 | T-3.2 | Flat import, three addresses |
+| | AC-B004.2, .3 | T-3.3 | Bill-run preview; reminder preview and send |
+| | AC-B004.4 | T-3.4 | Dashboard, reports |
+| | AC-B004.5, .6 | T-3.5 | Every JSON body |
+| | AC-B004.7 | T-3.6 | Renewal of a session |
+| | AC-B004.8 | T-3.7 | Every export |
+| | AC-B004.9 | T-3.8 | Picture uploads (measurement) |
+| | AC-B004.10 | T-3.1 | Every limit |
+| | AC-B004.11 | T-3.1, T-3.9 | Every limit; older tests |
+| B-004 part 2 | AC-B004.12, .13, .15, .16, .18 | T-4.2 | `infra/server/` |
+| | AC-B004.14 | T-4.3 | `/auth/otp`, `/auth/login` behind the proxy |
+| | AC-B004.17 | T-4.4 | Database log |
+| | AC-B004.19 | T-4.2, T-4.6 | `smoke.sh`, README |
+| | AC-B004.20 | T-4.6 | Reports |
+| B-030 | AC-B030.1, .2, .3, .4 | T-4.1 | Command `migrate`; start |
+| B-073 | AC-B073.1, .2, .3, .4, .5, .6 | T-4.5 | `OperatorWarnings` |
+| B-089 | AC-B089.1 | T-5.1, T-5.3 | `/auth/otp`, `/auth/login` |
+| | AC-B089.2, .3, .4 | T-5.3 | Command `free-number` |
+| | AC-B089.5, .7 | T-5.5 | README; People screens |
+| | AC-B089.6 | T-5.4 | `/auth/otp` |
+| B-090 | AC-B090.1, .2, .3, .4 | T-5.1 | Cookie `hsp_device`; phone store |
+| B-095 | AC-B095.1, .2, .3 | T-5.2 | Mail places of a mailbox |
+| B-091 | AC-B091.1, .2, .3, .4, .5 | T-6.1 | Change of an address, three ways |
+| B-092 | AC-B092.1, .2, .3 | T-6.2 | Own change of an address; F-025 AC-8.7 |
+| B-097 | AC-B097.1, .2, .3, .4 | T-6.3 | Three mails |
+| B-096 | AC-B096.1, .2, .3 | T-6.4 | Inbox item of the other Society Admins |
+| B-094 | AC-B094.1, .2, .3 | T-6.5 | Invite, change of number and address by a Society Admin |
+| B-098 | AC-B098.1, .2, .3 | T-6.6 | People list |
+| B-065 | AC-B065.1, .2, .3, .4, .5, .6 | T-7.1 | Every upload of a PDF |
+| B-084 | AC-B084.1, .2, .3 | T-7.2 | Every upload of a picture |
+| B-069 | AC-B069.1, .2, .3 | T-7.3 | Notice and expense forms |
+| B-082 | AC-B082.1, .2, .3 | T-8.1 | Four Excel files; README |
+| B-083 | AC-B083.1, .2, .3 | T-8.2 | Every export |
+| B-085 | AC-B085.1, .2, .3 | T-8.3 | Flat export |
+| B-044 | AC-B044.1, .2, .3, .4 | T-8.4 | `device_registration` |
+| B-067 | AC-B067.1, .2, .3, .4 | T-9.1 | Publishing a notice |
+| B-074 | AC-B074.1, .2, .3, .4 | T-9.2 | Removal dialog; complaint |
+| B-075 | AC-B075.1, .2, .3 | T-9.3 | Removal of a text |
+| B-076 | AC-B076.1, .2, .3, .4 | T-9.4 | Steps of a handler |
+| B-077 | AC-B077.1, .2, .3 | T-9.5 | Two limit texts |
+| B-072 | AC-B072.1, .2, .3, .4 | T-9.5 | Weekly summary; refused file |
+| B-048 | AC-B048.1, .2 | T-10.1 | Reads of bills |
+| B-055 | AC-B055.1, .2, .3 | T-10.2 | Every reason |
+| B-057 | AC-B057.1, .2 | T-10.2 | Cancel and reject an expense |
+| B-050 | AC-B050.1, .2, .3 | T-10.3 | One-time charge |
+| B-049 | AC-B049.1, .2 | T-10.4 | Bill PDF |
+| B-059 | AC-B059.1, .2, .3, .4 | T-10.4 | Expense form; code comment |
+| B-052 | AC-B052.1, .2, .3, .4, .5, .6 | T-10.5 | Bill details: API, web, phone, PDF |
+| B-060 | AC-B060.1, .2, .3, .4, .5 | T-10.6 | Setting of the approval; Inbox |
+| B-043 | AC-B043.1, .2, .3 | T-11.1 | Every list with flat labels |
+| B-022 | AC-B022.1, .2 | T-11.2 | Import preview |
+| B-087 | AC-B087.1, .2, .3 | T-11.3 | Phone dues list; web bills list; payment search |
+| B-024 | AC-B024.1, .2 | T-11.4 | Pictures |
+| B-007 | AC-B007.1, .2 | T-11.5 | Phone renewal |
+
+Count: batch 2: 15 · batch 3: 11 · batch 4: 19 · batch 5: 14 · batch 6: 21 · batch 7: 12 · batch 8: 13 · batch 9: 22 · batch 10: 27 · batch 11: 12 · **together 166**. Every criterion has a task and a place.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 4, **batch 2** (B-062, B-046, B-093, B-028), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `02-design.md` exists, step 3 of `fix-round-plan.md` says Done, the branch is pushed |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: defaults D-1 to D-33 (none approved), first **D-25 with D-5 and D-17** (how a number is freed), then D-26, D-27, D-30 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for the **Phase 1 phase-end fix round, step 4, batch 2: load and stored data on the server** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3 and 5) → `docs/phases/P1-core/01-requirements.md` (batch 2: B-062, B-046, B-093, B-028) → `docs/phases/P1-core/02-design.md` (sections 0, 1, 3, 4, 5.1, 9 "Batch 2", 10, 11) → the latest note in `docs/phases/P1-core/HANDOFF.md` (architect → developer, 2026-12-28) → `docs/phases/P1-core/03-dev-notes.md` (batch 1, for the CI times).
+> 2. Work on branch `phase/P1-phase-end-fix-round` (`git switch phase/P1-phase-end-fix-round`). Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 3 in `fix-round-plan.md` says Done, `02-design.md` exists, CI of the last commit is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: build tasks **T-2.1 to T-2.7** in this order of items: B-062, B-046, B-093, B-028. Deliver the code, the tests named in the design, the migration `V34__person_needs_membership.sql`, and a section "Batch 2" in `03-dev-notes.md` with the criteria AC-B062.1 to .4, AC-B046.1 to .5, AC-B093.1 to .3 and AC-B028.1 to .3 marked done, not done or partly, each with its evidence. One commit for each item (`P1: dev — B-0XX <what>`), pushed; CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch).
+> 5. Reuse: `OpeningBalanceService` with `DuesLedger` (same transaction, same billing lock, no change of ADR-015), `NotificationDispatcher`, `TestNotificationService`, `ConstraintErrors`, the schema `hsp_rls`, `NoSecretAnywhereIT`, `RlsSecurityTesterIT`. Run the API sync after the change of the test message and commit the contract with it.
+> 6. Watch out: measure B-062 before you change it; if the target needs another transaction rule, stop and report. The trigger of B-028 fires for every role, so read every place that inserts a `person`, also in test fixtures. The statement time limit is set on the connection, never on the database role. Login codes keep their own queues: change nothing there, add the test. Run `NoSecretAnywhereIT` once without the fix and note that it was red. The defaults are not approved: write "Default applied, product owner to review" where you use one. The repository is public: no personal data, no secret, weaknesses by their effect only.
+> 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own ports and containers, and stop only what you started. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 to 3 backend test parts at a time (memory).
+> 8. Set step 4 in `fix-round-plan.md` to "batch 2 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`. The round runs without stopping: the next agent is **developer** again for batch 3 (design sections 5.2 and 9 "Batch 3"), then batch 4, then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
