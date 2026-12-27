@@ -10,7 +10,7 @@ import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.MailpitSupport;
-import com.hsp.notification.email.MailCheck;
+import com.hsp.notification.api.MailCheck;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.service.PeopleCommandService;
@@ -127,7 +127,7 @@ class OperatorCommandIT extends MailpitSupport {
         assertThat(accountMails()).as("a place of the class Other account mails (AC-10.5)").isEqualTo(before + 1);
     }
 
-    /** The kinds of error themselves: {@code MailCheckTest}. */
+    /** The kinds of error themselves: {@code SmtpMailCheckTest}. */
     @Test
     void aWrongAddressIsRefusedBeforeAnyMail() {
         int before = accountMails();

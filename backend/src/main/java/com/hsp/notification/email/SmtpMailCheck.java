@@ -2,32 +2,27 @@ package com.hsp.notification.email;
 
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.notification.api.ChannelSender.Outcome;
+import com.hsp.notification.api.MailCheck;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.template.TemplateRenderer;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/**
- * The operator command {@code mail-check} (F-025 AC-10.5): one fixed mail without a code, a name or a link, to see whether this server hands mail
- * to the mail server. Accepted does not mean that it arrives (OC-1). It takes a place of the class "Other account mails". Nothing is stored or logged.
- */
+/** The mail of {@code mail-check} over SMTP. It takes a place of the class "Other account mails"; nothing is stored or logged. */
 @Component
-public class MailCheck {
-
-    /** @param problem the kind of error for the operator, without an address or a secret; null when the mail was accepted */
-    public record Result(boolean accepted, String problem) {}
+class SmtpMailCheck implements MailCheck {
 
     private final SmtpMail smtp;
     private final MailBudget budget;
     private final TemplateRenderer texts;
 
-    public MailCheck(SmtpMail smtp, MailBudget budget, TemplateRenderer texts) {
+    SmtpMailCheck(SmtpMail smtp, MailBudget budget, TemplateRenderer texts) {
         this.smtp = smtp;
         this.budget = budget;
         this.texts = texts;
     }
 
-    /** Call it outside a transaction. */
+    @Override
     public Result send(EmailAddress to) {
         var off = smtp.offReason();
         if (off.isPresent()) {

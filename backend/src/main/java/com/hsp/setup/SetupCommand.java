@@ -7,7 +7,7 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
-import com.hsp.notification.email.MailCheck;
+import com.hsp.notification.api.MailCheck;
 import com.hsp.people.service.PeopleCommandService;
 import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;

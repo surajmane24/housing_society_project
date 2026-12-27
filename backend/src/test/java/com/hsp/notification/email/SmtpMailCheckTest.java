@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.notification.api.ChannelSender.SendResult;
 import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.MailCheck;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.template.TemplateRenderer;
 import java.util.Optional;
@@ -17,14 +18,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** F-025 AC-10.5: what the operator command mail-check says, without a mail server. The way through a real one is in {@code OperatorCommandIT}. */
-class MailCheckTest {
+class SmtpMailCheckTest {
 
     private static final EmailAddress TO = EmailAddress.of("operator@example.in");
 
     private final SmtpMail smtp = mock(SmtpMail.class);
     private final MailBudget budget = mock(MailBudget.class);
     private final TemplateRenderer texts = mock(TemplateRenderer.class);
-    private final MailCheck check = new MailCheck(smtp, budget, texts);
+    private final MailCheck check = new SmtpMailCheck(smtp, budget, texts);
 
     @BeforeEach
     void allFine() {
