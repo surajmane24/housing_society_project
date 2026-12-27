@@ -454,6 +454,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull reque
 
 The backend tests are in three jobs because one took too long (B-078, B-099); every test runs in exactly one of them: the unit tests in `backend` (`-DskipITs`), the integration tests in the other two (`-DskipUnitTests=true`). `backend/src/test/it-part-1.txt` names the packages of the first integration job, and the second runs everything else, so a class of a new package goes there by itself; to balance the two, move a line in or out of that file. All three, and the `e2e` job, first download everything the build needs in a step of its own (`.github/scripts/maven-download.sh`, at most 3 tries with a pause, no test runs) and then build and test **offline** (`-o`) and **once**: a test that fails stays red. After a change of `backend/pom.xml` they start from the last Maven cache and download only what is new (B-086). If a test step says that something is missing in offline mode, the download step has to learn about it.
 
+The container images of CI come from public mirrors, not from Docker Hub, which limits downloads without an account (B-025): `.github/scripts/ci-images.sh` fetches each one by its digest, so it is the same image, tries two sources up to 3 times and gives it its usual name. No account and no secret is needed. After raising the version of an image, change its line in that script too; CI is red if a test downloads an image itself. Local work is not affected.
+
 ## Troubleshooting (general)
 
 - **`./mvnw` in Git Bash on Windows fails with "Permission denied" or "fail to move MAVEN_HOME":** use `./mvnw.cmd` instead. Running the same command again does not help: the shell script cannot move the downloaded Maven into your `.m2` folder on Windows.

@@ -21,5 +21,7 @@ class TestImagesTest {
         assertThat(Files.readString(Path.of("../compose.yaml"))).contains("image: ${S3_IMAGE:-" + TestImages.S3 + "}");
         Path ci = Path.of("../.github/workflows/ci.yml");
         assertThat(Files.readString(ci)).doesNotContain("postgres:16-alpine");
+        // B-025: CI fetches the same versions from the mirrors
+        assertThat(Files.readString(Path.of("../.github/scripts/ci-images.sh"))).contains("|" + TestImages.POSTGRES + "|", "|" + TestImages.S3 + "|");
     }
 }

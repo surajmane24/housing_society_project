@@ -2,7 +2,8 @@ package com.hsp.common.testsupport;
 
 /**
  * The container images the tests start, written once (B-008, SEC-9): one exact version, never a moving tag such as
- * {@code 16-alpine}. Raise it together with {@code compose.yaml} and the browser-test job of {@code .github/workflows/ci.yml}.
+ * {@code 16-alpine}. Raise it together with {@code compose.yaml} and
+ * {@code .github/scripts/ci-images.sh}, which fetches the images in CI by their digest.
  */
 public final class TestImages {
 

@@ -61,12 +61,16 @@ jobs:
           chmod +x osv-scanner
           ./osv-scanner scan source -L target/sbom/bom.json
           rm -f osv-scanner
+      - name: images · from public mirrors, by digest (B-025; a few tests of this job start a database too)
+        run: bash .github/scripts/ci-images.sh postgres s3 ryuk
       - name: backend · mvn verify, unit tests and build rules (offline, once)
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
           ./mvnw -B -o verify -DskipITs 2>&1 | tee mvn.log
+      - name: images · the tests downloaded none themselves (B-025)
+        run: bash .github/scripts/ci-images.sh --check backend/mvn.log
       - name: tools · the load test compiles (it uses the test classes of the backend, B-070)
         run: javac -d "$RUNNER_TEMP/load-test" -cp backend/target/test-classes tools/load-test/*.java
       - name: backend · show failing tests
@@ -116,12 +120,16 @@ jobs:
       - name: backend · download the build dependencies (up to 3 tries, no test runs)
         working-directory: backend
         run: bash ../.github/scripts/maven-download.sh
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk
       - name: backend · mvn verify, integration tests on Testcontainers PostgreSQL (offline, once)
         working-directory: backend
         shell: bash
         run: |
           set -o pipefail
           ./mvnw -B -o verify -DskipUnitTests=true ${{ matrix.tests }} 2>&1 | tee mvn.log
+      - name: images · the tests downloaded none themselves (B-025)
+        run: bash .github/scripts/ci-images.sh --check backend/mvn.log
       - name: backend · show failing tests
         if: failure()
         working-directory: backend
@@ -243,10 +251,12 @@ jobs:
           cache: pnpm
       - name: pnpm install
         run: pnpm install --frozen-lockfile
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit
       - name: services · PostgreSQL, Mailpit and the S3 server from compose.yaml, own database
         run: |
           set -euo pipefail
-          docker compose up -d --wait postgres mailpit s3
+          docker compose up -d --wait --pull never postgres mailpit s3
           docker exec hsp-postgres-1 psql -U hsp -d postgres -c "CREATE DATABASE hsp_e2e_ci"
       - name: services · the application role exists (F-024)
         run: |
