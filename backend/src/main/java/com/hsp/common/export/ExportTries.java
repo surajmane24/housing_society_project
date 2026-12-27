@@ -53,7 +53,7 @@ public class ExportTries {
 
     /** B-046: from here to the end of this transaction a statement may take this long, instead of the limit every connection starts with. */
     void allowStatements(Duration limit) {
-        jdbc.sql("select set_config('statement_timeout', :millis, true)").param("millis", String.valueOf(limit.toMillis())).query(String.class).single();
+        jdbc.sql("SET LOCAL statement_timeout = " + limit.toMillis()).update(); // SET takes no parameters; the value is a number of the settings
     }
 
     /** Deletes the rows of all societies that are older than 24 hours; the age is fixed in the database function. */
