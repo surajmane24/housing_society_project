@@ -20,10 +20,11 @@ const created = {
   version: 0,
 };
 
-async function fill(v: { name?: string; mobile?: string; roles?: string[] }) {
+async function fill(v: { name?: string; mobile?: string; email?: string; roles?: string[] }) {
   await screen.findByTestId('invite-name');
   if (v.name !== undefined) await fireEvent.changeText(screen.getByTestId('invite-name'), v.name);
   if (v.mobile !== undefined) await fireEvent.changeText(screen.getByTestId('invite-mobile'), v.mobile);
+  await fireEvent.changeText(screen.getByTestId('invite-email'), v.email ?? 'kavita@example.in');
   for (const role of v.roles ?? []) await fireEvent.press(screen.getByTestId(`invite-roles-${role}`));
 }
 const submit = async () => fireEvent.press(screen.getByTestId('invite-submit'));
@@ -73,6 +74,7 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
     expect(s.calls.find((c) => c.key === 'POST /api/v1/people')!.body).toEqual({
       name: 'Kavita Rao',
       mobile: '+919876543210',
+      email: 'kavita@example.in',
       roles: ['TREASURER'],
     });
   });
@@ -85,7 +87,7 @@ describe('invite on the phone (AC-5.1 to 5.5)', () => {
     await submit();
     await screen.findByTestId('invite-saved');
     const text =
-      'You are invited to Green Meadows Society on HSP. Open http://localhost:3000 and log in with this mobile number.';
+      'You are invited to Green Meadows Society on HSP. Open http://localhost:3000 and log in with this mobile number; the code comes to the e-mail address you gave the committee.';
     expect(screen.getByTestId('invite-text').props.children).toBe(text);
     await fireEvent.press(screen.getByTestId('invite-share'));
     expect(share).toHaveBeenCalledWith({ message: text });

@@ -18,6 +18,7 @@ import {
 import { buildInviteText } from '@hsp/shared/auth';
 import {
   coTenantSchema,
+  personEmailPath,
   endSchema,
   familySchema,
   ownerSchema,
@@ -100,6 +101,10 @@ function useSave<V extends Record<string, unknown>>(
     } catch (error) {
       const found = fieldErrorTexts(error, t);
       const shown = Object.fromEntries(fields.filter((f) => found[f]).map((f) => [f, found[f] as string]));
+      for (const [field, text] of Object.entries(found)) {
+        const path = personEmailPath(field);
+        if (path) shown[path] = text;
+      }
       if (Object.keys(shown).length > 0) form.fail(shown);
       else
         setFailure({
@@ -202,7 +207,11 @@ const msg = (t: (k: string) => string, m?: string) => (m ? t(m) : undefined);
 function personProps(errors: Record<string, string>, prefix: string, t: (k: string) => string) {
   return {
     error: msg(t, errors[prefix]),
-    errors: { name: msg(t, errors[`${prefix}.name`]), mobile: msg(t, errors[`${prefix}.mobile`]) },
+    errors: {
+      name: msg(t, errors[`${prefix}.name`]),
+      mobile: msg(t, errors[`${prefix}.mobile`]),
+      email: msg(t, errors[`${prefix}.email`]),
+    },
   };
 }
 

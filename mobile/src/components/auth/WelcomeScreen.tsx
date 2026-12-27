@@ -68,6 +68,13 @@ function WelcomeForm({ me }: { me: Me }) {
           onChange={(code) => form.setValue('language', code as 'en' | 'hi' | 'mr')}
         />
       </View>
+      {me.email ? (
+        <View style={styles.note} testID="welcome-email">
+          <Text style={styles.label}>{t('loginEmail.yours')}</Text>
+          <Text>{me.email}</Text>
+          <Text>{t('loginEmail.mailboxSelf')}</Text>
+        </View>
+      ) : null}
       <View style={styles.note} testID="privacy-note">
         <Text style={styles.label}>{t('welcome.privacyTitle')}</Text>
         <Text>{t('welcome.privacy')}</Text>

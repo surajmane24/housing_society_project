@@ -128,6 +128,11 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
       {person.self ? <Text style={styles.muted}>{t('people.details.self')}</Text> : null}
       <View style={styles.card}>
         <Row label={t('people.columns.mobile')} value={person.mobile ?? person.maskedMobile} testID="person-mobile" />
+        <Row
+          label={t('loginEmail.label')}
+          value={[person.email, t(`loginEmail.state.${person.emailState}`)].filter(Boolean).join('\n')}
+          testID="person-email"
+        />
         <Row label={t('people.columns.flat')} value={residenceText(person, t) || '—'} testID="person-flats" />
         <Row label={t('people.columns.roles')} value={person.roles.map((r) => t(`roles.${r}`)).join(', ')} />
         <Row
