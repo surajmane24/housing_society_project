@@ -231,6 +231,65 @@ In staging and production the mail connection must be encrypted with STARTTLS (`
 
 Staging and production refuse to start when the mail host is a local catcher: by name (`localhost` and any `*.localhost`, `mailpit`, `mailhog`, `host.docker.internal`; case, a trailing dot and IPv6 brackets do not matter) or because it resolves to a loopback (`127.0.0.0/8`, `::1`), any-local (`0.0.0.0`, `::`) or link-local (`169.254.0.0/16`, `fe80::/10`) address. A relay on a private network (for example `10.x`) is allowed; a name that does not resolve at start does not stop the start (the mails then fail; an error line says so). The message never repeats the host. The start-up log shows one line, "Notification channels: in-app on, e-mail ..., push ...". E-mail is sent only to addresses the person has confirmed, in the profile or by a login with a code; login codes and the confirmation code also go to an address that is not confirmed yet.
 
+## Mail provider (F-025)
+
+Login codes go by e-mail, so without a mail provider nobody can log in on a server. Which provider and which sender domain is a decision of the product owner (Q18, open). Nothing in HSP depends on one provider: any SMTP service with STARTTLS works.
+
+**1. Settings the provider needs.** `HSP_CODE_DELIVERY=email`, `HSP_MAIL_ENABLED=true`, `HSP_MAIL_FROM` (an address of your own domain), `MAIL_HOST`, `MAIL_SMTP_PORT` (587), `MAIL_USERNAME`, `MAIL_PASSWORD`; `MAIL_SMTP_STARTTLS_REQUIRED` stays `true`. The table is in [E-mail settings](#e-mail-settings-f-010). User name and password are secrets: environment only.
+
+**2. The three daily limits.** They are separate, so bills never use up the login codes. Their sum must fit the plan of the provider (OC-3).
+
+| Class   | Setting                    | Default | What counts                                                            |
+| ------- | -------------------------- | ------- | ---------------------------------------------------------------------- |
+| LOGIN   | `HSP_MAIL_LOGIN_PER_DAY`   | 1,000   | login codes                                                            |
+| ACCOUNT | `HSP_MAIL_ACCOUNT_PER_DAY` | 200     | confirmation codes, messages about a changed address, the test message |
+| OTHER   | `HSP_MAIL_OTHER_PER_DAY`   | 2,000   | bills, reminders, notices, complaints                                  |
+
+**3. The log lines of these limits, and what the operator does.** Each appears at most once a day for each class and server. A day ends at midnight in India.
+
+| Line in the log                                                             | What to do                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `80 % of the daily e-mail limit of … is used for the class …`               | Look whether the day is a special one (a bill run, a new society). If it comes often, raise the limit of the class, up to the plan of the provider                                                                                                                                                                                                        |
+| `The daily e-mail limit of … is reached for the class …`                    | Mails of this class are skipped until midnight. For `LOGIN` **no new login is possible in any society**: raise the limit now and start the server again. People who are logged in notice nothing                                                                                                                                                          |
+| `The society … has used its share of … e-mails of the class … for today: …` | Only this society is affected. For `LOGIN` nobody of it can log in anew until midnight, and nobody there is told: **tell its Society Admin.** Ask whether so many people really logged in. If not, somebody asks for codes for numbers of this society: look for the lines about many wrong codes and at the proxy log, and block the source at the proxy |
+
+**4. Records of the sender domain (OC-2).** In the DNS of the domain of `HSP_MAIL_FROM`: **SPF** (names the provider as allowed sender), **DKIM** (the key of the provider, so that each mail is signed) and **DMARC** (what a mailbox does with a mail that fails; begin with `p=none` and read the reports, then `quarantine`). Without them the codes end in the spam folder or are refused. The provider shows the exact records.
+
+**5. First test.** `pnpm setup:mail-check` sends one mail without a code. "Accepted" means that the provider took it, not that it arrived.
+
+**6. Open checks with a real provider. None of them was run. They are not passed until somebody ran them.**
+
+| ID   | Check                                                                                                                                                | State   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OC-1 | A code mail arrives in the inbox (not the spam folder) of at least three common mailbox services within 60 seconds                                   | not run |
+| OC-2 | The sender domain passes SPF, DKIM and DMARC for mails sent by the provider                                                                          | not run |
+| OC-3 | The provider's limits per day and per hour are at least the sum of the three daily limits; the limits are set to fit the plan                        | not run |
+| OC-4 | What the provider answers for an address that does not exist, and whether HSP learns of a mail that came back later (HSP does not read such answers) | not run |
+| OC-5 | A full login on a computer with a code from a real mailbox                                                                                           | not run |
+| OC-6 | Hindi and Marathi mails show correctly (subject and text) in real mail programs                                                                      | not run |
+| OC-7 | The provider's contract: where mails are stored, for how long, who can read them; for the product owner and his legal adviser                        | not run |
+| OC-8 | The encrypted connection to the provider works with its real certificate, and a wrong certificate is refused                                         | not run |
+
+## Before any server (kept by hand)
+
+The start-up check looks at settings only. **A server that starts is not a permission to let other people reach it.** The state of each point is in `docs/PROJECT_PLAN.md`; the Manager confirms the list in the Phase 1 phase-end checks.
+
+**Before other people can reach a server:**
+
+- B-004: the TLS proxy, HSTS, the real address of the caller, the limits tested again behind it; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights) and B-046 (queue of the notification sender)
+- B-045: the separate mail limits (built with F-025; the Manager closes it)
+- B-062: saving many opening balances without blocking the society
+- B-073: warnings for the operator besides the log
+
+**Before the first real society, besides these:**
+
+- **A mail provider with your own sender domain is chosen (Q18)**, its settings and the DNS records are in place, and OC-1 to OC-8 above were run
+- **A login was tried with a code from a real mailbox** (OC-5; on a phone DC-15)
+- **Every Society Admin who exists before the update to F-025 has an e-mail address, entered before the update**, see the release notes; otherwise he cannot log in any more and cannot help the others
+- **The product owner has read and approved the Hindi and Marathi texts of F-025.** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty)
+- B-010 (`renew-invite`) and B-017 (limit for family members), both built with F-025; the Manager closes them
+- B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints)
+
 ## Notification runbook (F-010)
 
 **A request of a type this server does not know** (for example during a rolling deployment, when a newer server wrote it) stays `PENDING` and is looked at again after 5 minutes, 15 minutes, 1 hour and then every 4 hours; the log says "is not understood by this server". After 24 hours it becomes `FAILED` with `failure_code = 'UNKNOWN_TYPE'` and keeps its Values. Deploy a new notification type only when every server runs the new version (Phase 1 rule).
@@ -298,6 +357,16 @@ The approval of expenses by a second person is Off until the society switches it
 4. What people notice: "60 uploads an hour" for one person now counts every try, also refused files, and one person's files are worked on one after the other. A failed file stays in the list of a form until it is removed or chosen again. A list that is asked for with a page number behind 2,147,483,647 rows answers 400.
 5. Everybody finds a new category "Complaints" in the notification settings, switched on. No e-mail is sent for complaints.
 
+**F-025 (V29 to V33): login codes go by e-mail. Prepare this update.** The migrations run at the next backend start. They change no address and delete nobody.
+
+1. **Before the update every Society Admin who can log in needs an e-mail address in _My profile_** (in the version before F-025 each person enters it himself). After the update a person without one gets no code. The start of the server logs how many people have none and how many societies have no Society Admin with an address. If it is too late: `pnpm setup:change-email`, see [The only Society Admin cannot log in](#the-only-society-admin-cannot-log-in-f-025).
+2. A staging or production server now needs the complete mail set-up, else it does not start: [Mail provider](#mail-provider-f-025) and [Before any server](#before-any-server-kept-by-hand).
+3. Everybody else without an address sees a notice after the login and is shown as "Missing" in _People_. People stay logged in as long as their session lives.
+4. An e-mail address is required for every new person: in all forms, in the import (new column in the template: download it again) and in `pnpm setup:first-society`.
+5. New limits, all with a setting and a range that the start-up check enforces: a number gets at most 3 codes an hour and 5 a day from one network address (`hsp.auth.codes-per-number-address-hour`, `-day`), a known device 3 more a day (`hsp.auth.device-reserve-per-day`); a Society Admin changes at most 50 people an hour (`HSP_PEOPLE_ADMIN_ACTIONS_PER_HOUR`); a resident tries at most 5 numbers that are refused and adds at most 10 family members a day (`HSP_FLAT_FAMILY_REFUSED_PER_DAY`, `HSP_FLAT_FAMILY_ADDED_PER_DAY`).
+6. Web: after a login the browser keeps one more cookie, `hsp_device`, for 90 days. No script can read it. It is no login.
+7. The mobile app has no new module.
+
 ## First society and first login (F-002)
 
 The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.
@@ -314,7 +383,7 @@ The system has no sign-up. The first Society Admin is created once by the person
 3. Enter the admin's mobile number and press **Send code**. **The code goes to the registered e-mail address of the person. Locally no mail leaves your machine: open Mailpit at <http://localhost:8025>; the newest mail to the admin's address says "123456 is the HSP login code for ...".** Type the six digits and press **Log in**.
 4. The first login shows a welcome step (check your name, choose the language, read the privacy note). After **Continue** you see the home screen with your society, your roles and the menu.
 
-Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). At most 10 login codes an hour go to one mailbox. A person without an e-mail address (everybody from before F-025) sees the normal code screen but gets no mail and cannot log in with a code until an address is set. The database holds the people; `docker compose down -v` would delete them (do not run it).
+Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). From one network address a number gets at most 3 an hour and 5 a day; when all codes of the number are used up, a browser or phone on which the person logged in within 90 days can still ask for 3 a day. At most 10 login codes an hour go to one mailbox. A person without an e-mail address (everybody from before F-025) sees the normal code screen but gets no mail and cannot log in with a code until an address is set. The database holds the people; `docker compose down -v` would delete them (do not run it).
 
 ### The only Society Admin cannot log in (F-025)
 
