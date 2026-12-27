@@ -17,7 +17,7 @@ import {
 import { I18nextProvider } from 'react-i18next';
 import { resolveApiBaseUrl } from '@/config/apiBaseUrl';
 import { pickLanguage } from '@/lib/language';
-import { createSecureTokenStore } from '@/lib/secureTokenStore';
+import { createSecureTokenStore, deviceMarkStore } from '@/lib/secureTokenStore';
 
 const HspClientContext = createContext<HspClient | null>(null);
 
@@ -86,6 +86,7 @@ export function Providers({
       createSession({
         client: 'MOBILE',
         refreshTokenStore: injectedTokenStore ?? createSecureTokenStore(),
+        deviceMarkStore,
         renewCall: (refreshToken) => renewWithToken(client as HspClient, refreshToken),
       });
     client ??= createHspClient({

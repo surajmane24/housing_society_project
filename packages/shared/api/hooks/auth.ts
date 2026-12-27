@@ -18,8 +18,10 @@ import type { HspClient } from '../client';
 export const meQueryKey = ['me'] as const;
 
 /** Asks for a login code. The answer is the same for every valid number (BR-7). */
-export function useRequestCode(client: HspClient) {
-  return useMutation({ mutationFn: (mobile: string) => requestCode(client, mobile) });
+export function useRequestCode(client: HspClient, session?: Pick<Session, 'getDeviceMark'>) {
+  return useMutation({
+    mutationFn: async (mobile: string) => requestCode(client, mobile, await session?.getDeviceMark()),
+  });
 }
 
 /** Enters the code. On success the session is signed in and the profile is read again. */
@@ -104,7 +106,7 @@ export type LoginStep = { kind: 'mobile' } | { kind: 'code'; mobile: string; mas
 export function useLoginFlow(client: HspClient, session: Session, clientType: ClientType) {
   const [step, setStep] = useState<LoginStep>({ kind: 'mobile' });
   const countdown = useCountdown();
-  const request = useRequestCode(client);
+  const request = useRequestCode(client, session);
   const login = useLogin(client, session, clientType);
   const codeRequestId = useRef<string | null>(null);
 

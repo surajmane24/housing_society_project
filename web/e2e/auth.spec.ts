@@ -86,9 +86,11 @@ test('S-1 to S-4: log in, welcome step, home, profile, status, nothing readable 
 
   // AC-2.8: the renewal token is a cookie that scripts cannot read, and nothing is in the page storage
   const cookies = await context.cookies();
-  const refresh = cookies.find((c) => c.httpOnly);
-  expect(refresh, 'an HttpOnly cookie for the renewal token').toBeDefined();
-  expect(refresh?.sameSite).not.toBe('None');
+  // F-025 AC-12.3: the same for the mark of this device
+  for (const name of ['hsp_refresh', 'hsp_device']) {
+    const cookie = cookies.find((c) => c.name === name);
+    expect(cookie, name).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api/v1/auth' });
+  }
   const visible = await page.evaluate(() => ({
     cookie: document.cookie,
     local: JSON.stringify({ ...window.localStorage }),
@@ -192,7 +194,7 @@ async function readRefreshCookie(): Promise<string> {
   const state = JSON.parse(await readFile(ENDED_STATE, 'utf8')) as {
     cookies: { name: string; value: string; httpOnly: boolean }[];
   };
-  const c = state.cookies.find((x) => x.httpOnly);
+  const c = state.cookies.find((x) => x.name === 'hsp_refresh');
   return c ? `${c.name}=${c.value}` : '';
 }
 
