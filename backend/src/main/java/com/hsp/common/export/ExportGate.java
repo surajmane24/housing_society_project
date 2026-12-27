@@ -12,6 +12,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.DateText;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +31,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, a place on this server, the
- * number of files in the last hour, the work, the count and the audit row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit
- * row commit with it: a file that was refused or failed leaves nothing. The gate checks no permission; the address does.
+ * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, one file of a society at a
+ * time on this server (B-004: one society cannot take all places), a place on this server, the number of files in the last hour, the work, the count and the audit
+ * row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit row commit with it: a file that was refused or failed leaves nothing.
+ * The gate checks no permission; the address does.
  */
 @Component
 public class ExportGate {
 
     private static final Logger log = LoggerFactory.getLogger(ExportGate.class);
-    /** Told to a person who found both places of the server taken. */
+    /** Told to a person who found both places of the server, or the one of his society, taken. */
     private static final int BUSY_RETRY_SECONDS = 60;
 
     /**
@@ -53,6 +55,8 @@ public class ExportGate {
     public record Content(ReportDocument document, String fileReport, String filePeriod, long rows, Map<String, ?> period, Map<String, ?> filters) {}
 
     private final Set<UUID> inWork = ConcurrentHashMap.newKeySet();
+    /** The societies that hold a place of this server now. A person who waits for the place of his own society takes none of the others. */
+    private final Set<UUID> societies = new HashSet<>();
     private final Semaphore places;
     private final ExportProperties properties;
     private final TransactionTemplate snapshot;
@@ -88,13 +92,13 @@ public class ExportGate {
             throw inProgress();
         }
         try {
-            if (!takePlace()) {
+            if (!takePlace(caller.societyId())) {
                 throw new HspException(ErrorCode.EXPORT_SERVER_BUSY, "All places for exports are taken").with("retryAfterSeconds", BUSY_RETRY_SECONDS);
             }
             try {
                 return snapshot.execute(status -> inSnapshot(caller, kind, format, work));
             } finally {
-                places.release();
+                givePlaceBack(caller.societyId());
             }
         } finally {
             inWork.remove(member);
@@ -175,12 +179,44 @@ public class ExportGate {
         return new HspException(ErrorCode.EXPORT_IN_PROGRESS, "Another export of the same person is still being made");
     }
 
-    private boolean takePlace() {
+    /** Waits at most {@code slot-wait} for both together. */
+    private boolean takePlace(UUID society) {
+        long end = System.nanoTime() + properties.slotWait().toNanos();
         try {
-            return places.tryAcquire(properties.slotWait().toMillis(), TimeUnit.MILLISECONDS);
+            synchronized (societies) {
+                while (societies.contains(society)) {
+                    long left = end - System.nanoTime();
+                    if (left <= 0) {
+                        return false;
+                    }
+                    TimeUnit.NANOSECONDS.timedWait(societies, left);
+                }
+                societies.add(society);
+            }
+            boolean taken = false;
+            try {
+                taken = places.tryAcquire(Math.max(0, end - System.nanoTime()), TimeUnit.NANOSECONDS);
+                return taken;
+            } finally {
+                if (!taken) {
+                    leave(society);
+                }
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
+        }
+    }
+
+    private void givePlaceBack(UUID society) {
+        places.release();
+        leave(society);
+    }
+
+    private void leave(UUID society) {
+        synchronized (societies) {
+            societies.remove(society);
+            societies.notifyAll();
         }
     }
 }

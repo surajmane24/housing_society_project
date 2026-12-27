@@ -107,16 +107,64 @@ class ExportGateSecurityIT extends AbstractIntegrationTest {
         assertThat(make(server(Duration.ofSeconds(60)), asha, ExportSupport::content).content()).as("the place and the lock are free again").isNotEmpty();
     }
 
-    /** SEC-3, open: the two places are for all societies of a server together, so two people of one society can make everybody else wait. Holds what happens today. */
+    /** SEC-3, B-004 (turned round from knownGap_): a society holds one place of a server at most, so two people of one society cannot make everybody else wait. */
     @Test
-    void knownGap_sec3_twoPeopleOfOneSocietyHoldThePlacesOfAllSocieties() throws Exception {
+    void sec3_oneSocietyHoldsOnePlaceSoAnotherSocietyMakesItsFile() throws Exception {
         ExportGate server = server(Duration.ofSeconds(60));
         LoggedIn first = login.active(Set.of(Role.TREASURER));
         LoggedIn second = login.active(first.society(), Set.of(Role.SOCIETY_ADMIN));
         LoggedIn other = login.active(Set.of(Role.TREASURER));
-        CountDownLatch inside = new CountDownLatch(2);
+        LoggedIn third = login.active(Set.of(Role.TREASURER));
         CountDownLatch go = new CountDownLatch(1);
-        Supplier<Content> slow = () -> {
+        CompletableFuture<ExportedFile> one = slowFile(server, first, go);
+        try {
+            long start = System.nanoTime();
+            busy(() -> make(server, second, ExportSupport::content));
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("it waits for slot-wait first").isGreaterThanOrEqualTo(Duration.ofMillis(200));
+            assertThat(counted(second)).isZero();
+            CompletableFuture<ExportedFile> two = slowFile(server, other, go);
+            busy(() -> make(server, third, ExportSupport::content)); // both places are taken, by two societies
+            busy(() -> make(server, second, ExportSupport::content));
+            go.countDown();
+            assertThat(two.join().content()).isNotEmpty();
+        } finally {
+            go.countDown();
+        }
+        assertThat(one.join().content()).isNotEmpty();
+        // both places are free again, also after refusals and an error
+        assertThatThrownBy(() -> make(server, first, () -> {
+            throw new IllegalStateException("broken by the test");
+        })).isInstanceOf(IllegalStateException.class);
+        CountDownLatch again = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> held = slowFile(server, second, again);
+        try {
+            assertThat(make(server, third, ExportSupport::content).content()).isNotEmpty();
+        } finally {
+            again.countDown();
+        }
+        assertThat(held.join().content()).isNotEmpty();
+    }
+
+    /** The second person of the society gets the place as soon as the first is done, when that is within the waiting time. */
+    @Test
+    void sec3_aColleagueWaitsForThePlaceOfTheSociety() throws Exception {
+        ExportGate server = new ExportGate(new ExportProperties(2, Duration.ofSeconds(30), 30, Duration.ofSeconds(60), null, null), transactions, locks, tries, audit, names, clock);
+        LoggedIn first = login.active(Set.of(Role.TREASURER));
+        LoggedIn second = login.active(first.society(), Set.of(Role.SOCIETY_ADMIN));
+        CountDownLatch go = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> one = slowFile(server, first, go);
+        CompletableFuture<ExportedFile> two = CompletableFuture.supplyAsync(() -> make(server, second, ExportSupport::content), task -> new Thread(task).start());
+        Thread.sleep(300);
+        assertThat(two).isNotDone();
+        go.countDown();
+        assertThat(one.join().content()).isNotEmpty();
+        assertThat(two.get(20, java.util.concurrent.TimeUnit.SECONDS).content()).isNotEmpty();
+    }
+
+    /** A file that is being made until {@code go}; returns when it has its place. */
+    private CompletableFuture<ExportedFile> slowFile(ExportGate server, LoggedIn who, CountDownLatch go) throws InterruptedException {
+        CountDownLatch inside = new CountDownLatch(1);
+        CompletableFuture<ExportedFile> file = CompletableFuture.supplyAsync(() -> make(server, who, () -> {
             inside.countDown();
             try {
                 go.await();
@@ -124,17 +172,12 @@ class ExportGateSecurityIT extends AbstractIntegrationTest {
                 throw new IllegalStateException(e);
             }
             return ExportSupport.content();
-        };
-        CompletableFuture<ExportedFile> one = CompletableFuture.supplyAsync(() -> make(server, first, slow));
-        CompletableFuture<ExportedFile> two = CompletableFuture.supplyAsync(() -> make(server, second, slow));
-        try {
-            inside.await();
-            assertThatThrownBy(() -> make(server, other, ExportSupport::content)).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_SERVER_BUSY));
-        } finally {
-            go.countDown();
-        }
-        assertThat(one.join().content()).isNotEmpty();
-        assertThat(two.join().content()).isNotEmpty();
-        assertThat(make(server, other, ExportSupport::content).content()).isNotEmpty();
+        }), task -> new Thread(task).start());
+        assertThat(inside.await(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        return file;
+    }
+
+    private static void busy(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_SERVER_BUSY));
     }
 }
