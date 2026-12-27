@@ -30,6 +30,11 @@ public class FileUploadCheck {
         return new Checked(c.kind(), c.bytes(), sha256(c.bytes()), c.width(), c.height());
     }
 
+    /** Only looks at the first bytes. */
+    public static boolean isPicture(byte[] sent) {
+        return FileSniffer.kindOf(sent).filter(FileKind::isPicture).isPresent();
+    }
+
     public static String sha256(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));

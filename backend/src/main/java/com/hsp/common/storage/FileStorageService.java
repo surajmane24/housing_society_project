@@ -89,7 +89,7 @@ public class FileStorageService {
             throw tooLarge();
         }
         requireRoom(policy, member); // before the expensive work; counted again under the lock below
-        Checked file = turns.oneAtATime(member, () -> check.check(bytes, policy));
+        Checked file = turns.oneAtATime(member, () -> checked(policy, member, bytes));
         if (file.bytes().length > policy.maxBytes()) {
             throw tooLarge();
         }
@@ -110,6 +110,21 @@ public class FileStorageService {
             f.markStored(clock.instant());
             return info(f);
         });
+    }
+
+    /** B-004 (F-009 SEC-2): somebody whose pictures end at the time limit again and again keeps the few places for pictures busy, so he gets none for a while. */
+    private Checked checked(FilePolicy policy, UUID member, byte[] bytes) {
+        if (FileUploadCheck.isPicture(bytes)) {
+            tries.requirePictureRoom(member);
+        }
+        try {
+            return check.check(bytes, policy);
+        } catch (FileRefusal e) {
+            if (e.endedAtTheTimeLimit()) {
+                tries.countAtTheTimeLimit(member);
+            }
+            throw e;
+        }
     }
 
     /** The person took back a file that was never saved. Unreadable at once (it always was); the bytes go with the next purge run. */

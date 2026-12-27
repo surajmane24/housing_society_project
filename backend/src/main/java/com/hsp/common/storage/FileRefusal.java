@@ -18,14 +18,29 @@ public class FileRefusal extends HspException {
     }
 
     private final Reason reason;
+    private final boolean timeLimit;
 
     public FileRefusal(Reason reason) {
-        super(ErrorCode.FILE_REFUSED, "File refused: " + reason);
+        this(reason, false);
+    }
+
+    private FileRefusal(Reason reason, boolean timeLimit) {
+        super(ErrorCode.FILE_REFUSED, "File refused: " + reason + (timeLimit ? " (time limit)" : ""));
         this.reason = reason;
+        this.timeLimit = timeLimit;
         with("reason", reason.name());
+    }
+
+    /** A picture whose decoding ended at the time limit of the server. The person is told {@code UNREADABLE}; {@code UploadTries} counts it (B-004). */
+    public static FileRefusal atTheTimeLimit() {
+        return new FileRefusal(Reason.UNREADABLE, true);
     }
 
     public Reason reason() {
         return reason;
+    }
+
+    public boolean endedAtTheTimeLimit() {
+        return timeLimit;
     }
 }

@@ -40,19 +40,19 @@ class UploadTriesIT extends UploadTriesSupport {
         clock.reset();
     }
 
-    /** The test the backlog asks for. The time limit of the decoder is short here, so 60 refusals take seconds and not six minutes. */
+    /** The test the backlog asks for. The pictures are refused for their 1,000 scans: after 5 that end at the time limit there is a limit of its own ({@code HeavyPictureLimitIT}). */
     @Test
     void the61stTryAfter60RefusedPicturesNeverReachesTheDecoder() {
         LoggedIn a = treasurer();
         CountingCheck check = countingCheck(SHORT);
         FileStorageService server = server(check, new UploadTurns());
-        byte[] fiftyScans = TestPhotos.tinyJpeg(0xC2, 2000, 2000, new int[] {0x11}, 50);
+        byte[] tooManyScans = TestPhotos.manyScans(1000);
         for (int i = 0; i < 60; i++) {
-            assertThat(refused(ErrorCode.FILE_REFUSED, () -> upload(server, a, BILLS, fiftyScans)).properties()).containsEntry("reason", "UNREADABLE");
+            assertThat(refused(ErrorCode.FILE_REFUSED, () -> upload(server, a, BILLS, tooManyScans)).properties()).containsEntry("reason", "UNREADABLE");
         }
         assertThat(check.calls).hasValue(60);
         Instant start = Instant.now();
-        HspException e = refused(ErrorCode.RATE_LIMITED, () -> upload(server, a, BILLS, fiftyScans));
+        HspException e = refused(ErrorCode.RATE_LIMITED, () -> upload(server, a, BILLS, tooManyScans));
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(1));
         assertThat((Long) e.properties().get("retryAfterSeconds")).isBetween(3_000L, 3_601L);
         assertThat(check.calls).hasValue(60);

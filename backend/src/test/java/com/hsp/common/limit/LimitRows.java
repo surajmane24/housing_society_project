@@ -1,5 +1,6 @@
 package com.hsp.common.limit;
 
+import com.hsp.common.error.HspException;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import java.time.Duration;
@@ -32,5 +33,10 @@ public final class LimitRows {
     /** The limits whose refusal is in the audit log of the society, one entry for each record. */
     public static List<String> recorded(UUID society) {
         return OWNER.queryForList("select detail ->> 'limit' from audit_log where society_id = ? and action = 'REQUEST_LIMIT_REACHED' order by 1", String.class, society);
+    }
+
+    /** What the error handler does after the transaction of a refused request. */
+    public static void recordRefusal(HspException refusal) {
+        ((ActionLimitReached) refusal).afterRollback();
     }
 }

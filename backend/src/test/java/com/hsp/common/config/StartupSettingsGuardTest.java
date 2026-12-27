@@ -27,7 +27,7 @@ class StartupSettingsGuardTest {
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
     private static void limits(MockEnvironment env) {
-        Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6, "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60)
+        Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6, "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60, "heavy-picture", 5)
                 .forEach((name, most) -> {
                     env.setProperty("hsp.limits." + name + ".person", String.valueOf(most));
                     env.setProperty("hsp.limits." + name + ".person-window", "1m");

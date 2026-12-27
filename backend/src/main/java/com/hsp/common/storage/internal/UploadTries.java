@@ -1,8 +1,12 @@
 package com.hsp.common.storage.internal;
 
+import com.hsp.common.audit.AuditAction;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.limit.ActionLimit;
+import com.hsp.common.limit.ActionLimiter;
+import com.hsp.common.limit.LimitProperties;
 import com.hsp.common.tenancy.SocietyContext;
 import java.time.Clock;
 import java.time.Duration;
@@ -33,11 +37,18 @@ public class UploadTries {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public UploadTries(JdbcClient jdbc, AdvisoryLock locks, TransactionTemplate tx, Clock clock) {
+    private final ActionLimiter limiter;
+    private final ActionLimit heavyPictures;
+
+    public UploadTries(JdbcClient jdbc, AdvisoryLock locks, TransactionTemplate tx, Clock clock, ActionLimiter limiter, LimitProperties limits) {
         this.jdbc = jdbc;
         this.locks = locks;
         this.tx = tx;
         this.clock = clock;
+        this.limiter = limiter;
+        LimitProperties.Figures f = limits.of("heavy-picture");
+        this.heavyPictures = new ActionLimit("heavy-picture", "HEAVY_PICTURE", "HEAVY_PICTURE_NOTED", AuditAction.REQUEST_LIMIT_REACHED, f.person(), f.personWindow(),
+                ActionLimit.Scope.PERSON, "error.RATE_LIMITED.uploads");
     }
 
     /** The lock behind which the uploads of one person are counted, tries and unattached files alike. */
@@ -70,6 +81,22 @@ public class UploadTries {
             jdbc.sql("insert into upload_attempt (id, society_id, member_id, attempted_at) values (:id, :society, :member, :now)")
                     .param("id", UUID.randomUUID()).param("society", society).param("member", member).param("now", utc(now)).update();
         });
+    }
+
+    /**
+     * B-004 (AC-B004.9): no further picture for a person with 5 pictures in the last hour that ended at the time limit. PDFs are not touched.
+     *
+     * @throws HspException {@code RATE_LIMITED} with the time until the oldest of them is an hour old
+     */
+    public void requirePictureRoom(UUID member) {
+        UUID society = SocietyContext.require();
+        tx.executeWithoutResult(status -> limiter.requireRoom(society, member, heavyPictures));
+    }
+
+    /** Counts a picture that ended at the time limit; the caller holds the turn of the person ({@code UploadTurns}). */
+    public void countAtTheTimeLimit(UUID member) {
+        UUID society = SocietyContext.require();
+        tx.executeWithoutResult(status -> limiter.count(society, member, heavyPictures));
     }
 
     /** Deletes the tries of all societies that are older than 24 hours; the age is fixed in the database function. */

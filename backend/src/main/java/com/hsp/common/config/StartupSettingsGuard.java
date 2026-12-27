@@ -326,7 +326,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     private static final String LIMITS = "hsp.limits.";
     /** B-004: the limits of heavy requests with the usual figure of one person; at most ten times as much, or the limit protects nothing. */
     private static final Map<String, Integer> PERSON_LIMITS = Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6,
-            "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60);
+            "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60, "heavy-picture", 5);
     /** The ones that count the whole society too. */
     private static final Map<String, Integer> SOCIETY_LIMITS = Map.of("flat-import-preview", 60, "flat-import", 30, "flat-import-error-file", 60);
 

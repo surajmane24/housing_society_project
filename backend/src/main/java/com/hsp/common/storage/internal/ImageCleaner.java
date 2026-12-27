@@ -143,7 +143,7 @@ public class ImageCleaner {
             reader.addIIOReadUpdateListener(limit);
             BufferedImage picture = reader.read(0, param);
             if (limit.reached) {
-                throw new FileRefusal(Reason.UNREADABLE); // read() returned a half picture and said nothing
+                throw FileRefusal.atTheTimeLimit(); // read() returned a half picture and said nothing
             }
             return picture;
         } finally {

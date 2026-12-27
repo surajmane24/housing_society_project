@@ -45,7 +45,8 @@ class LimitFiguresTest {
         assertThat(all.of("reminder-send")).isEqualTo(new LimitProperties.Figures(6, minute, null, null));
         assertThat(all.of("reads")).isEqualTo(new LimitProperties.Figures(120, minute, null, null));
         assertThat(all.of("session-renewed-again")).isEqualTo(new LimitProperties.Figures(60, hour, null, null));
-        assertThat(all.limits()).hasSize(LimitedRequest.values().length + 1);
+        assertThat(all.of("heavy-picture")).isEqualTo(new LimitProperties.Figures(5, hour, null, null));
+        assertThat(all.limits()).hasSize(LimitedRequest.values().length + 2);
     }
 
     @ParameterizedTest

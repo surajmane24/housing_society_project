@@ -59,11 +59,6 @@ spring:
     fallback-to-system-locale: false
   web:
     locale: en
-  jackson:
-    factory:
-      constraints:
-        read:
-          max-string-length: ${hsp.web.json-max-string}   # B-004
 
 logging:
   level:
@@ -158,6 +153,10 @@ hsp:
     # SEC-25: audit rows "a renewal token was used again" of one person over all sessions; more are left out, nothing is refused
     session-renewed-again:
       person: ${HSP_LIMIT_SESSION_RENEWED_AGAIN:60}
+      person-window: 1h
+    # pictures of one person that ended at the time limit of the server; then he can upload no picture until the oldest is an hour old
+    heavy-picture:
+      person: ${HSP_LIMIT_HEAVY_PICTURE:5}
       person-window: 1h
   web:
     # B-004: the largest body of a request without a file (413 above it, before it is read). A feature may set less for its paths
