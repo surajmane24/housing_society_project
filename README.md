@@ -276,8 +276,7 @@ The start-up check looks at settings only. **A server that starts is not a permi
 
 **Before other people can reach a server:**
 
-- B-004: the TLS proxy, HSTS, the real address of the caller, the limits tested again behind it; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights) and B-046 (queue of the notification sender)
-- B-045: the separate mail limits (built with F-025; the Manager closes it)
+- B-004: the TLS proxy, HSTS, the real address of the caller, the limits tested again behind it; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights), B-046 (queue of the notification sender) and B-093 (log level; until it is done, never set the root log level to TRACE on a server)
 - B-062: saving many opening balances without blocking the society
 - B-073: warnings for the operator besides the log
 
@@ -287,8 +286,10 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **A login was tried with a code from a real mailbox** (OC-5; on a phone DC-15)
 - **Every Society Admin who exists before the update to F-025 has an e-mail address, entered before the update**, see the release notes; otherwise he cannot log in any more and cannot help the others
 - **The product owner has read and approved the Hindi and Marathi texts of F-025.** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty)
-- B-010 (`renew-invite`) and B-017 (limit for family members), both built with F-025; the Manager closes them
-- B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints)
+- B-089, B-090, B-091, B-095 and B-097: five repairs of the login codes and of the messages about a changed address, found in the security test of F-025
+- B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
+
+Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-045 (separate mail limits).
 
 ## Notification runbook (F-010)
 

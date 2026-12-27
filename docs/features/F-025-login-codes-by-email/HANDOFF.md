@@ -505,7 +505,7 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 1. Read: `04-test-report.md` sections 2 and 5, design 7, `03-dev-notes.md` 12.9 and 12.10.
 2. Do: `05-security-report.md`; write what stays possible (AC-12.11), BUG-1 included; repeat AC-4.8 and AC-14.2 with your own search.
 3. Reuse: `LoginEmailTesterIT` (moves codes and clocks to the edge of a limit), `AccountTestBase`, `AuthApi`, `NoSecretAnywhereIT`.
-4. Watch out for: refused actions of an admin do not count towards the 50; people with an old address of a wrong format cannot log in and nobody in the society sees it; the ten mails an hour of a mailbox can be used up through a second number.
+4. Watch out for: refused actions of an admin do not count towards the 50; people with an old address of a wrong format cannot log in and nobody in the society sees it; the ten mails an hour of a mailbox can be used up by others.
 
 ### Open questions / blockers
 
@@ -549,8 +549,8 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 
 ### Findings (all Low/Info, backlog)
 - **SEC-1 (Low, AC-14.4 partly):** full addresses + numbers reach the log only under root=TRACE, via `org.hibernate.orm.resource.registry` / `.resource.jdbc` (not in the INFO pin-list). No code/secret leaks. Fix: add those two categories to the pin-list.
-- **SEC-2 (Low, B-014):** a Society Admin's refused actions do not count toward 50/hour, so failed probing is unthrottled.
-- **SEC-3 = BUG-1 (Low, my own severity):** shared-device known-device reserve is overwritten by the next person; under E-10 the earlier person / only admin can be locked out of new-device login ~23 h. Subset of accepted E-10/Q9; document in AC-12.11.
+- **SEC-2 (Low, B-014):** a Society Admin's refused actions do not count toward 50/hour.
+- **SEC-3 = BUG-1 (Low, my own severity):** only the last person of a shared device keeps the reserve. Subset of accepted E-10/Q9; document in AC-12.11.
 - **SEC-4 (Low):** mailbox login-mail can be exhausted for an hour (E-11 residual).
 - **INFO-1:** app DB role is a mobile→address oracle across societies via `login_by_mobile` — by design (7.5), bounded by the caller allow-list.
 - **INFO-2 (= test obs 1):** pre-F-025 bad-format addresses can't log in and the per-society screen doesn't show it (by design N-6).
@@ -623,4 +623,56 @@ OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
 > 3. Check before starting: the plan status of F-025 is "Security done", `05-security-report.md` exists, the last CI run of the branch is green in four jobs, no uncommitted change in tracked files (the untracked `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
 > 4. Your task: review the feature and decide the sign-off → `06-manager-review.md`, committed and pushed; on sign-off prepare the pull request to `housing_society_1` (stacked after F-012 if not yet merged, ADR-011).
 > 5. Focus on: SEC-6, SEC-5 and BUG-1 (Medium, before the first real society); a place for the other findings and BUG-2; partly met: AC-8.3, AC-9.5, AC-9.6, AC-12.2, AC-12.3, AC-14.4. Watch out: OC-1 to OC-8, DC-15, DC-17 are not run and never passed; the hi/mr texts are drafts.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-27 18:40 — manager → product owner (F-025 signed off), then manager (Phase 1 phase-end fix round)
+**Feature:** F-025 Login codes by e-mail  **Stage result:** SIGNED OFF, DONE
+**Plan status set to:** Done
+**Branch:** `feature/F-025-login-codes-by-email`  **Last commit:** this one (`F-025: manager — final review`)  **Pushed:** yes
+
+### What I did
+- `06-manager-review.md`: signed off. 124 of 132 criteria met, 8 partly, 0 not met; 0 Critical or Major defects, 0 Critical or High findings, 3 Medium.
+- Own runs in a copy: 245 unit and 171 database tests green; four protections taken away, each test red; SEC-5, SEC-6, SEC-7 and BUG-2 seen by me.
+- Backlog: B-089 to B-100 new; B-010, B-017, B-045, B-081, B-086 and the limit part of B-014 closed; DC-17 into B-007.
+- Phase-end checks and the README list "Before any server" in line. E-10 corrected in the requirements.
+- Texts about open weaknesses shortened to their effect, because the repository is public.
+
+### Self-verification
+| Input item | Status | Evidence |
+|---|---|---|
+| 132 criteria | ⚠️ 124 met, 8 partly | AC-8.3 → B-092; AC-8.5, 9.5, 10.2 → B-091; AC-9.6 → B-096; AC-12.2 → B-089; AC-12.3 → B-090; AC-14.4 → B-093 |
+| A decision on each finding | ✅ | review section 4.2 |
+| CI of the build I checked | ✅ | 52106464496, four jobs green |
+| Traceability | ✅ | review section 2 |
+| OC-1 to OC-8, DC-15, DC-17 | ❌ not run | README "Mail provider", B-007 |
+
+### Instructions for the next agent
+1. **Product owner:** review the pull request (`gh pr list --head feature/F-025-login-codes-by-email`) and merge it when all four CI jobs are green. Read section 5 of the review.
+2. **Manager, after the merge:** set up the Phase 1 phase-end fix round, B-099 first.
+3. **Watch out:** the two `knownGap_` tests of F-025 turn red when their gap is closed and are then turned round. Every Society Admin needs an address before the update (README, release notes).
+
+### Open questions / blockers
+- For the product owner: Q9 with SEC-5, Q18, all other defaults, public repository, B-088, F-012.1. Only the merge blocks.
+- No server that other people can reach before the list in the Phase 1 phase-end checks is done.
+
+Plan check: F-025 in scope ✅, deps F-002, F-003, F-010, F-012 Done ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Done
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (review and merge the pull request of F-025), then `manager` for the Phase 1 phase-end fix round |
+| **Feature** | Phase 1 phase end. F-025 was the last feature of Phase 1; there is no next `/feature` before the phase is closed |
+| **Branch** | Now: `feature/F-025-login-codes-by-email` → `housing_society_1`. The branch of the fix round is made after the merge |
+| **Ready to start?** | ❌ No: waiting on you to merge the pull request `feature/F-025-login-codes-by-email` → `housing_society_1` when all four CI jobs are green |
+| **Command** | After the merge: `/status` (→ manager, sets up the fix round) |
+| **Waiting on you** | 1. Merge (only this blocks). 2. Q9 together with SEC-5 (review section 5). 3. Q18: mail provider and sender domain, before the first real person logs in. 4. Review Q1 to Q17, Q19, N-1 to N-17; none is approved. 5. Public or private repository, required CI jobs (B-088), F-012.1 planned or not |
+
+**Copy-paste prompt (after the merge):**
+> Use the **manager** agent to set up the **Phase 1 phase-end fix round** (no new feature).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (Phase 1 phase-end checks, backlog, risks) → `docs/features/F-025-login-codes-by-email/06-manager-review.md` (sections 4 and 5) → the latest note in its `HANDOFF.md` (manager → product owner, 2026-12-27).
+> 2. Run `git fetch origin` and work from the latest `origin/housing_society_1`, on a branch of its own. Never commit to `housing_society_1`.
+> 3. Check before starting: the pull request of F-025 is merged, F-025 is Done in the plan, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: cut the open phase-end items of the plan into batches with an order, an owner and a branch → written in `docs/PROJECT_PLAN.md`, then hand the first batch over.
+> 5. Focus on: B-099 first (split `backend-integration`); then before any server B-004 (with B-015, B-028, B-030, B-046, B-093), B-062, B-073; then before the first real society B-089, B-090, B-091, B-095, B-097, B-065, B-067, B-074 to B-077, B-082 to B-085; then the rest, with B-092 decided by the architect. Watch out: B-089 to B-091 keep their fixed place; no default is approved; OC-1 to OC-8 and DC-1 to DC-17 are not run; no server is started. The repository is public: open weaknesses by effect only.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
