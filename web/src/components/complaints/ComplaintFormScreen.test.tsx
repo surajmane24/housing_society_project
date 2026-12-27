@@ -244,8 +244,12 @@ describe('photos of a complaint (F-009 US-3)', () => {
   });
 
   it('a fourth photo is refused (AC-3.2)', async () => {
-    await open();
+    const s = await open();
     attach(photoFile('1.jpg'), photoFile('2.jpg'), photoFile('3.jpg'), photoFile('4.jpg'));
     expect(await screen.findByText('At most 3 files can be attached.')).toBeInTheDocument();
+    // the first three are taken; a test that ends while they are on their way lets them finish after the page is gone
+    await screen.findByRole('button', { name: 'Remove Picture 3' });
+    await waitFor(() => expect(s.count(UPLOAD)).toBe(3));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send complaint' })).toBeEnabled());
   });
 });
