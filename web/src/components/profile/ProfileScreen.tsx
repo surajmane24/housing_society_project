@@ -97,17 +97,33 @@ export function ProfileScreen() {
         <TestMessageSection />
       </NotificationSettingsSection>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" disabled={busy} onClick={() => end(logout)}>
-          {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
-        </Button>
+        {me.email ? (
+          <Button variant="outline" disabled={busy} onClick={() => end(logout)}>
+            {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
+          </Button>
+        ) : (
+          // F-025 AC-7.3: without an address there is no way back in
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" disabled={busy}>
+                {logout.isPending ? t('profile.loggingOut') : t('profile.logout')}
+              </Button>
+            }
+            title={t('profile.logoutNoEmailTitle')}
+            description={t('profile.logoutNoEmailText')}
+            confirmLabel={t('profile.logout')}
+            cancelLabel={t('common.cancel')}
+            onConfirm={() => end(logout)}
+          />
+        )}
         <ConfirmDialog
           trigger={
             <Button variant="outline" disabled={busy}>
               {t('profile.logoutAll')}
             </Button>
           }
-          title={t('profile.logoutAllConfirmTitle')}
-          description={t('profile.logoutAllConfirmText')}
+          title={me.email ? t('profile.logoutAllConfirmTitle') : t('profile.logoutNoEmailTitle')}
+          description={me.email ? t('profile.logoutAllConfirmText') : t('profile.logoutNoEmailText')}
           confirmLabel={t('profile.logoutAll')}
           cancelLabel={t('common.cancel')}
           onConfirm={() => end(logoutAll)}

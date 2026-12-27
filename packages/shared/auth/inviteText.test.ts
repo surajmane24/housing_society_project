@@ -10,9 +10,10 @@ describe('buildInviteText (AC-5.5)', () => {
       webAppUrl: 'https://app.example.in',
     });
     expect(text).toBe(
-      'You are invited to Green Park Society on HSP. Open https://app.example.in and log in with this mobile number.',
+      'You are invited to Green Park Society on HSP. Open https://app.example.in and log in with this mobile number; the code comes to the e-mail address you gave the committee.',
     );
     expect(text).not.toMatch(/[0-9]{6}/);
     expect(text).not.toMatch(/[?&=]/);
+    expect(text).not.toContain('@'); // F-025 AC-6.9: no address either
   });
 });

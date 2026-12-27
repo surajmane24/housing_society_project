@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { updateMe, type UpdateMeInput } from '../people';
 import {
   changePersonMobile,
+  fetchEmailSummary,
   fetchPerson,
   invitePerson,
   listPeople,
@@ -32,12 +33,22 @@ export function usePerson(client: HspClient, id: string, enabled = true) {
   return useQuery({ queryKey: personQueryKey(id), queryFn: () => fetchPerson(client, id), enabled });
 }
 
+/** The number above the people list (F-025 AC-7.5); ask only with `PEOPLE_LOGIN_EMAIL`. */
+export function useEmailSummary(client: HspClient, enabled: boolean) {
+  return useQuery({
+    queryKey: [...peopleQueryKey, 'email-summary'],
+    queryFn: () => fetchEmailSummary(client),
+    enabled,
+  });
+}
+
 /** Every change makes the lists stale; the one person is replaced by the answer. */
 function useAfterChange() {
   const queryClient = useQueryClient();
   return (id?: string, answer?: unknown) => {
     if (id && answer) queryClient.setQueryData(personQueryKey(id), answer);
     void queryClient.invalidateQueries({ queryKey: [...peopleQueryKey, 'list'] });
+    void queryClient.invalidateQueries({ queryKey: [...peopleQueryKey, 'email-summary'] });
   };
 }
 

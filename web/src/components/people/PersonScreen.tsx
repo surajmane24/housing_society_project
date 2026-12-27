@@ -27,6 +27,7 @@ import { CheckboxGroup } from '@/components/form/CheckboxGroup';
 import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
+import { EmailStateText } from '@/components/people/EmailStateText';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { DetailsRow as Row } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -100,6 +101,10 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
           <dl className="grid gap-4 sm:grid-cols-2">
             <Row label={t('people.columns.mobile')} testId="person-mobile">
               {person.mobile ?? person.maskedMobile}
+            </Row>
+            <Row label={t('loginEmail.label')} testId="person-email">
+              {person.email && <span className="block break-all">{person.email}</span>}
+              <EmailStateText state={person.emailState} />
             </Row>
             <Row label={t('people.columns.flat')} testId="person-flats">
               {residenceText(person, t) || '—'}

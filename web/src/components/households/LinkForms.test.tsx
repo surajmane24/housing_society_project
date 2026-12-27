@@ -42,6 +42,7 @@ async function pickNew(user: ReturnType<typeof userEvent.setup>, name: string, m
   await user.click(await screen.findByRole('button', { name: 'Add a new person' }));
   await user.type(screen.getByLabelText('Name', { selector: `#${prefix}-name` }), name);
   await user.type(screen.getByLabelText('Mobile number', { selector: `#${prefix}-mobile` }), mobile);
+  await user.type(screen.getByLabelText('E-mail address', { selector: `#${prefix}-email` }), 'new@example.in');
 }
 
 describe('household forms (S-14, S-15)', () => {
@@ -53,7 +54,7 @@ describe('household forms (S-14, S-15)', () => {
     renderApp(<LinkFormScreen flatId={ID} kind="owner" />, { fetch: s.fetch });
     await user.click(await screen.findByRole('button', { name: 'Save' }));
     expect(
-      await screen.findByText('Choose a person from the list, or enter a name and a mobile number'),
+      await screen.findByText('Choose a person from the list, or enter a name, a mobile number and an e-mail address'),
     ).toBeInTheDocument();
     expect(s.count(`POST /api/v1/flats/${ID}/owners`)).toBe(0);
     await pickNew(user, 'New Owner', '98765 43210', 'owner-person');
@@ -61,7 +62,7 @@ describe('household forms (S-14, S-15)', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('New Owner is invited')).toBeInTheDocument();
     expect(s.calls.find((c) => c.key.endsWith('/owners'))!.body).toEqual({
-      person: { name: 'New Owner', mobile: '+919876543210' },
+      person: { name: 'New Owner', mobile: '+919876543210', email: 'new@example.in' },
       ownerSince: '2020-05-01',
       flatVersion: 4,
     });
@@ -129,7 +130,7 @@ describe('household forms (S-14, S-15)', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/flats/${ID}`));
     expect(s.calls.find((c) => c.key.endsWith('/tenancy'))!.body).toEqual({
-      tenants: [{ name: 'Nisha Iyer', mobile: '+919123456780' }],
+      tenants: [{ name: 'Nisha Iyer', mobile: '+919123456780', email: 'new@example.in' }],
       movedInOn: '2024-02-01',
       flatVersion: 4,
       agreementStart: '2024-02-01',
@@ -162,7 +163,7 @@ describe('household forms (S-14, S-15)', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(s.count(`POST /api/v1/flats/${ID}/family`)).toBe(1));
     expect(s.calls.find((c) => c.key.endsWith('/family'))!.body).toEqual({
-      person: { name: 'Kiran Rao', mobile: '+919123456782' },
+      person: { name: 'Kiran Rao', mobile: '+919123456782', email: 'new@example.in' },
       household: 'TENANT',
       familyRelation: 'DAUGHTER',
     });
@@ -218,7 +219,7 @@ describe('household forms (S-14, S-15)', () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/flats/${ID}`));
     expect(s.calls.find((c) => c.key.endsWith('/transfer'))!.body).toEqual({
       date: '2026-12-01',
-      newOwners: [{ name: 'Buyer One', mobile: '+919123456783' }],
+      newOwners: [{ name: 'Buyer One', mobile: '+919123456783', email: 'new@example.in' }],
       flatVersion: 4,
     });
   });

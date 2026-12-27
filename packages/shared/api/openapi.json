@@ -1871,6 +1871,16 @@
         "required" : [ "emailConfirmed" ],
         "type" : "object"
       },
+      "EmailSummary" : {
+        "properties" : {
+          "cannotLogIn" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cannotLogIn" ],
+        "type" : "object"
+      },
       "EndPreview" : {
         "properties" : {
           "endingLinks" : {
@@ -3233,6 +3243,10 @@
       },
       "ImportCounts" : {
         "properties" : {
+          "existingPeopleAddressUnchanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "linksToExistingPeople" : {
             "format" : "int32",
             "type" : "integer"
@@ -3262,7 +3276,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "linksToExistingPeople", "newFlats", "newLinks", "newPeople", "newWings", "unchangedFlats", "unchangedLinks" ],
+        "required" : [ "existingPeopleAddressUnchanged", "linksToExistingPeople", "newFlats", "newLinks", "newPeople", "newWings", "unchangedFlats", "unchangedLinks" ],
         "type" : "object"
       },
       "ImportPreview" : {
@@ -3448,6 +3462,11 @@
       },
       "InviteRequest" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -3468,7 +3487,7 @@
             "uniqueItems" : true
           }
         },
-        "required" : [ "mobile", "name", "roles" ],
+        "required" : [ "email", "mobile", "name", "roles" ],
         "type" : "object"
       },
       "Item" : {
@@ -4078,6 +4097,11 @@
       },
       "MyFamilyRequest" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
           "familyRelation" : {
             "enum" : [ "SPOUSE", "SON", "DAUGHTER", "FATHER", "MOTHER", "BROTHER", "SISTER", "OTHER_RELATIVE" ],
             "type" : "string"
@@ -4096,7 +4120,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "familyRelation", "mobile", "name" ],
+        "required" : [ "email", "familyRelation", "mobile", "name" ],
         "type" : "object"
       },
       "MyFamilyResult" : {
@@ -5992,6 +6016,10 @@
       },
       "PersonChoice" : {
         "properties" : {
+          "email" : {
+            "format" : "email",
+            "type" : "string"
+          },
           "memberId" : {
             "format" : "uuid",
             "type" : "string"
@@ -6012,6 +6040,13 @@
       },
       "PersonDetails" : {
         "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "emailState" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          },
           "firstLoginAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -6077,11 +6112,15 @@
             "type" : "integer"
           }
         },
-        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
+        "required" : [ "emailState", "flatLabels", "id", "invitedAt", "maskedMobile", "name", "residences", "roles", "self", "status", "version" ],
         "type" : "object"
       },
       "PersonListItem" : {
         "properties" : {
+          "emailState" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          },
           "flatLabels" : {
             "items" : {
               "type" : "string"
@@ -6119,7 +6158,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
+        "required" : [ "emailState", "flatLabels", "id", "invitedAt", "maskedMobile", "name", "roles", "status" ],
         "type" : "object"
       },
       "PreferenceChange" : {
@@ -13834,6 +13873,14 @@
           "schema" : {
             "type" : "boolean"
           }
+        }, {
+          "in" : "query",
+          "name" : "emailState",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "MISSING", "NOT_CONFIRMED", "CONFIRMED" ],
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -13867,6 +13914,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PersonDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "people-controller" ]
+      }
+    },
+    "/api/v1/people/email-summary" : {
+      "get" : {
+        "operationId" : "emailSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailSummary"
                 }
               }
             },

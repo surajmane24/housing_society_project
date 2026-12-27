@@ -18,10 +18,11 @@ const created = {
 
 async function fill(
   user: ReturnType<typeof userEvent.setup>,
-  values: { name?: string; mobile?: string; roles?: string[] },
+  values: { name?: string; mobile?: string; email?: string; roles?: string[] },
 ) {
   if (values.name !== undefined) await user.type(await screen.findByLabelText('Name'), values.name);
   if (values.mobile !== undefined) await user.type(screen.getByLabelText('Mobile number'), values.mobile);
+  await user.type(screen.getByLabelText('E-mail address'), values.email ?? 'kavita@example.in');
   for (const role of values.roles ?? []) await user.click(screen.getByRole('checkbox', { name: role }));
 }
 
@@ -46,6 +47,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     await user.click(await screen.findByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('This field is required', { selector: '#name-error' })).toBeInTheDocument();
     expect(screen.getByText('Choose at least one role')).toBeInTheDocument();
+    expect(screen.getByText('This field is required', { selector: '#email-error' })).toBeInTheDocument();
     await fill(user, { name: 'Kavita Rao', mobile: '12345', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText(/Enter a valid Indian mobile number/)).toBeInTheDocument();
@@ -65,6 +67,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     expect(s.calls.find((c) => c.key === 'POST /api/v1/people')!.body).toEqual({
       name: 'Kavita Rao',
       mobile: '+919876543210',
+      email: 'kavita@example.in',
       roles: ['TREASURER'],
     });
   });
@@ -77,7 +80,7 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('Invitation saved')).toBeInTheDocument();
     const text =
-      'You are invited to Green Meadows Society on HSP. Open http://localhost:3000 and log in with this mobile number.';
+      'You are invited to Green Meadows Society on HSP. Open http://localhost:3000 and log in with this mobile number; the code comes to the e-mail address you gave the committee.';
     expect(screen.getByTestId('invite-text')).toHaveTextContent(text);
     await user.click(screen.getByRole('button', { name: 'Copy invitation text' }));
     await waitFor(() => expect(screen.getByText('Invitation text copied')).toBeInTheDocument());
@@ -111,5 +114,25 @@ describe('invite screen (AC-5.1 to 5.5)', () => {
     await fill(user, { name: 'Kavita Rao', mobile: '9876543210', roles: ['Treasurer'] });
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(await screen.findByText('This mobile number cannot be used here.')).toBeInTheDocument();
+  });
+
+  it('has a field for e-mail addresses and shows a refusal by the sharing rules on it (F-025 AC-6.1, 11.7, 15.5)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'POST /api/v1/people': () =>
+        problem(409, 'EMAIL_COMMITTEE_SHARED', {
+          fieldErrors: [{ field: 'email', messageKey: 'validation.emailCommitteeShared', message: 'x' }],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp(<InviteScreen />, { fetch: s.fetch });
+    expect(await screen.findByLabelText('E-mail address')).toHaveAttribute('type', 'email');
+    await fill(user, { name: 'Kavita Rao', mobile: '9876543210', email: 'family@example.in', roles: ['Treasurer'] });
+    await user.click(screen.getByRole('button', { name: 'Invite' }));
+    expect(
+      await screen.findByText('A person with a committee role cannot share an e-mail address. Use another one.', {
+        selector: '#email-error',
+      }),
+    ).toBeInTheDocument();
   });
 });

@@ -73,7 +73,9 @@
     "greeting": "Hello, {{name}}",
     "society": "Society",
     "roles": "Your roles",
-    "menu": "Menu"
+    "menu": "Menu",
+    "noEmail": "Add your e-mail address. Without it you cannot log in again.",
+    "addEmail": "Change e-mail address"
   },
   "menu": {
     "home": "Home",
@@ -123,8 +125,10 @@
     "saving": "Saving…",
     "saved": "Saved",
     "cancel": "Cancel",
-    "emailHint": "Optional.",
-    "numberHint": "To change your mobile number, ask a Society Admin."
+    "emailHint": "Your login codes go to this address. You can replace it, but not remove it.",
+    "numberHint": "To change your mobile number, ask a Society Admin.",
+    "logoutNoEmailTitle": "Log out without an e-mail address?",
+    "logoutNoEmailText": "You have no e-mail address. After logging out you cannot log in again until your committee adds one."
   },
   "emailConfirm": {
     "label": "E-mail confirmation",
@@ -167,7 +171,7 @@
     "unreachable": "The server cannot be reached. You are not logged out. Please check your connection and try again."
   },
   "invite": {
-    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number."
+    "text": "You are invited to {{society}} on HSP. Open {{url}} and log in with this mobile number; the code comes to the e-mail address you gave the committee."
   },
   "validation": {
     "required": "This field is required",
@@ -201,7 +205,7 @@
     "dateFuture": "The date must not be in the future",
     "dateOld": "The date is too long ago",
     "dateOrder": "This date must not be before the move-in date",
-    "personChoice": "Choose a person from the list, or enter a name and a mobile number",
+    "personChoice": "Choose a person from the list, or enter a name, a mobile number and an e-mail address",
     "residentRoleViaFlat": "Residents are added on the flat, not here",
     "monthRange": "Choose a month from {{min}} to {{max}}",
     "financialYearRange": "Choose a financial year from {{min}} to {{max}}",
@@ -230,7 +234,9 @@
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"
     },
-    "exportFormat": "Choose a file format that is offered here"
+    "exportFormat": "Choose a file format that is offered here",
+    "emailShareLimit": "This e-mail address is already used by the most people allowed. Use another one.",
+    "emailCommitteeShared": "A person with a committee role cannot share an e-mail address. Use another one."
   },
   "wait": {
     "seconds": "{{amount}} seconds",
@@ -338,7 +344,9 @@
     "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
-    "EXPORT_PERIOD_REQUIRED": "Please set the period first."
+    "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
+    "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
+    "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address."
   },
   "people": {
     "title": "People",
@@ -713,7 +721,7 @@
       "label": "Person",
       "search": "Search a person in HSP",
       "searchPlaceholder": "Name or number",
-      "noResult": "Nobody found. Enter the name and the mobile number below.",
+      "noResult": "Nobody found. Choose \"Add a new person\" and enter the name, the mobile number and the e-mail address.",
       "useNew": "Add a new person",
       "useExisting": "Choose a person from the list",
       "chosen": "Chosen: {{name}}",
@@ -822,7 +830,8 @@
       "newPeople": "New people",
       "linksToExistingPeople": "Links to people already in HSP",
       "newLinks": "New links to flats",
-      "unchangedLinks": "Links already in HSP"
+      "unchangedLinks": "Links already in HSP",
+      "existingPeopleAddressUnchanged": "Rows of people already in HSP: e-mail address unchanged"
     },
     "ignoredSheets": "These sheets are ignored: {{names}}",
     "noErrors": "The file has no errors.",
@@ -880,7 +889,11 @@
       "primaryTwice": "More than one primary person for the same household of the flat.",
       "primaryExists": "The household already has a primary person.",
       "familyLimit": "A household can have at most {{limit}} family members.",
-      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification."
+      "agreementConflict": "The tenants of a flat must have the same agreement dates and police verification.",
+      "emailRequired": "A new person needs an e-mail address: the login codes go there.",
+      "emailShareLimit": "At most {{max}} people of the society can have the same e-mail address.",
+      "emailCommitteeShared": "A person with a committee role in your society has this e-mail address. Use another one.",
+      "emailConflict": "The same mobile number has different e-mail addresses (rows {{rows}})."
     },
     "warnings": {
       "nameDiffers": "This number belongs to {{name}} in HSP. The name in HSP is kept.",
@@ -888,7 +901,8 @@
       "alreadyLinked": "This person is linked to the flat already. The row is skipped."
     },
     "errorsTitle": "Errors ({{count}})",
-    "warningsTitle": "Warnings ({{count}})"
+    "warningsTitle": "Warnings ({{count}})",
+    "emailRequired": "Every new person needs an e-mail address in the column Email: the login codes go there."
   },
   "billing": {
     "tabs": {
@@ -2481,5 +2495,24 @@
     "limit": "You made too many files in one hour. Please try again in {{wait}}.",
     "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
     "periodTooLong": "Please choose a shorter period. At most {{max}} days."
+  },
+  "loginEmail": {
+    "label": "E-mail address",
+    "hint": "The login codes of this person go to this address.",
+    "mailboxSelf": "Everyone who can read this mailbox can log in as you.",
+    "mailboxOther": "Everyone who can read this mailbox can log in as this person.",
+    "yours": "Your e-mail address",
+    "column": "E-mail",
+    "state": {
+      "CONFIRMED": "Yes",
+      "NOT_CONFIRMED": "Not confirmed",
+      "MISSING": "Missing"
+    },
+    "filter": "E-mail address",
+    "filterMissing": "No e-mail address",
+    "cannotLogIn": "{{count}} people cannot log in: no e-mail address",
+    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address",
+    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address",
+    "showThem": "Show them"
   }
 }

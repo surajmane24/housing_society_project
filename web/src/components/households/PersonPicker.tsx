@@ -5,12 +5,13 @@ import type { PersonChoiceInput } from '@hsp/shared/validation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHspClient } from '@/app/providers';
+import { EmailAddressField } from '@/components/form/EmailAddressField';
 import { TextField } from '@/components/form/TextField';
 import { Button } from '@/components/ui/button';
 
 /**
- * The person of a link (design 6.2, S-14): somebody who is in HSP already, found by name or number, or a new person by name and
- * mobile number. Used by every household form. A deactivated person can be chosen with the box "give access back"; the server
+ * The person of a link (design 6.2, S-14): somebody who is in HSP already, found by name or number, or a new person by name,
+ * mobile number and e-mail address (F-025 AC-6.2; an existing person keeps his address). Used by every household form. A deactivated person can be chosen with the box "give access back"; the server
  * decides again (it refuses a person of another society and people who cannot be linked).
  */
 export function PersonPicker({
@@ -25,12 +26,12 @@ export function PersonPicker({
   onChange: (value: PersonChoiceInput) => void;
   /** The error of the whole choice (neither or both given). */
   error?: string | undefined;
-  /** Errors of the name and the number of a new person. */
-  errors?: { name?: string | undefined; mobile?: string | undefined };
+  /** Errors of the name, the number and the address of a new person. */
+  errors?: { name?: string | undefined; mobile?: string | undefined; email?: string | undefined };
 }) {
   const { t } = useTranslation();
   const client = useHspClient();
-  const [mode, setMode] = useState<'existing' | 'new'>(value.name || value.mobile ? 'new' : 'existing');
+  const [mode, setMode] = useState<'existing' | 'new'>(value.name || value.mobile || value.email ? 'new' : 'existing');
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<PersonListItem | null>(null);
@@ -140,6 +141,12 @@ export function PersonPicker({
             value={value.mobile ?? ''}
             error={errors?.mobile}
             onChange={(e) => onChange({ ...value, mobile: e.target.value })}
+          />
+          <EmailAddressField
+            id={`${id}-email`}
+            value={value.email ?? ''}
+            error={errors?.email}
+            onChange={(e) => onChange({ ...value, email: e.target.value })}
           />
         </div>
       )}

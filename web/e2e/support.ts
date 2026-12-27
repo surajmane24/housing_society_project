@@ -1,4 +1,5 @@
 import { test as base, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { clearLoginLimits, sql } from './db';
 
@@ -43,7 +44,9 @@ export const emailOf = (mobileOrDigits: string) => `u${mobileOrDigits.replace(/\
  */
 export function setAddress(mobileOrDigits: string, address = emailOf(mobileOrDigits)) {
   const national = mobileOrDigits.replace(/\D/g, '').slice(-10);
-  sql(`UPDATE person SET email = '${address}', email_confirmed_at = NULL WHERE mobile = '+91${national}'`);
+  sql(
+    `UPDATE person SET email = '${address}', email_confirmed_at = NULL, email_exempt = false WHERE mobile = '+91${national}'`,
+  );
 }
 
 interface MailpitMessage {
@@ -187,6 +190,42 @@ export async function checkScreen(page: Page, name: string, rawKey: RegExp, dir:
     await page.screenshot({ path: path.join(dir, `${name}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+type Texts = { [key: string]: string | Texts };
+/** The text of a key as the app shows it in this language, for example `text('hi', 'common.cancel')`. */
+export function text(code: string, key: string): string {
+  const file = path.resolve(import.meta.dirname, `../../packages/shared/i18n/locales/${code}.json`);
+  const found = key
+    .split('.')
+    .reduce<string | Texts | undefined>(
+      (o, k) => (typeof o === 'object' ? o[k] : undefined),
+      JSON.parse(readFileSync(file, 'utf8')) as Texts,
+    );
+  if (typeof found !== 'string') throw new Error(`no text ${key} in ${code}`);
+  return found;
+}
+
+/**
+ * F-025 AC-15.2: the page as it is now in en, hi and mr at 1280 and 390 px, with a check for raw text keys and sideways scrolling. The page is loaded
+ * again for each language; `ready` brings it to the state to show (a form with its errors) and waits for it.
+ */
+export async function inEveryLanguage(
+  page: Page,
+  mobile: string,
+  name: string,
+  ready: (code: string) => Promise<void>,
+) {
+  for (const code of ['hi', 'mr', 'en']) {
+    await setLanguage(page, mobile, code);
+    await page.reload();
+    await ready(code);
+    await checkScreen(
+      page,
+      `${name}-${code}`,
+      /\b(loginEmail|invite|people|validation|errors|home|profile|import|households)\.[a-z]/i,
+    );
+  }
 }
 
 /** A JPEG made in the browser: grey, the left half dark, so a turn can be seen. */

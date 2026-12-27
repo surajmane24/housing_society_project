@@ -388,7 +388,12 @@ test('AC-7.8: a family member added by a resident shows "added by <name>" to the
   const owner = await apiLogin(request, qa(4));
   const added = await request.post(`${API}/api/v1/my-flats/${flat3}/family`, {
     headers: { Authorization: `Bearer ${owner.accessToken}` },
-    data: { name: 'Added By Owner', mobile: '9000000601', familyRelation: 'DAUGHTER' },
+    data: {
+      name: 'Added By Owner',
+      mobile: '9000000601',
+      email: 'u9000000601@example.in',
+      familyRelation: 'DAUGHTER',
+    },
   });
   expect(added.status(), await added.text()).toBe(201);
   await startSession(page, request, ADMIN);

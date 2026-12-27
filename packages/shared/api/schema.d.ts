@@ -2265,6 +2265,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/email-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["emailSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{id}": {
         parameters: {
             query?: never;
@@ -3362,6 +3378,10 @@ export interface components {
         EmailConfirmed: {
             emailConfirmed: boolean;
         };
+        EmailSummary: {
+            /** Format: int64 */
+            cannotLogIn: number;
+        };
         EndPreview: {
             endingLinks: components["schemas"]["LinkView"][];
             losingAccess: components["schemas"]["Person"][];
@@ -3960,6 +3980,8 @@ export interface components {
         };
         ImportCounts: {
             /** Format: int32 */
+            existingPeopleAddressUnchanged: number;
+            /** Format: int32 */
             linksToExistingPeople: number;
             /** Format: int32 */
             newFlats: number;
@@ -4040,6 +4062,8 @@ export interface components {
             kind: string;
         };
         InviteRequest: {
+            /** Format: email */
+            email: string;
             mobile: string;
             name: string;
             roles: ("SOCIETY_ADMIN" | "TREASURER" | "COMMITTEE_MEMBER" | "OWNER" | "TENANT" | "FAMILY_MEMBER")[];
@@ -4309,6 +4333,8 @@ export interface components {
             confirmed: boolean;
         };
         MyFamilyRequest: {
+            /** Format: email */
+            email: string;
             /** @enum {string} */
             familyRelation: "SPOUSE" | "SON" | "DAUGHTER" | "FATHER" | "MOTHER" | "BROTHER" | "SISTER" | "OTHER_RELATIVE";
             mobile: string;
@@ -5153,6 +5179,8 @@ export interface components {
             name: string;
         };
         PersonChoice: {
+            /** Format: email */
+            email?: string;
             /** Format: uuid */
             memberId?: string;
             mobile?: string;
@@ -5160,6 +5188,9 @@ export interface components {
             reactivate?: boolean;
         };
         PersonDetails: {
+            email?: string;
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             /** Format: date-time */
             firstLoginAt?: string;
             flatLabels: string[];
@@ -5185,6 +5216,8 @@ export interface components {
             version: number;
         };
         PersonListItem: {
+            /** @enum {string} */
+            emailState: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             flatLabels: string[];
             /** Format: uuid */
             id: string;
@@ -9943,6 +9976,7 @@ export interface operations {
                 role?: string;
                 status?: string;
                 linked?: boolean;
+                emailState?: "MISSING" | "NOT_CONFIRMED" | "CONFIRMED";
             };
             header?: never;
             path?: never;
@@ -9981,6 +10015,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonDetails"];
+                };
+            };
+        };
+    };
+    emailSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSummary"];
                 };
             };
         };

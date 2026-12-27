@@ -123,7 +123,11 @@ test('Resident: no People in the menu, every people address and every people cal
   for (const [method, url, data] of [
     ['get', `${API}/api/v1/people`, undefined],
     ['get', `${API}/api/v1/people/${QA201}`, undefined],
-    ['post', `${API}/api/v1/people`, { name: 'Sneaky', mobile: '9000000977', roles: ['SOCIETY_ADMIN'] }],
+    [
+      'post',
+      `${API}/api/v1/people`,
+      { name: 'Sneaky', mobile: '9000000977', email: 'sneaky@example.in', roles: ['SOCIETY_ADMIN'] },
+    ],
     ['put', `${API}/api/v1/people/${QA201}`, { name: 'Sneaky', roles: ['SOCIETY_ADMIN'], flatLabel: 'x', version: 0 }],
     ['put', `${API}/api/v1/people/${QA201}/mobile`, { mobile: '9000000976', version: 0 }],
     ['post', `${API}/api/v1/people/${QA201}/deactivate`, { version: 0 }],
@@ -250,6 +254,7 @@ test('Admin: two admins at once (stale version), number in use, expired invite, 
   await page.goto('/people/invite');
   await page.getByLabel('Name').fill('Second Try');
   await page.getByLabel('Mobile number').fill('+91 90000 00201');
+  await page.getByLabel('E-mail address').fill('second.try@example.in');
   await page.getByRole('checkbox', { name: 'Treasurer' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'already belongs to QA Person 201' })).toBeVisible();

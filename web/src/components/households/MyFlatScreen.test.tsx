@@ -93,12 +93,14 @@ describe('my flat (S-18, US-9)', () => {
     expect(s.count(`POST /api/v1/my-flats/${FLAT}/family`)).toBe(0);
     await user.type(screen.getByLabelText('Name'), 'Kiran Patil');
     await user.type(screen.getByLabelText('Mobile number'), '98765 43210');
+    await user.type(screen.getByLabelText('E-mail address'), 'kiran@example.in');
     await user.selectOptions(screen.getByLabelText('Relation'), 'Spouse');
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByTestId('my-flat-invited')).toHaveTextContent('Kiran Patil is added. Nothing was sent.');
     expect(s.calls.find((c) => c.key.endsWith('/family'))!.body).toEqual({
       name: 'Kiran Patil',
       mobile: '+919876543210',
+      email: 'kiran@example.in',
       familyRelation: 'SPOUSE',
     });
   });
@@ -110,6 +112,7 @@ describe('my flat (S-18, US-9)', () => {
     await user.click(await screen.findByRole('button', { name: 'Add family member' }));
     await user.type(screen.getByLabelText('Name'), 'Kiran Patil');
     await user.type(screen.getByLabelText('Mobile number'), '9876543210');
+    await user.type(screen.getByLabelText('E-mail address'), 'kiran@example.in');
     await user.selectOptions(screen.getByLabelText('Relation'), 'Son');
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(

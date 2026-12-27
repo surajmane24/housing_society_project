@@ -232,6 +232,7 @@ test('Admin: names with hidden characters are refused in the forms; Devanagari j
   await page.goto('/people/invite');
   await page.getByLabel('Name').fill('Asha​Patil');
   await page.getByLabel('Mobile number').fill('9000000501');
+  await page.getByLabel('E-mail address').fill('u9000000501@example.in');
   await page.getByRole('checkbox', { name: 'Committee member' }).check();
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByText(text)).toBeVisible();

@@ -70,6 +70,13 @@ function WelcomeForm({ me }: { me: NonNullable<ReturnType<typeof useMe>['data']>
                 />
               )}
             </FormField>
+            {me.email && (
+              <div className="bg-secondary rounded-md p-3 text-sm" data-testid="welcome-email">
+                <p className="font-medium">{t('loginEmail.yours')}</p>
+                <p className="break-all">{me.email}</p>
+                <p>{t('loginEmail.mailboxSelf')}</p>
+              </div>
+            )}
             <div className="bg-secondary rounded-md p-3 text-sm" data-testid="privacy-note">
               <p className="font-medium">{t('welcome.privacyTitle')}</p>
               <p>{t('welcome.privacy')}</p>

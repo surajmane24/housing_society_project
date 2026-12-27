@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import { clearLoginLimits, sql } from './db';
+import { emailOf, expect, inEveryLanguage, logIn, logInAsAdmin, setAddress, test, text } from './support';
+
+/**
+ * F-025 slice C: the address where the login codes go. A person without one (from before the address was required), the people list and details for the
+ * roles, the invite form, the welcome step, each in en, hi and mr. Invented people of the seed files; the data goes back at the end.
+ */
+const ADMIN_MOBILE = '9000000101';
+const [NEW, WITHOUT] = ['5', '6'].map((n) => ({
+  name: `QA Person 20${n}`,
+  mobile: `900000020${n}`,
+  digits: `91900000020${n}`,
+  id: `22222222-2222-4222-8222-22222222220${n}`,
+})) as [Person, Person];
+interface Person {
+  name: string;
+  mobile: string;
+  digits: string;
+  id: string;
+}
+const TREASURER = { mobile: '9000000301', digits: '919000000301' };
+const NOTICE = 'Add your e-mail address. Without it you cannot log in again.';
+
+const withoutAddress = (mobile: string) =>
+  sql(`UPDATE person SET email = NULL, email_confirmed_at = NULL, email_exempt = true WHERE mobile = '+91${mobile}'`);
+const restore = () => {
+  for (const p of [NEW, WITHOUT]) {
+    setAddress(p.mobile);
+    sql(`UPDATE person SET language = 'en' WHERE mobile = '+91${p.mobile}';
+         UPDATE society_member SET status = 'ACTIVE' WHERE id = '${p.id}'`);
+  }
+  sql(`UPDATE person SET language = 'en' WHERE mobile = '+91${ADMIN_MOBILE}'`);
+};
+test.beforeAll(() => {
+  sql(readFileSync(path.resolve(import.meta.dirname, 'seed-qa-roles.sql'), 'utf8'));
+  restore();
+  clearLoginLimits();
+});
+test.afterAll(restore);
+
+const errorOf = (page: Page, code: string, key: string) =>
+  expect(page.locator('#email-error')).toContainText(text(code, key));
+
+test('S-4 and S-8: a person without an address gets a notice, and logging out asks first (AC-7.2, 7.3)', async ({
+  browser,
+  request,
+}) => {
+  const page = await logIn(browser, request, WITHOUT);
+  await expect(page.getByTestId('no-email-notice')).toHaveCount(0);
+  withoutAddress(WITHOUT.mobile);
+  await page.reload();
+  await expect(page.getByTestId('no-email-notice')).toContainText(NOTICE);
+  await inEveryLanguage(page, WITHOUT.mobile, 'S-4-no-address', async (code) => {
+    await expect(page.getByTestId('no-email-notice')).toContainText(text(code, 'home.noEmail'));
+  });
+  await page.getByRole('link', { name: 'Change e-mail address' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await inEveryLanguage(page, WITHOUT.mobile, 'S-8-log-out-no-address', async (code) => {
+    await page.getByRole('button', { name: text(code, 'profile.logout'), exact: true }).click();
+    await expect(page.getByText(text(code, 'profile.logoutNoEmailText'))).toBeVisible();
+  });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByTestId('profile-name')).toBeVisible(); // still logged in
+  await page.context().close();
+});
+
+test('S-5, S-6, S-7: state of the addresses, an invite without an address, a shared address (AC-6.1, 7.5, 9.2, 11.7)', async ({
+  page,
+  browser,
+  request,
+}) => {
+  withoutAddress(WITHOUT.mobile);
+  await logInAsAdmin(page, request);
+  await page.goto('/people');
+  await inEveryLanguage(page, ADMIN_MOBILE, 'S-5-people', async () => {
+    await expect(page.getByTestId('cannot-log-in')).toContainText('1');
+    await expect(page.getByRole('row').nth(1)).toBeVisible();
+  });
+  await page.getByRole('button', { name: 'Show them' }).click();
+  await expect(page.getByRole('row')).toHaveCount(2); // the head and one person
+  await expect(page.getByRole('row').nth(1)).toContainText(WITHOUT.name);
+  await expect(page.getByRole('row').nth(1)).toContainText('Missing');
+
+  await page.goto(`/people/${NEW.id}`);
+  await inEveryLanguage(page, ADMIN_MOBILE, 'S-7-person-admin', async (code) => {
+    await expect(page.getByTestId('person-email')).toContainText(emailOf(NEW.mobile));
+    await expect(page.getByTestId('person-email')).toContainText(text(code, 'loginEmail.state.NOT_CONFIRMED'));
+  });
+
+  await page.goto('/people/invite');
+  await inEveryLanguage(page, ADMIN_MOBILE, 'S-6-no-address', async (code) => {
+    await page.getByLabel(text(code, 'people.form.name')).fill('Never Saved');
+    await page.locator('#mobile').fill('9000000988');
+    await page.getByRole('checkbox').first().check();
+    await page.locator('form button[type=submit]').click();
+    await errorOf(page, code, 'validation.required');
+  });
+  // a committee person cannot use the address of somebody else
+  await page.locator('#email').fill(emailOf(NEW.mobile).toUpperCase());
+  await page.locator('form button[type=submit]').click();
+  await errorOf(page, 'en', 'validation.emailCommitteeShared');
+  expect(sql(`SELECT count(*) FROM person WHERE mobile = '+919000000988'`)).toBe('0');
+
+  // the Treasurer sees the state, never the address or the number of people without one
+  const treasurer = await logIn(browser, request, TREASURER);
+  await treasurer.goto('/people');
+  await expect(treasurer.getByRole('row').nth(1)).toBeVisible();
+  await expect(treasurer.getByTestId('cannot-log-in')).toHaveCount(0);
+  await treasurer.goto(`/people/${NEW.id}`);
+  await expect(treasurer.getByTestId('person-email')).toHaveText('Not confirmed');
+  await treasurer.context().close();
+});
+
+test('S-3: the welcome step shows my address and who can log in with it (AC-11.8)', async ({ browser, request }) => {
+  const page = await logIn(browser, request, NEW);
+  sql(`UPDATE society_member SET status = 'INVITED' WHERE id = '${NEW.id}'`);
+  await page.goto('/welcome');
+  await inEveryLanguage(page, NEW.mobile, 'S-3-welcome', async (code) => {
+    await expect(page.getByTestId('welcome-email')).toContainText(emailOf(NEW.mobile));
+    await expect(page.getByTestId('welcome-email')).toContainText(text(code, 'loginEmail.mailboxSelf'));
+  });
+  await page.context().close();
+});
