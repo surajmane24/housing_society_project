@@ -1,6 +1,10 @@
 package com.hsp.common.testsupport;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import java.nio.file.Path;
+import java.util.Map;
+import org.slf4j.LoggerFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
@@ -19,7 +23,32 @@ public final class TestDatabase {
 
     private static final Path INIT_SCRIPT = Path.of("..", "infra", "postgres", "initdb", "10-hsp-app-role.sh");
 
+    static {
+        logFlagsFrozenAtTrace();
+    }
+
     private TestDatabase() {
+    }
+
+    /**
+     * B-093: these two classes of Hibernate look once, when they are loaded, whether their logger is at TRACE, and keep the answer for ever. A server that
+     * starts at TRACE writes their lines; a test that sets TRACE later would never see them and would say that nothing leaks. So they are loaded here, before
+     * the first application of the test run, while their loggers are at TRACE. Without TRACE the loggers still write nothing.
+     */
+    private static void logFlagsFrozenAtTrace() {
+        Map.of("org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl", "org.hibernate.orm.resource",
+                "org.hibernate.engine.jdbc.internal.JdbcCoordinatorImpl", "org.hibernate.orm.jdbc").forEach((type, category) -> {
+                    Logger logger = (Logger) LoggerFactory.getLogger(category);
+                    Level before = logger.getLevel();
+                    logger.setLevel(Level.TRACE);
+                    try {
+                        Class.forName(type);
+                    } catch (ClassNotFoundException e) {
+                        throw new IllegalStateException("Hibernate has no " + type + " any more; look for the class that writes " + category, e);
+                    } finally {
+                        logger.setLevel(before);
+                    }
+                });
     }
 
     /** The image of {@link TestImages#POSTGRES} with the init script copied in (mode 0755) and the app role variables set. */

@@ -72,7 +72,12 @@ logging:
     # every changed object with all its fields, and every answer of the API
     org.hibernate.orm.core: INFO
     org.springframework.web.servlet.mvc.method.annotation: INFO
+    # B-093: the body of a request as an object, once by the check of its fields and once as the argument of the method
+    org.hibernate.validator: INFO
+    org.springframework.web.method: INFO
     org.hibernate.orm.jdbc.extract: INFO
+    # B-093: every statement with its values when it is closed; only on a server that starts at TRACE
+    org.hibernate.orm.resource: INFO
     org.springframework.jdbc.core.StatementCreatorUtils: INFO
     org.postgresql: INFO
     org.apache.coyote: INFO

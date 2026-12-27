@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.hibernate.resource.jdbc.internal.ResourceRegistryStandardImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,11 +44,12 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * F-025 AC-14.1 to 14.5, 4.8, design 7.2. Logins and both ways to change an address over a real HTTP connection with every logger
  * at the level TRACE; then the codes, the addresses, the numbers and the hash of the address are searched in every log line, in every answer, and in
- * every text column of the tables that could keep one.
+ * every text column of the tables that could keep one. B-093: also an invite, and also what Hibernate writes only when a server starts at TRACE.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class NoSecretAnywhereIT extends AbstractIntegrationTest {
@@ -179,6 +181,35 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             }
         });
         return found;
+    }
+
+    /** B-093, AC-B093.1: an invite with its mail and its push, by a Society Admin; masked forms are allowed, whole numbers and addresses are not. */
+    @Test
+    void noAddressAndNoNumberIsLeftBehindByAnInvite(CapturedOutput output) throws Exception {
+        assertThat(ReflectionTestUtils.getField(ResourceRegistryStandardImpl.class, "IS_TRACE_ENABLED")).as("Hibernate writes what it writes on a server that starts at TRACE (TestDatabase)")
+                .isEqualTo(true);
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber invited = TestLogin.randomMobile();
+        Map<String, String> secrets = new LinkedHashMap<>();
+        for (MobileNumber m : List.of(admin.person().getMobile(), invited)) {
+            secrets.put("address " + secrets.size(), TestPeople.emailOf(m));
+            secrets.put("number " + secrets.size(), m.e164().substring(3));
+        }
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level before = root.getLevel();
+        int start = output.getAll().length();
+        root.setLevel(Level.TRACE);
+        try {
+            assertThat(request("POST", "people", admin, "{\"name\":\"New Person\",\"email\":\"" + TestPeople.emailOf(invited) + "\",\"mobile\":\"" + invited.e164()
+                    + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).startsWith("201");
+            ask(invited);
+            assertThat(sender.lastCode(invited)).isPresent();
+        } finally {
+            root.setLevel(before);
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/api/v1/people");
+        assertThat(leaks(log, secrets)).isEmpty();
     }
 
     private String request(String method, String path, LoggedIn in, String body) throws Exception {
