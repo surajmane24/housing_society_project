@@ -12,7 +12,7 @@ import {
   shot,
   test,
 } from './support';
-import { sql } from './db';
+import { clearLoginLimits, sql } from './db';
 
 /**
  * F-003 slice B, the Tester's own browser checks (residents-tester.spec.ts), written from the requirements: the end of access
@@ -28,7 +28,8 @@ const qa = (n: number) => ({
   memberId: `22222222-2222-4222-8222-2222222222${String(n).padStart(2, '0')}`,
 });
 
-const forgetCodes = () => sql('DELETE FROM login_code; DELETE FROM login_failure;');
+/** Also the ten codes an hour of one mailbox (F-025 AC-2.5): the admin logs in in every test of this file. */
+const forgetCodes = clearLoginLimits;
 
 async function startSession(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
   forgetCodes();

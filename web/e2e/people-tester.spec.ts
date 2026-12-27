@@ -12,7 +12,7 @@ import {
   shot,
   API,
 } from './support';
-import { sql } from './db';
+import { clearLoginLimits, sql } from './db';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 /**
@@ -36,7 +36,7 @@ test.beforeAll(() => {
 
 /** The limits of BR-6 (60 seconds between two codes for one number) would make these tests wait: like global-setup.ts, forget the codes. */
 function forgetCodes() {
-  sql('DELETE FROM login_code; DELETE FROM login_failure;');
+  clearLoginLimits(); // also the ten codes an hour of one mailbox (F-025 AC-2.5)
 }
 
 async function startSession(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
