@@ -183,7 +183,12 @@ public class SessionService {
 
     /** Ends every session of a person (log out everywhere, deactivation, number change). Returns how many ended. */
     public int endAllSessions(java.util.UUID personId, String reason) {
-        java.util.List<UUID> ended = sessions.endAllOfPerson(personId, reason, clock.instant());
+        return endSessionsExcept(personId, null, reason);
+    }
+
+    /** The same for every session but one: the person changed his login address and goes on working (F-025 AC-8.6). Null keeps none. */
+    public int endSessionsExcept(UUID personId, UUID keep, String reason) {
+        java.util.List<UUID> ended = sessions.endAllOfPerson(personId, keep, reason, clock.instant());
         if (!ended.isEmpty()) {
             events.publishEvent(new SessionsEnded(ended));
         }

@@ -68,6 +68,9 @@ public interface MemberRepository extends HspRepository<Member, UUID> {
     /** The membership of a person in this society, if any (the society filter hides every other). */
     Optional<Member> findByPerson_Id(UUID personId);
 
+    /** The member of this society with this number (F-025, operator command). */
+    Optional<Member> findByPerson_Mobile(String mobile);
+
     /** The members of this society for these people (a person of another society is not found). */
     java.util.List<Member> findByPerson_IdIn(java.util.Collection<UUID> personIds);
 

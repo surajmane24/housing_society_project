@@ -160,6 +160,12 @@ final class GuardRails {
             Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-025 (V32): counted actions of all societies older than 48 hours
             Map.entry("com.hsp.common.limit.ActionTries.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // F-025 design 5.8: a login address is replaced in one place, which has proved or confirmed it, holds the locks and tells both mailboxes;
+            // nobody else takes the lock of the logins of a number, so its place in the order of locks stays the first
+            Map.entry("com.hsp.people.entity.Person.setEmail", Set.of("com.hsp.people.entity.Person", "com.hsp.people.service.LoginAddresses")),
+            Map.entry("com.hsp.people.service.LoginAddresses.replace", Set.of("com.hsp.account.service.AddressChanges")),
+            Map.entry("com.hsp.auth.service.LoginGuard.lock", Set.of("com.hsp.account.service.AddressChanges")),
+            Map.entry("com.hsp.auth.service.LoginGuard.afterAddressChange", Set.of("com.hsp.account.service.AddressChanges")),
             // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
             Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
@@ -515,6 +521,12 @@ final class GuardRails {
     static final ArchRule NOBODY_USES_REPORT = noClasses()
             .that().resideInAPackage("com.hsp..").and().resideOutsideOfPackage("com.hsp.report..")
             .should().dependOnClassesThat().resideInAPackage("com.hsp.report..")
+            .allowEmptyShould(true);
+
+    /** F-025 design 5.8: only the operator command uses {@code account}, so no feature can reach the change of an address past its rules. */
+    static final ArchRule NOBODY_USES_ACCOUNT = noClasses()
+            .that().resideOutsideOfPackages("com.hsp.account..", "com.hsp.setup..")
+            .should().dependOnClassesThat().resideInAPackage("com.hsp.account..")
             .allowEmptyShould(true);
 
     /** F-009 (trap 5, AC-4.4): the reads that hold internal notes and steps of the committee are for the handler view only. */

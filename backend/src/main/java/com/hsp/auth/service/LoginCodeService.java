@@ -81,11 +81,11 @@ public class LoginCodeService {
 
     /** Asks for a code. 429 when a limit of BR-6 is hit; nothing is stored then. */
     public OtpResponse requestCode(MobileNumber mobile, String remoteAddress) {
-        String mobileHash = hasher.hash("mobile:" + mobile.e164());
+        String mobileHash = hasher.mobileHash(mobile);
         String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
         Pending pending = tx.execute(status -> {
             // Always this order: first the number, then the address (two requests cannot wait for each other)
-            locks.lock("otp-mobile:" + mobileHash);
+            locks.lock(LoginGuard.lockKey(mobileHash));
             locks.lock("otp-address:" + addressHash);
             Instant now = clock.instant();
             // Too many wrong codes from this address: no code is sent that could not be used (design 14.3 rule 3)
@@ -119,10 +119,10 @@ public class LoginCodeService {
      * address (design 7.3), so no session can slip through between "address changed" and "sessions ended".
      */
     public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client, String remoteAddress) {
-        String mobileHash = hasher.hash("mobile:" + mobile.e164());
+        String mobileHash = hasher.mobileHash(mobile);
         String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
         LoginOutcome outcome = tx.execute(status -> {
-            locks.lock("otp-mobile:" + mobileHash);
+            locks.lock(LoginGuard.lockKey(mobileHash));
             Instant now = clock.instant();
             Optional<LoginCodeStore.Row> locked = store.lockByIdAndMobile(codeRequestId, mobileHash);
             if (locked.isEmpty()) {

@@ -1,11 +1,15 @@
 package com.hsp.people.service;
 
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
+import com.hsp.common.security.KeyedHasher;
 import com.hsp.common.security.Role;
 import com.hsp.people.entity.Member;
+import com.hsp.people.entity.MemberStatus;
+import com.hsp.people.entity.Person;
 import com.hsp.people.repository.MemberRepository;
 import java.util.Collection;
 import java.util.HashMap;
@@ -36,10 +40,12 @@ public class LoginAddresses {
     private static final int CHUNK = 1000;
 
     private final MemberRepository members;
+    private final KeyedHasher hasher;
     private final int maxPeople;
 
-    public LoginAddresses(MemberRepository members, @Value("${hsp.people.max-people-per-email:4}") int maxPeople) {
+    public LoginAddresses(MemberRepository members, KeyedHasher hasher, @Value("${hsp.people.max-people-per-email:4}") int maxPeople) {
         this.members = members;
+        this.hasher = hasher;
         this.maxPeople = Math.max(1, maxPeople);
     }
 
@@ -104,8 +110,60 @@ public class LoginAddresses {
         return out;
     }
 
+    /** The keyed hash of an address for an audit row (AC-14.6): two rows can be compared without reading an address. */
+    public String hash(EmailAddress address) {
+        return hasher.hash(address.hashKey());
+    }
+
     public int maxPeople() {
         return maxPeople;
+    }
+
+    /** A person as the change of his login address needs him. {@code email} is the stored text, null without an address. Masked, never logged in clear. */
+    public record Facts(UUID memberId, UUID personId, String name, MobileNumber mobile, String email, Set<Role> roles, MemberStatus status, long version) {
+
+        public boolean committee() {
+            return hasCommitteeRole(roles);
+        }
+
+        @Override
+        public String toString() {
+            return "Facts[" + memberId + ", " + status + "]";
+        }
+    }
+
+    /** The member of this society; empty for one of another society or a deleted one. */
+    @Transactional(readOnly = true)
+    public Optional<Facts> facts(UUID memberId) {
+        return members.findById(memberId).map(LoginAddresses::toFacts);
+    }
+
+    /** For the operator, who knows the number only. */
+    @Transactional(readOnly = true)
+    public Optional<Facts> factsByMobile(MobileNumber mobile) {
+        return members.findByPerson_Mobile(mobile.e164()).map(LoginAddresses::toFacts);
+    }
+
+    private static Facts toFacts(Member m) {
+        Person p = m.getPerson();
+        return new Facts(m.getId(), p.getId(), p.getName(), p.getMobile(), p.getEmail(), Set.copyOf(m.getRoles()), m.getStatus(), m.getVersion());
+    }
+
+    /**
+     * Gives an existing person another address. The only way to do that (build rule): the caller, {@code com.hsp.account}, has proved or confirmed
+     * the change, holds the locks and called {@link #check}, and does what has to follow (sessions, codes, messages, audit).
+     *
+     * @param confirmedAt when the person proved the new address, or null
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replace(UUID memberId, EmailAddress address, java.time.Instant confirmedAt) {
+        Member member = members.findById(memberId).orElseThrow();
+        members.forceIncrementVersion(member);
+        member.getPerson().setEmail(address);
+        if (confirmedAt != null) {
+            member.getPerson().confirmEmail(confirmedAt);
+        }
+        members.saveAndFlush(member);
     }
 
     static boolean hasCommitteeRole(Set<Role> roles) {

@@ -64,7 +64,7 @@ class PeopleCommandServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PeopleCommandService(persons, members, societies, query, audit, events, directory, new LoginAddresses(members, 4), clock, Duration.ofDays(30));
+        service = new PeopleCommandService(persons, members, societies, query, audit, events, directory, new LoginAddresses(members, text -> "0".repeat(64), 4), clock, Duration.ofDays(30));
         caller = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         target = member(Role.SOCIETY_ADMIN, MemberStatus.ACTIVE);
         user = new CurrentUser(UUID.randomUUID(), caller.getId(), societyId, UUID.randomUUID(), Set.of(Permission.PEOPLE_DEACTIVATE, Permission.PEOPLE_EDIT));

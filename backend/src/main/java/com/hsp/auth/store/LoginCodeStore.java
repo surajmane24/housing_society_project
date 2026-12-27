@@ -79,6 +79,12 @@ public class LoginCodeStore {
                 .param("id", id).param("now", Timestamp.from(now)).update();
     }
 
+    /** Every code of the number that could still be used, or be armed, is marked used (F-025 AC-8.6, 9.4). Returns how many. */
+    public int cancelOpen(String mobileHash, Instant now) {
+        return jdbc.sql("update login_code set used_at = :now where mobile_hash = :h and used_at is null and expires_at > :now")
+                .param("h", mobileHash).param("now", Timestamp.from(now)).update();
+    }
+
     /** One wrong code from this address (table {@code login_failure}, V5). Only the keyed hash of the address is stored. */
     public void insertFailure(String addressHash, Instant now) {
         jdbc.sql("insert into login_failure (id, address_hash, created_at) values (:id, :h, :now)")

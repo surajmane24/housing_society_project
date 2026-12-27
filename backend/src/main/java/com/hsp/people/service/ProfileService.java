@@ -2,7 +2,6 @@ package com.hsp.people.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
-import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
@@ -83,9 +82,9 @@ public class ProfileService {
 
 
     /**
-     * AC-7.2, 7.4, 7.5: name, email and language of the logged-in person. The member comes from the session, never from
-     * the request; the number, roles, flat label, status and society are not in the request type, so they cannot change.
-     * Name and email belong to the person, so the version of the membership is raised on purpose (design 5.5).
+     * AC-7.2, 7.4, 7.5: name and language of the logged-in person. The member comes from the session, never from
+     * the request; the number, the address (F-025 AC-8.1), roles, flat label, status and society are not in the request type, so they cannot change.
+     * The name belongs to the person, so the version of the membership is raised on purpose (design 5.5).
      */
     @Transactional
     public MeDto update(CurrentUser user, UpdateMeRequest request) {
@@ -99,11 +98,6 @@ public class ProfileService {
         members.forceIncrementVersion(member);
         Person person = member.getPerson();
         person.setName(name);
-        // F-025 BR-10: an address is replaced, never removed; a request without one leaves it as it is
-        if (request.email() != null && request.email().isBlank() && person.getEmail() != null) {
-            throw new ValidationFailedException("An e-mail address cannot be removed", List.of(new FieldViolation("email", "validation.required")));
-        }
-        EmailAddress.parse(request.email()).ifPresent(person::setEmail);
         person.setLanguage(request.language());
         members.saveAndFlush(member);
         audit.record(AuditAction.PERSON_CHANGED, member.getSocietyId(), new AuditLog.Target("member", member.getId()), Map.of("field", "profile"));

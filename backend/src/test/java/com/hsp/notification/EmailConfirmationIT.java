@@ -3,11 +3,11 @@ package com.hsp.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
@@ -19,6 +19,7 @@ import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
+import com.hsp.people.service.LoginAddresses;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -61,6 +62,7 @@ class EmailConfirmationIT extends AbstractIntegrationTest {
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
     @Autowired TransactionTemplate tx;
+    @Autowired LoginAddresses addresses;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender email;
     final JdbcTemplate owner = OwnerJdbc.template();
 
@@ -112,10 +114,10 @@ class EmailConfirmationIT extends AbstractIntegrationTest {
         return mvc.perform(get("/api/v1/me").header("Authorization", in.bearer()));
     }
 
+    /** F-025: PUT /me cannot do it any more; the one place that every way to change an address ends in. The ways themselves: com.hsp.account. */
     private ResultActions changeAddress(LoggedIn in, String address) throws Exception {
-        long version = owner.queryForObject("select version from society_member where id = ?", Long.class, in.member().getId());
-        return mvc.perform(put("/api/v1/me").header("Authorization", in.bearer()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Asha Patil\",\"email\":\"" + address + "\",\"language\":\"en\",\"version\":" + version + "}"));
+        SocietyContext.runAs(in.society().getId(), () -> tx.executeWithoutResult(s -> addresses.replace(in.member().getId(), EmailAddress.of(address), null)));
+        return me(in);
     }
 
     /** AC-6.1: a profile with an address that was never confirmed says so (and a profile without an address is not "confirmed"). */
@@ -247,8 +249,7 @@ class EmailConfirmationIT extends AbstractIntegrationTest {
         changeAddress(other, "other." + UUID.randomUUID().toString().substring(0, 8) + "@example.com").andExpect(status().isOk());
         verify(other, stale).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_CODE_NOT_VALID"));
         me(other).andExpect(jsonPath("$.emailConfirmed").value(false));
-        // F-025 BR-10: an address cannot be removed any more; a person without one (from before V31) is not confirmed and cannot ask for a code
-        changeAddress(other, "").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+        // F-025 BR-10: an address cannot be removed (MyLoginEmailIT); a person without one (from before V31) is not confirmed and cannot ask for a code
         TestPeople.withoutAddress(owner, other.person().getId());
         me(other).andExpect(jsonPath("$.emailConfirmed").value(false));
         send(other).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_MISSING"));

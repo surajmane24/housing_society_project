@@ -48,7 +48,7 @@ class ResidentAccessServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ResidentAccessService(members, persons, commands, audit, events, directory, new LoginAddresses(members, 4), clock, Duration.ofDays(30));
+        service = new ResidentAccessService(members, persons, commands, audit, events, directory, new LoginAddresses(members, text -> "0".repeat(64), 4), clock, Duration.ofDays(30));
     }
 
     private static Set<Role> roleSet(Role... roles) {
