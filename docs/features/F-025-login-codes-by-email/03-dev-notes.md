@@ -735,7 +735,7 @@ The ⚠️ of slice C (10.12) for AC-8.11, 9.1, 10.4, 10.6, 11.7 and 11.8 are cl
 - **T-E5:** all limits count in the database: tested with two sets of services that share nothing else, and at the same moment.
 - **T-F1 to T-F4:** the fifth flow in the browser and the missing pictures; the mails about a changed address read from the test mail server; every cell of 4a on real data; another society; README and registry.
 
-**The only Society Admin cannot be locked out by these limits:** the 50 actions do not touch the login, the import or reading (`AdminLimitIT.theOnlySocietyAdminAtTheLimitStillRunsHisSociety`). If strangers use up the codes of his number, his known devices keep the reserve; the operator commands are not limited. On a device he never used he can be kept out for up to 24 hours: that is E-10, accepted in the requirements (Q9).
+**The only Society Admin cannot be locked out by these limits:** the 50 actions do not touch the login, the import or reading (`AdminLimitIT.theOnlySocietyAdminAtTheLimitStillRunsHisSociety`). If strangers use up the codes of his number, his known devices keep the reserve; the operator commands are not limited. On a device he never used, or on a shared one where somebody else logged in last, he can be kept out: that is E-10 (Q9, a default the product owner has not reviewed; corrected by the Manager 2026-12-27).
 
 ### 12.2 Files
 
@@ -810,8 +810,8 @@ No test was deleted, disabled or loosened.
 
 In general words; the figures are in the requirements, section 8, and in design 7.2.
 
-1. **E-10:** somebody with several network addresses can use up the codes of a number for a day. People who are logged in and people on a known device notice nothing; on a new device the person waits up to 24 hours. Nobody in the society can lift it.
-2. **E-11:** with many known numbers and several addresses the login mails of one society can be used up for a day. A log line says so; the README says what to do.
+1. **E-10:** the codes of a number can be used up by somebody else. People who are logged in and people on a known device notice nothing; on a new device the person waits as long as the requests go on (corrected by the Manager 2026-12-27, SEC-5). Nobody in the society can lift it.
+2. **E-11:** the login mails of one society can be used up for a day. A log line says so; the README says what to do.
 3. **A mailbox shared by up to four people** can get the codes of each of them, at most 10 an hour in all.
 4. **Whoever holds the device** can ask for 3 more codes a day. The code still goes to the registered mailbox only.
 5. **A resident** can still learn from 5 refused tries a day that a number cannot be used, not why. Each try is recorded.

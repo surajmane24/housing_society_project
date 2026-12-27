@@ -27,12 +27,12 @@
 | ID | Severity | Effect and place | Proof | Proposed repair |
 |---|---|---|---|---|
 | SEC-6 | **Medium** | When the daily limit of the account mails (200, one figure for **all** societies) is used up, a login address is still changed, but **the old mailbox is not told** (AC-9.5), and people of every society get no code for a change of their own until midnight. `MailBudget`, `MailClass.ACCOUNT`, default N-7. A few people with rights can reach the limit | Run: `AccountMailLimitSecurityTesterIT` with the count set to the limit. That it can be reached: reasoned | A share per society; places kept for the message to the old mailbox, or sent the next day |
-| SEC-5 | **Medium** | E-10 is larger than written. "Up to 24 hours" is the time after the **last** foreign request: the lock-out goes on as long as somebody keeps asking. Two network addresses are enough, and a line with IPv4 and IPv6 counts as two (reasoned), so AC-12.2 "one connection alone cannot" does not always hold. A new address by the operator does not lift it. `LoginCodeService.turn` | Run: three days in a row, and once more after a change by the operator | An operator command that frees a number; correct the text of E-10 and Q9; look at the count of IPv6 and IPv4 with B-004 |
+| SEC-5 | **Medium** | E-10 is larger than written. "Up to 24 hours" is the time after the **last** foreign request: the lock-out goes on as long as somebody keeps asking. AC-12.2 "one connection alone cannot" does not always hold (reasoned). A new address by the operator does not lift it. `LoginCodeService.turn` | Run: three days in a row, and once more after a change by the operator | An operator command that frees a number; correct the text of E-10 and Q9; look at the count of network addresses with B-004 |
 | SEC-3 = BUG-1 | **Medium** | On a shared device only the last person keeps the reserve, the one protection against SEC-5. `KnownDevices.issueOrRefresh`, `DeviceCookie`, `secureTokenStore.ts` | Read, and the tester's `knownGap_bug1_` (green in CI); not repeated by me | Section 2.1 |
 | SEC-1 | Low | With the root log level TRACE, addresses and numbers are written to the server log (AC-14.4). No code, token or device mark | Run. Seen in the category `org.hibernate.orm.resource.registry` | Keep `org.hibernate.orm.resource` at INFO like the others |
-| SEC-2 = observation 3 | Low | Refused actions of a Society Admin have no limit and leave no record. He can learn without a trace whether a number is registered in **any** society. `PeopleCommandService` | Run: 56 refused, 0 counted, 0 records | Count and record refused tries, as for residents |
-| SEC-4 = observation 2 | Low | Strangers can use up the ten login mails an hour of a mailbox when several numbers share it. A known device does not help: the request is accepted, no mail comes | Read | Keep one or two places an hour for known devices |
-| SEC-7 | Low | In some orders of admin actions the other Society Admins are not told that the address of a committee person changed (AC-9.6). The records and the message to the old mailbox stay. `AddressChangeMessages` | Run, in a test I did not add | Look at the roles of the last days too, or tell them of role changes |
+| SEC-2 = observation 3 | Low | Refused actions of a Society Admin have no limit and leave no record, also a refusal that shows whether a number is registered. `PeopleCommandService` | Run: 56 refused, 0 counted, 0 records | Count and record refused tries, as for residents |
+| SEC-4 = observation 2 | Low | The ten login mails an hour of a mailbox can be used up by others. A known device does not help: the request is accepted, no mail comes | Read | Keep one or two places an hour for known devices |
+| SEC-7 | Low | In some cases the other Society Admins are not told that the address of a committee person changed (AC-9.6). The records and the message to the old mailbox stay. `AddressChangeMessages` | Run, in a test I did not add | Look at the roles of the last days too, or tell them of role changes |
 | SEC-8 | Low | HSP mails a name that another person typed to a mailbox nobody confirmed; the name may look like a web address. Household heads can add people. `EmailLoginCodeSender` | Read | Refuse web addresses in names, or leave the name out until the address is confirmed |
 | INFO-1 | Info | The database role of the application can read name and address behind any number (`hsp_rls.login_by_mobile`, design 7.5). Needed for the login; two callers only (build rule) | Run | None |
 | INFO-2 = observation 1 | Info | People with an old address of a wrong format cannot log in, and nobody in the society sees it. Not a weakness, a gap in the display | Tester's result, read | Count them in "N people cannot log in" |
@@ -65,7 +65,7 @@ Run as the application role: no person visible without a society; counts can be 
 - **E-7:** a thief with an unlocked phone and the open mailbox on it can change the address; the old mailbox is told, except under SEC-6. A person without an address needs only the new mailbox.
 - **E-8:** a Society Admin or the operator can move an account to another mailbox: recorded, both mailboxes told (except SEC-6), other admins told (except SEC-7). With one admin there is no second pair of eyes.
 - **E-10:** see SEC-5 and BUG-1.
-- **E-11:** the login mails of one society can be used up for a day. With many known numbers one network address can already go far (reasoned).
+- **E-11:** the login mails of one society can be used up for a day.
 - **Shared mailbox:** whoever reads it can log in as each of up to four people.
 - **Known device:** whoever holds it can ask for 3 more codes a day; they go to the registered mailbox only.
 - **Guessing:** 13 codes a day with 5 tries each are 65 tries in a million for one number.
@@ -76,7 +76,7 @@ Run as the application role: no person visible without a society; counts can be 
 | `backend/src/test/java/com/hsp/account/LoginEmailSecurityTesterIT.java` | 3: repeated invite, one code at the same moment, renewal token after a change |
 | `backend/src/test/java/com/hsp/notification/AccountMailLimitSecurityTesterIT.java` | 1: `knownGap_` of SEC-6; turn it round with the repair |
 
-Three more tests (SEC-2, SEC-5, SEC-7) were green on my computer and are **not** in the repository, because they show the steps. CI run ids: `HANDOFF.md`.
+Three more tests (SEC-2, SEC-5, SEC-7) were green on my computer and are **not** in the repository, because they show the steps. The Manager shortened five sentences of section 2 and 3 on 2026-12-27 for the same reason; no finding, severity or result changed. CI run ids: `HANDOFF.md`.
 
 ## 5. Not run (never passed)
 OC-1 to OC-8, DC-15, DC-17; two real servers; a proxy (B-004); the races and the import on my own stack; a slow mail server in my timing.
