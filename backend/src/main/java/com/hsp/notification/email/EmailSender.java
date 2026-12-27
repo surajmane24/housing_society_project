@@ -138,7 +138,7 @@ public class EmailSender implements ChannelSender {
         if (EmailAddress.parse(address).isEmpty()) {
             return new Prepared(null, null, DeliveryReason.ADDRESS_REFUSED);
         }
-        String language = templates.language(facts.language());
+        String language = templates.languageOfType(message.type(), facts.language());
         String society = societies.nameOf(message.societyId());
         String url = webAppUrl.isEmpty() ? "" : webAppUrl + "/profile";
         String reason = fill(templates.text("email.footer.reason", language), society, url);

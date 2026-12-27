@@ -61,9 +61,11 @@ hsp:
     worker-enabled: false
     cleanup-enabled: false
     # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
-    template-bundles: notifications,notifications-test
+    template-bundles: notifications,notifications-f025,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
+    # the texts of F-025 are tested in three languages; that production sends them in English only: LoginCodeMailTest, TemplateCatalogueTest
+    unapproved-bundles: ""
     # F-010 (design 8.4): the e-mail code is sent by the dispatcher; in tests the commit waits for it, and the pauses between attempts are short
     async: false
     dispatch-retry-millis: 0,20,40

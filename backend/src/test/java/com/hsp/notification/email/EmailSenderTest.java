@@ -67,7 +67,7 @@ class EmailSenderTest {
         when(provider.getIfAvailable()).thenReturn(javaMail);
         when(javaMail.createMimeMessage()).thenAnswer(i -> new MimeMessage((Session) null));
         when(societies.nameOf(society)).thenReturn("Green Park");
-        when(templates.language(any())).thenAnswer(i -> "en");
+        when(templates.languageOfType(any(), any())).thenAnswer(i -> "en");
         when(templates.text(eq("email.footer.reason"), any())).thenReturn("You get this e-mail because you are a member of {society} on HSP.");
         when(templates.text(eq("email.footer.settings"), any())).thenReturn("Change it under Profile: {url}");
         when(catalogue.isType("TEST_NOTICE")).thenReturn(true);

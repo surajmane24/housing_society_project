@@ -35,8 +35,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.env.MockEnvironment;
@@ -48,6 +51,10 @@ class LoginCodeMailTest {
     private final JavaMailSender javaMail = mock(JavaMailSender.class);
 
     private EmailLoginCodeSender sender(String approvedLanguages) {
+        return sender(approvedLanguages, List.of());
+    }
+
+    private EmailLoginCodeSender sender(String approvedLanguages, List<String> unapprovedBundles) {
         @SuppressWarnings("unchecked")
         ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(javaMail);
@@ -55,7 +62,7 @@ class LoginCodeMailTest {
         SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(true, "no-reply@example.in", new Limits(null, null, null, null, null, null)),
                 new MockEnvironment().withProperty("spring.mail.host", "smtp.example.in"));
         return new EmailLoginCodeSender(smtp, new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()),
-                List.of("notifications"), List.of(approvedLanguages.split(",")))));
+                List.of("notifications", "notifications-f025"), List.of(approvedLanguages.split(",")), unapprovedBundles)));
     }
 
     private static LoginCodeMail mail(String name, String society, String language) {
@@ -99,6 +106,24 @@ class LoginCodeMailTest {
         assertThat(sender("en,hi,mr").compose(mail("Asha", "Green Park", "fr")).subject()).isEqualTo("Your HSP login code");
     }
 
+    /** AC-3.8, Q19, with the values of application.yml: until the product owner approves the texts every code mail is English; then it is not. */
+    @ParameterizedTest
+    @ValueSource(strings = {"hi", "mr"})
+    void aDraftIsNotSentUntilItIsApproved(String language) throws Exception {
+        PropertySource<?> settings = new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml")).getFirst();
+        MockEnvironment env = new MockEnvironment();
+        env.getPropertySources().addLast(settings);
+        String languages = env.getProperty("hsp.notification.approved-languages");
+        LoginCodeMail mail = mail("Asha", "Green Park", language);
+        Composed unapproved = sender(languages, List.of(env.getProperty("hsp.notification.unapproved-bundles").split(","))).compose(mail);
+        assertThat(languages).contains(language);
+        assertThat(unapproved.subject()).isEqualTo("Your HSP login code");
+        assertThat(unapproved.text()).isEqualTo(sender("en").compose(mail).text());
+        env.setProperty("HSP_NOTIFICATION_UNAPPROVED_BUNDLES", "");
+        Composed approved = sender(languages, List.of(env.getProperty("hsp.notification.unapproved-bundles").split(","))).compose(mail);
+        assertThat(approved.subject()).isNotEqualTo("Your HSP login code");
+    }
+
     /** AC-15.6, AC-3.2: a name can neither change the layout, nor add a link or another recipient, nor bring in a Placeholder or a second code. */
     @ParameterizedTest
     @ValueSource(strings = {"<a href=\"https://evil.example\">Asha</a>", "Asha\r\nBcc: x@evil.example\r\n\r\n111111 is the code", "Asha \"O'Neil\" & Co", "{code} {society}",
@@ -140,7 +165,7 @@ class LoginCodeMailTest {
 
     @Test
     void aMissingTextOrValueIsAnError() {
-        TemplateRenderer texts = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()), List.of("notifications"), List.of("en")));
+        TemplateRenderer texts = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()), List.of("notifications", "notifications-f025"), List.of("en"), List.of()));
         assertThatThrownBy(() -> texts.plainText("logincode.nothing", "en", Map.of())).isInstanceOf(TemplateException.class);
         assertThatThrownBy(() -> texts.plainText("logincode.body", "en", Map.of("code", "482913"))).isInstanceOf(TemplateException.class)
                 .hasMessageNotContaining("482913");

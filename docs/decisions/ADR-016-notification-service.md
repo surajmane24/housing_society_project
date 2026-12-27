@@ -33,7 +33,7 @@ Facts checked (2026-12-21): `expo-notifications` `getDevicePushTokenAsync` gives
 - One extra insert in each causing transaction (one JDBC batch of 2,000 rows in a bill run, about 0.3 s).
 - Messages arrive within seconds (worker poll 5 s, woken after commit on the same server).
 - Two push providers to configure on a real server (FCM for Android, APNs for iOS); without one, those Deliveries are `Skipped NOT_SET_UP`. Real push is proven only by DC-10 (B-007).
-- Hindi and Marathi Templates are used only once approved (`hsp.notification.approved-languages`, F-010 Q11).
+- Hindi and Marathi Templates are used only once approved (`hsp.notification.approved-languages`, F-010 Q11). *Remark of 2026-12-27 (F-025 AC-3.8, Q19):* that switch is per language and covers the texts approved with F-010. Texts that are not approved yet live in a bundle of their own, named in `hsp.notification.unapproved-bundles` (today `notifications-f025`); a type or text of such a bundle goes out in English until the product owner approves it.
 - New rows in `DIRECT_SQL_ALLOWED` (`NotificationStore`, `DeviceStore`), four narrow functions (ADR-012 amendment), five permissions.
 - Later: F-014 adds action buttons (a column and an SPI); F-025 / B-001 add `ChannelSender`s for SMS and WhatsApp; scheduled sends use `notBefore`, already built.
 

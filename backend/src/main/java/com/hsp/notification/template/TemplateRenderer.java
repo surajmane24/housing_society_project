@@ -37,7 +37,7 @@ public class TemplateRenderer {
     }
 
     public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values) {
-        String language = templates.language(personLanguage);
+        String language = templates.languageOfType(type.code(), personLanguage);
         Set<String> cleaned = new LinkedHashSet<>();
         boolean inApp = type.channels().contains(Channel.IN_APP);
         boolean push = type.channels().contains(Channel.PUSH);
@@ -58,7 +58,7 @@ public class TemplateRenderer {
      * nor bring in another Placeholder.
      */
     public String plainText(String key, String personLanguage, Map<String, String> values) {
-        String text = templates.text(key, templates.language(personLanguage));
+        String text = templates.text(key, templates.languageOfText(key, personLanguage));
         if (text == null) {
             throw new TemplateException("There is no text " + key);
         }

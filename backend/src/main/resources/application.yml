@@ -195,6 +195,9 @@ hsp:
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
     approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}
+    # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles are drafts, so everybody gets them in English. The product owner has not
+    # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
+    unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025}
     email:
       # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
       sender: smtp
