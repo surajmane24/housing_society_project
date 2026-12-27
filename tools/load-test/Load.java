@@ -36,7 +36,7 @@ public class Load {
     private static final int UPLOADERS = 6;
     private static final int READERS = 200;
     private static final double MOST_TOO_MANY = 0.01;
-    private static final String FORM = "multipart/form-data; boundary=XhspX";
+    static final String FORM = "multipart/form-data; boundary=XhspX";
 
     /** 20 uploads: 4 of 50 megapixels 4:2:0 and 4 of 25 megapixels 4:4:4 (both at the server's budget), 11 phone photos, 1 with 50 scans. */
     private static final String[] MIX = ("budget420 phone1 budget444 phone2 phone3 phone1 budget420 phone2 budget444 phone3 "
@@ -53,7 +53,7 @@ public class Load {
     private static final AtomicLong ALL_AT_WORK = new AtomicLong(); // milliseconds in which every export thread waited for a file
     private static int exporters;
 
-    private static final String API = setting("LOAD_API");
+    static final String API = setting("LOAD_API");
     private static final String MAIL = setting("LOAD_MAILPIT");
     private static final Map<String, AtomicLong> COUNT = new ConcurrentSkipListMap<>();
     private static volatile boolean stop;
@@ -308,11 +308,11 @@ public class Load {
     }
 
     /** Logs in as a person does: asks for a code and reads it in the mail catcher. */
-    private static final class Account {
+    static final class Account {
 
         private final String mobile;
         private final String[] read;
-        private volatile String access;
+        volatile String access;
         private String refresh;
 
         Account(String mobile, String[] read) {
@@ -357,7 +357,7 @@ public class Load {
 
     // ---- small helpers
 
-    private static Answer call(String method, String url, String token, String type, byte[] body) throws IOException {
+    static Answer call(String method, String url, String token, String type, byte[] body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) URI.create(url).toURL().openConnection();
         c.setRequestMethod(method);
         c.setConnectTimeout(20_000);
@@ -379,7 +379,7 @@ public class Load {
         }
     }
 
-    private static byte[] form(byte[] file) {
+    static byte[] form(byte[] file) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.writeBytes("--XhspX\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
         out.writeBytes(file);
@@ -395,12 +395,12 @@ public class Load {
         return s.append('}').toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private static String find(String pattern, String text) {
+    static String find(String pattern, String text) {
         Matcher m = Pattern.compile(pattern).matcher(text);
         return m.find() ? m.group(1) : null;
     }
 
-    private static String setting(String name) {
+    static String setting(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
             throw new IllegalStateException(name + " is not set (run.sh reads env.sh)");
@@ -426,7 +426,7 @@ public class Load {
         return sum(k -> k.startsWith("UP ") && k.endsWith(" 201"));
     }
 
-    private static void nap(long ms) {
+    static void nap(long ms) {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
