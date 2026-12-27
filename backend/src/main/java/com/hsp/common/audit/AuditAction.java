@@ -78,6 +78,10 @@ public enum AuditAction {
     EMAIL_CHANGE_LIMIT_REACHED,
     /** F-025: a Society Admin did more administration of people than allowed in an hour. */
     ADMIN_LIMIT_REACHED,
+    /** F-025 (AC-12.9): a resident's try to add a family member was refused; detail {@code reason}, never the number. */
+    FAMILY_ADD_REFUSED,
+    /** F-025: a resident reached the limit of added people or of refused tries. */
+    FAMILY_ADD_LIMIT_REACHED,
     /** F-007 (BR-13): an expense entered (category, amount, expense date, status, number of files; never vendor, texts or a reference). */
     EXPENSE_ENTERED,
     /** F-007: an expense changed (names of the changed fields; from and to of amount, date, category and status; files added and removed). */

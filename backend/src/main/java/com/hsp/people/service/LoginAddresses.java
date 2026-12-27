@@ -59,9 +59,15 @@ public class LoginAddresses {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void check(EmailAddress address, UUID exceptPersonId, Set<Role> rolesAfter, String field) {
-        refusal(address.normalised(), exceptPersonId, rolesAfter).ifPresent(code -> {
-            throw new HspException(code, "The sharing rules refuse the e-mail address", List.of(new FieldViolation(field, fieldKey(code))));
+        refused(address, exceptPersonId, rolesAfter, field).ifPresent(refusal -> {
+            throw refusal;
         });
+    }
+
+    /** The same as {@link #check}, given back instead of thrown. */
+    Optional<HspException> refused(EmailAddress address, UUID exceptPersonId, Set<Role> rolesAfter, String field) {
+        return refusal(address.normalised(), exceptPersonId, rolesAfter)
+                .map(code -> new HspException(code, "The sharing rules refuse the e-mail address", List.of(new FieldViolation(field, fieldKey(code)))));
     }
 
     /**

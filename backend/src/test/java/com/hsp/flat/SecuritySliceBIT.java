@@ -157,6 +157,7 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
         login.member(other.society(), mOther, "Other Society Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         String url = "/api/v1/my-flats/" + flat1 + "/family";
         String[] numbers = {neighbour.getPerson().getMobile().e164(), mOther.e164(), mDeact.e164(), mInvited.e164(), mCommittee.e164()};
+        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isCreated()); // an unused number works
         Map<String, Object> first = null;
         for (String n : numbers) {
             var r = api.post(ownerIn, url, fam("Probe Name", n)).andExpect(status().isConflict()).andReturn().getResponse();
@@ -168,9 +169,8 @@ class SecuritySliceBIT extends AbstractIntegrationTest {
             }
             assertThat(body).isEqualTo(first);
         }
-        // an unused number works; the number of the neighbour never became a family member
-        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isCreated());
-        // a number of a person who is not in any society yet is accepted: that bit (registered or not) is what D-1 leaves; see F-003/SEC-3
+        // F-003/SEC-3, turned round by F-025 AC-12.8: D-1 still tells a registered number from a free one, but only five times a day (FamilyLimitIT)
+        api.post(ownerIn, url, fam("Fresh Person", TestLogin.randomMobile().e164())).andExpect(status().isTooManyRequests());
     }
 
     @Test

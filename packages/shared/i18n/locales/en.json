@@ -349,7 +349,8 @@
     "EMAIL_UNCHANGED": "This is already the e-mail address. Nothing was changed.",
     "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
     "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
-    "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}."
+    "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
+    "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}."
   },
   "people": {
     "title": "People",

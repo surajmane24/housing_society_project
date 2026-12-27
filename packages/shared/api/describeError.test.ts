@@ -30,6 +30,9 @@ describe('describeError (AC-8.8)', () => {
       'You started this change too often today. Please try again in 45 seconds.',
     );
     expect(describeError(limit('ADMIN_ACTIONS'), t)).toContain('You changed too many people in one hour.');
+    expect(describeError(limit('FAMILY_ADD'), t)).toBe(
+      'You tried to add family members too often today. Please try again in 45 seconds.',
+    );
     expect(describeError(limit('OTHER'), t)).toBe('Please wait 45 seconds before you ask for a new code.');
   });
 

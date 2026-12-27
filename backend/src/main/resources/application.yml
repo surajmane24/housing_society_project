@@ -118,6 +118,9 @@ hsp:
   flat:
     # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
     max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}
+    # F-025 AC-12.8: in 24 hours one resident may try so many numbers that are refused, and add so many people
+    family-refused-per-day: ${HSP_FLAT_FAMILY_REFUSED_PER_DAY:5}
+    family-added-per-day: ${HSP_FLAT_FAMILY_ADDED_PER_DAY:10}
     # F-003 BR-14, ADR-010: the import file and its rows (the multipart limits of Spring below must not be smaller)
     import:
       max-file-bytes: ${HSP_FLAT_IMPORT_MAX_BYTES:5242880}

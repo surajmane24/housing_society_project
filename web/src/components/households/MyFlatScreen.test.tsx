@@ -120,6 +120,24 @@ describe('my flat (S-18, US-9)', () => {
     ).toBeInTheDocument();
   });
 
+  it('at the limit of a day it says how long to wait (F-025 AC-12.8)', async () => {
+    const s = setup([mine()], {
+      [`POST /api/v1/my-flats/${FLAT}/family`]: () =>
+        problem(429, 'RATE_LIMITED', { limit: 'FAMILY_ADD', retryAfterSeconds: 7200 }),
+    });
+    const user = userEvent.setup();
+    renderApp(<MyFlatScreen />, { fetch: s.fetch });
+    await user.click(await screen.findByRole('button', { name: 'Add family member' }));
+    await user.type(screen.getByLabelText('Name'), 'Kiran Patil');
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210');
+    await user.type(screen.getByLabelText('E-mail address'), 'kiran@example.in');
+    await user.selectOptions(screen.getByLabelText('Relation'), 'Son');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(
+      await screen.findByText('You tried to add family members too often today. Please try again in about 2 hours.'),
+    ).toBeInTheDocument();
+  });
+
   it('removes a family member with the last day and the version of his link', async () => {
     const s = setup([mine()], { [`POST /api/v1/my-flats/${FLAT}/family/l2/end`]: () => json(mine()) });
     const user = userEvent.setup();

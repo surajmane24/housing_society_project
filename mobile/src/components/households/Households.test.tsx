@@ -288,6 +288,28 @@ describe('my flat (S-18, phone)', () => {
     });
   });
 
+  it('at the limit of a day it says how long to wait (F-025 AC-12.8)', async () => {
+    const s = setup(
+      RESIDENT,
+      {},
+      {
+        'GET /api/v1/my-flats': () => json([mine()]),
+        [`POST /api/v1/my-flats/${FLAT}/family`]: () =>
+          problem(429, 'RATE_LIMITED', { limit: 'FAMILY_ADD', retryAfterSeconds: 7200 }),
+      },
+    );
+    await renderApp(<MyFlatScreen />, { fetch: s.fetch });
+    await fireEvent.press(await screen.findByTestId('add-family'));
+    await fireEvent.changeText(screen.getByTestId('fam-name'), 'Kiran Patil');
+    await fireEvent.changeText(screen.getByTestId('fam-mobile'), '98765 43210');
+    await fireEvent.changeText(screen.getByTestId('fam-email'), 'new@example.in');
+    await fireEvent.press(screen.getByTestId('fam-relation-SPOUSE'));
+    await fireEvent.press(screen.getByTestId('fam-save'));
+    expect(
+      await screen.findByText('You tried to add family members too often today. Please try again in about 2 hours.'),
+    ).toBeTruthy();
+  });
+
   it('removes a family member with the last day and the version of the link', async () => {
     const s = setup(
       RESIDENT,

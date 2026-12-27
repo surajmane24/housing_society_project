@@ -88,10 +88,11 @@ public class LinkCommandService {
     private final LinkQueryService linkQuery;
     private final Clock clock;
     private final MyFlatService myFlats;
+    private final FamilyAddLimit familyLimit;
     private final int maxFamily;
 
     public LinkCommandService(FlatLinkRepository links, TenancyRepository tenancies, FlatRepository flats, ResidentAccessService access,
-            SocietyService societies, CallerCheck callers, AuditLog audit, FlatQueryService query, LinkQueryService linkQuery, Clock clock, MyFlatService myFlats,
+            SocietyService societies, CallerCheck callers, AuditLog audit, FlatQueryService query, LinkQueryService linkQuery, Clock clock, MyFlatService myFlats, FamilyAddLimit familyLimit,
             @org.springframework.beans.factory.annotation.Value("${hsp.flat.max-family-per-household:20}") int maxFamily) {
         this.links = links;
         this.tenancies = tenancies;
@@ -104,6 +105,7 @@ public class LinkCommandService {
         this.linkQuery = linkQuery;
         this.clock = clock;
         this.myFlats = myFlats;
+        this.familyLimit = familyLimit;
         this.maxFamily = Math.max(1, Math.min(50, maxFamily)); // design 4.4: 1 to 50
     }
 
@@ -433,26 +435,38 @@ public class LinkCommandService {
     /**
      * AC-7.1 to 7.7: an Owner or Tenant adds a family member to <b>his own household</b>. A family member of the flat may not (403). A
      * number that is already in HSP is refused with the neutral answer (decision D-1), except a person already linked to this flat
-     * (AC-7.6): the resident learns nothing about who else is in the society.
+     * (AC-7.6): the resident learns nothing about who else is in the society. Refusals because of the number or the address are counted
+     * and come back as a result, see {@link FamilyTry} (F-025 AC-12.8).
      */
     @Transactional
-    public MyFamilyResult addFamilyAsResident(CurrentUser caller, UUID flatId, MyFamilyRequest request) {
+    public FamilyTry addFamilyAsResident(CurrentUser caller, UUID flatId, MyFamilyRequest request) {
         FlatLink mine = beginResident(caller, flatId);
+        familyLimit.requireRoom(caller);
         Flat flat = mine.getFlat();
         LocalDate movedIn = request.movedInOn() == null ? BusinessTime.today(clock) : pastDate(request.movedInOn(), "movedInOn");
         MobileNumber mobile = MobileNumber.of(request.mobile());
         List<FlatLink> current = links.findCurrentOfFlat(flatId);
-        access.findMemberIdByMobile(mobile).ifPresent(existing -> {
-            if (current.stream().anyMatch(l -> l.getMemberId().equals(existing) && sameHousehold(l, mine))) {
-                throw new HspException(ErrorCode.ALREADY_LINKED, "The person already lives in this household");
-            }
-        });
+        EmailAddress email = EmailAddress.of(request.email());
+        Optional<UUID> existing = access.findMemberIdByMobile(mobile);
+        if (existing.isPresent() && current.stream().anyMatch(l -> l.getMemberId().equals(existing.get()) && sameHousehold(l, mine))) {
+            return refused(caller, new HspException(ErrorCode.ALREADY_LINKED, "The person already lives in this household"));
+        }
         requireRoom(current, mine.getHousehold());
-        Who who = invited(access.inviteResident(caller, request.name(), mobile, EmailAddress.of(request.email()), "email", Role.FAMILY_MEMBER, true));
+        Optional<HspException> refusal = access.familyRefusal(mobile, email, "email");
+        if (refusal.isPresent()) {
+            return refused(caller, refusal.get());
+        }
+        Who who = invited(access.inviteResident(caller, request.name(), mobile, email, "email", Role.FAMILY_MEMBER, true));
         create(flat, who, mine.getTenancy(), LinkRelation.FAMILY, mine.getHousehold(), request.familyRelation(), false, movedIn, caller.memberId());
         flats.forceIncrementVersion(flat);
         syncRoles(List.of(who.memberId()), Set.of());
-        return new MyFamilyResult(myFlats.get(caller, flatId), who.invited());
+        familyLimit.countAdded(caller);
+        return new FamilyTry(new MyFamilyResult(myFlats.get(caller, flatId), who.invited()), null);
+    }
+
+    private FamilyTry refused(CurrentUser caller, HspException refusal) {
+        familyLimit.countRefused(caller, refusal.code());
+        return new FamilyTry(null, refusal);
     }
 
     /** AC-7.4, 7.5: the head of a household ends a family member of his own household; never his own link and never another household's. */

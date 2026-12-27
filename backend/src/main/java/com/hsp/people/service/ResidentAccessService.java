@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -100,7 +101,7 @@ public class ResidentAccessService {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
         }
         if (!neutral) {
-            limit.take(caller); // F-025 AC-12.7; a resident has his own limit (FamilyAddLimit)
+            limit.take(caller); // F-025 AC-12.7; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
         }
         commands.refuseNumberInUse(mobile, null, neutral);
         addresses.check(email, null, Set.of(residentRole), emailField);
@@ -112,6 +113,12 @@ public class ResidentAccessService {
         audit.record(AuditAction.INVITE, member.getSocietyId(), new AuditLog.Target("member", member.getId()),
                 Map.of("roles", List.of(residentRole.name()), "via", "flat", "path", neutral ? "FAMILY" : "ADMIN", "emailHash", addresses.hash(email)));
         return new MemberRef(member.getId(), person.getName(), true);
+    }
+
+    /** Why a resident may not add a family member with this number and address, not thrown (F-025 AC-12.8); in the order and with the neutral answers of {@link #inviteResident}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<HspException> familyRefusal(MobileNumber mobile, EmailAddress email, String emailField) {
+        return commands.numberRefusal(mobile, null, true).or(() -> addresses.refused(email, null, Set.of(Role.FAMILY_MEMBER), emailField));
     }
 
     /**
