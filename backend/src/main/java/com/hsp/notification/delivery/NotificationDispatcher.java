@@ -2,6 +2,8 @@ package com.hsp.notification.delivery;
 
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.error.ErrorCode;
+import com.hsp.common.error.HspException;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
@@ -33,6 +35,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
@@ -50,11 +53,18 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * and records the result. A temporary failure after the last attempt is {@code FAILED}: it is never queued again, because the worker
  * would send the masked text; the person asks for a new code. When the server stops first, the lease runs out and the interruption rule
  * of {@link DeliveryWorker} marks the Delivery {@code FAILED INTERRUPTED} (it is never sent again).
+ *
+ * <p>B-046: this server keeps at most {@code hsp.notification.dispatch-queue} sends, waiting and running together. The place is taken inside
+ * the transaction: when none is left the caller gets {@code NOTIFICATIONS_BUSY} at once and nothing is stored. Login codes do not come
+ * here; they have their own queues ({@code LoginCodeDispatcher}).
  */
 @Component
 public class NotificationDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationDispatcher.class);
+    private static final int THREADS = 4;
+    /** Told to a person who found no place. */
+    private static final int BUSY_RETRY_SECONDS = 60;
 
     private final NotificationStore store;
     private final NotificationRepository notifications;
@@ -65,7 +75,8 @@ public class NotificationDispatcher {
     private final Clock clock;
     private final boolean async;
     private final long[] retryDelaysMillis;
-    private final ExecutorService executor = Executors.newFixedThreadPool(2, r -> {
+    private final Semaphore places;
+    private final ExecutorService executor = Executors.newFixedThreadPool(THREADS, r -> {
         Thread t = new Thread(r, "notification-dispatcher");
         t.setDaemon(true);
         return t;
@@ -74,7 +85,9 @@ public class NotificationDispatcher {
     @Autowired
     public NotificationDispatcher(NotificationStore store, NotificationRepository notifications, ChannelSenders senders, TemplateRenderer renderer,
             DeliveryWorker worker, NotificationProperties properties, Clock clock, @org.springframework.beans.factory.annotation.Value("${hsp.notification.async:true}") boolean async,
-            @org.springframework.beans.factory.annotation.Value("${hsp.notification.dispatch-retry-millis:0,5000,20000}") long[] retryDelaysMillis) {
+            @org.springframework.beans.factory.annotation.Value("${hsp.notification.dispatch-retry-millis:0,5000,20000}") long[] retryDelaysMillis,
+            @org.springframework.beans.factory.annotation.Value("${hsp.notification.dispatch-queue:200}") int queue) {
+        this.places = new Semaphore(Math.max(1, queue));
         this.store = store;
         this.notifications = notifications;
         this.senders = senders;
@@ -109,18 +122,55 @@ public class NotificationDispatcher {
             return;
         }
         Map<String, Value> secret = Map.copyOf(values);
+        runAfterCommit(type.code(), () -> sendAll(type, secret, to, claimed, languageOf, leaseUntil, actor));
+    }
+
+    /**
+     * Runs {@code send} on a thread of the dispatcher, in the society of the caller, after the transaction of the caller commits; never after
+     * a rollback. Takes one place of the queue now.
+     *
+     * @param what the Notification type, for the log
+     * @throws HspException {@code NOTIFICATIONS_BUSY} when every place is taken; the caller lets it through, so its transaction rolls back
+     */
+    public void runAfterCommit(String what, Runnable send) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("The dispatcher is called inside the transaction that stores what it sends");
+        }
+        UUID society = SocietyContext.require();
+        if (!places.tryAcquire()) {
+            throw new HspException(ErrorCode.NOTIFICATIONS_BUSY, "All places of the message queue are taken").with("retryAfterSeconds", BUSY_RETRY_SECONDS);
+        }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            private boolean handedOver;
+
             @Override
             public void afterCommit() {
-                Future<?> done = executor.submit(() -> SocietyContext.runAs(society, () -> sendAll(type, secret, to, claimed, languageOf, leaseUntil, actor)));
+                Future<?> done = executor.submit(() -> {
+                    try {
+                        SocietyContext.runAs(society, send);
+                    } catch (RuntimeException e) {
+                        log.error("The dispatcher of {} failed: {}", what, e.getClass().getSimpleName());
+                    } finally {
+                        places.release();
+                    }
+                });
+                handedOver = true;
                 if (!async) {
                     try {
                         done.get(2, TimeUnit.MINUTES);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     } catch (ExecutionException | TimeoutException e) {
-                        log.error("The dispatcher of {} failed: {}", type.code(), e.getClass().getSimpleName());
+                        log.error("The dispatcher of {} failed: {}", what, e.getClass().getSimpleName());
                     }
+                }
+            }
+
+            /** After a rollback, and when the send could not be handed over (the server stops): the place is free again. */
+            @Override
+            public void afterCompletion(int status) {
+                if (!handedOver) {
+                    places.release();
                 }
             }
         });

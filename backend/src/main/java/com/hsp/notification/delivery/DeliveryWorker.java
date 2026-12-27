@@ -109,9 +109,8 @@ public class DeliveryWorker {
         }
     }
 
-    /** Sends the waiting Deliveries of one Notification now (test message, e-mail code); ones a worker holds are left to it. */
-    public int sendNow(UUID notificationId) {
-        String actor = AuditLog.currentActor();
+    /** Sends the waiting Deliveries of one Notification now (test message) in the name of {@code actor}; ones a worker holds are left to it. */
+    public int sendNow(UUID notificationId, String actor) {
         Instant now = clock.instant();
         Instant leaseUntil = lease(now);
         List<ClaimedDelivery> claimed = tx.execute(s -> store.claimDeliveriesOf(notificationId, now, leaseUntil, actor));

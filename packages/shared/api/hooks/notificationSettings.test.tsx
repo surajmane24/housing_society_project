@@ -9,6 +9,7 @@ import {
   societyNotificationSettingsKey,
   useMyNotificationSettings,
   useSaveSocietyNotificationSettings,
+  useSendTestNotification,
   useSocietyNotificationSettings,
   useUpdateMyNotificationSettings,
 } from './notificationSettings';
@@ -64,5 +65,69 @@ describe('notification settings hooks (F-010 N6, N7, N13, N14)', () => {
     });
     expect(s.queryClient.getQueryData<{ devices: number }>(myNotificationSettingsKey)?.devices).toBe(2);
     expect(s.calls()).toEqual(['GET /api/v1/me/notification-settings', 'PUT /api/v1/me/notification-settings']);
+  });
+});
+
+describe('the result of a test message (B-046, AC-B046.2)', () => {
+  const answer = (status: string, reason?: string) => ({
+    id: 't1',
+    results: [
+      { channel: 'IN_APP', status: 'SENT' },
+      { channel: 'EMAIL', status, reason },
+    ],
+  });
+
+  function screenWith(read: () => Response) {
+    const s = setup();
+    const fetch = vi.fn(async (r: Request) => (r.method === 'POST' ? json(answer('SENDING')) : read()));
+    const client = createHspClient({ baseUrl: 'http://x', fetch: fetch as unknown as typeof globalThis.fetch });
+    const reads = () => fetch.mock.calls.filter(([r]) => r.url.endsWith('/me/test-notification/t1')).length;
+    return { hook: renderHook(() => useSendTestNotification(client), { wrapper: s.wrapper }), reads };
+  }
+  const email = (hook: ReturnType<typeof screenWith>['hook']) => hook.result.current.data?.results[1];
+
+  it('is asked for every 2 seconds until it is known, and then no more', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let status = 'SENDING';
+      const { hook, reads } = screenWith(() =>
+        json(answer(status, status === 'NOT_SENT' ? 'ADDRESS_REFUSED' : undefined)),
+      );
+      act(() => hook.result.current.mutate());
+      await waitFor(() => expect(reads()).toBe(1));
+      expect(hook.result.current.isPending).toBe(true);
+      expect(email(hook)?.status).toBe('SENDING');
+      status = 'NOT_SENT';
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
+      await waitFor(() => expect(email(hook)).toMatchObject({ status: 'NOT_SENT', reason: 'ADDRESS_REFUSED' }));
+      expect(hook.result.current.isPending).toBe(false);
+      const known = reads();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(reads()).toBe(known);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['the server knows no result', () => json(answer('SENDING'))],
+    ['the server cannot be asked', () => new Response('', { status: 500 })],
+  ])('is "No answer in time" after 60 seconds when %s', async (_name, read) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { hook, reads } = screenWith(read);
+      act(() => hook.result.current.mutate());
+      await waitFor(() => expect(reads()).toBe(1));
+      await act(() => vi.advanceTimersByTimeAsync(50_000));
+      expect(hook.result.current.isPending).toBe(true);
+      await act(() => vi.advanceTimersByTimeAsync(14_000));
+      await waitFor(() => expect(email(hook)).toMatchObject({ status: 'NOT_SENT', reason: 'TIMEOUT' }));
+      expect(hook.result.current.isPending).toBe(false);
+      const last = reads();
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(reads()).toBe(last);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

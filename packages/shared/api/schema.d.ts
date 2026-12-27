@@ -1576,6 +1576,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/test-notification/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-bills": {
         parameters: {
             query?: never;
@@ -5813,9 +5829,11 @@ export interface components {
             /** @enum {string|null} */
             reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
-            status: "SENT" | "NOT_SENT";
+            status: "SENDING" | "SENT" | "NOT_SENT";
         };
         TestNotificationResult: {
+            /** Format: uuid */
+            id: string;
             results: components["schemas"]["TestChannelResult"][];
         };
         TokenResponse: {
@@ -8796,6 +8814,28 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestNotificationResult"];
+                };
+            };
+        };
+    };
+    result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

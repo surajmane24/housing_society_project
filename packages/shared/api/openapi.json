@@ -7311,7 +7311,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "SENT", "NOT_SENT" ],
+            "enum" : [ "SENDING", "SENT", "NOT_SENT" ],
             "type" : "string"
           }
         },
@@ -7320,6 +7320,10 @@
       },
       "TestNotificationResult" : {
         "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "results" : {
             "items" : {
               "$ref" : "#/components/schemas/TestChannelResult"
@@ -7327,7 +7331,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "results" ],
+        "required" : [ "id", "results" ],
         "type" : "object"
       },
       "TokenResponse" : {
@@ -11827,6 +11831,33 @@
     "/api/v1/me/test-notification" : {
       "post" : {
         "operationId" : "send",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestNotificationResult"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "my-test-notification-controller" ]
+      }
+    },
+    "/api/v1/me/test-notification/{id}" : {
+      "get" : {
+        "operationId" : "result",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {

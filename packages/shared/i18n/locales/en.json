@@ -341,6 +341,7 @@
     "COMPLAINT_RATING_NOT_POSSIBLE": "This complaint cannot be rated.",
     "COMPLAINT_ALREADY_REMOVED": "This was removed already.",
     "EXPORT_IN_PROGRESS": "Your last export is still being made. Please wait.",
+    "NOTIFICATIONS_BUSY": "The server is busy sending messages. Please try again in a minute.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
     "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
@@ -1740,6 +1741,7 @@
       "EMAIL": "E-mail"
     },
     "status": {
+      "SENDING": "Sending...",
       "SENT": "Sent",
       "NOT_SENT": "Not sent"
     },

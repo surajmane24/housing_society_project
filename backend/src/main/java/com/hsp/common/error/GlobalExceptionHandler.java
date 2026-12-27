@@ -159,13 +159,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * A decimal that cannot be read (a number with an exponent such as "1e2", or text) is a 400 on ITS FIELD, like every other bad value
-     * (BR-7, F-005 BUG-2). Every other unreadable body stays the generic 400.
+     * A number that cannot be read is a 400 on ITS FIELD, like every other bad value: a decimal with an exponent such as "1e2" or text (BR-7, F-005
+     * BUG-2), and a whole number that is none, such as 3.5 (B-046). Every other unreadable body stays the generic 400.
      */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
-        if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && ife.getTargetType() == java.math.BigDecimal.class && !ife.getPath().isEmpty()) {
+        if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && numberKey(ife.getTargetType()) != null && !ife.getPath().isEmpty()) {
+            String key = numberKey(ife.getTargetType());
             StringBuilder path = new StringBuilder();
             for (tools.jackson.core.JacksonException.Reference r : ife.getPath()) {
                 if (r.getPropertyName() != null) {
@@ -175,9 +176,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 }
             }
             HttpServletRequest request = servlet(webRequest);
-            return respond(validation(request, List.of(new FieldErrorDto(path.toString(), "validation.money", problems.message("validation.money", request)))));
+            return respond(validation(request, List.of(new FieldErrorDto(path.toString(), key, problems.message(key, request)))));
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, webRequest);
+    }
+
+    /** The text for a refused number of this type; null for every other type. */
+    private static String numberKey(Class<?> type) {
+        if (type == java.math.BigDecimal.class) {
+            return "validation.money";
+        }
+        return type != null && com.hsp.common.json.StrictNumbersModule.TYPES.contains(type) ? "validation.invalid" : null;
     }
 
     @Override

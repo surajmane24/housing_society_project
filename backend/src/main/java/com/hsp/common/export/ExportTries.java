@@ -51,6 +51,11 @@ public class ExportTries {
                 .param("id", UUID.randomUUID()).param("society", society).param("member", member).param("now", utc(clock.instant())).update();
     }
 
+    /** B-046: from here to the end of this transaction a statement may take this long, instead of the limit every connection starts with. */
+    void allowStatements(Duration limit) {
+        jdbc.sql("select set_config('statement_timeout', :millis, true)").param("millis", String.valueOf(limit.toMillis())).query(String.class).single();
+    }
+
     /** Deletes the rows of all societies that are older than 24 hours; the age is fixed in the database function. */
     public int purge() {
         return jdbc.sql("select hsp_rls.purge_export_attempts()").query(Integer.class).single();

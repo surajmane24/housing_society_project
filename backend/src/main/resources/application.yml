@@ -12,6 +12,12 @@ spring:
     hikari:
       # F-024: a wrong application user must reach DatabaseRoleCheck (its message names the fix), not a pool start error
       initialization-fail-timeout: -1
+      # B-046: per server. About 8 for background work (4 messages, 2 login codes, 2 jobs), 2 for exports, 10 for requests; two servers use 40 of
+      # the 100 connections PostgreSQL allows
+      maximum-pool-size: ${HSP_DB_POOL_SIZE:20}
+      # B-046: no statement runs longer; an export sets its own limit (ExportGate). On the connection and never on the database role:
+      # DatabaseRoleCheck refuses a role with own settings. The migration has connections of its own without this limit
+      connection-init-sql: SET statement_timeout TO '${HSP_DB_STATEMENT_TIMEOUT:60s}'
       data-source-properties:
         # SEC-28: the server must not put the offending value (a mobile number) into error texts that reach logs
         logServerErrorDetail: false
@@ -219,6 +225,9 @@ hsp:
   notification:
     # F-010 R-5 / Q11: the languages whose Templates are sent; product owner 2026-12-21: hi and mr texts approved (Q11)
     approved-languages: ${HSP_NOTIFICATION_LANGUAGES:en,hi,mr}
+    # B-046: codes for an address, messages about a changed address and test messages that wait or are being sent on this server (4 at a time);
+    # one more is answered with 503 NOTIFICATIONS_BUSY at once
+    dispatch-queue: ${HSP_NOTIFICATION_DISPATCH_QUEUE:200}
     # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles are drafts, so everybody gets them in English. The product owner has not
     # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
     unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025}

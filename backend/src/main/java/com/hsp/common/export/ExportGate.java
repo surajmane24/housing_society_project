@@ -131,6 +131,7 @@ public class ExportGate {
         long start = System.nanoTime();
         UUID society = caller.societyId();
         UUID member = caller.memberId();
+        tries.allowStatements(properties.timeLimit());
         if (!locks.tryLock("export:" + society + ":" + member)) {
             throw inProgress(); // on another server
         }

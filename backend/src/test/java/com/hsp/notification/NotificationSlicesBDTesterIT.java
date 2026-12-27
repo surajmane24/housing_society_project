@@ -112,7 +112,7 @@ class NotificationSlicesBDTesterIT extends AbstractIntegrationTest {
         notice(w.society, m, "tok-1");
         nts.process(w.society);
         LoggedIn web = w.as(m);
-        answers.append(mvc.perform(post("/api/v1/me/test-notification").header("Authorization", web.bearer())).andExpect(status().isOk()).andReturn()
+        answers.append(mvc.perform(post("/api/v1/me/test-notification").header("Authorization", web.bearer())).andExpect(status().isAccepted()).andReturn()
                 .getResponse().getContentAsString());
         assertThat(phones.sent()).as("the recording phone got both pushes").hasSize(2);
         String list = w.api.get(w.admin, "/api/v1/notifications").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

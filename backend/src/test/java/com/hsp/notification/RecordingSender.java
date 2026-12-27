@@ -27,6 +27,7 @@ public class RecordingSender implements ChannelSender {
     private final Queue<SendResult> script = new ConcurrentLinkedQueue<>();
     private final Set<UUID> unreachable = ConcurrentHashMap.newKeySet();
     private volatile long delayMillis;
+    private volatile java.util.concurrent.CountDownLatch gate;
     private volatile boolean setUp = true;
     private volatile RuntimeException failure;
     private final java.util.concurrent.atomic.AtomicLong hangOnceMillis = new java.util.concurrent.atomic.AtomicLong();
@@ -57,6 +58,14 @@ public class RecordingSender implements ChannelSender {
     public SendResult send(OutgoingMessage message) {
         calls.add(message);
         callsPerDelivery.computeIfAbsent(message.deliveryId(), k -> new AtomicInteger()).incrementAndGet();
+        java.util.concurrent.CountDownLatch held = gate;
+        if (held != null) {
+            try {
+                held.await(60, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         long hang = hangOnceMillis.getAndSet(0);
         if (hang > 0) {
             hungDelivery = message.deliveryId();
@@ -90,6 +99,11 @@ public class RecordingSender implements ChannelSender {
     /** The Delivery of the call that hung ({@link #hangOnce}), or null. */
     public UUID hungDelivery() {
         return hungDelivery;
+    }
+
+    /** Every call waits until the gate opens (at most a minute): a mail server that takes its time (B-046). */
+    public void holdUntil(java.util.concurrent.CountDownLatch gate) {
+        this.gate = gate;
     }
 
     public void delay(long millis) {
@@ -126,6 +140,7 @@ public class RecordingSender implements ChannelSender {
         script.clear();
         unreachable.clear();
         delayMillis = 0;
+        gate = null;
         setUp = true;
         failure = null;
         hangOnceMillis.set(0);
