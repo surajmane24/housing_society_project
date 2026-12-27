@@ -52,3 +52,51 @@ Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `p
 > 5. Prove it: the number of integration tests in both parts together equals the last run before the split (CI 52153391726: "Tests run: 2118"; compare this number, not the skipped ones, because one test skips itself from the 28th of a month); no class is missing or run twice; two green CI runs with their times written down. Watch out: the API contract step needs the file that an integration test writes, so it stays with that part; `compose.yaml` stays as it is for local use; the names of the jobs are needed for B-088.
 > 6. Limits: do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; stop only what you started. The repository is public: open weaknesses by effect only, no personal data, no secret. Stage files by name, no `git add -A`. Use Node 24 for commits.
 > 7. Write `docs/phases/P1-core/03-dev-notes.md` (batch 1), set the state of step 1 in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit and push. The round runs without stopping: the next agent is **business-analyst** (step 2, `01-requirements.md` in this folder). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+## 2026-12-28 01:23 — developer → business-analyst (batch 1)
+**Phase:** Phase 1, fix round  **Stage result:** DONE
+**Plan status set to:** features unchanged (all Done); step 1 of `fix-round-plan.md` Built; B-099, B-015, B-025 "Built, for the Manager to close"
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** this one (`P1: dev — batch 1 notes, plan and handoff`)  **Pushed:** yes
+
+### What I did
+- **B-099:** two integration jobs. `backend/src/test/it-part-1.txt` is the list of the first and the exception of the second. 1,088 + 1,030 = 2,118 tests, as before; every one of the 353 classes once.
+- **B-015:** traces of a failed `e2e` run are kept 7 days. All 31 stored traces searched: only invented data, no secret.
+- **B-025:** `.github/scripts/ci-images.sh` fetches the four images by digest from public mirrors, no account, no secret.
+- CI 52158737276 on `0b992d38`, two attempts, green in all five jobs. The two parts took 11:46 / 10:22 and 11:34 / 11:48 minutes. 1,627 unit tests, 135 browser tests.
+- **Job names for B-088:** `backend`, `backend-integration-1`, `backend-integration-2`, `frontend`, `e2e`.
+
+### Self-verification
+- 3 of 3 items, table in `03-dev-notes.md` section 8.
+- Not seen in a real run: the second image sources (only tried with a stand-in for docker), and the 7 days on a stored file (no `e2e` run has failed since).
+
+### Instructions for business-analyst
+1. Read `fix-round-plan.md` sections 2 to 6, then the backlog row of each item in `docs/PROJECT_PLAN.md` section 5.
+2. Write `01-requirements.md` in this folder: a few testable criteria for each item of batches 2 to 11, with the defaults of section 5 marked "Default applied, product owner to review".
+3. Correct the old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060).
+4. Watch out: the repository is public, so describe open weaknesses by their effect only. Leave what the architect decides (section 4) open and say so.
+
+### Open questions / blockers
+- None that blocks. For the product owner: D-8 to review; the five job names for B-088; delete the 31 old traces or let them end by themselves (the last on 2027-03-27).
+
+Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 1 → Built
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `business-analyst` |
+| **Feature** | Phase 1 phase-end fix round, step 2 (requirements for batches 2 to 11), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: batch 1 is built and pushed; `fix-round-plan.md` holds items, order and defaults |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: defaults D-1 to D-14 (none approved); the five job names for B-088; the 31 old traces |
+
+**Copy-paste prompt:**
+> Use the **business-analyst** agent for the **Phase 1 phase-end fix round, step 2 (requirements for batches 2 to 11)** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2 to 6) → the latest note in `docs/phases/P1-core/HANDOFF.md` (developer → business-analyst, 2026-12-28 01:23) → the rows of the items of batches 2 to 11 in `docs/PROJECT_PLAN.md` section 5 → the old criteria named in point 5.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 1 in `fix-round-plan.md` says Built, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: write `docs/phases/P1-core/01-requirements.md` with a few testable criteria for each item of batches 2 to 11 (B-062, B-046, B-093, B-028; B-004, B-030, B-073; B-089, B-090, B-095; B-091, B-092, B-097, B-096, B-094, B-098; B-065, B-084, B-069; B-082, B-083, B-085, B-044; B-067, B-074, B-075, B-076, B-077, B-072; B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060; B-043, B-022, B-087, B-024 part, B-007 point O-4). Say who may see or do what, and the texts in English, Hindi and Marathi where an item has one.
+> 5. Correct the old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060). Use the defaults D-1 to D-14 and mark each "Default applied, product owner to review"; none is approved. Leave open what the architect decides (plan section 4), and say so at the item. No new scope.
+> 6. Watch out: the repository is public. Describe open weaknesses by their effect only, no personal data, no secret. Stage files by name, no `git add -A`. Use Node 24 for commits (the pre-commit hook needs it).
+> 7. Set step 2 in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit (`P1: requirements — 01-requirements.md`) and push. The round runs without stopping: the next agent is **architect** (step 3, `02-design.md`). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.

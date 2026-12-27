@@ -15,7 +15,7 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 ## 2. Steps of the round
 | Step | Who | What | State |
 |---|---|---|---|
-| 1 | developer | Batch 1 (CI) | Pending |
+| 1 | developer | Batch 1 (CI) | Built 2026-12-28 (`03-dev-notes.md`, CI 52158737276 green twice); checked at G-1 |
 | 2 | business-analyst | `01-requirements.md` in this folder: a few testable criteria for each item of batches 2 to 11, with the defaults of section 5; corrections to old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060) | Pending |
 | 3 | architect | `02-design.md` in this folder: the questions of section 4, ADR amendments, task list per batch, the numbers of the new migrations (the next free one is V34) | Pending |
 | 4 | developer | Batches 2, 3, 4 (before any server) | Pending |
