@@ -364,3 +364,60 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: build **slice D** (T-D1 to T-D8: an address changes safely) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
 > 5. Focus on: T-D1 to T-D8. The next migration is V32. Reuse: `LoginAddresses.check` (sharing rules, needs the society lock), `EmailAddressField`, `EmailStateText`, `NoEmailNotice`, `PEOPLE_LOGIN_EMAIL`, `CommandRunner`, `inEveryLanguage` and `text` in `web/e2e/support.ts`. Watch out: every new mail or notification text goes into `notifications-f025*.properties`, so it stays English until approved; `PUT /me` still takes the address and does not check the sharing rules, T-D3 ends that; the button of the home notice must lead to S-62; never edit V29 to V31; a new migration also goes into `HealthAndFlywayIT`; other modules use only `com.hsp.notification.api` (`GuardRailRulesTest`); a test in the shared database checks its own rows only; the only Society Admin must never be locked out; no full address in a log or record; Hindi and Marathi texts in the same commit; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-27 11:44 — developer → developer (slice D done, slice E next)
+
+**Feature:** F-025 Login codes by e-mail **Stage result:** DONE (slice D of seven slices)
+**Plan status set to:** Design done (unchanged until all slices are built)
+**Branch:** `feature/F-025-login-codes-by-email` **Last code commit:** `bc8d46be` **Pushed:** yes, CI 52061186776 green in all four jobs
+
+### What I did
+
+- T-D1 to T-D8, one commit per task (T-D2 before T-D1): a login address changes only with a code from the old and one from the new mailbox, by a Society Admin for somebody else, or by the operator. `PUT /me` has no address any more.
+- Every protection was taken away in a copy, one at a time, and its test was red (notes 11.6).
+- Two loggers of libraries that write whole objects at DEBUG or TRACE stay at INFO now (found by `NoSecretAnywhereIT`).
+- CI 52056620120 and 52058797200 were red, one test each; causes read, repaired, nothing loosened (notes 11.9).
+
+### Self-verification
+
+- Table: `03-dev-notes.md` 11.13. ⚠️ only where a part belongs to T-F1 and T-F2: AC-15.2, 15.3, 15.4.
+- Not run, not passed: OC-1 to OC-8, DC-15, DC-17.
+
+### Instructions for developer (slice E and the end tasks)
+
+1. Read: `CLAUDE.md` → `02-design.md` sections 0, 3, 4, 5.9, 5.10, 6, 7, 9 (slices E and End), 10, 12 → `03-dev-notes.md` sections 10 and 11.
+2. Do: T-E1 to T-E5, then T-F1 to T-F4, one commit per task. The next migration is V33.
+3. Reuse: `ActionLimiter` and `PeopleAdminLimit` (T-E3, T-E4), `LoginGuard.afterAddressChange` (forget the known devices there), `AddressChanges`, `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`.
+4. Watch out for: notes 11.12. T-E2a and T-E2b are a cut option of the Manager: build them unless he says otherwise.
+
+### Open questions / blockers
+
+- Product owner, to review, none approved: Q1 to Q17, Q19, N-1 to N-11 and the new N-12 to N-15 (notes 11.11). Q18 is open. The Hindi and Marathi texts of slices B to D are drafts.
+- Manager: he may review after slice D (design section 9). No blocker.
+
+Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-email` ✅, status → Design done (unchanged; slices 0, A, B, C and D of seven built)
+
+
+## ▶ START NEXT AGENT
+
+| | |
+|---|---|
+| **Next agent** | `developer` (slice E and the end tasks) |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: slices 0, A, B, C and D are pushed, CI 52061186776 is green in all four jobs on the last code commit `bc8d46be`, slice E needs nothing else |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-15 (N-12 to N-15 are new: notes 11.11). The Hindi and Marathi texts of slices B to D are drafts: the mails go out in English until you approve them, the screens show the drafts. Q18 (mail provider and sender domain) before the first real person logs in |
+
+**Copy-paste prompt:**
+
+> Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+>
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.9 to 5.11, 6, 7, 9 slices E and End, 10, 11, 12) → `01-requirements.md` (US-12, US-13 AC-13.6 and 13.8, US-15, US-16, section 4a) → `03-dev-notes.md` (sections 10 and 11) → the latest note in `HANDOFF.md` (developer → developer, slice D).
+> 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
+> 3. Check before starting: `bc8d46be` is in the history, CI 52061186776 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). Look at the CI run of the last documents commit too. If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice E** (T-E1 to T-E5: limits against misuse, known device) and the **end tasks** T-F1 to T-F4 → deliver the code, one commit per task, pushed with CI green in all four jobs, `03-dev-notes.md` completed with every AC, status `Dev done`.
+> 5. Focus on: T-E1 to T-E5, T-F1 to T-F4. The next migration is V33. Reuse: `ActionLimiter` and `PeopleAdminLimit` (the other actions of a Society Admin join in T-E3), `LoginGuard.afterAddressChange` (known devices are forgotten there), `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`. Watch out: a limit must never lock out the only Society Admin; the lock `otp-mobile` stays first; every new mail text goes into `notifications-f025*.properties`; never edit V29 to V32; a new migration also goes into `HealthAndFlywayIT`; Hindi and Marathi texts in the same commit; a test in the shared database checks its own rows only; `backend-integration` takes 15 to 22 of 30 minutes; never weaken, skip or repeat a test automatically; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).

@@ -1,8 +1,8 @@
 # F-025 Login codes by e-mail: Developer notes
 
-**Author:** developer · **Date:** 2026-12-27 · **Round:** 3 (slice C)
+**Author:** developer · **Date:** 2026-12-27 · **Round:** 4 (slice D)
 
-These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A**, **slice B** (section 9) and **slice C** (section 10). Slices D, E and End are open.
+These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A**, **slice B** (section 9), **slice C** (section 10) and **slice D** (section 11). Slices E and End are open.
 
 ## 1. Task checklist
 
@@ -30,7 +30,16 @@ These notes grow by slice (design section 9). Done so far: **slice 0**, **slice 
 - [x] T-C6 web (`a6cbe2f`)
 - [x] T-C7 phone (`37829f5`)
 - [x] T-C8 every way to create a person (`7f556f0`)
-- [ ] Slices D, E, End
+- [x] T-D2 messages to an address that is only in memory; built before T-D1 (`4de7936a`)
+- [x] T-D1 `V32`, `AddressProofs`, `ActionLimiter` (`0a9e6493`)
+- [x] T-D3 my own address with two codes, `PUT /me` without it (`161b889f`)
+- [x] T-D4 a Society Admin sets the address of somebody else (`a24ae912`)
+- [x] T-D5 `change-email`, README (`7a0928b4`)
+- [x] T-D6 web (`ed15c087`)
+- [x] T-D7 phone (`97e1872f`)
+- [x] T-D8 races, all codes mixed up, no secret left behind (`5371fd70`)
+- [x] A test of the complaint form waits for its uploads (`bc8d46be`)
+- [ ] Slices E, End
 
 ## 2. Slice 0
 
@@ -502,24 +511,207 @@ New defaults: **none.** Q1 to Q17, Q19 and N-1 to N-11 stay "Default applied, pr
 6. **Nothing weakened:** 10.7.
 7. **Clean push:** 10.9.
 
+## 11. Slice D: an address changes safely
+
+### 11.1 What was built
+
+1. **My own address (US-8, S-62).** Step 1: a code from the mailbox I have. Step 2: a code from the mailbox I want. The proof of step 1 belongs to this session, to this address and to 15 minutes. A person without an address has only step 2. `PUT /me` has no address any more.
+2. **A Society Admin (US-9, S-7)** sets the address of somebody else after he agreed to a text. The address is then "not confirmed". Never his own address there.
+3. **The operator (AC-10.2):** `pnpm setup:change-email`, by mobile number, masked summary, asks first. README: "The only Society Admin cannot log in".
+4. **What follows every change, in one place (`AddressChanges`):** sharing rules, new address, every open login code and every open change of the person stops, sessions end (only the session of an own change stays), a mail to the old and to the new address, an inbox item, a message to the other Society Admins for a committee person, a record with keyed hashes. All in one transaction, under the locks in the order number, society, member, mailbox.
+5. **Limits:** 3 started changes in 24 hours, 3 codes an hour, 5 tries for a code, 50 address changes an hour for a Society Admin. One generic counter (`ActionLimiter`, table `action_attempt`).
+6. **`V32`:** purposes `CHANGE_CURRENT` and `CHANGE_NEW` for the codes in `email_confirmation`, table `action_attempt` with row-level security.
+
+### 11.2 No way around the proof
+
+Checked, because this slice carries the protection against a takeover:
+
+| Way | Result |
+| --- | --- |
+| `PUT /me` with an address, also empty | ignored, nothing changes: `MyLoginEmailIT.savingTheProfileDoesNotTouchTheAddress` |
+| Welcome step, invite, flat forms, family form | they make new people only; an address for an existing person is refused (slice C) |
+| Import | the address of an existing person is never changed (slice C, `FlatImportAddressIT`) |
+| `PUT /people/{id}/login-email` for oneself | 409 `OWN_ACCESS`, recorded: `PersonLoginEmailIT.notHisOwn` |
+| Operator commands | only `change-email` changes an address; `setup` creates, `renew-invite` and `mail-check` change none |
+| New code later | build rules: only `LoginAddresses` calls `Person.setEmail`, only `AddressChanges` calls `LoginAddresses.replace`, nothing but `com.hsp.setup` may use `com.hsp.account` (`GuardRailRulesTest`) |
+
+### 11.3 Found on the way
+
+- **Two more loggers write personal data at DEBUG or TRACE** (AC-14.4): Hibernate writes every changed object with all fields (number and address of a person), Spring writes every answer. `NoSecretAnywhereIT` was red with the change of an address. Both stay at INFO now, like the six loggers of slice B. At the normal level nothing was written.
+- **The two unexplained local failures of slice C (10.9) came again, and this time the text was kept.** Both are time limits, not wrong results: `lint-rule.test.ts > flags fetch, …`: "Test timed out in 30000ms" (46 and 48 s; it is the first test that starts ESLint; 0.7 s in CI), and `navigation.test.tsx > without a stored token only the login screen can be opened`: "Exceeded timeout of 15000 ms for a test" (the first test of the file loads every screen). The computer was slow or busy at that time. With nothing else running both suites were green in full, and they are green in CI. No limit was changed.
+
+### 11.4 Files
+
+- **Backend, new:** `V32`; `com.hsp.account` (controllers, services, 5 request and answer types); `common/limit`; `common/security/KeyedHasher`; `auth/service/LoginGuard`; `notification/api/AddressProofs`, `notification/service/DefaultAddressProofs`; `people/service/PeopleAdminLimit`, `people/event/LoginIdentityChangedByOther`.
+- **Backend, changed:** `EmailConfirmation*`, `NotificationRequest`, `NotificationDispatcher`, `EmailSender`, `RecipientFinder`, `NotificationService`, `LoginCodeService`, `SessionService`, `LoginCodeStore`, `SessionStore`, `HmacHasher`, `AuthCleanupJob`, `LoginAddresses`, `ProfileService`, `PeopleCommandService`, `ResidentAccessService`, `SetupCommand`, `FirstSetupService`, `HspApplication`, `AuditAction`, `ErrorCode`, `application.yml`, texts.
+- **Shared:** `api/loginEmail.ts`, `api/hooks/loginEmail.ts`, `api/hooks/people.ts`, `api/errors.ts`, `validation/people.ts`, the contract, three language files.
+- **Web and phone:** `ChangeEmailScreen`, `ChangeEmailForm`, routes `profile/email`; `ProfileScreen`, `ProfileEditForm`, `PersonScreen`, `NoEmailNotice`, `EmailAddressField`.
+- **Tests, new:** `account/*` (6 classes), `loginEmail.test.tsx`, `ChangeEmailScreen.test.tsx` (web, phone), two flows in `login-email.spec.ts`.
+- **Operator:** `scripts/setup-command.mjs`, `package.json`, `README.md`.
+
+### 11.5 Reuse
+
+The table and rules of the confirmation codes (F-010), `LoginAddresses.check`, `MailBudget`, `AdvisoryLock`, `SocietyService.lock`, the notification service, `EmailAddressField`, `FormAlert`, `TickField`, `CheckboxGroup`, `useCountdown`, `emailCodeSchema`, `CommandRunner`, `inEveryLanguage`, `checkScreen`. New reusable parts are in `docs/FEATURE_REGISTRY.md` (yes).
+
+### 11.6 Do the tests catch a fault? (changed code in a copy only)
+
+Each protection was taken away alone. Green with it: 11.9.
+
+| Protection taken away | Red test |
+| --- | --- |
+| the proof of the old mailbox | `MyLoginEmailIT.noStepCanBeSkipped` and four more |
+| the proof belongs to one session | `aProofIsWorthNothingInAnotherSession`, `ofTwoChangesOneWins` |
+| the 15 minutes | `everythingEndsAfterFifteenMinutes` |
+| the 5 tries for a code | `fiveWrongTriesKillEachCode` |
+| the profile form cannot change the address | `savingTheProfileDoesNotTouchTheAddress`; the build rule `GuardRailRulesTest.narrowPathsOnlyFromTheirCallers` |
+| 3 started changes in 24 hours | `threeStartsInADay` |
+| 50 changes an hour for a Society Admin | `PersonLoginEmailIT.fiftyActionsInAnHour` |
+| the sharing rules | `theSharingRulesAreToldOnlyAfterTheProof`, `aCommitteePersonNeedsAnAddressOfHisOwn`, `theSharingRulesHoldForTheAdminToo`, `refusedRequestsChangeNothing` |
+| the rights of the Society Admin are read again under the lock | `anAdminWhoLosesHisRoleWhileHeWaitsIsRefused` |
+| never the own address on S-7 | `notHisOwn` |
+| an address set by somebody else is not confirmed | `theNewAddressIsNotConfirmedAndEverythingOfThePersonEnds` |
+| the sessions end | `afterBothCodes…`, `ofTwoChangesOneWins`, `theNewAddressIsNotConfirmed…` |
+| the open login codes stop | `ChangeRaceIT.aCodeFromBeforeTheChange…`, `aChangeWhileACodeIsBeingMade…` |
+| the lock of the logins of a number | `ChangeRaceIT.aLoginAndAChangeByTheSocietyAdmin…` (a session from the old mailbox stayed open in round 6), `aLoginAndTheOwnChange…` |
+| a change that somebody else made meanwhile counts | `ofTwoChangesOneWins`, `afterAChangeByAnotherTheOpenChangeIsRefusedAtEveryStep` |
+| the mail to the old address | `afterBothCodes…`, `anInvitedOrDeactivatedPersonIsToldByMail`, `theNewAddressIsNotConfirmed…` |
+| the mail to the new address | the same three |
+| the message to the other Society Admins | `theOtherSocietyAdminsAreToldAboutACommitteePerson` |
+| the two loggers of 11.3 at INFO | `NoSecretAnywhereIT.noCodeNoAddressAndNoNumberIsLeftBehindByAChange` (red before the repair, green after) |
+
+### 11.7 Old tests that changed, and why
+
+- `ProfileUpdateIT`, `profileEditSchema` tests, `ProfileScreen.test.tsx` (web, phone), `people.spec.ts`: they changed the address in the profile form. There is no such field now. They check that the address stays, and the new screens have their own tests.
+- `EmailConfirmationIT` changes the address through `LoginAddresses.replace` instead of `PUT /me`; its checks of the codes are the same. That an address cannot be emptied is now in `MyLoginEmailIT` and `PersonLoginEmailIT`.
+- `SecurityStructureIT`: one body for `PUT /me` without the address.
+- `PeopleWriteIT`: "no number in the record" looked for the digit 9. The record of an invite now has the keyed hash of the address (AC-14.6), which has digits. The test leaves out this one value; the rest of the record is searched as before.
+- `LoginEmail.test.tsx`: the button of the home notice leads to S-62.
+- `LoginCodeIT`, `WrongCodeLimitIT`, `AuthCleanupAcrossSocietiesIT`, `PeopleCommandServiceTest`, `ResidentAccessServiceTest`, `HspApplicationCommandTest`: one more constructor or command argument. `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `SqlNameRules`: they know `V32`.
+
+### 11.8 How to run
+
+```
+cd backend && ./mvnw -Dtest='AccountTextsTest,GuardRailRulesTest,SqlNameRulesTest' \
+  -Dit.test='MyLoginEmailIT,PersonLoginEmailIT,AddressFromRequestIT,ChangeRaceIT,CodeMixIT,NoSecretAnywhereIT,OperatorCommandIT,EmailConfirmationIT' verify
+pnpm setup:change-email     # asks for the mobile number and the new address
+cd web && pnpm exec playwright test login-email people
+```
+
+`ChangeRaceIT` takes about 3 minutes locally. To try S-62: log in, *My profile → Change*, read both codes in Mailpit (<http://localhost:8025>).
+
+### 11.9 Results
+
+| What | Run | Passed | Failed |
+| --- | --- | --- | --- |
+| CI 52056620120 (`97e1872f`, T-D7) | four jobs | `backend`, `frontend`, `e2e` | **red:** `backend-integration` 1 of 2,056, `PeopleWriteIT` (11.7) |
+| CI 52058797200 (`5371fd70`, T-D8) | 1,614 unit, 2,062 integration (1 skipped as before), 129 browser tests | all | **red:** `frontend`. All 716 web tests passed, then one error after a test: "ReferenceError: window is not defined", from `ComplaintFormScreen.test.tsx` (F-009). Its last test ended while three uploads were on their way. It waits for them now (`bc8d46be`). I could not make the error come again locally, so the cause is read from the trace, not reproduced |
+| **CI 52061186776 (`bc8d46be`, last code commit), attempt 1** | four jobs | **green in all four** | 0 |
+| Local, changed and affected backend classes | last run of the six most affected classes, after the runs of 11.6: 45 | all | 0. Two older or new tests were red once on the way and are named in 11.3 and 11.7 |
+| Local, browser tests `login-email` on an own stack | 5 | all | 0 |
+| Local, `shared` / `web` / `mobile`, last state | 1,087 / 716 / 452 | all | 0 in the last run; one time limit each in `shared` and `mobile` before (11.3) |
+| `pnpm lint`, `typecheck`, format of the tracked files | | green | 0 |
+
+`backend-integration` took 15.1 and 21.9 minutes in the last two runs with the same tests (limit 30); the difference is the runner. `ChangeRaceIT` takes 53 seconds there. No full local backend run: CI is the full run. The commits T-D1 to T-D7 were pushed together; only the last state was built and tested, not each commit alone.
+
+**Not run:** OC-1 to OC-8 (no mail provider), DC-15 and DC-17 (no device). The phone screens were tested with jest only.
+
+### 11.10 Deviations from the design
+
+1. **T-D2 was committed before T-D1**, because the two code types of T-D1 need the messages to an address of the request.
+2. **`AddressProofs` has `changeState`, `cancel` and `cancelOpen`** instead of `holdsProof` and `consume`; the check of a code runs in its own transaction, so a wrong try is always counted.
+3. **Open changes are kept per session,** not per member. Two devices can both be in a change; the first one wins, the second gets "this was changed, please reload" (AC-8.12).
+4. **The code for the current address also goes to the address of the request,** so a change in between cannot send it elsewhere.
+5. **`ActionLimiter` is generic** (`com.hsp.common.limit`) instead of a part of `account`. The address change of a Society Admin counts already in slice D (AC-9.10); invites and number changes join in T-E3.
+6. **`LoginGuard.afterAddressChange` has no parameter for the known device** yet; slice E adds it.
+7. **`COMMITTEE_LOGIN_CHANGED` is not sent when no other Society Admin exists.**
+8. **A limit can have its own text on the screens** (`errors.RATE_LIMITED_<limit>`); the general text speaks of a new code.
+9. **After a browser reload in step 2 the new address has to be typed again;** the server keeps only its hash.
+10. **AC-8.11, an empty address in `PUT /me`:** the field does not exist any more, so it is ignored like every unknown field (200, the address stays), not answered with an error. In S-62 and in the form of the Society Admin an empty address is refused (400).
+
+### 11.11 Defaults applied, product owner to review
+
+- **N-12** The mails about a changed address begin with "Hello <name>,". AC-8.5 does not mention it; it tells two people with one mailbox whose account it is.
+- **N-13** "Send again" on S-62 waits 60 seconds, as at the login.
+- **N-14** A stored text that is no e-mail address (from before F-025) cannot be proved: the person is sent to the Society Admin.
+- **N-15** An address that differs only in upper and lower case is "nothing to change".
+
+Q1 to Q17, Q19 and N-1 to N-11 stay "Default applied, product owner to review".
+
+### 11.12 Known limits and points for later slices
+
+1. By decision (Q4, ADR-006) a Society Admin or the operator can move an account to another mailbox. It is recorded and told to the old and the new address, and for a committee person to the other Society Admins. **In a society with one Society Admin nobody else is told** besides the person.
+2. For the security tester: the address of a person who has not accepted his invite yet is decided by who invites (F-002, recorded). Please look at this part of the life of an invite too.
+3. The mails of a change need a mail server. When it fails, the change stays, the person has an inbox item, and `change-email` says which mail was not handed over.
+4. `mobile/.../profile/email` and `S-7` were not seen on a real phone (DC-17).
+5. Slice E: known devices after a change (T-E2a), the other actions of the limit per Society Admin (T-E3).
+
+### 11.13 Self-verification (slice D)
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| T-D1, AC-8.2, 8.3 | ✅ | `MyLoginEmailIT.afterBothCodesTheNewAddressIsTheConfirmedLoginAddress`, `noStepCanBeSkipped`, `fiveWrongTriesKillEachCode`; `ChangeEmailScreen.test.tsx` (web, phone); `login-email.spec.ts` |
+| AC-5.5 | ✅ | the codes of F-010 behave as before: `EmailConfirmationIT` |
+| AC-8.7 | ✅ | `aProofIsWorthNothingInAnotherSession`, `everythingEndsAfterFifteenMinutes` |
+| AC-14.1 | ✅ | only keyed hashes are stored: `MyLoginEmailIT`, `NoSecretAnywhereIT` |
+| T-D2, AC-8.5, 15.6 (part) | ✅ | `AccountTextsTest` (texts of the requirements, three languages, hostile name), `AddressFromRequestIT`, `MyLoginEmailIT`. The mails in Mailpit in three languages: T-F2 |
+| AC-14.3 | ✅ | the log has the masked address: `AddressFromRequestIT.theMailGoesToTheAddressOfTheRequest…` |
+| T-D3, AC-7.4, 8.8 | ✅ | `aPersonWithoutAnAddressProvesOnlyTheNewOne`, `aStoredTextThatIsNoAddressCannotBeProved`, S-62 texts in the screen tests |
+| AC-8.1, 8.11 | ✅ | `savingTheProfileDoesNotTouchTheAddress`, `ProfileUpdateIT`, `ProfileScreen.test.tsx` |
+| AC-8.4 | ✅ | `aCancelledChangeIsOver`, `everythingEndsAfterFifteenMinutes`, `fiveWrongTriesKillEachCode`: the old address stays |
+| AC-8.6 | ✅ | `afterBothCodes…`, `ChangeRaceIT.aLoginAndTheOwnChangeLeaveOnlyTheSessionOfTheChange`, `login-email.spec.ts` (second device) |
+| AC-8.9 | ✅ | `threeStartsInADay`, `threeCodesAnHourToNewAddresses`, `describeError.test.ts` |
+| AC-8.10, 11.7 | ✅ | `theSharingRulesAreToldOnlyAfterTheProof`, `aCommitteePersonNeedsAnAddressOfHisOwn`, `theSharingRulesHoldForTheAdminToo`; on the field: `ChangeEmailScreen.test.tsx` |
+| AC-8.12 | ✅ | `ofTwoChangesOneWins`, `PersonLoginEmailIT.afterAChangeByAnotherTheOpenChangeIsRefusedAtEveryStep` |
+| T-D4, AC-9.1 | ✅ | `onlyASocietyAdminOfTheSameSociety`, `anAdminWhoLosesHisRoleWhileHeWaitsIsRefused`, `PermissionMatrixIT` |
+| AC-7.6 | ✅ | `login-email.spec.ts` (address set by the admin, then the login), `anInvitedOrDeactivatedPersonIsToldByMail` |
+| AC-9.3 | ✅ | `ChangeEmailScreen.test.tsx`, `refusedRequestsChangeNothing` (no confirmation: 400) |
+| AC-9.4, 9.5 | ✅ | `theNewAddressIsNotConfirmedAndEverythingOfThePersonEnds`, `ChangeRaceIT` |
+| AC-9.6 | ✅ | `theOtherSocietyAdminsAreToldAboutACommitteePerson` (address and number) |
+| AC-9.7 | ✅ | `notHisOwn`, `ChangeEmailScreen.test.tsx`, `S-7-own-*` |
+| AC-9.8, 9.9 | ✅ | `refusedRequestsChangeNothing`; phone: "a stale page says so" |
+| AC-9.10 | ✅ | `fiftyActionsInAnHour`. The other actions of AC-12.7: T-E3 |
+| AC-14.6 | ✅ | records of set, changed, refused, confirmed, limit reached: `MyLoginEmailIT`, `PersonLoginEmailIT`, `OperatorCommandIT`; the family limit is T-E4 |
+| T-D5, AC-7.8, 10.2 | ✅ | `OperatorCommandIT.theOperatorGivesTheOnlySocietyAdminAnotherAddress` (he logs in afterwards) |
+| AC-10.4, 10.6 | ✅ | `changeEmailSaysWhatItDidAndWhatItDidNot`, `HspApplicationCommandTest` |
+| AC-10.7 | ✅ | README, section "The only Society Admin cannot log in" |
+| T-D6, AC-11.8, 15.1 | ✅ | S-62 says who can log in; three languages in the same commits; hi and mr are drafts |
+| AC-15.2 (part) | ⚠️ | S-62 (start, code of the old address with an error, new address, done, no address), S-7 (form with errors, own address), S-8 in `screenshots/`. The full list of the feature is checked in T-F1 |
+| T-D7, AC-9.11, 15.3 (part) | ⚠️ | jest for S-62, S-7, S-8. The check of the bundles in T-F2, a real phone DC-17 (not run) |
+| AC-15.4 (part) | ⚠️ | own change with both codes; address set by the admin, then the login: `login-email.spec.ts`. All five flows together: T-F1 |
+| T-D8, AC-3.4 | ✅ | `ChangeRaceIT` (4 tests, 200 rounds, 50 for the own change) |
+| AC-5.4, 11.4 | ✅ | `CodeMixIT`: four codes of one person, each at every other door |
+| AC-14.2, 14.4, 14.5 | ✅ | `NoSecretAnywhereIT` with both ways to change an address and a mail that fails |
+
+The ⚠️ of slice C (10.12) for AC-8.11, 9.1, 10.4, 10.6, 11.7 and 11.8 are closed by this table.
+
+**Self-check list**
+
+1. **Every viewer:** a new address is shown to the person himself and to a Society Admin of his society (`theAnswerShowsTheAddressToTheAdminOnly`). Treasurer, Committee member, owner, tenant and family member get 403 for the change, an admin of another society "not found". The other Society Admins read who changed what for whom, never the address or the number. A mail never shows the other address.
+2. **Traps:** lock order ✅ `ChangeRaceIT` (no deadlock); texts in the f025 bundle ✅ `AccountTextsTest`; home notice ✅; `V29` to `V31` unchanged ✅; `V32` in `HealthAndFlywayIT` ✅; only `notification.api` ✅ `GuardRailRulesTest`; own rows only ✅; the only Society Admin ✅ `change-email`, tested with a login.
+3. **Deviations:** 11.10; none contradicts the permission table (4a).
+4. **Inputs:** empty, blank, no address, two addresses, a line break with a second mail header, hidden and direction characters, HTML, a body without the confirmation, a code that is too short, a hostile name in a mail (`savingTheProfileDoesNotTouchTheAddress`, `refusedRequestsChangeNothing`, `ChangeEmailScreen.test.tsx`, `AccountTextsTest`, `people.test.ts`); over 254 characters: `EmailAddressTest`.
+5. **Screens:** S-62, S-7, S-8 and the home page at 390 and 1280 px in en, hi, mr by the browser tests (no raw text key, no sideways scrolling), and looked at.
+6. **Nothing weakened:** 11.7. No test was skipped or repeated automatically.
+7. **Clean push:** 11.9.
+
 ## ▶ START NEXT AGENT
 
 | | |
 |---|---|
-| **Next agent** | `developer` (slice D) |
+| **Next agent** | `developer` (slice E and the end tasks) |
 | **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
 | **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slices 0, A, B and C are pushed, CI 52042090178 is green in all four jobs on the last code commit `cf99944`, slice D needs nothing else |
+| **Ready to start?** | ✅ Yes: slices 0, A, B, C and D are pushed, CI 52061186776 is green in all four jobs on the last code commit `bc8d46be`, slice E needs nothing else |
 | **Command** | `/next-step F-025` |
-| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11. The Hindi and Marathi texts of slices B and C are drafts: the mails go out in English until you approve them, the screens show the drafts. Q18 (mail provider and sender domain) before the first real person logs in. In your local database people without an address are shown as "Missing" and cannot log in with a code: give the admin an address before you start this branch |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-15 (N-12 to N-15 are new: notes 11.11). The Hindi and Marathi texts of slices B to D are drafts: the mails go out in English until you approve them, the screens show the drafts. Q18 (mail provider and sender domain) before the first real person logs in |
 
 **Copy-paste prompt:**
 
 > Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
 >
-> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.5 to 5.9, 5.11, 6, 7, 9 slice D, 10.2, 12) → `01-requirements.md` (US-7, US-8, US-9, US-10 AC-10.2, 10.4, 10.6 and 10.7, US-11 AC-11.7 and 11.8, US-14, US-15, section 4a) → `03-dev-notes.md` (sections 9 and 10) → the latest note in `HANDOFF.md` (developer → developer, slice C).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.9 to 5.11, 6, 7, 9 slices E and End, 10, 11, 12) → `01-requirements.md` (US-12, US-13 AC-13.6 and 13.8, US-15, US-16, section 4a) → `03-dev-notes.md` (sections 10 and 11) → the latest note in `HANDOFF.md` (developer → developer, slice D).
 > 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
-> 3. Check before starting: `cf99944` is in the history, CI 52042090178 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). Look at the CI run of the last documents commit too. If any is false, stop and report BLOCKED.
-> 4. Your task: build **slice D** (T-D1 to T-D8: an address changes safely) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
-> 5. Focus on: T-D1 to T-D8. The next migration is V32. Reuse: `LoginAddresses.check` (sharing rules, needs the society lock), `EmailAddressField`, `EmailStateText`, `NoEmailNotice`, `PEOPLE_LOGIN_EMAIL`, `CommandRunner`, `inEveryLanguage` and `text` in `web/e2e/support.ts`. Watch out: every new mail or notification text goes into `notifications-f025*.properties`, so it stays English until approved; `PUT /me` still takes the address and does not check the sharing rules, T-D3 ends that; the button of the home notice must lead to S-62; never edit V29 to V31; a new migration also goes into `HealthAndFlywayIT`; other modules use only `com.hsp.notification.api` (`GuardRailRulesTest`); a test in the shared database checks its own rows only; the only Society Admin must never be locked out; no full address in a log or record; Hindi and Marathi texts in the same commit; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
-> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+> 3. Check before starting: `bc8d46be` is in the history, CI 52061186776 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). Look at the CI run of the last documents commit too. If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice E** (T-E1 to T-E5: limits against misuse, known device) and the **end tasks** T-F1 to T-F4 → deliver the code, one commit per task, pushed with CI green in all four jobs, `03-dev-notes.md` completed with every AC, status `Dev done`.
+> 5. Focus on: T-E1 to T-E5, T-F1 to T-F4. The next migration is V33. Reuse: `ActionLimiter` and `PeopleAdminLimit` (the other actions of a Society Admin join in T-E3), `LoginGuard.afterAddressChange` (known devices are forgotten there), `AccountTestBase`, `codeMailedBy`, `inEveryLanguage`. Watch out: a limit must never lock out the only Society Admin; the lock `otp-mobile` stays first; every new mail text goes into `notifications-f025*.properties`; never edit V29 to V32; a new migration also goes into `HealthAndFlywayIT`; Hindi and Marathi texts in the same commit; a test in the shared database checks its own rows only; `backend-integration` takes 15 to 22 of 30 minutes; never weaken, skip or repeat a test automatically; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: tester).
