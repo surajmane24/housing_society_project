@@ -247,8 +247,10 @@ class EmailConfirmationIT extends AbstractIntegrationTest {
         changeAddress(other, "other." + UUID.randomUUID().toString().substring(0, 8) + "@example.com").andExpect(status().isOk());
         verify(other, stale).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_CODE_NOT_VALID"));
         me(other).andExpect(jsonPath("$.emailConfirmed").value(false));
-        // a removed address is not confirmed and cannot be asked for
-        changeAddress(other, "").andExpect(status().isOk()).andExpect(jsonPath("$.emailConfirmed").value(false));
+        // F-025 BR-10: an address cannot be removed any more; a person without one (from before V31) is not confirmed and cannot ask for a code
+        changeAddress(other, "").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+        TestPeople.withoutAddress(owner, other.person().getId());
+        me(other).andExpect(jsonPath("$.emailConfirmed").value(false));
         send(other).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_MISSING"));
     }
 
