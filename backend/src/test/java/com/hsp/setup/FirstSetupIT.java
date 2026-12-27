@@ -12,6 +12,7 @@ import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -263,7 +264,11 @@ class FirstSetupIT {
     void theChangeMobileCommandRefusesAnUnknownOldNumberAndANumberInUse() {
         setup.setUp(input());
         assertThat(command("change-mobile", "HSP_SETUP_OLD_MOBILE=9000000001", "HSP_SETUP_NEW_MOBILE=9123456780").exitCode()).isEqualTo(2);
-        jdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (gen_random_uuid(), now(), 't', now(), 't', 'Other', '+919123456780', 'other@example.in')");
+        UUID other = UUID.randomUUID();
+        OwnerJdbc.together(jdbc, () -> {
+            jdbc.update("insert into person (id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 't', now(), 't', 'Other', '+919123456780', 'other@example.in')", other);
+            jdbc.update("insert into society_member (id, society_id, created_at, created_by, updated_at, updated_by, person_id, roles, status, invited_at) select gen_random_uuid(), id, now(), 't', now(), 't', ?, '{OWNER}', 'ACTIVE', now() from society", other);
+        });
         CommandRunner.Run inUse = command("change-mobile", "HSP_SETUP_OLD_MOBILE=9876543210", "HSP_SETUP_NEW_MOBILE=9123456780");
         assertThat(inUse.exitCode()).isEqualTo(2);
         assertThat(inUse.output()).doesNotContain("9123456780");

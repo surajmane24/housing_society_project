@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -33,6 +35,11 @@ public final class OwnerJdbc {
     /** One pool (max 4, name "owner-test-helper") per container. */
     public static DataSource dataSource() {
         return dataSource(AbstractIntegrationTest.POSTGRES);
+    }
+
+    /** The writes of {@code work} through {@code jdbc} in one transaction: a person and his membership are only stored together (V34). */
+    public static void together(JdbcTemplate jdbc, Runnable work) {
+        new TransactionTemplate(new JdbcTransactionManager(jdbc.getDataSource())).executeWithoutResult(s -> work.run());
     }
 
     /** For a test with its own container (FirstSetupIT); cached per container. */

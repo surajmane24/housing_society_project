@@ -122,9 +122,11 @@ class BillingTimingIT extends AbstractIntegrationTest {
             }
         }
         jdbc.batchUpdate("insert into flat (id, society_id, " + AUDIT + ", wing_id, number, floor, type, use, area, owner_lives_here) values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, true)", flatRows);
-        jdbc.batchUpdate("insert into person (id, " + AUDIT + ", name, mobile, email) values (?, " + NOW + ", ?, ?, ?)", personRows);
-        jdbc.batchUpdate("insert into society_member (id, society_id, " + AUDIT + ", person_id, roles, status, invited_at, roles_follow_links)"
-                + " values (?, ?, " + NOW + ", ?, ARRAY[?]::varchar[], 'ACTIVE', now(), true)", memberRows);
+        OwnerJdbc.together(jdbc, () -> {
+            jdbc.batchUpdate("insert into person (id, " + AUDIT + ", name, mobile, email) values (?, " + NOW + ", ?, ?, ?)", personRows);
+            jdbc.batchUpdate("insert into society_member (id, society_id, " + AUDIT + ", person_id, roles, status, invited_at, roles_follow_links)"
+                    + " values (?, ?, " + NOW + ", ?, ARRAY[?]::varchar[], 'ACTIVE', now(), true)", memberRows);
+        });
         jdbc.batchUpdate("insert into tenancy (id, society_id, " + AUDIT + ", flat_id, moved_in_on) values (?, ?, " + NOW + ", ?, ?)", tenancyRows);
         jdbc.batchUpdate("insert into flat_link (id, society_id, " + AUDIT + ", flat_id, member_id, tenancy_id, relation, household, is_primary, moved_in_on)"
                 + " values (?, ?, " + NOW + ", ?, ?, ?, ?, ?, ?, ?)", linkRows);

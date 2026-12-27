@@ -3,8 +3,11 @@ package com.hsp.common.error;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
@@ -92,11 +95,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(problems.create(ErrorCode.CONFLICT, request));
     }
 
-    /** The constraint name Hibernate found, looking through the causes; null when there is none. */
+    /** A rule that the database checks at the commit does not pass through Hibernate; the name is all that is taken from the text of the database. */
+    private static final Pattern CONSTRAINT_IN_TEXT = Pattern.compile("violates \\w+(?: \\w+)? constraint \"([a-z0-9_]{1,63})\"");
+
+    /** The constraint name Hibernate found, looking through the causes, or the one a refused commit names; null when there is none. */
     static String constraintNameOf(Throwable ex) {
         for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof org.hibernate.exception.ConstraintViolationException cve && cve.getConstraintName() != null) {
                 return cve.getConstraintName();
+            }
+            if (t instanceof SQLException sql && sql.getSQLState() != null && sql.getSQLState().startsWith("23") && sql.getMessage() != null) {
+                Matcher name = CONSTRAINT_IN_TEXT.matcher(sql.getMessage());
+                if (name.find()) {
+                    return name.group(1);
+                }
             }
         }
         return null;

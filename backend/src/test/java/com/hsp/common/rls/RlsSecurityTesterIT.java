@@ -9,11 +9,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.auth.dto.ClientType;
 import com.hsp.auth.service.SessionService;
 import com.hsp.people.store.AccessDirectory;
+import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.DatabaseSocietyBinder;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestDatabase;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.testsupport.TestPeople;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,6 +26,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
@@ -38,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <li>plain tests lock in what holds (a temporary operator cannot hijack a SECURITY DEFINER function; a copied binding value is worthless);</li>
  * <li>{@code knownGap_secN_*} tests describe a finding that is OPEN: they assert the weak behaviour of today and turn RED when it is
  * fixed. Then the developer turns the test round (asserts the fixed behaviour) and drops the prefix, like the other {@code knownGap_}
- * tests of the project (ADR-007). SEC-3, SEC-4 and SEC-6 are turned round by F-004 slice 0; SEC-5 (orphan person) stays a known gap (AC-3.6).</li>
+ * tests of the project (ADR-007). SEC-3, SEC-4 and SEC-6 are turned round by F-004 slice 0, SEC-5 by V34 (B-028).</li>
  * </ul>
  */
 class RlsSecurityTesterIT extends AbstractIntegrationTest {
@@ -47,6 +51,7 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
     @Autowired DataSource appDataSource;
     @Autowired TransactionTemplate tx;
     @Autowired RlsFixture fixture;
+    @Autowired TestLogin login;
     @Autowired MockMvc mvc;
     @Autowired com.hsp.auth.service.SessionService sessionService;
     @Autowired com.hsp.auth.service.HmacHasher hasher;
@@ -107,8 +112,10 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
                 try {
                     c.setAutoCommit(false);
                     binder.bindCurrentSociety(c);
+                    UUID person = UUID.randomUUID();
                     st.execute("insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile, email) values ('"
-                            + UUID.randomUUID() + "', now(), 'x', now(), 'x', 'Real Resident', '" + mobile + "', '" + TestPeople.emailOf(mobile) + "')");
+                            + person + "', now(), 'x', now(), 'x', 'Real Resident', '" + mobile + "', '" + TestPeople.emailOf(mobile) + "')");
+                    st.execute("insert into society_member (id, society_id, created_at, created_by, updated_at, updated_by, person_id, roles, status, invited_at) values (gen_random_uuid(), '" + b.societyId() + "', now(), 'x', now(), 'x', '" + person + "', '{OWNER}', 'ACTIVE', now())");
                     c.commit();
                 } catch (java.sql.SQLException e) {
                     throw new IllegalStateException(e);
@@ -122,6 +129,7 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
                 return null;
             });
             assertThat(owner.queryForObject("select count(*) from public.person where mobile = ?", Integer.class, mobile)).isEqualTo(1);
+            owner.update("delete from society_member where person_id = (select id from person where mobile = ?)", mobile);
             owner.update("delete from person where mobile = ?", mobile);
         }
     }
@@ -279,24 +287,29 @@ class RlsSecurityTesterIT extends AbstractIntegrationTest {
                         e -> assertThat(sqlState(e)).isEqualTo("22023"));
     }
 
-    /** SEC-5: a bound transaction may insert a person row with any number and no membership; nobody (not even its society) can see, change or delete it, and the number is "in use". */
+    /** SEC-5 (turned round, B-028): the commit of a person without a membership is refused, for the application and for the owner, so no number is blocked; the number can be invited. */
     @Test
-    void knownGap_sec5_anOrphanPersonBlocksANumberAndNoApplicationPathCanRemoveIt() throws Exception {
-        RlsFixture.Data a = fixture.society("SG");
-        String mobile = TestLoginMobile.next();
-        UUID orphan = UUID.randomUUID();
-        try {
-            SocietyContext.runAs(a.societyId(), () -> tx.execute(s -> appJdbc.update(
-                    "insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'x', now(), 'x', 'Squatter', ?, ?)",
-                    orphan, mobile, TestPeople.emailOf(mobile))));
-            assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, mobile)).isTrue();
-            int[] seen = SocietyContext.runAs(a.societyId(), () -> tx.execute(s -> new int[] {
-                    appJdbc.queryForObject("select count(*) from person where id = ?", Integer.class, orphan),
-                    appJdbc.update("update person set deleted_at = now() where id = ?", orphan)}));
-            assertThat(seen).containsExactly(0, 0);
-        } finally {
-            owner.update("delete from person where id = ?", orphan);
-        }
+    void sec5_aPersonWithoutAMembershipIsRefusedAtTheCommitAndTheNumberStaysFree() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        String mobile = TestLogin.randomMobile().e164();
+        String insert = "insert into person(id, created_at, created_by, updated_at, updated_by, name, mobile, email) values (?, now(), 'x', now(), 'x', 'Squatter', ?, ?)";
+        int[] written = new int[1];
+        assertThatThrownBy(() -> SocietyContext.runAs(admin.society().getId(), () -> tx.execute(s -> written[0] = appJdbc.update(insert, UUID.randomUUID(), mobile, TestPeople.emailOf(mobile)))))
+                .hasStackTraceContaining("ck_person_has_member").satisfies(e -> assertThat(trace(e)).doesNotContain(mobile.substring(3)).doesNotContain("Squatter"));
+        assertThat(written).as("the insert itself is not refused, the commit is").containsExactly(1);
+        assertThatThrownBy(() -> owner.update(insert, UUID.randomUUID(), mobile, TestPeople.emailOf(mobile))).hasStackTraceContaining("ck_person_has_member");
+        assertThat(owner.queryForObject("select count(*) from person where mobile = ?", Integer.class, mobile)).isZero();
+        assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, mobile)).isFalse();
+
+        mvc.perform(post("/api/v1/people").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"New Person\"," + TestPeople.emailField(mobile) + "\"mobile\":\"" + mobile + "\",\"roles\":[\"COMMITTEE_MEMBER\"]}")).andExpect(status().isCreated());
+        assertThat(appJdbc.queryForObject("select hsp_rls.mobile_in_use(?)", Boolean.class, mobile)).isTrue();
+    }
+
+    private static String trace(Throwable e) {
+        java.io.StringWriter out = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(out));
+        return out.toString();
     }
 
     /** SEC-6 (B-029): the app role can still change its own role settings, but a start is refused while it has any (all databases or this one). */

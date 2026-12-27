@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hsp.billing.service.DuesReminderJob;
 import com.hsp.common.money.InrFormat;
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.NotificationTestSupport;
 import com.hsp.people.entity.Member;
@@ -422,11 +423,13 @@ class MoneyTypesTesterIT extends ResidentWorldSupport {
         owner.update("insert into flat_due (id, society_id, " + audit + ", flat_id, kind, bill_id, bill_number, due_date, charges, outstanding) select gen_random_uuid(), ?, " + now
                 + ", b.flat_id, 'BILL', b.id, b.bill_number, b.due_date, 500.00, 500.00 from bill b where b.society_id = ?", s, s);
         // one owner per flat (one person owning all 500 would also do, but 500 people is the real case)
-        owner.update("insert into person (id, " + audit + ", name, mobile, email) select gen_random_uuid(), " + now + ", 'QF Owner ' || f.number, '+91' || (6400000000 + f.number::bigint), "
-                + "'t' || (6400000000 + f.number::bigint) || '@example.in' "
-                + "from flat f where f.society_id = ?", s);
-        owner.update("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
-                + ", p.id, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true from person p where p.mobile between '+916400000001' and '+916400000500' and p.name like 'QF Owner %'", s);
+        OwnerJdbc.together(owner, () -> {
+            owner.update("insert into person (id, " + audit + ", name, mobile, email) select gen_random_uuid(), " + now + ", 'QF Owner ' || f.number, '+91' || (6400000000 + f.number::bigint), "
+                    + "'t' || (6400000000 + f.number::bigint) || '@example.in' "
+                    + "from flat f where f.society_id = ?", s);
+            owner.update("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) select gen_random_uuid(), ?, " + now
+                    + ", p.id, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true from person p where p.mobile between '+916400000001' and '+916400000500' and p.name like 'QF Owner %'", s);
+        });
         owner.update("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, relation, household, is_primary, moved_in_on) select gen_random_uuid(), ?, " + now
                 + ", f.id, m.id, 'OWNER', 'OWNER', true, date '2020-01-01' from flat f join person p on p.name = 'QF Owner ' || f.number join society_member m on m.person_id = p.id "
                 + "and m.society_id = ? where f.society_id = ?", s, s, s);

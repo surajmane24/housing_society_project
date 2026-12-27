@@ -22,6 +22,8 @@ public record ConstraintErrors(ErrorCode code, String field, String messageKey) 
             Map.entry("ux_person_mobile", new ConstraintErrors(ErrorCode.MOBILE_NOT_AVAILABLE, null)),
             // F-025: the last guard behind the forms, the import and the operator commands (AC-6.8)
             Map.entry("ck_person_email_required", new ConstraintErrors(ErrorCode.VALIDATION_FAILED, "email", "validation.required")),
+            // B-028 (V34): a person without a membership is refused at the commit; no screen can cause it
+            Map.entry("ck_person_has_member", new ConstraintErrors(ErrorCode.CONFLICT, null)),
             Map.entry("ux_wing_code", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "code")),
             Map.entry("ux_flat_number", new ConstraintErrors(ErrorCode.DUPLICATE_VALUE, "number")),
             // F-003 slice B: a race between two admins on the same household or flat

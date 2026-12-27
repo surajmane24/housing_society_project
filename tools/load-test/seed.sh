@@ -6,7 +6,7 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 seed() { # seed <role> <ranges>
   for range in ${2//,/ }; do
-    docker exec -i "$LOAD_PROJECT-postgres-1" psql -q -v ON_ERROR_STOP=1 -v role="$1" -v first="${range%-*}" -v last="${range#*-}" -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$HERE/seed.sql"
+    docker exec -i "$LOAD_PROJECT-postgres-1" psql -q -v ON_ERROR_STOP=1 -v role="$1" -v first="${range%-*}" -v last="${range#*-}" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -1 -f - < "$HERE/seed.sql" # one transaction (V34)
   done
 }
 seed SOCIETY_ADMIN "$LOAD_ACCOUNTS_EXPENSES,$LOAD_ACCOUNTS_NOTICES"

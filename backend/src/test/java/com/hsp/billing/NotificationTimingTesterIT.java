@@ -110,9 +110,11 @@ class NotificationTimingTesterIT extends AbstractIntegrationTest {
                 links.add(new Object[] {UUID.randomUUID(), society, flat, member});
             }
         }
-        jdbc.batchUpdate("insert into person (id, " + audit + ", name, mobile, email) values (?, " + now + ", ?, ?, ?)", persons);
-        jdbc.batchUpdate("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) values (?, ?, " + now
-                + ", ?, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true)", members);
+        OwnerJdbc.together(jdbc, () -> {
+            jdbc.batchUpdate("insert into person (id, " + audit + ", name, mobile, email) values (?, " + now + ", ?, ?, ?)", persons);
+            jdbc.batchUpdate("insert into society_member (id, society_id, " + audit + ", person_id, roles, status, invited_at, roles_follow_links) values (?, ?, " + now
+                    + ", ?, ARRAY['OWNER']::varchar[], 'ACTIVE', now(), true)", members);
+        });
         jdbc.batchUpdate("insert into flat_link (id, society_id, " + audit + ", flat_id, member_id, relation, household, is_primary, moved_in_on) values (?, ?, " + now
                 + ", ?, ?, 'OWNER', 'OWNER', false, date '2020-01-01')", links);
     }
