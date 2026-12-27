@@ -1,11 +1,13 @@
 package com.hsp.setup;
 
 import com.hsp.common.audit.AuditAction;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.notification.email.MailCheck;
 import com.hsp.people.service.PeopleCommandService;
 import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
@@ -16,7 +18,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
- * The operator commands {@code setup} and {@code change-mobile} (design 5.6, AC-4.1 to 4.4, E-6). Started by
+ * The operator commands {@code setup} and {@code change-mobile} (F-002 design 5.6, AC-4.1 to 4.4, E-6), {@code renew-invite} and
+ * {@code mail-check} (F-025 AC-10.3, 10.5). Started by
  * {@code java -jar hsp-backend.jar setup}: the application starts without a port, runs the command and exits. Exit
  * code 0 = done or already set up, 2 = invalid input or refused. The messages never show a full number or a secret.
  */
@@ -28,12 +31,14 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
     private final Environment env;
     private final FirstSetupService setup;
     private final PeopleCommandService people;
+    private final MailCheck mailCheck;
     private volatile int exitCode;
 
-    public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people) {
+    public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people, MailCheck mailCheck) {
         this.env = env;
         this.setup = setup;
         this.people = people;
+        this.mailCheck = mailCheck;
     }
 
     @Override
@@ -46,7 +51,9 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
             switch (command) {
                 case "setup" -> runSetup();
                 case "change-mobile" -> runChangeMobile();
-                default -> fail("Unknown command: " + command + ". Use setup or change-mobile.");
+                case "renew-invite" -> runRenewInvite();
+                case "mail-check" -> runMailCheck();
+                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, renew-invite or mail-check.");
             }
         } catch (IllegalArgumentException e) {
             fail(e.getMessage());
@@ -72,17 +79,38 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
                 () -> new IllegalArgumentException("The old mobile number is not valid (HSP_SETUP_OLD_MOBILE)."));
         MobileNumber newMobile = MobileNumber.parse(env.getProperty("HSP_SETUP_NEW_MOBILE")).orElseThrow(
                 () -> new IllegalArgumentException("The new mobile number is not valid (HSP_SETUP_NEW_MOBILE)."));
+        inSocietyOf(oldMobile, "No person with the old number", () -> people.changeMobile(oldMobile, newMobile));
+        System.out.println("The number " + oldMobile.masked() + " was changed to " + newMobile.masked()
+                + ". All sessions of that person ended.");
+    }
+
+    private void runRenewInvite() {
+        MobileNumber mobile = MobileNumber.parse(env.getProperty("HSP_SETUP_MOBILE")).orElseThrow(
+                () -> new IllegalArgumentException("The mobile number is not valid (HSP_SETUP_MOBILE)."));
+        inSocietyOf(mobile, "No person with this number", () -> people.renewInviteAsOperator(mobile));
+        System.out.println("The invite of the Society Admin " + mobile.masked() + " was renewed. The admin can log in now with this mobile number.");
+    }
+
+    private void runMailCheck() {
+        EmailAddress to = EmailAddress.parse(env.getProperty("HSP_SETUP_MAIL_TO")).orElseThrow(
+                () -> new IllegalArgumentException("The e-mail address is not valid (HSP_SETUP_MAIL_TO)."));
+        MailCheck.Result result = mailCheck.send(to);
+        if (result.accepted()) {
+            System.out.println("Accepted. The mail server took the test mail for " + to.masked() + ". This does not prove that it arrives: look into the mailbox.");
+        } else {
+            fail("The test mail was not accepted (" + result.problem() + ").");
+        }
+    }
+
+    /** F-024: the society of the person is found first (narrow function), then the change runs inside it, as the operator. */
+    private void inSocietyOf(MobileNumber mobile, String notFound, Runnable change) {
         SecurityContextHolder.getContext().setAuthentication(new OperatorAuthentication());
         try {
-            // F-024: the society of the person is found first (narrow function), then the change runs inside it
-            UUID society = people.societyOfMobile(oldMobile)
-                    .orElseThrow(() -> new HspException(ErrorCode.NOT_FOUND, "No person with the old number"));
-            SocietyContext.runAs(society, () -> people.changeMobile(oldMobile, newMobile));
+            UUID society = people.societyOfMobile(mobile).orElseThrow(() -> new HspException(ErrorCode.NOT_FOUND, notFound));
+            SocietyContext.runAs(society, change);
         } finally {
             SecurityContextHolder.clearContext();
         }
-        System.out.println("The number " + oldMobile.masked() + " was changed to " + newMobile.masked()
-                + ". All sessions of that person ended.");
     }
 
     private void fail(String message) {

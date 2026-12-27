@@ -266,6 +266,23 @@ public class PeopleCommandService {
         return query.details(caller, target);
     }
 
+    /**
+     * F-025 AC-10.3 (B-010): the operator gives a Society Admin with an open or expired invite another 30 days, so that a society whose only admin
+     * did not log in in time is not locked out. Refused for everybody else. Runs inside the society of the person, see {@link #societyOfMobile}.
+     */
+    @Transactional
+    public void renewInviteAsOperator(MobileNumber mobile) {
+        Member target = persons.findByMobile(mobile.e164()).flatMap(p -> members.findByPerson_Id(p.getId()))
+                .orElseThrow(() -> new HspException(ErrorCode.NOT_FOUND, "No person with this number"));
+        if (!target.getRoles().contains(Role.SOCIETY_ADMIN)) {
+            throw new HspException(ErrorCode.INVALID_STATE, "This person is not a Society Admin. A Society Admin renews the invites of the others.");
+        }
+        requireState(target, MemberStatus.INVITED);
+        target.setInviteExpiresAt(clock.instant().plus(inviteTtl));
+        members.saveAndFlush(target);
+        audit.record(AuditAction.INVITE_RENEWED, target.getSocietyId(), target(target), Map.of());
+    }
+
     /** AC-5.8: member and person are soft-deleted, so the number is free again. */
     @Transactional
     public void cancelInvite(CurrentUser caller, UUID id, long version) {
