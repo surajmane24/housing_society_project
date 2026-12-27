@@ -20,6 +20,7 @@ import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.people.entity.Person;
 import com.hsp.people.event.AccessEnded;
+import com.hsp.people.event.LoginIdentityChangedByOther;
 import com.hsp.people.repository.MemberRepository;
 import com.hsp.people.repository.PersonRepository;
 import com.hsp.people.store.AccessDirectory;
@@ -104,6 +105,7 @@ public class PeopleCommandService {
             throw new HspException(ErrorCode.MOBILE_NOT_AVAILABLE, "The new number belongs to someone else");
         }
         moveNumber(person, oldMobile, newMobile, null);
+        members.findByPerson_Id(person.getId()).ifPresent(m -> events.publishEvent(new LoginIdentityChangedByOther(m.getId(), null)));
     }
 
     /**
@@ -138,7 +140,7 @@ public class PeopleCommandService {
         Person person = persons.save(new Person(name, mobile, email));
         Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
                 admin.getPersonId(), now, now.plus(inviteTtl)));
-        audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles())));
+        audit.record(AuditAction.INVITE, member.getSocietyId(), target(member), Map.of("roles", roleNames(member.getRoles()), "path", "ADMIN", "emailHash", addresses.hash(email)));
         return query.details(caller, member);
     }
 
@@ -206,6 +208,7 @@ public class PeopleCommandService {
         Member m = target;
         members.forceIncrementVersion(m);
         moveNumber(m.getPerson(), old, mobile, m.getSocietyId());
+        events.publishEvent(new LoginIdentityChangedByOther(m.getId(), admin.getId()));
         members.saveAndFlush(m);
         return query.details(caller, m);
     }

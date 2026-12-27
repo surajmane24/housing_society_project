@@ -105,7 +105,7 @@ public class ResidentAccessService {
         member.setRolesFollowLinks(true);
         member = members.saveAndFlush(member);
         audit.record(AuditAction.INVITE, member.getSocietyId(), new AuditLog.Target("member", member.getId()),
-                Map.of("roles", List.of(residentRole.name()), "via", "flat"));
+                Map.of("roles", List.of(residentRole.name()), "via", "flat", "path", neutral ? "FAMILY" : "ADMIN", "emailHash", addresses.hash(email)));
         return new MemberRef(member.getId(), person.getName(), true);
     }
 
@@ -121,7 +121,7 @@ public class ResidentAccessService {
         member.setRolesFollowLinks(true);
         member = members.save(member);
         audit.record(AuditAction.INVITE, caller.societyId(), new AuditLog.Target("member", member.getId()),
-                Map.of("roles", List.of(residentRole.name()), "via", "import"));
+                Map.of("roles", List.of(residentRole.name()), "via", "import", "path", "IMPORT", "emailHash", addresses.hash(email)));
         return new MemberRef(member.getId(), person.getName(), true);
     }
 
