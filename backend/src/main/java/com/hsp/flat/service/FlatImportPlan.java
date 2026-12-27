@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.flat.dto.ImportCounts;
 import com.hsp.flat.dto.RowMessage;
@@ -28,8 +29,8 @@ public final class FlatImportPlan {
     public record NewFlat(String wingKey, String number, short floor, FlatType type, FlatUse use, BigDecimal area, String shareCertificateNo,
             boolean ownerLivesHere) {}
 
-    /** A link to create; {@code existingMemberId} is null when the person is new (invited by the import). */
-    public record Link(int row, String flatKey, RowRelation kind, FamilyRelation familyRelation, MobileNumber mobile, String name, String email,
+    /** A link to create; {@code existingMemberId} is null when the person is new (invited by the import) and {@code email} is null when he is not: his stored address never changes. */
+    public record Link(int row, String flatKey, RowRelation kind, FamilyRelation familyRelation, MobileNumber mobile, String name, EmailAddress email,
             boolean primary, LocalDate movedIn, UUID existingMemberId) {}
 
     public record NewTenancy(String flatKey, LocalDate movedIn, LocalDate agreementStart, LocalDate agreementEnd, PoliceVerification police) {}
@@ -44,6 +45,7 @@ public final class FlatImportPlan {
     int warningCount;
     int unchangedFlats;
     int unchangedLinks;
+    int existingPeopleRows;
     List<String> ignoredSheets = List.of();
 
     public int errorCount() {
@@ -65,7 +67,8 @@ public final class FlatImportPlan {
     public ImportCounts counts() {
         long newPeople = links.stream().filter(l -> l.existingMemberId() == null).map(l -> l.mobile().e164()).distinct().count();
         long toExisting = links.stream().filter(l -> l.existingMemberId() != null).count();
-        return new ImportCounts(wings.size(), flats.size(), unchangedFlats, (int) newPeople, (int) toExisting, links.size(), unchangedLinks);
+        return new ImportCounts(wings.size(), flats.size(), unchangedFlats, (int) newPeople, (int) toExisting, links.size(), unchangedLinks,
+                existingPeopleRows);
     }
 
     public boolean canImport() {

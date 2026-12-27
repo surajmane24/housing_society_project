@@ -2,7 +2,6 @@ package com.hsp.flat.service;
 
 import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
-import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -259,7 +258,7 @@ public class FlatImportService {
             if (memberId == null) {
                 memberId = people.get(link.mobile().e164());
                 if (memberId == null) {
-                    memberId = access.inviteResidentUnchecked(caller, link.name(), link.mobile(), EmailAddress.of(link.email()), link.kind().relation.role()).memberId();
+                    memberId = access.inviteResidentUnchecked(caller, link.name(), link.mobile(), link.email(), link.kind().relation.role()).memberId();
                     people.put(link.mobile().e164(), memberId);
                 }
             }

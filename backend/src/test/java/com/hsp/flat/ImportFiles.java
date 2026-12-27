@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.hsp.common.spreadsheet.SpreadsheetWriter;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPeople;
 import com.hsp.flat.service.FlatSheets;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -33,9 +34,12 @@ public final class ImportFiles {
         return flat(wing, null, number, 2, "2BHK", "Residential", 850, null, "Y");
     }
 
-    /** A residents row: wing, flat, relation, family relation, name, mobile, email, primary, move-in, agreement start, end, police. */
+    /**
+     * A residents row: wing, flat, relation, family relation, name, mobile, email, primary, move-in, agreement start, end, police. The address is the
+     * one of the test data for the number (F-025: a new person needs one); empty when the number is empty.
+     */
     public static List<Object> resident(String wing, String flat, String relation, String family, String name, String mobile, String primary, String movedIn) {
-        return Arrays.asList(wing, flat, relation, family, name, mobile, null, primary, movedIn, null, null, null);
+        return Arrays.asList(wing, flat, relation, family, name, mobile, mobile == null ? null : TestPeople.emailOf(mobile), primary, movedIn, null, null, null);
     }
 
     public static byte[] file(List<List<Object>> flats, List<List<Object>> residents) {
