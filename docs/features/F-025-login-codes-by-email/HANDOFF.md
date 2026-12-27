@@ -600,10 +600,10 @@ OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
 ### Instructions for manager
 1. Read: `05-security-report.md`, then `04-test-report.md`.
 2. Decide the severity of BUG-1 (Tester: Minor; I: Medium) and a place in the backlog for SEC-1 to SEC-8 and INFO-2 (proposal: report section 6).
-3. Watch out for: E-10, Q9 and the README say "up to 24 hours"; that is not the upper end (SEC-5). The product owner accepted Q9 on that text.
+3. Watch out for: E-10 and Q9 say "up to 24 hours"; that is not the upper end (SEC-5). Q9 is a default the product owner has not reviewed yet: he should see SEC-5 when he does.
 
 ### Open questions / blockers
-- Does the product owner still accept E-10 with SEC-5 known? → for user, through the manager
+- Q9 (default applied, not yet reviewed): is the rest risk of E-10 acceptable with SEC-5 known? → for user, through the manager
 - Not run: OC-1 to OC-8, DC-15, DC-17, two real servers, a proxy (B-004)
 
 ## ▶ START NEXT AGENT
@@ -614,7 +614,7 @@ OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
 | **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
 | **Ready to start?** | ✅ Yes: `05-security-report.md` done, verdict PASS WITH RISKS, 0 Critical or High, status "Security done" |
 | **Command** | `/next-step F-025` |
-| **Waiting on you** | Nothing blocks. E-10 / Q9 again, now that SEC-5 is known. The Manager confirms the severity of BUG-1 (I rate it Medium) and places SEC-1 to SEC-8. Q1 to Q19, N-1 to N-17 stay applied, product owner to review; Q18 (mail provider + sender domain) and the hi/mr drafts before the first real society; OC-1 to OC-8, DC-15, DC-17 not run |
+| **Waiting on you** | Nothing blocks. Q9 (E-10) is to be reviewed with SEC-5 in view. The Manager confirms the severity of BUG-1 (I rate it Medium) and places SEC-1 to SEC-8. Q1 to Q19, N-1 to N-17 stay applied, product owner to review; Q18 (mail provider + sender domain) and the hi/mr drafts before the first real society; OC-1 to OC-8, DC-15, DC-17 not run |
 
 **Copy-paste prompt:**
 > Use the **manager** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
