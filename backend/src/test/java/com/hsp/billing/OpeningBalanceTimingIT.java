@@ -64,6 +64,10 @@ class OpeningBalanceTimingIT extends AbstractIntegrationTest {
             Future<Saved> running = one.submit(() -> save(admin, change));
             int busy = 0;
             for (int i = 0; busy != 409 && !running.isDone(); i++) {
+                // not before some lock is held: a society has at most 30 charge heads, and a fast machine makes them all before the save comes to its lock
+                while (count("select count(*) from pg_locks where locktype = 'advisory' and granted") == 0 && !running.isDone()) {
+                    Thread.sleep(5);
+                }
                 MockHttpServletResponse r = head(api, admin, "Before " + i, i + 1);
                 busy = r.getStatus();
                 if (busy == 409) {
@@ -119,8 +123,8 @@ class OpeningBalanceTimingIT extends AbstractIntegrationTest {
         assertThat(wrong).as("flats whose dues and advance do not match the documents").isEmpty();
     }
 
-    private int count(String sql, UUID society) {
-        return owner.queryForObject(sql, Integer.class, society);
+    private int count(String sql, UUID... society) {
+        return owner.queryForObject(sql, Integer.class, (Object[]) society);
     }
 
     private static void report(String what, Saved saved) {
