@@ -14,16 +14,16 @@ import { TextField } from '@/components/form/TextField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
-type Values = { name: string; email: string; language: 'en' | 'hi' | 'mr' };
+type Values = { name: string; language: 'en' | 'hi' | 'mr' };
 
-/** S-8, edit part: name, email and language (AC-7.2, 7.4, 7.5). The number, roles and flat are not here on purpose. */
+/** S-8, edit part: name and language (AC-7.2, 7.4, 7.5). The number, the login address (S-62), roles and flat are not here on purpose. */
 export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) {
   const { t } = useTranslation();
   const update = useUpdateMe(useHspClient());
   const [failure, setFailure] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(profileEditSchema),
-    defaultValues: { name: me.name, email: me.email ?? '', language: me.language as Values['language'] },
+    defaultValues: { name: me.name, language: me.language as Values['language'] },
   });
   const errors = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
@@ -33,14 +33,13 @@ export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) 
     try {
       await update.mutateAsync({
         name: values.name,
-        email: values.email,
         language: values.language,
         version: me.version,
       });
       onDone();
     } catch (error) {
       const fields = fieldErrorTexts(error, t);
-      for (const field of ['name', 'email', 'language'] as const) {
+      for (const field of ['name', 'language'] as const) {
         if (fields[field]) form.setError(field, { message: fields[field] });
       }
       if (Object.keys(fields).length === 0) setFailure(describeError(error, t));
@@ -58,15 +57,6 @@ export function ProfileEditForm({ me, onDone }: { me: Me; onDone: () => void }) 
             autoComplete="name"
             error={msg(errors.name?.message)}
             {...form.register('name')}
-          />
-          <TextField
-            id="profile-edit-email"
-            label={t('profile.email')}
-            hint={t('profile.emailHint')}
-            type="email"
-            autoComplete="email"
-            error={msg(errors.email?.message)}
-            {...form.register('email')}
           />
           <FormField id="profile-edit-language" label={t('profile.language')}>
             {(fieldProps) => (

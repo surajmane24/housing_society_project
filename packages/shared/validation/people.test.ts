@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { changeMobileSchema, inviteSchema, personSchema, profileEditSchema } from './people';
+import {
+  changeMobileSchema,
+  changePersonEmailSchema,
+  inviteSchema,
+  newEmailSchema,
+  personSchema,
+  profileEditSchema,
+} from './people';
 
 const base = { name: 'Asha Patil', mobile: '98765 43210', email: ' asha@example.in ', roles: ['TREASURER'] as const };
 const messages = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
@@ -40,20 +47,25 @@ describe('other schemas', () => {
     expect(personSchema.safeParse({ name: 'Asha', roles: [] }).success).toBe(true);
     expect(personSchema.safeParse({ name: 'Asha', roles: ['OWNER'] }).success).toBe(false);
   });
-  it('profileEditSchema takes an empty or valid email only (AC-7.5)', () => {
-    expect(profileEditSchema.safeParse({ name: 'Asha', email: '', language: 'hi' }).success).toBe(true);
-    expect(profileEditSchema.safeParse({ name: 'Asha', email: 'a@b.in', language: 'en' }).success).toBe(true);
-    expect(messages(profileEditSchema.safeParse({ name: 'Asha', email: 'nope', language: 'en' }))).toEqual([
-      'email:validation.email',
-    ]);
-    expect(messages(profileEditSchema.safeParse({ name: '', email: '', language: 'en' }))[0]).toBe(
-      'name:validation.required',
-    );
+  it('profileEditSchema has name and language, and drops an address: it has its own way (F-025 AC-8.1)', () => {
+    const r = profileEditSchema.safeParse({ name: 'Asha', email: 'a@b.in', language: 'hi' });
+    expect(r.success && r.data).toEqual({ name: 'Asha', language: 'hi' });
+    expect(messages(profileEditSchema.safeParse({ name: '', language: 'en' }))[0]).toBe('name:validation.required');
   });
-  it('profileEditSchema refuses hidden and direction characters in the email (F-003/SEC-1)', () => {
-    for (const email of ['off\u202Eice@a.in', 'off\u200Bice@a.in', 'off\u0085ice@a.in']) {
-      expect(profileEditSchema.safeParse({ name: 'Asha', email, language: 'en' }).success).toBe(false);
+  it('a new login address is one valid address without hidden or direction characters (F-025 AC-6.7, F-003/SEC-1)', () => {
+    for (const email of ['nope', 'a@b.in, c@d.in', 'off\u202Eice@a.in', 'off\u200Bice@a.in', 'off\u0085ice@a.in']) {
+      expect(messages(newEmailSchema.safeParse({ email }))).toEqual(['email:validation.email']);
+      expect(messages(changePersonEmailSchema.safeParse({ email, confirmed: true }))).toEqual([
+        'email:validation.email',
+      ]);
     }
+    expect(messages(newEmailSchema.safeParse({ email: ' ' }))).toEqual(['email:validation.required']);
+  });
+  it('the address of somebody else needs the tick (F-025 AC-9.3)', () => {
+    expect(changePersonEmailSchema.safeParse({ email: 'a@b.in', confirmed: true }).success).toBe(true);
+    expect(messages(changePersonEmailSchema.safeParse({ email: 'a@b.in', confirmed: false }))).toEqual([
+      'confirmed:personEmail.confirmRequired',
+    ]);
   });
   it('changeMobileSchema checks the number', () => {
     expect(changeMobileSchema.safeParse({ mobile: '+91 98765 43210' }).success).toBe(true);

@@ -1,4 +1,4 @@
-import { expect, test, ADMIN, emailOf, logInWithCode, setAddress, shot } from './support';
+import { expect, test, ADMIN, emailOf, logInWithCode, shot } from './support';
 
 /**
  * F-002 slice B (T-17): the people screens in the production build, with screenshots at 1280 and 390 px (AC-6.1, 5.1 to
@@ -146,15 +146,16 @@ test('S-5 to S-8: list, search, invite, details, edit, deactivate, number, profi
   // ---- S-8 edit the own profile (AC-7.2, 7.5) ----
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Edit profile' }).click();
-  await page.getByLabel('Email').fill('not-an-email');
+  await expect(page.locator('form input[type=email]')).toHaveCount(0); // the login address has its own screen (F-025, login-email.spec.ts)
+  await page.getByLabel('Name').fill('');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Enter a valid email address')).toBeVisible();
+  await expect(page.getByText('This field is required')).toBeVisible();
   await shot(page, 'S-8-profile-edit-error');
-  await page.getByLabel('Email').fill('asha@example.test');
+  await page.getByLabel('Name').fill(ADMIN.name);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('asha@example.test')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
+  await expect(page.getByTestId('profile-name')).toHaveText(ADMIN.name);
   await shot(page, 'S-8-profile-saved');
-  setAddress(ADMIN.digits); // the login codes of the next specs go to the usual address
 
   // ---- the list when the server fails (the page keeps working and offers "Try again") ----
   await page.route('**/api/v1/people?**', (route) =>

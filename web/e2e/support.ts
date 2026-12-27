@@ -82,6 +82,37 @@ export async function newLoginCode(request: APIRequestContext, digits: string, k
   throw new Error('No login code arrived in Mailpit');
 }
 
+interface FoundMail {
+  ID: string;
+  Subject: string;
+}
+
+/** Every mail at this address, the newest first. */
+export async function mailsTo(request: APIRequestContext, address: string): Promise<FoundMail[]> {
+  const response = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${address}`, limit: '200' } });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { messages?: FoundMail[] }).messages ?? [];
+}
+
+/** Does something after which a code is mailed to this address, of whatever kind, and returns its six digits (F-025 US-8). */
+export async function codeMailedBy(
+  request: APIRequestContext,
+  address: string,
+  action: () => Promise<void>,
+): Promise<string> {
+  const known = new Set((await mailsTo(request, address)).map((m) => m.ID));
+  await action();
+  for (let i = 0; i < 60; i++) {
+    for (const mail of (await mailsTo(request, address)).filter((m) => !known.has(m.ID))) {
+      const body = (await (await request.get(`${MAILPIT}/api/v1/message/${mail.ID}`)).json()) as { Text: string };
+      const code = body.Text.match(/(?<!\d)(\d{6})(?!\d)/)?.[1];
+      if (code) return code;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('No code arrived in Mailpit');
+}
+
 /** Asks for a code on the login page and logs in with the code from Mailpit. Ends when the login page is left. */
 export async function logInWithCode(page: Page, request: APIRequestContext, who: { mobile: string; digits: string }) {
   const known = await knownMailIds(request, who.digits);
@@ -223,7 +254,7 @@ export async function inEveryLanguage(
     await checkScreen(
       page,
       `${name}-${code}`,
-      /\b(loginEmail|invite|people|validation|errors|home|profile|import|households)\.[a-z]/i,
+      /\b(loginEmail|changeEmail|personEmail|invite|people|validation|errors|home|profile|import|households)\.[a-z]/i,
     );
   }
 }

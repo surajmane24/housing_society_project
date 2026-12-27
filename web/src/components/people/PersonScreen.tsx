@@ -28,6 +28,7 @@ import { ConfirmDialog } from '@/components/form/ConfirmDialog';
 import { FormAlert } from '@/components/form/FormAlert';
 import { TextField } from '@/components/form/TextField';
 import { EmailStateText } from '@/components/people/EmailStateText';
+import { ChangeEmailForm } from '@/components/people/ChangeEmailForm';
 import { PersonStatusBadge } from '@/components/people/PersonStatusBadge';
 import { DetailsRow as Row } from '@/components/list/DetailsList';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -70,7 +71,9 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
   const action = usePersonAction(client, person.id);
   const [editing, setEditing] = useState(false);
   const [changingNumber, setChangingNumber] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
   const canEdit = hasPermission(permissions, 'PEOPLE_EDIT');
+  const canSetEmail = hasPermission(permissions, 'PEOPLE_LOGIN_EMAIL');
   const canDeactivate = hasPermission(permissions, 'PEOPLE_DEACTIVATE') && !person.self;
   const canInvite = hasPermission(permissions, 'PEOPLE_INVITE');
   const isInvite = person.status === 'INVITED' || person.status === 'INVITE_EXPIRED';
@@ -105,6 +108,15 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
             <Row label={t('loginEmail.label')} testId="person-email">
               {person.email && <span className="block break-all">{person.email}</span>}
               <EmailStateText state={person.emailState} />
+              {canSetEmail && person.self && (
+                // F-025 AC-9.7: his own address only with a code from his old mailbox
+                <span className="text-muted-foreground block text-sm font-normal">
+                  {t('personEmail.own')}{' '}
+                  <Link href="/profile/email" className="underline underline-offset-4">
+                    {t('personEmail.ownLink')}
+                  </Link>
+                </span>
+              )}
             </Row>
             <Row label={t('people.columns.flat')} testId="person-flats">
               {residenceText(person, t) || '—'}
@@ -181,6 +193,11 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
             {t('people.actions.changeMobile')}
           </Button>
         )}
+        {canSetEmail && !person.self && !changingEmail && (
+          <Button variant="outline" onClick={() => setChangingEmail(true)}>
+            {t('personEmail.change')}
+          </Button>
+        )}
         {canDeactivate && person.status === 'ACTIVE' && (
           <ConfirmDialog
             trigger={<Button variant="outline">{t('people.actions.deactivate')}</Button>}
@@ -227,6 +244,7 @@ function PersonView({ person, permissions }: { person: PersonDetails; permission
       </div>
 
       {editing && <EditPersonForm person={person} onDone={() => setEditing(false)} />}
+      {changingEmail && <ChangeEmailForm person={person} onDone={() => setChangingEmail(false)} />}
       {changingNumber && <ChangeMobileForm person={person} onDone={() => setChangingNumber(false)} />}
     </section>
   );

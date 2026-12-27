@@ -125,7 +125,6 @@
     "saving": "Saving…",
     "saved": "Saved",
     "cancel": "Cancel",
-    "emailHint": "Your login codes go to this address. You can replace it, but not remove it.",
     "numberHint": "To change your mobile number, ask a Society Admin.",
     "logoutNoEmailTitle": "Log out without an e-mail address?",
     "logoutNoEmailText": "You have no e-mail address. After logging out you cannot log in again until your committee adds one."
@@ -346,7 +345,11 @@
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
     "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
     "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
-    "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address."
+    "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address.",
+    "EMAIL_UNCHANGED": "This is already the e-mail address. Nothing was changed.",
+    "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
+    "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}."
   },
   "people": {
     "title": "People",
@@ -2520,5 +2523,45 @@
     "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address",
     "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address",
     "showThem": "Show them"
+  },
+  "changeEmail": {
+    "change": "Change",
+    "title": "Change e-mail address",
+    "step": "Step {{n}} of 2",
+    "intro": "Your login codes go to {{email}}. To change this, we first send a code to this address and then one to the new address.",
+    "introNoAddress": "You have no e-mail address yet. We send a code to the address you enter here.",
+    "start": "Send a code to my current address",
+    "sending": "Sending…",
+    "sentCurrent": "We sent a code to your current e-mail address.",
+    "validFor": "The code is valid for 15 minutes.",
+    "lostMailbox": "Cannot read that mailbox any more? Ask your Society Admin to change the address.",
+    "codeCurrent": "Code from the current address",
+    "continue": "Continue",
+    "newAddress": "New e-mail address",
+    "send": "Send code",
+    "sendAgain": "Send again",
+    "sendAgainIn": "Send again in {{time}}",
+    "sentNew": "We sent a code to the new e-mail address.",
+    "codeNew": "Code from the new address",
+    "finish": "Change address",
+    "checking": "Checking…",
+    "otherDevices": "Other devices will be logged out.",
+    "doneTitle": "Your e-mail address was changed",
+    "done": "Your login codes now go to {{email}}.",
+    "doneOthers": "Other devices were logged out. The old and the new address get an e-mail about this change.",
+    "cancel": "Cancel",
+    "back": "Back to my profile",
+    "loadFailed": "This page could not be loaded."
+  },
+  "personEmail": {
+    "change": "Change e-mail address",
+    "title": "Change the e-mail address of {{name}}",
+    "text": "All sessions of this person end. The next login code goes to the new address. The old and the new address are both told about the change.",
+    "confirm": "I have read this and want to change the address",
+    "confirmRequired": "Please tick this box first",
+    "save": "Change address",
+    "saving": "Saving…",
+    "own": "You change your own e-mail address in \"My profile\".",
+    "ownLink": "Change my e-mail address"
   }
 }

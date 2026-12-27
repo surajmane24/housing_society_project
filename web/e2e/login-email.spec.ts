@@ -1,11 +1,24 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { clearLoginLimits, sql } from './db';
-import { emailOf, expect, inEveryLanguage, logIn, logInAsAdmin, setAddress, test, text } from './support';
+import {
+  checkScreen,
+  codeMailedBy,
+  emailOf,
+  expect,
+  inEveryLanguage,
+  logIn,
+  logInAsAdmin,
+  mailsTo,
+  setAddress,
+  setLanguage,
+  test,
+  text,
+} from './support';
 
 /**
- * F-025 slice C: the address where the login codes go. A person without one (from before the address was required), the people list and details for the
+ * F-025 slices C and D: the address where the login codes go. A person without one (from before the address was required), the people list and details for the
  * roles, the invite form, the welcome step, each in en, hi and mr. Invented people of the seed files; the data goes back at the end.
  */
 const ADMIN_MOBILE = '9000000101';
@@ -57,7 +70,12 @@ test('S-4 and S-8: a person without an address gets a notice, and logging out as
     await expect(page.getByTestId('no-email-notice')).toContainText(text(code, 'home.noEmail'));
   });
   await page.getByRole('link', { name: 'Change e-mail address' }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/profile\/email$/);
+  // S-62 without an address: there is nothing to prove, the new one is asked at once (AC-8.8)
+  await inEveryLanguage(page, WITHOUT.mobile, 'S-62-no-address', async (code) => {
+    await expect(page.getByLabel(text(code, 'changeEmail.newAddress'))).toBeVisible();
+  });
+  await page.goto('/profile');
   await inEveryLanguage(page, WITHOUT.mobile, 'S-8-log-out-no-address', async (code) => {
     await page.getByRole('button', { name: text(code, 'profile.logout'), exact: true }).click();
     await expect(page.getByText(text(code, 'profile.logoutNoEmailText'))).toBeVisible();
@@ -123,4 +141,125 @@ test('S-3: the welcome step shows my address and who can log in with it (AC-11.8
     await expect(page.getByTestId('welcome-email')).toContainText(text(code, 'loginEmail.mailboxSelf'));
   });
   await page.context().close();
+});
+
+const RAW_KEY = /\b(changeEmail|personEmail|loginEmail|profile|people|errors|validation)\.[a-z]\w+/;
+const stamp = Date.now().toString(36);
+/** The limits of the changes themselves: this file changes the address of one person three times. */
+const clearChangeLimits = () =>
+  sql(`DELETE FROM action_attempt; DELETE FROM email_confirmation WHERE member_id = '${NEW.id}'`);
+
+/** Asks for a login code on this page and logs in with the code that this mailbox got. */
+async function logInFrom(page: Page, request: APIRequestContext, who: Person, address: string) {
+  clearLoginLimits();
+  await page.goto('/login');
+  await page.getByLabel('Mobile number').fill(who.mobile);
+  const code = await codeMailedBy(request, address, () => page.getByRole('button', { name: 'Send code' }).click());
+  await page.getByLabel('Code', { exact: true }).fill(code);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByTestId('greeting')).toBeVisible();
+}
+
+test('S-8 and S-62: I change my address with a code from the old and one from the new mailbox (US-8)', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  clearChangeLimits();
+  const page = await logIn(browser, request, NEW);
+  const other = await logIn(browser, request, NEW); // another device
+  let current = `start.${stamp}@example.in`;
+  setAddress(NEW.mobile, current);
+  // three changes, one in each language: the last screen exists only once, so it cannot be loaded again in another language
+  for (const code of ['hi', 'mr', 'en']) {
+    const next = `${code}.${stamp}@example.in`;
+    await setLanguage(page, NEW.mobile, code);
+    await page.goto('/profile');
+    await expect(page.getByTestId('profile-email')).toHaveText(current);
+    await checkScreen(page, `S-8-address-${code}`, RAW_KEY);
+    await page.getByRole('link', { name: text(code, 'changeEmail.title') }).click();
+    await expect(page.getByTestId('lost-mailbox')).toHaveText(text(code, 'changeEmail.lostMailbox'));
+    await checkScreen(page, `S-62-start-${code}`, RAW_KEY);
+
+    const first = await codeMailedBy(request, current, () =>
+      page.getByRole('button', { name: text(code, 'changeEmail.start') }).click(),
+    );
+    await page.getByLabel(text(code, 'changeEmail.codeCurrent')).fill(first === '000000' ? '000001' : '000000');
+    await page.getByRole('button', { name: text(code, 'changeEmail.continue') }).click();
+    await expect(page.getByLabel(text(code, 'changeEmail.codeCurrent'))).toHaveValue('');
+    await expect(page.getByRole('alert').filter({ hasText: '4' })).toBeVisible();
+    await checkScreen(page, `S-62-current-${code}`, RAW_KEY);
+    await page.getByLabel(text(code, 'changeEmail.codeCurrent')).fill(first);
+    await page.getByRole('button', { name: text(code, 'changeEmail.continue') }).click();
+
+    await page.getByLabel(text(code, 'changeEmail.newAddress')).fill(next);
+    const second = await codeMailedBy(request, next, () =>
+      page.getByRole('button', { name: text(code, 'changeEmail.send'), exact: true }).click(),
+    );
+    await expect(page.getByLabel(text(code, 'changeEmail.codeNew'))).toBeVisible();
+    await checkScreen(page, `S-62-new-${code}`, RAW_KEY);
+    await page.getByLabel(text(code, 'changeEmail.codeNew')).fill(second);
+    await page.getByRole('button', { name: text(code, 'changeEmail.finish') }).click();
+    await expect(page.getByTestId('change-email-done')).toContainText(next);
+    await checkScreen(page, `S-62-done-${code}`, RAW_KEY);
+    current = next;
+  }
+  // both mailboxes were told, the other device is logged out, this one is not
+  for (const address of [`mr.${stamp}@example.in`, `en.${stamp}@example.in`]) {
+    await expect.poll(async () => (await mailsTo(request, address)).length).toBeGreaterThanOrEqual(2);
+  }
+  await other.goto('/profile');
+  await expect(other).toHaveURL(/\/login/);
+  await page.goto('/profile');
+  await expect(page.getByTestId('profile-email')).toHaveText(current);
+  await expect(page.getByTestId('email-confirm-status')).toHaveText('Confirmed');
+  // the next login code goes to the new mailbox
+  await logInFrom(other, request, NEW, current);
+  await other.context().close();
+  await page.context().close();
+  setAddress(NEW.mobile);
+});
+
+test('S-7: a Society Admin sets the address of a person, who then logs in with it (US-9)', async ({
+  page,
+  browser,
+  request,
+}) => {
+  clearChangeLimits();
+  const person = await logIn(browser, request, NEW);
+  const old = `before.${stamp}@example.in`;
+  const next = `admin.${stamp}@example.in`;
+  setAddress(NEW.mobile, old);
+  await logInAsAdmin(page, request);
+  await page.goto(`/people/${NEW.id}`);
+  await inEveryLanguage(page, ADMIN_MOBILE, 'S-7-change-address', async (code) => {
+    await page.getByRole('button', { name: text(code, 'personEmail.change') }).click();
+    await page.getByRole('button', { name: text(code, 'personEmail.save') }).click();
+    await expect(page.getByText(text(code, 'personEmail.confirmRequired'))).toBeVisible();
+    await expect(page.locator('#person-new-email-error')).toHaveText(text(code, 'validation.required'));
+  });
+  await page.getByLabel('New e-mail address').fill(next);
+  await page.getByRole('checkbox', { name: text('en', 'personEmail.confirm') }).check();
+  await page.getByRole('button', { name: 'Change address' }).click();
+  await expect(page.getByTestId('person-email-form')).toHaveCount(0);
+  await expect(page.getByTestId('person-email')).toContainText(next);
+  await expect(page.getByTestId('person-email')).toContainText('Not confirmed');
+  for (const address of [old, next]) {
+    await expect.poll(async () => (await mailsTo(request, address)).length).toBe(1);
+  }
+  await person.goto('/profile');
+  await expect(person).toHaveURL(/\/login/);
+  await logInFrom(person, request, NEW, next);
+  await person.context().close();
+
+  // his own address: only the way to his profile (AC-9.7)
+  const own = sql(
+    `SELECT m.id FROM society_member m JOIN person p ON p.id = m.person_id WHERE p.mobile = '+91${ADMIN_MOBILE}'`,
+  );
+  await page.goto(`/people/${own.trim()}`);
+  await inEveryLanguage(page, ADMIN_MOBILE, 'S-7-own', async (code) => {
+    await expect(page.getByRole('link', { name: text(code, 'personEmail.ownLink') })).toBeVisible();
+    await expect(page.getByRole('button', { name: text(code, 'personEmail.change') })).toHaveCount(0);
+  });
+  setAddress(NEW.mobile);
 });

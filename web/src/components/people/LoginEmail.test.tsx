@@ -34,7 +34,10 @@ describe('home and log out without an address (AC-7.2, 7.3)', () => {
     const view = renderApp(<HomeScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json(noEmail) }).fetch });
     const notice = await screen.findByTestId('no-email-notice');
     expect(notice).toHaveTextContent('Add your e-mail address. Without it you cannot log in again.');
-    expect(within(notice).getByRole('link', { name: 'Change e-mail address' })).toHaveAttribute('href', '/profile');
+    expect(within(notice).getByRole('link', { name: 'Change e-mail address' })).toHaveAttribute(
+      'href',
+      '/profile/email',
+    );
     expect(within(notice).queryByRole('button')).not.toBeInTheDocument();
     view.unmount();
     renderApp(<HomeScreen />, { fetch: fakeServer({ 'GET /api/v1/me': () => json(ME) }).fetch });

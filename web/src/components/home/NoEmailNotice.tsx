@@ -13,7 +13,7 @@ export function NoEmailNotice({ me }: { me: Me }) {
   return (
     <div className="flex flex-col items-start gap-3" data-testid="no-email-notice">
       <FormAlert>{t('home.noEmail')}</FormAlert>
-      <Link href="/profile" className={buttonVariants()}>
+      <Link href="/profile/email" className={buttonVariants()}>
         {t('home.addEmail')}
       </Link>
     </div>

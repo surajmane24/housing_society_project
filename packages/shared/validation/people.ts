@@ -1,5 +1,5 @@
 import { z } from './zod';
-import { emailAddressSchema, optionalEmailSchema } from './email';
+import { emailAddressSchema } from './email';
 import { mobileSchema, nameSchema } from './mobile';
 import { COMMITTEE_ROLES, type RoleName } from '../api/people';
 
@@ -20,12 +20,20 @@ export type InviteFormInput = z.input<typeof inviteSchema>;
 export const personSchema = z.object({ name: nameSchema, roles: z.array(roleSchema) });
 export type PersonFormInput = z.input<typeof personSchema>;
 
-/** My own profile (S-8, AC-7.2, 7.5): name, email (may be empty) and language. */
+/** My own profile (S-8, AC-7.2, 7.5): name and language. The login address has its own screen (F-025 S-62). */
 export const profileEditSchema = z.object({
   name: nameSchema,
-  email: optionalEmailSchema,
   language: z.enum(['en', 'hi', 'mr'], { error: 'validation.required' }),
 });
 export type ProfileEditInput = z.input<typeof profileEditSchema>;
+
+/** Another login address for a person (S-7, F-025 AC-9.3): the tick says that the text above it was read. */
+export const changePersonEmailSchema = z.object({
+  email: emailAddressSchema,
+  confirmed: z.literal(true, { error: 'personEmail.confirmRequired' }),
+});
+
+/** S-62, step 2: the new address, before a code goes there. */
+export const newEmailSchema = z.object({ email: emailAddressSchema });
 
 export const changeMobileSchema = z.object({ mobile: mobileSchema });

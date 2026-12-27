@@ -13,6 +13,7 @@ import {
   type PersonAction,
   type UpdatePersonInput,
 } from '../people';
+import { changePersonEmail } from '../loginEmail';
 import type { HspClient } from '../client';
 import { meQueryKey } from './auth';
 
@@ -72,6 +73,15 @@ export function useChangeMobile(client: HspClient, id: string) {
   const after = useAfterChange();
   return useMutation({
     mutationFn: (input: { mobile: string; version: number }) => changePersonMobile(client, id, input),
+    onSuccess: (person) => after(id, person),
+  });
+}
+
+/** Another login address for somebody else (S-7, F-025 US-9); only with `PEOPLE_LOGIN_EMAIL`. */
+export function useChangePersonEmail(client: HspClient, id: string) {
+  const after = useAfterChange();
+  return useMutation({
+    mutationFn: (input: { email: string; version: number; confirmed: true }) => changePersonEmail(client, id, input),
     onSuccess: (person) => after(id, person),
   });
 }
