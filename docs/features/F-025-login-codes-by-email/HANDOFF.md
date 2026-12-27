@@ -595,7 +595,7 @@ OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
 ### Self-verification
 - All 11 checklist items filled in; each says what was run and what was only read.
 - Partly met in my view: AC-8.3, AC-9.5 (SEC-6), AC-9.6 (SEC-7), AC-12.2 (SEC-5), AC-12.3, AC-14.4 (SEC-1).
-- CI: `ab62fde9` run 52100162277 green in four jobs (`backend-integration` 18:32). `8d05c243` run 52102526123 and the run of this note were not finished when this was written: look at the last run before the sign-off.
+- CI: `ab62fde9` run 52100162277 green in four jobs (`backend-integration` 18:32). `8d05c243` run 52102526123 and `b39f1701` run 52102634949 were cancelled by the next push. `97d0ff1f` run 52102708541 was **red**: `EmailDeliveryIT.dailyLimitSkipsAndOneLogLine`, caused by my own new test, which reached the daily limit first in the shared application context and used up the one log line a day. Repaired in my test (it now runs on another day); the existing test is unchanged. Look at the last run before the sign-off: it must be green in four jobs.
 
 ### Instructions for manager
 1. Read: `05-security-report.md`, then `04-test-report.md`.
