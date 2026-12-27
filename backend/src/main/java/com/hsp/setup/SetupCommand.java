@@ -1,6 +1,8 @@
 package com.hsp.setup;
 
 import com.hsp.common.audit.AuditAction;
+import com.hsp.account.service.AccountNotificationTypes;
+import com.hsp.account.service.PersonLoginEmailService;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
@@ -8,6 +10,7 @@ import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.MailCheck;
+import com.hsp.notification.api.NotificationService;
 import com.hsp.people.service.PeopleCommandService;
 import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
@@ -18,8 +21,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
- * The operator commands {@code setup} and {@code change-mobile} (F-002 design 5.6, AC-4.1 to 4.4, E-6), {@code renew-invite} and
- * {@code mail-check} (F-025 AC-10.3, 10.5). Started by
+ * The operator commands {@code setup} and {@code change-mobile} (F-002 design 5.6, AC-4.1 to 4.4, E-6), {@code change-email},
+ * {@code renew-invite} and {@code mail-check} (F-025 AC-10.2, 10.3, 10.5). Started by
  * {@code java -jar hsp-backend.jar setup}: the application starts without a port, runs the command and exits. Exit
  * code 0 = done or already set up, 2 = invalid input or refused. The messages never show a full number or a secret.
  */
@@ -32,9 +35,14 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
     private final FirstSetupService setup;
     private final PeopleCommandService people;
     private final MailCheck mailCheck;
+    private final PersonLoginEmailService loginEmails;
+    private final NotificationService notifications;
     private volatile int exitCode;
 
-    public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people, MailCheck mailCheck) {
+    public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people, MailCheck mailCheck,
+            PersonLoginEmailService loginEmails, NotificationService notifications) {
+        this.loginEmails = loginEmails;
+        this.notifications = notifications;
         this.env = env;
         this.setup = setup;
         this.people = people;
@@ -51,9 +59,10 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
             switch (command) {
                 case "setup" -> runSetup();
                 case "change-mobile" -> runChangeMobile();
+                case "change-email" -> runChangeEmail();
                 case "renew-invite" -> runRenewInvite();
                 case "mail-check" -> runMailCheck();
-                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, renew-invite or mail-check.");
+                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, change-email, renew-invite or mail-check.");
             }
         } catch (IllegalArgumentException e) {
             fail(e.getMessage());
@@ -82,6 +91,35 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
         inSocietyOf(oldMobile, "No person with the old number", () -> people.changeMobile(oldMobile, newMobile));
         System.out.println("The number " + oldMobile.masked() + " was changed to " + newMobile.masked()
                 + ". All sessions of that person ended.");
+    }
+
+    /** AC-10.2, 10.6: with or without working mail settings; the output says what became of the two mails. */
+    private void runChangeEmail() {
+        MobileNumber mobile = MobileNumber.parse(env.getProperty("HSP_SETUP_MOBILE")).orElseThrow(
+                () -> new IllegalArgumentException("The mobile number is not valid (HSP_SETUP_MOBILE)."));
+        EmailAddress address = EmailAddress.parse(env.getProperty("HSP_SETUP_NEW_EMAIL")).orElseThrow(
+                () -> new IllegalArgumentException("The new e-mail address is not valid (HSP_SETUP_NEW_EMAIL)."));
+        inSocietyOf(mobile, "No person with this number", () -> {
+            PersonLoginEmailService.OperatorChange change = loginEmails.changeByOperator(mobile, address);
+            System.out.println("The login e-mail address of " + mobile.masked() + " is now " + address.masked() + " (not confirmed). All sessions of that person"
+                    + " ended and open login codes stopped working. The next login code goes to the new address.");
+            boolean told = change.oldMasked() != null && toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, change.messageKey(), "Message to the old address " + change.oldMasked());
+            if (change.oldMasked() == null) {
+                System.out.println("There was no old address that could be told.");
+            }
+            told |= toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, change.messageKey(), "Message to the new address " + address.masked());
+            if (!told) {
+                System.out.println("The change is made, but no message was sent. Tell the person yourself.");
+            }
+        });
+    }
+
+    private boolean toldBy(String type, String key, String label) {
+        var outcome = notifications.mailOutcomes(type, key).stream().findFirst();
+        boolean accepted = outcome.map(NotificationService.MailOutcome::accepted).orElse(false);
+        String why = outcome.map(o -> o.reason() == null ? "" : " (" + o.reason() + ")").orElse("");
+        System.out.println(label + ": " + (accepted ? "accepted by the mail server." : "not sent" + why + "."));
+        return accepted;
     }
 
     private void runRenewInvite() {

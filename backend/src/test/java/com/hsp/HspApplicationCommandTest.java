@@ -12,7 +12,7 @@ class HspApplicationCommandTest {
         assertThat(HspApplication.commandOf(new String[] {"setup"})).isEqualTo("setup");
         assertThat(HspApplication.commandOf(new String[] {"--spring.profiles.active=local", "setup"})).isEqualTo("setup");
         assertThat(HspApplication.commandOf(new String[] {"--spring.profiles.active=local", "change-mobile", "--x=y"})).isEqualTo("change-mobile");
-        for (String command : new String[] {"renew-invite", "mail-check"}) { // F-025 AC-10.3, 10.5
+        for (String command : new String[] {"change-email", "renew-invite", "mail-check"}) { // F-025 AC-10.2, 10.3, 10.5
             assertThat(HspApplication.commandOf(new String[] {"--spring.profiles.active=local", command})).isEqualTo(command);
         }
     }

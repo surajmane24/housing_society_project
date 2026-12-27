@@ -5,6 +5,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.db.AdvisoryLock;
+import com.hsp.common.security.KeyedHasher;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.people.entity.Member;
@@ -57,9 +58,11 @@ public class FirstSetupService {
     private final AuditLog audit;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final KeyedHasher hasher;
 
     public FirstSetupService(SocietyStore societies, PeopleCommandService people, AdvisoryLock lock, AuditLog audit,
-            TransactionTemplate tx, Clock clock) {
+            TransactionTemplate tx, Clock clock, KeyedHasher hasher) {
+        this.hasher = hasher;
         this.societies = societies;
         this.people = people;
         this.lock = lock;
@@ -83,7 +86,8 @@ public class FirstSetupService {
                 societies.insert(societyId, input.societyName(), clock.instant(), OperatorAuthentication.NAME);
                 Member admin = people.createFirstAdmin(input.adminName(), input.adminMobile(), input.adminEmail());
                 audit.record(AuditAction.SETUP, societyId, new AuditLog.Target("member", admin.getId()),
-                        Map.of("society", input.societyName(), "adminMobile", input.adminMobile().masked(), "adminEmail", input.adminEmail().masked()));
+                        Map.of("society", input.societyName(), "adminMobile", input.adminMobile().masked(), "adminEmail", input.adminEmail().masked(),
+                                "path", "OPERATOR", "emailHash", hasher.hash(input.adminEmail().hashKey())));
                 return Result.CREATED;
             }));
             return result;

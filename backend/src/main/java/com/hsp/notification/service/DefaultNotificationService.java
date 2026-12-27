@@ -2,6 +2,8 @@ package com.hsp.notification.service;
 
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.DeliveryStatus;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.NotificationTypeDefinition;
@@ -9,6 +11,8 @@ import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.delivery.NotificationDispatcher;
+import com.hsp.notification.repository.DeliveryRepository;
+import com.hsp.notification.repository.NotificationRepository;
 import com.hsp.notification.repository.NotificationRequestRepository;
 import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.RequestRow;
@@ -38,13 +42,17 @@ public class DefaultNotificationService implements NotificationService {
     private final ApplicationEventPublisher events;
     private final NotificationProcessor processor;
     private final NotificationRequestRepository requests;
+    private final NotificationRepository notifications;
+    private final DeliveryRepository deliveries;
     private final Clock clock;
     private final NotificationDispatcher dispatcher;
     private final SocietyNotificationSettingsService societySettings;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
-            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests, Clock clock,
-            NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
+            ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests,
+            NotificationRepository notifications, DeliveryRepository deliveries, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
+        this.notifications = notifications;
+        this.deliveries = deliveries;
         this.dispatcher = dispatcher;
         this.societySettings = societySettings;
         this.processor = processor;
@@ -161,6 +169,14 @@ public class DefaultNotificationService implements NotificationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public java.util.Optional<LastRequest> find(String type, String key) {
         return requests.findByTypeAndRequestKey(type, key).map(r -> new LastRequest(r.getCreatedAt(), r.getRecipientCount() == null ? 0 : r.getRecipientCount()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MailOutcome> mailOutcomes(String type, String key) {
+        return requests.findByTypeAndRequestKey(type, key).stream().flatMap(r -> notifications.findByRequestId(r.getId()).stream())
+                .flatMap(n -> deliveries.findByNotificationId(n.getId()).stream()).filter(d -> d.getChannel() == Channel.EMAIL)
+                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getReason())).toList();
     }
 
     @Override

@@ -91,7 +91,7 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 - **Memory:** give the server **the Java heap + 1,200 MB**, for example a container of 1,712 MB with `-Xmx512m`, and **set the
   environment variable `MALLOC_ARENA_MAX=2`** for the server process on Linux. It **must** be set: without it the same server was stopped
   (out of memory) after about 40 seconds of uploads without a pause. Outside local, dev and test the server
-  **refuses to start** on Linux when it is missing, not a number or above 2 (the operator commands `setup` and `change-mobile` run without it).
+  **refuses to start** on Linux when it is missing, not a number or above 2 (the operator commands, for example `setup`, `change-mobile` and `change-email`, run without it).
   Measured on 26 December 2026 with uploads without a pause for 120 minutes at three addresses (expenses, notices, complaints), two
   pictures at a time: highest use 1,363 MB of 1,712, no steady growth found. A run of the day before at 1,562 MB reached 1,402 MB, too close to
   its mark of 90 %, so the older figure of heap + 1,050 MB is replaced. The heaviest picture that is accepted needs about 145 MB outside
@@ -308,13 +308,31 @@ The system has no sign-up. The first Society Admin is created once by the person
    pnpm setup:first-society
    ```
 
-   It asks for the society name, the name of the admin, the admin's mobile number (10 digits, for example 98765 43210) and the admin's e-mail address (his login codes go there), then prints "Set-up done". Running it again changes nothing and says "already set up". Wrong input stops with a message and creates nothing. A changed number later: `pnpm setup:change-mobile`. A Society Admin who did not log in within 30 days: `pnpm setup:renew-invite` gives 30 more days. Does mail leave the server? `pnpm setup:mail-check` sends one test mail without a code and says "Accepted" or the kind of error (accepted does not prove that it arrives). On a server the operator runs the jar with the argument `setup`, `change-mobile`, `renew-invite` or `mail-check` and the `HSP_SETUP_*` variables (see `scripts/setup-command.mjs`). There is no web page or API endpoint for the set-up.
+   It asks for the society name, the name of the admin, the admin's mobile number (10 digits, for example 98765 43210) and the admin's e-mail address (his login codes go there), then prints "Set-up done". Running it again changes nothing and says "already set up". Wrong input stops with a message and creates nothing. A changed number later: `pnpm setup:change-mobile`. A Society Admin who did not log in within 30 days: `pnpm setup:renew-invite` gives 30 more days. Does mail leave the server? `pnpm setup:mail-check` sends one test mail without a code and says "Accepted" or the kind of error (accepted does not prove that it arrives). On a server the operator runs the jar with the argument `setup`, `change-mobile`, `change-email`, `renew-invite` or `mail-check` and the `HSP_SETUP_*` variables (see `scripts/setup-command.mjs`). There is no web page or API endpoint for the set-up.
 
 2. Start the backend (`spring-boot:run`) and the web app (`pnpm dev:web`), open <http://localhost:3000>. You are sent to the login page.
 3. Enter the admin's mobile number and press **Send code**. **The code goes to the registered e-mail address of the person. Locally no mail leaves your machine: open Mailpit at <http://localhost:8025>; the newest mail to the admin's address says "123456 is the HSP login code for ...".** Type the six digits and press **Log in**.
 4. The first login shows a welcome step (check your name, choose the language, read the privacy note). After **Continue** you see the home screen with your society, your roles and the menu.
 
 Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). At most 10 login codes an hour go to one mailbox. A person without an e-mail address (everybody from before F-025) sees the normal code screen but gets no mail and cannot log in with a code until an address is set. The database holds the people; `docker compose down -v` would delete them (do not run it).
+
+### The only Society Admin cannot log in (F-025)
+
+Any other person who cannot log in asks a Society Admin of his society: _People → the person → Change e-mail address_. When there is no other Society Admin, the operator helps. There are three cases:
+
+| Case                                                   | Command                    | What it does                                                                                                                                                                                                |
+| ------------------------------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| He cannot read his mailbox any more, or has no address | `pnpm setup:change-email`  | Asks for his mobile number and the new address, shows a short summary with hidden data and asks "yes" before it changes anything. Then all his sessions end and the next login code goes to the new address |
+| He has another mobile number                           | `pnpm setup:change-mobile` | Asks for the old and the new number. The address stays                                                                                                                                                      |
+| He was invited and did not log in within 30 days       | `pnpm setup:renew-invite`  | Gives 30 more days                                                                                                                                                                                          |
+
+Do this every time, before the command:
+
+1. **Call back the mobile number that is registered** for him, never a number from the message that asks for help. Somebody who controls the mailbox of a Society Admin can log in as him. If the registered number does not work either, let a second member of the committee whom you know confirm who he is.
+2. **Write down the date and the case** (which of the three, and who confirmed it), without the address, the number or a code. HSP keeps its own record of the change with the date.
+3. Run the command. `change-email` tells the old and the new address and the other Society Admins about the change and says at the end whether these mails were sent. If one was not sent, tell the person yourself.
+
+If no mail leaves the server at all, `pnpm setup:mail-check` shows the kind of error; another address does not help then.
 
 ## Run the web app
 

@@ -8,6 +8,10 @@ import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AuthApi;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.notification.api.NotificationService;
+import com.hsp.notification.NotificationTestSupport;
+import com.hsp.account.service.PersonLoginEmailService;
 import com.hsp.common.testsupport.TestPeople;
 import com.hsp.notification.MailpitSupport;
 import com.hsp.notification.api.MailCheck;
@@ -26,7 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.env.MockEnvironment;
 import tools.jackson.databind.JsonNode;
 
-/** F-025 AC-10.3, 10.5, 10.6: the operator commands renew-invite and mail-check, started for real; the mails go to a real Mailpit. */
+/** F-025 AC-10.2 to 10.6: the operator commands change-email, renew-invite and mail-check, started for real; the mails go to a real Mailpit. */
 class OperatorCommandIT extends MailpitSupport {
 
     @Autowired TestLogin login;
@@ -34,6 +38,9 @@ class OperatorCommandIT extends MailpitSupport {
     @Autowired FirstSetupService setup;
     @Autowired PeopleCommandService people;
     @Autowired MailCheck mailCheck;
+    @Autowired PersonLoginEmailService loginEmails;
+    @Autowired NotificationService notifications;
+    @Autowired NotificationTestSupport nts;
     JdbcTemplate jdbc = OwnerJdbc.template();
 
     private Map<String, Object> invite(Member m) {
@@ -46,8 +53,12 @@ class OperatorCommandIT extends MailpitSupport {
     }
 
     /** The command with the beans of this context: the same code without the ten seconds of a start. */
-    private CommandRunner.Run command(String name, String key, String value) {
-        SetupCommand command = new SetupCommand(new MockEnvironment().withProperty("hsp.command", name).withProperty(key, value), setup, people, mailCheck);
+    private CommandRunner.Run command(String name, String... keysAndValues) {
+        MockEnvironment values = new MockEnvironment().withProperty("hsp.command", name);
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            values.setProperty(keysAndValues[i], keysAndValues[i + 1]);
+        }
+        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications);
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         System.setOut(new PrintStream(captured, true));
@@ -109,6 +120,75 @@ class OperatorCommandIT extends MailpitSupport {
             assertThat(records(m)).isZero();
         }
         assertThat(command("renew-invite", "HSP_SETUP_MOBILE", "12345").output()).contains("NOT DONE. ").contains("HSP_SETUP_MOBILE");
+    }
+
+    private String storedAddress(Member m) {
+        return jdbc.queryForObject("select email from person where id = ?", String.class, m.getPersonId());
+    }
+
+    /** AC-10.2, N-5: the only Society Admin lost his mailbox. Started for real, with a real mail server. */
+    @Test
+    void theOperatorGivesTheOnlySocietyAdminAnotherAddress() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String old = TestPeople.emailOf(mobile);
+        String address = "rescued" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        jdbc.update("update person set email_confirmed_at = now() where id = ?", admin.person().getId());
+
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                "spring.mail.host=" + MAILPIT.getHost(), "spring.mail.port=" + MAILPIT.getMappedPort(1025), "hsp.notification.email.sender=smtp"));
+
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.port()).isLessThanOrEqualTo(0);
+        assertThat(run.output()).contains("(not confirmed)").contains("Message to the old address t***@example.in: accepted").contains("Message to the new address r***@example.in: accepted")
+                .doesNotContain(address).doesNotContain("no message was sent");
+        assertThat(storedAddress(admin.member())).isEqualTo(address);
+        assertThat(jdbc.queryForObject("select email_confirmed_at is null from person where id = ?", Boolean.class, admin.person().getId())).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from login_session where person_id = ? and ended_at is null", Integer.class, admin.person().getId())).isZero();
+        assertThat(mailsTo(old, 5000)).singleElement().satisfies(m -> assertThat(m.get("Text").asString()).contains("by the platform operator").doesNotContain(address));
+        assertThat(mailsTo(address, 5000)).singleElement().satisfies(m -> assertThat(m.get("Text").asString()).doesNotContain(old));
+        assertThat(jdbc.queryForMap("select actor, detail ->> 'path' as path from audit_log where action = 'EMAIL_CHANGED' and target_id = ?", admin.member().getId()))
+                .containsEntry("actor", "operator").containsEntry("path", "OPERATOR");
+        nts.process(admin.society().getId());
+        assertThat(nts.inboxOf(admin.member().getId())).extracting(i -> i.get("type")).containsExactly("LOGIN_EMAIL_CHANGED");
+        // he is in again
+        api.requestCode(mobile, TestLogin.randomAddress()).andExpect(status().isAccepted());
+    }
+
+    /** AC-10.4, 10.6: refused with the reason and nothing changed; without a working mail server the change is made and the output says that nobody was told. */
+    @Test
+    void changeEmailSaysWhatItDidAndWhatItDidNot() {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn second = login.active(admin.society(), Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn resident = login.active(admin.society(), Set.of(Role.OWNER));
+        MobileNumber mobile = admin.person().getMobile();
+        String old = TestPeople.emailOf(mobile);
+        String address = "op" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        List<String[]> refusals = List.of(new String[] {"HSP_SETUP_MOBILE", TestLogin.randomMobile().e164(), "HSP_SETUP_NEW_EMAIL", address}, new String[] {"HSP_SETUP_MOBILE", mobile.e164()},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NEW_EMAIL", "a@example.in, b@example.in"}, new String[] {"HSP_SETUP_NEW_EMAIL", address},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NEW_EMAIL", old}, new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NEW_EMAIL", TestPeople.emailOf(resident.person().getMobile())});
+        for (String[] values : refusals) {
+            CommandRunner.Run run = command("change-email", values);
+            assertThat(run.exitCode()).as(run.output()).isEqualTo(2);
+            assertThat(run.output()).contains("NOT DONE. ").doesNotContain("@").doesNotContain(mobile.e164().substring(3));
+            assertThat(storedAddress(admin.member())).isEqualTo(old);
+        }
+        assertThat(jdbc.queryForList("select detail ->> 'reason' from audit_log where action = 'EMAIL_CHANGE_REFUSED' and actor = 'operator' and target_id = ?", String.class, admin.member().getId()))
+                .containsExactly("EMAIL_COMMITTEE_SHARED");
+
+        CommandRunner.Run run;
+        MAILPIT.getDockerClient().pauseContainerCmd(MAILPIT.getContainerId()).exec();
+        try {
+            run = masked(mobile, command("change-email", "HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NEW_EMAIL", address));
+        } finally {
+            MAILPIT.getDockerClient().unpauseContainerCmd(MAILPIT.getContainerId()).exec();
+        }
+        assertThat(run.exitCode()).isZero();
+        assertThat(run.output()).contains("no message was sent").contains(": not sent").doesNotContain(address);
+        assertThat(storedAddress(admin.member())).isEqualTo(address);
+        nts.process(admin.society().getId());
+        assertThat(nts.inboxOf(second.member().getId())).singleElement().satisfies(i -> assertThat((String) i.get("body")).startsWith("The platform operator changed the login e-mail address of "));
+        assertThat(nts.inboxOf(admin.member().getId())).extracting(i -> i.get("type")).containsExactly("LOGIN_EMAIL_CHANGED");
     }
 
     @Test
