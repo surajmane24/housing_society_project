@@ -1,8 +1,8 @@
 # F-025 Login codes by e-mail: Developer notes
 
-**Author:** developer · **Date:** 2026-12-27 · **Round:** 2 (slice B)
+**Author:** developer · **Date:** 2026-12-27 · **Round:** 3 (slice C)
 
-These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A** and **slice B** (section 9). Slices C to E and End are open.
+These notes grow by slice (design section 9). Done so far: **slice 0**, **slice A**, **slice B** (section 9) and **slice C** (section 10). Slices D, E and End are open.
 
 ## 1. Task checklist
 
@@ -21,7 +21,16 @@ These notes grow by slice (design section 9). Done so far: **slice 0**, **slice 
 - [x] T-B7 every test person has an address; the browser tests read the registered mailbox (`9c69a03`)
 - [x] T-B8 S-1 and S-2 on web and phone (`ef29962`)
 - [x] T-B9 the tests of the promises, and the two places in the log they found (`1a1670c`)
-- [ ] Slices C, D, E, End
+- [x] AC-3.8 the F-025 mail texts go out in English until they are approved (`6c42e6e`)
+- [x] Two login tests no longer depend on rows of other tests (`db2b610`)
+- [x] T-C1, T-C2 `V31`, sharing rules, the address in every form request (`5cca925`)
+- [x] T-C3 import (`9a53daa`)
+- [x] T-C4 `renew-invite`, `mail-check` (`b37c827`)
+- [x] T-C5 state of an address, summary, report at the start (`f5472c8`)
+- [x] T-C6 web (`a6cbe2f`)
+- [x] T-C7 phone (`37829f5`)
+- [x] T-C8 every way to create a person (`7f556f0`)
+- [ ] Slices D, E, End
 
 ## 2. Slice 0
 
@@ -273,7 +282,7 @@ New defaults: **none.** N-10 and N-11 stay "Default applied, product owner to re
 
 ### 9.10 Known limits and points for later slices
 
-1. The Hindi and Marathi texts of the mail and of the screens are **drafts** (AC-15.1). `HSP_NOTIFICATION_LANGUAGES` allows all three languages today, so a person with one of them would get the draft; the product owner approves the texts before the first real person (T-F2).
+1. The Hindi and Marathi texts of the mail and of the screens are **drafts** (AC-15.1). *Corrected in slice C (10.2): the mail drafts are no longer sent; everybody gets English until the product owner approves them.*
 2. The README list "Before any server" that `StartupNotice` names is T-F4.
 3. AC-3.4 is proven by changing the address in the database; the change through the app is slice D (`ChangeRaceIT`).
 4. AC-4.4: the limits per number count known and unknown numbers alike (`LoginCodeIT`); the new limits of US-12 are slice E (`CodeLimitIT`).
@@ -296,7 +305,7 @@ New defaults: **none.** N-10 and N-11 stay "Default applied, product owner to re
 | AC-3.5              | ✅     | `LoginCodeSendIT` (refused connection, busy server 3 tries, silent server once), `LoginCodeDispatcherTest`                                     |
 | AC-3.6              | ✅     | `LoginCodeDispatcherTest.aFullSendQueueDropsTheCodeAndCountsItOnceAMinute`, `SameAnswerIT` kind (g)                                            |
 | T-B7, AC-3.7        | ✅     | all tests that log in, `LoginCodeMailpitIT`, browser tests; `ResourceRulesTest.mainCodeAndSettingsHaveNoSecondWayToALoginCode`                 |
-| AC-3.8 | ⚠️ | the mail comes in the person's language, any other language gets English: `LoginCodeMailTest.anotherLanguageIsEnglish`, `LoginCodeMailpitIT`. Open: the approval is one switch per language, and hi and mr are switched on since F-010, so the new drafts would be sent (9.10 point 1) |
+| AC-3.8 | ✅ (slice C, 10.2) | the approval was missing in slice B; see 10.2 and 10.10 |
 | AC-15.6 | ✅ | `LoginCodeMailTest.everyLanguageHasTheSameParts`, `LoginCodeMailpitIT` in en, hi, mr |
 | AC-3.9              | ✅     | `LoginCodeIT.aCodeIsNoNotification`: no request, no Delivery, no inbox item; the path reads no switch                                          |
 | AC-3.10             | ✅     | `LoginCodeIT.unknownDeactivatedExpiredAndCancelledNumbersAnswerLikeARegisteredOne`, `SameAnswerIT` kind (d)                                    |
@@ -332,25 +341,185 @@ New defaults: **none.** N-10 and N-11 stay "Default applied, product owner to re
 6. **Nothing weakened:** 9.6.
 7. **Clean push:** 9.8.
 
+## 10. Slice C: every new person has an address
+
+### 10.1 What was built
+
+1. **`V31`.** A new person must have an address; the database refuses anything else (`ck_person_email_required`). People from before without one are marked `email_exempt`; the mark ends with their first address, and the application role cannot insert a marked person.
+2. **Sharing rules** in one class, `LoginAddresses`: at most 4 invited or active people of a society share an address (`HSP_PEOPLE_MAX_PER_EMAIL`), a person with a committee role shares with nobody. Checked under the society lock for an invite, each flat form, a new committee role and a reactivation. Other societies are never read.
+3. **Import:** the e-mail column is required for a new person; the rules count the society and the file together; the address of an existing person is never changed and never shown, only the number of such rows.
+4. **Operator commands** `renew-invite` (B-010) and `mail-check`; no port, no full number or address in the output.
+5. **State of an address** (yes, not confirmed, missing) for all who see people, with a filter. The address itself and the number of people who cannot log in: only the Society Admin (`PEOPLE_LOGIN_EMAIL`). Two numbers in the log at the start.
+6. **Screens** S-3 to S-8, S-14, S-17 (web only), S-18 on web and phone, texts in en, hi, mr (hi and mr drafts).
+
+### 10.2 AC-3.8: drafts of mails are not sent
+
+Slice B left a gap: `approved-languages` is one switch per language and is on since F-010, so the unapproved drafts of F-025 would have been sent. The texts of F-025 now live in a bundle of their own, `notifications-f025*.properties`, named in `hsp.notification.unapproved-bundles`. A text of such a bundle goes out in English. Texts of earlier features behave as before.
+
+- **Slices D and E:** put every new mail or notification text into `notifications-f025*.properties`; then the same rule covers it.
+- **After the approval of the product owner:** `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty). An unknown bundle name stops the start.
+- Red before the change, green after: `LoginCodeMailTest.aDraftIsNotSentUntilItIsApproved`, `TemplateCatalogueTest.theDraftsOfAnUnapprovedBundleStayEnglish`.
+- The rule is about mails and notifications. The texts of **screens** are shown in Hindi and Marathi, as drafts (AC-15.1).
+
+### 10.3 CI run 52029623135 was red: two login tests depended on other tests
+
+The handoff of slice B says that two jobs of the run for its last commit (`96083b3`, documents only) were still running. **That run ended red:** `NoSecretAnywhereIT` line 150, 1 of 1,997 integration tests. It was no leak. The last check read every row of `login_code`, and `AuthCleanupAcrossSocietiesIT` leaves two rows there whose code hash is the text `ch`. So the result depended on the order of the test classes.
+
+- **Repair (`db2b610`):** the test checks the rows of its own four requests and that each one exists. `AuthCleanupAcrossSocietiesIT` is unchanged.
+- **Shown:** `AuthCleanupAcrossSocietiesIT` first, then the old `NoSecretAnywhereIT`: red at line 150. The repaired one in the same order: green.
+- **Other tests of slice B searched for checks over whole shared tables:** one more found, `LoginCodeIT.aCodeIsNoNotification` (it compared the size of three whole tables before and after; a job in the background could add a row). It now requires zero rows in its own society; every row of these tables has a society. `FirstSetupIT` also reads whole tables, but has its own database. `MailBudgetIT` empties the daily counter itself before it counts.
+
+### 10.4 Files
+
+- **Backend, new:** `V31`, `people/service/LoginAddresses`, `people/entity/EmailState`, `people/dto/EmailSummary`, `auth/service/LoginReadinessReport`, `notification/api/MailCheck`, `notification/email/SmtpMailCheck`, `notifications-f025*.properties`.
+- **Backend, changed:** `Person`, `MemberRepository`, `PeopleCommandService`, `PeopleQueryService`, `ResidentAccessService`, `ProfileService`, `AccessDirectory`, `InviteRequest`, `PersonChoice`, `MyFamilyRequest`, `LinkCommandService`, `FlatImport*`, `ConstraintErrors`, `ErrorCode`, `Permission`, `SetupCommand`, `TemplateCatalogue`, `messages*`.
+- **Backend tests, new:** `SharingRulesIT`, `V31PersonEmailIT`, `FlatImportAddressIT`, `EveryWayToCreateAPersonIT`, `EmailStateIT`, `LoginReadinessReportIT`, `OperatorCommandIT`, `SmtpMailCheckTest`, `CommandRunner` (helper).
+- **Shared:** `validation/people.ts`, `validation/households.ts`, `api/people.ts`, `api/hooks/people.ts`, the contract, three language files.
+- **Web and phone, new:** `EmailAddressField`, `NoEmailNotice`, `EmailStateText` (web), `LoginEmail.test.tsx`; `web/e2e/login-email.spec.ts`, `flats-no-address.xlsx`.
+
+### 10.5 Reuse
+
+`EmailAddress`, `@ValidEmail`, `emailAddressSchema`, `TestPeople`, `emailOf` and `setAddress`, `SmtpMail`, `MailBudget`, `FormField`, `ListPage`, `ConfirmDialog`, `confirmAction`, the plural texts. New reusable parts are in `docs/FEATURE_REGISTRY.md` (yes).
+
+### 10.6 Do the tests catch a fault? (changed code in a copy only)
+
+| Protection taken away | Red test |
+| --- | --- |
+| the sharing rules | `SharingRulesIT` (5 of 6), `FlatImportAddressIT.theLimitCountsTheSocietyAndTheFile`, `theAddressOfACommitteePersonIsRefusedAndNobodyIsNamed` |
+| the address only for the Society Admin | `EmailStateIT.theCommitteeSeesTheStateAndOnlyTheSocietyAdminTheAddress` |
+| the rule in the database and in the insert policy | `V31PersonEmailIT.peopleOfBefore…`, `EveryWayToCreateAPersonIT.theApplicationRoleCannotInsertOrLeaveAPersonWithoutAnAddress` |
+| the society lock of the flat forms | `SharingRulesIT.theLastPlaceIsGivenOnce` |
+| the list of unapproved bundles | `LoginCodeMailTest.aDraftIsNotSentUntilItIsApproved` (10.2) |
+
+After putting the code back all 41 tests of these classes are green.
+
+### 10.7 Old tests that changed, and why
+
+- About 20 test classes send an address, because a new person needs one. No check was taken out.
+- `PersonEmailTest` is rewritten: a person cannot be built without an address any more, and `setEmail` refuses "nothing".
+- `ProfileUpdateIT`: an empty e-mail used to delete the address (F-010). It is now refused, because it would lock the person out (BR-10).
+- `FlatImportIT` (formula cells): the new people of its file got addresses; it still expects the same 3 errors.
+- `FirstSetupIT` starts the commands through the shared helper `CommandRunner`; its checks are the same.
+- `NoSecretAnywhereIT`, `LoginCodeIT`: 10.3.
+- Front-end tests: the signed-in test person has an address; the test "nothing without an address" now takes it away.
+- Browser tests type an address; the import files have addresses.
+
+### 10.8 How to run
+
+```
+cd backend && ./mvnw -Dtest='PersonEmailTest,SmtpMailCheckTest,TemplateCatalogueTest,LoginCodeMailTest' \
+  -Dit.test='SharingRulesIT,V31PersonEmailIT,FlatImportAddressIT,EveryWayToCreateAPersonIT,EmailStateIT,LoginReadinessReportIT,OperatorCommandIT' verify
+pnpm setup:renew-invite     # asks for the number of the Society Admin
+pnpm setup:mail-check       # asks for the target address; the mail is in Mailpit
+cd web && pnpm exec playwright test login-email import people residents
+```
+
+Browser tests need the running stack of `web/README.md`. **An existing local database:** people without an address stay, are marked by `V31`, and are shown as "Missing" in the people list. The people of a new invite need an address.
+
+### 10.9 Results
+
+| What | Run | Passed | Failed |
+| --- | --- | --- | --- |
+| CI 52029623135 (`96083b3`, slice B notes) | 1,997 integration tests | 1,995, 1 skipped as before | **red:** 1, `NoSecretAnywhereIT` (10.3) |
+| CI 52036238946 (`db2b610`, the repair of 10.3) | four jobs | green in all four | 0 |
+| CI 52039128766 (`7f556f0`, T-C8) | four jobs | `frontend` | **red:** `backend` 1 of 1,606 (`SetupCommand` used a class of the notification module that is not in its API; now an interface there, `962357f`), `backend-integration` 2 of 2,024 (two older tests did not know `V31` and the refused removal, `cf99944`), `e2e` 1 of 127 (the keyboard test met the new field, `37b61d3`). No rule and no check was loosened |
+| **CI 52042090178 (`cf99944`, last code commit), attempt 1** | four jobs: 1,606 / 2,024 / 127 | **green in all four** (1 integration test skipped as before) | 0 |
+| Local, all unit tests | 1,606 | all | 0 |
+| Local, all integration tests, last state (41 minutes) | 2,024 | 2,023, 1 skipped as before | 0 |
+| Local, browser tests on an own stack | 127 | 126, then the keyboard test after its repair | 0 |
+| Local, `shared` / `web` / `mobile` | 1,081 / 707 / 446 | all | 0. A first run had one failure each in `shared` (`lint-rule.test.ts`) and `mobile` (`navigation.test.tsx`). Its error text was not kept, so the cause is not proven; a lint and other checks of mine ran on the same computer. Both suites were green in full when nothing else ran, and in CI |
+| `pnpm lint`, `typecheck`, format of the tracked files | | green | 0 |
+
+`backend-integration` took 14.4 minutes in the green run (19.4 in slice B, limit 30). The seven new test classes take 13 seconds together; most of the difference is the runner.
+
+The commits T-C1 to T-C7 were pushed together. Shared files were split so that each commit holds its own part, but **only the last state was built and tested,** not each commit alone.
+
+**Not run:** OC-1 to OC-8 (no mail provider), DC-15 and DC-17 (no device). `mail-check` was tried against the test mail server only. The phone screens were tested with jest only.
+
+### 10.10 Deviations from the design
+
+1. **A list of unapproved bundles** (10.2). The design wanted to reuse the approved languages as they are, which cannot hold back one feature. ADR-016 has a remark.
+2. **T-C1 and T-C2 are one commit:** a required address breaks every caller until the requests carry it.
+3. **One more import error:** the same new number with different addresses in several rows (`emailConflict`). Without it one of them would be taken silently.
+4. **A refusal names the field of the form** (`person.email`, `tenants[0].email`, `newOwners[0].email`). A refusal at a role change or a reactivation names no field, because those screens have none for the address.
+5. **An empty address in `PUT /me`** is refused for a person who has one; the field may be left out. The full change of this endpoint is T-D3.
+6. **An address together with an existing person** in a flat form is refused, so nobody thinks that it was changed.
+
+New defaults: **none.** Q1 to Q17, Q19 and N-1 to N-11 stay "Default applied, product owner to review".
+
+### 10.11 Known limits and points for later slices
+
+1. **`PUT /me` does not check the sharing rules yet,** and the address in "My profile" can still be changed without a proof, as before F-025. T-D3 and T-D6 end that. Do not go live between C and D.
+2. The button of the home notice opens "My profile" until S-62 exists (T-D6).
+3. An old address of a wrong format is shown as "Not confirmed", but the person cannot get a code. The report at the start counts him as without a usable address; the number above the people list does not.
+4. A committee role that somebody has already is not checked again when his name changes, so old data stays editable.
+5. The limit and the sharing rules look at invited and active people. A deactivated person is checked when he comes back.
+
+### 10.12 Self-verification (slice C)
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| T-C1, AC-11.1, 11.2 | ✅ | `SharingRulesIT.fourResidentsMayShareAndTheFifthMayNot`, `theLastPlaceIsGivenOnce` (two at once); `V31PersonEmailIT` |
+| AC-11.3 | ✅ | `SharingRulesIT.aCommitteePersonSharesWithNobody`, `aCommitteeRoleNeedsAnOwnAddress`, `aDeactivatedPersonIsCheckedWhenHeComesBack` |
+| AC-11.5 | ✅ | `EmailAddressTest`; `SharingRulesIT` and the browser test use another case |
+| AC-8.11 (part) | ⚠️ | an address cannot be emptied: `ProfileUpdateIT`, `PersonEmailTest`. The rest is T-D3 |
+| T-C2, AC-6.1 | ✅ | `EveryWayToCreateAPersonIT`, `InviteScreen.test.tsx` (web, phone), `login-email.spec.ts` |
+| AC-6.2 | ✅ | the same test (five requests of the flat screens), `anAddressForAnExistingPersonIsRefused`, `LinkForms.test.tsx`, `Households.test.tsx`, `residents.spec.ts` |
+| AC-6.3 | ✅ | the same test (family by a resident), `MyFlatScreen.test.tsx`, `residents.spec.ts` |
+| AC-4.7 | ✅ | `SharingRulesIT.anotherSocietyIsNeverCompared`: an address used in another society is simply accepted |
+| T-C3, AC-6.4 | ✅ | `FlatImportAddressIT.aNewPersonNeedsOneAddressOfTheUsualFormat`, `theAddressOfAnExistingPersonIsNeverChanged`, `import.spec.ts` |
+| AC-6.5 | ✅ | `FlatImportAddressIT.theTemplateSaysThatTheAddressIsRequired` |
+| AC-11.6 | ✅ | `FlatImportAddressIT.theLimitCountsTheSocietyAndTheFile`, `theAddressOfACommitteePersonIsRefusedAndNobodyIsNamed`, `aNewPersonOnSeveralRowsHasOneAddress`, `anotherSocietyIsNotCompared` |
+| T-C4, AC-6.6, 10.1 | ✅ | `FirstSetupIT` (missing or invalid address, masked output, second run) |
+| AC-10.3 | ✅ | `OperatorCommandIT.theExpiredInviteOfASocietyAdminIsRenewedAndHeCanLogIn`, `everybodyElseIsRefusedAndNothingChanges` |
+| AC-10.4 | ⚠️ | `FirstSetupIT`, `OperatorCommandIT` for the four commands that exist; `change-email` is T-D5 |
+| AC-10.5 | ✅ | `OperatorCommandIT.theTestMailIsHandedToTheMailServerWithoutACode`, `SmtpMailCheckTest`. It does not prove that a mail arrives (OC-1, not run) |
+| AC-10.6 | ⚠️ | no port and no endpoint: `FirstSetupIT`, `HspApplicationCommandTest`. The part about `change-email` is T-D5 |
+| T-C5, AC-7.5 | ✅ | `EmailStateIT`, `LoginEmail.test.tsx` (web, phone), `login-email.spec.ts` |
+| AC-7.7 | ✅ | `LoginReadinessReportIT`, `V31PersonEmailIT.theReportCounts…` |
+| AC-9.1 (part) | ⚠️ | the permission `PEOPLE_LOGIN_EMAIL` belongs to the Society Admin only: `RolePermissionsTest`, `PermissionMatrixIT`. The change itself is T-D4 |
+| AC-9.2 | ✅ | `EmailStateIT.theCommitteeSeesTheStateAndOnlyTheSocietyAdminTheAddress`, `login-email.spec.ts` (Society Admin and Treasurer) |
+| T-C6, T-C7, AC-6.9 | ✅ | `inviteText.test.ts` (three languages, no address, no code, no login link), `InviteScreen.test.tsx`, `people.spec.ts` |
+| AC-6.7 | ✅ | one rule from T-B1; `people.test.ts`, `households.test.ts`, `EveryWayToCreateAPersonIT` (invalid addresses) |
+| AC-7.2, 7.3 | ✅ | `LoginEmail.test.tsx` (web, phone; both log-out buttons, Cancel), `login-email.spec.ts`. The button leads to "My profile" until S-62 exists |
+| AC-11.7 (part) | ⚠️ | an admin sees the refusal on the field: `InviteScreen.test.tsx`, `personEmailPath`, `login-email.spec.ts`. The own change is T-D3 |
+| AC-11.8 (part) | ⚠️ | S-3 shows the address and the line (web, phone, browser test). S-62 is T-D6 |
+| AC-15.1 | ✅ | three languages in the same commits, key-set tests; hi and mr are drafts |
+| AC-15.2 (part) | ⚠️ | screenshots of S-3 to S-8, S-14, S-17, S-18 at 390 and 1280 px in en, hi, mr in `screenshots/`. S-62 is slice D |
+| AC-15.3 (part) | ⚠️ | jest for the same screens; the bundles are built in CI. S-62 and S-7 are slice D |
+| AC-15.4 (part) | ⚠️ | "an invite without an address refused": `login-email.spec.ts`. The address changes are slice D |
+| AC-15.5 | ✅ | type `email` on the web, `email-address` keyboard on the phone (`LoginEmail.test.tsx`, `InviteScreen.test.tsx`); seen on a real phone: DC-17, not run |
+| T-C8, AC-6.8 | ✅ | `EveryWayToCreateAPersonIT` (invite, family by a resident, five requests of the flat screens, import, direct insert); `setup`: `FirstSetupIT` |
+| AC-3.8 | ✅ | 10.2 |
+
+**Self-check list**
+
+1. **Every viewer:** Society Admin sees the address and the state; Treasurer and Committee member the state only; owner, tenant, family member and former resident are refused (`EmailStateIT`, `PermissionMatrixIT`). A resident of another flat sees no address in "My flat"; an admin of another society gets "not found". The PDF, push and inbox texts did not change. The own address is shown to the person only (S-3, S-8).
+2. **Traps:** `V29` and `V30` unchanged ✅; other society never named ✅ `anotherSocietyIsNeverCompared`; the refusal in the import names nobody ✅; no full address in a log, record or command output ✅ `OperatorCommandIT`, `LoginReadinessReportIT`; the only Society Admin: `renew-invite` ✅, and no change of slice C can take his address away ✅ `ProfileUpdateIT`.
+3. **Deviations:** 10.10; none contradicts the permission table.
+4. **Inputs:** empty, two addresses, hidden characters, over 254 characters, formula cells in the import (`EveryWayToCreateAPersonIT`, `FlatImportAddressIT`, `FlatImportIT`, `people.test.ts`).
+5. **Screens:** the nine screens at 390 and 1280 px in en, hi, mr by the browser tests (no raw text key, no sideways scrolling). Found by eye and repaired: on a phone the people list showed "Yes" without a label; it now says "E-mail: Yes".
+6. **Nothing weakened:** 10.7.
+7. **Clean push:** 10.9.
 
 ## ▶ START NEXT AGENT
 
 | | |
 |---|---|
-| **Next agent** | `developer` (slice C) |
+| **Next agent** | `developer` (slice D) |
 | **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
 | **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: slices 0, A and B are pushed, CI 52027336245 is green in all four jobs on the last code commit `3f398cd`, slice C needs nothing else |
+| **Ready to start?** | ✅ Yes: slices 0, A, B and C are pushed, CI 52042090178 is green in all four jobs on the last code commit `cf99944`, slice D needs nothing else |
 | **Command** | `/next-step F-025` |
-| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11. The Hindi and Marathi texts of slice B are drafts. Q18 (mail provider and sender domain) before the first real person logs in. In your local database, people without an e-mail address cannot log in with a code any more: give the admin an address before you start this branch |
+| **Waiting on you** | Nothing blocks. To review, none approved: Q1 to Q17, Q19, N-1 to N-11. The Hindi and Marathi texts of slices B and C are drafts: the mails go out in English until you approve them, the screens show the drafts. Q18 (mail provider and sender domain) before the first real person logs in. In your local database people without an address are shown as "Missing" and cannot log in with a code: give the admin an address before you start this branch |
 
 **Copy-paste prompt:**
 
 > Use the **developer** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
 >
-> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.5, 5.11, 6, 7, 9 slice C, 10.2, 12) → `01-requirements.md` (US-6, US-7, US-9 AC-9.1 and 9.2, US-10 AC-10.1 and 10.3 to 10.6, US-11, US-15, section 4a) → `03-dev-notes.md` (section 9) → the latest note in `HANDOFF.md` (developer → developer, slice B).
+> 1. Read first: `CLAUDE.md` → `02-design.md` (sections 0, 3, 4, 5.5 to 5.9, 5.11, 6, 7, 9 slice D, 10.2, 12) → `01-requirements.md` (US-7, US-8, US-9, US-10 AC-10.2, 10.4, 10.6 and 10.7, US-11 AC-11.7 and 11.8, US-14, US-15, section 4a) → `03-dev-notes.md` (sections 9 and 10) → the latest note in `HANDOFF.md` (developer → developer, slice C).
 > 2. Work on branch `feature/F-025-login-codes-by-email` (`git switch feature/F-025-login-codes-by-email`). Never commit to `housing_society_1`.
-> 3. Check before starting: `3f398cd` is in the history, CI 52027336245 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
-> 4. Your task: build **slice C** (T-C1 to T-C8: every new person has an address) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
-> 5. Focus on: T-C1 to T-C8. The next migration is V31. Reuse: `EmailAddress` and `@ValidEmail`, `emailAddressSchema` / `optionalEmailSchema` / `maskEmail`, `TestPeople` (`withoutAddress` must set `email_exempt` once V31 exists), `emailOf` and `setAddress` of `web/e2e/support.ts`. Watch out: `setup` already takes the address of the first admin (T-C4 has less to do); never edit V29 or V30; a refused address never says that it is used in another society; no full address in a log, record or answer except to the person and his Society Admin; Hindi and Marathi texts in the same commit; the browser tests type an address in the forms from now on; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
+> 3. Check before starting: `cf99944` is in the history, CI 52042090178 is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). Look at the CI run of the last documents commit too. If any is false, stop and report BLOCKED.
+> 4. Your task: build **slice D** (T-D1 to T-D8: an address changes safely) → deliver the code, one commit per task, pushed with CI green in all four jobs, and `03-dev-notes.md` extended.
+> 5. Focus on: T-D1 to T-D8. The next migration is V32. Reuse: `LoginAddresses.check` (sharing rules, needs the society lock), `EmailAddressField`, `EmailStateText`, `NoEmailNotice`, `PEOPLE_LOGIN_EMAIL`, `CommandRunner`, `inEveryLanguage` and `text` in `web/e2e/support.ts`. Watch out: every new mail or notification text goes into `notifications-f025*.properties`, so it stays English until approved; `PUT /me` still takes the address and does not check the sharing rules, T-D3 ends that; the button of the home notice must lead to S-62; never edit V29 to V31; a new migration also goes into `HealthAndFlywayIT`; other modules use only `com.hsp.notification.api` (`GuardRailRulesTest`); a test in the shared database checks its own rows only; the only Society Admin must never be locked out; no full address in a log or record; Hindi and Marathi texts in the same commit; `backend-integration` has a limit of 30 minutes; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed"; do not touch the product owner's containers, ports or build folders; the repository is public.
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
