@@ -213,3 +213,60 @@ Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `p
 > 6. Watch out: measure B-062 before you change it; if the target needs another transaction rule, stop and report. The trigger of B-028 fires for every role, so read every place that inserts a `person`, also in test fixtures. The statement time limit is set on the connection, never on the database role. Login codes keep their own queues: change nothing there, add the test. Run `NoSecretAnywhereIT` once without the fix and note that it was red. The defaults are not approved: write "Default applied, product owner to review" where you use one. The repository is public: no personal data, no secret, weaknesses by their effect only.
 > 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own ports and containers, and stop only what you started. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 to 3 backend test parts at a time (memory).
 > 8. Set step 4 in `fix-round-plan.md` to "batch 2 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`. The round runs without stopping: the next agent is **developer** again for batch 3 (design sections 5.2 and 9 "Batch 3"), then batch 4, then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+---
+
+## 2026-12-28 (after the note of the architect) — developer → developer (batch 2 built, batch 3 next)
+**Status:** step 4, batch 2 **Built** · **CI:** 52180620870, green in all six jobs · **Details:** `03-dev-notes.md`, "Batch 2"
+
+### What was done
+- **B-062:** 5,000 changed opening balances in at most 13.1 s on CI (2,000 in 4.7 s), one transaction and one lock as before.
+- **B-046:** queue of 200 messages with a "busy" answer; the test message answers 202 at once and its result is read by id; whole numbers are strict in every request body; 20 connections, 60 s for a statement, an export keeps its 120 s.
+- **B-093:** three log categories stay at INFO; `NoSecretAnywhereIT` was red without them.
+- **B-028:** V34; the commit of a person without a membership is refused.
+- `e2e` took 16 minutes and runs as `e2e-1` and `e2e-2` now. Names of the six checks for B-088: `03-dev-notes.md`, batch 2, section 8.
+- 15 of 15 criteria met.
+
+### Instructions for the next developer (batch 3)
+1. New since the design was written: `NOTIFICATIONS_BUSY`, `StrictNumbersModule` and the statement limit are in the code. The body of `POST /me/test-notification` has an id now.
+2. A person and his membership are written in one transaction, also in test data: `OwnerJdbc.together(jdbc, work)`; `sql()` of the browser tests runs one call as one transaction.
+3. `SqlNameRulesTest` and `ArchitectureRulesTest` are unit tests and guard the SQL: run all unit tests and read the end of the output before the first push. I did not, and CI was red twice.
+4. A migration also changes `HealthAndFlywayIT` (list of versions); a function in `hsp_rls` changes `PlatformTablesRlsIT`.
+5. A push cancels the CI run that is still going for the branch.
+6. Next free migration: V35.
+
+### Where I am least sure (for the tester at G-1)
+- Two texts are new on the screen (hi and mr are drafts). No pictures were taken at 390 and 1280 px.
+- The queue counts for one server only. Two servers were not tried.
+- An empty text `""` for a whole number is refused now. No screen sends it, as far as the tests show.
+- V34 on a large database was not measured. `tools/load-test/seed.sh` was changed for V34 and not run; T-3.8 uses it.
+
+### Open questions / blockers
+- None blocks. **Defaults applied, product owner to review:** D-14 (Hindi and Marathi drafts of the "busy" text) and the figures of design A-6 (queue 200, 20 connections, 60 s). No new default.
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 4 running, batch 2 → Built
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 4, **batch 3** (B-004 part 1: request limits), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready** | ✅ yes: batch 2 is pushed and green (CI 52180620870) |
+| **Waiting on the product owner** | Nothing that blocks. To review: D-14, A-6, D-30 (figures of the limits) |
+
+**Prompt to copy:**
+
+> You are the **developer** for the **Phase 1 phase-end fix round, step 4, batch 3: request limits (B-004, part 1)** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3 and 5) → `docs/phases/P1-core/01-requirements.md` (B-004 part 1: AC-B004.1 to .11 with their texts) → `docs/phases/P1-core/02-design.md` (sections 0, 1, 3, 4, 5.2, 9 "Batch 3", 10, 11) → the latest note in `docs/phases/P1-core/HANDOFF.md` (developer → developer, batch 2) → `docs/phases/P1-core/03-dev-notes.md` (batch 2).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 4 in `fix-round-plan.md` says "batch 2 Built", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it), the last CI run is green. If it is red, read the log and find the cause first.
+> 4. Your task: build tasks **T-3.1 to T-3.9**. Deliver the code, the tests named in the design, the migration `V35__request_limits.sql`, and a section "Batch 3" in `03-dev-notes.md` with AC-B004.1 to .11 marked done, not done or partly, each with its evidence. Commits `P1: dev — B-004 <what>` for each task or small group of tasks, pushed; CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch).
+> 5. Reuse: `ActionLimiter` with `ActionTries` for every limit, `AdvisoryLock.tryLock`, `ExportGate`, `UploadTries`, `StartupSettingsGuard`, `ErrorCode.RATE_LIMITED` with `retryAfterSeconds`, `describeError`, `OwnerJdbc.together`, `tools/load-test`. Run the API sync if the contract changes and commit it with the code.
+> 6. Watch out: a person without the permission uses no place; a refusal is recorded once per window. Limits hold after a restart and with two servers on one database. No figure is raised in a test profile to make an old test green: if an old test needs more, stop and report. The body of a JSON request that is too large is not read. List the addresses with one row for every flat and the largest `@Size` of the code before you fix the figures. T-3.8 is a measurement: write the figures down and build the remedy only if a third person is still refused. The figures (D-30) are not approved: write "Default applied, product owner to review". The repository is public: no personal data, no secret, weaknesses by their effect only.
+> 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own ports and containers, and stop only what you started. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 backend test parts at a time, and only with 3 GB of memory free. Run the unit tests of the backend once before the first push. Prefer CI for the full suites; a push cancels the run that is still going.
+> 8. Never weaken, skip or simply repeat a failing test: read the log, find the cause, repair it, and say what it was. Never report a check that did not run as passed.
+> 9. Set step 4 in `fix-round-plan.md` to "batch 3 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`, commit and push. The round runs without stopping: the next agent is **developer** again for batch 4 (design sections 5.3, 8 and 9 "Batch 4"), then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 4.
+>
+> Report back: result per task with evidence, the list of limits with their figures, the measurement of T-3.8, criteria met / partly / not met, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.

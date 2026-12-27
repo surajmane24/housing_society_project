@@ -75,3 +75,102 @@ The repository is public, so anyone with a GitHub account can download them.
 
 ## ▶ START NEXT AGENT
 See the end of the note "developer → business-analyst (batch 1)" in `HANDOFF.md`.
+
+# Batch 2: Load and stored data on the server (B-062, B-046, B-093, B-028)
+**Date:** 2026-12-28 · **Round:** 1 · Design sections 0, 1, 3, 4, 5.1, 9
+
+## 1. Task checklist
+- [x] T-2.1 B-062: opening balances in chunks of 500 (`56669285`, test repaired in `2960c173`)
+- [x] T-2.2 to T-2.5 B-046: bounded queue, test message, strict numbers, pool and time limit (`139f0fd7`, repaired in `3f974830`)
+- [x] T-2.6 B-093: log categories (`c7a7121e`)
+- [x] T-2.7 B-028: V34 (`4a5b90f4`, repaired in `f5168932`)
+
+## 2. Files changed
+- **Backend:** `OpeningBalanceService`, `DuesLedger`, `FlatDueRepository`, `FlatCreditRepository`, `MoneyAllocationRepository`; `NotificationDispatcher`, `DeliveryWorker`, `TestNotificationService`, `TestNotificationResult`, `MyTestNotificationController`; new `common/json/StrictNumbersModule`; `GlobalExceptionHandler`, `ErrorCode`, `ConstraintErrors`, `ExportGate`, `ExportTries`; `application.yml`, `messages*.properties`; new `V34__person_needs_membership.sql`
+- **Shared:** `api/notificationSettings.ts` with its hook, `openapi.json`, `schema.d.ts`, texts in `en`, `hi`, `mr`
+- **Web and phone:** the component `TestMessageSection` did not need a change (hook and texts do it), its tests are extended
+- **Test data:** `web/e2e/db.ts` and `tools/load-test/seed.sh` run one call as one transaction (V34)
+- **CI:** `e2e` in two halves (`7eb3e848`)
+- **Documents:** `README.md`, `.env.example` (three new variables), `FEATURE_REGISTRY.md`, `PROJECT_PLAN.md`
+
+## 3. B-062: measurement
+One save of the opening balances of a whole society, one transaction, one lock.
+
+| Rows | Before, laptop | After, laptop | After, CI, slowest of four runs | Limit on CI |
+|---|---|---|---|---|
+| 2,000 new | 72.6 s | 4.3 s | 2.3 s | |
+| 2,000 changed | not measured | 7.0 s | **4.7 s** (others 4.6, 3.1, 2.8) | 10 s |
+| 5,000 new | 462.8 s | 15.2 s | 6.3 s | |
+| 5,000 changed | not measured by me (F-008: about 224 s) | 22.0 s | **13.1 s** (others 12.8, 9.5, 8.3) | 30 s |
+
+CI runs 52172926294, 52176176263, 52178160175, 52180620870.
+
+**Where the time went** (thread dumps during the save): every row was flushed on its own, and each flush and each query compares every object the transaction has loaded. So the time grew with the square of the rows. "Changed" was not measured on the old code, because the test was already red at the first save.
+**No other transaction rule was needed;** ADR-015 is unchanged.
+
+## 4. Reuse
+- Reused: `OpeningBalanceService` with `DuesLedger`, `NotificationDispatcher`, `TestNotificationService`, `ConstraintErrors`, `ExportTries`, the schema `hsp_rls`, `RecordingSender`.
+- New (registry updated: yes): `StrictNumbersModule`, `NotificationDispatcher.runAfterCommit`, `DuesLedger.replaceOpenings`, `hsp_rls.person_needs_member`; tests: `OwnerJdbc.together`, `BusyDispatcherSupport`, `RecordingSender.holdUntil`.
+
+## 5. Criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B062.1 | ✅ | `OpeningBalanceTimingIT`: 2,000 changed rows 4.7 s on CI at most |
+| AC-B062.2 | ✅ | the same: 5,000 changed rows 13.1 s on CI at most |
+| AC-B062.3 | ✅ | the same: one audit row for each changed flat; another billing write of the society gets "busy" during the save, another society saves meanwhile |
+| AC-B062.4 | ✅ | `OpeningBalancesIT`, `LedgerRandomIT`, `QaLedgerIT`, `PaymentConcurrencyIT`, `PaymentReversalIT`, `LateFeeWaiverIT` green, not changed |
+| AC-B046.1 | ✅ | `NotificationDispatcherQueueIT`: full queue is 503 at once, nothing stored, place free again after a roll-back. Texts in three languages; hi and mr are drafts: **Default applied (D-14), product owner to review** |
+| AC-B046.2 | ✅ | `TestNotificationIT` (202 at once with a slow mail server, result by id, 404 for others and after one hour), hook test, component tests web and phone |
+| AC-B046.3 | ✅ | `StrictNumbersTest`, `StrictNumbersIT` (10 addresses) |
+| AC-B046.4 | ✅ | `StatementTimeLimitIT`; `MoneyTypesTesterIT` with the real limits: 500 flats, send 12.5 to 21.5 s on CI (37.7 s on the laptop) for the whole request. **Defaults applied (20 connections, queue 200, 60 s), product owner to review** |
+| AC-B046.5 | ✅ | `LoginCodeWhileBusyIT`; code of the login codes not touched |
+| AC-B093.1 | ✅ | `NoSecretAnywhereIT`: login, invite, change of an address, their mails |
+| AC-B093.2 | ✅ | **red without the change** (2 of 3 scenes, addresses and numbers in the log), green with it |
+| AC-B093.3 | ✅ | the test looks for whole numbers and addresses only |
+| AC-B028.1 | ✅ | such a record cannot be saved: `RlsSecurityTesterIT.sec5_…` (turned round), `V34PersonNeedsMembershipIT` |
+| AC-B028.2 | ✅ | the same test invites the number afterwards |
+| AC-B028.3 | ✅ | `EveryWayToCreateAPersonIT`, `FirstSetupIT`, the import tests, all in CI |
+
+## 6. What is worth knowing
+- **B-093.** The library asks only once, when it is loaded, whether it is at TRACE. So `NoSecretAnywhereIT`, which sets TRACE later, could not see the finding and would have stayed green. `TestDatabase` now loads the class at TRACE first. The new scene "invite" found two more categories that wrote the request body; both stay at INFO now too.
+- **B-028, every place that inserts a person:** `PeopleCommandService` (set-up, invite) and `ResidentAccessService` (flat screens, import) write person and membership in one transaction. Nine test classes, the browser tests and the load test wrote a person alone or one after the other with the membership; they were corrected (the SQL files run in one transaction now), no product code was bent. V34 deletes people without a membership and stops, naming only their number, if other rows refer to one.
+- **Test message.** The answer is now 202 with `SENDING` and an id; `GET /api/v1/me/test-notification/{id}` gives the result for one hour, to the person himself only. After 60 seconds without a result the screen says "No answer in time".
+
+## 7. Deviations
+- B-062: a chunk is flushed a few times, not once: the unique indexes (one open row for a flat) need the old row closed before the new one is written.
+- `StatementTimeLimitIT` uses a limit of 2 seconds instead of a statement of 61 seconds, so the suite does not wait a minute. The real figures are read from `application.yml` by the same test.
+- An empty text `""` for a whole number is refused now (before: treated as missing). It follows from "only digits".
+- B-093: three categories instead of one (section 6).
+- B-028: `GlobalExceptionHandler` also reads the name of a constraint from the text of a refused commit, because such an error does not pass through Hibernate. Only the name is taken.
+- Older tests changed: four assertions 200 to 202 for the test message (the contract changed), and the test data of section 6. `PlatformTablesRlsIT` lists the new function; the application may not call it itself. `MemberPersistenceIT` makes its person with a deleted membership. Nothing deleted, disabled or loosened.
+
+## 8. Results
+| CI run | Commit | backend | integration-1 | integration-2 | frontend | e2e | Result |
+|---|---|---|---|---|---|---|---|
+| 52168836412, before | `c097a9e1` | 3:33 | 11:14 | 11:43 | 3:29 | 16:03 | green |
+| 52172926294 | `56669285` (B-062) | 3:00 | 8:19 | stopped | 3:51 | stopped | stopped by my next push; the finished jobs were green |
+| 52174149629 | `139f0fd7` (B-046) | red | red | 12:18 | 4:24 | 15:45 | red, causes below |
+| 52176176263 | `4a5b90f4` (B-093, B-028) | red | 7:47 | 9:12 | 4:53 | 15:48 | red, cause below |
+| 52178160175 | `f5168932` | 3:45 | 11:08 | 10:40 | 3:55 | 16:21 | **green** |
+| 52180620870 | `7eb3e848` | 3:46 | 10:32 | 9:04 | 3:58 | 8:56 and 8:50 | **green in all six jobs** |
+
+- **52178160175:** 1,656 unit tests, 1,090 + 1,042 integration tests (one skipped in each part, as before), 135 browser tests, contract without a difference.
+- **52180620870:** the same numbers; the browser tests are 71 + 64 = 135.
+- **e2e was above 13 minutes** (also before this batch). It runs as `e2e-1` and `e2e-2` now, each with its own stack; Playwright divides the files (`--shard`). **The names of the checks for B-088 are now:** `backend`, `backend-integration-1`, `backend-integration-2`, `frontend`, `e2e-1`, `e2e-2`.
+
+**Red on the way, and why**
+1. `SqlNameRulesTest`: the time limit of an export was set with `set_config`, which only the society binding may use. Now `SET LOCAL`, as the design says.
+2. `OpeningBalanceTimingIT`: a race in my own test. While it waited for "busy" it made charge heads, and on a fast machine reached the 30 that a society may have before the save held the lock. It waits for the lock now; no limit was changed.
+3. `GuardRailRulesTest`: the error handler used `SQLException`, which only the approved classes may. It reads the text of the cause now; the list was not extended.
+1 and 3 were visible locally, had I run (1) or read to the end (3) the unit tests before the push.
+
+**Local** (a copy outside the project folder): the affected classes, then all unit tests and build rules, green. Migration and `com.hsp.common` ask for a full local run; CI is the full run, as the task says. `pnpm format:check` names one file, in the untracked folder of another matter.
+
+## 9. Known limitations
+- The queue counts per server, not over all servers.
+- If the server stops between the answer and the send, the test message shows "No answer in time".
+- The trigger runs once for each new person. `FlatImportTimingIT` stays within its limit; the time was not compared with the time before.
+- `tools/load-test/seed.sh` was changed for V34 but not run.
+
+**Self-check list:** 1 viewers: result of a test message by another person 404, without login 401 (`TestNotificationIT`, matrix). 2 watch-out items: sections 3 and 6. 3 deviations: section 7, none touches a permission. 4 inputs: AC-B046.3. 5 screens: only two texts are new; the component tests cover them in English, **pictures at 390 and 1280 px in three languages were not taken**. 6 nothing weakened: section 7. 7 clean push: section 8.
+
