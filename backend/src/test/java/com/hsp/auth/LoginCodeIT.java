@@ -450,12 +450,14 @@ class LoginCodeIT extends AbstractIntegrationTest {
     /** F-025 AC-3.9, 14.3: a code request leaves nothing in the notification service: no request, no Delivery, no Inbox item, and no switch is read. */
     @Test
     void aCodeIsNoNotification() throws Exception {
-        String count = "select (select count(*) from notification_request) + (select count(*) from delivery) + (select count(*) from inbox_item)";
+        // every row of these tables has a society (NOT NULL): the society of this class has none, and other tests or the jobs cannot change that
+        String count = "select (select count(*) from notification_request where society_id = ?) + (select count(*) from delivery where society_id = ?)"
+                + " + (select count(*) from inbox_item where society_id = ?)";
+        UUID own = society.getId();
         MobileNumber m = activeNumber();
-        long before = jdbc.queryForObject(count, Long.class);
         api.requestCode(m, address).andExpect(status().isAccepted());
         assertThat(sender.count(m)).isEqualTo(1);
-        assertThat(jdbc.queryForObject(count, Long.class)).isEqualTo(before);
+        assertThat(jdbc.queryForObject(count, Long.class, own, own, own)).isZero();
     }
 
     @Test

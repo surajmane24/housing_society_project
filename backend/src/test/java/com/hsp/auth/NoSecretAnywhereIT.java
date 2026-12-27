@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,8 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
     final JdbcTemplate owner = OwnerJdbc.template();
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<String> answers = new ArrayList<>();
+    /** The code requests of this test: other tests leave their own rows in the shared table. */
+    private final List<UUID> requests = new ArrayList<>();
 
     @AfterEach
     void clean() {
@@ -73,7 +76,9 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
     }
 
     private String ask(MobileNumber m) throws Exception {
-        return JsonPath.read(call("/api/v1/auth/otp", "{\"mobile\":\"" + m.e164() + "\"}"), "$.codeRequestId");
+        String id = JsonPath.read(call("/api/v1/auth/otp", "{\"mobile\":\"" + m.e164() + "\"}"), "$.codeRequestId");
+        requests.add(UUID.fromString(id));
+        return id;
     }
 
     private String enter(String id, MobileNumber m, String code) throws Exception {
@@ -147,6 +152,7 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(3))));
         assertThat(log.lines().filter(l -> l.contains("has used its share"))).singleElement().asString().doesNotContain(hash);
         // AC-14.1: only the keyed hash of a code is stored
-        assertThat(owner.queryForList("select code_hash from login_code", String.class)).allSatisfy(h -> assertThat(h.trim()).matches("[0-9a-f]{64}"));
+        assertThat(requests).hasSize(4).allSatisfy(id -> assertThat(owner.queryForList("select code_hash from login_code where id = ?", String.class, id))
+                .as("the stored code of request " + id).singleElement().satisfies(h -> assertThat(h.trim()).matches("[0-9a-f]{64}")));
     }
 }
