@@ -97,6 +97,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("login_code", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("login_failure", new Line("T", false, Set.of(), "SID")),
             Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
+            // F-025 V33: the devices a number logged in on (keyed hashes), asked before the login
+            Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
             Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),

@@ -5409,6 +5409,10 @@
       },
       "OtpRequest" : {
         "properties" : {
+          "deviceMark" : {
+            "description" : "Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored.",
+            "type" : "string"
+          },
           "mobile" : {
             "minLength" : 1,
             "type" : "string"
@@ -7329,6 +7333,10 @@
       "TokenResponse" : {
         "properties" : {
           "accessToken" : {
+            "type" : "string"
+          },
+          "deviceMark" : {
+            "description" : "After a login on MOBILE: keep it in the secure store and send it with every code request",
             "type" : "string"
           },
           "expiresInSeconds" : {

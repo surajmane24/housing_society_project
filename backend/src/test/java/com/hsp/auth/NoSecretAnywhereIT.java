@@ -53,7 +53,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class NoSecretAnywhereIT extends AbstractIntegrationTest {
 
     private static final List<String> TABLES = List.of("audit_log", "notification", "inbox_item", "delivery", "delivery_attempt", "notification_request", "login_code",
-            "email_confirmation");
+            "email_confirmation", "known_device");
 
     @LocalServerPort int port;
     @Autowired TestLogin login;
@@ -72,8 +72,12 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         owner.update("delete from mail_daily_count");
     }
 
-    private String call(String path, String body) throws Exception {
-        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+    private String call(String path, String body, String... headers) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json");
+        if (headers.length > 0) {
+            request.headers(headers);
+        }
+        HttpResponse<String> r = http.send(request
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
         answers.add(r.headers().map() + " " + r.body());
         return r.body();
@@ -94,13 +98,15 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         Society society = login.society();
         Society greedy = login.society();
         List<Member> people = new ArrayList<>();
-        for (Society s : List.of(society, society, society, greedy)) {
+        for (Society s : List.of(society, society, society, greedy, society)) {
             people.add(login.member(s, TestLogin.randomMobile(), "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE));
         }
         owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'LOGIN', ?, 200000)", LocalDate.ofInstant(Instant.now(), ZoneId.of("Asia/Kolkata")),
                 greedy.getId());
         List<MobileNumber> numbers = people.stream().map(p -> p.getPerson().getMobile()).toList();
         List<String> codes = new ArrayList<>();
+        String webMark;
+        String phoneMark;
 
         Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         Level before = root.getLevel();
@@ -113,6 +119,14 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             codes.add(code);
             assertThat(enter(id, numbers.get(0), code.equals("918273") ? "918274" : "918273")).contains("OTP_INCORRECT");
             assertThat(enter(id, numbers.get(0), code)).contains("accessToken");
+            // the mark of the device (AC-12.3): one in the cookie of the browser, one in the answer to the phone; both are sent back once
+            webMark = java.util.regex.Pattern.compile("hsp_device=([^;]+);").matcher(answers.removeLast()).results().findFirst().orElseThrow().group(1);
+            String phoneId = ask(numbers.get(4));
+            phoneMark = JsonPath.read(call("/api/v1/auth/login", "{\"codeRequestId\":\"" + phoneId + "\",\"mobile\":\"" + numbers.get(4).e164() + "\",\"code\":\""
+                    + sender.lastCode(numbers.get(4)).orElseThrow() + "\",\"client\":\"MOBILE\"}"), "$.deviceMark");
+            answers.removeLast();
+            call("/api/v1/auth/otp", "{\"mobile\":\"" + numbers.get(0).e164() + "\"}", "Origin", "http://localhost:3000", "Cookie", "hsp_device=" + webMark);
+            call("/api/v1/auth/otp", "{\"mobile\":\"" + numbers.get(4).e164() + "\",\"deviceMark\":\"" + phoneMark + "\"}");
             ask(numbers.get(1));
             codes.add(sender.lastCode(numbers.get(1)).orElseThrow());
             sender.failWith(new IllegalStateException("550 " + TestPeople.emailOf(numbers.get(2)) + " refused, code " + code));
@@ -133,13 +147,15 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             secrets.put("address " + secrets.size(), address);
             secrets.put("number " + secrets.size(), m.e164().substring(3));
         }
+        secrets.put("mark web", webMark);
+        secrets.put("mark phone", phoneMark);
         assertThat(leaks(log, secrets)).isEmpty();
 
         // the line of a used-up share holds no hash of the mailbox either
         String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(3))));
         assertThat(log.lines().filter(l -> l.contains("has used its share"))).singleElement().asString().doesNotContain(hash);
         // AC-14.1: only the keyed hash of a code is stored
-        assertThat(requests).hasSize(4).allSatisfy(id -> assertThat(owner.queryForList("select code_hash from login_code where id = ?", String.class, id))
+        assertThat(requests).hasSize(5).allSatisfy(id -> assertThat(owner.queryForList("select code_hash from login_code where id = ?", String.class, id))
                 .as("the stored code of request " + id).singleElement().satisfies(h -> assertThat(h.trim()).matches("[0-9a-f]{64}")));
     }
 

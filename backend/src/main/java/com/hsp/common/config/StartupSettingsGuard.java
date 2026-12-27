@@ -35,20 +35,21 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     static final Duration MAX_ACCESS_TTL = Duration.ofMinutes(15);
 
     private static final String AUTH = "hsp.auth.";
-    private static final List<String> DURATIONS = List.of("code-ttl", "resend-after", "access-ttl", "reuse-window",
+    private static final List<String> DURATIONS = List.of("code-ttl", "device-ttl", "resend-after", "access-ttl", "reuse-window",
             "idle-web", "idle-mobile", "session-max", "invite-ttl");
     private static final List<String> COUNTS = List.of("code-max-tries", "codes-per-number-hour",
             "codes-per-number-day", "codes-per-address-hour", "codes-per-number-address-hour", "codes-per-number-address-day",
-            "wrong-codes-per-address-hour", "wrong-codes-per-address-day", "wrong-codes-warn-day", "reuse-max-uses");
+            "device-reserve-per-day", "wrong-codes-per-address-hour", "wrong-codes-per-address-day", "wrong-codes-warn-day", "reuse-max-uses");
 
     /** Upper limits in strict mode (SEC-18, design 5.7): a limit that is switched off by a huge value is refused. */
-    private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15),
+    private static final Map<String, Duration> MAX_DURATION = Map.of("code-ttl", Duration.ofMinutes(15), "device-ttl", Duration.ofDays(90),
             "reuse-window", Duration.ofMinutes(2), "idle-web", Duration.ofDays(30), "idle-mobile", Duration.ofDays(90),
             "session-max", Duration.ofDays(180), "invite-ttl", Duration.ofDays(90));
     private static final Duration MIN_RESEND_AFTER = Duration.ofSeconds(30);
-    private static final Map<String, Integer> MAX_COUNT = Map.of("code-max-tries", 10, "codes-per-number-hour", 10,
-            "codes-per-number-day", 20, "codes-per-address-hour", 300, "codes-per-number-address-hour", 10, "codes-per-number-address-day", 19,
-            "wrong-codes-per-address-hour", 100, "wrong-codes-per-address-day", 300, "wrong-codes-warn-day", 1000, "reuse-max-uses", 20);
+    private static final Map<String, Integer> MAX_COUNT = Map.ofEntries(Map.entry("code-max-tries", 10), Map.entry("codes-per-number-hour", 10), Map.entry("codes-per-number-day", 20),
+            Map.entry("codes-per-address-hour", 300), Map.entry("codes-per-number-address-hour", 10), Map.entry("codes-per-number-address-day", 19),
+            Map.entry("device-reserve-per-day", 5), Map.entry("wrong-codes-per-address-hour", 100), Map.entry("wrong-codes-per-address-day", 300),
+            Map.entry("wrong-codes-warn-day", 1000), Map.entry("reuse-max-uses", 20));
     private static final Set<String> HEALTH_ONLY = Set.of("/actuator/health", "/actuator/health/**");
 
     @Override

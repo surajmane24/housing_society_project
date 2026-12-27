@@ -5008,6 +5008,8 @@ export interface components {
             setupVersion?: number;
         };
         OtpRequest: {
+            /** @description Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored. */
+            deviceMark?: string;
             mobile: string;
         };
         OtpResponse: {
@@ -5818,6 +5820,8 @@ export interface components {
         };
         TokenResponse: {
             accessToken: string;
+            /** @description After a login on MOBILE: keep it in the secure store and send it with every code request */
+            deviceMark?: string;
             /** Format: int64 */
             expiresInSeconds: number;
             /** Format: uuid */

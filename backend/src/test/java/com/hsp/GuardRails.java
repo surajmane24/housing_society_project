@@ -51,6 +51,8 @@ final class GuardRails {
             "com.hsp.people.store.AccessDirectory",
             "com.hsp.auth.store.LoginCodeStore",
             "com.hsp.auth.store.SessionStore",
+            // F-025 (V33): the marks of known devices are no entities, like the sessions; one narrow function
+            "com.hsp.auth.store.KnownDeviceStore",
             "com.hsp.common.audit.AuditLog",
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
@@ -160,6 +162,8 @@ final class GuardRails {
             Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-025 (V32): counted actions of all societies older than 48 hours
             Map.entry("com.hsp.common.limit.ActionTries.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // F-025 (V33): known devices of all societies without a login for 90 days
+            Map.entry("com.hsp.auth.store.KnownDeviceStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
             // F-025 design 5.8: a login address is replaced in one place, which has proved or confirmed it, holds the locks and tells both mailboxes;
             // nobody else takes the lock of the logins of a number, so its place in the order of locks stays the first
             Map.entry("com.hsp.people.entity.Person.setEmail", Set.of("com.hsp.people.entity.Person", "com.hsp.people.service.LoginAddresses")),

@@ -21,14 +21,18 @@ public class LoginCodeStore {
         this.jdbc = jdbc;
     }
 
-    /** Stores a request. Its code cannot be used until {@link #arm}. */
-    public void insert(UUID id, String mobileHash, String addressHash, String codeHash, Instant now, Instant expiresAt) {
+    /**
+     * Stores a request. Its code cannot be used until {@link #arm}.
+     *
+     * @param reserve it used the reserve of a known device (F-025 AC-12.3)
+     */
+    public void insert(UUID id, String mobileHash, String addressHash, String codeHash, Instant now, Instant expiresAt, boolean reserve) {
         jdbc.sql("""
-                insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)
-                values (:id, :mobile, :address, :code, false, 0, :now, :expires)
+                insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at, reserve)
+                values (:id, :mobile, :address, :code, false, 0, :now, :expires, :reserve)
                 """)
                 .param("id", id).param("mobile", mobileHash).param("address", addressHash).param("code", codeHash)
-                .param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt))
+                .param("now", Timestamp.from(now)).param("expires", Timestamp.from(expiresAt)).param("reserve", reserve)
                 .update();
     }
 
@@ -41,16 +45,19 @@ public class LoginCodeStore {
                 .param("h", mailHash).param("id", id).update() == 1;
     }
 
-    /** Creation times of the codes of one number since a moment, oldest first. */
-    public List<Instant> createdSinceForMobile(String mobileHash, Instant since) {
-        return jdbc.sql("select created_at from login_code where mobile_hash = :h and created_at > :since order by created_at")
+    /** An accepted request for a code; {@code reserve}: it used the reserve of a known device and does not count for the limits of the number. */
+    public record Asked(Instant at, boolean reserve) {}
+
+    /** The requests for one number since a moment, oldest first. */
+    public List<Asked> askedSinceForMobile(String mobileHash, Instant since) {
+        return jdbc.sql("select created_at, reserve from login_code where mobile_hash = :h and created_at > :since order by created_at")
                 .param("h", mobileHash).param("since", Timestamp.from(since))
-                .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
+                .query((rs, i) -> new Asked(rs.getTimestamp(1).toInstant(), rs.getBoolean(2))).list();
     }
 
-    /** The same for one number asked for from one network address (F-025 AC-12.2). */
+    /** Creation times of the codes of one number asked for from one network address, without the reserve, oldest first (F-025 AC-12.2). */
     public List<Instant> createdSinceForMobileAndAddress(String mobileHash, String addressHash, Instant since) {
-        return jdbc.sql("select created_at from login_code where mobile_hash = :m and address_hash = :a and created_at > :since order by created_at")
+        return jdbc.sql("select created_at from login_code where mobile_hash = :m and address_hash = :a and not reserve and created_at > :since order by created_at")
                 .param("m", mobileHash).param("a", addressHash).param("since", Timestamp.from(since))
                 .query((rs, i) -> rs.getTimestamp(1).toInstant()).list();
     }

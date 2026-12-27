@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class RefreshCookie {
 
     public static final String NAME = "hsp_refresh";
-    public static final String PATH = "/api/v1/auth";
+    public static final String PATH = AuthCookie.PATH;
 
     private final HspAuthProperties props;
 
@@ -22,15 +22,11 @@ public class RefreshCookie {
     }
 
     public ResponseCookie issue(String token, Duration maxAge) {
-        return base(token).maxAge(maxAge.isNegative() ? Duration.ZERO : maxAge).build();
+        return AuthCookie.of(NAME, token, maxAge, props.cookieSecure());
     }
 
     /** Tells the browser to forget the cookie. */
     public ResponseCookie clear() {
-        return base("").maxAge(Duration.ZERO).build();
-    }
-
-    private ResponseCookie.ResponseCookieBuilder base(String value) {
-        return ResponseCookie.from(NAME, value).httpOnly(true).secure(props.cookieSecure()).sameSite("Strict").path(PATH);
+        return AuthCookie.of(NAME, "", Duration.ZERO, props.cookieSecure());
     }
 }

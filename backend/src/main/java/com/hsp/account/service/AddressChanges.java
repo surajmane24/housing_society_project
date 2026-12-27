@@ -101,7 +101,7 @@ class AddressChanges {
         boolean proved = actor.path() == Path.SELF;
         addresses.replace(person.memberId(), address, proved ? now : null);
         proofs.cancelOpen(person.memberId());
-        logins.afterAddressChange(person.personId(), person.mobile(), actor.keepSession());
+        logins.afterAddressChange(person.personId(), person.mobile(), actor.keepSession(), actor.path() != Path.SELF);
         record(person, address, actor.path(), proved);
         return messages.addressChanged(person, address, actor, now);
     }

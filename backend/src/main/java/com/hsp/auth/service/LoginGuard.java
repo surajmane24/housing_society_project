@@ -19,13 +19,15 @@ public class LoginGuard {
 
     private final LoginCodeStore codes;
     private final SessionService sessions;
+    private final KnownDevices devices;
     private final AdvisoryLock locks;
     private final HmacHasher hasher;
     private final Clock clock;
 
-    public LoginGuard(LoginCodeStore codes, SessionService sessions, AdvisoryLock locks, HmacHasher hasher, Clock clock) {
+    public LoginGuard(LoginCodeStore codes, SessionService sessions, KnownDevices devices, AdvisoryLock locks, HmacHasher hasher, Clock clock) {
         this.codes = codes;
         this.sessions = sessions;
+        this.devices = devices;
         this.locks = locks;
         this.hasher = hasher;
         this.clock = clock;
@@ -42,11 +44,15 @@ public class LoginGuard {
      * (AC-8.6, 9.4).
      *
      * @param keepSession the session in which the person himself made the change, or null: then every session ends
+     * @param byOther somebody else made the change: the devices of the person are not known any more (AC-12.3)
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void afterAddressChange(UUID personId, MobileNumber mobile, UUID keepSession) {
+    public void afterAddressChange(UUID personId, MobileNumber mobile, UUID keepSession, boolean byOther) {
         codes.cancelOpen(hasher.mobileHash(mobile), clock.instant());
         sessions.endSessionsExcept(personId, keepSession, "EMAIL_CHANGED");
+        if (byOther) {
+            devices.forget(personId);
+        }
     }
 
     static String lockKey(String mobileHash) {
