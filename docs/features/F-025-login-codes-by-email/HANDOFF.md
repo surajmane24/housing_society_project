@@ -536,3 +536,46 @@ Plan check: F-025 in scope ✅, deps ✅, branch `feature/F-025-login-codes-by-e
 > 4. Your task: test the security of the login by e-mail and of every change of a login address → deliver `05-security-report.md`, committed and pushed on the feature branch.
 > 5. Focus on: the list "stays possible" (design 7.2) with E-7, E-8, E-10, E-11; the exposure of `hsp_rls.login_by_mobile` (design 7.5); AC-4.8 and AC-14.2 with your own search; AC-12.11: write what stays possible, BUG-1 included; observations 1 to 3 of the test report. Reuse: `LoginEmailTesterIT`, `AccountTestBase`, `AuthApi`, `NoSecretAnywhereIT`. Watch out: the repository is public, so describe a serious weakness by effect and place only; the limits also meet your own tests; OC-1 to OC-8, DC-15 and DC-17 are "not run", never "passed".
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block (next: manager, or developer if a Critical or High finding is open).
+
+## 2026-12-27 — security-tester → manager
+**Feature:** F-025 Login codes by e-mail  **Stage result:** PASS WITH RISKS
+**Plan status set to:** Security done
+**Branch:** `feature/F-025-login-codes-by-email`  **Report:** `05-security-report.md`  **Pushed:** yes
+
+### What I did
+- Full security review of the login by e-mail and every address change, in the code and against a running jar of this branch (own PostgreSQL/Mailpit/S3 containers, faked network addresses, root=TRACE logging).
+- Verdict **PASS WITH RISKS**: 0 Critical, 0 High, 0 Medium, 4 Low (SEC-1..SEC-4), 2 Info (INFO-1, INFO-2). Nothing blocks (ADR-008). No product code changed, no test added (existing suite covers it; report §3).
+- Verified: same answer/headers/429 for every account kind (AC-4.1/4.5), cross-society 403/404 and the 4a matrix, `PUT /me` cannot set email/role/society (mass assignment), the 3-step own change needs a session-bound code from the current mailbox, admin/operator changes end sessions + kill open codes + tell both mailboxes, no code/token/device-mark in logs/DB/answers, DB rights of V29–V33 (no un-count, RLS on `action_attempt`, DEFINER + fixed search_path), the `login_by_mobile` caller allow-list (GuardRails).
+
+### Findings (all Low/Info, backlog)
+- **SEC-1 (Low, AC-14.4 partly):** full addresses + numbers reach the log only under root=TRACE, via `org.hibernate.orm.resource.registry` / `.resource.jdbc` (not in the INFO pin-list). No code/secret leaks. Fix: add those two categories to the pin-list.
+- **SEC-2 (Low, B-014):** a Society Admin's refused actions do not count toward 50/hour, so failed probing is unthrottled.
+- **SEC-3 = BUG-1 (Low, my own severity):** shared-device known-device reserve is overwritten by the next person; under E-10 the earlier person / only admin can be locked out of new-device login ~23 h. Subset of accepted E-10/Q9; document in AC-12.11.
+- **SEC-4 (Low):** mailbox login-mail can be exhausted for an hour (E-11 residual).
+- **INFO-1:** app DB role is a mobile→address oracle across societies via `login_by_mobile` — by design (7.5), bounded by the caller allow-list.
+- **INFO-2 (= test obs 1):** pre-F-025 bad-format addresses can't log in and the per-society screen doesn't show it (by design N-6).
+
+### My severity for the items I was asked to re-rate
+BUG-1 = **Low** (convenience reserve denied, not a takeover, bounded, operator can resolve). Observation 1 = Low/Info (availability, by design). Observation 2 = Low (E-11 residual). Observation 3 = Low (spec-conformant "accepted", limited info, no mail amplification).
+
+### Not run (never passed)
+OC-1 to OC-8, DC-15, DC-17; real two-server + proxy/B-004.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | F-025 Login codes by e-mail, folder `docs/features/F-025-login-codes-by-email/` |
+| **Branch** | `feature/F-025-login-codes-by-email` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` done, PASS WITH RISKS, 0 Critical or High, status "Security done" |
+| **Command** | `/next-step F-025` |
+| **Waiting on you** | Nothing blocks. Confirm BUG-1 severity (I rate Low). Backlog SEC-1..SEC-4, INFO-2, BUG-2. Q1–Q19, N-1–N-17 applied not approved; Q18 + hi/mr drafts before the first real society; OC-1..OC-8, DC-15, DC-17 not run |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for **F-025 Login codes by e-mail** (`docs/features/F-025-login-codes-by-email/`).
+> 1. Read first: `CLAUDE.md` → `docs/PROJECT_PLAN.md` (row F-025, Phase 1 phase-end checks) → `01-requirements.md` → `03-dev-notes.md` (12.9, 12.10) → `04-test-report.md` → `05-security-report.md` → the latest `HANDOFF.md` note.
+> 2. Work on branch `feature/F-025-login-codes-by-email`. Never commit to `housing_society_1`.
+> 3. Check before starting: plan status "Security done", `05-security-report.md` exists, no uncommitted change in tracked files (leave the untracked `Claude outputs/`, never commit it). If any is false, stop and report BLOCKED.
+> 4. Your task: review and decide the sign-off → `06-manager-review.md`, committed and pushed; on sign-off prepare the PR to `housing_society_1` (stacked after F-012 if unmerged, ADR-011).
+> 5. Focus on: confirm BUG-1 severity (Low, non-blocking); backlog SEC-1..SEC-4, INFO-2, BUG-2; the partly-met AC-8.3, AC-12.3, AC-12.11, AC-14.4. Watch out: OC-1..OC-8, DC-15, DC-17 not run; hi/mr drafts.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
