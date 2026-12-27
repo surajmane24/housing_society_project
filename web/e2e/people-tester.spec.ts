@@ -167,6 +167,8 @@ test('Admin: keyboard only, long and odd names, another society, empty and error
   await page.keyboard.press('Tab');
   await page.keyboard.type(`96${stamp}1`);
   await page.keyboard.press('Tab');
+  await page.keyboard.type(emailOf(`96${stamp}1`)); // F-025: the address comes after the number
+  await page.keyboard.press('Tab');
   // walk to the Owner checkbox with Tab and press Space
   for (let i = 0; i < 12; i++) {
     const label = await page.evaluate(
