@@ -1,6 +1,8 @@
 package com.hsp.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.hsp.account.service.AccountNotificationTypes;
 import com.hsp.common.contact.EmailAddress;
@@ -33,6 +35,7 @@ import com.hsp.notification.template.TemplateRenderer;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +81,7 @@ class NotificationStopIT extends AbstractIntegrationTest {
     @Autowired SocietyNotificationSettingsService settings;
     @Autowired MailBudget budget;
     final JdbcTemplate owner = OwnerJdbc.template();
+    private final List<Server> started = new ArrayList<>();
     private UUID society;
     private Member member;
 
@@ -92,11 +96,15 @@ class NotificationStopIT extends AbstractIntegrationTest {
 
         Server(Duration stopWait) {
             properties = new NotificationProperties(true, null, null, null, null, null, stopWait, Duration.ofMillis(50));
-            worker = new NotificationWorker(store, processor, deliveries, properties);
+            // its loop sees the society of the test only: the database is shared, and the loop would send what other classes left there
+            NotificationStore onlyThisSociety = mock(NotificationStore.class);
+            when(onlyThisSociety.societiesWithWork()).thenAnswer(i -> store.societiesWithWork().stream().filter(society::equals).toList());
+            worker = new NotificationWorker(onlyThisSociety, processor, deliveries, properties);
             dispatcher = new NotificationDispatcher(store, notifications, senders, renderer, deliveries, properties, clock, true, new long[] {0, 60_000}, 200);
             service = new DefaultNotificationService(catalogue, store, codec, events, processor, requests, notifications, deliveryRows, attempts, clock, dispatcher, settings, budget);
             stop = new NotificationStop(worker, deliveries, dispatcher, properties);
             stop.start();
+            started.add(this);
         }
 
         /** The time the stop took. */
@@ -117,6 +125,7 @@ class NotificationStopIT extends AbstractIntegrationTest {
 
     @AfterEach
     void clean() {
+        started.forEach(Server::stop); // also after a failure: a loop that goes on would send the messages of the next classes
         email.reset();
         clock.reset();
         owner.update("delete from notification_request where society_id = ?", society);
