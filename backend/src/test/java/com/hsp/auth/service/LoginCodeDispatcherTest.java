@@ -73,7 +73,7 @@ class LoginCodeDispatcherTest {
     }
 
     private static Pending pending() {
-        return new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913");
+        return new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913", false);
     }
 
     private Result blocked() throws InterruptedException {

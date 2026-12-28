@@ -2,6 +2,7 @@ package com.hsp.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -48,7 +49,7 @@ class LoginCodeResolverTest {
     private final HspAuthProperties props = mock(HspAuthProperties.class);
     private final LoginCodeResolver resolver = new LoginCodeResolver(directory, places, store, hasher, props, Clock.systemUTC());
     private final UUID society = UUID.randomUUID();
-    private final Pending pending = new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913");
+    private final Pending pending = new Pending(UUID.randomUUID(), MobileNumber.of("9876543210"), "482913", true);
 
     @BeforeEach
     void setUp() {
@@ -64,12 +65,12 @@ class LoginCodeResolverTest {
     @Test
     void aPersonWithAnAddressGetsHisMailAfterThePlacesAndTheArming(CapturedOutput output) {
         person("Asha.P@Example.in");
-        when(places.take(HASH, society)).thenReturn(LoginCodePlaces.Result.TAKEN);
+        when(places.take(HASH, society, true)).thenReturn(LoginCodePlaces.Result.TAKEN);
         when(store.arm(pending.codeRequestId(), HASH)).thenReturn(true);
         assertThat(resolver.resolve(pending)).contains(new LoginCodeMail("Asha.P@Example.in", "Asha Patil", "Green Park", society, "mr", "482913",
                 Duration.ofMinutes(10)));
         InOrder order = inOrder(places, store);
-        order.verify(places).take(HASH, society);
+        order.verify(places).take(HASH, society, true);
         order.verify(store).arm(pending.codeRequestId(), HASH);
         assertThat(output.getAll()).doesNotContain("482913").doesNotContainIgnoringCase("asha");
     }
@@ -98,7 +99,7 @@ class LoginCodeResolverTest {
     @EnumSource(value = LoginCodePlaces.Result.class, names = "TAKEN", mode = EnumSource.Mode.EXCLUDE)
     void aCodeWithoutAMailPlaceIsNeverArmed(LoginCodePlaces.Result refused, CapturedOutput output) {
         person("asha.p@example.in");
-        when(places.take(HASH, society)).thenReturn(refused);
+        when(places.take(HASH, society, true)).thenReturn(refused);
         assertThat(resolver.resolve(pending)).isEmpty();
         verify(store, never()).arm(any(), any());
         assertThat(output.getAll()).doesNotContain("login code");
@@ -107,7 +108,7 @@ class LoginCodeResolverTest {
     @Test
     void anErrorOfThePlacesArmsNothingAndItsTextIsNotLogged(CapturedOutput output) {
         person("asha.p@example.in");
-        when(places.take(any(), any())).thenThrow(new IllegalStateException("no connection for asha.p@example.in 482913"));
+        when(places.take(any(), any(), anyBoolean())).thenThrow(new IllegalStateException("no connection for asha.p@example.in 482913"));
         assertThat(resolver.resolve(pending)).isEmpty();
         verify(store, never()).arm(any(), any());
         assertThat(output.getAll().lines().filter(l -> l.matches(".* WARN .*hsp\\.auth\\..*"))).singleElement().asString()
@@ -119,7 +120,7 @@ class LoginCodeResolverTest {
     @Test
     void aCancelledCodeIsNotMailed() {
         person("asha.p@example.in");
-        when(places.take(HASH, society)).thenReturn(LoginCodePlaces.Result.TAKEN);
+        when(places.take(HASH, society, true)).thenReturn(LoginCodePlaces.Result.TAKEN);
         when(store.arm(any(), any())).thenReturn(false);
         assertThat(resolver.resolve(pending)).isEmpty();
     }

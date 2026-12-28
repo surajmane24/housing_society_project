@@ -106,7 +106,7 @@ class SameAnswerIT extends AbstractIntegrationTest {
     private void fullMailbox(String kind) {
         String hash = hasher.hash(EmailAddress.hashKey(TestPeople.emailOf(numbers.get(kind))));
         for (int i = 0; i < 10; i++) {
-            assertThat(places.take(hash, society.getId())).isEqualTo(LoginCodePlaces.Result.TAKEN);
+            assertThat(places.take(hash, society.getId(), true)).isEqualTo(LoginCodePlaces.Result.TAKEN);
         }
     }
 

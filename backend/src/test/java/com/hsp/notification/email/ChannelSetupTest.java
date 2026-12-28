@@ -28,7 +28,7 @@ class ChannelSetupTest {
     @Test
     void limitsLineShowsTheThreeLimits() {
         assertThat(setup(List.of()).limitsLine()).isEqualTo("E-mails per day at most: login codes 1000, other account mails 200, all other mails 2000");
-        assertThat(new ChannelSetup(new ChannelSenders(List.of()), new NotificationEmailProperties(true, "no-reply@example.in", new Limits(5, 6, 7, null, null, null))).limitsLine())
+        assertThat(new ChannelSetup(new ChannelSenders(List.of()), new NotificationEmailProperties(true, "no-reply@example.in", new Limits(5, 6, 7, null, null, null, null))).limitsLine())
                 .isEqualTo("E-mails per day at most: login codes 5, other account mails 6, all other mails 7");
     }
 

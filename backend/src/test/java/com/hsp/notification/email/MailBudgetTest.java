@@ -40,9 +40,11 @@ class MailBudgetTest {
     /** AC-2.1, AC-2.5: the defaults of the requirements; a value that is not positive is refused, never taken as "no limit". */
     @Test
     void defaults() {
-        assertThat(new NotificationEmailProperties(null, null, null).limits()).isEqualTo(new Limits(1000, 200, 2000, 200, 10, 3));
-        assertThatThrownBy(() -> new Limits(0, null, null, null, null, null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("login-per-day");
-        assertThatThrownBy(() -> new Limits(null, null, null, null, null, -1)).isInstanceOf(IllegalArgumentException.class)
+        assertThat(new NotificationEmailProperties(null, null, null).limits()).isEqualTo(new Limits(1000, 200, 2000, 200, 10, 2, 3));
+        assertThatThrownBy(() -> new Limits(0, null, null, null, null, null, null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("login-per-day");
+        assertThatThrownBy(() -> new Limits(null, null, null, null, 2, null, null)).as("B-095: not every place is kept").isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("login-codes-kept-for-known");
+        assertThatThrownBy(() -> new Limits(null, null, null, null, null, null, -1)).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("proof-codes-per-address-hour");
     }
 

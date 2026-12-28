@@ -5,6 +5,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.config.NotificationEmailProperties.Limits;
+import com.hsp.notification.email.MailBudgetStore.AddressAttempt;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -111,12 +112,14 @@ public class MailBudget {
      * installation and of the society. A roll-back is the only way back, because the application role may not delete a counter row. So a refused
      * code uses no place of the mailbox, and a full mailbox uses no place of the society. Call it outside a transaction and with no lock held;
      * the lock of the mailbox is always the last advisory lock (design 7.3). Only caller: {@link MailLoginCodePlaces}.
+     *
+     * @param known the code was asked for by a known request (B-095, ADR-006): only such a one may use the places of the mailbox that are kept for them
      */
-    public LoginPlace takeForLoginCode(String addressHash, UUID society) {
+    public LoginPlace takeForLoginCode(String addressHash, UUID society, boolean known) {
         Allowance allowance = allowance(MailClass.LOGIN);
         // empty: the mailbox is full; nothing was written and nothing is logged (a line would be a trace of one person, AC-14.3)
         Optional<Counted> counted = ownTx.execute(status -> {
-            if (takeAddress(Purpose.LOGIN, addressHash).isPresent()) {
+            if (takeAddress(Purpose.LOGIN, addressHash, known).isPresent()) {
                 return Optional.empty();
             }
             Counted c = takeCounters(allowance, society);
@@ -140,18 +143,24 @@ public class MailBudget {
      * Joins the transaction of the caller, so a request that fails takes nothing. The address comes only as its keyed hash.
      */
     public Optional<Instant> takeForAddress(Purpose purpose, String addressHash) {
-        return tx.execute(status -> takeAddress(purpose, addressHash));
+        return tx.execute(status -> takeAddress(purpose, addressHash, false));
     }
 
-    private Optional<Instant> takeAddress(Purpose purpose, String addressHash) {
+    /** So many in the hour in all; of the login codes a few are kept for known requests (B-095), so all others together get only the rest. */
+    private Optional<Instant> takeAddress(Purpose purpose, String addressHash, boolean known) {
         int max = purpose == Purpose.LOGIN ? limits.loginCodesPerAddressHour() : limits.proofCodesPerAddressHour();
+        int maxNotKnown = purpose == Purpose.LOGIN ? max - limits.loginCodesKeptForKnown() : max;
         locks.lock("mail-address:" + addressHash);
         Instant now = clock.instant();
-        List<Instant> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
+        List<AddressAttempt> recent = store.addressAttempts(addressHash, purpose, now.minus(ADDRESS_WINDOW), max);
         if (recent.size() >= max) {
-            return Optional.of(recent.get(max - 1).plus(ADDRESS_WINDOW));
+            return Optional.of(recent.get(max - 1).at().plus(ADDRESS_WINDOW));
         }
-        store.addAddressAttempt(addressHash, purpose, now);
+        List<AddressAttempt> notKnown = recent.stream().filter(a -> !a.known()).toList();
+        if (!known && notKnown.size() >= maxNotKnown) {
+            return Optional.of(notKnown.get(maxNotKnown - 1).at().plus(ADDRESS_WINDOW));
+        }
+        store.addAddressAttempt(addressHash, purpose, now, known);
         return Optional.empty();
     }
 

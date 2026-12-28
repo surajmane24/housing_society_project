@@ -458,10 +458,13 @@ class StartupSettingsGuardTest {
     /** F-025 AC-2.1: a mail limit is a positive number, and in strict mode at most 100 times its default; no value in the message. */
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"login-per-day,100000", "account-per-day,20000", "other-per-day,200000", "society-floor,20000",
-            "login-codes-per-address-hour,1000", "proof-codes-per-address-hour,300"})
+            "login-codes-per-address-hour,1000", "login-codes-kept-for-known,200", "proof-codes-per-address-hour,300"})
     void mailLimitsAreInRange(String key, int most) {
         String name = "hsp.notification.email.limits." + key;
         MockEnvironment env = strict();
+        if (key.equals("login-codes-kept-for-known")) {
+            env.setProperty("hsp.notification.email.limits.login-codes-per-address-hour", "1000"); // it must be the larger one of the two
+        }
         env.setProperty(name, String.valueOf(most));
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
         for (String bad : List.of(String.valueOf(most + 1), "0", "-5", "1e2", "2.5", "many")) {
@@ -473,6 +476,25 @@ class StartupSettingsGuardTest {
         assertThat(StartupSettingsGuard.problems(env)).as("the upper limit holds in strict mode only").isEmpty();
         env.setProperty(name, "0");
         assertThat(StartupSettingsGuard.problems(env)).as("never switched off by a zero").hasSize(1);
+    }
+
+    /** B-095: the places kept for known requests are fewer than all places, in every profile; missing settings have their defaults (10 and 2). */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"10,9,true", "10,10,false", "3,2,true", "2,,false", "3,,true", ",9,true", ",10,false", ",,true"})
+    void notEveryLoginCodeOfAMailboxIsKept(String all, String kept, boolean fine) {
+        MockEnvironment env = strict();
+        env.setActiveProfiles("local");
+        if (all != null) {
+            env.setProperty("hsp.notification.email.limits.login-codes-per-address-hour", all);
+        }
+        if (kept != null) {
+            env.setProperty("hsp.notification.email.limits.login-codes-kept-for-known", kept);
+        }
+        if (fine) {
+            assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        } else {
+            assertThat(StartupSettingsGuard.problems(env)).containsExactly("hsp.notification.email.limits.login-codes-kept-for-known must be smaller than login-codes-per-address-hour");
+        }
     }
 
     @Test

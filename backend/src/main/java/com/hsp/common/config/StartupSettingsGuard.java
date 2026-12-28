@@ -207,6 +207,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         checkRange(env, "hsp.ops.clock-fail-runs", 1, 288, strict, out);
         checkRequestLimits(env, strict, out);
         MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
+        checkKeptLoginCodes(env, out);
         checkDatabaseUsers(env, strict, secretsRequired, out);
         if (strict) {
             checkStorageSettings(env, out);
@@ -250,9 +251,20 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
 
     /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
     private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 200, "other-per-day", 2000,
-            "society-floor", 200, "login-codes-per-address-hour", 10, "proof-codes-per-address-hour", 3);
+            "society-floor", 200, "login-codes-per-address-hour", 10, "login-codes-kept-for-known", 2, "proof-codes-per-address-hour", 3);
 
     private static final String MAIL = "hsp.notification.email.";
+
+    /** B-095: when all login codes of a mailbox were kept for known requests, nobody could log in on a new device. */
+    private static void checkKeptLoginCodes(Environment env, List<String> out) {
+        Integer all = wholeNumber(env, MAIL + "limits.login-codes-per-address-hour");
+        Integer kept = wholeNumber(env, MAIL + "limits.login-codes-kept-for-known");
+        int most = all == null ? 10 : all;
+        int forKnown = kept == null ? 2 : kept;
+        if (most > 0 && forKnown > 0 && forKnown >= most) { // a value below 1 has its own message
+            out.add(MAIL + "limits.login-codes-kept-for-known must be smaller than login-codes-per-address-hour");
+        }
+    }
 
     /**
      * F-025 AC-13.1 (ADR-006 amendment 2026-12-27): login codes go by e-mail, so a strict server does not start when they could not be sent, or would

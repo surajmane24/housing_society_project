@@ -101,14 +101,15 @@ public class LoginCodeService {
             if (wrongCodeWait > 0) {
                 throw new HspException(ErrorCode.TOO_MANY_WRONG_CODES, "Wrong-code limit reached").with("retryAfterSeconds", wrongCodeWait);
             }
-            Turn turn = turn(mobileHash, addressHash, devices.isKnown(deviceMark, mobileHash, now), now);
+            boolean known = devices.isKnown(deviceMark, mobileHash, now);
+            Turn turn = turn(mobileHash, addressHash, known, now);
             if (turn.seconds() > 0) {
                 throw new HspException(ErrorCode.RATE_LIMITED, "Limit reached").with("retryAfterSeconds", turn.seconds());
             }
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             UUID id = UUID.randomUUID();
             store.insert(id, mobileHash, addressHash, codeHash(id, code), now, now.plus(props.codeTtl()), turn.reserve());
-            return new Pending(id, mobile, code);
+            return new Pending(id, mobile, code, known);
         });
         if (pending == null) {
             throw new IllegalStateException("The transaction template returned nothing");

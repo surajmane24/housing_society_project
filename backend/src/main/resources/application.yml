@@ -319,6 +319,8 @@ hsp:
         other-per-day: ${HSP_MAIL_OTHER_PER_DAY:${hsp.notification.email.daily-limit:${HSP_MAIL_DAILY_LIMIT:2000}}}
         society-floor: 200
         login-codes-per-address-hour: 10
+        # B-095: of these ten so many only for a device on which the person logged in before, so that other people cannot use up all of them
+        login-codes-kept-for-known: 2
         proof-codes-per-address-hour: 3
     # F-010 slice C (design 5.7, 8.4): push. recording = the stand-in that keeps the messages in memory (local, dev, CI; refused
     # in staging and production); providers = FCM (Android) and APNs (iOS) from the environment. A provider without its settings

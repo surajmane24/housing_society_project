@@ -38,19 +38,22 @@ public class MailBudgetStore {
                 .query(Integer.class).optional().map(OptionalInt::of).orElseGet(OptionalInt::empty);
     }
 
-    /** When the newest codes for the address were counted after {@code since}, the newest first, at most {@code max}. */
-    List<Instant> addressAttempts(String addressHash, Purpose purpose, Instant since, int max) {
+    /** One code to a mailbox; {@code known}: asked for by a known request (V37, B-095). */
+    record AddressAttempt(Instant at, boolean known) {}
+
+    /** The newest codes for the address that were counted after {@code since}, the newest first, at most {@code max}. */
+    List<AddressAttempt> addressAttempts(String addressHash, Purpose purpose, Instant since, int max) {
         return jdbc.sql("""
-                select created_at from mail_address_attempt
+                select created_at, known from mail_address_attempt
                 where address_hash = :hash and purpose = :purpose and created_at > :since
                 order by created_at desc limit :max
                 """).param("hash", addressHash).param("purpose", purpose.name()).param("since", at(since)).param("max", max)
-                .query(OffsetDateTime.class).list().stream().map(OffsetDateTime::toInstant).toList();
+                .query((rs, i) -> new AddressAttempt(rs.getObject(1, OffsetDateTime.class).toInstant(), rs.getBoolean(2))).list();
     }
 
-    void addAddressAttempt(String addressHash, Purpose purpose, Instant now) {
-        jdbc.sql("insert into mail_address_attempt (id, address_hash, purpose, created_at) values (:id, :hash, :purpose, :now)")
-                .param("id", UUID.randomUUID()).param("hash", addressHash).param("purpose", purpose.name()).param("now", at(now)).update();
+    void addAddressAttempt(String addressHash, Purpose purpose, Instant now, boolean known) {
+        jdbc.sql("insert into mail_address_attempt (id, address_hash, purpose, created_at, known) values (:id, :hash, :purpose, :now, :known)")
+                .param("id", UUID.randomUUID()).param("hash", addressHash).param("purpose", purpose.name()).param("now", at(now)).param("known", known).update();
     }
 
     /** The societies that share a daily limit (a number only). Only caller: {@link MailBudget}. */

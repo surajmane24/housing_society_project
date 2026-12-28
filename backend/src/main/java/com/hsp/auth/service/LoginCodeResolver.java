@@ -26,8 +26,8 @@ public class LoginCodeResolver {
 
     private static final Logger log = LoggerFactory.getLogger(LoginCodeResolver.class);
 
-    /** A stored code request and its code, in memory only. */
-    public record Pending(UUID codeRequestId, MobileNumber mobile, String code) {
+    /** A stored code request and its code, in memory only. {@code known}: it came from a device that is known for the number (B-095). */
+    public record Pending(UUID codeRequestId, MobileNumber mobile, String code, boolean known) {
 
         @Override
         public String toString() {
@@ -63,7 +63,7 @@ public class LoginCodeResolver {
             LoginAccess person = found.get();
             UUID society = person.access().societyId();
             String mailHash = hasher.hash(address.get().hashKey());
-            if (places.take(mailHash, society) != LoginCodePlaces.Result.TAKEN || !store.arm(pending.codeRequestId(), mailHash)) {
+            if (places.take(mailHash, society, pending.known()) != LoginCodePlaces.Result.TAKEN || !store.arm(pending.codeRequestId(), mailHash)) {
                 return Optional.empty();
             }
             return Optional.of(new LoginCodeMail(address.get().value(), person.personName(), person.societyName(), society, person.language(),

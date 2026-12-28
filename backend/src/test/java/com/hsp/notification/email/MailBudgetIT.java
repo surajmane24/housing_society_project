@@ -70,14 +70,14 @@ class MailBudgetIT extends AbstractIntegrationTest {
     private MailBudget server(int activeSocieties) {
         MailBudgetStore counted = spy(store);
         doReturn(activeSocieties).when(counted).activeSocieties();
-        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, null, null)), locks, clock, transactions);
+        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, null, null, null)), locks, clock, transactions);
     }
 
-    /** The same with two login codes an hour for one mailbox. */
+    /** The same with two login codes an hour for one mailbox, one of them kept for known requests (which ask here). */
     private MailBudget serverWithSmallMailboxes(int activeSocieties) {
         MailBudgetStore counted = spy(store);
         doReturn(activeSocieties).when(counted).activeSocieties();
-        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, 2, null)), locks, clock, transactions);
+        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, 2, 1, null)), locks, clock, transactions);
     }
 
     private static String mailbox() {
@@ -162,21 +162,21 @@ class MailBudgetIT extends AbstractIntegrationTest {
     void aLoginCodeTakesAllItsPlacesOrNone() {
         MailBudget budget = serverWithSmallMailboxes(2);
         String mailbox = mailbox();
-        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.TAKEN);
-        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.TAKEN);
-        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
+        assertThat(budget.takeForLoginCode(mailbox, a, true)).isEqualTo(LoginPlace.TAKEN);
+        assertThat(budget.takeForLoginCode(mailbox, a, true)).isEqualTo(LoginPlace.TAKEN);
+        assertThat(budget.takeForLoginCode(mailbox, a, true)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
         assertThat(sent(MailClass.LOGIN, a)).as("a full mailbox takes nothing from the society").isEqualTo(2);
         assertThat(sent(MailClass.LOGIN, MailBudgetStore.INSTALLATION)).isEqualTo(2);
 
         assertThat(take(budget, MailClass.LOGIN, a, 3)).as("the rest of the share of society a").containsOnly(Place.TAKEN);
         String second = mailbox();
-        assertThat(budget.takeForLoginCode(second, a)).isEqualTo(LoginPlace.SOCIETY_LIMIT);
+        assertThat(budget.takeForLoginCode(second, a, true)).isEqualTo(LoginPlace.SOCIETY_LIMIT);
         assertThat(codesTo(second)).as("the place of the mailbox was given back").isZero();
         assertThat(sent(MailClass.LOGIN, MailBudgetStore.INSTALLATION)).as("the place of the installation was given back").isEqualTo(5);
 
         assertThat(take(budget, MailClass.LOGIN, b, 5)).containsOnly(Place.TAKEN);
         UUID third = UUID.randomUUID();
-        assertThat(budget.takeForLoginCode(second, third)).isEqualTo(LoginPlace.INSTALLATION_LIMIT);
+        assertThat(budget.takeForLoginCode(second, third, true)).isEqualTo(LoginPlace.INSTALLATION_LIMIT);
         assertThat(codesTo(second)).isZero();
         assertThat(sent(MailClass.LOGIN, third)).isZero();
         assertThat(budget.take(MailClass.OTHER, a)).as("bills go on (AC-2.4)").isEqualTo(Place.TAKEN);
@@ -199,7 +199,7 @@ class MailBudgetIT extends AbstractIntegrationTest {
                     String mailbox = mailboxes.get(i);
                     calls.add(threads.submit(() -> {
                         go.await();
-                        return budget.takeForLoginCode(mailbox, a);
+                        return budget.takeForLoginCode(mailbox, a, true);
                     }));
                 }
                 go.countDown();
@@ -220,8 +220,8 @@ class MailBudgetIT extends AbstractIntegrationTest {
         String mailbox = mailbox();
         take(budget, MailClass.LOGIN, a, 5);
         assertThat(shareLines(output)).as("the share is used, nothing was refused yet").isEmpty();
-        budget.takeForLoginCode(mailbox, a);
-        budget.takeForLoginCode(mailbox, a);
+        budget.takeForLoginCode(mailbox, a, true);
+        budget.takeForLoginCode(mailbox, a, true);
         budget.take(MailClass.LOGIN, a);
         assertThat(shareLines(output)).singleElement().asString().endsWith("The society " + a + " has used its share of 5 e-mails of the class LOGIN for "
                 + "today: its further e-mails of this class are skipped until midnight").doesNotContain(mailbox).contains("WARN");
@@ -231,7 +231,7 @@ class MailBudgetIT extends AbstractIntegrationTest {
         take(budget, MailClass.OTHER, b, 3);
         assertThat(shareLines(output)).hasSize(2);
         // another server writes its own line; the next day has a new one
-        server(2).takeForLoginCode(mailbox, a);
+        server(2).takeForLoginCode(mailbox, a, true);
         assertThat(shareLines(output)).hasSize(3);
         clock.advance(Duration.ofDays(1));
         take(budget, MailClass.LOGIN, a, 7);
@@ -244,9 +244,9 @@ class MailBudgetIT extends AbstractIntegrationTest {
         MailBudget budget = serverWithSmallMailboxes(1);
         String mailbox = mailbox();
         for (int i = 0; i < 5; i++) {
-            budget.takeForLoginCode(mailbox, a);
+            budget.takeForLoginCode(mailbox, a, true);
         }
-        assertThat(budget.takeForLoginCode(mailbox, a)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
+        assertThat(budget.takeForLoginCode(mailbox, a, true)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
         assertThat(output.getAll()).doesNotContain("MailBudget").doesNotContain(mailbox);
     }
 
@@ -347,8 +347,8 @@ class MailBudgetIT extends AbstractIntegrationTest {
         owner.update("delete from mail_address_attempt where address_hash = ?", hash);
         owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (current_date - 8, 'OTHER', ?, 1), (current_date - 6, 'OTHER', ?, 2)", a, a);
         Instant now = Instant.now();
-        store.addAddressAttempt(hash, MailBudget.Purpose.PROOF, now.minus(Duration.ofHours(49)));
-        store.addAddressAttempt(hash, MailBudget.Purpose.PROOF, now.minus(Duration.ofHours(47)));
+        store.addAddressAttempt(hash, MailBudget.Purpose.PROOF, now.minus(Duration.ofHours(49)), false);
+        store.addAddressAttempt(hash, MailBudget.Purpose.PROOF, now.minus(Duration.ofHours(47)), false);
         cleanup.run();
         assertThat(owner.queryForList("select sent from mail_daily_count where scope_id = ?", Integer.class, a)).containsExactly(2);
         assertThat(owner.queryForObject("select count(*) from mail_address_attempt where address_hash = ?", Integer.class, hash)).isEqualTo(1);

@@ -15,8 +15,8 @@ public class MailLoginCodePlaces implements LoginCodePlaces {
     }
 
     @Override
-    public Result take(String mailHash, UUID societyId) {
-        return switch (budget.takeForLoginCode(mailHash, societyId)) {
+    public Result take(String mailHash, UUID societyId, boolean known) {
+        return switch (budget.takeForLoginCode(mailHash, societyId, known)) {
             case TAKEN -> Result.TAKEN;
             case ADDRESS_LIMIT -> Result.ADDRESS_LIMIT;
             case SOCIETY_LIMIT -> Result.SOCIETY_LIMIT;

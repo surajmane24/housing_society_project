@@ -29,10 +29,11 @@ public record NotificationEmailProperties(Boolean enabled, String fromAddress, L
      * @param otherPerDay all other mails per day (before F-025: {@code daily-limit}, {@code HSP_MAIL_DAILY_LIMIT}, still read)
      * @param societyFloor the smallest daily share of one society (AC-2.6)
      * @param loginCodesPerAddressHour login codes to one target address in 60 minutes (AC-2.5)
+     * @param loginCodesKeptForKnown of these, how many only a known request may use (B-095); fewer than {@code loginCodesPerAddressHour}
      * @param proofCodesPerAddressHour codes that prove a mailbox, to one target address in 60 minutes (AC-2.5)
      */
     public record Limits(Integer loginPerDay, Integer accountPerDay, Integer otherPerDay, Integer societyFloor, Integer loginCodesPerAddressHour,
-            Integer proofCodesPerAddressHour) {
+            Integer loginCodesKeptForKnown, Integer proofCodesPerAddressHour) {
 
         public Limits {
             loginPerDay = positive("login-per-day", loginPerDay, 1000);
@@ -40,11 +41,15 @@ public record NotificationEmailProperties(Boolean enabled, String fromAddress, L
             otherPerDay = positive("other-per-day", otherPerDay, 2000);
             societyFloor = positive("society-floor", societyFloor, 200);
             loginCodesPerAddressHour = positive("login-codes-per-address-hour", loginCodesPerAddressHour, 10);
+            loginCodesKeptForKnown = positive("login-codes-kept-for-known", loginCodesKeptForKnown, 2);
+            if (loginCodesKeptForKnown >= loginCodesPerAddressHour) {
+                throw new IllegalArgumentException("hsp.notification.email.limits.login-codes-kept-for-known must be smaller than login-codes-per-address-hour");
+            }
             proofCodesPerAddressHour = positive("proof-codes-per-address-hour", proofCodesPerAddressHour, 3);
         }
 
         public static Limits defaults() {
-            return new Limits(null, null, null, null, null, null);
+            return new Limits(null, null, null, null, null, null, null);
         }
 
         private static int positive(String key, Integer value, int byDefault) {
