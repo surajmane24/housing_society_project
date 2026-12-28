@@ -982,3 +982,72 @@ Plan check: Phase 1 fix round in plan ✅, rework before gate G-2 ✅, branch `p
 > 10. Deliver a part "Gate G-2" in `docs/phases/P1-core/04-test-report.md` (each of the 42 criteria with your own evidence, points of 7a, defects as BUG-n with severity and steps by their effect, result PASS / PASS WITH MINOR ISSUES / FAIL), your tests, the status in `fix-round-plan.md` step 7, your note in `HANDOFF.md`. Commit `P1: test — gate G-2, batches 5 and 6`, push, CI green. Critical or Major defects go back to the **developer**; otherwise the next step is the **security-tester** for gate G-2, with point 1 of section 7a and the points for him in the architect's note of 2026-12-28 19:00 (the rule of ADR-006 point 6; the rules of ADR-007 and ADR-012 for `regexp_like` and the record of actions). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: result, criteria met / partly / not met (42), points of 7a run or not run, defects with severity, CI run numbers and job times, failures and causes, open questions, and the block.
+
+---
+## 2026-12-28 22:30 — tester → security-tester (gate G-2)
+**Feature:** Phase 1 phase-end fix round, step 7, gate G-2 (batches 5 and 6, rework 6b)  **Stage result:** PASS WITH MINOR ISSUES
+**Plan status set to:** step 7 of `fix-round-plan.md`: tester part done, security-tester next; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `81d7cb24` (tests) and `P1: test — gate G-2, batches 5 and 6` (documents)  **Pushed:** yes
+**CI:** 52338402833 (with my tests), green in all eight jobs. The run of the documents is in my report
+
+**Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.** Please keep it like that.
+
+### What I did
+- **42 criteria: 41 met, 1 partly (AC-B112.1), 0 not met.** Each with its evidence in the report.
+- On the started server definition: login with a code and on a known device, `free-number` and `change-email` in the container, a file of 5 MB, files that are too large, exports, every mail of a change in both states of `HSP_NOTIFICATION_UNAPPROVED_BUNDLES`, 21 ordinary stops and 3 killed processes, a mail server that is off, slow or hangs, the People page and the change of an address in a browser.
+- V36 and V37 with data to V38, by an owner without superuser rights: every row and value as before.
+- Seven test classes, 28 tests, also in the opposite order; all seven classes are red when the protection is taken out.
+
+### Defects, both Minor, none blocks
+- **BUG-4:** an ordinary stop of the API while the message to a former mailbox is being sent loses this message; the log says "Interrupted". Never sent twice. `03-dev-notes.md` says that an ordinary stop is covered; it is not.
+- **BUG-5:** while the mail server fails, each try uses a place of the day. A few changes can use up the share of a society; its next such messages wait for the next day. Nothing is lost by it, other societies are not touched.
+
+### Instructions for the security-tester
+1. Point 1 of section 7a: slow callers on the started definition. I did not run it.
+2. The rule of ADR-006 point 6: `StrangerNoticesNothingTesterIT` walks at random; look for a state that it cannot reach.
+3. ADR-007 and ADR-012: `regexp_like`, and the two questions to the record of actions.
+4. B-094: whether one count for each refused try is enough on every screen. The details are in my report to the coordinator, not here.
+
+### Where I am least sure
+- The phone app was not started; its part is read in its tests and in CI.
+- The size of the moment in BUG-4 depends on the mail server. A real one was not measured.
+
+### Open questions (none blocks)
+- **Architect:** the way for BUG-4 and BUG-5; and whether a message to a former mailbox may end after 36 minutes without a mail server, while one without a place waits for 3 days (D-7).
+- **Manager:** backlog items for BUG-4 and BUG-5 (my proposal: Low, before the first server other people use).
+- **Defaults applied, product owner to review:** D-5, D-7, D-11, D-15 to D-18, D-21, D-25 to D-28, D-33, D-38 to D-40, and the draft texts of `notifications-f025` and `notifications-p1`.
+
+Plan check: Phase 1 fix round in plan ✅, batches 5 and 6 and rework 6b Built ✅, branch `phase/P1-phase-end-fix-round` ✅, step 7 → tester part done, security-tester next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | Phase 1 phase-end fix round, step 7, **gate G-2 over batches 5 and 6 and the rework 6b** (B-089, B-090, B-095, B-111; B-091, B-092, B-094, B-096, B-097, B-098, B-112), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green: `04-test-report.md` has the part "Gate G-2", no Critical or Major defect |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-40, none approved |
+
+**Copy-paste prompt:**
+> You are the **security-tester** for the **Phase 1 phase-end fix round, step 7, gate G-2 over batches 5 and 6 and the rework before the gate** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3, 4, 5) → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3, 5, 7 and **7a**) → `docs/phases/P1-core/01-requirements.md` ("Batch 5" and "Batch 6") → `docs/phases/P1-core/02-design.md` (5.4, 5.5, 6, 7, 10 "Gate G-2", 13.7 and **14**) → the amendments of 2026-12-28 in ADR-006, ADR-007, ADR-012 and ADR-016 → `docs/phases/P1-core/03-dev-notes.md` ("Batch 5", "Batch 6", "Rework before gate G-2") → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2") → `docs/phases/P1-core/05-security-report.md` (gate G-1: form and findings) → the notes of 2026-12-28 19:00, 20:10 and 22:30 in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You write tests and documents, no product code.
+> 3. Check before starting: the branch is checked out and equal to `origin`, step 7 in `fix-round-plan.md` shows the tester part as done, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), the newest CI run is green in all eight jobs, `housing_society_1` has nothing the branch does not have. If a check fails, stop and report BLOCKED.
+> 4. Your task: test the security of the 11 items on your own evidence and write the part "Gate G-2" in `docs/phases/P1-core/05-security-report.md`, with findings, severity and verdict. Add tests where a gap is left (names `…SecurityTesterIT`).
+> 5. **Point 1 of section 7a, on the started server definition with the real application:** at least 250 slow callers, HTTP/1.1 and HTTP/2, from at least two network addresses; others are answered within a second. The tester did not run it.
+> 6. Look at:
+>    - **B-089, B-090, B-095, B-111 together:** the rule of ADR-006 point 6, "what a request that is not known is answered depends only on rows that every number can have": answer, time, statements, before and after a mark, a pass, a code from the reserve. What a stolen mark or an open pass gives. `free-number`: output, record, stored data, end of the pass.
+>    - **A full look at the change of an address on all three ways** (B-091, B-092, B-112): proof and codes belong to one session, steps cannot be skipped, the former mailbox is told, `held_mail` (rights, other society, no log line, 3 days), BUG-4 and BUG-5 of the tester from the view of an attacker: can somebody bring about on purpose that a former mailbox is not told?
+>    - **B-097:** no name to an address that is not confirmed, in every mail and language, also in what is stored of the mail.
+>    - **B-096 and ADR-012:** the two questions to the record of actions (`member_had_role_since`, `login_changes_by_others`): only the own society, nothing without a bound society, no address and no number in the answer.
+>    - **B-094:** what the limit of 50 lets an admin learn about numbers and addresses, on every screen that can create or change a person (the coordinator has a detail from the tester).
+>    - **B-098 and ADR-007:** `regexp_like` with a fixed pattern only, no text of a user in it, no long running time with a damaged text.
+>    - The rights of the application role on everything new in V37 and V38.
+> 7. **Not run stays "not run":** a real server, a real domain, a public certificate, a real mailbox, the device checks. No default is approved (D-1 to D-40): "Default applied, product owner to review". The repository is public: no personal data, no secret, invented numbers and addresses only; a weakness goes into files, test names and commit messages by its effect only, its method into your report to the caller.
+> 8. Leave the product owner's own local installation alone: the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports of `.env.example`, 8080 and 3000, and the folders `backend/target` and `web/.next`. Work in a second copy outside the project folder with your own names, ports and databases, and stop only what you started. **Measure the free memory before each heavy step and do not start below 3 GB;** the server definition needs about 2.5 GB and never runs next to a backend test part; memory comes back slowly after it is taken down. At most 2 backend test parts at a time. Node 24 for pnpm and commits. Stage files by name. Run your tests once with `-Dfailsafe.runOrder=reversealphabetical`; test classes leave nothing behind; a person and his membership are written in one transaction.
+> 9. Never weaken, skip or simply repeat a failing test: find the cause and say what it was. Only Critical and High findings block; Medium and Low go to the backlog with a planned phase.
+> 10. Commit `P1: security — gate G-2, batches 5 and 6`, push, CI green. Set step 7 in `fix-round-plan.md` and append your note to `HANDOFF.md`. Critical or High: next is the **developer** with the findings. Otherwise next is the **architect** for BUG-4, BUG-5 and your open points, then the **manager** who closes the gate. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: verdict, findings with severity and (only there) their method, point 1 of 7a run or not run, what was not run, CI run numbers and job times, failures and causes, open questions, and the block.
