@@ -3,6 +3,8 @@
 
 The product owner pauses the round here. Batches 5 to 11 are built on another computer. This file holds what was not written down anywhere else. The plan is [`fix-round-plan.md`](fix-round-plan.md), the design [`02-design.md`](02-design.md).
 
+> **2026-12-28, product owner:** the round goes on on the first computer after all; nothing was built or pushed from the other one. Batch 5 is built. This file stays useful for a later move (its sections 1 and 7 show the state before batch 5).
+
 ## 1. Where the round stands
 - **Branch:** `phase/P1-phase-end-fix-round`, pushed, one branch for the whole round. Nothing of the round is on `housing_society_1` yet.
 - **Done:** steps 1 to 5. Batches 1 to 4 and gate G-1 are closed: 10 items. No Critical or High finding and no Critical or Major defect is open.

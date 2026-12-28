@@ -510,3 +510,94 @@ The rule: nobody keeps a request thread of the API waiting without a bound. Reas
 **For the operator:** Docker does not notice a changed `Caddyfile`. README "A new version" names the command that starts the proxy again.
 
 **Self-check list:** 1 viewers: no right and no screen changed. 2 watch-out items: section 4. 3 deviations: section 7, none touches the permission table. 4 inputs: sizes at the border, no length, no type. 5 screens: none. 6 nothing weakened: section 6. 7 clean push: above.
+
+---
+# Batch 5: Nobody can be kept out (B-090, B-095, B-089)
+**Date:** 2026-12-28 · **Round:** 1 · Design sections 5.4, 5.9, 9, 13.7; ADR-006 "Amended 2026-12-28"
+
+**Defaults D-5, D-15, D-16, D-17 and D-25 applied, product owner to review.** He was asked and has not answered; none is approved.
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+## 1. Task checklist
+- [x] T-5.1 B-090: a device keeps a mark for each of its last 5 people, web and phone
+- [x] T-5.2 B-095: 2 of the 10 login mails an hour of a mailbox are kept for known requests (V37, column `known`)
+- [x] T-5.3 B-089: `operator_pass` (V37), command `free-number`, record `NUMBER_FREED`, clean-up
+- [x] T-5.4 B-089: nothing is told
+- [x] T-5.5 B-089: README, fourth case; no address in the contract and no button
+
+## 2. How it works
+A code request is **known** when a mark of the device belongs to the number, or when the operator opened the number for the network address of the request. Both are always looked up. A known request may use the reserve of the number (3 in 24 hours, over devices and passes together) and the 2 kept mail places. No figure of F-025 AC-12.1 to 12.6 changed.
+
+## 3. Files
+- **Backend, new:** `auth.service.OperatorPasses`, `auth.service.NetworkAddress`, `auth.store.OperatorPassStore`, `V37__known_requests.sql`
+- **Backend, changed:** `KnownDevices`, `KnownDeviceStore`, `DeviceCookie`, `LoginCodeService`, `AuthController`, `OtpRequest`, `LoginRequest`, `TokenResponse`, `LoginCodePlaces`, `MailBudget`, `MailBudgetStore`, `NotificationEmailProperties`, `StartupSettingsGuard`, `HmacHasher` (`networkHash`), `AuthCleanupJob`, `AuditAction`, `SetupCommand`, `HspApplication`, `application.yml`
+- **Operator:** `scripts/setup-command.mjs`, `package.json` (`setup:free-number`), README
+- **Shared, mobile:** `openapi.json`, `schema.d.ts`, `api/auth.ts`, `hooks/auth.ts`, `session.ts`, `secureTokenStore.ts`. **Web:** no product code (the browser sends the cookie by itself). No screen changed
+- **Tests, new:** `KeptOutIT`, `MailLoginPlacesIT`, `KnownDevicesTest`, `NetworkAddressTest`, `operatorOnly.test.ts`. **Extended:** `KnownDeviceIT`, `KnownDeviceForgottenIT`, `LoginEmailTesterIT`, `SameAnswerIT`, `AnswerTimeIT`, `MailAddressLimitIT`, `MailBudgetIT`, `OperatorCommandIT`, `secureTokenStore.test.ts`, `auth.test.tsx`, `PersonScreen.test.tsx` (web and mobile)
+
+## 4. Reuse
+- Reused: `KnownDevices` with its table, `LoginCodeService.turn` and the reserve, `MailBudget`, `HmacHasher`, `SetupCommand` and `CommandRunner`, `AuthCleanupJob`, `AccessDirectory.findForLogin`, `AuditLog`, `AdvisoryLock`, `MutableClock`, `OwnerJdbc`.
+- New (registry updated: yes): `OperatorPasses`, `NetworkAddress`, `HmacHasher.networkHash`, table `operator_pass`. A pass is not a row of `known_device`: it belongs to an address and not to a mark, and it ends after 30 minutes.
+
+## 5. Criteria: 14 of 14 met
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B090.1 | ✅ | `LoginEmailTesterIT.bug1_onASharedBrowserEveryPersonKeepsTheReserve`: red on the old code, green now |
+| AC-B090.2 | ✅ | `KnownDeviceIT.aDeviceKeepsAMarkForEachOfItsLastFivePeople` (web and phone): the sixth pushes out the one who logged in longest ago. **Default D-15 applied, product owner to review** |
+| AC-B090.3 | ✅ | The same test for both clients; `theCookieIsProtectedAndOnlyHashesAreStored` (`HttpOnly`); `secureTokenStore.test.ts` (protected storage; tried with its stand-in, not on a phone); `theMarkIsNoLogin` |
+| AC-B090.4 | ✅ | `KnownDeviceIT.aMarkEndsForOnePersonAndTheOthersStay`, `aDeviceIsKnownFor90DaysAfterItsLastLogin`; `KnownDeviceForgottenIT` (number, address, deactivated). The known gap is turned round |
+| AC-B095.1 | ✅ | `MailLoginPlacesIT.aKnownDeviceGetsItsCodeWhenOthersUsedUpTheMailbox` |
+| AC-B095.2 | ✅ | `atMostTenInAllAndAtMostEightNotKnown`, `twoServersKeepTheTwoPlacesTogether`. **Default D-16 applied, product owner to review** |
+| AC-B095.3 | ✅ | The same tests: never more than 8 for requests that are not known. How "a kept place" is read: section 7, point 4 |
+| AC-B089.1 | ✅ | `KeptOutIT.aKnownDeviceLogsInHoweverLongTheStrangerGoesOn`: 27 hours of the test clock, a new address for every request |
+| AC-B089.2 | ✅ | `KeptOutIT.afterTheCommandHeLogsInFromTheNamedAddressWhileTheStrangerGoesOn` |
+| AC-B089.3 | ✅ | `OperatorCommandIT.theOperatorOpensANumberForOneNetworkAddress`: the real command as its own process; masked output; the record has the actor `operator`, the person, and no detail |
+| AC-B089.4 | ✅ | `OperatorCommandIT.freeNumberRefusesWhatItCannotDoAndChangesNothing`; `GuardRails`: only `SetupCommand` may open a number; `operatorOnly.test.ts`: nothing in the contract |
+| AC-B089.5 | ✅ | README, "The only Society Admin cannot log in", the fourth case. **Defaults D-17 and D-25 applied, product owner to review** |
+| AC-B089.6 | ✅ | Section 6. **One narrow case existed before and is open for the architect: section 8, point 1** |
+| AC-B089.7 | ✅ | `PersonScreen.test.tsx`, web and mobile: the complete list of the buttons of a Society Admin. **Default D-5 applied, product owner to review** |
+
+## 6. How it was shown that nothing is told (AC-B089.6)
+- **The answer:** `SameAnswerIT.theAnswerAndTheStatementsDoNotDependOnNumberMarkOrPass`. Registered and unknown number; no mark, one foreign mark, five foreign marks, a damaged text, a pass for another address; before the limits and with the limits used up. Status, headers and body are equal; the seconds to wait may differ by 5, because the requests come one after the other.
+- **The work:** the same test compares the SQL statements of the request, text by text and in their order. Both look-ups are always there, the one for marks always with 5 hashes. The own mark and the own pass run the same statements too.
+- **While a pass is open and after it was used:** `aStrangerDoesNotNoticeThatANumberWasOpened`: a stranger from another address reads the same refusal with the same time.
+- **The time:** `AnswerTimeIT.marksAndAnOpenPassDoNotChangeTheTime`, 11 ways, 100 requests each. One local run: medians of the accepted ones 11.3 to 12.7 ms, of the refused ones 10.8 to 11.7 ms. The test allows 20 ms or 10 %.
+- **What can be seen:** somebody on the same connection as the person sees that requests for this number work again (named in ADR-006).
+
+## 7. Deviations from the design, and what it did not say
+1. **`free-number` reads `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS`,** not `--mobile --address`, like the other commands: arguments are in the list of processes.
+2. **One address at a time for a number:** the command given again replaces the pass. It refuses a person who may not log in or has no e-mail address, because a code could not help. The 30 minutes are a constant, not a setting.
+3. **A mark that has ended leaves the text at the next login,** so it does not take one of the 5 places. The phone sends its text with the login too (`deviceMark` in `LoginRequest`).
+4. **"A request that is not known never gets the 9th or 10th place" is built as the design's formula:** at most 10 in all and at most 8 not known, in any order. When known devices already used 2, a request that is not known can be the ninth or tenth of the hour; it never takes a place that is still kept. **Please confirm: architect, tester.**
+5. `ADR-006`, `ADR-007` and `ADR-012` have dated notes, for the review at gate G-2.
+
+## 8. Known limitations and open questions
+1. **Question to the architect (existed before this batch, same rule for a known device since F-025):** the 60 seconds between two codes of a number (AC-12.1) also count codes from the reserve. For at most one minute after such a code, and only when a general place of the number comes free in that minute, the answer to somebody else can differ. Seen once with a throw-away test; not repaired, because every way changes a figure or a rule of F-025 (AC-12.1 against AC-12.5). For gate G-2.
+2. The network address must be the public IPv4 address of the person. Many homes can share one address of their provider; then the pass holds for all of them for 30 minutes, for this one number. Codes go to the registered mailbox only.
+3. The server definition is IPv4 only; IPv6 counts as its /64 network and is tested without the proxy.
+4. `free-number` was not run inside the server definition (`docker compose run`). It was run as its own process against the database of the tests. The README names the command for a server.
+
+## 9. Results
+**CI 52278020249** (`1cb858f3`, all the code of the batch), the full run, green in all eight jobs:
+
+| backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | server |
+|---|---|---|---|---|---|---|---|
+| 3:17 | 10:07 | 9:01 | 9:48 | 4:24 | 9:14 | 9:00 | 2:55 |
+
+- **No job is above 13 minutes.** 1,758 unit tests (1,702 before); 703 + 894 + 650 = 2,247 integration tests (2,229 before; 2 skipped, as before); 71 + 64 = 135 browser tests; mobile 458.
+- `AnswerTimeIT` in CI: medians 2.2 to 3.1 ms for all 11 ways.
+- **Local** (a copy outside the project folder): all 1,758 unit tests; the affected integration classes, once in the opposite order too; shared 1,098, web 721, `pnpm lint`, `pnpm typecheck` and `pnpm format:check` green. Mobile: 457 of 458 in the full run, see cause 3. The integration tests as a whole and the browser tests ran in CI only.
+- **Red without the protection** (tried and put back): the second look-up only when the first finds nothing → `SameAnswerIT`; no kept places → all 3 tests of `MailLoginPlacesIT`; a pass that holds for every address → `KeptOutIT` (2) and `SameAnswerIT` (2).
+
+**Red on the way, and why** (all local)
+1. `OperatorCommandIT`: my test expected an empty detail `{}` in the record; HSP stores no detail at all. The test was wrong.
+2. `SameAnswerIT`, the older test, in the opposite order: my new tests left code requests in the queue of the application, and the older test counted them. Mine let them through and wait for them now. No expectation was changed.
+3. **Mobile `navigation.test.tsx`: one test reached its limit of 15 s,** in the full run and once alone. The code of this batch is not the cause: on this computer the file took 92, 23 and 78 s with it and 26 s with the code from before, so the time swings with the computer; why, I did not find out. The limit is not raised. At its normal limit the file passed afterwards (18 of 18), and in CI.
+
+**Older tests changed, with the reason.** Nothing deleted, disabled or loosened.
+- `LoginEmailTesterIT.knownGap_bug1_…` is turned round and lost `knownGap_`.
+- `MailAddressLimitIT` (two tests) expects 8 instead of 10 for devices that are not known: 2 of the 10 are kept now (AC-B095.2). That the total stays 10 is tested in `MailLoginPlacesIT`.
+- Lists for V37: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`.
+
+**Self-check list:** 1 viewers: no screen and no right changed; a Society Admin has no such button. 2 watch-out items: nothing told (section 6), figures (`KnownDeviceIT`, `MailLoginPlacesIT`), marks (`KnownDevicesTest`, `KnownDeviceIT`), the command (`OperatorCommandIT`), V37 (`MigrationStepIT`, owner without superuser rights). 3 deviations: section 7; none touches the permission table. 4 inputs: damaged and too long mark texts, names, ranges and special addresses (`NetworkAddressTest`). 5 screens: none changed. 6 nothing weakened: above. 7 clean push: section 9.

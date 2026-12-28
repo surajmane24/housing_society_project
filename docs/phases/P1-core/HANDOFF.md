@@ -711,3 +711,70 @@ Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `p
 
 **Copy-paste message for the new session** (it leads to the full prompt of the developer, `pause-handover.md` section 7):
 > Go on with the Phase 1 phase-end fix round. Read `CLAUDE.md`, then `docs/phases/P1-core/pause-handover.md` completely, then sections 2, 3, 5, 7 and 7a of `docs/phases/P1-core/fix-round-plan.md`. You are the coordinator: run the round without stopping, as section 3 of the hand-over says. Check first: branch `phase/P1-phase-end-fix-round`, no uncommitted change, the newest CI run green, the checks of section 2 point 7 passed. Then start the **developer** for batch 5 with the prompt of section 7.
+
+---
+## 2026-12-28 16:30 — developer → developer (batch 5 built, next batch 6)
+**Feature:** Phase 1 phase-end fix round, step 6, batch 5 (B-090, B-095, B-089)  **Stage result:** DONE
+**Plan status set to:** step 6 of `fix-round-plan.md` "Batch 5 Built"; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `e9047f98` (B-090), `e5ede006` (B-095), `1cb858f3` (B-089) and the notes  **Pushed:** yes
+**CI:** 52278020249, all the code of the batch, green in all eight jobs, the longest 10:07. The run of the commit with these notes (documents only) is in my report
+**Where:** the product owner said on 2026-12-28 that the round goes on on the first computer after all; nothing was pushed from the other one. `pause-handover.md` stays useful for later.
+
+### What I did
+- **B-090:** a browser and a phone keep a mark for each of their last 5 people. The known gap is turned round.
+- **B-095:** 2 of the 10 login mails an hour of a mailbox are kept for known requests; the total stays 10.
+- **B-089:** the operator opens a number for one network address for 30 minutes (`free-number`), after a call back. README, fourth case. No endpoint, no button.
+- Migration **V37** (`operator_pass`, `mail_address_attempt.known`). The next free one is **V38**.
+
+### Self-verification
+- Criteria: 14 of 14 met, each with its evidence: `03-dev-notes.md`, "Batch 5", section 5. How it was shown that nothing is told: section 6.
+- Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks. `free-number` was not run inside the server definition (gate G-2, `fix-round-plan.md` 7a, point 2).
+- Defaults D-5, D-15, D-16, D-17 and D-25 applied, **product owner to review**; he was asked and has not answered. No new default.
+
+### Open questions (none blocks batch 6)
+1. **Architect, before gate G-2:** the 60 seconds between two codes of a number also count codes from the reserve. In one narrow minute the answer to somebody else can differ (AC-12.1 with AC-B089.6). It existed before this batch. `03-dev-notes.md`, "Batch 5", section 8, point 1.
+2. **Architect, tester:** is "never gets the 9th or 10th place" read rightly as "at most 8 of the 10 for requests that are not known, in any order"? Section 7, point 4.
+3. **For the review at G-2:** the dated notes in ADR-006, ADR-007 and ADR-012 (`operator_pass`, `purge_operator_passes`, a third caller of `findForLogin`).
+
+### What I am least sure about (for the tester at G-2)
+- The narrow minute of question 1.
+- `free-number` as the command in the container, and the README steps read by somebody who does not know HSP.
+
+Plan check: Phase 1 fix round in plan ✅, batch 5 before batch 6 ✅, branch ✅, step 6 → batch 5 Built.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 6, **batch 6: messages about an address** (B-091, B-092, B-097, B-096, B-094, B-098), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: batch 5 is built, CI 52278020249 is green, requirements and design of batch 6 are done |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. Better before batch 6: look at D-7, D-11, D-18, D-21, D-26, D-27, D-28 and D-33 (without an answer the defaults are built) and, for batch 5, at D-5, D-15, D-16, D-17 and D-25 |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, step 6, batch 6: messages about an address (B-091, B-092, B-097, B-096, B-094, B-098)** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3, 4, 5: how the round runs, working rules, defaults) → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3, 5 and 7a) → `docs/phases/P1-core/01-requirements.md` ("Batch 6": AC-B091.1 to .5, AC-B092.1 to .3, AC-B097.1 to .4, AC-B096.1 to .3, AC-B094.1 to .3, AC-B098.1 to .3, with the wording of the texts) → `docs/phases/P1-core/02-design.md` (0.3 D-26, D-27, D-28, D-33; 3, 4 V38, **5.5**, 5.9, 6, 7, 9 "Batch 6", 10, 11, **13.7** rows 1, 4, 5 and 6) → the amendments of 2026-12-28 in `docs/decisions/ADR-006-*.md` and `ADR-016-*.md` → F-025 AC-3.2, 8.3, 8.5, 8.7, 9.5, 9.6, 10.2, 11.4 and 12.7 in `docs/features/F-025-login-codes-by-email/01-requirements.md` → `docs/phases/P1-core/03-dev-notes.md` (batches 2, 4 and 5: failures and causes) → the latest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is checked out and equal to `origin`, `fix-round-plan.md` says "Batch 5 Built", no uncommitted change in tracked files, the newest CI run of the branch is green in all eight jobs, `housing_society_1` has nothing the branch does not have (if it has, merge it into the branch and run the tests first). Java 21, Node 24, pnpm 10 and Docker answer. Ask the coordinator whether the product owner has answered D-7, D-11, D-18, D-21, D-26, D-27, D-28 or D-33. No answer: build the default. Another answer: stop, because the architect changes the design first. If CI is red, read the log and find the cause first.
+> 4. Your task: build **T-6.1 to T-6.6** in the order of the plan: **B-091** (T-6.1), **B-092** (T-6.2), **B-097** (T-6.3), **B-096** (T-6.4), **B-094** (T-6.5), **B-098** (T-6.6). Deliver the code, the migration `V38__changed_address_mail.sql` (`held_mail`; the check `ck_mail_daily_count_class` with **five** names: `LOGIN`, `ACCOUNT`, `OTHER`, `OPERATOR`, `CHANGED`), the tests named in the design, and a section "Batch 6" in `03-dev-notes.md` with all 21 criteria marked done, not done or partly, each with its evidence. Commits `P1: dev — B-0XX <what>`, at least one for each item. CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch). If the batch is too large for one run, stop after a finished item with green CI and say where the next run goes on.
+> 5. Reuse: `MailBudget`, `MailBudgetStore` and `MailClass` (`com.hsp.notification.api`; batch 5 added a parameter `known` to `takeForLoginCode`), `DeliveryWorker` and the dispatcher with their lease, `AddressChangeMessages`, `DefaultAddressProofs`, `LoginCodeMail`, `TemplateCatalogue`, `ActionTries` with the kind `PEOPLE_ADMIN` and the hook that records a reached limit, `EmailAddress.parse`, `AuthCleanupJob` and the definer functions of `hsp_rls` for the clean-up, `MutableClock`, `OwnerJdbc`. Run `reuse-check` before anything new. If the contract changes, run `pnpm api:sync` and commit the result with the code.
+> 6. What exists and what is new: `AccountMailLimitSecurityTesterIT.knownGap_atTheDailyLimitTheOldMailboxIsNotTold` is turned round for all three ways and loses `knownGap_`. `AdminLimitIT` is extended. `LoginEmailChangeIT`, `HeldMailIT`, `UnnamedMailIT`, `CommitteeLoginChangedIT` and `EmailSummaryIT` are names of the design and no class has them today: look in `com.hsp.account` and `com.hsp.people` first for the class that already tests the subject, and extend it.
+> 7. Watch out:
+>    - **The message to the old mailbox is never left out and never sent twice.** The row of `held_mail` is deleted in the transaction that records the result. It holds an address: it is a society table with a policy, never in a log line, kept 3 days at most (D-27).
+>    - A message that goes out the next day names the real time of the change. Days are days in India.
+>    - No place for a code of a change: `429` with the wait, and **nothing is changed**. The sender does not take a second place for such a code.
+>    - `sharedBetweenSocieties()` becomes true for `ACCOUNT` and `CHANGED` with their floors. `OPERATOR` never has a share; `SmtpOperatorMail` and its 20 places are not touched. The login codes and the places of batch 5 keep their figures.
+>    - Mails to an address that is not confirmed name nobody, in English, Hindi and Marathi; the name of the society stays (D-33). A name that looks like a web address is still saved.
+>    - The Inbox item of B-096 holds who, what and whose, never the address or the number; the one who made the change gets none; it is made once.
+>    - A refused action of B-094 is counted after the roll-back in its own transaction; a wrong format is not counted; the record holds no number and no address.
+>    - **V38** is run by an owner without superuser rights and needs its rights for the application role (`${approle}`), like V33, V36 and V37. Update every list that names the newest version or every table: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`. Add the table and a new definer function to ADR-012. Never edit an applied migration (V37 is applied now). The CI job `server` must be green.
+>    - A person and his membership are written in one transaction, also in tests. Test classes leave nothing behind for the classes after them, also nothing in a queue of the application; run yours once in the opposite order too (`-Dfailsafe.runOrder=reversealphabetical`).
+>    - The defaults are **not approved**: write "Default applied, product owner to review".
+>    - The repository is public: no personal data, no secret, invented numbers and addresses only, weaknesses by their effect only, also in test names and commit messages.
+> 8. Leave the product owner's own local installation alone: the compose project `hsp` with its containers and the ports of `.env.example`, 8080 and 3000, and the folders `backend/target` and `web/.next`. Work in a second copy outside the project folder with your own container names, ports and databases, and stop only what you started. At most 2 backend test parts at a time, and only with 3 GB of memory free; `infra/server/smoke.sh` needs about 2.5 GB and never runs next to them. Run all backend unit tests once before the first push and read the end of the output. Leave the full suites to CI; a push cancels the run in progress. Node 24 for pnpm and for commits. Stage files by name, no `git add -A`; the folder `Claude outputs/` is never committed.
+> 9. Never weaken, skip or simply repeat a failing test: read the log, find the cause, repair it, and say what it was. Never report a check that did not run as passed. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+> 10. Set step 6 in `fix-round-plan.md` to "batches 5 and 6 Built", update the six rows in `docs/PROJECT_PLAN.md`, `docs/FEATURE_REGISTRY.md` for every new reusable piece, and the README ("Before any server", release notes). Append your note to `HANDOFF.md`, commit, push, wait for CI. The next step is **gate G-2** over batches 5 and 6: first the **tester**, then the security tester, with the points of `fix-round-plan.md` section 7a (points 1 to 3) on the started server definition; the two questions to the architect in the note of batch 5 are answered before or at the gate. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
+>
+> Report back: result for each task with evidence, criteria met / partly / not met (21), how you showed that the message is never lost and never sent twice, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
