@@ -783,3 +783,145 @@ No migration (the next one is V39), no endpoint, no screen, no setting, no chang
 **Older tests changed:** none lost an expectation. `OperatorCommandIT`: the clean-up of two tests is one method now.
 
 **Self-check list:** 1 viewers: no right and no screen changed; what somebody else reads in the minute after a code from the reserve is AC-B111.1; the former mailbox by all three ways, named and not named; another society reads no address (`HeldMailIT.theAddressBelongsToItsSocietyAndCannotBeChanged`). 2 watch-out items: statements and order (`SameAnswerIT`), never twice, the row gone with the result, no log line, 10 seconds, `MailNaming`, codes in memory only (`HeldMailIT.aCodeCanNeverWait`), no migration. 3 deviations: section 5, none touches the permission table. 4 inputs: no new input. 5 screens: none changed. 6 nothing weakened: above. 7 clean push: above.
+
+---
+# Repairs after gate G-2 (B-113 to B-117)
+**Date:** 2026-12-29 · **Round:** 1 · Design section 15; ADR-006, ADR-016 points 7 to 9, ADR-019 (amended 2026-12-28)
+
+**Defaults D-41 to D-45: Default applied, product owner to review.** None is approved. D-41 changes D-7 and D-27, D-44 changes D-18.
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.** The 20 stops of AC-B115.3 are the tester's; what I ran of them is in section 5.
+
+## 1. Task checklist
+- [x] T-6.8 B-113: the place of the message to a former mailbox is taken with the change
+- [x] T-6.9 B-114: one place for a message; 3 days of tries for a former mailbox
+- [x] T-6.10 B-115: the ordered stop; 60 seconds for the API container
+- [x] T-6.11 B-116: one action for each new person on the flat screens
+- [x] T-6.12 B-117: the lines of `change-email`
+
+No migration (the next one is V39), no endpoint, no field, no error code, no new text of a screen.
+
+## 2. How it works
+- **B-113.** `NotificationService.bookFormerAddressMail()` asks `MailBudget.bookInRequest`, in the transaction of the change and before anything else of it: today, tomorrow, the day after. A day needs a place of the installation and of the share of the society; when the share refuses, the place of the installation is given back by a savepoint (the application may not lower a counter). The answer is the time of the send (now, or 00:05 of that day). No place: `429` with `limit: account-mail`, and the transaction ends before the address, a session, a message or an Inbox item is touched. The new code of an own change is checked in that same transaction, so the refusal leaves it valid. The part of the worker that waited for a place is gone. The operator takes no place.
+- **B-114.** The number of a send counts the sends of the message, not the rounds; only number 1 asks for a place. `RetryPolicy.retryHeldAt` has the pauses 1, 5, 30 minutes, 2, 6, 12, 24, 24 hours, and no try after `held_mail.created_at` + 3 days.
+- **B-115.** `NotificationStop`, a lifecycle step below the web server: take nothing, give back, wait 15 seconds in all, end the rest. The answer of a call that was ended is not written as a result.
+- **B-116.** `PeopleAdminLimit.takeOnFlat` counts in the transaction and remembers it; when the transaction ends without a commit, for whatever reason, that many are counted in a transaction of their own, with the one record when the refusal is about stored data.
+- **B-117.** `SetupCommand`: one line for each mail, one last line by what became of both.
+
+## 3. Files
+- **Backend:** `notification/email/MailBudget`, `MailBudgetStore`, `EmailSender`; `notification/api/NotificationService`, `ChannelSender`, `NotificationTypeDefinition`, `MailClass`, `DeliveryReason`; `notification/service/DefaultNotificationService`, `DefaultAddressProofs`, `NotificationWorker`, **`NotificationStop` (new)**; `notification/delivery/DeliveryWorker`, `NotificationDispatcher`, `RetryPolicy`, `HeldMails`; `notification/store/NotificationStore`; `notification/config`; `account/service/AddressChangeMessages`, `AddressChanges`, `LoginEmailChangeService`; `people/service/PeopleAdminLimit`, `ResidentAccessService`; `setup/SetupCommand`; `application.yml`
+- **Server definition:** `compose.yaml` (60 s), `smoke.sh` (an ordinary stop ends by itself). README.
+- **Web, mobile, shared:** tests only. Both screens of an address change showed the text of AC-B091.5 already.
+- **New tests:** `FormerMailboxPlaceIT`, `NotificationStopIT`, `RetryPolicyTest`, `SetupCommandWordsTest`; more cases in `FormerMailboxIT`, `HeldMailIT`, `MailBudgetIT`, `EmailDailySlotIT`, `AdminLimitIT`, `OperatorCommandIT`, `ProxyDefinitionTest`, `describeError.test.ts`, `ChangeEmailScreen.test.tsx` (web, mobile)
+
+**Reuse:** the counters and locks of `takeInRequest`, `held_mail`, the lease and `SendTask.withdraw`, `ActionLimiter.countRefused`, the refusal and text of AC-B091.5. **New and reusable:** `NotificationStop`, `PeopleAdminLimit.takeOnFlat`, `MailBudget.bookInRequest`. Registry updated: yes.
+
+## 4. Criteria: 22 of 24 met, 2 partly (AC-B114.5, AC-B115.3), none not met
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B113.1 | ✅ | `FormerMailboxPlaceIT.theMessageHasItsPlaceOnTheFirstDayThatHasOne` (both ways, each of the three days; not at 00:04, once at 00:05, the real time), `midnightPassesDuringTheChange`; `MailBudgetIT.aMessageToAFormerMailboxIsBookedOnTheFirstOfThreeDaysWithAPlace` |
+| AC-B113.2 | ✅ | `FormerMailboxPlaceIT.aRefusedChangeLeavesNothingBehind` (both ways, share and installation: every table a change writes, the sessions, the codes and all counters are equal before and after; accepted one second after midnight in India with the same code), `aWrongCodeIsCountedAsBefore`, `midnightPassesDuringTheChange` |
+| AC-B113.3 | ✅ | `FormerMailboxPlaceIT.everyAcceptedChangeHasItsMailWhateverIsChangedAfterwards`; **red on the code before**, at the check that each accepted change has its mail on its day |
+| AC-B113.4 | ✅ | The same test (another society each day; the share of no day is passed); `theLastPlaceIsTakenOnce`; `MailBudgetIT.twoServersBookEachPlaceOnce`; `AccountMailLimitSecurityTesterIT.oneSocietyCannotStopTheMessagesOfAnother` |
+| AC-B113.5 | ✅ | `FormerMailboxPlaceIT.theOperatorNeedsNoPlace`; `OperatorCommandIT.theMessageOfTheOperatorNeedsNoPlace` (the command itself, a real mail server) |
+| AC-B113.6 | ✅ | `FormerMailboxPlaceIT.withoutAFormerMailboxNoPlaceIsNeeded` |
+| AC-B113.7 | ✅ | `ChangeEmailScreen.test.tsx` web and mobile (own change and Society Admin), `describeError.test.ts` (en, hi, mr); `FormerMailboxPlaceIT` counts one place for each message; `HeldMailIT.withoutAPlaceOnThreeDaysNothingIsAskedFor` |
+| AC-B114.1 | ✅ | `FormerMailboxPlaceIT.triesThatFailTakeNoPlaceFromTheOthers` (the scene of BUG-5); `EmailDailySlotIT.aMessageHasOneSlotHoweverManyTriesItNeeds` (`ACCOUNT` and `OTHER`, over midnight, a real SMTP talk), `aRoundThatSentNothingTakesNoSlotAndTheNextOneDoes`, `aSlowMailServerTakesOneSlotPerEMailReallySent`; red on the code before |
+| AC-B114.2 | ✅ | `RetryPolicyTest`; `FormerMailboxIT.theMessageGoesOutWhenTheMailServerIsBack` (40 minutes, 10 hours, 2 days), `afterNineTriesTheMessageIsFailedAndTheAddressIsGone`, `theLastTryIsTheOneBeforeTheBorder`, `nothingIsTriedWhenTheChangeIsThreeDaysOld`; red on the code before |
+| AC-B114.3 | ✅ | `EmailDailySlotIT` (4 tries), `RetryPolicyTest.everyOtherMessageHasFourTries`; `DeliveryWorkerIT`, `EmailCodeDispatchIT`, `SourceGateIT` unchanged and green |
+| AC-B114.4 | ✅ | `FormerMailboxIT.withTwoServersEachTryIsMadeOnce`, `aRefusalForGoodAndAnUnknownResultEndIt`, `afterNineTries…` (no line of the log holds the address); `HeldMailIT` "never twice" unchanged |
+| AC-B114.5 | ⚠️ partly | `change-email` says it in the words of 15.6 (`OperatorCommandIT.theRunningServerSendsWhatTheCommandCouldNot`). The notification log shows "Queued" and every try with its time and reason. **It does not show the time of the next try:** the contract has no field for it, and section 15.8 says that no field is new. The time is in the database only. Question for the architect in section 7 |
+| AC-B115.1 | ✅ | `NotificationStopIT.whatIsBeingSentIsRecordedAndTheRestIsGivenBack`, `theLoopOfTheWorkerEndsAfterItsResults`, `theFirstTryAfterACommitIsWaitedFor`, `aMessageFromMemoryThatWaitsForItsNextTryEndsWithItsResult` |
+| AC-B115.2 | ✅ | `NotificationStopIT.whatStillRunsAfterTheWaitIsInterruptedAndNeverSentAgain` |
+| AC-B115.3 | ⚠️ partly | **12 stops after an accepted change**, by me on the started definition, each message once and recorded as sent (section 5). The 20 and the killed processes are the tester's |
+| AC-B115.4 | ✅ | `ProxyDefinitionTest.anOrdinaryStopHasEnoughTime`; `smoke.sh` in the CI job `server` ("an ordinary stop ends by itself", exit code 143, "after the running requests"); section 5 |
+| AC-B115.5 | ✅ | One stop for every Channel (they share the pool) and for the command (the same lifecycle step when its application closes; `OperatorCommandIT` ends as before). `HeldMailIT.aServerThatStopsWhileSendingNeverSendsTwice` and `aServerThatIsStoppingGivesTheMessageBack` unchanged and green. README "A new version" |
+| AC-B116.1 | ✅ | `AdminLimitIT.everyPersonLookedAtCountsWhenOneIsRefused` (tenancy and transfer; refused at the first, the second and the last of four; a number of this and of another society); `AdminRefusalsTesterIT` for all five screens |
+| AC-B116.2 | ✅ | `AdminLimitIT.everyPersonLookedAtCountsWhateverEndsTheRequest` (three later reasons on both screens: a person who does not exist, one without an address, the same person twice), `everyPersonLookedAtCountsWhenTheProgramFails` |
+| AC-B116.3 | ✅ | `AdminLimitIT.everyPersonLookedAtCountsWhenOneIsRefused` (saved: one for each), `fewerActionsLeftThanPeople` |
+| AC-B116.4 | ✅ | The same tests (one record, the kind only; nothing looked at, nothing counted); the older tests of `AdminLimitIT` and `AdminRefusalsTesterIT` without a changed expectation; the limit of a resident: the tests of `com.hsp.flat` |
+| AC-B117.1 | ✅ | `OperatorCommandIT.theRunningServerSendsWhatTheCommandCouldNot` |
+| AC-B117.2 | ✅ | `OperatorCommandIT.withoutMailSettingsNobodyIsTold`, `changeEmailSaysWhatItDidAndWhatItDidNot` (a mail server that gives no answer; as before); `SetupCommandWordsTest` (each reason) |
+| AC-B117.3 | ✅ | README, "The only Society Admin cannot log in"; the same tests look for the full number and address in the output |
+
+**AC-B112.1 again:** `FormerMailboxIT.aServerThatStopsRightAfterTheChangeLosesNothing` (three ways) is unchanged and green, and an ordinary stop during the send is AC-B115.1. The tester judges it with his stops.
+
+## 5. The stops on the started definition
+My own names, ports and volumes, removed afterwards; the image of this code, a mail server of my own that needs 250 ms for each answer; no proxy and no web app (3.6 and 3.8 GB of memory were free before the two runs). A Society Admin changes the login address of one person again and again; `docker compose stop api`, then a start.
+
+| Stops | When | Result |
+|---|---|---|
+| 8 | 0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8 and 2.2 s after the change | Each message to the former mailbox arrived exactly once and is "Sent" with one try |
+| 4 | Asked for together with the change, which came 0 to 0.9 s later and was still answered | The same |
+| 4 | Before the change arrived | The change was not made, its caller got no answer, no message, nothing left behind |
+
+Every stop ended by itself in 1.3 to 3.6 s (exit code 143). `held_mail` was empty at the end. The stops were set by the clock and not by the state of the message, so the latest ones may have come after the send. In a first attempt my script was not logged in after a restart (a new code within a minute is refused): two stops without any change, not counted here. **Not run by me:** the other 8 of the 20, a killed process, the web app next to it.
+
+## 6. Older tests with a changed expectation, for the re-check
+Nothing is deleted, switched off or loosened. Each change follows from the rule named.
+
+| Class | Test | Before | Now | Rule |
+|---|---|---|---|---|
+| `HeldMailIT` | `afterThreeDaysWithoutAPlaceItEndsAsSkipped`, now `withoutAPlaceOnThreeDaysNothingIsAskedFor` | A message without a place waits and ends as "Skipped" after 3 days | Without a place on three days the change is refused; nothing is written | 15.1 |
+| `HeldMailIT` | `theFirstTryLeavesAMessageThatWaitsAlready` | The first round finds no place, then the message waits | Its place is one of the next day from the beginning; the one attempt "Waiting for the next day" is written with it | 15.1 |
+| `MailBudgetIT` | `theLinesOfTheMessagesToAFormerAddressSayThatTheyWait`, now `theLinesOfTheMessagesToAFormerAddress` | The line says that messages wait | It names the next day that has a place; one line a day says that a society has none and that changes are refused | 15.1 |
+| `AccountMailLimitSecurityTesterIT` | `atTheDailyLimitTheOldMailboxIsToldTheNextDay`, the case "operator" | The former mailbox is told the next day | It is told at once. The two other ways: as before | 15.1 (AC-B113.5) |
+| `FormerMailboxTesterIT` | `manyChangesAtOnce` | More changes in one moment than the share: every former mailbox has its mail on the same day | Those above the share have it on the next day, still each exactly one | 15.1 |
+| `OperatorCommandIT` | `theOperatorReadsThatTheMessageToTheOldAddressWaits`, now `theMessageOfTheOperatorNeedsNoPlace` | "waits, because the e-mails of today are used up" | "accepted by the mail server", and no place is used | 15.1, 15.6 |
+| `OperatorCommandIT` | `theRunningServerSendsWhatTheCommandCouldNot` | "tries again within the next minutes"; "no message was sent" while one waits | The lines of 15.6 | 15.6 (T-6.12) |
+| `FormerMailboxIT` | `afterFourTriesTheMessageIsFailedAndTheAddressIsGone`, now `afterNineTries…` | Failed after 4 tries | Failed after 9 | 15.2 |
+
+`OperatorCommandIT` changes by 15.6 too; the order of the coordinator names 15.1, 15.2 and 15.5 only. The old lines and the new ones of 15.6 cannot both be true, so I took 15.6 as the rule.
+
+**Only the set-up changed, the expectation is the same:** the other tests of `HeldMailIT` (the place of the next day comes with the request), two tests of `FormerMailboxTesterIT` and `NoSecretAnywhereIT` (the counters are used up; before, the test sender said so). `ChangeRaceIT`: each round has places, because 200 changes in one day are more than there are. `NotificationPropertiesTest`: one more argument.
+**No older test of B-116 changed:** no request in `AdminRefusalsTesterIT` or `AdminLimitIT` named several people.
+
+## 7. Deviations from the design, and what it did not say
+1. **The place is asked for first**, before the new address is looked at. Asked for later, the refusal would depend on whether that address is free.
+2. **A round that could not ask whether a message is still wanted** (the check of its Source failed) is recorded as "not sent" and not as a try that failed. It never reached the mail server, so the next one takes the place. The number of tries and their reason are as before.
+3. **A message from memory whose first try failed** ends with that result when the server stops. Before, it waited for its pause and ended as "Interrupted".
+4. **`@PreDestroy` stays** in the three classes as the last net, for a start that failed before the lifecycle began; it does the end of the same stop.
+5. **B-116 counts in a transaction of its own while the one that failed is being closed**, so such a request uses a second connection for a moment. The hook of `HspException` alone would miss errors that are no refusal. If no connection is free, the count is lost and the log says so.
+6. **Places after failed tries** are tested in `EmailDailySlotIT`, not in `EmailDeliveryIT`: it has the mail server that answers "later".
+7. **ADR-007** has a dated line for `bookInRequest`, the second way to take a place inside a request.
+
+**Question for the architect (does not block):** AC-B114.5 wants the time of the next try in the notification log, 15.8 wants no new field. I did not add one. With batch 8 or later, or the sentence of the criterion is corrected.
+
+**Remark for the architect:** a mail server that takes the connection and never answers gives the reason `TIMEOUT`. 15.6 has no plain words for it, so it stands by its word alone. The message ends then, because it may have gone out.
+
+**The points of 15.10:** the wait of the web server was 30 seconds by default already and is written down now; the screen of a Society Admin had the text; the number of a send is not the number of rounds (point 2 above).
+
+## 8. Known limitations
+- A refusal for places leaves one record `EMAIL_CHANGE_REFUSED` each time, as the refusals of a change do since F-025. There is no limit of its own for these records.
+- A place is taken also when e-mail is switched off on the server.
+- The stop waits for a running step of the worker that writes many messages for the Inbox, too, 15 seconds at most; the step is undone then and done again after the start.
+- Login codes have queues of their own and end at a stop as before; the person asks again.
+- The clean-up of V38 writes "daily limit" for a message no server looked at for 3 days, as before.
+
+## 9. Results
+**CI 52379850623**, all the code of the repairs, the full run, green in all eight jobs:
+
+| Job | Result | Time |
+|---|---|---|
+| backend (unit tests) | 1,782 passed | 2 min 40 s |
+| backend-integration-1 | 703 run, 1 skipped | 10 min 52 s |
+| backend-integration-2 | 1,009 run, 1 skipped | 9 min 37 s |
+| backend-integration-3 | 687 passed | 9 min 33 s |
+| frontend | shared 1,104, mobile 462, web 725 passed | 3 min 10 s |
+| e2e-1 | 71 passed | 8 min 26 s |
+| e2e-2 | 64 passed | 8 min 51 s |
+| server (`smoke.sh`) | passed | 3 min 51 s |
+
+- **No job is above 13 minutes.** 2,399 integration tests, none failed; the 2 skipped ones were skipped before, too (`BillingAutoRunJobIT` on the last days of a month, `PeopleTesterIT`).
+- The commit with these notes changes documents only. Its CI run is in my report.
+- **Local** (a copy outside the project folder, one test part at a time, 3.6 to 4.6 GB of memory free): all 1,782 unit tests; the affected integration classes; `com.hsp.flat`; `pnpm lint`, `pnpm typecheck`, `pnpm format:check`; the changed test files of web, mobile and shared. The full integration suite, the full web, mobile and shared suites and the browser tests ran in CI only.
+- **Red without the repair** (a second copy at the commit before, with the new tests): B-113 `FormerMailboxPlaceIT` 15 of 22, among them the test of AC-B113.3 at the check that an accepted change has its mail; B-114 12 tests in `FormerMailboxIT`, `FormerMailboxPlaceIT` and `EmailDailySlotIT`; B-116 9 cases of `AdminLimitIT`. For B-115 the tests need classes that did not exist before; the state before is BUG-4 of the tester.
+
+**Red on the way, and why**
+1. **CI 52372961788, `ChangeRaceIT` (3 tests):** 200 changes of a login address in one day are more than one installation has places for in three days, so the changes after the last place were refused, as 15.1 says. The set-up gives the places back before each round; the expectations are the same.
+2. **CI 52376177448, 4 tests in integration part 3** (`NotificationStopIT.theLoopOfTheWorkerEndsAfterItsResults`, then `NotificationProcessingIT`, `DeliveryRequeueSecurityTesterIT`, `NoticeTimingIT`); all four were green in the run before. Cause: my test started a real loop of the worker, which takes the work of every society in the shared database. When earlier classes had left messages there, it did not reach its own count, failed and left the loop running, and the loop took messages of the next classes. Shown locally: with messages of other societies the test fails at the same line. The loop sees the society of the test only now, and every server of the class is stopped after each test, also after a failure. A fault of the test, not of the product.
+3. `MyLoginEmailIT.ofTwoChangesOneWins`: my first order checked the new code before the address, so the loser of two changes read "code not valid" and not "somebody else changed it". The order in `LoginEmailChangeService.finish` is repaired.
+4. `FormerMailboxTesterIT.manyChangesAtOnce`, `OperatorCommandIT`: section 6.
+5. `NotificationStopIT` (2, first run) and `OperatorCommandIT.changeEmailSaysWhatItDidAndWhatItDidNot`: my new expectations were wrong (the reason of a waiting message is in its try, not in the message; a mail server that never answers ends the message). The older expectation of `OperatorCommandIT` stays.
+
+**Self-check list:** 1 viewers: no right changed; own change, Society Admin, operator, another society (`FormerMailboxPlaceIT`); the refusal says nothing about the new address (`theRefusalSaysNothingAboutTheNewAddress`); a resident who adds a family member is not counted as an admin. 2 watch-out items of the prompt: never twice, a day all or none, two servers, India, the operator, 10 tries, one count for each person: sections 4 to 6. 3 deviations: section 7, none touches the permission table. 4 inputs: no new input. 5 screens: none changed; the refusal in en, hi and mr by component tests, not looked at in a browser. 6 nothing weakened: section 6. 7 clean push: above.

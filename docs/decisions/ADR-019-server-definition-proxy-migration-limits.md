@@ -73,6 +73,6 @@ Changes point 2 (what the proxy does with a body) and the sentence "The proxy co
 8. **Not changed:** "two servers behind one proxy", IPv6, a strict profile as a whole server, a real server, a real domain and a certificate of a public authority were not run by anybody.
 
 ## Amended 2026-12-28 (architect, after gate G-2 of the P1 fix round): the time of a stop
-Design: `docs/phases/P1-core/02-design.md` section 15.3 (B-115, default D-43, not approved). **Not built yet** when this note was written.
+Design: `docs/phases/P1-core/02-design.md` section 15.3 (B-115, default D-43, not approved). Not built yet when this note was written; **built 2026-12-29** (T-6.10, `docs/phases/P1-core/03-dev-notes.md`, "Repairs after gate G-2").
 
 The API container gets **60 seconds** to stop (`stop_grace_period`, 40 before). An ordinary stop now does two things one after the other: the web server waits for running requests (30 seconds at most, written in `application.yml`), then the sending parts give back what has not started and wait 15 seconds for e-mails that are being sent (ADR-016, point 9). 15 seconds are the reserve. **Rule:** the two waits and 10 seconds fit into `stop_grace_period`; a check is red when they do not, and whoever adds a wait to the stop adds it to this sum. Java stays process 1 of the image, so the stop signal reaches it. Nothing else of the definition changes.

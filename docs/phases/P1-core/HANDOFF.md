@@ -1183,3 +1183,68 @@ Plan check: Phase 1 fix round in plan ✅, the five repairs in the plan (B-113 t
 > 9. Set step 7c in `fix-round-plan.md` to "Built" and the rows of B-113 to B-117 in `docs/PROJECT_PLAN.md`, update `docs/FEATURE_REGISTRY.md` (`MailBudget`, `DeliveryWorker` with `RetryPolicy`, `NotificationDispatcher`, `held_mail`, `PeopleAdminLimit`, the stop), append your note to `HANDOFF.md`, commit, push, wait for CI. **After you: the tester, then the security tester, check only the repaired points** (the 24 criteria of design section 15, AC-B112.1 again, your list of tests with a new expectation; the security tester B-113 and B-116 on his own evidence; the points of plan section 7a are not run again), each with a part "Gate G-2, re-check" in his report. **Then the Manager closes gate G-2.** Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
 >
 > Report back: result for each task with evidence, criteria met / partly / not met (24), the list of older tests with a new expectation, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
+
+---
+## 2026-12-29 02:16 — developer → tester (repairs after gate G-2)
+**Feature:** Phase 1 phase-end fix round, step 7c (B-113 to B-117, T-6.8 to T-6.12)  **Stage result:** DONE
+**Plan status set to:** step 7c "Built", step 7d "Next"; gate G-2 is passed and not closed; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** one for each task, then the notes  **CI:** 52379850623 (all the code), green in all eight jobs; the run of the last commit is in my report  **Pushed:** yes
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.** The 20 stops of AC-B115.3 are yours; I ran 12 after an accepted change, all as asked (`03-dev-notes.md`, section 5 of the part).
+
+### What I did
+- **B-113:** the place of the message to a former mailbox is taken with the change, on one of three days; without one nothing is changed. The operator's command needs none.
+- **B-114:** a place belongs to a message, not to a try; the message to a former mailbox is tried 9 times in 3 days.
+- **B-115:** one ordered stop (`NotificationStop`); the API container has 60 seconds; a check holds the sum; `smoke.sh` stops the API once in the ordinary way.
+- **B-116:** one action of a Society Admin for each new person on the flat screens, whatever ends the request.
+- **B-117:** the lines of `change-email` as in design 15.6.
+- No migration, no endpoint, no field, no error code. Defaults D-41 to D-45: applied, product owner to review, none approved.
+
+### Self-verification
+- 24 criteria: 22 of 24 met, 2 partly (AC-B114.5, AC-B115.3), none not met. Evidence: `03-dev-notes.md`, "Repairs after gate G-2", section 4.
+- AC-B114.5 partly: the notification log has no field for the time of the next try, and design 15.8 wants no new field. Question to the architect; it does not block.
+- Older tests with a changed expectation: section 6 of the same part.
+
+### What I am least sure about
+1. The stop with a real slow mail server at the moments between the hand-over and the answer (AC-B115.3): your 20 stops.
+2. B-116 counts in a transaction of its own while the failed one is being closed. Many refused requests at the same moment are worth a look.
+3. The first try after the commit and a round of the worker at midnight, for a message whose place is one of the next day.
+
+### Open questions / blockers
+- For the architect, does not block: AC-B114.5 (above).
+- For the product owner at the end of the round: D-41 first, then D-42 to D-45.
+
+Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branch ✅, step 7c → Built, step 7d → Next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | Phase 1 phase-end fix round, step 7d, **re-check of the repaired points only** (B-113 to B-117), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
+
+**Copy-paste prompt:**
+> You are the **tester** for the **Phase 1 phase-end fix round, step 7d: re-check of the points repaired after gate G-2 (B-113 to B-117)** (`docs/phases/P1-core/`). Gate G-2 passed; its findings were repaired before the Manager closes it. You check **only the repaired points**: the 24 criteria of design section 15, AC-B112.1 again, the 20 stops of AC-B115.3 and the list of older tests with a changed expectation. The points of plan section 7a are not run again.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3, 4, 5) → `docs/phases/P1-core/fix-round-plan.md` (sections 2 and 3) → `docs/phases/P1-core/02-design.md` (**section 15**, then 14.5) → `docs/phases/P1-core/03-dev-notes.md` (part "Repairs after gate G-2") → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2": BUG-4, BUG-5, section 4) → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You write tests and your report, no product code.
+> 3. Check before starting: the branch is checked out and equal to `origin`, `fix-round-plan.md` says step 7c "Built" and step 7d "Next", no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), the newest CI run of the branch is green in all eight jobs, `housing_society_1` has nothing the branch does not have. If a check fails, stop and report BLOCKED.
+> 4. Your task:
+>    - **The 24 criteria**, each with your own evidence: AC-B113.1 to .7, AC-B114.1 to .5, AC-B115.1 to .5, AC-B116.1 to .4, AC-B117.1 to .3. AC-B114.5 is known as partly met (the notification log has no field for the time of the next try): say whether you agree and how much it matters.
+>    - **B-113:** every accepted change has exactly one mail at its former mailbox on its day, whatever is changed afterwards; a refused one leaves nothing behind (address, sessions, codes, `held_mail`, Inbox item, the places of all three days), also when two changes ask for the last place at the same moment and across midnight in India; the operator is never refused for a place; both screens, web and phone, say so in three languages.
+>    - **B-114:** the scene of BUG-5; one place for a message of any class; 9 tries in 3 days, each once with two servers; the address is in no log line and gone with every end.
+>    - **B-115, the 20 stops of AC-B115.3:** the started server definition, a mail server that needs 250 ms for each answer, at least 20 ordinary stops (`docker compose stop api`, then start) at moments spread over the whole way of a message to a former mailbox. Every message arrives exactly once and is recorded as sent, none is "Interrupted", the exit code of the container is not 137. Then a few killed processes: never twice.
+>    - **AC-B112.1 again,** with the border of design 14.5 (a stop before the hand-over began).
+>    - **B-116:** the two screens that name several people, refused at each place and ended by other reasons; the count after each; the People screens, the import and a resident who adds a family member count as before.
+>    - **B-117:** the three last lines and the reasons, against design 15.6 word for word.
+>    - **The older tests with a changed expectation** (section 6 of the developer's notes): each change must follow from design 15.1, 15.2, 15.5 or 15.6, and nothing else may be loosened. Compare with `git diff c4c52b7e -- backend/src/test web mobile packages`.
+> 5. Reuse: `AccountTestBase`, `RecordingSender` (`placesFrom`, `answerAll`, `holdUntil`), `MutableClock`, `FormerMailboxPlaceIT`, `NotificationStopIT`, `EmailDailySlotIT`, `AdminLimitIT`, `CommandRunner`, `infra/server/smoke.sh` with `compose.smoke.yaml` and `.env.smoke` as a pattern for your own names and ports.
+> 6. Never weaken, skip or simply repeat a failing test: read the log, find the cause and say what it was. Never report a check that did not run as passed. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+> 7. Leave the product owner's own local installation alone: the compose project `hsp` with its containers and the ports of `.env.example`, 8080 and 3000, and the folders `backend/target` and `web/.next`. Work in a second copy outside the project folder with your own container names, ports and databases, and stop only what you started. At most 2 backend test parts at a time, and only with 3 GB of memory free; the server definition needs about 2.5 GB and never runs next to a backend test part. The full suites are CI; a push cancels the run in progress; no job above 13 minutes. Node 24 for pnpm and for commits. Stage files by name, no `git add -A`.
+> 8. The repository is public: no personal data, no secret, invented numbers and addresses only; a weakness goes into files, test names and commit messages by its effect only, a method into your report to the caller. The defaults D-41 to D-45 are **not approved**: "Default applied, product owner to review".
+> 9. Write a part "Gate G-2, re-check" in `docs/phases/P1-core/04-test-report.md` with a result for each criterion, set the tester part of step 7d in `fix-round-plan.md`, append your note to `HANDOFF.md`, commit (`P1: test — …`), push, wait for CI. A Critical or Major defect goes back to the **developer**. Otherwise **the security tester** is next: only B-113 (SEC-G2-1) and B-116 (SEC-G2-2), on his own evidence, with a part "Gate G-2, re-check" in `05-security-report.md`. **Then the Manager closes gate G-2** and the round goes on with batch 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: verdict, the 24 criteria and AC-B112.1 with evidence, the 20 stops with their numbers, the review of the changed expectations, defects with severity, CI run numbers and job times, open questions, and the block.
