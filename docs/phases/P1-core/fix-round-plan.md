@@ -24,8 +24,8 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | – | product owner | **Pause.** Planned: batches 5 to 11 on another computer | **Ended 2026-12-28 (product owner): the round goes on on the first computer.** [`pause-handover.md`](pause-handover.md) stays useful for later |
 | 6 | developer | Batches 5, 6 (login and address) | **Batches 5 and 6 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 5", CI 52278020249, and "Batch 6", CI 52299124309). Next: tester, gate G-2 |
 | 6a | architect | Decisions before gate G-2: the two questions of batch 5, the dated ADR notes and deviations of batches 5 and 6, the message to a former mailbox at a server stop, what changes for batches 7 to 11 | **Done 2026-12-28** (`02-design.md` section 14 and rows 13 to 20 of 13.7): the notes of ADR-006, ADR-007, ADR-012 and ADR-016 ratified; the formula of the kept mail places confirmed; D-26 said exactly (a change takes at most 45 minutes from its first code, the proof 30); two Low points get a repair, **B-111** and **B-112**, 7 criteria; new defaults D-38 to D-40, none approved; nothing changes for batches 7 to 11, the next migration is V39. Neither point blocks the gate (ADR-008) |
-| 6b | developer | **Rework before gate G-2:** T-5.6 (B-111) and T-6.7 (B-112), `02-design.md` 14.1, 14.5 and 14.7. No migration | **Next** (proposed by the architect, because gate G-2 is the deep look at this code; the Manager confirms the place at the gate. If the tester is started at once instead, both go to batch 8) |
-| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6 and the rework 6b, with the points of section 7a | Pending, after step 6b |
+| 6b | developer | **Rework before gate G-2:** T-5.6 (B-111) and T-6.7 (B-112), `02-design.md` 14.1, 14.5 and 14.7. No migration | **Built** 2026-12-28 (`03-dev-notes.md`, "Rework before gate G-2", CI 52312414022): 7 of 7 criteria met in the tests. The place was proposed by the architect; the Manager confirms it at the gate. Next: tester, gate G-2 |
+| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6 and the rework 6b, with the points of section 7a | **Next:** tester (42 criteria) |
 | 8 | developer | Batches 7 to 11 | Pending |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
@@ -42,8 +42,8 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 3 | Request limits (B-004, part 1) | B-004 | 1 | Yes | **Closed** |
 | 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes | **Closed** |
 | | **Gate G-1** | | | | **Done** |
-| 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Built** (B-111: pending, step 6b), checked at G-2 |
-| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)** | 6 + 1 | Done (V38; B-112 no migration) | Built (B-112: pending, step 6b) |
+| 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Built** (B-111 in step 6b), checked at G-2 |
+| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)** | 6 + 1 | Done (V38; B-112 no migration) | **Built** (B-112 in step 6b), checked at G-2 |
 | | **Gate G-2** | | | | Pending |
 | 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)** | 3 + 1 | Done (V39) | Pending |
 | 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)** | 4 + 2 | Done (V40) | Pending |

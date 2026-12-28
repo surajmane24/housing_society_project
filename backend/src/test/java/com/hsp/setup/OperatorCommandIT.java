@@ -177,11 +177,15 @@ class OperatorCommandIT extends MailpitSupport {
             assertThat(jdbc.queryForObject("select to_address from held_mail where society_id = ?", String.class, admin.society().getId())).isEqualTo(old);
             assertThat(noMailTo(old)).isTrue();
         } finally {
-            // nothing stays in the queue for the classes after this one
             jdbc.update("delete from mail_daily_count");
-            jdbc.update("delete from held_mail where society_id = ?", admin.society().getId());
-            jdbc.update("update delivery set status = 'SKIPPED', reason = 'DAILY_EMAIL_LIMIT', next_attempt_at = null, finished_at = now() where society_id = ? and status = 'QUEUED'", admin.society().getId());
+            nothingWaits(admin.society().getId());
         }
+    }
+
+    /** Nothing stays in the queue for the classes after this one. */
+    private void nothingWaits(UUID society) {
+        jdbc.update("delete from held_mail where society_id = ?", society);
+        jdbc.update("update delivery set status = 'SKIPPED', reason = 'DAILY_EMAIL_LIMIT', next_attempt_at = null, finished_at = now() where society_id = ? and status = 'QUEUED'", society);
     }
 
     /** B-112: the mail server cannot be reached during the command. The operator reads the truth, and the running server sends the message to the old address later. */
@@ -240,6 +244,7 @@ class OperatorCommandIT extends MailpitSupport {
         nts.process(admin.society().getId());
         assertThat(nts.inboxOf(second.member().getId())).singleElement().satisfies(i -> assertThat((String) i.get("body")).startsWith("The platform operator changed the login e-mail address of "));
         assertThat(nts.inboxOf(admin.member().getId())).extracting(i -> i.get("type")).containsExactly("LOGIN_EMAIL_CHANGED");
+        nothingWaits(admin.society().getId()); // B-112: the message to the old address waits for its next try
     }
 
     @Test

@@ -713,3 +713,73 @@ A code request is **known** when a mark of the device belongs to the number, or 
 - Lists for V38: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`.
 
 **Self-check list:** 1 viewers: the owner, a resident without a role, the person himself, the maker, the other Society Admins, another society (`CommitteeLoginChangedIT`, `UnnamedMailIT`, `HeldMailIT`); no right changed. 2 watch-out items: section 6 and the criteria; V38 by an owner without superuser rights (`MigrationStepIT`, CI job `server`). 3 deviations: section 7; none touches the permission table. 4 inputs: addresses of the shared list, a name like a web address, HTML in a name. 5 screens: "People" at 390 and 1280 px in three languages in CI; the refusal on "Change e-mail address" by component test only, no picture taken. 6 nothing weakened: above. 7 clean push: above.
+
+---
+# Rework before gate G-2 (B-111, B-112)
+**Date:** 2026-12-28 · **Round:** 1 · Design section 14 (14.1, 14.5, 14.7); ADR-006 point 6, ADR-016 point 6
+
+**Defaults D-38 and D-40: Default applied, product owner to review.** Neither is approved.
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.** For this rework also not run: `change-email` inside the server definition (`docker compose run`); a real process that is killed. The stop is made in the tests (section 4).
+
+## 1. Task checklist
+- [x] T-5.6 B-111: the 60 seconds of a request that is not known count from the general codes only
+- [x] T-6.7 B-112: the address of a message to a former mailbox is stored with the change, the worker sends it
+
+No migration (the next one is V39), no endpoint, no screen, no setting, no change of the contract.
+
+## 2. How it works
+- **B-111:** one rule in `LoginCodeService.turn`: the pause is read from `general` for a request that is not known and from `asked` for a known one. No statement changed.
+- **B-112:** `NotificationDispatcher` writes the address to `held_mail` in the transaction of the change and leaves the Delivery Queued and due. After the commit one of its threads asks the worker for this one Delivery (`DeliveryWorker.sendIfDue`, the way of the test message). Any round of any server finds it too; the lease lets one of them have it. The text was stored before already, with or without the name, and it is the text that is sent.
+- **When the mail server fails for a while:** the tries of every e-mail of the worker, **4 in all: at once, then after 1, 5 and 30 minutes** (about 36 minutes). Before it were 3 within 25 seconds, and then the message was lost. After the fourth it is "Failed" with the reason. A code of a change and the message to the **new** address keep their 3 quick tries from memory.
+
+## 3. Files
+- **B-111:** `LoginCodeService`; tests in `SameAnswerIT`, `KnownDeviceIT`
+- **B-112:** `NotificationDispatcher`, `DeliveryWorker`, `HeldMails`, `NotificationStore` (`keepAddress`, `claimDueDeliveriesOf`), `NotificationService.MailOutcome` with `DefaultNotificationService`, `SetupCommand`, README; tests: new `FormerMailboxIT`, more in `HeldMailIT` and `OperatorCommandIT`
+- **Reuse:** `held_mail`, `forgetHeldMail`, the lease, `runAfterCommit`, `RetryPolicy`, `AccountTestBase`, `RecordingSender`, `MutableClock`, `CommandRunner`. **Registry updated:** yes (`held_mail`, `HeldMails`, `NotificationDispatcher`)
+
+## 4. Criteria: 7 of 7 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B111.1 | ✅ | `SameAnswerIT.aCodeFromTheReserveDoesNotDelayAStranger`, three states: status, headers, body, seconds and statements. **Red on the code of before** for "one comes free" (60 against 30 seconds) and "not used up" (429 against 202); "used up" was the same before |
+| AC-B111.2 | ✅ | `KnownDeviceIT.aKnownRequestWaitsAfterACodeOfAnyKind`: after a general code and after one from the reserve |
+| AC-B111.3 | ✅ | The same test of `SameAnswerIT` and its older ones compare the statements; `KnownDeviceIT`, `KeptOutIT`, `MailLoginPlacesIT`, `AnswerTimeIT` green, no expectation changed |
+| AC-B112.1 | ✅ | `FormerMailboxIT.aServerThatStopsRightAfterTheChangeLosesNothing`: own change, by an admin, by the operator, each with a confirmed and an unconfirmed address; `HeldMailIT.aServerThatIsStoppingGivesTheMessageBack`; `OperatorCommandIT.theRunningServerSendsWhatTheCommandCouldNot` (the command as an application of its own, in the process of the test) |
+| AC-B112.2 | ✅ | `HeldMailIT.messagesThatWereNeverTriedGoOutOnceWithTwoServers`, `theFirstTryAndARoundOfAnotherServerNeverSendTwice`, `aServerThatStopsWhileSendingNeverSendsTwice` ("Interrupted") |
+| AC-B112.3 | ✅ | `HeldMailIT.theAddressIsGoneWithEveryResultOfTheFirstTry`, `withoutEmailNoAddressIsKept`, `afterThreeDaysWithoutAPlaceItEndsAsSkipped`, `theMessageGoesOutAfterMidnightInIndiaOnce` (no other table, no log line); `FormerMailboxIT.afterFourTriesTheMessageIsFailedAndTheAddressIsGone` |
+| AC-B112.4 | ✅ | `FormerMailboxIT.theMessageIsOutAtOnceAndOnce`, three ways: sent right after the commit, without a round of the worker and without moving the clock. In the tests the answer waits for this send; on a server a thread does it. All tests of batch 6 for B-091 green, no expectation changed. **Not measured with a clock on a started server** |
+
+**The name (B-097):** `UnnamedMailIT` is unchanged and green in three languages; `FormerMailboxIT` shows the same after a stop: named with a confirmed address, not named without.
+
+**How the stop is made:** the change commits, and nothing that would run after a commit runs. A second case is a worker whose threads are closed already.
+
+**Red without the protection** (tried in the copy and put back)
+- The main code of before: `FormerMailboxIT` 10 of 13 red (all six stops, all tests of the tries).
+- The worker does not take back a send it cannot start: `aServerThatIsStoppingGivesTheMessageBack` red. The first try takes a message that already waits: `theFirstTryLeavesAMessageThatWaitsAlready` red.
+
+## 5. Deviations from the design, and what it did not say
+1. **The first try is asked for by a thread of the dispatcher** and not left to the next round only. It is the path of the worker (lease, stored address and text, result), nothing comes from memory. Why: no wait behind a long round of other societies, and the operator command has no worker loop, so its message would wait although it can go out.
+2. **One line of the operator command is new.** `change-email` would have said "the e-mails of today are used up" for a message that waits for its next try. It says now: "not sent yet (NO_CONNECTION). The running server tries again within the next minutes." English, for the operator only. The design said that no text changes.
+3. **A stopping server gives a message back** that it had taken and could not start (`RejectedExecutionException`). Without it the message would have ended as "Interrupted" although nothing had reached the mail server. It holds for every Channel.
+
+## 6. Known limitations
+1. A process that is killed between taking the Delivery and handing it to the mail server leaves it as "Interrupted", not sent: nobody can know then whether it went out, and AC-B112.2 forbids a second send. AC-B112.1 holds up to this moment, not in it; it is a few milliseconds long. An ordinary stop is covered (section 5, point 3).
+2. Each try takes a place of the day, as for every e-mail of the worker. When the mail server fails for a while, the 40 places are used up sooner; the messages then wait for the next day.
+3. A message that waits 3 days because no server ran ends with the reason "daily limit", as in batch 6. The reason is not exact then.
+4. When all 200 places of the message queue are taken, a change is refused with 503 and nothing is changed, as before (B-046).
+
+## 7. Results
+**CI 52312414022** (`ccd9b6e4`, all the product code of the rework), the full run, green in all eight jobs:
+
+| backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | server |
+|---|---|---|---|---|---|---|---|
+| 2:35 | 7:11 | 10:06 | 7:42 | 3:57 | 8:06 | 9:30 | 2:41 |
+
+- **No job is above 13 minutes.** 703 + 937 + 673 = 2,313 integration tests (2,289 before, 24 new; 2 skipped, as before); 71 + 64 = 135 browser tests; shared 1,101, web 723, mobile 460.
+- The commit with these notes also changes one test: `OperatorCommandIT` clears what its two tests leave in the queue. Its CI run is in my report.
+- **Local** (a copy outside the project folder): all 1,769 unit tests; the affected integration classes; the packages `notification`, `account` and `setup` with `SameAnswerIT`, `KnownDeviceIT` and `NoSecretAnywhereIT` once in the opposite order (77 classes, 427 tests, green).
+- **Red on the way:** nothing except the tests that were red on purpose (section 4).
+
+**Older tests changed:** none lost an expectation. `OperatorCommandIT`: the clean-up of two tests is one method now.
+
+**Self-check list:** 1 viewers: no right and no screen changed; what somebody else reads in the minute after a code from the reserve is AC-B111.1; the former mailbox by all three ways, named and not named; another society reads no address (`HeldMailIT.theAddressBelongsToItsSocietyAndCannotBeChanged`). 2 watch-out items: statements and order (`SameAnswerIT`), never twice, the row gone with the result, no log line, 10 seconds, `MailNaming`, codes in memory only (`HeldMailIT.aCodeCanNeverWait`), no migration. 3 deviations: section 5, none touches the permission table. 4 inputs: no new input. 5 screens: none changed. 6 nothing weakened: above. 7 clean push: above.
