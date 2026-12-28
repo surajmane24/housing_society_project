@@ -98,7 +98,8 @@ services:
     # heap + 1,200 MB (README, "Memory"); no swap, so the limit is the limit
     mem_limit: ${HSP_API_MEMORY_MB:-1712}m
     memswap_limit: ${HSP_API_MEMORY_MB:-1712}m
-    stop_grace_period: 40s
+    # B-115: 30 s for running requests, 15 s for e-mails that are being sent (application.yml), the rest for the end of the program. Do not make it shorter
+    stop_grace_period: 60s
     healthcheck:
       test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/actuator/health/readiness']
       interval: 10s

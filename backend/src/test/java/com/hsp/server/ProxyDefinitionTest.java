@@ -93,6 +93,18 @@ class ProxyDefinitionTest {
         assertThat(defaults).hasSize(2).allSatisfy(d -> assertThat(DurationStyle.detectAndParse(d)).isGreaterThan(export.plus(place)));
     }
 
+    /** B-115 (AC-B115.4): an ordinary stop has the time for the requests, for the messages that are being sent and 10 seconds to end, before Docker ends the program. */
+    @Test
+    void anOrdinaryStopHasEnoughTime() throws IOException {
+        StandardEnvironment env = settings();
+        assertThat(env.getProperty("server.shutdown")).isEqualTo("graceful");
+        Duration requests = DurationStyle.detectAndParse(env.getRequiredProperty("spring.lifecycle.timeout-per-shutdown-phase"));
+        Duration sends = DurationStyle.detectAndParse(env.getRequiredProperty("hsp.notification.stop-wait"));
+        assertThat(sends).isLessThan(requests); // the wait for the sends is a phase, too
+        assertThat(DurationStyle.detectAndParse((String) services().get("api").get("stop_grace_period"))).isGreaterThanOrEqualTo(requests.plus(sends).plusSeconds(10));
+        assertThat(Files.readString(SERVER.resolve("backend.Dockerfile"))).as("the stop signal reaches Java itself, not a shell").contains("ENTRYPOINT [\"java\"");
+    }
+
     /** AC-B004.12, .16, .17, B-030: what the compose file promises. {@code smoke.sh} reads the same from the running containers. */
     @Test
     @SuppressWarnings("unchecked")

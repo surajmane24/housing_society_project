@@ -5,6 +5,9 @@
 spring:
   application:
     name: hsp-backend
+  lifecycle:
+    # B-115: this, hsp.notification.stop-wait and 10 seconds must fit into stop_grace_period of the API in infra/server/compose.yaml (ProxyDefinitionTest)
+    timeout-per-shutdown-phase: 30s
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -87,6 +90,8 @@ logging:
 
 server:
   port: 8080
+  # B-115: an ordinary stop first ends the running requests, at most spring.lifecycle.timeout-per-shutdown-phase
+  shutdown: graceful
   # The caller address is the direct connection only. Behind the proxy of infra/server the environment sets "native" and the one address of the proxy
   # (B-004, ADR-019); StartupSettingsGuard refuses "framework", a lone remoteip header and "native" without exactly one trusted address.
   forward-headers-strategy: none
@@ -305,6 +310,8 @@ hsp:
     # B-046: codes for an address, messages about a changed address and test messages that wait or are being sent on this server (4 at a time);
     # one more is answered with 503 NOTIFICATIONS_BUSY at once
     dispatch-queue: ${HSP_NOTIFICATION_DISPATCH_QUEUE:200}
+    # B-115 (D-43): how long an ordinary stop waits for the messages that are being sent, in all. What still runs then ends as "Interrupted" and is not sent again
+    stop-wait: 15s
     # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles (p1: B-097) are drafts, so everybody gets them in English. The product owner has not
     # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
     unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025,notifications-p1}

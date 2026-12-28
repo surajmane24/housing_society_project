@@ -5,10 +5,10 @@ import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.tenancy.SocietyContext;
-import com.hsp.notification.api.ChannelSender;
+import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.ChannelSender.SendResult;
-import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.api.NotificationTypeDefinition;
@@ -17,12 +17,12 @@ import com.hsp.notification.config.NotificationProperties;
 import com.hsp.notification.entity.AttemptResult;
 import com.hsp.notification.entity.Notification;
 import com.hsp.notification.repository.NotificationRepository;
-import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.ClaimedDelivery;
 import com.hsp.notification.store.NotificationStore.Finish;
+import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.template.TemplateException;
-import com.hsp.notification.template.TemplateRenderer;
 import com.hsp.notification.template.TemplateRenderer.Rendered;
+import com.hsp.notification.template.TemplateRenderer;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,11 +32,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
@@ -80,7 +81,8 @@ public class NotificationDispatcher {
     private final boolean async;
     private final long[] retryDelaysMillis;
     private final Semaphore places;
-    private final ExecutorService executor = Executors.newFixedThreadPool(THREADS, r -> {
+    private final CountDownLatch stopping = new CountDownLatch(1);
+    private final ThreadPoolExecutor executor = new ThreadPoolExecutor(THREADS, THREADS, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), r -> {
         Thread t = new Thread(r, "notification-dispatcher");
         t.setDaemon(true);
         return t;
@@ -256,7 +258,9 @@ public class NotificationDispatcher {
         for (int i = 0; i < retryDelaysMillis.length; i++) {
             if (retryDelaysMillis[i] > 0) {
                 try {
-                    Thread.sleep(retryDelaysMillis[i]);
+                    if (stopping.await(retryDelaysMillis[i], TimeUnit.MILLISECONDS) && result != null) {
+                        break; // B-115: the server stops, so there is no other try; the result of the last one is known and is recorded
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     return; // the server stops: the lease runs out and the Delivery ends as INTERRUPTED, never sent again
@@ -279,8 +283,25 @@ public class NotificationDispatcher {
         }
     }
 
+    /**
+     * B-115, first step of a stop: nothing that waits for a thread begins any more. A message with a stored text is found by the next start; one from memory cannot be
+     * given back, because its text is nowhere else, and ends as Interrupted.
+     */
+    public void stopTaking() {
+        stopping.countDown();
+        executor.shutdown();
+        executor.getQueue().removeIf(waiting -> ((Future<?>) waiting).cancel(false));
+    }
+
+    /** Second step: waits for what is being sent, at most until {@code deadline} ({@link System#nanoTime}); false when some of it still runs. */
+    public boolean awaitResults(long deadline) throws InterruptedException {
+        return executor.awaitTermination(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+    }
+
+    /** Last step, also the only one when a bean is destroyed without an ordered stop. */
     @PreDestroy
-    void stop() {
+    public void end() {
+        stopTaking();
         executor.shutdownNow();
     }
 }

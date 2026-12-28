@@ -137,3 +137,8 @@ done
 is "a killed application is started again" yes "$back"
 is "and answers" 200 "$(code_of "https://$FRONT:18443/login")"
 is "and works" 401 "$(code_of "https://$BACK:18443/api/v1/me")"
+
+# ---- an ordinary stop ends by itself, inside stop_grace_period (AC-B115.4) ----
+dc stop api > /dev/null 2>&1
+is "an ordinary stop ends by itself (137: Docker had to end it)" 143 "$(docker inspect -f '{{.State.ExitCode}}' "$api")"
+has "after the running requests" "Graceful shutdown complete" "$(dc logs --no-color --tail 60 api)"

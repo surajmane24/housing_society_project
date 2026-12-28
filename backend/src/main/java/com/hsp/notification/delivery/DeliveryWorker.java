@@ -3,17 +3,17 @@ package com.hsp.notification.delivery;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.tenancy.SocietyContext;
-import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.ChannelSender.SendResult;
+import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.config.NotificationProperties;
 import com.hsp.notification.entity.AttemptResult;
-import com.hsp.notification.store.NotificationStore;
 import com.hsp.notification.store.NotificationStore.ClaimedDelivery;
 import com.hsp.notification.store.NotificationStore.Finish;
-import com.hsp.people.service.NotificationContacts;
+import com.hsp.notification.store.NotificationStore;
 import com.hsp.people.service.NotificationContacts.ContactFacts;
+import com.hsp.people.service.NotificationContacts;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Instant;
@@ -22,8 +22,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -33,7 +35,9 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.BiFunction;
+import java.util.function.IntSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -65,6 +69,12 @@ public class DeliveryWorker {
     private final TransactionTemplate readTx;
     private final Clock clock;
     private final ThreadPoolExecutor pool;
+    /** The calls of this server that are waiting for a send thread or being sent. */
+    private final Set<SendTask> live = ConcurrentHashMap.newKeySet();
+    /** Held (read) by every round from its claim to its last result; the stop takes the write side when all of them are done (B-115). */
+    private final ReentrantReadWriteLock rounds = new ReentrantReadWriteLock();
+    private volatile boolean stopping;
+    private volatile boolean cutOff;
     private PushChecks pushChecks;
     private LinkChecks linkChecks;
     private SourceChecks sourceChecks;
@@ -89,9 +99,16 @@ public class DeliveryWorker {
 
     /** One round for the society of this thread: interrupted leases first, then due Deliveries in batches; the number handled. */
     public int sendDue() {
+        return inRound(this::sendAllDue);
+    }
+
+    private int sendAllDue() {
         String actor = AuditLog.currentActor();
         int total = 0;
         while (true) {
+            if (stopping) {
+                return total;
+            }
             Integer interrupted = tx.execute(s -> store.interruptExpired(clock.instant(), actor));
             if (interrupted != null && interrupted > 0) {
                 log.warn("{} Deliveries were interrupted by a server stop and are not sent again", interrupted);
@@ -123,6 +140,22 @@ public class DeliveryWorker {
     }
 
     private int sendOf(String actor, BiFunction<Instant, Instant, List<ClaimedDelivery>> claim) {
+        return inRound(() -> stopping ? 0 : claimAndSend(actor, claim));
+    }
+
+    /** Runs a round unless the server has stopped; the stop waits for its end. */
+    private int inRound(IntSupplier round) {
+        if (!rounds.readLock().tryLock()) {
+            return 0;
+        }
+        try {
+            return round.getAsInt();
+        } finally {
+            rounds.readLock().unlock();
+        }
+    }
+
+    private int claimAndSend(String actor, BiFunction<Instant, Instant, List<ClaimedDelivery>> claim) {
         Instant now = clock.instant();
         Instant leaseUntil = lease(now);
         List<ClaimedDelivery> claimed = tx.execute(s -> claim.apply(now, leaseUntil));
@@ -197,6 +230,7 @@ public class DeliveryWorker {
                 Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
                 return skip.isPresent() ? CallResult.skipped(skip.get()) : CallResult.sent(sender.get().send(message));
             }), startBy);
+            live.add(task); // before it is handed over: the stop finds every call that a thread can still take
             try {
                 task.future = pool.submit(task);
             } catch (RejectedExecutionException e) {
@@ -204,6 +238,15 @@ public class DeliveryWorker {
             }
             calls.put(c, task);
         }
+        try {
+            return results(calls, leaseUntil, actor);
+        } finally {
+            live.removeAll(calls.values());
+        }
+    }
+
+    /** Waits for the calls of a batch in their order and writes each result; the number that went back to the queue. */
+    private int results(Map<ClaimedDelivery, SendTask> calls, Instant leaseUntil, String actor) {
         int requeued = 0;
         for (Map.Entry<ClaimedDelivery, SendTask> call : calls.entrySet()) {
             ClaimedDelivery c = call.getKey();
@@ -382,6 +425,11 @@ public class DeliveryWorker {
 
     void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
             String actor) {
+        if (cutOff) {
+            // B-115: the wait of the stop is over and the call was ended, so its answer says nothing about the message. The lease runs out: Interrupted, never sent again
+            log.warn("Delivery {} ({} {}): the server stopped before its result was known", c.id(), c.channel(), c.type());
+            return;
+        }
         Boolean done = tx.execute(s -> {
             boolean finished = store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(), actor);
             if (finished && c.held() != null && finish != Finish.QUEUED) {
@@ -422,8 +470,24 @@ public class DeliveryWorker {
         return linkChecks.round(claimed);
     }
 
+    /** B-115, first step of a stop: no round claims anything more, and what is claimed and not started goes back to the queue (its round does that). */
+    public void stopTaking() {
+        stopping = true;
+        pool.shutdown();
+        live.forEach(SendTask::withdraw);
+    }
+
+    /** Second step: waits until every started call has its result written, at most until {@code deadline} ({@link System#nanoTime}); false when some have not. */
+    public boolean awaitResults(long deadline) throws InterruptedException {
+        // the lock is kept: no round begins any more
+        return rounds.isWriteLockedByCurrentThread() || rounds.writeLock().tryLock(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+    }
+
+    /** Last step, also the only one when a bean is destroyed without an ordered stop (a start that failed): what still runs is ended, its result is not known. */
     @PreDestroy
-    void stop() {
+    public void end() {
+        stopTaking();
+        cutOff = true;
         pool.shutdownNow();
     }
 }
