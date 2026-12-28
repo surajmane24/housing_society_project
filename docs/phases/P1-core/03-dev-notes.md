@@ -805,7 +805,7 @@ No migration (the next one is V39), no endpoint, no field, no error code, no new
 - **B-113.** `NotificationService.bookFormerAddressMail()` asks `MailBudget.bookInRequest`, in the transaction of the change and before anything else of it: today, tomorrow, the day after. A day needs a place of the installation and of the share of the society; when the share refuses, the place of the installation is given back by a savepoint (the application may not lower a counter). The answer is the time of the send (now, or 00:05 of that day). No place: `429` with `limit: account-mail`, and the transaction ends before the address, a session, a message or an Inbox item is touched. The new code of an own change is checked in that same transaction, so the refusal leaves it valid. The part of the worker that waited for a place is gone. The operator takes no place.
 - **B-114.** The number of a send counts the sends of the message, not the rounds; only number 1 asks for a place. `RetryPolicy.retryHeldAt` has the pauses 1, 5, 30 minutes, 2, 6, 12, 24, 24 hours, and no try after `held_mail.created_at` + 3 days.
 - **B-115.** `NotificationStop`, a lifecycle step below the web server: take nothing, give back, wait 15 seconds in all, end the rest. The answer of a call that was ended is not written as a result.
-- **B-116.** `PeopleAdminLimit.takeOnFlat` counts in the transaction and remembers it; when the transaction ends without a commit, for whatever reason, that many are counted in a transaction of their own, with the one record when the refusal is about stored data.
+- **B-116.** `PeopleAdminLimit.takeOnFlat` counts in the transaction and remembers it; when the transaction ends without a commit, for whatever reason, that many are counted in a transaction of their own, with the one record when the refusal is about stored data. *(When and where it counts changed with BUG-6, see "Rework after the re-check (BUG-6)".)*
 - **B-117.** `SetupCommand`: one line for each mail, one last line by what became of both.
 
 ## 3. Files
@@ -881,7 +881,7 @@ Nothing is deleted, switched off or loosened. Each change follows from the rule 
 2. **A round that could not ask whether a message is still wanted** (the check of its Source failed) is recorded as "not sent" and not as a try that failed. It never reached the mail server, so the next one takes the place. The number of tries and their reason are as before.
 3. **A message from memory whose first try failed** ends with that result when the server stops. Before, it waited for its pause and ended as "Interrupted".
 4. **`@PreDestroy` stays** in the three classes as the last net, for a start that failed before the lifecycle began; it does the end of the same stop.
-5. **B-116 counts in a transaction of its own while the one that failed is being closed**, so such a request uses a second connection for a moment. The hook of `HspException` alone would miss errors that are no refusal. If no connection is free, the count is lost and the log says so.
+5. **B-116: withdrawn 2026-12-29, it was the cause of BUG-6.** The count ran while the transaction that failed was being closed, so the request needed a second connection. Now it runs after that transaction has ended and its connection is back, see "Rework after the re-check (BUG-6)".
 6. **Places after failed tries** are tested in `EmailDailySlotIT`, not in `EmailDeliveryIT`: it has the mail server that answers "later".
 7. **ADR-007** has a dated line for `bookInRequest`, the second way to take a place inside a request.
 
@@ -925,3 +925,63 @@ Nothing is deleted, switched off or loosened. Each change follows from the rule 
 5. `NotificationStopIT` (2, first run) and `OperatorCommandIT.changeEmailSaysWhatItDidAndWhatItDidNot`: my new expectations were wrong (the reason of a waiting message is in its try, not in the message; a mail server that never answers ends the message). The older expectation of `OperatorCommandIT` stays.
 
 **Self-check list:** 1 viewers: no right changed; own change, Society Admin, operator, another society (`FormerMailboxPlaceIT`); the refusal says nothing about the new address (`theRefusalSaysNothingAboutTheNewAddress`); a resident who adds a family member is not counted as an admin. 2 watch-out items of the prompt: never twice, a day all or none, two servers, India, the operator, 10 tries, one count for each person: sections 4 to 6. 3 deviations: section 7, none touches the permission table. 4 inputs: no new input. 5 screens: none changed; the refusal in en, hi and mr by component tests, not looked at in a browser. 6 nothing weakened: section 6. 7 clean push: above.
+
+# Rework after the re-check (BUG-6)
+**Date:** 2026-12-29 · **Round:** step 7d, rework · **Design:** `02-design.md` 15.5 · **Commits:** `f0c5f99b` (`node-forge`), `c7d35546` (B-116)
+
+## 1. Task checklist
+- [x] `node-forge` raised, a commit of its own: the check of the packages is clean, its limit is the same
+- [x] BUG-6 (B-116): the count waits until the request has given its connection back
+- [x] The test of the tester is in the repository, in the same commit as the repair
+
+No migration, no change of the contract, no text, no new setting. Not touched: BUG-7, AC-B114.5.
+
+## 2. How it works now
+- **The rule: a request never waits for a second database connection while it holds one.** When its transaction ends without a commit, `PeopleAdminLimit` only remembers how many people were looked at. It asks the database for nothing at that moment.
+- **The count comes after it.** The five endpoints of `HouseholdController` that can invite a person run inside `PeopleAdminLimit.countingWhatWasLookedAt(…)`. It stands outside the transaction, so the connection is back when it counts, and the count is written before the answer goes out. It does not matter what ended the request: a refusal, a mistake, a failure of the program.
+- **Why not the hook of `HspException` itself:** it knows our own refusals only. This one works at the same moment (after the transaction, before the answer) for every error.
+- **Inside another transaction:** when one inside the request surrounds the work, the count waits for the end of that one, too. Around the whole wrapper no transaction is allowed: it refuses to begin, as `ActionLimiter.takeAlone` does, and `takeOnFlat` refuses outside the wrapper. So a caller in the wrong place is seen in its first test, before any number is looked at, and no count can be lost that way. No such caller exists.
+- **Never twice:** each transaction is remembered once and leaves the list when it is counted. One exception on the safe side: when the connection breaks exactly while the database confirms the commit, nobody knows whether it was saved; the people are counted then, so they can count twice.
+- **The database fails at the moment of the count:** the answer stays the refusal; these people are not counted, the record is not written either (all or nothing), and the log has one error line with their number, without a name or a number. The hook of B-094 does the same. The next request counts again.
+
+## 3. Files
+- `people/service/PeopleAdminLimit`, `flat/controller/HouseholdController`; `package.json`, `pnpm-lock.yaml`
+- Tests: `account/FlatPeopleTesterIT` (the tester's, 3 tests; the one that was here is in it unchanged), **`account/FlatPeopleOneConnectionIT` (new, 5 tests)**: a server with one single connection, where a request that wants a second one can never get it
+- **Older tests changed: none.** Reuse: `ActionLimiter.count` and `countRefused`. Registry updated: yes (`PeopleAdminLimit`)
+
+## 4. Criteria: 4 of 4 met
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B116.1 | ✅ | `AdminLimitIT.everyPersonLookedAtCountsWhenOneIsRefused`; at the same moment: `FlatPeopleTesterIT.refusedRequestsOfManyAdminsAtTheSameMomentAreAllCounted`, `refusedRequestsOfOneAdminHoldUpNobodyElse`; mixtures: `onlyThePeopleWhoWereLookedAtCount`; all five endpoints: `FlatPeopleOneConnectionIT.everyScreenCountsBeforeItsAnswer` |
+| AC-B116.2 | ✅ | `AdminLimitIT.everyPersonLookedAtCountsWhateverEndsTheRequest`, `everyPersonLookedAtCountsWhenTheProgramFails`; `FlatPeopleOneConnectionIT.whateverEndsTheRequestItCountsWithoutASecondConnection`, `insideAnotherTransactionItCountsAfterTheEndOfThatOne` |
+| AC-B116.3 | ✅ | `AdminLimitIT.fewerActionsLeftThanPeople`; saved requests in `AdminLimitIT` and `FlatPeopleOneConnectionIT` |
+| AC-B116.4 | ✅ | One record with the kind only, by the person who asked: the same tests; `AdminLimitIT` and `AdminRefusalsTesterIT` unchanged |
+
+## 5. Red before, green after (this computer, the same tests)
+| | Before the repair (`f980e33d`) | After |
+|---|---|---|
+| 20 Society Admins, one refused request each at the same moment | 30 s, 1 of 20 counted | 0 s, 20 of 20, three rounds |
+| One Society Admin, 40 refused requests at once | ended after 34 s: the check of another society got an error | 4 s, 50 counted (his limit), the other society waited at most 0.7 s |
+| A server with one connection (`FlatPeopleOneConnectionIT`) | The 3 tests over HTTP red: nothing is counted, each request takes 3 s longer (the time limit of that test) | 5 green (the 2 others call the new method and cannot run on the old code) |
+
+The size of the pool, its time limit and the tests are as they were.
+
+## 6. The same pattern in other places
+| Place | Does a request wait for a second connection while it holds one? | Since |
+|---|---|---|
+| `NotificationDispatcher`, end of a transaction | **No.** After a commit the work is handed to another thread and nobody waits for it; after a roll-back only the place of the queue is given back, in memory. The switch `hsp.notification.async=false` does wait: tests, and the operator commands, which are one process with one user | F-010; not changed in this round |
+| `BillingLock`, end of a transaction | **No.** It takes a mark off the thread; the lock itself ends with the transaction in the database | F-004 |
+| `MailBudget`, transactions of its own (`take`, `takeForLoginCode`) | **No.** The callers hold no transaction: the worker and the dispatcher (threads of their own, between two short transactions), the login code (background thread), the warnings to the operator, `mail-check`. Inside a request the ways are `takeInRequest`, `takeForAddress` and `bookInRequest` (B-113), and they use the transaction that is there | F-025; `bookInRequest` in this round |
+| Everything else that asks for a transaction of its own | There is no other in the code. The records of `HspException` (B-094, limits) run after the transaction | |
+
+`MailBudget.take` says "call it outside a transaction" in words only; nothing stops a later caller. A remark, not a defect.
+
+## 7. Packages
+`node-forge` 1.4.4 → 1.5.0 by a new entry in `pnpm.overrides` (`"node-forge@<1.4.6": "^1.4.6"`), in the style of the others. In the lock file only that entry, that package and its two users (`@expo/cli`, `@expo/code-signing-certificates`) changed. Checked: `pnpm audit` finds nothing; `expo export` for Android and iOS; the signing part of the Expo tools makes a key, a certificate and a signature with it and checks them.
+
+## 8. Results
+- **Local** (a copy outside the project folder, one test part at a time, at least 3.0 GB of memory free before each): all 1,782 unit tests; `FlatPeopleTesterIT`, `FlatPeopleOneConnectionIT`, `AdminLimitIT`, `AdminRefusalsTesterIT`, `NotificationDispatcherQueueIT` and the whole package `com.hsp.flat`, 215 integration tests, none failed or skipped
+- **CI: the full run,** the run of this push; its number follows in the next commit
+- **Red on the way:** my first version counted on another thread when a transaction surrounded the whole request. The rule `societyContextChangedOnlyInTheApprovedList` refused it, because that thread had to be given its society. I did not add the class to the list; that way is gone and the wrapper refuses to begin there.
+
+**Self-check list:** 1 viewers: no right and no answer changed. 2 watch-out items of the prompt: sections 2, 4 and 6. 3 deviations: the wrapper instead of the hook of `HspException`, section 2; a new endpoint that invites people must stand inside it, else it refuses every new person. 4 inputs: none new. 5 screens: none changed. 6 nothing weakened: no older test changed. 7 clean push: above.

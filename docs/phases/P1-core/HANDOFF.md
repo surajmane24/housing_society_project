@@ -1307,3 +1307,55 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 > 6. Take the tester's test into `backend/src/test/java/com/hsp/account/FlatPeopleTesterIT.java`, show it red before and green after, and commit it together with the repair (`P1: dev — B-116 …`). In files and commit messages a weakness stands by its effect only: the repository is public.
 > 7. At most 2 backend test parts at a time and only with 3 GB of memory free; leave the full suites to CI; no job above 13 minutes. Leave the product owner's local installation alone (containers `hsp-…`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`). Node 24 for pnpm and for commits.
 > 8. Write a short part "Rework after the re-check (BUG-6)" in `03-dev-notes.md`, correct deviation 5, update `fix-round-plan.md` (step 7d), append your note to `HANDOFF.md`, push, wait for CI. Next is the **tester** for BUG-6, AC-B116.1 to .4 and the classes around them only, then the **security tester** for B-113 (SEC-G2-1) and B-116 (SEC-G2-2), then the Manager closes gate G-2. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+
+## 2026-12-29 05:20 — developer → tester (rework of BUG-6)
+**Feature:** Phase 1 phase-end fix round, step 7d, rework (B-116)  **Stage result:** DONE
+**Plan status set to:** step 7d "BUG-6 repaired, next: tester (B-116 only)"; gate G-2 stays passed and not closed
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `f0c5f99b` (`node-forge`), `c7d35546` (B-116), then the notes  **Pushed:** yes  **CI:** the run of this push; its number follows in the next commit
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+### What I did
+- **`node-forge` 1.5.0:** the check of the packages is clean, its limit is the same.
+- **BUG-6:** the people looked at are counted after the request has given its connection back, before its answer, whatever ended it. No request waits for a second connection while it holds one. 4 of 4 criteria met.
+- Your test class is in the repository, with the repair. New: `FlatPeopleOneConnectionIT`, a server with one connection.
+- The other places with the same pattern: none has the effect (`03-dev-notes.md`, "Rework after the re-check (BUG-6)", section 6).
+
+### What I am least sure about
+1. The count hangs on the five endpoints standing inside `countingWhatWasLookedAt`. One that does not refuses every new person; `everyScreenCountsBeforeItsAnswer` and the older tests go through all five.
+2. Between the end of a refused request and its count another request of the same admin can pass, as with B-094: he can go a little over his limit.
+
+### Open questions / blockers
+- As before, none blocks: architect AC-B114.5, BUG-7, the reason `TIMEOUT`; product owner D-41 first, then D-42 to D-45.
+
+**After the tester:** the prompt of the security tester in the note "tester → developer (re-check of the repairs after gate G-2)" stays valid, when BUG-6 is closed. Then the Manager closes gate G-2.
+
+Plan check: Phase 1 fix round in plan ✅, B-116 in the plan ✅, branch ✅, step 7d → Next: tester (B-116 only).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | Phase 1 phase-end fix round, step 7d, **re-check of BUG-6 only** (B-116), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
+
+**Copy-paste prompt:**
+> You are the **tester** for the **Phase 1 phase-end fix round, step 7d: re-check of BUG-6 only** (B-116, `docs/phases/P1-core/`). The developer repaired it; everything else of the re-check is judged already.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (section 4) → `docs/phases/P1-core/02-design.md` (15.5) → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2, re-check", sections 1, 3 and 5) → `docs/phases/P1-core/03-dev-notes.md` (part "Rework after the re-check (BUG-6)") → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`, in a second copy outside the project folder for tests. Never commit to `housing_society_1`, never force-push, never merge, never bypass a hook.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays), the newest CI run is green in all eight jobs. If not, stop and report BLOCKED.
+> 4. Your task, each with your own evidence: **AC-B116.1 to .4 and BUG-6.**
+>    - Many refused requests at the same moment, of many Society Admins and of one: every person looked at counts, nobody waits, people of other societies are answered. Also requests that end with a mistake or a failure of the program, and mixed with saved ones.
+>    - The count is there when the answer is there, on all five endpoints (owner, transfer, tenancy, co-tenant, family by a Society Admin). Never twice, never lost, one record with the kind only and the person who asked.
+>    - At the limit: the answer for a number in use and a free one is the same.
+>    - The database fails at the moment of the count: the answer stays the same, the next request counts.
+>    - Look at section 6 of the notes (other places with the same pattern): do you agree with each "no"?
+>    - `FlatPeopleTesterIT` is your class: compare it with your original outside the repository; nothing may be softer. No older test changed (compare `f980e33d` with the newest commit).
+> 5. Only the classes around it: `FlatPeopleTesterIT`, `FlatPeopleOneConnectionIT`, `AdminLimitIT`, `AdminRefusalsTesterIT`, `com.hsp.flat`. Not BUG-7, not AC-B114.5, not B-113 to B-115 and B-117 again.
+> 6. In files and commit messages a weakness stands by its effect only: the repository is public. The method and the test of a Critical or High finding, or of one that can hold up the server, go to the coordinator outside the repository.
+> 7. One backend test part at a time and only with 3 GB of memory free; leave the full suites to CI; no job above 13 minutes. Leave the product owner's local installation alone (containers `hsp-…`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`). Node 24 for pnpm and for commits. A copy needs the folder `infra` next to `backend`, else no test server starts.
+> 8. Write a short part "Gate G-2, re-check of BUG-6" in `docs/phases/P1-core/04-test-report.md`, set step 7d in `fix-round-plan.md` and the row of B-116 in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: test — …`), push, wait for CI. A Critical or Major defect goes back to the **developer**. Otherwise next is the **security tester** for B-113 (SEC-G2-1) and B-116 (SEC-G2-2) only, on his own evidence; his prompt is in the note "tester → developer (re-check of the repairs after gate G-2)". **Then the Manager closes gate G-2.** Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
