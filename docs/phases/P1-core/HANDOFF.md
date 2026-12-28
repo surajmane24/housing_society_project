@@ -291,7 +291,8 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 5. `LimitFiguresTest` reads `.github`, `web/e2e`, `compose.yaml` and `.env.example`: no file there may set another figure. `infra/server/` should be added when it exists.
 6. The limits per network address are not touched by this batch; T-4.3 tests them behind the proxy.
 7. Test people in browser tests: delete `action_attempt` before `society_member`.
-8. Run all unit tests, and after a change of a general setting (JSON, connection, security) also the classes of `notification`: my general JSON setting was wrong and only `NotificationSecurityTesterIT` saw it.
+8. The run after 52193378994 (documents only) was red once in `LoginCodeSendIT`: a race in the fake mail server of the tests, found and repaired (`03-dev-notes.md`, batch 3, section 8, cause 5). Look at the newest run of the branch before you start.
+9. Run all unit tests, and after a change of a general setting (JSON, connection, security) also the classes of `notification`: my general JSON setting was wrong and only `NotificationSecurityTesterIT` saw it.
 
 ### Where I am least sure (for the tester at G-1)
 - 20 import previews in 10 minutes for one person: two attack tests needed more and are divided between people now. Is it enough for a secretary who corrects a file again and again?

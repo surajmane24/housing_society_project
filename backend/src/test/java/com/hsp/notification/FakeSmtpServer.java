@@ -34,6 +34,7 @@ final class FakeSmtpServer {
     private final AtomicInteger accepted = new AtomicInteger();
     private final List<Socket> open = new CopyOnWriteArrayList<>();
     private volatile ServerSocket server;
+    private volatile Thread accepting;
     private int port;
 
     int start() throws IOException {
@@ -42,6 +43,7 @@ final class FakeSmtpServer {
         Thread t = new Thread(this::acceptLoop, "fake-smtp");
         t.setDaemon(true);
         t.start();
+        accepting = t;
         return port;
     }
 
@@ -72,6 +74,11 @@ final class FakeSmtpServer {
         ServerSocket s = server;
         if (s != null) {
             s.close();
+            try {
+                accepting.join(5_000); // on Linux a thread inside accept() keeps the port until it wakes up, and the next start() would find it in use
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
         for (Socket c : open) {
             c.close();
