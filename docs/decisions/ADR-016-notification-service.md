@@ -98,3 +98,18 @@ Design: `docs/phases/P1-core/02-design.md` (A-6, A-8, A-10, A-12, A-14). Default
 - **Never lost:** the message is held in the transaction that gives its Delivery back. **Never sent twice:** the worker takes a held Delivery with the lease of every other one, and deletes the row together with the result; a send whose result is not known (the server stopped during it) ends as `INTERRUPTED`, as for every e-mail, and is not repeated.
 - The unnamed texts are in a bundle of their own, `notifications-p1`, with the English ones, because `notifications-f025` waits for an approval of its own. While one text of a mail is a draft the whole mail is English. A request that names nobody is only possible for types that are expanded at once.
 - The start check refuses a type that may go to an unconfirmed address and whose text for it uses `{name}`, in every language.
+
+## Ratified and amended 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+Design: `docs/phases/P1-core/02-design.md` sections 14.3 and 14.5. Default applied and **not approved**: D-40 (it changes D-27).
+
+**Ratified as built (the note "As built" above):** `HELD_FOR_NEXT_DAY` stands on the attempt and the Delivery stays Queued; `notifications-p1` is a bundle of its own with its English texts, and a mail with one draft text is English as a whole; the server definition passes `HSP_NOTIFICATION_UNAPPROVED_BUNDLES` on, and without the variable both bundles count as unapproved. **Rule:** a text that can go out as a mail and is a draft stands in an unapproved bundle in all three languages; a key stands in one bundle only.
+
+**6. Store first: the message to a former mailbox does not depend on the memory of a server (B-112; changes point 2; planned, task T-6.7).** The address of a message of the class `CHANGED` is written to `held_mail` in the transaction of the change, for every such message, and deleted in the transaction that records the result of the send. The worker sends it with its lease, the way it sends a held message; the dispatcher makes no try from memory for this class. The 3 days stay the longest time, and `held_mail` stays the one place where an address from a request is stored. Before this rule a server that stopped between the change and the first try lost the message (Low: nobody outside can choose the moment, but every new version stops the server).
+
+| Alternative | Why not |
+|---|---|
+| Accept it and name it | D-7 promises the former mailbox "always", and it is the one message a person gets when somebody else changed his login address |
+| The server waits at a stop until the dispatcher has sent everything | Helps for an ordinary stop only, not when the process ends at once |
+| Store the address of every mail with an address from a request | The codes of a change need no such care: a lost code is asked for again. Only this message cannot be asked for |
+
+**What stays:** a send whose result is not known ends as `INTERRUPTED` and is not repeated, as for every e-mail. At that one point "never twice" comes before "never lost".

@@ -14,7 +14,7 @@ How to read this file
 ### 0.1 The decisions of plan section 4
 | # | Item | Decision |
 |---|---|---|
-| A-1 | B-092 | **F-025 AC-8.7 gives way** (wording (a)). The proof of step one lives as long as the code from the new mailbox that was asked for with it. A new address can be named only in the first 15 minutes, so a proof never lives longer than 30 minutes. Screen, mail and server keep "15 minutes". Dated note written into F-025 `01-requirements.md`. **D-26** |
+| A-1 | B-092 | **F-025 AC-8.7 gives way** (wording (a)). The proof of step one lives as long as the code from the new mailbox that was asked for with it. A new address can be named only in the first 15 minutes, so a proof never lives longer than 30 minutes *(made exact 2026-12-28, section 14.4: the 30 minutes count from the moment step one is done; the code of step one is valid for 15 minutes before that, so a whole change takes at most 45 minutes from its first code)*. Screen, mail and server keep "15 minutes". Dated note written into F-025 `01-requirements.md`. **D-26** |
 | A-2 | B-004, proxy | **Caddy 2.11** in front of web and API (ADR-019): TLS with certificates it fetches itself, HSTS, redirect from HTTP, size limits, a time limit of 150 s. The API port is not published; the API trusts the forwarded address only from the address of the proxy |
 | A-3 | B-004, where limits are counted | **In PostgreSQL**, in the existing table `action_attempt` through `ActionLimiter` (F-025). One count for all servers, kept over a restart. Only "places" (exports, pictures, the message queue) are per server, because they protect the memory of one server. All figures: section 5.2 (**D-30**) |
 | A-4 | B-028 | **A check in the same transaction**, not a clean-up: a deferred database trigger refuses the commit of a person who has no membership. No window in which the number is blocked, no job |
@@ -46,7 +46,7 @@ How to read this file
 | # | Item | Question | Default applied, product owner to review |
 |---|---|---|---|
 | D-25 | B-089 | How does the operator free a number without telling a stranger anything? | He opens the number for **one network address**, which the person reads out during the call back, for **30 minutes**. From there the person gets what a known device gets (up to 3 codes in 24 hours). Nothing changes for any other address |
-| D-26 | B-092 | Which criterion gives way? | F-025 AC-8.7. The proof lives as long as the code asked for with it, at most 30 minutes; a new address can be named in the first 15 minutes only |
+| D-26 | B-092 | Which criterion gives way? | F-025 AC-8.7. The proof lives as long as the code asked for with it, at most 30 minutes; a new address can be named in the first 15 minutes only. *Wording made exact 2026-12-28 (section 14.4), the rule is the same: the proof is made when the code of step one is entered, and it lives at most 30 minutes from then. The code of step one is valid for 15 minutes before that (F-025 AC-8.2, unchanged). So **a whole change takes at most 45 minutes from its first code,** in three steps of at most 15 minutes each. "Up to 30 minutes in all" was not exact* |
 | D-27 | B-091 | How many places are kept, and may HSP keep the old address until the next day? | 40 of the 200 account mails a day are kept for the message to the old mailbox; each society has a share (at least 5 of the 40, at least 20 of the 160). A held message keeps the old address until it is sent, at most 3 days, then it is deleted |
 | D-28 | B-096 | How far back does a role count? | 7 days before the change, and 7 days after it |
 | D-29 | B-073 | When is the operator warned? | A complaint that failed in 12 runs in a row (one hour); memory above 90 % for 5 minutes; memory rising by 5 MB an hour or more over 12 hours. At most 20 warning mails a day |
@@ -134,7 +134,7 @@ No endpoint exists for freeing a number, for the migration or for the change of 
 After each batch that changes the contract the developer runs the API sync (`scripts/api-sync.mjs`) and commits the changed contract and types with the item.
 
 ## 4. Data model
-**After batch 4 the next free migration is V37** (V34 to V36 are built with the numbers below; checked 2026-12-28). When this was written it was V34. One migration for each batch that needs one, numbered in the order the batches are built. If an item needs a second migration inside a batch, it takes the next number and the later batches move up; the developer notes the real numbers in `03-dev-notes.md`.
+**After batch 6 the next free migration is V39** (V34 to V38 are built with the numbers below; checked 2026-12-28 before gate G-2, section 14.6). After batch 4 it was V37. When this was written it was V34. One migration for each batch that needs one, numbered in the order the batches are built. If an item needs a second migration inside a batch, it takes the next number and the later batches move up; the developer notes the real numbers in `03-dev-notes.md`.
 
 | Migration | Batch | Item | Content |
 |---|---|---|---|
@@ -243,8 +243,8 @@ New folder `infra/server/`:
 What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, the two stages after the answer, the lock of a number.
 
 - **B-090, the device token.** The cookie `hsp_device` (web) and `deviceMark` (phone) hold up to **5 marks** joined by `.`, newest first. The server makes and reads the text; the clients keep it as it is. After a login: the mark of the list that is known for this number is refreshed and moved to the front; if there is none, a new mark is made and put in front; the list is cut to 5. `KnownDevices.isKnown` checks all marks in **one** statement that always gets exactly 5 hashes (missing ones are filled with the hash of the empty mark), so the work is the same with and without marks. The table does not change, and nothing in the database ties the people of one device to each other. `forget(person)` removes the rows of one person; the marks of the others keep working (AC-B090.4).
-- **B-089, the address opened by the operator.** Command `free-number --mobile <number> --address <network address>`: looks up the person, writes `operator_pass` (keyed hashes, 30 minutes), writes the audit row `NUMBER_FREED` with the actor `operator` and the person as target, without number and address, and prints masked values. Unknown number, missing or invalid value: `NOT DONE`, error code, nothing written. In `LoginCodeService.requestCode`: `known = a mark is known OR an open pass exists for (number, address)`; both look-ups always run. A known request is treated exactly as a known device today: when the limits of the number are used up it may take from the reserve (3 in 24 hours for the number, over devices and passes together). Requests from every other address are answered as before, so a stranger learns nothing from the answer or its time. The pass ends after 30 minutes, with the first login of the number, and when the devices of the person are forgotten.
-- **B-095, kept places.** `MailBudget.takeForLoginCode(addressHash, society, known)`: at most `login-codes-per-address-hour` (10) rows in the hour in all, and at most 10 − `login-codes-kept-for-known` (2) = 8 of them from requests that are not known. The row stores `known`. `known` travels in memory from the request to the stage that takes the place (`Pending`); no column on `login_code`.
+- **B-089, the address opened by the operator.** Command `free-number --mobile <number> --address <network address>` *(corrected 2026-12-28, section 14.3: the two values come from the environment variables `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS`, like the other commands, so that they are in no list of processes)*: looks up the person, writes `operator_pass` (keyed hashes, 30 minutes), writes the audit row `NUMBER_FREED` with the actor `operator` and the person as target, without number and address, and prints masked values. Unknown number, missing or invalid value: `NOT DONE`, error code, nothing written. In `LoginCodeService.requestCode`: `known = a mark is known OR an open pass exists for (number, address)`; both look-ups always run. A known request is treated exactly as a known device today: when the limits of the number are used up it may take from the reserve (3 in 24 hours for the number, over devices and passes together). Requests from every other address are answered as before, so a stranger learns nothing from the answer or its time. The pass ends after 30 minutes, with the first login of the number, and when the devices of the person are forgotten.
+- **B-095, kept places.** `MailBudget.takeForLoginCode(addressHash, society, known)`: at most `login-codes-per-address-hour` (10) rows in the hour in all, and at most 10 − `login-codes-kept-for-known` (2) = 8 of them from requests that are not known, in any order *(confirmed 2026-12-28, section 14.2)*. The row stores `known`. `known` travels in memory from the request to the stage that takes the place (`Pending`); no column on `login_code`.
 - **Count of network addresses (asked with B-089).** Read in `HmacHasher.addressKey`: an IPv6 caller counts as its /64 network, an IPv4 caller as its address. Behind the proxy the real address is used (A-2). No figure changes.
 - **README**, part "The only Society Admin cannot log in": a fourth case with the command and the rule of D-17 and D-25: the operator calls back the registered mobile number, asks the person to stay on one connection (Wi-Fi, not mobile data) and to read out the public network address of that connection, runs the command, asks the person to request a code within 30 minutes, and notes date and case. A resident asks through a Society Admin of his society.
 
@@ -296,9 +296,9 @@ What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, th
 | Command | Needs | Does | Output |
 |---|---|---|---|
 | `migrate` | Owner name and password in its own environment | Runs the migrations, starts no server | Versions; error code when it fails |
-| `free-number --mobile --address` | Application role | Section 5.4 | Masked values; `NOT DONE` with the reason |
+| `free-number` (values in `HSP_SETUP_MOBILE`, `HSP_SETUP_NETWORK_ADDRESS`) | Application role | Section 5.4 | Masked values; `NOT DONE` with the reason |
 | `rekey-data` | Application role, both keys | Section 5.7 | Counts only |
-All follow the pattern of `change-email` and `renew-invite` (`OperatorCommandIT`).
+All follow the pattern of `change-email` and `renew-invite` (`OperatorCommandIT`). **Rule (2026-12-28, section 14.3):** an operator command takes a personal value or a secret from an environment variable `HSP_SETUP_…`, never from an argument.
 
 ## 6. Front-end (web and mobile)
 | Batch | Web | Mobile | Shared |
@@ -340,7 +340,7 @@ Rate limits: section 5.2 and the limits of items B-067, B-076, B-094. Sensitive 
 | `LOGIN_EMAIL_CHANGED_OLD` (changed, B-091) | unchanged | E-mail | unchanged | unchanged | Mail class `CHANGED`; may be held for the next day |
 | `COMMITTEE_LOGIN_CHANGED` (changed, B-096) | unchanged | unchanged | Also when the role ended up to 7 days before, or began up to 7 days after | unchanged | The key of the change |
 | `COMPLAINT_OVERDUE_SUMMARY` (changed, B-072) | unchanged | unchanged | unchanged | `pluralBy("count")`, Templates `.one` | unchanged |
-Templates of B-060 and the `.one` and `.unnamed` variants: English in the normal bundles; Hindi and Marathi of every text that can go out as a mail in `notifications-p1_hi/_mr.properties` (unapproved, D-14).
+Templates of B-060 and the `.one` and `.unnamed` variants: English in the normal bundles; Hindi and Marathi of every text that can go out as a mail in `notifications-p1_hi/_mr.properties` (unapproved, D-14). *Corrected 2026-12-28 (section 14.3, and 13.7 row 14): a text that can go out as a mail and is new in this round stands in `notifications-p1` in **all three** languages, the English one too. An unapproved bundle needs its English file, and a mail is in one language.*
 
 ### 8.2 Operator warnings (B-073)
 | Cause | Begins | Ends | Read from |
@@ -406,7 +406,7 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | Task | Description | Satisfies | Tests that prove it |
 |---|---|---|---|
 | T-5.1 | B-090: list of 5 marks in `KnownDevices`, `DeviceCookie`, the phone store and the schema | AC-B090.1 to .4 | `LoginEmailTesterIT.bug1_…` turned round; `KnownDevicesIT`: A then B on one device, both keep the reserve; the sixth pushes out the oldest; A is forgotten and B stays; the cookie is `HttpOnly`; one statement with 5 hashes for every request; `secureTokenStore.test.ts` |
-| T-5.2 | B-095: kept places, V37 column | AC-B095.1 to .3 | `MailLoginPlacesIT`: 8 places used by others, the known device gets its mail; a request that is not known never gets the 9th; the total is 10 |
+| T-5.2 | B-095: kept places, V37 column | AC-B095.1 to .3 | `MailLoginPlacesIT`: 8 places used by others, the known device gets its mail; requests that are not known never get more than 8 of the 10 of an hour, in any order *(wording corrected 2026-12-28, section 14.2; it read "never gets the 9th")*; the total is 10 |
 | T-5.3 | B-089: `operator_pass`, command `free-number`, the pass in `requestCode`, audit `NUMBER_FREED`, purge | AC-B089.1 to .4 | `KeptOutIT`: the scene of the finding over more than 24 hours of the test clock and many addresses: the known device logs in; without a device and after the command the person logs in from the named address while the requests of the stranger go on. `OperatorCommandIT`: masked output, record without the number, `NOT DONE` cases, nothing changed |
 | T-5.4 | B-089: nothing is told | AC-B089.6 | `SameAnswerIT` and `AnswerTimeIT` extended: the answers and the count of statements for a registered and an unknown number are the same, with and without marks, with and without an open pass, before and at the limit |
 | T-5.5 | B-089: README, fourth case; no button | AC-B089.5, AC-B089.7 | Read in the README; a test that the contract has no address for freeing a number and the People screens have no such action |
@@ -415,7 +415,7 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | Task | Description | Satisfies | Tests that prove it |
 |---|---|---|---|
 | T-6.1 | B-091: class `CHANGED`, shares, V38, `held_mail`, the worker and the dispatcher, the place of a change code inside the request | AC-B091.1 to .5 | `AccountMailLimitSecurityTesterIT.atTheDailyLimit…` turned round for all three ways; `HeldMailIT`: all places used → the message goes out after midnight with the real time of the change, once, and the row is gone; two societies: one uses up its share, the other gets codes and messages; no place for a code → 429 with the wait, nothing changed, the Inbox item of a done change is there |
-| T-6.2 | B-092: life of the proof; dated note in F-025 (written by the architect, checked by the developer) | AC-B092.1 to .3 | `LoginEmailChangeIT`: code asked for at minute 14 is accepted at minute 28; a new address cannot be named at minute 16; after minute 30 nothing works; the screen and the mail say 15 minutes |
+| T-6.2 | B-092: life of the proof; dated note in F-025 (written by the architect, checked by the developer) | AC-B092.1 to .3 | `LoginEmailChangeIT`: code asked for at minute 14 is accepted at minute 28; a new address cannot be named at minute 16; after minute 30 nothing works *(the minutes count from the moment step one is done, section 14.4)*; the screen and the mail say 15 minutes |
 | T-6.3 | B-097: Template variant `unnamed`, the helper, the texts | AC-B097.1 to .4 | `UnnamedMailIT`: each of the three mails to an address that is not confirmed, in English, Hindi and Marathi, holds no name; with a confirmed address the name is there; a name that looks like a web address is saved; two people on one mailbox: each code works only for its number and screen |
 | T-6.4 | B-096: 7 days back and after | AC-B096.1 to .3 | `CommitteeLoginChangedIT`: role taken away an hour before the change; role given a day after it; item without address and number; the one who changed gets none; a resident without such a role: nobody is told |
 | T-6.5 | B-094: refused actions count and are recorded | AC-B094.1 to .3 | `AdminLimitIT` extended: 50 refused tries reach the limit; record without number and address; a format mistake is not counted |
@@ -680,6 +680,19 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 | 11 | "This laptop has 15.7 GB …" (8.3) and the figures of `tools/load-test` | True for the computer of batches 1 to 4 only | On another computer: the scan service is still not started by any local command by default (`stub` is the local mode, `ClamAvScannerIT` runs locally only with `HSP_TEST_SCAN=1`, in CI always). The load test of the final run is compared with a run of the state before on the **same** computer, not with the figures in `03-dev-notes.md` |
 | 12 | The ▶ START NEXT AGENT block at the end of this file (batch 2) | Out of date | Replaced by a pointer to `HANDOFF.md` |
 
+**Added 2026-12-28 before gate G-2: what batches 5 and 6 built** (read in the code; decisions in section 14). Nothing here changes a task, a criterion or a migration number of batches 7 to 11.
+
+| # | The design said | What is there | What a later batch does with it |
+|---|---|---|---|
+| 13 | V37 and V38 (section 4) | Built with these numbers. **The next free migration is V39;** V39 to V42 stand as in section 4. The rework before gate G-2 (section 14.5) needs none | As row 4. The lists that follow each migration are now seven: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`, and `MigrationStepIT` runs it as an owner without superuser rights. A narrow function that gets another answer is dropped and created again in one migration, with its rights, and its callers are written beside it and in ADR-012 (as V38 did for `login_by_mobile`) |
+| 14 | New mail texts: English in the normal bundles, Hindi and Marathi in `notifications-p1` (8.1) | `notifications-p1` is a bundle of its own with all three languages. While a bundle is on the list of unapproved bundles, every mail that uses one of its texts is English as a whole | **Batches 9 and 10:** a new or changed text that can go out as a **mail** (T-9.5: the `.one` variants of B-072, if that type has a mail) goes into `notifications-p1` in three languages, never the same key in two bundles. Texts for the Inbox and for push only (B-060) stay in the normal bundles, as designed. `TemplateCatalogue` refuses to start when the English text is missing |
+| 15 | `free-number --mobile --address` (5.4, 5.9) | The values come from `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS` | **Batch 8, `rekey-data`:** the keys come from the environment of the server (row 9), no argument carries a value. The rule is in 5.9 now |
+| 16 | Four mail classes (row 5) | Five: `LOGIN` 1,000 a day, `ACCOUNT` 160, `CHANGED` 40, `OTHER` 2,000, `OPERATOR` 20. `ACCOUNT` and `CHANGED` have a share for each society | The new type of batch 10 (`EXPENSE_APPROVAL_SWITCHED`) has no mail. A later type with a mail is `OTHER` unless its design says otherwise. `MailBudget.takeInRequest` has one caller (`DefaultAddressProofs`); a second one needs a line in ADR-007 |
+| 17 | A refusal that must be counted although its transaction rolls back (B-094, 5.5) | `HspException.recordAfterRollback` with the hook of `ActionLimiter`: the count and the audit row are written in a transaction of their own after the roll-back | **T-8.2 (B-083)** counts a try in a transaction of its own after the time limit: look at this piece before writing another. B-067 and B-076 count their own rows under their locks, as designed and do not need it |
+| 18 | The application only writes the record of actions | `AuditLog.record` gives back the id of its row; `AuditTrail` asks two narrow questions (section 14.3) | **T-10.6 (B-060):** the request key `expense-approval:<audit id of the switch>` uses the id that `AuditLog.record` gives back. No batch of 7 to 11 needs a new question to the record; if one does, the developer comes back (rule in ADR-012) |
+| 19 | Limit texts name the real time (13.3) | Batch 6 added the limit `account-mail` with its own text ("… Please try again tomorrow."), which names no minute | **T-9.6:** condition (2) of 13.3 holds for it as it stands; the test of the server texts lists it with the others |
+| 20 | CI times (row 6) | Run 52299124309: part 1 9:46, part 2 10:00, part 3 7:35, the longest other job 9:05 | Batches 7 and 8 add to part 2, batches 9 and 10 to part 1. The rule of 13 minutes stands; move a package before a job reaches it |
+
 ### 13.8 New defaults (none is approved)
 | # | Item | Question | Default applied, product owner to review |
 |---|---|---|---|
@@ -711,5 +724,116 @@ Security (addition to section 7):
 | `GET /status` | Any logged-in person | Says only "UP"; nothing of a society, a person or the server |
 | Places for files | The logged-in person | Counted per member in the memory of one server; nobody sees the count of another person; the log line names ids only |
 
+## 14. Before gate G-2 (2026-12-28): decisions on batches 5 and 6
+**Author:** architect · **Read for it:** `03-dev-notes.md` (batches 5 and 6), the two newest notes in `HANDOFF.md`, the notes of 2026-12-28 in ADR-006, ADR-007, ADR-012 and ADR-016, F-025 AC-8.7 and AC-12.1 to 12.5, and in the code `LoginCodeService`, `LoginCodeStore`, `MailBudget`, `MailLoginPlacesIT`, `DefaultAddressProofs`, `LoginEmailChangeService`, `NotificationDispatcher`, `DeliveryWorker` (the held message), `NotificationStore`, `HeldMails`, `AuditTrail`, `TemplateCatalogue`, V38, `application.yml`, `infra/server/compose.yaml`. **I wrote no product code and ran no test or container.** This section is a design; 14.5 is not built.
+**Defaults D-38, D-39 and D-40 are new, and the wording of D-26 is made exact. None is approved: "Default applied, product owner to review".**
+
+### 14.1 The 60 seconds between two codes (question of batch 5, section 8, point 1): repaired, B-111
+**What it is.** F-025 AC-12.1 keeps two codes of one number at least 60 seconds apart. The pause is counted from the last code of the number, also when that code came from the reserve of a known request. Only a registered number can have such a code. So for at most one minute after it, the answer to somebody else who asks for the same number can differ from the answer he would get for a number that nobody has. He can read from it that the number is registered and that its owner is logging in just now.
+
+**How serious: Low.** It gives no code, no login and no name. It needs somebody who asks for exactly this number in exactly this minute, and he has few requests an hour for a number. It existed since F-025 (the known device) and batch 5 did not make it wider. **It does not block gate G-2 (ADR-008).**
+
+**Decision: repair it, because the repair is one rule in one method and gate G-2 asks exactly this question** ("does the answer or its time tell that a number is registered"). After it the statement holds by the build and not by the odds:
+
+> **What a request that is not known is answered depends only on rows that every number can have:** the general codes of the number, the codes of its network address, the wrong codes of that address. A code from the reserve, a mark and a pass never enter it.
+
+- **Rule.** For a request that is **not known**, the 60 seconds count from the last code of the number that did **not** come from the reserve. For a **known** request they count from the last code of the number of any kind, as today.
+- **Build.** `LoginCodeService.turn`: the pause is read from the list `general` when the request is not known, and from `asked` when it is known. Both lists are there already. No new statement, no column, no setting, no migration; the statements of a request and their order stay the same for everybody.
+- **What changes for F-025 AC-12.1.** Two codes of one number can be less than 60 seconds apart when exactly one of them came from the reserve. That can happen at most 3 times in 24 hours. Every count stays: 5 in 60 minutes and 10 in 24 hours, 3 from the reserve, at most 13 code mails in 24 hours and 10 an hour for a mailbox (AC-12.4). Dated note written at AC-12.1. **D-38.**
+- **Why not the other ways.** *Leave it and name it:* allowed for a Low, but then AC-B089.6 holds "almost". *No pause at all for codes from the reserve:* a known device could fetch its three mails within seconds, for no gain. *The same pause for a number nobody has, made up at random:* a made-up answer that must look like a real one is the kind of rule that breaks with the next change.
+- **Still possible afterwards, and named in ADR-006 already:** somebody on the same network address as the person shares the count of that address.
+
+| Criterion | Text |
+|---|---|
+| AC-B111.1 | Given two numbers with the same general codes, one of them registered, When a known request has just got a code from the reserve for the registered one, and somebody who is not known asks for each of them from another network address within the next 60 seconds, Then both answers are the same: both accepted, or both refused with the same time (the seconds may differ by 5, as in `SameAnswerIT`). This holds when the general codes of the number are used up, when one of them comes free in that minute, and when they are not used up |
+| AC-B111.2 | Given a code of any kind for a number in the last 60 seconds, When a known request asks, Then it waits for the rest of the 60 seconds. Two codes from the reserve are at least 60 seconds apart |
+| AC-B111.3 | Given the repair, Then no figure of F-025 AC-12.1 to 12.6 has changed except the dated note at AC-12.1, the SQL statements of a request are the same as before for every kind of request, and every test of batch 5 is green without a changed expectation |
+
+**Tests.** `SameAnswerIT`: one new test for AC-B111.1 with its three states, red on the code of today. `KnownDeviceIT` (or the unit test of the turn, where the developer finds the 60 seconds tested today): AC-B111.2. `AnswerTimeIT`, `KeptOutIT`, `MailLoginPlacesIT` unchanged and green.
+
+### 14.2 "Never gets the 9th or 10th place": the formula as built is confirmed
+**At most 10 login mails an hour for a mailbox in all, and at most 8 of them for requests that are not known, in any order.** That is what `MailBudget.takeAddress` does and what `MailLoginPlacesIT.atMostTenInAllAndAtMostEightNotKnown` shows in three orders.
+- **Why this and not "by position".** The aim of B-095: other people alone can never fill the mailbox, so a known request finds a place as long as the 10 are not used. Counting positions would give a request that is not known only 6 places once the person himself used 2. That takes mails away from the person (his new phone is "not known", too) and protects nothing.
+- **What the wording must not promise.** When known requests have used both kept places, a request that is not known can be the ninth or the tenth mail of the hour by the count. It is then one of its own 8. It never takes a place that is still kept.
+- **Wording.** `01-requirements.md` AC-B095.3 has a dated note with this reading; the test text of T-5.2 in section 9 is corrected. AC-B095.2 is unchanged. No default changes (D-16 stays as it is).
+- A known request is not promised a mail when the 10 of the hour are used up by known and other requests together: the total of AC-12.4 comes first.
+
+### 14.3 The dated notes of the ADRs and the deviations: ratified
+| What | Decision | Reason, and the rule that goes with it |
+|---|---|---|
+| **`AuditTrail`: the application asks the record of actions two narrow questions** (ADR-012, ADR-007; batch 6, deviation 3) | **Ratified** | The roles a person had in the last days are kept nowhere else, and a second store of them could disagree with the record. Both functions answer for one member of the bound society and give a yes or no, or ids; no address, no number, no hash, no other detail. **Rules (ADR-012):** the application gets no right to read `audit_log`; each further question is a narrow function of its own, with its caller, decided by the architect. The record is now also read for a decision, so its rows are kept at least as long as the look-back (7 days); a later rule that deletes old rows must respect that |
+| **`login_by_mobile` gives one more column,** whether the address is confirmed (ADR-012; batch 6, deviation 2) | **Ratified** | A yes or no about the person that the function returns already; same rights, same three callers. Dropped and created again in one migration, which is the only way to change what a function returns |
+| **`regexp_like` on the list of functions a query may use** (ADR-007; batch 6, deviation 7) | **Ratified, with a rule** | The design asked for one condition for the count and the list. **Rule (ADR-007):** the pattern is a constant in the code and never a value of a request; the text it reads is a stored column with a length limit. A pattern that a person can send is a new decision |
+| **`notifications-p1` is a bundle of its own with the English texts** (ADR-016; batch 6, deviation 4) | **Ratified.** Section 8.1 is corrected | An unapproved bundle needs its English file, and a mail is in one language. While the drafts are not approved the whole mail is English, which is what D-14 wants |
+| **`HSP_NOTIFICATION_UNAPPROVED_BUNDLES` is passed on by the server definition** | **Ratified** | Without it the operator could not switch the drafts on after the approval. It is no secret. An unset variable gives the safe default (both bundles unapproved). The tester checks both states on the started definition (note for gate G-2) |
+| **`free-number` reads `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS`** (ADR-006; batch 5, deviation 1) | **Ratified;** it is better than the design. Sections 5.4 and 5.9 are corrected | An argument stands in the list of processes of the server; a number is personal data. It is the rule for every operator command now (5.9) |
+| **"Waiting for the next day" stands on the attempt,** the Delivery stays Queued (ADR-016; batch 6, deviation 1) | **Ratified** | F-010 knows no reason on a waiting Delivery; a new state of a Delivery would touch every list and filter of the notification log. The log shows the reason, and the tries of a held message are not used up |
+| **A change can live 45 minutes instead of 30** (ADR-006; batch 6, deviation 6) | **No deviation: built as designed.** The wording of D-26 is made exact, section 14.4 | |
+| Batch 5, deviations 2 and 3 (one address at a time, the command refuses a person a code could not help, the 30 minutes are a constant; an ended mark leaves the text; the phone sends its text with the login) | **Accepted** | Each is narrower than the design or equal to it. The 30 minutes are the figure of D-25; if the product owner changes it, it becomes a setting then |
+| Batch 6, deviation 5: a text of the developer, the code to the present address of a person who has not confirmed it | **Accepted as a draft. D-39** | The requirements have no text for this case and the mail must not name the person (D-11). It is a default like the other texts |
+| Batch 6, deviation 8: which refusals of a Society Admin count (B-094) | **Accepted** | Counted is what tells something about stored data: a number or an address that is in use, and the two sharing rules. A wrong format, an old version, the same address again and the own access tell nothing |
+| `operator_pass` without a policy, `purge_operator_passes`, the third caller of `findForLogin`, the column `known`, `held_mail` with a policy, `purge_held_mail`, `OperatorPasses.open` from `SetupCommand` only (ADR-007, ADR-012) | **Ratified** | `operator_pass` holds keyed hashes and a person id and belongs to no society, like `known_device`; a forged row gives code requests for 30 minutes and no session. `held_mail` is a society table with the usual policy |
+
+### 14.4 D-26: the times of a change of the own address, said exactly
+**Built as designed. The rule does not change; the sentence does.** A change has three steps, each at most 15 minutes:
+
+| Step | Starts | Ends at the latest |
+|---|---|---|
+| 1. The code from the mailbox the person has | when he asks for it | 15 minutes later (F-025 AC-8.2, unchanged) |
+| 2. The proof: a new address can be named | when the code of step 1 is entered | 15 minutes later |
+| 3. The code from the new mailbox | when the new address is named | 15 minutes later (AC-8.3, unchanged) |
+
+- **The proof** lives at most **30 minutes** from the moment step 1 is done. That is what A-1, D-26, ADR-006 point 5 and F-025 AC-8.7 say, and what `DefaultAddressProofs` and `LoginEmailChangeService` do.
+- **The whole change** takes at most **45 minutes** from its first code. No text said that. "Up to 30 minutes in all", as the product owner was told, is not exact: it left out the 15 minutes of the first code.
+- After the 15 minutes of step 2 no other address can be named and no new code can be asked for; a code that was sent before stays valid for its own 15 minutes. The screen and the mails say "15 minutes" at each step, and each is true.
+- **Corrected:** D-26 in section 0.3, A-1, the test text of T-6.2, F-025 AC-8.7 (one more sentence), ADR-006, `fix-round-plan.md` section 5 and `pause-handover.md` section 5. **D-26 keeps its number,** because the rule is the same; the product owner is told the exact sentence again with the other defaults.
+
+### 14.5 The message to the former mailbox when the server stops (batch 6, section 8, point 3): repaired, B-112
+**What it is.** The former address of a changed login is stored only when the day has no place left; otherwise it is in the memory of the server until the first try. If the server stops in the seconds between the change and that try, the message is not sent. The notification log shows it, the record of actions has the change, and the person has his Inbox item.
+
+**How serious: Low.** Nobody outside can choose the moment, and the time is short. **It does not block gate G-2.** But a stop is no rare accident: every new version stops the server, and D-7 promises the former mailbox "always". That message is the one thing a person hears when somebody else changed his login address, and he may not be able to open his Inbox any more.
+
+**Decision: repair it, with what batch 6 built. Store first.**
+- **Rule.** The address of a message to a former mailbox is written to `held_mail` **in the transaction of the change**, for every such message, with `send_after` = now. The row is deleted in the transaction that records the result of the send, whatever the result is. The 3 days of D-27 stay the longest time. **D-40.**
+- **Build (the simplest way, and the one I ask for).** For the mail class `CHANGED` the dispatcher makes no try of its own from memory. The Delivery stays Queued and due at once, and the `DeliveryWorker` sends it the way it sends a held message today: it takes the Delivery with its lease, reads the address from `held_mail`, takes the place first, sends, and records the result and deletes the row together. No place: it waits for the next day, as today. The worker looks for work every 5 seconds and is woken by a commit, so the message is not later than before in any way a person notices. One path instead of two for this message; the branch of the dispatcher that holds a message goes away.
+- If the developer finds a reason to keep the first try from memory, he may, as long as the four criteria hold; he says why in his notes.
+- **No migration:** `held_mail`, its rights and its clean-up are enough. If one is needed after all, it is V39 and the later numbers move up by one (rule of section 4).
+- **What stays as it is:** a send whose result is not known (the server stopped while the mail server was being called) ends as "Interrupted" and is not repeated, as for every e-mail: never twice comes before never lost at that one point. The codes of a change stay in memory only; a code that is lost is asked for again.
+
+| Criterion | Text |
+|---|---|
+| AC-B112.1 | Given a login address was changed on any of the three ways, When the server stops after the change is saved and before the message to the former mailbox was handed to the mail server, Then after the next start the message goes out, once, and names the time of the change |
+| AC-B112.2 | Given two servers, or a server that stops while it hands the message over, Then the message is never sent twice; the notification log says "Interrupted" in the second case, as for every e-mail |
+| AC-B112.3 | Given such a message, Then its address stands in `held_mail` only, from the change until the result of the send, 3 days at most, and in no log line; the row is gone with the result (sent, failed, skipped, interrupted) |
+| AC-B112.4 | Given a day with a place and a mail server that answers, Then the message is with the mail server within 10 seconds after the change. Given no place, Then it waits for the next day, as AC-B091.1 to .4 say; every test of batch 6 for B-091 is green without a changed expectation |
+
+**Tests.** `HeldMailIT`: the stop before the hand-over (the change commits, no thread sends, a new worker finds the message), two servers, the row gone with each result, the 10 seconds with the test clock. `AccountMailLimitSecurityTesterIT` and `UnnamedMailIT` stay green; the mail to the former mailbox is still unnamed or named by the rule of `MailNaming`.
+
+### 14.6 Batches 7 to 11: nothing in their design changes
+Checked against what batches 5 and 6 built: the migration numbers, the mail classes, the text bundles, the operator commands, the record of actions, the limit texts, the lists that follow a migration, the CI times. **No task, criterion or migration of batches 7 to 11 changes. The next migration is V39 (batch 7).** What a later batch must know stands in the rows 13 to 20 added to section 13.7; section 8.1 (where a new mail text goes) and sections 5.4 and 5.9 (how a command gets its values) are corrected in place.
+
+### 14.7 The rework before gate G-2: two tasks, seven criteria
+Both are Low and neither blocks the gate. **I place them before the tester starts,** because gate G-2 is the deep look at exactly this code (the answer to a stranger; the message to a former mailbox, never lost and never twice). Built later, they would be judged by the final run only, whose security part goes over the whole phase and not into this depth. Together they are about half a developer run. The Manager confirms the places at the gate; if the coordinator starts the tester at once instead, both go to batch 8 unchanged (T-8.7, T-8.8) and the tester marks AC-B111 and AC-B112 as "not built yet".
+
+| Task | Item | Description | Satisfies | Address, screen or place |
+|---|---|---|---|---|
+| T-5.6 | B-111 | The pause of a request that is not known is read from the general codes only (14.1) | AC-B111.1 to .3 | `POST /auth/otp`; `LoginCodeService.turn` |
+| T-6.7 | B-112 | The address of a message to a former mailbox is stored first; the worker sends it (14.5) | AC-B112.1 to .4 | The three ways that change a login address; `NotificationDispatcher`, `DeliveryWorker`, `held_mail`; notification log |
+
+No endpoint, no screen, no text and no part of the contract changes. Security: no right changes; `held_mail` keeps its policy and its rights (`SELECT, INSERT, DELETE`, `UPDATE` of `send_after`). The count of criteria of the round is 186 + 7 = **193**; gate G-2 judges 35 + 7 = **42**.
+
+### 14.8 New defaults (none is approved)
+| # | Item | Question | Default applied, product owner to review |
+|---|---|---|---|
+| D-38 | B-111 (F-025 AC-12.1) | May two codes of one number be less than 60 seconds apart? | Yes, when exactly one of them is from the reserve of a known request, at most 3 times in 24 hours. In return nobody else can notice that such a code was sent. No count changes |
+| D-39 | B-097 | What does the code mail to the present address of a person say when he has not confirmed that address? | The developer's draft: "{code} confirms the change of the HSP login e-mail address of an account at {society}. Valid for 15 minutes." Hindi and Marathi are drafts (D-14) |
+| D-40 | B-112 (changes D-27) | May HSP store the former address for every message to a former mailbox, not only when the day has no place? | Yes: from the change until the result of the send, normally a few seconds, 3 days at most, in the one table with its policy, never in a log. In return a restart of the server does not lose the message |
+| D-26 (wording) | B-092 | | The rule is the same. Exact: the proof lives at most 30 minutes from the moment step one is done; a whole change takes at most 45 minutes from its first code (14.4) |
+
+### 14.9 What I checked and what I did not
+- **Read in the code:** every point of 14.1 to 14.5 (classes in the head of this section). The formula of 14.2 and the times of 14.4 are read from the code and its tests, not from the notes.
+- **Not run:** no test, no container, no server. The effect of 14.1 is taken from the code and from the developer's note that he saw it once; the developer shows it with the test of AC-B111.1, red before the repair and green after it; the tester repeats it with a test of his own.
+- **Not checked:** how the worker renders the name in the message to a former mailbox on its own path (the developer checks it against `UnnamedMailIT`); the time a real mail server needs.
+
 ## ▶ START NEXT AGENT
-See the end of the note "architect → manager (after gate G-1)" in `HANDOFF.md`. The block for batch 2 that stood here is out of date (section 13.7, row 12).
+See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, before gate G-2"). The block for batch 2 that stood here is out of date (section 13.7, row 12).

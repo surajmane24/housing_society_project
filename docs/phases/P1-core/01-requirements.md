@@ -140,7 +140,7 @@ Architect decides: the limit that does not punish the owner, with the count of n
 #### B-095 A known device always gets its code
 - **AC-B095.1** Given the login mails of one mailbox are used up by other people in this hour, When a known device of the person asks for a code, Then the mail still goes out.
 - **AC-B095.2** Given the 10 login mails an hour of one mailbox (F-025 AC-12.4), Then **2 of the 10** are kept for known devices; the total stays 10. **Default D-16 applied, product owner to review.**
-- **AC-B095.3** Given a device that is not known, Then it can never use a kept place.
+- **AC-B095.3** Given a device that is not known, Then it can never use a kept place. **Reading confirmed 2026-12-28 (architect, `02-design.md` 14.2):** requests that are not known get at most 8 of the 10 mails of an hour, in whatever order the requests come. When known devices have used both kept places, a request that is not known can be the ninth or tenth mail of the hour by the count; it is then one of its own 8 and takes no place that is still kept.
 
 ### Batch 6: Messages about an address
 

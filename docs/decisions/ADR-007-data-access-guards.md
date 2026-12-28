@@ -236,3 +236,9 @@ The entity manager stays where it is: the new `HspRepository.inChunks` is implem
 - **Direct SQL allowed (new):** `com.hsp.common.audit.AuditTrail` (two narrow functions). `NotificationStore` also reads and writes `held_mail`.
 - **Narrow callers:** `AuditTrail.*` ← `AddressChangeMessages`; `NotificationStore.purgeHeldMail` ← `NotificationCleanupJob`; `MailBudget.takeInRequest` ← `DefaultAddressProofs`.
 - **Function list** (`QUERY_WORDS_BEFORE_BRACKET`): `regexp_like` added (B-098), a standard function of Hibernate that reads one text and a constant pattern; shown in `goodexamples/GoodSliceBQueries`. The design asked for the format check in the query, so that the count and the list behind it use one condition.
+
+## Ratified 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+The two amendments of batches 5 and 6 above are ratified as written (`docs/phases/P1-core/02-design.md` 14.3), with these rules:
+- **`regexp_like`:** the pattern is a constant in the code and never a value of a request, and the text it reads is a stored column with a length limit. A pattern that a person can send is a new decision.
+- **`AuditTrail`** stays at its two functions and its one caller. A further question to the record of actions is a new narrow function with its own line here and in ADR-012; the application gets no right to read `audit_log`.
+- `MailBudget.takeInRequest` has one caller (`DefaultAddressProofs`); a second one needs a line here.

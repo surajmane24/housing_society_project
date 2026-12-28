@@ -137,7 +137,7 @@ They stood only in the prompts. They add to `CLAUDE.md`.
 | D-22 | B-067: Urgent notices have their own limit | requirements 5 |
 | D-23 | B-076: all handlers count together | requirements 5 |
 | D-24 | B-052: who gets the row | requirements 5 |
-| D-26 | B-092: which criterion gives way | design 0.3 |
+| D-26 | B-092: which criterion gives way. **Said exactly 2026-12-28:** the proof of a change lives at most 30 minutes after step one; a whole change takes at most 45 minutes from its first code, in three steps of 15. "Up to 30 minutes in all" was not exact | design 0.3 and 14.4 |
 | D-27 | B-091: kept places, the old address for 3 days at most | design 0.3 |
 | D-28 | B-096: a role counts 7 days back and after | design 0.3 |
 | D-29 | B-073: when the operator is warned (built) | design 0.3 |
@@ -147,6 +147,9 @@ They stood only in the prompts. They add to `CLAUDE.md`.
 | D-33 | B-097: the name of the society stays in the mails | design 0.3 |
 | D-34 | B-104: what "System status" asks (planned, batch 11) | design 13.8 |
 | D-35 | B-105: the limit text names the real time (planned, batch 9) | design 13.8 |
+| D-38 | B-111: two codes of one number may be less than 60 seconds apart when one is from the reserve of a known device (planned, before gate G-2) | design 14.8 |
+| D-39 | B-097: the text of the code mail to a present address that is not confirmed (a draft of the developer, built) | design 14.8 |
+| D-40 | B-112: the former address is stored for every message to a former mailbox until it is sent, 3 days at most; it changes D-27 (planned, before gate G-2) | design 14.8 |
 
 plan 5 = `fix-round-plan.md` section 5 · requirements 5 = `01-requirements.md` section 5 · design = `02-design.md`
 

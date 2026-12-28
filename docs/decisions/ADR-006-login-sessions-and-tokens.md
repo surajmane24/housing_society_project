@@ -133,3 +133,20 @@ Design: `docs/phases/P1-core/02-design.md` (A-1, A-7, sections 5.4, 5.5). Every 
 **As built (developer, 2026-12-28, V38, B-092):** a change lives at most 45 minutes: the code to the present address, the proof made with it, the code to the new address, 15 minutes each. After the proof has ended no other new address can be named and no new code can be asked for; a code that was sent before stays valid for its own 15 minutes.
 
 **Still possible (named, not hidden):** somebody on the same network address as the freed person sees for up to 30 minutes that requests for the number work again. A person without a known device who cannot name a stable network address (mobile data) is helped only by trying again on Wi-Fi, or by a new mobile number.
+
+## Ratified and amended 2026-12-28 (architect, before gate G-2 of the P1 fix round)
+Design: `docs/phases/P1-core/02-design.md` section 14. Defaults applied and **not approved**: D-38, and the wording of D-26.
+
+**Ratified as built (the two notes "As built" above):** the command takes its values from environment variables (the rule for every operator command now); one address at a time for a number; the command refuses a person a code could not help; an ended mark leaves the text of the device; the phone sends its text with the login. The 30 minutes of a pass are a constant; they become a setting if the product owner changes the figure of D-25.
+
+**6. The pause between two codes never tells of the reserve (B-111; changes F-025 AC-12.1; planned, task T-5.6).** What a request that is not known is answered depends only on rows that every number can have: the general codes of the number, the codes of its network address, the wrong codes of that address. A code from the reserve, a mark and a pass never enter it. So for a request that is not known the 60 seconds count from the last code that did not come from the reserve; for a known request they count from the last code of any kind. Two codes of one number can then be less than 60 seconds apart when exactly one is from the reserve, at most 3 times in 24 hours; every count of F-025 AC-12.1 to 12.4 stays. Before this rule the answer to somebody else could differ for at most a minute after a code from the reserve (Low; it existed since F-025).
+
+| Alternative | Why not |
+|---|---|
+| Leave it and name it | Allowed for a Low, but "nothing is told" would hold by the odds and not by the build |
+| No pause at all for codes from the reserve | A known device could fetch its three mails within seconds, for no gain |
+| A made-up pause for numbers nobody has | An answer that must look like a real one breaks with the next change |
+
+**Point 5, said exactly (B-092; the rule is the same).** The proof of step one lives at most 30 minutes **from the moment the code of step one is entered**. That code is valid for 15 minutes before. So a whole change takes at most 45 minutes from its first code, in three steps of at most 15 minutes each. The note "As built … B-092" above describes the design, not a deviation from it.
+
+**Rule for later changes of `/auth/otp`:** a new input to the answer of a request that is not known needs a line here, and `SameAnswerIT` gets a case for it.
