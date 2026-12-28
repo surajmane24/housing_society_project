@@ -40,8 +40,8 @@ public class DefaultAddressProofs implements AddressProofs {
     static final Duration VALID_FOR = Duration.ofMinutes(15);
     static final int MAX_WRONG_TRIES = 5;
     private static final Duration WINDOW = Duration.ofHours(1);
-    /** The longest life of a change: a code and then the proof made with it. */
-    private static final Duration CHANGE_KEPT = VALID_FOR.multipliedBy(2);
+    /** The longest life of a change: a code, then the proof made with it, then the code for the new address asked for with that proof (B-092). */
+    private static final Duration CHANGE_KEPT = VALID_FOR.multipliedBy(3);
     static final String NO_ADDRESS = "0".repeat(64);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -144,7 +144,7 @@ public class DefaultAddressProofs implements AddressProofs {
             return new Check.Wrong(MAX_WRONG_TRIES - row.getWrongTries());
         }
         if (purpose == Purpose.CHANGE_CURRENT) {
-            row.markProved(now); // not used yet: the proof counts for 15 minutes (AC-8.7)
+            row.markProved(now); // not used yet: a new address can be named for 15 minutes (AC-8.7)
         } else {
             row.markUsed(now);
         }
@@ -157,6 +157,7 @@ public class DefaultAddressProofs implements AddressProofs {
         Instant now = clock.instant();
         Instant currentCode = null;
         Instant proof = null;
+        boolean proofOpen = false;
         Instant newCode = null;
         String base = null;
         for (EmailConfirmation row : rows.findByMemberIdAndSessionIdAndCreatedAtAfterOrderByCreatedAtDesc(memberId, sessionId, now.minus(CHANGE_KEPT))) {
@@ -167,6 +168,7 @@ public class DefaultAddressProofs implements AddressProofs {
                 continue;
             }
             if (row.getProvedAt() != null) {
+                proofOpen = true;
                 Instant until = row.getProvedAt().plus(VALID_FOR);
                 proof = until.isAfter(now) ? until : proof;
             } else if (usable(row, now)) {
@@ -177,7 +179,7 @@ public class DefaultAddressProofs implements AddressProofs {
                 }
             }
         }
-        return new ChangeState(currentCode, proof, newCode, base);
+        return new ChangeState(currentCode, proof, proofOpen, newCode, base);
     }
 
     @Override

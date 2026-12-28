@@ -73,7 +73,7 @@ public class LoginEmailChangeService {
         return state(user);
     }
 
-    /** Step 1: the code from the mailbox he has. The proof belongs to this session and lasts 15 minutes (AC-8.7). */
+    /** Step 1: the code from the mailbox he has. The proof belongs to this session; a new address can be named for 15 minutes (AC-8.7). */
     public EmailChangeState proveCurrent(CurrentUser user, String code) {
         Facts me = own(user);
         if (me.email() == null) {
@@ -96,17 +96,24 @@ public class LoginEmailChangeService {
         return state(user);
     }
 
-    /** Step 3: the code from the new mailbox. Everything is checked again under the locks before the address is replaced. */
+    /**
+     * Step 3: the code from the new mailbox. Everything is checked again under the locks before the address is replaced. A code that the screen and the mail
+     * still call valid is never refused because the proof of step 1 is older than 15 minutes meanwhile (B-092, AC-8.7).
+     */
     public MeDto finish(CurrentUser user, String email, String code) {
         EmailAddress address = EmailAddress.of(email);
         Facts before = own(user);
-        requireProof(before, proofs.changeState(user.memberId(), user.sessionId()));
+        ChangeState state = proofs.changeState(user.memberId(), user.sessionId());
+        requireOpenProof(before, state);
+        if (before.email() != null && state.proofValidUntil() == null && state.newCodeValidUntil() == null) {
+            throw notProved(); // neither the proof nor a code that was asked for with it counts any more
+        }
         require(proofs.check(Purpose.CHANGE_NEW, user.memberId(), user.sessionId(), code, address));
         try {
             changes.underLocks(before.mobile(), () -> {
                 Facts me = own(user);
                 AddressChanges.requireSameNumber(me, before.mobile());
-                requireProof(me, proofs.changeState(user.memberId(), user.sessionId()));
+                requireOpenProof(me, proofs.changeState(user.memberId(), user.sessionId())); // the code is used up now, so no time is asked here
                 changes.apply(me, address, new Actor(Path.SELF, user.memberId(), user.sessionId()));
                 return null;
             });
@@ -145,6 +152,13 @@ public class LoginEmailChangeService {
         }
     }
 
+    private void requireOpenProof(Facts me, ChangeState state) {
+        requireSameAddress(me, state);
+        if (me.email() != null && !state.proofOpen()) {
+            throw notProved();
+        }
+    }
+
     private static HspException notProved() {
         return new HspException(ErrorCode.EMAIL_CHANGE_NOT_PROVED, "The current address was not proved in this session");
     }
@@ -161,9 +175,9 @@ public class LoginEmailChangeService {
     private EmailChangeState stateOf(Facts me, ChangeState s) {
         boolean hasAddress = me.email() != null;
         if (s.baseHash() != null && !s.baseHash().equals(proofs.addressHash(me.email()))) {
-            s = new ChangeState(null, null, null, null); // the address was changed meanwhile: nothing of this change counts
+            s = new ChangeState(null, null, false, null, null); // the address was changed meanwhile: nothing of this change counts
         }
-        boolean mayEnterNew = !hasAddress || s.proofValidUntil() != null;
+        boolean mayEnterNew = !hasAddress || s.proofValidUntil() != null || s.proofOpen() && s.newCodeValidUntil() != null;
         Step step = mayEnterNew ? s.newCodeValidUntil() != null ? Step.PROVE_NEW : Step.ENTER_NEW
                 : s.currentCodeValidUntil() != null ? Step.PROVE_CURRENT : Step.NONE;
         return new EmailChangeState(step, hasAddress, s.currentCodeValidUntil(), s.proofValidUntil(), s.newCodeValidUntil());

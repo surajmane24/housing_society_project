@@ -150,7 +150,10 @@ class MyLoginEmailIT extends AccountTestBase {
         finish(me, address, codeTo(address, NEW)).andExpect(status().isOk());
     }
 
-    /** AC-8.2, 8.3, 8.4, 8.7: each code and the proof end after 15 minutes; the old address stays. */
+    /**
+     * AC-8.2, 8.3, 8.4, 8.7: each code ends after 15 minutes, and a new address can be named for 15 minutes; the old address stays. Until B-092 the last step
+     * was refused after 15 minutes, too, although the code was still valid; AC-8.7 was corrected on 2026-12-28.
+     */
     @Test
     void everythingEndsAfterFifteenMinutes() throws Exception {
         LoggedIn me = owner();
@@ -168,11 +171,56 @@ class MyLoginEmailIT extends AccountTestBase {
         enter(stillProved, address).andExpect(status().isOk());
         clock.advance(Duration.ofMinutes(5).plusSeconds(1));
         LoggedIn late = sameSession(me);
-        // the new code is young enough, the proof of the old mailbox is not
-        refused(finish(late, address, codeTo(address, NEW)), 409, "EMAIL_CHANGE_NOT_PROVED");
-        refused(enter(late, address), 409, "EMAIL_CHANGE_NOT_PROVED");
+        // the proof of the old mailbox is too old for another address; the code that was asked for with it still counts
+        refused(enter(late, fresh("another")), 409, "EMAIL_CHANGE_NOT_PROVED");
+        state(late).andExpect(jsonPath("$.step").value("PROVE_NEW"));
+        clock.advance(Duration.ofMinutes(10));
+        LoggedIn tooLate = sameSession(me);
+        state(tooLate).andExpect(jsonPath("$.step").value("NONE"));
+        refused(finish(tooLate, address, codeTo(address, NEW)), 409, "EMAIL_CHANGE_NOT_PROVED");
+        refused(enter(tooLate, address), 409, "EMAIL_CHANGE_NOT_PROVED");
         assertThat(storedAddress(me)).isEqualTo(addressOf(me));
         assertThat(audits(me, "EMAIL_CHANGED")).isEmpty();
+    }
+
+    /** AC-B092.1, .2: a code asked for at minute 14 is accepted at minute 28; every time that is named is 15 minutes from the code. */
+    @Test
+    void aCodeThatIsStillValidIsNeverTooLate() throws Exception {
+        LoggedIn me = owner();
+        String old = addressOf(me);
+        String address = fresh("new");
+        start(me).andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(14)); // the code of step 1 is used at its last minute: the whole change now takes 42 minutes
+        LoggedIn proving = sameSession(me);
+        prove(proving, codeTo(old, CURRENT)).andExpect(status().isOk());
+        clock.advance(Duration.ofMinutes(14));
+        LoggedIn entering = sameSession(me);
+        java.time.Instant asked = clock.instant();
+        enter(entering, address).andExpect(status().isOk());
+        java.time.Instant until = java.time.Instant.parse(com.jayway.jsonpath.JsonPath.read(state(entering).andReturn().getResponse().getContentAsString(), "$.newCodeValidUntil"));
+        assertThat(until).as("the screen").isBetween(asked.plus(Duration.ofMinutes(15)), clock.instant().plus(Duration.ofMinutes(15)));
+        assertThat(mailsTo(address, NEW).getLast().body()).as("the mail").contains("15 minutes");
+        clock.advance(Duration.ofMinutes(14));
+        LoggedIn finishing = sameSession(me);
+        state(finishing).andExpect(jsonPath("$.step").value("PROVE_NEW"));
+        finish(finishing, address, wrongOf(codeTo(address, NEW))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_CODE_WRONG"));
+        finish(finishing, address, codeTo(address, NEW)).andExpect(status().isOk());
+        assertThat(storedAddress(me)).isEqualTo(address);
+    }
+
+    /** B-092: the longer life of the proof helps neither another session nor a change that was cancelled or begun again. */
+    @Test
+    void anOldProofCountsOnlyForItsOwnChange() throws Exception {
+        LoggedIn me = owner();
+        String address = fresh("new");
+        String code = upToTheNewCode(me, address);
+        clock.advance(Duration.ofMinutes(10));
+        LoggedIn same = sameSession(me);
+        LoggedIn other = anotherSession(me, "MOBILE");
+        refused(finish(other, address, code), 409, "EMAIL_CHANGE_NOT_PROVED");
+        cancel(same).andExpect(status().isNoContent());
+        refused(finish(same, address, code), 409, "EMAIL_CHANGE_NOT_PROVED");
+        assertThat(storedAddress(me)).isEqualTo(addressOf(me));
     }
 
     /** AC-8.2, 8.3: five tries for each of the two codes; then also the right code is dead. */
