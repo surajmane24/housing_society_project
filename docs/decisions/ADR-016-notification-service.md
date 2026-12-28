@@ -92,3 +92,9 @@ Design: `docs/phases/P1-core/02-design.md` (A-6, A-8, A-10, A-12, A-14). Default
 3. **A place inside the request.** The code of an address change takes its mail place in the request, all or none, so the person is told at once when none is left.
 4. **The dispatcher is bounded:** 4 threads and 200 waiting sends for each server. A full queue refuses the action with 503 before anything is stored. Login codes keep their own queues (amendment of 2026-12-27).
 5. **Template variants.** A Template may have variants: `<key>.one` is used when the type names a count (`pluralBy`) and the count is 1; `<key>.unnamed` when the request says that the mail must not name the person (an address that is not confirmed). Without the variant the base text is used. The catalogue refuses an `unnamed` text that uses `{name}`.
+
+**As built (developer, 2026-12-28, V38), for the review at gate G-2:**
+- `HELD_FOR_NEXT_DAY` stands on the attempt and the Delivery waits; the attempts of a held message are not used up. While the message waits, its address is in `held_mail` only.
+- **Never lost:** the message is held in the transaction that gives its Delivery back. **Never sent twice:** the worker takes a held Delivery with the lease of every other one, and deletes the row together with the result; a send whose result is not known (the server stopped during it) ends as `INTERRUPTED`, as for every e-mail, and is not repeated.
+- The unnamed texts are in a bundle of their own, `notifications-p1`, with the English ones, because `notifications-f025` waits for an approval of its own. While one text of a mail is a draft the whole mail is English. A request that names nobody is only possible for types that are expanded at once.
+- The start check refuses a type that may go to an unconfirmed address and whose text for it uses `{name}`, in every language.

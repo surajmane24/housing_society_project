@@ -109,3 +109,9 @@ Design: `docs/features/F-025-login-codes-by-email/02-design.md` (section 4, 7.5)
 - **New narrow function:** `purge_operator_passes()` (parameterless, 24 hours after the end; caller `OperatorPassStore.purge` from `AuthCleanupJob`).
 - **`findForLogin` has a third caller:** `OperatorPasses`, for the command `free-number` only. It reads who may log in with the number and whether there is an address for a code.
 - `mail_address_attempt` has the column `known`; its rights are unchanged (`SELECT, INSERT`).
+
+## Amended 2026-12-28 (P1 fix round, batch 6, V38; ADR-016). For the review at gate G-2
+- **New society table (class S, policy `society_isolation`):** `held_mail`: the address a person had, for a message that waits for the next day. `SELECT, INSERT, DELETE` and `UPDATE` of `send_after` only. It is the one place where an address from a request is stored; the row is deleted in the transaction that records the result of the send.
+- **Changed narrow function:** `login_by_mobile(text, timestamptz)` also gives `email_confirmed` (yes or no), because the code mail names the person only at an address he confirmed (B-097). Dropped and created again with the same rights and callers.
+- **New narrow functions:** `purge_held_mail()` (parameterless, rows older than 3 days; caller `NotificationStore.purgeHeldMail` from `NotificationCleanupJob`); `member_had_role_since(uuid, text[], timestamptz)` (yes or no) and `login_changes_by_others(uuid, timestamptz)` (id of the change, address or number, the member who did it or the operator).
+- **The application can now ask `audit_log` two questions** and could ask none before (`INSERT` only, V12). Both answer for one member of the bound society only, and give no address, no number, no hash and no other detail. Java: `AuditTrail`, only caller `AddressChangeMessages` (B-096).

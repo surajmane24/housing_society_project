@@ -778,3 +778,70 @@ Plan check: Phase 1 fix round in plan ✅, batch 5 before batch 6 ✅, branch �
 > 10. Set step 6 in `fix-round-plan.md` to "batches 5 and 6 Built", update the six rows in `docs/PROJECT_PLAN.md`, `docs/FEATURE_REGISTRY.md` for every new reusable piece, and the README ("Before any server", release notes). Append your note to `HANDOFF.md`, commit, push, wait for CI. The next step is **gate G-2** over batches 5 and 6: first the **tester**, then the security tester, with the points of `fix-round-plan.md` section 7a (points 1 to 3) on the started server definition; the two questions to the architect in the note of batch 5 are answered before or at the gate. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
 >
 > Report back: result for each task with evidence, criteria met / partly / not met (21), how you showed that the message is never lost and never sent twice, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
+
+---
+## 2026-12-28 18:34 — developer → tester (batch 6 built, next gate G-2)
+**Feature:** Phase 1 phase-end fix round, step 6, batch 6 (B-091, B-092, B-097, B-096, B-094, B-098)  **Stage result:** DONE
+**Plan status set to:** step 6 of `fix-round-plan.md` "Batches 5 and 6 Built"; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `bc282f08` (B-091), `9fe30e01` and `57dc84e9` (B-092), `25fff251` (B-097), `594c4651` (B-096), `2aa80ffd` (B-094), `3226407d` (B-098), `d66a21df` (tests) and the notes  **Pushed:** yes
+**CI:** 52299124309, all the code of the batch, green in all eight jobs, the longest 10:00. The run of the commit with these notes (documents only) is in my report
+
+### What I did
+- **B-091:** the message to a former address waits for the next day when the 40 places of the day are used up. The code of a change takes its place in the request: 429 with the time, and nothing is changed. Each society has a share.
+- **B-092:** 15 minutes to name the new address, then the code has its own 15.
+- **B-097:** a mail to an address the person has not confirmed names nobody, in three languages.
+- **B-096:** a committee role of the last 7 days counts; a role given within 7 days tells of the changes before it, once.
+- **B-094:** refused tries count towards the 50 an hour and are recorded without number and address.
+- **B-098:** people with an address that cannot be used are in the count and in the list behind it.
+- Migration **V38**. The next free one is **V39**.
+
+### Self-verification
+- Criteria: 21 of 21 met in the tests, each with its evidence: `03-dev-notes.md`, "Batch 6", section 5. Never lost and never sent twice: section 6.
+- Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks. The message of the next day was tried with the test clock, not over a real midnight.
+- Defaults D-7, D-11, D-18, D-21, D-26, D-27, D-28 and D-33 applied, **product owner to review**.
+
+### Open questions (none blocks the tester)
+1. **Architect, before or at gate G-2:** the two questions of batch 5 (the 60 seconds between two codes; the reading of "the 9th or 10th place"). Batch 6 does not touch them.
+2. **Product owner:** one text of my own, a draft: the code to the present address of a person who has not confirmed it (`03-dev-notes.md`, "Batch 6", section 7, point 5). The Hindi and Marathi texts of `notifications-p1` are drafts, too; until they are approved these mails are English.
+3. **For the review at G-2:** the dated notes in ADR-006, ADR-007, ADR-012 and ADR-016. First: the application can now ask the record of actions two questions (`AuditTrail`), `login_by_mobile` has one more column, `regexp_like` is allowed in queries.
+
+### What I am least sure about (for the tester and the security tester)
+- The message to a former address when the server stops in the short time between the change and the first try: section 8, point 3. It was so before this batch.
+- A society that changes very many addresses in a few days: section 8, point 1.
+- The page "Change e-mail address" with the new refusal was tested as a component, not in a browser.
+
+Plan check: Phase 1 fix round in plan ✅, batch 6 before gate G-2 ✅, branch ✅, step 6 → batches 5 and 6 Built.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | Phase 1 phase-end fix round, step 7, **gate G-2 over batches 5 and 6** (B-089, B-090, B-095; B-091, B-092, B-094, B-096, B-097, B-098), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: both batches are built, CI 52299124309 is green. The architect answers the two questions of batch 5 before or during the gate |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: D-7, D-11, D-18, D-21, D-26, D-27, D-28, D-33 (batch 6), D-5, D-15, D-16, D-17, D-25 (batch 5), and the draft texts of `notifications-p1` |
+
+**Copy-paste prompt:**
+> You are the **tester** for the **Phase 1 phase-end fix round, step 7, gate G-2 over batches 5 and 6** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3, 4, 5) → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3, 5, 7 and **7a**) → `docs/phases/P1-core/01-requirements.md` ("Batch 5" and "Batch 6") → `docs/phases/P1-core/02-design.md` (5.4, 5.5, 6, 7, 9, 13.7) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 5" and "Batch 6" completely) → the amendments of 2026-12-28 in ADR-006, ADR-007, ADR-012 and ADR-016 → `docs/phases/P1-core/04-test-report.md` (gate G-1: form and ways of working) → the notes of batches 5 and 6 in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You write tests and documents, no product code.
+> 3. Check before starting: the branch is checked out and equal to `origin`, `fix-round-plan.md` says "Batches 5 and 6 Built", no uncommitted change in tracked files, the newest CI run is green in all eight jobs, `housing_society_1` has nothing the branch does not have. Ask the coordinator whether the architect has answered the two questions of batch 5; if not, test what is built and mark the two points as open. If a check fails, stop and report BLOCKED.
+> 4. Your task: test all **35 criteria** (14 of batch 5, 21 of batch 6) yourself. Do not only repeat the developer's tests: write your own for the borders and for two things at once. Then run points **1 (your part), 2 and 3 of section 7a** on the started server definition: a login with a code, a login on a known device, `free-number` as the command in the container, a file of 5 MB stored and fetched, a file that is too large refused, an export. Add there: `change-email` in the container, and the three mails of a change as Mailpit shows them.
+> 5. Look first at:
+>    - **B-091:** the message to a former address is never left out and never sent twice: all three ways; midnight in India; the limit reached on two days in a row; two servers; a server that stops; a mail server that does not answer. The text names the real time of the change. `held_mail` is empty afterwards and no log line holds an address. A code without a place: 429 with the time and **nothing** changed (sessions, codes, tries of the day).
+>    - **B-092:** the borders of the three times 15 minutes, on web and phone; the screen, the mail and the server say the same time.
+>    - **B-097:** every mail to an unconfirmed address, in the three languages, with no name in the subject, the text and the HTML part; the same mails with a confirmed address; two people with one mailbox.
+>    - **B-096:** roles taken away and given around the 7 days, address and number, the maker, the operator, a person who changed it himself; each change told once.
+>    - **B-094:** every way an admin can be refused, also from the flat screens; the record holds no number and no address; the import is not counted.
+>    - **B-098:** the count, the list behind it and the state of the person agree; the text for one and for more, on web and phone, at 390 and 1280 px, in the three languages.
+>    - **Batch 5:** a known device and an opened number still log in while the general places are used up, and nobody else can notice it.
+>    - An **update from V36 or V37 with data** to V38, run by an owner without superuser rights.
+> 6. Reuse: `AccountTestBase`, `HeldMailIT` with `MutableClock`, `RecordingSender`, `MailpitSupport`, `CommandRunner`, `OwnerJdbc`, `web/e2e/support.ts` (`inEveryLanguage`, `mailsTo`), `infra/server/smoke.sh`. Look for the class that already tests the subject before you write a new one.
+> 7. Watch out: no default is approved (D-1 to D-37): write "Default applied, product owner to review". The Hindi and Marathi texts of `notifications-f025` and `notifications-p1` are drafts, so on a started server these mails are English; that is right. The repository is public: no personal data, no secret, invented numbers and addresses only, weaknesses by their effect only, also in test names and commit messages. A person and his membership are written in one transaction, also in tests. Test classes leave nothing behind, also nothing in a queue; run yours once with `-Dfailsafe.runOrder=reversealphabetical` (it turns the order of the methods round, too).
+> 8. Leave the product owner's own local installation alone: the compose project `hsp` with its containers and the ports of `.env.example`, 8080 and 3000, and the folders `backend/target` and `web/.next`. Work in a second copy outside the project folder with your own container names, ports and databases, and stop only what you started. At most 2 backend test parts at a time, and only with 3 GB of memory free; the server definition and `smoke.sh` need about 2.5 GB and never run next to them. If you change product code in the copy to see a test fail, delete `backend/target` of the copy afterwards. Node 24 for pnpm and for commits. Stage files by name; the folder `Claude outputs/` is never committed.
+> 9. Never weaken, skip or simply repeat a failing test: find the cause and say what it was. A point that cannot be run is "not run" and goes to the Manager. Never report as run: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+> 10. Deliver a part "Gate G-2" in `docs/phases/P1-core/04-test-report.md` (each criterion with your own evidence, points of 7a, defects as BUG-n with severity and steps by their effect, result PASS / PASS WITH MINOR ISSUES / FAIL), your tests, the status in `fix-round-plan.md` step 7, your note in `HANDOFF.md`. Commit `P1: test — gate G-2, batches 5 and 6`, push, CI green. Critical or Major defects go back to the **developer**; otherwise the next step is the **security-tester** for gate G-2 (with point 1 of section 7a). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: result, criteria met / partly / not met (35), points of 7a run or not run, defects with severity, CI run numbers and job times, failures and causes, open questions, and the block.

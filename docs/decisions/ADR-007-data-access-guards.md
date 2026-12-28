@@ -231,3 +231,8 @@ The entity manager stays where it is: the new `HspRepository.inChunks` is implem
 - **Direct SQL allowed (new):** `com.hsp.auth.store.OperatorPassStore` (`operator_pass`).
 - **Narrow callers:** `AccessDirectory.findForLogin` also from `OperatorPasses`; `OperatorPassStore.purge` ← `AuthCleanupJob`; `OperatorPassStore.insert` ← `OperatorPasses`; **`OperatorPasses.open` ← `SetupCommand` only**, so no endpoint can free a number (D-5).
 - **The lock `otp-mobile:…`** is also taken by `OperatorPasses.open`, first and alone.
+
+## Amended 2026-12-28 (P1 fix round, batch 6; ADR-012, ADR-016)
+- **Direct SQL allowed (new):** `com.hsp.common.audit.AuditTrail` (two narrow functions). `NotificationStore` also reads and writes `held_mail`.
+- **Narrow callers:** `AuditTrail.*` ← `AddressChangeMessages`; `NotificationStore.purgeHeldMail` ← `NotificationCleanupJob`; `MailBudget.takeInRequest` ← `DefaultAddressProofs`.
+- **Function list** (`QUERY_WORDS_BEFORE_BRACKET`): `regexp_like` added (B-098), a standard function of Hibernate that reads one text and a constant pattern; shown in `goodexamples/GoodSliceBQueries`. The design asked for the format check in the query, so that the count and the list behind it use one condition.

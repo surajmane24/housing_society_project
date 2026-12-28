@@ -601,3 +601,115 @@ A code request is **known** when a mark of the device belongs to the number, or 
 - Lists for V37: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`.
 
 **Self-check list:** 1 viewers: no screen and no right changed; a Society Admin has no such button. 2 watch-out items: nothing told (section 6), figures (`KnownDeviceIT`, `MailLoginPlacesIT`), marks (`KnownDevicesTest`, `KnownDeviceIT`), the command (`OperatorCommandIT`), V37 (`MigrationStepIT`, owner without superuser rights). 3 deviations: section 7; none touches the permission table. 4 inputs: damaged and too long mark texts, names, ranges and special addresses (`NetworkAddressTest`). 5 screens: none changed. 6 nothing weakened: above. 7 clean push: section 9.
+
+---
+# Batch 6: Messages about an address (B-091, B-092, B-097, B-096, B-094, B-098)
+**Date:** 2026-12-28 · **Round:** 1 · Design sections 5.5, 5.9, 9, 13.7; ADR-006 and ADR-016 "Amended 2026-12-28"
+
+**Defaults D-7, D-11, D-18, D-21, D-26, D-27, D-28 and D-33 applied, product owner to review.** He was asked and has not answered; none is approved.
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+## 1. Task checklist
+- [x] T-6.1 B-091: the message to a former address is held and goes out the next day; the code of a change takes its mail place in the request; a share for each society (V38)
+- [x] T-6.2 B-092: 15 minutes to name the new address, then the code has its own 15
+- [x] T-6.3 B-097: texts without a name, in three languages
+- [x] T-6.4 B-096: a committee role of the last 7 days counts; a role given within 7 days tells of the changes before it
+- [x] T-6.5 B-094: refused tries of a Society Admin count and are recorded
+- [x] T-6.6 B-098: the count, the list behind it and the state of a person use one rule
+
+## 2. How it works
+- **Places a day:** 1,000 login codes, 160 account mails, **40 messages to a former address** (new class `CHANGED`), 2,000 others. A society has at least 20 account mails and 5 messages to a former address.
+- **No place for the message to the former address:** the Delivery waits with the reason "Waiting for the next day", its address goes to `held_mail`, and the worker sends it at 00:05 in India. After 3 days without a place it ends as "Skipped" and the address is deleted (D-27).
+- **No place for the code of a change:** 429 with the time, everything is rolled back.
+- **May a mail name the person?** `MailNaming`: only at the address he has now and confirmed himself. The code for the new address never names him. The message to the new address names him only after his own change.
+
+## 3. Files
+- **Backend, new:** `V38__changed_address_mail.sql`, `notification.delivery.HeldMails`, `common.contact.MailNaming`, `common.audit.AuditTrail`, `people.event.CommitteeRoleGiven`, `notifications-p1.properties` with `_hi` and `_mr`
+- **Backend, changed:** `MailBudget`, `MailClass`, `NotificationEmailProperties`, `ChannelSetup`, `StartupSettingsGuard`, `EmailSender`, `EmailLoginCodeSender`, `SmtpMailCheck`, `DeliveryWorker`, `NotificationDispatcher`, `NotificationStore`, `NotificationCleanupJob`, `NotificationProcessor`, `DefaultNotificationService`, `DefaultAddressProofs`, `AddressProofs`, `NotificationRequest`, `NotificationTypeDefinition`, `DeliveryReason`, `TemplateCatalogue`, `TemplateRenderer`, `AddressChangeMessages`, `AddressChanges`, `AccountNotificationTypes`, `LoginEmailChangeService`, `PersonLoginEmailService`, `LoginCodeMail`, `LoginCodeResolver`, `AccessDirectory`, `LoginAddresses`, `PeopleCommandService`, `ResidentAccessService`, `PeopleQueryService`, `PeopleAdminLimit`, `MemberRepository`, `EmailState`, `EmailAddress`, `ActionLimiter`, `HspException`, `AuditLog`, `AuditAction`, `SetupCommand`, `application.yml`, `messages*.properties`
+- **Server:** `infra/server/compose.yaml`, `.env.example`, README
+- **Shared:** `openapi.json`, `schema.d.ts` (one more value of `DeliveryReason`), the three locale files. **Web, mobile:** no product code; one sentence above the People list and one message on "Change e-mail address" have new texts
+- **Tests, new:** `HeldMailIT`, `UnnamedMailIT`, `CommitteeLoginChangedIT`. **Extended:** see section 9
+
+## 4. Reuse
+- Reused: `MailBudget`, the lease of `DeliveryWorker`, `NotificationDispatcher`, `AddressProofs`, `ActionLimiter` with the hook after the roll-back, `EmailAddress`, `NotificationCleanupJob`, `BusinessTime`, `MutableClock`, `OwnerJdbc`, `RecordingSender`, `AccountTestBase`. `EmailStateIT` already tested the count, so there is no `EmailSummaryIT`; `MyLoginEmailIT` stands for `LoginEmailChangeIT`.
+- New (registry updated: yes): `HeldMails` with `formerAddressMail()`, `MailBudget.takeInRequest`, `MailNaming`, `NotificationRequest.unnamed()`, `AuditTrail`, `CommitteeRoleGiven`, `HspException.recordAfterRollback`, table `held_mail`.
+
+## 5. Criteria: 21 of 21 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B091.1 | ✅ | `HeldMailIT.theMessageGoesOutAfterMidnightInIndiaOnce`; section 6 |
+| AC-B091.2 | ✅ | `AccountMailLimitSecurityTesterIT.atTheDailyLimitTheOldMailboxIsToldTheNextDay`, three ways (the known gap turned round); `whoeverThePersonIsNowHisFormerMailboxIsTold` |
+| AC-B091.3 | ✅ | `AccountMailLimitSecurityTesterIT.oneSocietyCannotStopTheMessagesOfAnother`; `MailBudgetTest`, `MailBudgetIT` (shares) |
+| AC-B091.4 | ✅ | `HeldMailIT.theMessageGoesOutAfterMidnightInIndiaOnce` (the text keeps the time of the change), `twoServersSendEachMessageOnce` |
+| AC-B091.5 | ✅ | `AccountMailLimitSecurityTesterIT.withoutAPlaceForItsCodeAChangeDoesNotBegin`; `ChangeEmailScreen.test.tsx`, web and mobile; the inbox item in `atTheDailyLimit…` |
+| AC-B092.1 | ✅ | `MyLoginEmailIT`: `newCodeValidUntil` of the server, which the screen shows, is 15 minutes after the code; the mail says "15 minutes" |
+| AC-B092.2 | ✅ | `MyLoginEmailIT.aCodeThatIsStillValidIsNeverTooLate`, `LoginEmailTesterIT.theFifteenMinutesOfEachStep` |
+| AC-B092.3 | ✅ | Dated note at F-025 AC-8.7 (architect); `anOldProofCountsOnlyForItsOwnChange`. **Default D-26 applied, product owner to review** |
+| AC-B097.1 | ✅ | `UnnamedMailIT.theOwnChange`, `theChangeByAnAdmin`; `LoginCodeMailpitIT`, `AddressChangedMailpitIT` with the real sender |
+| AC-B097.2 | ✅ | The same tests with a confirmed address; after the first login the next mail names the person again |
+| AC-B097.3 | ✅ | `UnnamedMailIT.aNameLikeAWebAddressIsSavedAndNotMailed` |
+| AC-B097.4 | ✅ | All of them in English, Hindi and Marathi; `twoPeopleOnOneMailbox`: a code works only with its own number and in its own session |
+| AC-B096.1 | ✅ | `CommitteeLoginChangedIT.theRoleWasTakenAwayAnHourBefore`, `theRoleIsGivenTheDayAfter`, `theOperatorDidIt`: address and number |
+| AC-B096.2 | ✅ | The same tests; `onceAndNotForAnOldChange` |
+| AC-B096.3 | ✅ | `theRoleWasTakenAwayLongAgo`, `anOwnChangeIsNotTold`, `PersonLoginEmailIT.theOtherSocietyAdminsAreToldAboutACommitteePerson` (a resident). **Default D-28 (7 days) applied, product owner to review** |
+| AC-B094.1 | ✅ | `AdminLimitIT.refusedTriesCountAndAreRecorded` (invite, invite from the flat, number, address), `fiftyRefusedTriesReachTheLimit`. **Default D-18 applied, product owner to review** |
+| AC-B094.2 | ✅ | `refusedTriesCountAndAreRecorded`: the whole detail is `{"kind": …}`, the target is the admin |
+| AC-B094.3 | ✅ | `fiftyRefusedTriesReachTheLimit` (one record of the limit), `aMistakeIsNotCounted` |
+| AC-B098.1 | ✅ | `EmailStateIT.theSummaryCountsThePeopleOfTheSocietyWhoCannotLogIn`, `theCountTheFilterAndTheStateAgree`: every example of the shared list of addresses |
+| AC-B098.2 | ✅ | `LoginEmail.test.tsx`, web and mobile, for 1 and 2 people; the screen in three languages at 390 and 1280 px in `login-email.spec.ts` (CI) |
+| AC-B098.3 | ✅ | `EmailStateIT`: the rights as before; a corrected address is one less |
+
+## 6. How it was shown that the message is never lost and never sent twice
+- **Not lost:** no place today, the day after, and the day after that (`HeldMailIT`): it waits each time. A passing error of the mail server at the send: the usual tries, to the same address. A server that stops before the send began: the message goes back to the queue. The number of tries is not used up by waiting.
+- **Not twice:** two servers that look for waiting messages at the same moment send each once. A server that stops during the send: the mail may have left, so it is not sent again and the notification log says so, as for every e-mail. The row with the address is deleted in the transaction that records the result.
+- **Where it can still end without a mail:** after 3 days without a place (D-27), after all tries at a broken mail server, or when the server stopped before or during the first try (section 8, point 3). Each is visible in the notification log.
+
+## 7. Deviations from the design, and what it did not say
+1. **"Waiting for the next day" stands on the attempt,** the Delivery itself stays "Queued": a reason on a waiting Delivery does not exist in F-010.
+2. **`login_by_mobile` was dropped and created again** with one more column (is the address confirmed). The code mail cannot know it otherwise.
+3. **Two narrow functions ask the record of actions** (`AuditTrail`). The application could not read it before, and the roles of the last days are kept nowhere else. The id of the change is the request key, so each change is told once.
+4. **`notifications-p1` is a bundle of its own, with the English texts in it;** the design wanted the English ones in the normal bundle. An unapproved bundle needs its English file, and one mail must be in one language. While the drafts are not approved, the whole mail is English.
+5. **A text of my own, a draft:** the code to the present address of a person who has not confirmed it. The requirements have none: "{code} confirms the change of the HSP login e-mail address of an account at {society}. Valid for 15 minutes." (hi and mr in the bundle). **Please review: product owner.**
+6. **A change can live 45 minutes instead of 30:** three times 15. After the proof has ended, no other address can be named and no new code can be asked for.
+7. **`regexp_like` is on the list of functions that a query may use** (`GuardRails`, ADR-007). The design asked for the format check in the query. For the review at gate G-2.
+8. **Which refusals count (B-094):** a number or an address that is in use, and the two sharing rules. Not counted: a wrong format, an old version, the same address again, the own access.
+9. Dated notes for the review at gate G-2: ADR-006, ADR-007, ADR-012, ADR-016.
+
+## 8. Known limitations
+1. A society that changes very many login addresses within a few days can have more waiting messages than places; what waited 3 days ends as "Skipped" (D-27 as designed). The person still has his inbox item and the record stays.
+2. Several refused tries of one admin at the same moment, just below the limit, can go over it by a few (B-094): they are counted after the roll-back. The next one is refused.
+3. **The first try of these mails is from memory, as before this batch** (F-025 design 5.7): the address of a former mailbox is stored only when there was no place. If the server stops in the short time between the change and this first try, the message is not sent; the notification log shows it, and the person has his inbox item. For the security tester at gate G-2.
+4. The two questions of batch 5 (the 60 seconds between two codes; "the 9th or 10th place") are not touched.
+
+## 9. Results
+**CI 52299124309** (`d66a21df`, all the code of the batch), the full run, green in all eight jobs:
+
+| backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | server |
+|---|---|---|---|---|---|---|---|
+| 3:06 | 9:46 | 10:00 | 7:35 | 4:04 | 9:05 | 8:03 | 3:42 |
+
+- **No job is above 13 minutes.** 1,769 unit tests (1,758 before); 703 + 919 + 667 = 2,289 integration tests (2,247 before; 2 skipped, as before); 71 + 64 = 135 browser tests; mobile 460.
+- **Local** (a copy outside the project folder): the unit tests of all classes with a name in "Test" (1,762 of the 1,769; the other 7 are in two classes with other names and ran in CI); the affected integration classes, the new ones once in the opposite order too; shared 1,101, web 723, mobile 460; `pnpm lint`, `pnpm typecheck` and `pnpm format:check` green. The integration tests as a whole and the browser tests ran in CI only.
+- **Red without the protection** (tried in the copy and put back): the message is not held → `AccountMailLimitSecurityTesterIT` (4); the name is not left out → `UnnamedMailIT`; only the roles of now count → `CommitteeLoginChangedIT.theRoleWasTakenAwayAnHourBefore`; refused tries are not counted → `AdminLimitIT` (2); the code ends with the proof → `MyLoginEmailIT` (9).
+
+**Red on the way, and why** (all local)
+1. `MailBudgetIT.aFullMailboxLeavesNoLine`: it looked for a word in the whole output, and the start of the application holds that word when the test runs first in its class. It looks at its own output now.
+2. `AccountMailLimitSecurityTesterIT` (3): my test read the inbox before the request was processed.
+3. `EmailDeliveryIT.dailyLimitSkipsAndOneLogLine`: three times. The limit is 160 now; a society has a counter of its own for account mails, so the test asks for the one of the installation; and in the opposite order another test of the class had used up "one line a day". It has a day of its own now.
+4. `SqlNameRulesTest`: a comment of mine named a database function outside its one class.
+5. `LoginEmailTesterIT` (2) and `MyLoginEmailIT` (1): expected what B-092 and B-097 change, see below.
+6. `CommitteeLoginChangedIT` (1): my test asked without a transaction, so no society was bound. `AuditTrail` now refuses a call without one.
+7. `GuardRailRulesTest`: `regexp_like` was not on the list (section 7, point 7).
+8. `LoginCodeResolverTest` (1): only in my copy; the classes of the try without the protection were still there. After a fresh build all 1,762 were green.
+9. `OperatorCommandIT` (1): the clean-up at the end of my new test broke a rule of the table.
+
+**Older tests changed, with the reason.** Nothing deleted, disabled or loosened.
+- `AccountMailLimitSecurityTesterIT.knownGap_…` is turned round for three ways and lost `knownGap_`.
+- `MyLoginEmailIT.everythingEndsAfterFifteenMinutes`, `LoginEmailTesterIT.theFifteenMinutesOfEachStep`: a code that is still valid is accepted after the proof ended (AC-8.7 as corrected); a new address is refused then, as before.
+- `LoginEmailTesterIT.theCodesOfOneMailboxAreNotMixedUp`, `MyLoginEmailIT.afterBothCodes…`: the people have confirmed their address now, because the test reads the name. `LoginCodeMailpitIT` and `AddressChangedMailpitIT` read both kinds of mail.
+- `AdminLimitIT.refusedActionsAndTheImportAreNotCounted` said the opposite of B-094. It is `theImportIsNotCounted` now, with three new tests for the refusals.
+- Figures 200 → 160 and 40: `MailBudgetTest`, `MailBudgetIT`, `ChannelSetupTest`, `StartupSettingsGuardTest`, `EmailDeliveryIT`. The text of B-098: `LoginEmail.test.tsx`, web and mobile.
+- Lists for V38: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`.
+
+**Self-check list:** 1 viewers: the owner, a resident without a role, the person himself, the maker, the other Society Admins, another society (`CommitteeLoginChangedIT`, `UnnamedMailIT`, `HeldMailIT`); no right changed. 2 watch-out items: section 6 and the criteria; V38 by an owner without superuser rights (`MigrationStepIT`, CI job `server`). 3 deviations: section 7; none touches the permission table. 4 inputs: addresses of the shared list, a name like a web address, HTML in a name. 5 screens: "People" at 390 and 1280 px in three languages in CI; the refusal on "Change e-mail address" by component test only, no picture taken. 6 nothing weakened: above. 7 clean push: above.

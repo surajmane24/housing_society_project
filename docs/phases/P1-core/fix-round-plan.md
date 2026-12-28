@@ -22,8 +22,8 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 4 | developer | Batches 2, 3, 4 (before any server) | **Built** 2026-12-28 (batches 2, 3 and 4): batch 2 Built 2026-12-28 (`03-dev-notes.md`, CI 52180620870); **batch 3 Built** 2026-12-28 (CI 52193378994); **batch 4 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 4", CI 52211074996). Next: tester, gate G-1 |
 | 5 | tester, then security-tester | **Gate G-1** over batches 1 to 4 | **Done 2026-12-28.** Tester: PASS WITH MINOR ISSUES (`04-test-report.md`). Security tester: round 1 FAIL (one High, SEC-G1-1), repaired by the developer (`03-dev-notes.md`, "Gate G-1, rework 1"), round 2 PASS WITH RISKS, SEC-G1-1 closed (`05-security-report.md`). Architect: amendments of ADR-012 and ADR-019 ratified, BUG-1 to BUG-3 decided (`02-design.md` section 13). **Manager: gate closed, batches 1 to 4 closed (10 items), B-101 to B-107 placed (section 3), AC-B004.9 closed as "partly met, the rest accepted".** What the next gate and the final run still owe: section 7a. CI 52245576974 green in all eight jobs |
 | – | product owner | **Pause.** Planned: batches 5 to 11 on another computer | **Ended 2026-12-28 (product owner): the round goes on on the first computer.** [`pause-handover.md`](pause-handover.md) stays useful for later |
-| 6 | developer | Batches 5, 6 (login and address) | **Batch 5 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 5", CI 52278020249). Next: batch 6 |
-| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6, with the points of section 7a | Pending |
+| 6 | developer | Batches 5, 6 (login and address) | **Batches 5 and 6 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 5", CI 52278020249, and "Batch 6", CI 52299124309). Next: tester, gate G-2 |
+| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6, with the points of section 7a | **Next** |
 | 8 | developer | Batches 7 to 11 | Pending |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
@@ -41,7 +41,7 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes | **Closed** |
 | | **Gate G-1** | | | | **Done** |
 | 5 | Nobody can be kept out | B-089, B-090, B-095 | 3 | Done (V37) | **Built**, checked at G-2 |
-| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098 | 6 | Done (V38) | Next |
+| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098 | 6 | Done (V38) | Built |
 | | **Gate G-2** | | | | Pending |
 | 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)** | 3 + 1 | Done (V39) | Pending |
 | 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)** | 4 + 2 | Done (V40) | Pending |

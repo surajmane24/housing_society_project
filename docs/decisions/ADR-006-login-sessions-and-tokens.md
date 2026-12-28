@@ -130,4 +130,6 @@ Design: `docs/phases/P1-core/02-design.md` (A-1, A-7, sections 5.4, 5.5). Every 
 
 **As built (developer, 2026-12-28, V37), for the review at gate G-2:** the command takes its two values from `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS` like the other commands and not as `--mobile --address`, so that they are in no list of processes. A number is open for one address at a time; the command given again replaces the pass. It refuses a person who may not log in or has no e-mail address. The mark of a person that has ended is left out of the text of the device at the next login, so it takes no place. The phone sends its text with the login too (`deviceMark` in `/auth/login`).
 
+**As built (developer, 2026-12-28, V38, B-092):** a change lives at most 45 minutes: the code to the present address, the proof made with it, the code to the new address, 15 minutes each. After the proof has ended no other new address can be named and no new code can be asked for; a code that was sent before stays valid for its own 15 minutes.
+
 **Still possible (named, not hidden):** somebody on the same network address as the freed person sees for up to 30 minutes that requests for the number work again. A person without a known device who cannot name a stable network address (mobile data) is helped only by trying again on Wi-Fi, or by a new mobile number.
