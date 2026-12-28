@@ -556,3 +556,56 @@ Plan check: Phase 1 fix round in plan ✅, dependencies ✅, branch `phase/P1-ph
 > 5. The repository is public: an open Critical or High finding goes into tracked files by its effect only, and its method to the manager.
 > 6. The tester does not have to run again: only the server definition, its settings and tests changed. Do not repair product code. After this gate the product owner wants a pause; batches 5 to 11 are done on another system, so do not start batch 5.
 > 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+## 2026-12-28 (after rework 1) — security-tester → architect (gate G-1, round 2 PASS)
+**Status:** step 5, security-tester round 2: **PASS WITH RISKS** · **Report:** `05-security-report.md`, part "Gate G-1, round 2" · **Tested state:** `0fbf7770` · **CI:** 52241541912 green in all eight jobs
+
+**Gate G-1 is DONE.** SEC-G1-1 (the High) is CLOSED. No Critical or High is open, so the gate passes. After this gate the product owner wants a **pause**: batches 5 to 11 are done on another system, so nobody starts batch 5 here.
+
+### What I did
+- Re-ran SEC-G1-1 with my own method on my own copy of the proxy (the real `infra/server/Caddyfile` in a Caddy container in front of a stub upstream, own folder `g1sec2`, own ports, removed at the end). I did **not** start the full ~2.5 GB server stack: with the three user containers up and 2.98 GB free, that would have risked overloading the laptop; the SEC-G1-1 repair is entirely in the proxy, so the Caddy+stub harness reproduces it faithfully, and the full-stack proof is `ProxyLimitsIT.slowCallersWithoutALoginDoNotStopTheApi` + `smoke.sh`, green in CI job `server`.
+- **SEC-G1-1 CLOSED:** pre-fix model → worker pool exhausted, `GET /api/v1/me` → 502/503; repaired → API stays reachable (401 in 0.01–0.03 s) under 50 stalled bodies, a stalled body is cut at exactly 15.0 s, zero stalled bodies reach a worker.
+- Siblings and new parts, tried: HTTP/2 (login-first works on h2; slow-body reasoned — protocol-independent), login-first returns 401 before any large body/file/download, the 40-place download cap holds exactly (60 concurrent → 40 served, 20 → 503 after ~10 s), the login check itself cannot hold threads. Several addresses: reasoned (per-connection, counted over all callers).
+- **B-107 rated Medium** (accepted residual): any logged-in user — a resident is enough — can hold all 40 upload and all 40 download places, so no file transfer works for anyone in any society while it lasts; everything else works, it needs a login, recovers by itself, and the two file pools are pinned to ≤ half the 200 API threads. Backlog.
+- **New SEC-G1-5 (Low):** alternate path spellings (trailing slash, double slash, `%2f`) bypass the proxy's file/download routing to the main pool; harmless because Spring Boot 4.2.1 (PathPatternParser) and Tomcat reject those spellings (fast 400/401/404, no file streamed). Backlog.
+- Carried over: SEC-G1-2, SEC-G1-3 (re-read the guard: length + one marker only), SEC-G1-4 — all Low, backlog.
+- Closed the round-1 section-5 gaps: forged address straight to the port (CI tests, green), two sessions/two people (CI), import cap (SEC-G1-2), changed society in a session row (reasoned), person change after insert / V34 (read: trigger is AFTER INSERT only, mitigated by soft-delete — a B-028 data item, not a security finding), startup guard with unsuitable secrets (SEC-G1-3).
+
+### Self-verification
+- SEC-G1-1 closed with my own figures ✅. No Critical/High open → PASS. Medium B-107 and Low SEC-G1-2..5 do not block (ADR-008).
+- Confirmed `git diff a84dca6a..0fbf7770` touches only `infra/server`, backend test code, README and docs — no product code — so the functional tester is not re-run.
+- Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, the browser/mobile suites behind the proxy, IPv6, two servers behind one proxy, a strict profile as a whole server, the full server stack on this laptop.
+- No product code repaired; no test added, deleted, disabled or weakened. My scratch harness and containers were removed; the user's `hsp-postgres-1`/`hsp-s3-1`/`hsp-mailpit-1` and their ports were not touched.
+
+### Instructions for the architect
+1. Read `05-security-report.md` part "Gate G-1, round 2", then the ADR-019 amendment "gate G-1 rework 1".
+2. **Ratify** the amendments: ADR-019 (rework 1: the proxy now buffers bodies, cuts a stalled body at 15 s, requires login before a large body/file/download, and counts 40 file + 40 download places) and the earlier ones (`HSP_DB_BINDING_KEY`, `RenewedAgainAudit`, ADR-012).
+3. **Decide BUG-1** (B-104): forward exactly `/actuator/health`, or give "System status" a small own endpoint. My view stands (part "Gate G-1" 2(c)): a small own `/api` endpoint is cleaner; an exact-path forward is acceptable, never the `/actuator/*` prefix.
+4. Consider SEC-G1-5 (tighten the download matchers) and B-107 (per-client cap) for the Phase 2 backlog; neither blocks.
+
+### Open questions / blockers
+- **Nothing blocks.** Gate G-1 done.
+- **Architect:** ratify the ADR amendments; decide BUG-1.
+- **Manager:** place B-101 to B-107, close the finished items, prepare the hand-over to another system.
+- **Product owner:** the pause (batches 5 to 11 elsewhere). Defaults applied, to review: D-8, D-10, D-14, D-19, D-29, D-30.
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → gate G-1 DONE (PASS WITH RISKS), architect next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` |
+| **Feature** | Phase 1 phase-end fix round, after gate G-1 (ratify ADRs, decide BUG-1), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-1 passed (PASS WITH RISKS); SEC-G1-1 closed; CI 52241541912 green in all eight jobs |
+| **Command** | `/next-step P1-core` |
+| **Waiting on you** | Nothing blocks. Product owner: the pause (batches 5 to 11 on another system); defaults D-8, D-10, D-14, D-19, D-29, D-30 |
+
+**Copy-paste prompt:**
+> Use the **architect** agent for the **Phase 1 phase-end fix round, after gate G-1** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/05-security-report.md` (parts "Gate G-1" and "Gate G-1, round 2") → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` (all amendments) and `docs/decisions/ADR-012*` → the latest note in `docs/phases/P1-core/HANDOFF.md` (security-tester → architect, 2026-12-28) → `docs/phases/P1-core/fix-round-plan.md` (step 5, and B-101 to B-107).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting. The untracked folder `Claude outputs/` is not ours.
+> 3. Check before starting: the branch is checked out and pushed, CI 52241541912 is green in all eight jobs, step 5 of `fix-round-plan.md` says gate G-1 DONE (PASS WITH RISKS). If any is false, stop and report BLOCKED.
+> 4. Your task: **ratify** the ADR-019 amendments (the batch-4 amendment and the rework-1 amendment: proxy body buffering, 15 s stalled-body cut, login-first before a large body/file/download, 40 file + 40 download places) and the `HSP_DB_BINDING_KEY` / `RenewedAgainAudit` amendments of ADR-012 and ADR-019; record the ratification in the ADRs. **Decide BUG-1** (B-104): forward exactly `/actuator/health` (exact path, never `/actuator/*`) or give "System status" a small own `/api` endpoint — write the decision with a dated note. Note SEC-G1-5 (tighten the proxy download matchers) and B-107 (a per-client cap) as Phase 2 backlog considerations; neither blocks.
+> 5. Do not repair product code or the server definition in this step unless a decision needs a one-line note. Do not start batch 5: the product owner wants a pause (batches 5 to 11 on another system).
+> 6. Finish with `plan-check`, append your note to `HANDOFF.md`, commit (`P1: architect — ratify ADR-012/ADR-019 amendments, BUG-1`), push, CI green. The next agent is the **manager** (place B-101 to B-107, close the finished items of gate G-1, prepare the hand-over to another system). End with your own ▶ START NEXT AGENT block with a full copy-paste prompt for the manager.
