@@ -122,20 +122,29 @@ class ProxyLimitsIT extends AbstractIntegrationTest {
         return OTHER.getContainerInfo().getNetworkSettings().getNetworks().values().iterator().next().getIpAddress();
     }
 
-    /** An address of this computer that is not the one of the proxy: a caller straight to the port. */
+    /**
+     * An address of this computer that is not the one of the proxy: a caller straight to the port. Only one that a server really sees as the caller: Docker on Linux
+     * rewrites the address of a call from this computer to one of its own bridges.
+     */
     private static String directAddress() {
         try {
             for (NetworkInterface n : java.util.Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 for (InetAddress a : java.util.Collections.list(n.getInetAddresses())) {
-                    if (n.isUp() && a instanceof Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress()) {
+                    if (n.isUp() && a instanceof Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress() && isSeenAsItself(a)) {
                         return a.getHostAddress();
                     }
                 }
             }
-        } catch (java.net.SocketException e) {
+        } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
         throw new IllegalStateException("this computer has no network address");
+    }
+
+    private static boolean isSeenAsItself(InetAddress address) throws java.io.IOException {
+        try (ServerSocket server = new ServerSocket(0); Socket caller = new Socket(address, server.getLocalPort()); Socket seen = server.accept()) {
+            return seen.getInetAddress().equals(address);
+        }
     }
 
     private String hash(String address) {

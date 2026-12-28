@@ -79,7 +79,9 @@ class MigrationStepIT {
         String profile = List.of(more).contains("--spring.profiles.active=prod") ? "prod" : "test";
         List<String> args = new ArrayList<>(List.of("--spring.profiles.active=" + profile, "--spring.datasource.url=" + url(db),
                 "--spring.datasource.username=" + TestDatabase.APP_USER, "--spring.datasource.password=" + TestDatabase.APP_PASSWORD,
-                "--spring.main.banner-mode=off", "--spring.flyway.locations=" + String.join(",", MIGRATIONS)));
+                "--spring.main.banner-mode=off", "--spring.flyway.locations=" + String.join(",", MIGRATIONS),
+                // logging is global to the JVM: the JSON lines of prod would stay for every later class (see ProductionLikeConfig)
+                "--logging.structured.format.console=", "--logging.pattern.level=%5p [%X{requestId:-}]"));
         java.util.Arrays.stream(more).filter(a -> !a.startsWith("--spring.profiles.active=")).forEach(args::add);
         return args;
     }
