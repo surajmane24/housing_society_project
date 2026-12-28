@@ -1,10 +1,7 @@
-# B-099: CI runs the integration tests in two jobs. Part 1 (backend-integration-1) runs ONLY what this file names, part 2
-# (backend-integration-2) runs everything EXCEPT what this file names. Both read this one file, so every test class is in exactly one
-# part, and a class of a new package goes into part 2 by itself. To balance the two jobs, move a line in or out here; nothing else changes.
+# B-099: CI runs the integration tests in three jobs. Parts 1 and 3 (backend-integration-1 and -3) run ONLY what their file names, part 2
+# (backend-integration-2) runs everything EXCEPT what the two files name. So every test class is in exactly one part, and a class of a new
+# package goes into part 2 by itself. To balance the jobs, move a line; nothing else changes.
 # com/hsp/common stays in part 2: OpenApiSpecExportIT writes the file that the contract step of that job compares.
-# Without the two switches (./mvnw verify, -Dit.test=...) this file has no effect.
+# Without the two switches (./mvnw verify, -Dit.test=...) these files have no effect.
 com/hsp/billing/**/*IT.java
 com/hsp/complaint/**/*IT.java
-com/hsp/expense/**/*IT.java
-com/hsp/notice/**/*IT.java
-com/hsp/report/**/*IT.java

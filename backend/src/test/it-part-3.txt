@@ -1,0 +1,5 @@
+# The packages of backend-integration-3; how it works: it-part-1.txt
+com/hsp/expense/**/*IT.java
+com/hsp/notice/**/*IT.java
+com/hsp/notification/**/*IT.java
+com/hsp/report/**/*IT.java

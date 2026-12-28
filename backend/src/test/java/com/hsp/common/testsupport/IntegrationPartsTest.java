@@ -5,17 +5,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** B-099: CI runs the integration tests in two jobs; {@code src/test/it-part-1.txt} is the list of the first and the exception of the second. */
+/** B-099: CI runs the integration tests in three jobs; {@code src/test/it-part-1.txt} and {@code -3.txt} are the lists of two and the exception of the second. */
 class IntegrationPartsTest {
 
     private static final Path TESTS = Path.of("src/test/java");
 
     private static List<String> patterns() throws IOException {
-        return Files.readAllLines(Path.of("src/test/it-part-1.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+        List<String> all = new ArrayList<>();
+        for (int part : new int[] {1, 3}) {
+            Files.readAllLines(Path.of("src/test/it-part-" + part + ".txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#")).forEach(all::add);
+        }
+        return all;
     }
 
     @Test
@@ -38,9 +43,14 @@ class IntegrationPartsTest {
     }
 
     @Test
-    void ciGivesTheSameFileToBothParts() throws IOException {
+    void ciGivesTheSameFilesToAllParts() throws IOException {
         assertThat(Files.readString(Path.of("../.github/workflows/ci.yml")))
                 .containsOnlyOnce("-Dfailsafe.includesFile=src/test/it-part-1.txt")
-                .containsOnlyOnce("-Dfailsafe.excludesFile=src/test/it-part-1.txt");
+                .containsOnlyOnce("-Dfailsafe.includesFile=src/test/it-part-3.txt")
+                .containsOnlyOnce("cat src/test/it-part-*.txt > target/it-other-parts.txt")
+                .containsOnlyOnce("-Dfailsafe.excludesFile=target/it-other-parts.txt");
+        try (Stream<Path> files = Files.list(Path.of("src/test"))) {
+            assertThat(files.map(f -> f.getFileName().toString()).filter(f -> f.startsWith("it-part-"))).containsExactlyInAnyOrder("it-part-1.txt", "it-part-3.txt");
+        }
     }
 }
