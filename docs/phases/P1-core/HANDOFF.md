@@ -1098,3 +1098,88 @@ Plan check: Phase 1 fix round in plan ✅, batches 5 and 6 and rework 6b Built �
 > 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt. Keep the public-repository rule: effect only in tracked files; the security tester's figures for SEC-G2-1/SEC-G2-2 are in the coordinator's hand-back, not in the repo.
 >
 > Report back: what you decided and placed for BUG-4, BUG-5, SEC-G2-1, SEC-G2-2 and D-7/D-27, the backlog rows and their phases, whether anything routes back to the developer, open questions, and the block.
+
+---
+## 2026-12-28 23:32 — architect → developer (repairs after gate G-2, before the gate closes)
+**Feature:** Phase 1 phase-end fix round, step 7b (decisions after gate G-2)  **Stage result:** DONE
+**Plan status set to:** step 7b of `fix-round-plan.md` "Done"; step 7c (repairs after gate G-2) "Next"; gate G-2 is passed and not closed; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** `P1: architect — repairs after gate G-2` (documents only; hash and CI run are in my report)  **Pushed:** yes
+**I wrote no product code and ran no test or container.** The time above is the real clock; the note before this one carries a later time than the clock had.
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+### What I did
+- **Route:** the coordinator decided that SEC-G2-1, BUG-4 and BUG-5 are repaired inside this round, before the Manager closes the gate. I agree and found no reason against it. It is a full developer run (five tasks, 24 criteria), and it changes what some tests of batch 6 expect.
+- **SEC-G2-1 (Medium) → B-113, T-6.8.** The place of the message to a former mailbox is taken with the change, on today or one of the next two days. With no place on these days the change is refused and nothing is changed. A place that is taken is never given to another message. The operator's command needs no place. `02-design.md` 15.1.
+- **BUG-5 (Minor) and D-7 against D-27 → B-114, T-6.9.** A place belongs to a message, not to a try. The message to a former mailbox is tried for 3 days from the change, 9 times at most. One end for every reason. 15.2.
+- **BUG-4 (Minor) → B-115, T-6.10.** An ordinary stop takes nothing new, gives back what has not started and waits 15 seconds for what is being sent, before the database closes. The API container gets 60 seconds (40 did not fit). Never twice stays first. 15.3.
+- **SEC-G2-2 (Low) → B-116, T-6.11,** in the same run: one action for each new person whose number was looked at, also when the request changes nothing. 15.5.
+- **The lines of `change-email` → B-117, T-6.12.** 15.6.
+- **Batches 7 to 11:** no migration is needed, the next one stays V39, no task or criterion changes. Rows 21 to 26 in `02-design.md` 13.7 say what they must know.
+- Dated amendments in ADR-006, ADR-016 (points 7 to 9) and ADR-019; dated notes at AC-B091.1, AC-B094.1, AC-B112.1 (design 14.5) and F-025 AC-8.5; `ARCHITECTURE.md`; five backlog rows and two lines of the status log in `PROJECT_PLAN.md`; `fix-round-plan.md` steps 7b to 7e, batch 6, the count of criteria (217), the defaults; `pause-handover.md` section 5.
+
+### In which cases a former mailbox is still not told (for the product owner)
+After the repair the former mailbox gets no mail only when its mail server refuses the address for good (for example the mailbox no longer exists) or the stored former address was never a valid address, when the server has e-mail switched off or cannot reach any mail server for the whole 3 days after the change, or when the server is ended at once (or its mail server gives no answer within 15 seconds while it stops) in the very moment the message is being handed over, in which case it is not sent again so that it can never arrive twice; in each of these cases the notification log shows it, and the change, its record and the Inbox item stay.
+
+### Self-verification
+- Points of my task covered: 7 of 7 (`02-design.md` 15.1 to 15.7). The 24 new criteria map to the tasks T-6.8 to T-6.12 and to their place in the code (table in 15.8).
+- Each of the weighed rules for SEC-G2-1 is checked against repeated changes of one person and against many persons (table in 15.1).
+- Not run: everything. The decisions rest on the code I read (list in the head of section 15). Three things I did not check are named in 15.10 for the developer.
+- New defaults **D-41 to D-45: applied, product owner to review, none approved.** D-41 changes D-7 and D-27; D-44 changes D-18.
+
+### Instructions for the developer
+1. Read: `02-design.md` section 15 and the rows 21 to 26 of 13.7; the amendments of 2026-12-28 at the end of ADR-016, ADR-019 and ADR-006; the parts "Gate G-2" of `04-test-report.md` (BUG-4, BUG-5, section 4) and `05-security-report.md` (section 3).
+2. Do: T-6.8, T-6.9, T-6.10, T-6.11, T-6.12, in this order, one commit each. A part "Repairs after gate G-2" in `03-dev-notes.md` with the 24 criteria and their evidence.
+3. Reuse: `MailBudget.takeInRequest` and `MailBudgetStore.take`; `placeTakenByRequest`; `held_mail`, `NotificationStore.keepAddress` and `hold`; the lease and `SendTask.withdraw` of `DeliveryWorker`; `RetryPolicy`; `HspException.recordAfterRollback` with the hook of `ActionLimiter`; the refusal and the text of AC-B091.5; `MutableClock`, `RecordingSender`, `AccountTestBase`, `CommandRunner`.
+4. Watch out for: never twice comes before never lost; a place is taken exactly once for a message; a day is taken all or none; the operator's command is never refused for a place; an expectation of an older test changes only where the rule of 15.1, 15.2 or 15.5 changes it, and each such test is named in the notes; no migration.
+
+### After the developer
+The **tester** and then the **security tester** check **only the repaired points**: the 24 criteria, AC-B112.1 again, the list of tests with a new expectation, and for the security tester B-113 and B-116 on his own evidence. The points of plan section 7a are not run again. Then the **Manager** closes gate G-2 and the round goes on with batch 7.
+
+### Open questions / blockers
+- None blocks. For the product owner at the end of the round: **D-41 first** (a change of a login address is refused when its message has no place on three days), then D-42 to D-45.
+- For the Manager when he closes the gate: confirm the places of B-111 to B-117 and the count of 217 criteria.
+- For the coordinator, outside the repository: one detail to B-116 is in my report only.
+
+Plan check: Phase 1 fix round in plan ✅, the five repairs in the plan (B-113 to B-117, step 7c) ✅, branch `phase/P1-phase-end-fix-round` ✅, step 7b → Done, step 7c → Next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 7c, **repairs after gate G-2** (B-113 to B-117), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green: `02-design.md` section 15 is written, the five tasks have their 24 criteria, the branch is pushed |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, step 7c: repairs after gate G-2 (B-113 to B-117)** (`docs/phases/P1-core/`). Gate G-2 passed without a Critical or High finding and without a Critical or Major defect. Its findings are repaired before the Manager closes it.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3, 4, 5) → `docs/phases/P1-core/fix-round-plan.md` (sections 2 and 3) → `docs/phases/P1-core/02-design.md` (**section 15**, then 14.5 and the rows 13 to 26 of 13.7) → the amendments of 2026-12-28 at the end of `docs/decisions/ADR-016-*.md`, `ADR-019-*.md` and `ADR-006-*.md` → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2": sections 3 and 4) → `docs/phases/P1-core/05-security-report.md` (part "Gate G-2": section 3) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 6", "Rework before gate G-2") → the newest note in `docs/phases/P1-core/HANDOFF.md` (architect → developer, repairs after gate G-2).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is checked out and equal to `origin`, `fix-round-plan.md` says step 7b "Done" and step 7c "Next", no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), the newest CI run of the branch is green in all eight jobs, `housing_society_1` has nothing the branch does not have. If a check fails, stop and report BLOCKED.
+> 4. Your task, in this order, one commit each (`P1: dev — B-1XX <what>`, the weakness by its effect only):
+>    - **T-6.8 (B-113):** the place of the message to a former mailbox is taken in the transaction of the change, on the earliest of today and the next two days (India) that has one for the installation and for the share of the society; a message of a later day waits for 00:05 of that day. No place on the three days: the change is refused with the answer and the text of AC-B091.5 and nothing is changed. The sender takes no place for this class; the part of the worker that waited for a place goes away. The operator's command `change-email` needs no place. A person without a login address needs none. Criteria AC-B113.1 to .7 (design 15.1).
+>    - **T-6.9 (B-114):** for every e-mail of the worker the place of the day is taken at the first try only. A Delivery with a stored address is tried at once, after 1, 5 and 30 minutes and after 2, 6, 12, 24 and 24 hours, 9 times at most and never after the change is 3 days old; then it is "Failed" with the reason of the last try. Every other e-mail keeps its tries. Criteria AC-B114.1 to .5 (design 15.2).
+>    - **T-6.10 (B-115):** one ordered stop for `NotificationWorker`, `DeliveryWorker` and `NotificationDispatcher`, after the web server has ended its requests and before any bean is destroyed: nothing new is taken, what has not started is given back, 15 seconds in all for what is being sent (`hsp.notification.stop-wait`), then the rest is ended. `server.shutdown` and the wait of the web server are written in `application.yml`; `stop_grace_period` of the API is 60 s; a check is red when the two waits and 10 seconds do not fit. README. Criteria AC-B115.1 to .5 (design 15.3).
+>    - **T-6.11 (B-116):** on the flat screens every new person whose number was looked at for a Society Admin counts as one of his actions, also when the request changes nothing, for any reason. One record with the kind only, as today. Criteria AC-B116.1 to .4 (design 15.5).
+>    - **T-6.12 (B-117):** the lines of `change-email` as in design 15.6; README. Criteria AC-B117.1 to .3.
+>    Deliver the code, the tests named in the design, and a part "Repairs after gate G-2" in `03-dev-notes.md` with all 24 criteria marked done, not done or partly, each with its evidence. CI green before you finish, with the times of every job written down.
+> 5. Reuse: `MailBudget.takeInRequest`, `MailBudgetStore.take` and the rows of `mail_daily_count` by day; `placeTakenByRequest`; `held_mail`, `NotificationStore.keepAddress` and `hold`; the lease and `SendTask.withdraw` of `DeliveryWorker`; `RetryPolicy`; `HspException.recordAfterRollback` with the hook of `ActionLimiter`; `MutableClock`, `RecordingSender`, `AccountTestBase`, `CommandRunner`; `HeldMailIT`, `FormerMailboxIT`, `AccountMailLimitSecurityTesterIT`, `MailBudgetIT`, `EmailDeliveryIT`, `AdminLimitIT`, `OperatorCommandIT`. Run `reuse-check` before anything new.
+> 6. Watch out:
+>    - **Never twice comes before never lost.** A send whose result is not known stays "Interrupted" and is not repeated. No test of batches 5 and 6 for "never twice" changes its expectation.
+>    - **B-113:** a day is taken all or none (a day that the society's share refuses must give its installation place back before the next day is tried, inside the transaction of the change); the counter rows keep their order (installation, then society); two servers take the last place of a day once; days are days in India. Show the test of AC-B113.3 red on the code of today first. The operator's way is never refused for a place and uses no place of a society. The WARN lines of `MailBudget` for this class say what happens now and name the id of the society only.
+>    - **B-114:** a place is taken exactly once for a message, also for a call that never started and went back to the queue. `ck_delivery_attempts` allows 10 tries. The 3 days count from `held_mail.created_at`. The row of `held_mail` is gone with every end; the address is in no log line.
+>    - **B-115:** the thread that records results is not interrupted while it records. A message from memory that has not started cannot be given back. Do not make a stop longer than 60 seconds. `ProxyDefinitionTest`, `smoke.sh` and the README lists of batch 4 are read again when `compose.yaml` changes. The 20 stops of AC-B115.3 on the started definition are the tester's; you show the three cases in tests.
+>    - **B-116:** one count for each person, not one more for the refusal; the record only for a refusal because of stored data; the People screens and the limit of a resident who adds a family member do not change.
+>    - **Older tests:** an expectation changes only where the rule of design 15.1, 15.2 or 15.5 changes it, also in the tests of the tester and the security tester (`…TesterIT`, `…SecurityTesterIT`). Name each such test with its old and its new expectation in your notes. Nothing else is deleted, switched off or loosened; if another expectation must change, stop and report why.
+>    - **No migration.** If you find you need one, it is V39, the later numbers move up by one and every place that names them is corrected: say so first in your notes.
+>    - No endpoint, field or error code is new. If the screen of a Society Admin has no text for the refusal of AC-B113.2, add the text of AC-B091.5 there; Hindi and Marathi are drafts (D-14).
+>    - The defaults D-41 to D-45 are **not approved**: write "Default applied, product owner to review".
+>    - The repository is public: no personal data, no secret, invented numbers and addresses only; a weakness goes into files, test names and commit messages by its effect only, a method into your report to the caller.
+> 7. Leave the product owner's own local installation alone: the compose project `hsp` with its containers and the ports of `.env.example`, 8080 and 3000, and the folders `backend/target` and `web/.next`. Work in a second copy outside the project folder with your own container names, ports and databases, and stop only what you started. At most 2 backend test parts at a time, and only with 3 GB of memory free; the server definition needs about 2.5 GB and never runs next to a backend test part. Run all backend unit tests once before the first push and read the end of the output. Leave the full suites to CI; a push cancels the run in progress; no job above 13 minutes. Node 24 for pnpm and for commits. Stage files by name, no `git add -A`; the folder `Claude outputs/` is never committed.
+> 8. Never weaken, skip or simply repeat a failing test: read the log, find the cause, repair it, and say what it was. Never report a check that did not run as passed. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+> 9. Set step 7c in `fix-round-plan.md` to "Built" and the rows of B-113 to B-117 in `docs/PROJECT_PLAN.md`, update `docs/FEATURE_REGISTRY.md` (`MailBudget`, `DeliveryWorker` with `RetryPolicy`, `NotificationDispatcher`, `held_mail`, `PeopleAdminLimit`, the stop), append your note to `HANDOFF.md`, commit, push, wait for CI. **After you: the tester, then the security tester, check only the repaired points** (the 24 criteria of design section 15, AC-B112.1 again, your list of tests with a new expectation; the security tester B-113 and B-116 on his own evidence; the points of plan section 7a are not run again), each with a part "Gate G-2, re-check" in his report. **Then the Manager closes gate G-2.** Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
+>
+> Report back: result for each task with evidence, criteria met / partly / not met (24), the list of older tests with a new expectation, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.

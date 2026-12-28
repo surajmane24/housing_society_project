@@ -150,6 +150,11 @@ They stood only in the prompts. They add to `CLAUDE.md`.
 | D-38 | B-111: two codes of one number may be less than 60 seconds apart when one is from the reserve of a known device (built) | design 14.8 |
 | D-39 | B-097: the text of the code mail to a present address that is not confirmed (a draft of the developer, built) | design 14.8 |
 | D-40 | B-112: the former address is stored for every message to a former mailbox until it is sent, 3 days at most; it changes D-27 (built) | design 14.8 |
+| **D-41** | B-113: a login address is changed only when the message to the former mailbox has its place, today or on one of the next two days; otherwise nothing is changed and the person reads when to try again; the operator's command needs no place. It changes D-7 and D-27 (planned, step 7c) | design 15.9 |
+| D-42 | B-114: the message to a former mailbox is tried for 3 days from the change, 9 times; a place of the day belongs to a message, not to a try (planned, step 7c) | design 15.9 |
+| D-43 | B-115: a stop of the server waits up to 15 seconds for e-mails that are being sent; the container gets 60 seconds instead of 40 (planned, step 7c) | design 15.9 |
+| D-44 | B-116: on the flat screens one action of a Society Admin counts for each new person; it changes D-18 (planned, step 7c) | design 15.9 |
+| D-45 | B-117: the lines of `change-email` (planned, step 7c) | design 15.9 |
 
 plan 5 = `fix-round-plan.md` section 5 · requirements 5 = `01-requirements.md` section 5 · design = `02-design.md`
 

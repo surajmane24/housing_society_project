@@ -150,3 +150,8 @@ Design: `docs/phases/P1-core/02-design.md` section 14. Defaults applied and **no
 **Point 5, said exactly (B-092; the rule is the same).** The proof of step one lives at most 30 minutes **from the moment the code of step one is entered**. That code is valid for 15 minutes before. So a whole change takes at most 45 minutes from its first code, in three steps of at most 15 minutes each. The note "As built … B-092" above describes the design, not a deviation from it.
 
 **Rule for later changes of `/auth/otp`:** a new input to the answer of a request that is not known needs a line here, and `SameAnswerIT` gets a case for it.
+
+## Amended 2026-12-28 (architect, after gate G-2 of the P1 fix round): a change of a login address needs the place of its message
+Design: `docs/phases/P1-core/02-design.md` section 15.1 (B-113, default D-41, not approved; it changes D-7 and D-27). **Not built yet** when this note was written.
+
+The message to the former mailbox is the one sign a person gets when somebody else changed his login address. So a change of a login address by the person or by a Society Admin is accepted only when that message has its place of the day, today or on one of the next two days; otherwise nothing is changed and the caller reads when to try again. The operator's command is never refused for a place. The rule and its alternatives are in ADR-016 (amendment of the same date, point 7). The steps, the times and the proofs of a change (point 5 and its notes above) do not change, and the answer to a request that is not known (point 6) is not touched.

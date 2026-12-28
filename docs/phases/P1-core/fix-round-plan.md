@@ -25,7 +25,11 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 6 | developer | Batches 5, 6 (login and address) | **Batches 5 and 6 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 5", CI 52278020249, and "Batch 6", CI 52299124309). Next: tester, gate G-2 |
 | 6a | architect | Decisions before gate G-2: the two questions of batch 5, the dated ADR notes and deviations of batches 5 and 6, the message to a former mailbox at a server stop, what changes for batches 7 to 11 | **Done 2026-12-28** (`02-design.md` section 14 and rows 13 to 20 of 13.7): the notes of ADR-006, ADR-007, ADR-012 and ADR-016 ratified; the formula of the kept mail places confirmed; D-26 said exactly (a change takes at most 45 minutes from its first code, the proof 30); two Low points get a repair, **B-111** and **B-112**, 7 criteria; new defaults D-38 to D-40, none approved; nothing changes for batches 7 to 11, the next migration is V39. Neither point blocks the gate (ADR-008) |
 | 6b | developer | **Rework before gate G-2:** T-5.6 (B-111) and T-6.7 (B-112), `02-design.md` 14.1, 14.5 and 14.7. No migration | **Built** 2026-12-28 (`03-dev-notes.md`, "Rework before gate G-2", CI 52312414022): 7 of 7 criteria met in the tests. The place was proposed by the architect; the Manager confirms it at the gate. Next: tester, gate G-2 |
-| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6 and the rework 6b, with the points of section 7a | **Tester part done** 2026-12-28: PASS WITH MINOR ISSUES (`04-test-report.md`): 41 of 42 criteria met, AC-B112.1 partly; BUG-4 and BUG-5, both Minor; points 2 and 3 of 7a run. **Security done** 2026-12-28: PASS WITH RISKS (`05-security-report.md`): no Critical/High; SEC-G2-1 Medium, SEC-G2-2 Low; point 1 of 7a green on the started definition. **Next:** architect (BUG-4, BUG-5/SEC-G2-1, open points), then manager |
+| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6 and the rework 6b, with the points of section 7a | **Tester part done** 2026-12-28: PASS WITH MINOR ISSUES (`04-test-report.md`): 41 of 42 criteria met, AC-B112.1 partly; BUG-4 and BUG-5, both Minor; points 2 and 3 of 7a run. **Security done** 2026-12-28: PASS WITH RISKS (`05-security-report.md`): no Critical/High; SEC-G2-1 Medium, SEC-G2-2 Low; point 1 of 7a green on the started definition. **The gate is not closed yet:** steps 7b to 7e |
+| 7b | architect | Decisions after gate G-2: SEC-G2-1, SEC-G2-2, BUG-4, BUG-5, D-7 against D-27, the lines of `change-email`, what changes for batches 7 to 11 | **Done 2026-12-28** (`02-design.md` section 15): all five are repaired inside the round, before the gate closes (decision of the coordinator; the architect agrees). **B-113 to B-117**, tasks T-6.8 to T-6.12, 24 criteria; new defaults D-41 to D-45, none approved (D-41 changes D-7 and D-27, D-44 changes D-18); dated notes in ADR-016 and ADR-019; no migration, the next one stays V39; nothing changes in the tasks of batches 7 to 11 |
+| 7c | developer | **Repairs after gate G-2:** T-6.8 (B-113), T-6.9 (B-114), T-6.10 (B-115), T-6.11 (B-116), T-6.12 (B-117), `02-design.md` section 15. No migration | **Next** |
+| 7d | tester, then security-tester | **Re-check of the repaired points only:** the 24 criteria of section 15, AC-B112.1 again, the tests that got a new expectation; the security tester SEC-G2-1 and SEC-G2-2 on his own evidence. The points of section 7a are not run again | Pending |
+| 7e | manager | **Closes gate G-2:** no Critical or High, the two gate reports with their re-check parts, plan and registry in line; confirms the places of B-111 to B-117 | Pending |
 | 8 | developer | Batches 7 to 11 | Pending |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
@@ -43,14 +47,14 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes | **Closed** |
 | | **Gate G-1** | | | | **Done** |
 | 5 | Nobody can be kept out | B-089, B-090, B-095, **B-111 (new, architect 2026-12-28)** | 3 + 1 | Done (V37; B-111 no migration) | **Built** (B-111 in step 6b), checked at G-2 |
-| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)** | 6 + 1 | Done (V38; B-112 no migration) | **Built** (B-112 in step 6b), checked at G-2 |
-| | **Gate G-2** | | | | **Security done** 2026-12-28: PASS WITH RISKS (`05-security-report.md`, part "Gate G-2"): no Critical, no High; SEC-G2-1 Medium, SEC-G2-2 Low; point 1 of 7a green on the started definition. Next: architect (BUG-4, BUG-5/SEC-G2-1, open points), then manager |
+| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)**, **B-113 to B-117 (new, architect 2026-12-28 after gate G-2)** | 6 + 1 + 5 | Done (V38; B-112 to B-117 no migration) | **Built** (B-112 in step 6b), checked at G-2. **B-113 to B-117: designed, step 7c next** |
+| | **Gate G-2** | | | | **Security done** 2026-12-28: PASS WITH RISKS (`05-security-report.md`, part "Gate G-2"): no Critical, no High; SEC-G2-1 Medium, SEC-G2-2 Low; point 1 of 7a green on the started definition. **Architect done 2026-12-28** (`02-design.md` section 15): the findings are repaired before the gate closes. Next: developer (step 7c), re-check (7d), then the manager closes the gate (7e) |
 | 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)** | 3 + 1 | Done (V39) | Pending |
 | 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)** | 4 + 2 | Done (V40) | Pending |
 | 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)** | 6 + 1 | Done (V41) | Pending |
 | 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | Pending |
 | 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | Pending |
-| | **Together** | B-004 is counted once | **45 + 5 + 2 = 52** | | **10 closed, 42 open** |
+| | **Together** | B-004 is counted once | **45 + 5 + 2 + 5 = 57** | | **10 closed, 47 open** |
 
 ### The findings of gate G-1: where they go (Manager, 2026-12-28)
 | Item | Severity | Place | Task | Why there |
@@ -81,6 +85,8 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 That is 20 criteria more: 186 in all, 45 judged at G-1, **141 to go**.
 
 **Added by the architect 2026-12-28, before gate G-2** (the Manager confirms at the gate): B-111 with AC-B111.1 to .3 (`02-design.md` 14.1) and B-112 with AC-B112.1 to .4 (14.5), both Low. That is 7 criteria more: **193 in all,** 45 judged at G-1, **148 to go**; gate G-2 judges 35 + 7 = 42.
+
+**Added by the architect 2026-12-28, after gate G-2** (the Manager confirms when he closes the gate): the findings of the gate, repaired in step 7c before it closes. B-113 (SEC-G2-1, Medium) with AC-B113.1 to .7, B-114 (BUG-5 and the question D-7 against D-27, Minor) with AC-B114.1 to .5, B-115 (BUG-4, Minor) with AC-B115.1 to .5, B-116 (SEC-G2-2, Low) with AC-B116.1 to .4, B-117 (two remarks of the tester on the lines of `change-email`) with AC-B117.1 to .3; texts in `02-design.md` 15.1 to 15.6. That is 24 criteria more: **217 in all,** 45 judged at G-1, 42 at G-2, **130 to go, of which the re-check of step 7d judges 24** (and AC-B112.1 again, which was "partly").
 
 **AC-B004.9, closed as "partly met, the rest accepted"** (default D-37, product owner to review). The criterion asked for a measurement and a remedy if others are still refused. Both are there. What is left: 7 of 191 uploads of other people refused, all in the first 20 seconds of an attack; each next try was stored, nothing was lost and the server did not restart. The one stronger remedy costs about 145 MB more memory on every server and would not take the first seconds away. **The final run measures it again,** because batch 7 changes the uploads. It opens again, for the architect, when a refusal comes later than 30 seconds after the start of a scene, when the next try is refused too, when the server restarts, or when clearly more uploads are refused than with the state before batch 7 on the same computer.
 
@@ -142,8 +148,13 @@ Security at G-2: the three together, also whether the answer or its time now tel
 | B-094 | Refused actions of a Society Admin are counted and recorded | `AdminLimitIT` extended |
 | B-098 | People with an address of a wrong format are in the count "cannot log in" | Test with such an old address |
 | B-112 (new, Low; architect 2026-12-28) | The message to a former mailbox does not get lost when the server stops right after the change: its address is stored first. Default D-40. Task T-6.7, `02-design.md` 14.5 | AC-B112.1 to .4: after a stop and a start the message goes out once; never twice; the address is gone with the result |
+| B-113 (new, Medium; SEC-G2-1; architect 2026-12-28) | The place of the message to a former mailbox is taken with the change, on today or one of the next two days; without a place nothing is changed; the operator's command needs none. Default D-41 (changes D-7 and D-27). Task T-6.8, `02-design.md` 15.1 | AC-B113.1 to .7: every accepted change has its mail whatever happens afterwards; a refused change changed nothing; another society is not touched |
+| B-114 (new, Minor; BUG-5 and D-7 against D-27; architect 2026-12-28) | A place belongs to a message, not to a try; the message to a former mailbox is tried for 3 days from the change, 9 times at most. Default D-42. Task T-6.9, `02-design.md` 15.2 | AC-B114.1 to .5: the scene of BUG-5; the mail server back after 40 minutes, 10 hours, 2 days; never twice |
+| B-115 (new, Minor; BUG-4; architect 2026-12-28) | An ordinary stop gives back what has not started and waits 15 seconds for what is being sent, before the database closes; the container gets 60 seconds. Default D-43. Task T-6.10, `02-design.md` 15.3 | AC-B115.1 to .5: 20 ordinary stops on the started definition, none lost, none twice; the times fit |
+| B-116 (new, Low; SEC-G2-2; architect 2026-12-28) | On the flat screens every new person whose number was looked at counts as one action of the Society Admin, also when nothing is changed. Default D-44 (changes D-18). Task T-6.11, `02-design.md` 15.5 | AC-B116.1 to .4: `AdminLimitIT` and `AdminRefusalsTesterIT` extended |
+| B-117 (new; tester's remarks; architect 2026-12-28) | The lines of `change-email`: plain words, and "tell the person yourself" only when nothing waits. Default D-45. Task T-6.12, `02-design.md` 15.6 | AC-B117.1 to .3: `OperatorCommandIT` |
 
-Security at G-2: full look at the change of an address, on all three ways.
+Security at G-2: full look at the change of an address, on all three ways. **Re-check (step 7d):** B-113 and B-116 on his own evidence; whether anybody inside a society can still bring about that a former mailbox is not told.
 
 ### Batch 7: Files
 | Item | To do | Verified by |
@@ -218,7 +229,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | D-4 | B-076 | 10 steps that send a message, for a complaint and an hour |
 | D-5 | B-089 (F-025 Q9) | A command for the operator with a call back. No button for Society Admins |
 | D-6 | B-065 (F-008 Q7) | PDFs stay allowed for the committee and are scanned; without the scan service no PDF is accepted |
-| D-7 | B-091 (F-025 N-7) | The message to the old mailbox is always sent, if need be the next day; a share for each society |
+| D-7 | B-091 (F-025 N-7) | The message to the old mailbox is always sent, if need be the next day; a share for each society. *Changed 2026-12-28 by D-41 and D-42: its place is taken with the change, and a change without a place on three days is refused* |
 | D-8 | B-025 | A public mirror with the same images, no account and no secret |
 | D-9 | B-074 | The place of a complaint can be taken away like the other texts |
 | D-10 | B-073 | A mail to an operator address from the settings, and a line in the log |
@@ -230,6 +241,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | D-25 to D-33 | B-089, B-092, B-091, B-096, B-073, B-004, B-065, B-050, B-097 | Added by the architect 2026-12-28; question and default of each in `02-design.md` section 0.3. None is approved. Look first at D-25 (the operator frees a number for one network address that the person reads out), with D-5 and D-17 |
 | D-34 to D-37 | B-104, B-105, B-107, AC-B004.9 | Added by the architect 2026-12-28 after gate G-1; question and default of each in `02-design.md` section 13.8. None is approved. D-36 (how many files one person may move at the same time, and that it is built in this round) and D-37 (a short refusal of others during an attack with heavy pictures is accepted) are the ones to look at |
 | D-38 to D-40, and the wording of D-26 | B-111, B-097, B-112, B-092 | Added by the architect 2026-12-28 before gate G-2; question and default of each in `02-design.md` section 14.8. None is approved. **D-38:** two codes of one number may be less than 60 seconds apart when one is from the reserve of a known device. **D-39:** the text of one code mail (a draft of the developer). **D-40:** the former address of a changed login is stored for every message to the former mailbox until it is sent, 3 days at most (it changes D-27). **D-26, said exactly:** the proof of a change lives at most 30 minutes after step one; a whole change takes at most **45 minutes** from its first code. "Up to 30 minutes in all" was not exact |
+| D-41 to D-45 | B-113, B-114, B-115, B-116, B-117 | Added by the architect 2026-12-28 after gate G-2; question and default of each in `02-design.md` section 15.9. None is approved. **Look first at D-41** (it changes D-7 and D-27): a login address is changed only when the message to the former mailbox has its place on today or one of the next two days; otherwise nothing is changed and the person reads when to try again; the operator's command needs no place. **D-42:** such a message is tried for 3 days from the change, 9 times; a place of the day belongs to a message, not to a try. **D-43:** a stop of the server waits up to 15 seconds for e-mails that are being sent; the container gets 60 seconds instead of 40. **D-44** (changes D-18): on the flat screens one action counts for each new person. **D-45:** the lines of `change-email` |
 
 **Held back, no safe default:** mail provider and sender domain (F-025 Q18), F-012.1, public or private repository, required CI jobs (B-088).
 
@@ -289,7 +301,7 @@ They need about 2.5 GB of free memory for the definition and nothing heavy next 
 **Skipped tests in that run:** one is B-013. The other is `BillingAutoRunJobIT.notDueBeforeTheBillDay`, which skips itself from the 28th to the end of a month; the run was on the 28th. Compare "Tests run", not the number of skipped tests.
 
 ### 8.2 Closed by this round
-All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending.
+All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending. After the reports of gate G-2: five more items (B-113 to B-117), repaired before the gate closes.
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
 | What | Needed before |

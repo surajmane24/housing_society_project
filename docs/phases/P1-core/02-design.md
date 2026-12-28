@@ -2,10 +2,11 @@
 **Author:** architect · **Date:** 2026-12-28 · **Based on:** `01-requirements.md` v1 (42 items, 166 criteria) · **Plan:** `fix-round-plan.md` sections 3 and 4
 **Branch:** `phase/P1-phase-end-fix-round` · **ADRs of this design:** new ADR-019; amended ADR-006, ADR-016, ADR-017, ADR-018
 **After gate G-1 (2026-12-28):** section 13 holds the ratifications, the decisions for BUG-1 to BUG-3 and B-107, and what batches 5 to 11 must know about what batches 2 to 4 really built. Where a sentence above was wrong for the later batches it is corrected in its place and marked with the date.
+**Before gate G-2 (2026-12-28):** section 14. **After gate G-2 (2026-12-28):** section 15 holds the repairs for SEC-G2-1, SEC-G2-2, BUG-4 and BUG-5 (B-113 to B-117, tasks T-6.8 to T-6.12, 24 criteria) and changes D-7, D-18 and D-27.
 
 How to read this file
 - Section 0 holds every decision of plan section 4, in one or two sentences each. Sections 1 to 8 follow the design template. Section 9 is the task list for each batch. Section 12 maps all 166 criteria.
-- **No default is approved.** D-1 to D-24 are used as they stand. D-25 to D-33 are new in this file (section 0.3), D-34 to D-37 are new after gate G-1 (section 13.8). Each is **"Default applied, product owner to review"**.
+- **No default is approved.** D-1 to D-24 are used as they stand. D-25 to D-33 are new in this file (section 0.3), D-34 to D-37 are new after gate G-1 (section 13.8), D-38 to D-40 before gate G-2 (14.8), D-41 to D-45 after it (15.9). Each is **"Default applied, product owner to review"**.
 - The repository is public: open weaknesses are named by their effect only. All examples use invented data.
 - What I read and what I did not check is in section 11.4. I wrote no product code and ran no test.
 
@@ -47,7 +48,7 @@ How to read this file
 |---|---|---|---|
 | D-25 | B-089 | How does the operator free a number without telling a stranger anything? | He opens the number for **one network address**, which the person reads out during the call back, for **30 minutes**. From there the person gets what a known device gets (up to 3 codes in 24 hours). Nothing changes for any other address |
 | D-26 | B-092 | Which criterion gives way? | F-025 AC-8.7. The proof lives as long as the code asked for with it, at most 30 minutes; a new address can be named in the first 15 minutes only. *Wording made exact 2026-12-28 (section 14.4), the rule is the same: the proof is made when the code of step one is entered, and it lives at most 30 minutes from then. The code of step one is valid for 15 minutes before that (F-025 AC-8.2, unchanged). So **a whole change takes at most 45 minutes from its first code,** in three steps of at most 15 minutes each. "Up to 30 minutes in all" was not exact* |
-| D-27 | B-091 | How many places are kept, and may HSP keep the old address until the next day? | 40 of the 200 account mails a day are kept for the message to the old mailbox; each society has a share (at least 5 of the 40, at least 20 of the 160). A held message keeps the old address until it is sent, at most 3 days, then it is deleted |
+| D-27 | B-091 | How many places are kept, and may HSP keep the old address until the next day? | 40 of the 200 account mails a day are kept for the message to the old mailbox; each society has a share (at least 5 of the 40, at least 20 of the 160). A held message keeps the old address until it is sent, at most 3 days, then it is deleted. *Changed 2026-12-28 by D-40 (the address is stored for every such message) and by D-41 and D-42 (section 15): the place is taken with the change, on one of three days, and without a place nothing is changed; the 40, the 5 and the 3 days stay* |
 | D-28 | B-096 | How far back does a role count? | 7 days before the change, and 7 days after it |
 | D-29 | B-073 | When is the operator warned? | A complaint that failed in 12 runs in a row (one hour); memory above 90 % for 5 minutes; memory rising by 5 MB an hour or more over 12 hours. At most 20 warning mails a day |
 | D-30 | B-004 | The figures of the request limits | Table in section 5.2. JSON requests are limited to 64 KB, with 1 MB for the few addresses that carry a row for every flat |
@@ -255,6 +256,7 @@ What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, th
   - No place today: the dispatcher writes `held_mail` (the address it holds in memory) and puts the Delivery back as Queued with the new reason `HELD_FOR_NEXT_DAY` and the time 00:05 of the next day in India. `DeliveryWorker` reads the address of such a Delivery from `held_mail`, takes the place first, sends, and deletes the row in the transaction that records the result. The values of this type hold no secret (`name`, `society`, `when`, `by`) and are stored with the request, so the text names the real time of the change (AC-B091.4). The lease and the rule for an interrupted send stay: never twice.
   - Codes of a change (AC-B091.5): the place of the code is taken **inside the request** (all or none, as for a login code). No place: `429` with `limit: account-mail` and the seconds until the next day; nothing is changed. The sender does not take a second place for such a code.
   - All three ways go through `AddressChangeMessages.addressChanged`, so one change covers them.
+  - *Changed 2026-12-28 after gate G-2 (section 15.1 and 15.2, B-113 and B-114): the place of this message is taken in the transaction of the change, on today or one of the next two days; with no place on these days the change is refused. The sender takes no place for it, and it is tried for 3 days from the change. The operator's command needs no place.*
 - **B-097.** `AddressChangeMessages`, `LoginCodeMail` and the code mails of a change ask one helper whether the mail may name the person: only when the target address is the stored address of the person and it is confirmed. Otherwise the request carries the variant `unnamed`, and the renderer uses `<key>.unnamed` (texts of the requirements). `TemplateCatalogue` refuses to start when an `unnamed` Template uses `{name}`.
 - **B-096.** `tellTheOtherAdmins` asks "committee role now, or at any moment in the last `hsp.account.committee-lookback` (7 days)", read from the role rows and the audit rows `ROLES_CHANGED`. Second half: when a committee role is given, and somebody else changed the address or the number of that person within the last 7 days, and no item was sent for that change, the item is sent now (request key = the key of the change, so it is made once).
 - **B-094.** A refused invite, change of a number or change of an address (refused because of stored data) throws inside the transaction, which rolls back. After the roll-back the same hook that records a reached limit today writes, in its own transaction, one `PEOPLE_ADMIN` row and the audit row `ADMIN_ACTION_REFUSED` (admin, kind of action; no number, no address). A validation error (wrong format) is not counted.
@@ -692,6 +694,12 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 | 18 | The application only writes the record of actions | `AuditLog.record` gives back the id of its row; `AuditTrail` asks two narrow questions (section 14.3) | **T-10.6 (B-060):** the request key `expense-approval:<audit id of the switch>` uses the id that `AuditLog.record` gives back. No batch of 7 to 11 needs a new question to the record; if one does, the developer comes back (rule in ADR-012) |
 | 19 | Limit texts name the real time (13.3) | Batch 6 added the limit `account-mail` with its own text ("… Please try again tomorrow."), which names no minute | **T-9.6:** condition (2) of 13.3 holds for it as it stands; the test of the server texts lists it with the others |
 | 20 | CI times (row 6) | Run 52299124309: part 1 9:46, part 2 10:00, part 3 7:35, the longest other job 9:05 | Batches 7 and 8 add to part 2, batches 9 and 10 to part 1. The rule of 13 minutes stands; move a package before a job reaches it |
+| 21 | A place of the day is taken at each send (5.5, F-025 design 5.3) | **Decided 2026-12-28 after gate G-2, built in step 7c (section 15):** a place belongs to a message, not to a try; the message to a former mailbox has its place from the change | A new mail type of a later batch (T-10.6, B-060) is an e-mail of the worker: one place for each message, 4 tries. Nothing to build for it |
+| 22 | Each sending part stops by itself (`@PreDestroy`) | One ordered stop for the worker, its pool and the dispatcher: nothing new is taken, what has not started is given back, 15 seconds for what runs (15.3) | A later batch that adds a thread which sends or stores for others joins this stop, or says why it need not (batch 7: the scan is inside a request, so it need not) |
+| 23 | `stop_grace_period: 40s` for the API (batch 4) | **60 seconds;** `server.shutdown` and the wait of the web server are written in `application.yml`; a check holds the sum | `ProxyDefinitionTest`, `smoke.sh` and the README lists of batch 4 are read again by whoever changes `compose.yaml` (batch 7 adds the scan service to it) |
+| 24 | A refused request of a Society Admin counts one (B-094, row 17) | On the flat screens it counts one for each new person whose number was looked at (15.5) | No later batch changes these screens. T-11.1 (B-043) changes the order of lists only |
+| 25 | The limit `account-mail` answers a missing place for the code of a change (row 19) | It also answers a change that has no place for its message on three days (15.1); the time is the start of the next day in India | **T-9.6:** the text of this limit still names no minute; condition (2) of 13.3 holds for it as row 19 says |
+| 26 | The lines of an operator command (5.9) | `change-email` gives a reason in plain words with the word of the program in brackets (15.6) | **T-8.6 and `rekey-data` (batch 8):** the same form for a reason; "NOT DONE" and the exit codes of 13.4 do not change |
 
 ### 13.8 New defaults (none is approved)
 | # | Item | Question | Default applied, product owner to review |
@@ -799,6 +807,7 @@ Security (addition to section 7):
 - If the developer finds a reason to keep the first try from memory, he may, as long as the four criteria hold; he says why in his notes.
 - **No migration:** `held_mail`, its rights and its clean-up are enough. If one is needed after all, it is V39 and the later numbers move up by one (rule of section 4).
 - **What stays as it is:** a send whose result is not known (the server stopped while the mail server was being called) ends as "Interrupted" and is not repeated, as for every e-mail: never twice comes before never lost at that one point. The codes of a change stay in memory only; a code that is lost is asked for again.
+- *Dated note 2026-12-28, after gate G-2 (BUG-4, section 15.3):* the tester found that an ordinary stop also lost a message that was being sent (AC-B112.1 partly met). **AC-B112.1 is read like this:** it holds for a stop that comes before the hand-over to the mail server began, and for every ordinary stop (B-115: what has not started is given back, what runs is waited for). A process that is ended at once in the moment of the hand-over is the case of AC-B112.2. The place of the message and its tries are now those of section 15.1 and 15.2.
 
 | Criterion | Text |
 |---|---|
@@ -835,5 +844,208 @@ No endpoint, no screen, no text and no part of the contract changes. Security: n
 - **Not run:** no test, no container, no server. The effect of 14.1 is taken from the code and from the developer's note that he saw it once; the developer shows it with the test of AC-B111.1, red before the repair and green after it; the tester repeats it with a test of his own.
 - **Not checked:** how the worker renders the name in the message to a former mailbox on its own path (the developer checks it against `UnnamedMailIT`); the time a real mail server needs.
 
+## 15. After gate G-2 (2026-12-28): the repairs before the gate closes
+**Author:** architect · **Read for it:** `04-test-report.md` and `05-security-report.md` (parts "Gate G-2"), `03-dev-notes.md` (batch 6 and the rework), the notes of 20:10, 22:30 and 23:40 in `HANDOFF.md`, and in the code `MailBudget`, `MailBudgetStore`, `MailClass`, `NotificationEmailProperties`, `EmailSender`, `DeliveryWorker`, `NotificationDispatcher`, `NotificationWorker`, `NotificationStore`, `HeldMails`, `RetryPolicy`, `NotificationProperties`, `AddressChangeMessages`, `AddressChanges`, `DefaultAddressProofs`, `PeopleAdminLimit`, `ActionLimiter`, `ResidentAccessService`, `LinkCommandService`, `SetupCommand`, V18 and V38, `application.yml`, `infra/server/compose.yaml` and `backend.Dockerfile`. **I wrote no product code and ran no test or container.** Nothing of this section is built.
+**Defaults D-41 to D-45 are new. None is approved: "Default applied, product owner to review".**
+
+**Gate G-2 passed** (tester: PASS WITH MINOR ISSUES; security tester: PASS WITH RISKS). Nothing below blocks under ADR-008. **The coordinator decided, and I agree: the five points are repaired inside this round, in one developer run, before the Manager closes the gate.** Reason: D-7 promises that the former mailbox is always told, and that message is the only thing a person hears when somebody else changed his login address. I found no reason against it. What it costs, said plainly: it is one full developer run and not a small one (five tasks, 24 criteria), and 15.1 changes what some tests of batch 6 expect, among them tests of the tester and of the security tester.
+
+| Point | Finding | Severity | Decision | Item, task |
+|---|---|---|---|---|
+| 15.1 | SEC-G2-1: a message to a former mailbox can stay without a place until its 3 days are over | Medium | The place is taken with the change. No place in three days: nothing is changed | B-113, T-6.8 |
+| 15.2 | BUG-5: every try uses a place of the day. And: D-7 against D-27 | Minor | A place belongs to a message, not to a try. The message is tried for 3 days from the change, 9 times at most | B-114, T-6.9 |
+| 15.3 | BUG-4: an ordinary stop loses a message that is being sent | Minor | The stop gives back what has not started and waits 15 seconds for what runs, before the database closes | B-115, T-6.10 |
+| 15.5 | SEC-G2-2: a request with several people counts as one action | Low | Every new person whose number is looked at counts as one action, also when nothing is changed | B-116, T-6.11 |
+| 15.6 | Two remarks on the lines of `change-email` | none | New wording | B-117, T-6.12 |
+
+### 15.1 SEC-G2-1: the place is taken with the change (B-113)
+**What it is.** Since batch 6 a message to a former mailbox that finds no place waits for the next day, 3 days at most (D-27). Its place was taken only at the moment of the send. A message that waited had no right before a newer one of the same society, so it could stay without a place on each of its days and end as "Skipped" without a mail. Other societies were not touched. The record of actions, the Inbox item and, for a committee person, the message to the other Society Admins stayed.
+
+**What the rule must give.** (a) What a society does, also one Society Admin who changes addresses again and again, never takes the place of a message that waits for somebody else. (b) The number of these mails that the application can be made to send in a day stays bounded. (c) One society cannot hold up another.
+
+**The rules I weighed.** "Same person": the address of one person is changed again and again. "Many persons": the addresses of many different persons are changed; a Society Admin can also add persons.
+
+| Rule | Same person, repeated | Many persons | (b) bounded | (c) other societies | Verdict |
+|---|---|---|---|---|---|
+| The oldest waiting message first, before any new one takes a place | A newer change no longer passes an older message. But changes made **before** fill the line, and a message at its end still waits longer than 3 days and ends without a mail | The same | Yes | Yes | **Not enough alone.** It turns the order round and leaves the end without a mail |
+| A limit on how often the address of one person can be changed | Holds | Does not hold: the next person has a limit of his own | Yes | Yes | **No** |
+| The first message to a former mailbox of a person is not counted | Holds for the first one only | Every person has a first one, so the day has no limit any more | **No** | Yes | **No.** It gives up (b): these mails go to an address that somebody typed |
+| A few places of the day kept for messages that wait | The kept places fill up the same way, a day later | The same | Yes | Yes | **No.** It moves the border and keeps the fault |
+| The place is taken with the change, of today only; nothing ever waits | Holds | Holds | Yes | Yes | **No, but close.** The simplest of all. A society with more changes on one day than its share would be refused although the next day is free, and D-7 says "if need be the next day" |
+| **The place is taken with the change, for a fixed day. No place: no change** | Every accepted change has its place. More changes than places are refused | The same | Yes | Yes | **Chosen** |
+
+**Decision (default D-41, it changes D-7 and D-27).**
+> **A login address that a person has is changed only when the message to his former mailbox has its place.** The place is taken in the transaction of the change, on the earliest of **today and the next two days** (days in India) on which the installation and the society's share have one. If none of the three days has a place, nothing is changed and the person reads when he can try again. A place that is taken is never given to another message, so nothing that happens later can leave this message without a mail.
+
+- **Today has a place:** the message goes out at once, as now (AC-B112.4).
+- **A later day has one:** the Delivery waits with the reason "Waiting for the next day" and goes out at 00:05 of that day, once, with the real time of the change in its text (AC-B091.4). That is at most a little more than 48 hours after the change.
+- **None of the three days:** `429` with the time until the next day begins in India, the answer and the text a person gets today when no place is left for the code of a change (AC-B091.5: `limit: account-mail`). Everything is rolled back: the address, the sessions, the Inbox item. In an own change the code that was entered is not used up and no try is counted. The refused change is recorded the way a refused change is recorded today, without an address.
+- **The sender takes no place for this message** (`placeTakenByRequest` on the type `LOGIN_EMAIL_CHANGED_OLD`). So the order in which waiting and new messages are sent no longer matters, and the part of the worker that put a message back for lack of a place has no caller any more and goes away.
+- **A person who has no login address yet** needs no place: there is no former mailbox.
+- **The operator's command `change-email` needs no place** and is never refused for places. Its message goes out at once and counts in no share. Why: it is the way back for a person whose address was changed against his will, and nobody inside a society may be able to close it. It stays outside (b): the operator starts each command by hand on the server and owns the mail settings anyway.
+- **The figures stay:** 40 a day for the installation, a share of at least 5 for a society (D-27), 3 days. With the share of 5 a society can change at most 15 addresses in three days before the next one is refused; one society alone has all 40 a day.
+- **Build.** `MailBudget`: one more method beside `takeInRequest`, which tries the three days in order and takes the two counter rows of one day all or none (the installation first, then the society, as today; a day that is refused must give its installation place back before the next day is tried). `MailBudgetStore.take` and `mail_daily_count` already count by day, and rows of a later day are allowed. `AddressChangeMessages.addressChanged` asks for the place before it requests the message, for the ways `SELF` and `ADMIN`. `NotificationStore`: the Delivery and its row in `held_mail` get the time of the booked day in the transaction of the change. **No migration, no new setting, no change of the contract.**
+- **The log.** The WARN lines of `MailBudget` for this class say what happens now: one line a day for each society and server when its three days are full ("changes of a login address are refused until tomorrow"), with the id of the society only.
+
+**What stays possible, and is accepted (Low).** A Society Admin can use up the places of his own society, and then the people of this society cannot change their login address until the next day, for as long as he goes on. It is loud instead of silent: each of his changes is in the record of actions, counts in his 50 actions an hour, and tells a former mailbox. The operator's way stays open. With eight or more societies that all use their whole share on the same days, the 40 of the installation can be used up; then a change in a further society is refused until the next day, the log says so at 80 % and at 100 %, and the operator raises `HSP_MAIL_CHANGED_PER_DAY`. One society alone can never do that to another.
+
+| Criterion | Text |
+|---|---|
+| AC-B113.1 | Given a person with a login address, When he or a Society Admin changes it, Then one place for the message to the former mailbox is taken in the transaction of the change, on the earliest of today and the next two days (India) that has one for the installation and for the society. Today: the message is with the mail server within 10 seconds. A later day: it waits with "Waiting for the next day" and goes out at 00:05 of that day, once, and names the real time of the change |
+| AC-B113.2 | Given none of the three days has a place, Then the change is refused with `429` and the time until the next day begins in India; the address, the sessions and the open codes are as before, no message and no Inbox item is made, the code entered in an own change is still valid and no try is counted. One second after that midnight the same change is accepted |
+| AC-B113.3 | Given a message whose place is taken, Then nothing that happens afterwards changes its day or leaves it without a mail: more changes of the same person, changes of other persons, by a Society Admin or by the persons themselves, in any number and on each of the three days. Shown with a society that changes addresses until it is refused, on three days in a row: every accepted change has exactly one mail at its former mailbox on its day, and every refused one changed nothing |
+| AC-B113.4 | Given two societies, one of them refused on all three days, Then a change in the other is accepted and its message goes out at once. The messages of this class that persons and Society Admins cause are never more than `changed-per-day` for one day, and never more than the share for one society and day |
+| AC-B113.5 | Given the operator's command `change-email`, Then it is never refused for places and its message to the former mailbox goes out at once, also when the society and the installation have no place on any of the three days; it uses no place of a society |
+| AC-B113.6 | Given a person without a login address, When one is set on any way, Then no place is needed and nothing is refused for places |
+| AC-B113.7 | Given a refused change (AC-B113.2), Then the screen of the own change, on web and phone, and the screen on which a Society Admin changes the address of a person say that nothing was changed and when to try again, in three languages, with the text of AC-B091.5. No sender takes a second place for a message of this class, and no part of the worker waits for a place any more |
+
+**Tests.** `MailBudgetTest` and `MailBudgetIT`: the three days in order, all or none for a day, two servers take the last place of a day once, the share and the installation. `HeldMailIT` and `FormerMailboxIT`: the message of a later day goes out at 00:05 of that day, once, with the real time; nothing waits for a place at the send. A new test for AC-B113.3 with the test clock over three days (it is the scene of the finding from the side of the protection: the test asserts that every accepted change has its mail). `AccountMailLimitSecurityTesterIT.oneSocietyCannotStopTheMessagesOfAnother` stays green. `MyLoginEmailIT`, `PersonLoginEmailIT`, `OperatorCommandIT`: the refusal on two ways, never on the third. Component tests of the two screens for the refusal.
+
+**Older tests that expect the rule of before.** A test that expects "no place: the message waits and ends as Skipped after 3 days" now expects "no place on three days: the change is refused" (for example `HeldMailIT.afterThreeDaysWithoutAPlaceItEndsAsSkipped`). A test that expects "no place today: told the next day" stays true, because the next day has a place. The developer changes such an expectation, in his own tests and in those of the tester and the security tester, **only where this rule changes it,** names each test with the old and the new expectation in his notes, and deletes or loosens nothing else. The tester and the security tester read that list at the re-check.
+
+### 15.2 BUG-5, and D-7 against D-27: one place for a message, and three days for every reason (B-114)
+**BUG-5.** The worker took a place for every try. While the mail server failed, a few messages used up the share of a society, and its next messages waited for the next day although the mail server worked again.
+
+**D-7 against D-27 (point 4 of the tester).** A message without a place waited up to 3 days. A message whose mail server could not be reached was given up after four tries, about 36 minutes. Two ends for one promise.
+
+**Decision (default D-42).**
+1. **A place belongs to a message, not to a try.** For every e-mail that the worker sends, the place of the day is taken at the first try and counts for the day of that try; a later try of the same Delivery takes none. For the message to a former mailbox the place comes from the change (15.1), so no try takes one. *Why not "a try that reached no mail server gives its place back":* the application has no right to lower a counter, and it must not get one; a roll-back is the only way back, and the send is outside the transaction. *Why this lets no endless series through:* the number of tries of one message is fixed (4, or 9 below), so a day can see at most that many tries for each place. The dispatcher already works like this for its messages from memory.
+2. **One rule for the end of a message to a former mailbox: it lives 3 days from the change, whatever holds it up.** After a try that fails for a passing reason (the mail server cannot be reached, or answers "later") it is tried again after **1, 5 and 30 minutes, then after 2, 6, 12, 24 and 24 hours**: 9 tries at most, the last one about 69 hours after the first. A try is made only before the change is 3 days old; when the next one would come later, the message ends as "Failed" with the reason of the last try, and its address is deleted. So a mail server that is away for an hour, a night or two days does not cost the message.
+3. **Every other e-mail keeps its tries** (the worker 4: at once, after 1, 5 and 30 minutes; the dispatcher 3 from memory). The rule of point 2 holds for a Delivery with a stored address, which is this one type.
+4. **What ends a message at once, as today:** the mail server refuses it for good; or the result of a send is not known (15.3), then it is "Interrupted" and not sent again.
+
+- **Build.** `EmailSender.skipBeforeSend`: no place for a try after the first (the message carries its try number). `RetryPolicy`: a second list of pauses for a Delivery with a stored address, and the border of 3 days from `held_mail.created_at`, which is the time of the change since B-112. `ck_delivery_attempts` allows 10 tries, so **no migration.** The clean-up of V38 stays the last net for a message that no server looked at for 3 days; it still writes the reason "daily limit" then, which is not exact (limitation 3 of the rework notes, unchanged).
+
+| Criterion | Text |
+|---|---|
+| AC-B114.1 | Given e-mails that the worker sends, of any class, and a mail server that fails for a passing reason, Then each message uses one place of the day however many tries it has. The scene of BUG-5: the mail server is off, a society changes several login addresses, all tries of the first hour fail, the mail server is on again, one more address is changed: that message goes out at once |
+| AC-B114.2 | Given a message to a former mailbox and a mail server that cannot be reached, Then it is tried at once and after 1, 5 and 30 minutes and 2, 6, 12, 24 and 24 hours, 9 times at most, and never after the change is 3 days old. Given the mail server is back after 40 minutes, after 10 hours or after 2 days, Then the message goes out at the next try, once. Given it never comes back, Then the message ends as "Failed" with the reason of the last try, and the notification log shows each try |
+| AC-B114.3 | Given any other e-mail, Then its tries are as before (4 by the worker, 3 from memory), and no test of them has a changed expectation except for the number of places used |
+| AC-B114.4 | Given such a message, Then it is never sent twice: after a try whose result is not known it is "Interrupted" and has no further try; a refusal for good ends it at once; with two servers each try is made once. Its row in `held_mail` stays while it waits for a try and is gone with every end; the address is in no log line |
+| AC-B114.5 | Given a message that waits for a try, Then the notification log shows it as waiting with the time of the next try, and `change-email` says so in the words of 15.6 |
+
+**Tests.** `RetryPolicyTest`: both lists and the border of 3 days. `FormerMailboxIT`: the three returns of the mail server with the test clock; the end after the last try (`afterFourTriesTheMessageIsFailedAndTheAddressIsGone` becomes the same test with nine tries); two servers. `EmailDeliveryIT` and `MailBudgetIT`: the places used after tries that fail, for the classes `OTHER` and `ACCOUNT`. A test of the scene of BUG-5.
+
+### 15.3 BUG-4: an ordinary stop loses nothing that it can still know (B-115)
+**What it is.** At an ordinary stop the API ended the threads that send at once and closed the database while a send was running. A message that had not reached the mail server was not given back, and one that had reached it could not be recorded. Both ended as "Interrupted". Nobody outside chooses the moment, but every new version stops the server.
+
+**Decision (default D-43). Never twice stays first.** At an ordinary stop, after the web server has ended its requests and before anything else is closed:
+1. **No new message is taken:** the loop of the worker, the rounds and the first try after a commit take nothing more.
+2. **What was taken and has not started goes back to the queue** (the rule of B-112 for a worker that is stopping, now for every such message). It goes out once after the next start.
+3. **What is being sent is waited for, 15 seconds in all** (`hsp.notification.stop-wait`), and its result is recorded while the database is still open: sent, failed for good, or to be tried again.
+4. **What still runs after the 15 seconds is ended.** Its result is not known. It keeps its lease and ends as "Interrupted" after the next start, and is not sent again.
+
+The same order holds for the threads of the dispatcher (a message from memory that has not started cannot be given back, because its text is nowhere else; it ends as today) and for the operator's command when it ends.
+
+- **Build.** One ordered stop for `NotificationWorker`, `DeliveryWorker` and `NotificationDispatcher` in place of their three `@PreDestroy` methods, which interrupt at once today: a lifecycle step that Spring runs after the web server has stopped taking requests and before any bean is destroyed. The loop is told to end and is not interrupted while it records; the pools get `shutdown`, then the wait, then `shutdownNow`.
+- **The times, and the container.** `infra/server/compose.yaml` gives the API 40 seconds today (`stop_grace_period`), and the web server may already wait 30 seconds for running requests. 30 + 15 does not fit. **The API gets 60 seconds:** 30 for the web server (written into `application.yml` now, `server.shutdown: graceful` and `spring.lifecycle.timeout-per-shutdown-phase: 30s`, so that the sum can be read), 15 for the sends, 15 in reserve for the scheduler, the pool and the JVM. Java is process 1 of the image (`ENTRYPOINT ["java", …]`), so the stop signal reaches it. A check holds the sum: red when the two waits and 10 seconds do not fit into `stop_grace_period`.
+- **Why 15 seconds.** The mail settings end a connection try after 5 seconds and a read or write after 10; the tester measured about 2 seconds with a slow mail server. 15 covers an ordinary slow send. A mail server that hangs is not waited for.
+
+**What stays possible afterwards.** A process that is ended at once (killed, out of memory, power, or the 60 seconds are over), a mail server that gives no answer within the 15 seconds of a stop, or a database that cannot be reached when the result is to be written: a message that is being handed over in exactly that moment ends as "Interrupted" and is not sent again, because nobody can know whether it went out. The notification log shows it; the change, its record and the Inbox item stay. AC-B112.1 is read with this border: it speaks of a stop before the hand-over began (dated note in 14.5).
+
+| Criterion | Text |
+|---|---|
+| AC-B115.1 | Given an ordinary stop of the API while messages are being sent, Then no new message is taken, every message whose send has not started is given back and goes out once after the next start, and every send that ends within 15 seconds is recorded with its real result before the database closes |
+| AC-B115.2 | Given a send that still runs after the 15 seconds, Then it is ended, the message is "Interrupted" after the next start and is not sent again |
+| AC-B115.3 | Given the started server definition and a mail server that needs 250 ms for each answer, When the API is stopped in the ordinary way at least 20 times while a message to a former mailbox is on its way, at moments spread over the whole way, Then every message arrives exactly once and is recorded as sent; none is lost, none is "Interrupted", none arrives twice. Given killed processes, Then never twice, as before |
+| AC-B115.4 | Given the settings, Then the wait of the web server and the wait for the sends and 10 seconds fit into `stop_grace_period`, a check is red when they do not, and an ordinary stop of the started definition ends by itself (the exit code of the container is not 137) |
+| AC-B115.5 | Given the stop, Then it is the same for every Channel and for the operator's command, no test of batches 5 and 6 for "never twice" has a changed expectation, and the README ("A new version") names the 60 seconds and what "Interrupted" after a stop means |
+
+**Tests.** A test of the stop with a sender that answers after a second (recorded as sent), one that never answers and a short wait (interrupted, not sent again after a new worker starts), one whose call has not started (given back, sent once). `HeldMailIT.aServerThatStopsWhileSendingNeverSendsTwice` and `aServerThatIsStoppingGivesTheMessageBack` stay green. The check of the sum. The 20 stops of AC-B115.3 are the tester's, on the started definition.
+
+### 15.4 Point 4: in which cases a former mailbox is still not told
+One rule now: **every accepted change has its place, and its message is tried for 3 days from the change.** The sentence for the product owner:
+
+> **After the repair the former mailbox gets no mail only when its mail server refuses the address for good (for example the mailbox no longer exists) or the stored former address was never a valid address, when the server has e-mail switched off or cannot reach any mail server for the whole 3 days after the change, or when the server is ended at once (or its mail server gives no answer within 15 seconds while it stops) in the very moment the message is being handed over, in which case it is not sent again so that it can never arrive twice; in each of these cases the notification log shows it, and the change, its record and the Inbox item stay.**
+
+Not in this list any more: no place on a day, a place used by tries, a mail server that is away for less than about 3 days, an ordinary stop.
+
+### 15.5 SEC-G2-2: one action for each person (B-116)
+**What it is.** Since B-094 a refused try of a Society Admin counts. A request of the flat screens that names several new people counts as one try when it changes nothing, although the number of each of these people was looked at. So his limit of 50 actions an hour tells him about more numbers than it should. The answer about a number of another society stays neutral, and everything is recorded; it is Low.
+
+**Decision (default D-44, it changes D-18): repaired in the same run, because it is one rule in one class.**
+> **Every new person whose number was looked at for a Society Admin counts as one of his actions, whatever becomes of the request.**
+
+- A request that is saved counts one for each new person, as today.
+- A request that changes nothing, **for any reason,** counts one for each new person whose number was looked at before it ended.
+- The limit is asked before each number is looked at, as today: with fewer actions left than people, the request is refused with the limit, and the answer is the same for a number that is in use and one that is free (AC-B094.3).
+- The record stays one row `ADMIN_ACTION_REFUSED` with the kind only, for a refusal because of stored data (AC-B094.2). The People screens, which name one person, do not change.
+- **Build.** `PeopleAdminLimit` keeps, for the transaction, how many numbers were looked at through `ResidentAccessService.inviteResident` for a Society Admin; when the transaction rolls back, that many are counted in a transaction of their own, with the hook that B-094 built (`ActionLimiter`, section 13.7 row 17). The count of one that `refused` adds today is part of it, not on top. No migration, no text, no change of the contract.
+
+| Criterion | Text |
+|---|---|
+| AC-B116.1 | Given a Society Admin and a request of the tenancy or the transfer screen with several new people, When it is refused because of stored data at one of them, Then every person whose number was looked at up to and with that one counts towards his 50 actions an hour |
+| AC-B116.2 | Given such a request that changes nothing for any other reason, Then every person whose number was looked at counts as well |
+| AC-B116.3 | Given a request that is saved, Then it counts one for each new person, as before. Given fewer actions left than new people, Then the request is refused with the limit before the next number is looked at, with the same answer for a number in use and a free one, and one record of the limit in the hour |
+| AC-B116.4 | Given any of these, Then the record of a refusal is one row with the kind only; the People screens count as before (`AdminLimitIT` without a changed expectation); a request that is refused before any number was looked at counts nothing; a resident who adds a family member has his own limit, as before |
+
+**Tests.** `AdminLimitIT` and the tester's `AdminRefusalsTesterIT`: the five flat screens with several people, refused at the first, in the middle and at the last person, and a request that changes nothing for another reason; the count after each. Where `AdminRefusalsTesterIT` expects "one" for a request with several people, the expectation becomes the number of people looked at; the developer names it in his notes.
+
+### 15.6 The lines of `change-email` (B-117)
+The tester's two remarks are right. "No message was sent. Tell the person yourself" reads as the end, one line below "tries again"; and `NO_CONNECTION` alone is a word of the program. **Decision (default D-45), English, for the operator only:**
+
+| Case of one mail | Line |
+|---|---|
+| Accepted | `Message to the old address <masked>: accepted by the mail server.` (as today) |
+| Waits for its next try | `Message to the old address <masked>: not sent yet, <reason>. The running server tries again for up to 3 days; the notification log shows the result.` |
+| Ended without a mail | `Message to the new address <masked>: not sent, <reason>.` |
+
+`<reason>` is plain words with the word of the program in brackets, so that it can be found in the log: `the mail server could not be reached (NO_CONNECTION)`, `the mail server did not take it (PROVIDER_ERROR)`, `the mail server refused the address (ADDRESS_REFUSED)`, `e-mail is not set up on this server (NOT_SET_UP)`, `the e-mails of today are used up (DAILY_EMAIL_LIMIT)`, `the send was cut off and is not repeated (INTERRUPTED)`; any other reason by its word alone. The line "waits, because the e-mails of today are used up" goes away: the operator's message waits for no place (15.1).
+
+| The two mails together | Last line |
+|---|---|
+| At least one accepted, none waits | none, as today |
+| One waits | `The change is made. A message still waits and the running server sends it. If the notification log shows "Failed" for it later, tell the person yourself.` |
+| None accepted, none waits | `The change is made, but no message was sent and none waits. Tell the person yourself.` |
+
+| Criterion | Text |
+|---|---|
+| AC-B117.1 | Given `change-email` and a mail that waits for its next try, Then its line and the last line are the ones above; the words "no message was sent" do not appear while a message waits |
+| AC-B117.2 | Given a mail that ended without being sent, Then its line gives the reason in plain words with the word of the program in brackets. Given no mail was accepted and none waits (for example without mail settings), Then the last line says "no message was sent" (F-025 AC-10.6) and "Tell the person yourself" |
+| AC-B117.3 | Given the README part about `change-email`, Then it says the same, with the 3 days; no line holds a full number or address |
+
+**Tests.** `OperatorCommandIT`: the three cases of the last line, and the reasons that can occur there.
+
+### 15.7 Batches 7 to 11: what changes
+**No migration is needed for any of the five repairs: the next migration stays V39 (batch 7), and V39 to V42 stand as in section 4.** If the developer finds he needs one after all, it is V39, the later ones move up by one, and he corrects every place that names them (section 4, sections 9 and 13.7, `fix-round-plan.md` sections 2 and 3, the lists that follow a migration) and says so first in his notes. No task and no criterion of batches 7 to 11 changes. What they must know is in the rows 21 to 26 added to section 13.7.
+
+### 15.8 The repair run: five tasks, 24 criteria
+One developer run, in this order, one commit for each task. Step 7c of `fix-round-plan.md`. Afterwards the tester and the security tester check **only the repaired points** (step 7d): the 24 criteria, AC-B112.1 again, the tests that got a new expectation, and for the security tester the two findings on his own evidence. Then the Manager closes the gate.
+
+| Task | Item | Description | Satisfies | Address, screen or place |
+|---|---|---|---|---|
+| T-6.8 | B-113 (SEC-G2-1) | The place of the message to a former mailbox is taken with the change, on one of three days; no place, no change; the operator's command needs none (15.1) | AC-B113.1 to .7 | The two ways that change a login address through the API (`POST` of the own change, last step; the change by a Society Admin), `change-email`; `MailBudget`, `AddressChangeMessages`, `NotificationStore`, `DeliveryWorker`, `AccountNotificationTypes`; the two screens (text of AC-B091.5) |
+| T-6.9 | B-114 (BUG-5, D-7 with D-27) | One place for a message; the message to a former mailbox is tried for 3 days, 9 times (15.2) | AC-B114.1 to .5 | `EmailSender`, `RetryPolicy`, `DeliveryWorker`; notification log |
+| T-6.10 | B-115 (BUG-4) | The ordered stop; 60 seconds for the container (15.3) | AC-B115.1 to .5 | `NotificationWorker`, `DeliveryWorker`, `NotificationDispatcher`; `application.yml`, `infra/server/compose.yaml`, README |
+| T-6.11 | B-116 (SEC-G2-2) | One action for each new person on the flat screens (15.5) | AC-B116.1 to .4 | The flat addresses that can invite people (owner, transfer, tenancy, co-tenant, family by a Society Admin); `PeopleAdminLimit`, `ResidentAccessService` |
+| T-6.12 | B-117 | The lines of `change-email` (15.6) | AC-B117.1 to .3 | `SetupCommand`; README |
+
+**Contract:** no endpoint, no field and no error code is new. `429 RATE_LIMITED` with `limit: account-mail` can now also answer the last step of an own change and the change by a Society Admin. **Security:** no right changes. `held_mail` keeps its policy and its rights; the application still cannot lower a mail counter; the refusal for places tells the caller nothing about another person. **Counts:** 193 + 24 = **217 criteria** in the round; the re-check judges the 24 and AC-B112.1 again.
+
+| Criterion | Task | Endpoint, screen or place |
+|---|---|---|
+| AC-B113.1 to .4, .6 | T-6.8 | The own change and the change by a Society Admin; `MailBudget`, `held_mail` |
+| AC-B113.5 | T-6.8 | `change-email` |
+| AC-B113.7 | T-6.8 | "Change e-mail address" (web, phone); the People screen of a Society Admin |
+| AC-B114.1 to .5 | T-6.9 | The worker; notification log; `change-email` (.5) |
+| AC-B115.1 to .5 | T-6.10 | The stop of the API and of the command; `compose.yaml`; README |
+| AC-B116.1 to .4 | T-6.11 | The flat screens of a Society Admin |
+| AC-B117.1 to .3 | T-6.12 | `change-email`; README |
+
+### 15.9 New defaults (none is approved)
+| # | Item | Question | Default applied, product owner to review |
+|---|---|---|---|
+| D-41 | B-113 (changes D-7 and D-27) | What happens when the message to a former mailbox has no place? | The place is taken with the change, today or on one of the next two days. If none of the three days has one, the login address is **not changed** and the person reads when to try again (the next day). The operator's command needs no place. In return every accepted change has its message for sure. With the share of 5 that is 15 changes of an address in three days for a society among many; one society alone has 40 a day |
+| D-42 | B-114 (D-7 with D-27) | How long does HSP try to tell a former mailbox, and what does a failed try cost? | 3 days from the change for every reason: 9 tries, at once, after 1, 5 and 30 minutes and after 2, 6, 12, 24 and 24 hours. A place of the day belongs to a message and not to a try, for every e-mail of the worker |
+| D-43 | B-115 | How long may a stop of the server take? | It waits up to 15 seconds for e-mails that are being sent. The container gets 60 seconds instead of 40 |
+| D-44 | B-116 (changes D-18) | How does a request with several people count for a Society Admin? | One action for each new person whose number was looked at, also when the request changes nothing |
+| D-45 | B-117 | What does `change-email` say about a mail that is not out yet? | The lines of 15.6: plain words, the word of the program in brackets, and "tell the person yourself" only when nothing waits |
+
+### 15.10 What I checked and what I did not
+- **Read in the code:** every class named in the head of this section. That the place of a message to a former mailbox is taken at the send and for each try, that the three stops interrupt at once, that `ck_delivery_attempts` allows 10 tries, that `mail_daily_count` has a row for each day, and the 40 seconds of the container are read there, not taken from the reports.
+- **Not run:** no test, no container, no server. The figures of the reports (the lost messages of BUG-4, the times of a send) are the tester's.
+- **Not checked, for the developer:** that Spring's wait for running requests is 30 seconds in this application today (it is written down explicitly now either way); whether the screen of a Society Admin already shows the text of AC-B091.5 for this answer or needs one line; where the try number of a requeued call starts (the place must be taken exactly once for a message).
+- **Not run, by nobody:** a real server, a real domain, a public certificate, a real mailbox, the device checks.
+
 ## ▶ START NEXT AGENT
-See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, before gate G-2"). The block for batch 2 that stood here is out of date (section 13.7, row 12).
+See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, repairs after gate G-2"). The block for batch 2 that stood here is out of date (section 13.7, row 12).

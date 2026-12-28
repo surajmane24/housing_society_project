@@ -146,7 +146,7 @@ Architect decides: the limit that does not punish the owner, with the count of n
 
 #### B-091 The old mailbox is always told
 **Default D-7 applied, product owner to review:** the message to the old mailbox is always sent, if need be the next day; a share for each society.
-- **AC-B091.1** Given the account mails of the day are used up, When a login address is changed, Then the message to the old mailbox (F-025 AC-8.5 a) still goes out at once from a kept place, or on the next day; it is never left out.
+- **AC-B091.1** Given the account mails of the day are used up, When a login address is changed, Then the message to the old mailbox (F-025 AC-8.5 a) still goes out at once from a kept place, or on the next day; it is never left out. *Dated note 2026-12-28, architect, after gate G-2 (`02-design.md` 15.1, B-113, default D-41, not approved): the place of this message is taken with the change, on today or one of the next two days. When none of these days has a place, the change is refused and nothing is changed (as AC-B091.5 says for the code); so no accepted change is left without its message. The operator's command needs no place.*
 - **AC-B091.2** Given the three ways (the person himself, the Society Admin, the operator), Then AC-B091.1 holds for each; F-025 AC-8.5, AC-9.5 and AC-10.2 are met.
 - **AC-B091.3** Given two societies, When one uses up its share of account mails, Then the other still gets its codes and messages.
 - **AC-B091.4** Given a message that goes out the next day, Then it names the real date and time of the change and is sent once.
@@ -184,7 +184,7 @@ Texts without a name (the rest of each mail stays as it is)
 Architect decides: how far back a role change counts.
 
 #### B-094 Refused actions of a Society Admin count
-- **AC-B094.1** Given a Society Admin whose invite, change of a number or change of an address is refused because of stored data (for example the number is in use), Then the try counts towards his 50 actions an hour (F-025 AC-12.7). **Default D-18 applied, product owner to review:** one count for done and refused actions, no second smaller limit.
+- **AC-B094.1** Given a Society Admin whose invite, change of a number or change of an address is refused because of stored data (for example the number is in use), Then the try counts towards his 50 actions an hour (F-025 AC-12.7). **Default D-18 applied, product owner to review:** one count for done and refused actions, no second smaller limit. *Dated note 2026-12-28, architect, after gate G-2 (`02-design.md` 15.5, B-116, default D-44, not approved): on the flat screens, where one request can name several new people, every new person whose number was looked at counts as one action, also when the request changes nothing.*
 - **AC-B094.2** Given such a refusal, Then a record is written that names the admin and the kind of action, without the number and without the address.
 - **AC-B094.3** Given the limit is reached, Then the refusal and the one record an hour are as today; a plain mistake in a field (wrong format) is not counted. `AdminLimitIT` is extended.
 
