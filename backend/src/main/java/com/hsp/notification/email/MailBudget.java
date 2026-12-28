@@ -108,6 +108,19 @@ public class MailBudget {
     }
 
     /**
+     * The same for an e-mail without which a request is worth nothing (B-091: the code of an address change): joins the transaction of the caller.
+     * When there is no place the caller must throw, so that everything is rolled back, also what was taken here. The sender takes no second place
+     * ({@code NotificationTypeDefinition.placeTakenByRequest}).
+     *
+     * @return empty when the place was taken, else the time when there are places again: the start of the next day in India
+     */
+    public Optional<Instant> takeInRequest(MailClass mailClass, UUID society) {
+        Allowance allowance = allowance(mailClass);
+        Counted counted = tx.execute(status -> takeCounters(allowance, society));
+        return report(allowance, society, counted) == Place.TAKEN ? Optional.empty() : Optional.of(BusinessTime.startOfDay(allowance.day().plusDays(1)));
+    }
+
+    /**
      * Takes every place of one login code, in one transaction of its own and all or none (design 5.3): the place of the mailbox, of the
      * installation and of the society. A roll-back is the only way back, because the application role may not delete a counter row. So a refused
      * code uses no place of the mailbox, and a full mailbox uses no place of the society. Call it outside a transaction and with no lock held;
@@ -170,7 +183,7 @@ public class MailBudget {
         if (all.isEmpty()) {
             return new Counted(Place.INSTALLATION_LIMIT, a.limit());
         }
-        if (a.mailClass().sharedBetweenSocieties() && store.take(a.day(), a.mailClass(), society, a.share()).isEmpty()) {
+        if (a.mailClass().sharedBetweenSocieties() && !MailBudgetStore.INSTALLATION.equals(society) && store.take(a.day(), a.mailClass(), society, a.share()).isEmpty()) {
             return new Counted(Place.SOCIETY_LIMIT, 0);
         }
         return new Counted(Place.TAKEN, all.getAsInt());
@@ -178,7 +191,7 @@ public class MailBudget {
 
     private Allowance allowance(MailClass mailClass) {
         int limit = limitOf(mailClass);
-        int share = mailClass.sharedBetweenSocieties() ? share(limit, limits.societyFloor(), activeSocieties()) : limit;
+        int share = mailClass.sharedBetweenSocieties() ? share(limit, floorOf(mailClass), activeSocieties()) : limit;
         return new Allowance(mailClass, BusinessTime.today(clock), limit, share);
     }
 
@@ -198,7 +211,22 @@ public class MailBudget {
             case ACCOUNT -> limits.accountPerDay();
             case OTHER -> limits.otherPerDay();
             case OPERATOR -> OPERATOR_PER_DAY;
+            case CHANGED -> limits.changedPerDay();
         };
+    }
+
+    private int floorOf(MailClass mailClass) {
+        return switch (mailClass) {
+            case LOGIN, OTHER -> limits.societyFloor();
+            case ACCOUNT -> limits.accountSocietyFloor();
+            case CHANGED -> limits.changedSocietyFloor();
+            case OPERATOR -> OPERATOR_PER_DAY; // it has no share
+        };
+    }
+
+    /** What becomes of the next e-mails of the class: the messages to a former address wait, all others are not sent (B-091). */
+    private static String next(MailClass mailClass, String otherwise) {
+        return mailClass == MailClass.CHANGED ? "wait for the next day" : otherwise;
     }
 
     /** AC-2.6: the limit divided by the active societies, at least the floor, at most the limit; one society has the whole limit. */
@@ -222,8 +250,8 @@ public class MailBudget {
      */
     private void warnSociety(Allowance a, UUID society) {
         if (!a.day().equals(warnedSociety.put(new SocietyClass(a.mailClass(), society), a.day()))) {
-            log.warn("The society {} has used its share of {} e-mails of the class {} for today: its further e-mails of this class are skipped until midnight",
-                    society, a.share(), a.mailClass());
+            log.warn("The society {} has used its share of {} e-mails of the class {} for today: its further e-mails of this class {}",
+                    society, a.share(), a.mailClass(), next(a.mailClass(), "are skipped until midnight"));
         }
     }
 
@@ -231,7 +259,8 @@ public class MailBudget {
     private void warn(MailClass mailClass, LocalDate today, int used, int limit) {
         if (used >= limit) {
             if (!today.equals(warnedAt100.put(mailClass, today))) {
-                log.warn("The daily e-mail limit of {} is reached for the class {}: further e-mails of this class are skipped today", limit, mailClass);
+                log.warn("The daily e-mail limit of {} is reached for the class {}: further e-mails of this class {}", limit, mailClass,
+                        next(mailClass, "are skipped today"));
             }
         } else if (used * 100L >= limit * (long) WARN_PERCENT && !today.equals(warnedAt80.put(mailClass, today))) {
             log.warn("{} % of the daily e-mail limit of {} is used for the class {}", WARN_PERCENT, limit, mailClass);

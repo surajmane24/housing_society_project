@@ -1,0 +1,323 @@
+package com.hsp.notification;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.hsp.account.service.AccountNotificationTypes;
+import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.security.Role;
+import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.MutableClock;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.time.BusinessTime;
+import com.hsp.notification.api.ChannelSender.SendResult;
+import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.NotificationRequest;
+import com.hsp.notification.api.NotificationService;
+import com.hsp.notification.api.NotificationTypeDefinition;
+import com.hsp.notification.api.RecipientRule;
+import com.hsp.notification.api.Value;
+import com.hsp.notification.service.NotificationCleanupJob;
+import com.hsp.notification.store.NotificationStore;
+import com.hsp.people.entity.Member;
+import com.hsp.people.entity.MemberStatus;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * B-091 (AC-B091.2, .3): the message to the mailbox a person had, when no place of the day is left. It waits for the next day, goes out once and is never
+ * left out for a missing place before 3 days are over; its address is gone with the result. The sender is the recording one; with the real counters and a
+ * real mail server: {@code AccountMailLimitSecurityTesterIT}.
+ */
+@ExtendWith(OutputCaptureExtension.class)
+class HeldMailIT extends AbstractIntegrationTest {
+
+    private static final LocalDate DAY = LocalDate.of(2027, 5, 10);
+
+    @Autowired TestLogin login;
+    @Autowired NotificationService notifications;
+    @Autowired NotificationStore store;
+    @Autowired NotificationCleanupJob cleanup;
+    @Autowired NotificationTestSupport nts;
+    @Autowired TransactionTemplate tx;
+    @Autowired MutableClock clock;
+    @Autowired JdbcTemplate app;
+    @Autowired @Qualifier("recordingEmailSender") RecordingSender email;
+    final JdbcTemplate owner = OwnerJdbc.template();
+    private Member member;
+    private UUID society;
+    private String to;
+
+    @BeforeEach
+    void aPersonAtNoon() {
+        email.reset();
+        clock.setToday(DAY);
+        member = login.member(login.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        society = member.getSocietyId();
+        to = "former." + UUID.randomUUID().toString().substring(0, 12) + "@example.in";
+    }
+
+    @AfterEach
+    void clean() {
+        email.reset();
+        clock.reset();
+        owner.update("delete from held_mail where society_id = ?", society);
+        owner.update("delete from notification_request where society_id = ?", society);
+    }
+
+    private void tell(Member m, String address) {
+        SocietyContext.runAs(m.getSocietyId(), () -> tx.execute(s -> notifications.requestNow(NotificationRequest.of(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD)
+                .key("t:" + UUID.randomUUID()).recipients(RecipientRule.persons(m.getId())).toAddress(EmailAddress.of(address)).value("name", Value.text("Asha Test"))
+                .value("society", Value.text("Green Park")).value("when", Value.text("10-May-2027 12:00")).value("by", Value.label("loginemail.by.admin")).build())));
+    }
+
+    /** The message finds no place; {@code days} more rounds after midnight will find none either. */
+    private void hold(int days) {
+        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1 + days);
+        tell(member, to);
+        assertThat(held()).hasSize(1);
+        assertThat(email.calls()).isEmpty();
+    }
+
+    private void at(LocalDate day, LocalTime time) {
+        clock.setToday(day);
+        clock.advance(Duration.between(LocalTime.NOON, time));
+    }
+
+    private List<Map<String, Object>> held() {
+        return owner.queryForList("select * from held_mail where society_id = ?", society);
+    }
+
+    private Map<String, Object> delivery() {
+        return nts.deliveriesOf(member.getId()).getFirst();
+    }
+
+    private Instant instant(Object column) {
+        return ((java.sql.Timestamp) column).toInstant();
+    }
+
+    /** AC-B091.2, .3: 00:05 of the next day in India, not earlier, once; the attempt says why; the text keeps the time of the change. */
+    @Test
+    void theMessageGoesOutAfterMidnightInIndiaOnce(CapturedOutput output) {
+        hold(0);
+        assertThat(delivery()).containsEntry("status", "QUEUED").containsEntry("reason", null).containsEntry("attempt_count", 0);
+        assertThat(instant(delivery().get("next_attempt_at"))).isEqualTo(BusinessTime.startOfDay(DAY.plusDays(1)).plus(Duration.ofMinutes(5)));
+        assertThat(nts.attemptsOf((UUID) delivery().get("id"))).singleElement().satisfies(a -> assertThat(a).containsEntry("result", "NOT_SENT").containsEntry("reason", "HELD_FOR_NEXT_DAY"));
+        for (LocalTime early : List.of(LocalTime.of(18, 0), LocalTime.of(23, 59))) {
+            at(DAY, early);
+            nts.sendOnly(society);
+        }
+        at(DAY.plusDays(1), LocalTime.of(0, 1));
+        nts.sendOnly(society);
+        assertThat(email.calls()).isEmpty();
+
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        for (int i = 0; i < 3; i++) {
+            nts.sendOnly(society);
+        }
+        assertThat(email.calls()).singleElement().satisfies(m -> {
+            assertThat(m.addressOverride().value()).isEqualTo(to);
+            assertThat(m.body()).contains("changed on 10-May-2027 12:00 by your Society Admin");
+        });
+        assertThat(delivery()).containsEntry("status", "SENT").containsEntry("attempt_count", 1);
+        assertThat(held()).as("the address is gone").isEmpty();
+        assertThat(output.getAll()).doesNotContain(to);
+        for (String table : List.of("notification_request", "notification", "delivery", "delivery_attempt")) {
+            assertThat(owner.queryForList("select t::text from " + table + " t where society_id = ?", String.class, society)).as(table).isNotEmpty().noneMatch(row -> row.contains(to));
+        }
+    }
+
+    /** Two servers find the waiting messages at the same moment. */
+    @Test
+    void twoServersSendEachMessageOnce() throws Exception {
+        int messages = 30;
+        email.noPlace(DeliveryReason.SOCIETY_EMAIL_LIMIT, messages);
+        for (int i = 0; i < messages; i++) {
+            tell(member, i + to);
+        }
+        assertThat(held()).hasSize(messages);
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        email.delay(5);
+        CountDownLatch go = new CountDownLatch(1);
+        try (ExecutorService servers = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> rounds = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                rounds.add(servers.submit(() -> {
+                    go.await();
+                    return nts.sendOnly(society);
+                }));
+            }
+            go.countDown();
+            for (Future<?> round : rounds) {
+                round.get();
+            }
+        }
+        nts.sendOnly(society);
+        assertThat(email.calls()).hasSize(messages);
+        assertThat(email.calls().stream().map(m -> m.addressOverride().value()).distinct()).hasSize(messages);
+        assertThat(nts.deliveriesOf(member.getId())).allSatisfy(d -> assertThat(d).containsEntry("status", "SENT"));
+        assertThat(held()).isEmpty();
+    }
+
+    /** The mail server does not answer the next day: the usual tries, always to the former address, which stays until the end. */
+    @Test
+    void aPassingErrorOfTheMailServerLosesNothing() {
+        hold(0);
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        email.answer(SendResult.temporary(DeliveryReason.NO_CONNECTION));
+        nts.sendOnly(society);
+        assertThat(delivery()).containsEntry("status", "QUEUED").containsEntry("attempt_count", 1);
+        assertThat(held()).hasSize(1);
+        at(DAY.plusDays(1), LocalTime.of(0, 8));
+        nts.sendOnly(society);
+        assertThat(email.calls()).hasSize(2).allSatisfy(m -> assertThat(m.addressOverride().value()).isEqualTo(to));
+        assertThat(delivery()).containsEntry("status", "SENT");
+        assertThat(held()).isEmpty();
+    }
+
+    /** The server stopped while it was sending: the mail may have gone out, so it is never sent again, and the address is gone. */
+    @Test
+    void aServerThatStopsWhileSendingNeverSendsTwice() {
+        hold(0);
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        Instant now = clock.instant();
+        var claimed = SocietyContext.runAs(society, () -> tx.execute(s -> store.claimDeliveries(now, now.plus(Duration.ofMinutes(2)).truncatedTo(ChronoUnit.MICROS), 10, "server-a")));
+        assertThat(claimed).singleElement().satisfies(c -> {
+            assertThat(c.held().toAddress()).isEqualTo(to);
+            assertThat(c + " " + c.held()).doesNotContain(to);
+        });
+        nts.sendOnly(society);
+        assertThat(email.calls()).as("the other server has it").isEmpty();
+        clock.advance(Duration.ofMinutes(3));
+        nts.sendOnly(society);
+        assertThat(delivery()).containsEntry("status", "FAILED").containsEntry("reason", "INTERRUPTED");
+        assertThat(held()).isEmpty();
+        assertThat(email.calls()).isEmpty();
+    }
+
+    /** The server stopped before the send began (no free thread): back in the queue, still waiting. */
+    @Test
+    void aMessageThatWasNotStartedKeepsWaiting() {
+        hold(0);
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        Instant now = clock.instant();
+        Instant lease = now.plus(Duration.ofMinutes(2)).truncatedTo(ChronoUnit.MICROS);
+        SocietyContext.runAs(society, () -> tx.executeWithoutResult(s -> {
+            var c = store.claimDeliveries(now, lease, 10, "server-a").getFirst();
+            assertThat(store.requeueNotStarted(c.id(), c.attemptId(), lease, now, "server-a")).isTrue();
+        }));
+        assertThat(held()).hasSize(1);
+        nts.sendOnly(society);
+        assertThat(email.calls()).singleElement().satisfies(m -> assertThat(m.addressOverride().value()).isEqualTo(to));
+        assertThat(held()).isEmpty();
+    }
+
+    /** D-27: one more try each day, after 3 days the message ends as Skipped and its address is gone. Waiting uses up none of the tries. */
+    @Test
+    void afterThreeDaysWithoutAPlaceItEndsAsSkipped() {
+        hold(3);
+        for (int day = 1; day <= 2; day++) {
+            at(DAY.plusDays(day), LocalTime.of(0, 6));
+            nts.sendOnly(society);
+            nts.sendOnly(society);
+            assertThat(delivery()).as("day " + day).containsEntry("status", "QUEUED").containsEntry("attempt_count", 0);
+            assertThat(held()).singleElement().satisfies(h -> assertThat(instant(h.get("created_at"))).as("the first day counts").isBefore(BusinessTime.startOfDay(DAY.plusDays(1))));
+        }
+        at(DAY.plusDays(3), LocalTime.of(0, 6));
+        nts.sendOnly(society);
+        assertThat(delivery()).containsEntry("status", "SKIPPED").containsEntry("reason", "DAILY_EMAIL_LIMIT");
+        assertThat(held()).isEmpty();
+        assertThat(email.calls()).isEmpty();
+        assertThat(nts.attemptsOf((UUID) delivery().get("id"))).extracting(a -> a.get("reason"))
+                .containsExactly("HELD_FOR_NEXT_DAY", "HELD_FOR_NEXT_DAY", "HELD_FOR_NEXT_DAY", "DAILY_EMAIL_LIMIT");
+    }
+
+    /** The server was off for days: a message that is too old does not go out any more, a younger one does. */
+    @Test
+    void aServerThatWasOffSendsOnlyWhatIsNotTooOld() {
+        hold(0);
+        at(DAY.plusDays(2), LocalTime.of(20, 0));
+        String younger = "x" + to;
+        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
+        tell(member, younger);
+        at(DAY.plusDays(4), LocalTime.of(9, 0));
+        nts.sendOnly(society);
+        assertThat(email.calls()).singleElement().satisfies(m -> assertThat(m.addressOverride().value()).isEqualTo(younger));
+        assertThat(nts.deliveriesOf(member.getId())).extracting(d -> d.get("status")).containsExactlyInAnyOrder("SKIPPED", "SENT");
+        assertThat(held()).isEmpty();
+    }
+
+    /** The daily clean-up does the same without a worker, in all societies; what a server holds at this moment and what is younger stays. */
+    @Test
+    void theCleanUpEndsWhatWaitedTooLong() {
+        clock.reset(); // the clean-up has the clock of the database
+        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 3);
+        for (String who : List.of("old", "claimed", "young")) {
+            tell(member, who + to);
+        }
+        owner.update("update held_mail set created_at = now() - interval '73 hours' where to_address in (?, ?)", "old" + to, "claimed" + to);
+        owner.update("update held_mail set created_at = now() - interval '71 hours' where to_address = ?", "young" + to);
+        owner.update("update delivery set claimed_until = now() + interval '1 minute' where id = (select delivery_id from held_mail where to_address = ?)", "claimed" + to);
+        UUID old = owner.queryForObject("select delivery_id from held_mail where to_address = ?", UUID.class, "old" + to);
+        cleanup.run();
+        assertThat(held()).extracting(h -> h.get("to_address")).containsExactlyInAnyOrder("claimed" + to, "young" + to);
+        assertThat(owner.queryForMap("select status, reason, finished_at is not null as finished from delivery where id = ?", old)).containsEntry("status", "SKIPPED")
+                .containsEntry("reason", "DAILY_EMAIL_LIMIT").containsEntry("finished", true);
+        assertThat(owner.queryForObject("select count(*) from delivery where recipient_member_id = ? and status = 'QUEUED'", Integer.class, member.getId())).isEqualTo(2);
+    }
+
+    /** ADR-012: another society reads and removes nothing, and nobody can send a waiting message somewhere else. */
+    @Test
+    void theAddressBelongsToItsSocietyAndCannotBeChanged() {
+        hold(0);
+        UUID other = login.society().getId();
+        SocietyContext.runAs(other, () -> tx.executeWithoutResult(s -> {
+            assertThat(app.queryForObject("select count(*) from held_mail", Integer.class)).isZero();
+            assertThat(app.update("delete from held_mail")).isZero();
+        }));
+        SocietyContext.runAs(society, () -> tx.executeWithoutResult(s -> assertThat(app.queryForObject("select count(*) from held_mail", Integer.class)).isEqualTo(1)));
+        for (String sql : List.of("update held_mail set to_address = 'x@example.in'", "update held_mail set created_at = now()", "truncate held_mail")) {
+            assertThatThrownBy(() -> SocietyContext.runAs(society, () -> tx.executeWithoutResult(s -> app.update(sql)))).as(sql).rootCause().hasMessageContaining("permission denied");
+        }
+        // an old request goes with everything that belongs to it, also the address
+        owner.update("delete from notification_request where society_id = ?", society);
+        assertThat(held()).isEmpty();
+    }
+
+    /** Only a message with an address of its own and without a secret can wait: the worker sends the stored text. */
+    @Test
+    void aCodeCanNeverWait() {
+        for (NotificationTypeDefinition.Builder wrong : List.of(type().addressFromRequest().anyStatus().transientValues(), type().addressFromRequest(), type().anyStatus())) {
+            assertThatThrownBy(() -> wrong.formerAddressMail().build()).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("can wait only");
+        }
+        assertThat(type().addressFromRequest().anyStatus().formerAddressMail().build().mailClass()).isEqualTo(com.hsp.notification.api.MailClass.CHANGED);
+    }
+
+    private static NotificationTypeDefinition.Builder type() {
+        return NotificationTypeDefinition.of("TEST_X", "ACCOUNT").channels(com.hsp.notification.api.Channel.EMAIL);
+    }
+}

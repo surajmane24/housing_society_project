@@ -70,6 +70,21 @@ describe('S-62: my login address (US-8)', () => {
     expect(screen.queryByText('Other devices will be logged out.')).toBeNull();
   });
 
+  it('no place for the code today: it says so and stays where it is (B-091)', async () => {
+    await renderApp(<ChangeEmailScreen />, {
+      fetch: fakeServer({
+        ...me,
+        [`GET ${BASE}`]: state('NONE'),
+        [`POST ${BASE}`]: () => problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 }),
+      }).fetch,
+    });
+    await press('change-email-start');
+    expect(
+      await screen.findByText(/^No more codes for an address change can be sent today\. Nothing was changed\./),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('change-email-current-code')).toBeNull();
+  });
+
   it('Cancel ends the change on the server and goes back to the profile', async () => {
     const server = fakeServer({
       ...me,

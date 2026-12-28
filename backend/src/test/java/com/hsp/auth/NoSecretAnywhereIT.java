@@ -14,7 +14,9 @@ import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.notification.NotificationTestSupport;
 import com.hsp.notification.RecordingSender;
+import com.hsp.notification.api.DeliveryReason;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.society.entity.Society;
@@ -62,6 +64,7 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
     @Autowired RecordingLoginCodeSender sender;
     @Autowired HmacHasher hasher;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender mails;
+    @Autowired NotificationTestSupport nts;
     final JdbcTemplate owner = OwnerJdbc.template();
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<String> answers = new ArrayList<>();
@@ -229,7 +232,10 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         return java.util.regex.Pattern.compile("(?<![0-9])[0-9]{6}(?![0-9])").matcher(mails.calls().getLast().body()).results().findFirst().orElseThrow().group();
     }
 
-    /** Slice D: the own change with a wrong code, a refused address and a mail that fails, then a change by the Society Admin. */
+    /**
+     * Slice D: the own change with a wrong code, a refused address and a mail that fails, then a change by the Society Admin. B-091: his message to the former
+     * mailbox waits for the next day; {@code held_mail} is the one table that keeps an address meanwhile, and nothing of it is in a log.
+     */
     @Test
     void noCodeNoAddressAndNoNumberIsLeftBehindByAChange(CapturedOutput output) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
@@ -264,9 +270,15 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             secrets.put("code " + secrets.size(), fresh);
             step(me, "/new-code", "{\"email\":\"" + failed + "\",\"code\":\"" + fresh + "\"}", "40");
             assertThat(request("POST", "me/login-email/change/new-code", me, "{\"email\":\"" + first + "\",\"code\":\"" + fresh + "\"}")).startsWith("200").contains(first);
+            mails.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
             Long version = owner.queryForObject("select version from society_member where id = ?", Long.class, me.member().getId());
             assertThat(request("PUT", "people/" + me.member().getId() + "/login-email", admin, "{\"email\":\"" + second + "\",\"version\":" + version
                     + ",\"confirmed\":true}")).startsWith("200").contains(second);
+            assertThat(owner.queryForList("select to_address from held_mail where society_id = ?", String.class, admin.society().getId())).containsExactly(first);
+            owner.update("update delivery set next_attempt_at = now() - interval '1 minute' where id in (select delivery_id from held_mail where society_id = ?)", admin.society().getId());
+            nts.sendOnly(admin.society().getId());
+            assertThat(mails.calls().getLast().addressOverride().value()).isEqualTo(first);
+            assertThat(owner.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
         } finally {
             root.setLevel(before);
             mails.reset();

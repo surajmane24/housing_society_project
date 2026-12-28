@@ -176,7 +176,7 @@ public class DefaultNotificationService implements NotificationService {
     public List<MailOutcome> mailOutcomes(String type, String key) {
         return requests.findByTypeAndRequestKey(type, key).stream().flatMap(r -> notifications.findByRequestId(r.getId()).stream())
                 .flatMap(n -> deliveries.findByNotificationId(n.getId()).stream()).filter(d -> d.getChannel() == Channel.EMAIL)
-                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getReason())).toList();
+                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getStatus() == DeliveryStatus.QUEUED, d.getReason())).toList();
     }
 
     @Override

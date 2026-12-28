@@ -25,6 +25,7 @@ public class RecordingSender implements ChannelSender {
     private final List<OutgoingMessage> calls = new CopyOnWriteArrayList<>();
     private final Map<UUID, AtomicInteger> callsPerDelivery = new ConcurrentHashMap<>();
     private final Queue<SendResult> script = new ConcurrentLinkedQueue<>();
+    private final Queue<DeliveryReason> skips = new ConcurrentLinkedQueue<>();
     private final Set<UUID> unreachable = ConcurrentHashMap.newKeySet();
     private volatile long delayMillis;
     private volatile java.util.concurrent.CountDownLatch gate;
@@ -52,6 +53,18 @@ public class RecordingSender implements ChannelSender {
         return unreachable.contains(memberId)
                 ? Optional.of(channel == Channel.PUSH ? DeliveryReason.NO_DEVICE : DeliveryReason.NO_CONFIRMED_EMAIL)
                 : Optional.empty();
+    }
+
+    @Override
+    public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
+        return Optional.ofNullable(skips.poll());
+    }
+
+    /** The next messages find no place of the day, for this reason; afterwards every message has one. */
+    public void noPlace(DeliveryReason reason, int times) {
+        for (int i = 0; i < times; i++) {
+            skips.add(reason);
+        }
     }
 
     @Override
@@ -138,6 +151,7 @@ public class RecordingSender implements ChannelSender {
         calls.clear();
         callsPerDelivery.clear();
         script.clear();
+        skips.clear();
         unreachable.clear();
         delayMillis = 0;
         gate = null;

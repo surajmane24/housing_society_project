@@ -1,6 +1,7 @@
 package com.hsp.notification.delivery;
 
 import com.hsp.common.audit.AuditLog;
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
@@ -136,7 +137,8 @@ public class DeliveryWorker {
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
-            if (f == null || !f.isActive()) {
+            // B-091: a held message is about the address of the person himself and goes to the mailbox he had, whatever his status is now
+            if (c.held() == null && (f == null || !f.isActive())) {
                 // E-17: the person left or was deactivated after the Notification was made
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PERSON_NOT_ACTIVE, Finish.SKIPPED, null, actor);
                 continue;
@@ -167,8 +169,13 @@ public class DeliveryWorker {
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.NOT_SET_UP, Finish.SKIPPED, null, actor);
                 continue;
             }
+            if (c.held() != null && HeldMails.over(c.held().since(), clock.instant())) {
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.DAILY_EMAIL_LIMIT, Finish.SKIPPED, null, actor);
+                continue;
+            }
             OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(),
-                    c.priority(), c.type(), c.title(), c.body(), c.attemptCount());
+                    c.priority(), c.type(), c.title(), c.body(), c.attemptCount(),
+                    c.held() == null ? null : EmailAddress.parse(c.held().toAddress()).orElse(null));
             // SEC-5 (T-E0b): the check before the send (the e-mail daily slot, AC-18.6) runs inside the call, on the send thread, after the
             // call has started: a call that never starts (BUG-2, put back in the queue) has taken nothing and takes it once, in the round
             // that really sends it. A skip found there finishes the Delivery as Skipped like before.
@@ -186,6 +193,10 @@ public class DeliveryWorker {
             SendResult result;
             try {
                 CallResult answer = task.await(properties.sendWait().toNanos());
+                if (c.held() != null && HeldMails.noPlace(answer.skipped())) {
+                    hold(c, leaseUntil, c.held().toAddress(), c.held().since(), actor); // again no place: one more day
+                    continue;
+                }
                 if (answer.skipped() != null) {
                     // for example the e-mail daily limit (AC-18.6): the sender has not counted this message
                     finish(c, leaseUntil, AttemptResult.NOT_SENT, answer.skipped(), Finish.SKIPPED, null, actor);
@@ -354,10 +365,34 @@ public class DeliveryWorker {
 
     void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
             String actor) {
-        Boolean done = tx.execute(s -> store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(),
-                actor));
+        Boolean done = tx.execute(s -> {
+            boolean finished = store.finish(c.id(), c.attemptId(), leaseUntil, attempt.name(), reason, finish, retryAt, clock.instant(), actor);
+            if (finished && c.held() != null && finish != Finish.QUEUED) {
+                store.forgetHeldMail(c.id()); // together with the result: never sent twice, and the address is not kept
+            }
+            return finished;
+        });
         if (!Boolean.TRUE.equals(done)) {
             log.warn("Delivery {} was no longer held by this server; its result {} is not recorded", c.id(), attempt);
+        }
+    }
+
+    /**
+     * B-091: no place of the day is left for the message to a former address, so it waits for the next day, with its address. A message that would then
+     * be waiting for more than 3 days ends as Skipped (D-27).
+     *
+     * @param since when it first found no place
+     */
+    void hold(ClaimedDelivery c, Instant leaseUntil, String toAddress, Instant since, String actor) {
+        Instant now = clock.instant();
+        Instant sendAfter = HeldMails.nextRound(now);
+        if (HeldMails.over(since, sendAfter)) {
+            finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.DAILY_EMAIL_LIMIT, Finish.SKIPPED, null, actor);
+            return;
+        }
+        Boolean held = tx.execute(s -> store.hold(c, leaseUntil, toAddress, sendAfter, now, actor));
+        if (!Boolean.TRUE.equals(held)) {
+            log.warn("Delivery {} was no longer held by this server; it does not wait for the next day", c.id());
         }
     }
 

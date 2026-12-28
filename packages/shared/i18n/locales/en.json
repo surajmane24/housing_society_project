@@ -354,6 +354,7 @@
     "EMAIL_CHANGE_NOT_PROVED": "Please start again: a code goes to your current e-mail address. If you cannot read it any more, ask your Society Admin to change the address.",
     "RATE_LIMITED_REQUESTS": "Too many requests. Please wait a minute and try again.",
     "RATE_LIMITED_EMAIL_CHANGE": "You started this change too often today. Please try again in {{wait}}.",
+    "RATE_LIMITED_account-mail": "No more codes for an address change can be sent today. Nothing was changed. Please try again in {{wait}}.",
     "RATE_LIMITED_ADMIN_ACTIONS": "You changed too many people in one hour. Please try again in {{wait}}.",
     "RATE_LIMITED_FAMILY_ADD": "You tried to add family members too often today. Please try again in {{wait}}."
   },
@@ -1768,6 +1769,7 @@
     "TOO_MANY": "Too many",
     "DAILY_EMAIL_LIMIT": "Daily e-mail limit reached",
     "SOCIETY_EMAIL_LIMIT": "Daily e-mail limit of this society reached",
+    "HELD_FOR_NEXT_DAY": "Waiting for the next day (daily e-mail limit)",
     "PERSON_NOT_ACTIVE": "Person no longer active",
     "NO_LONGER_LINKED": "No longer linked to the flat",
     "SOURCE_CLOSED": "No longer available",

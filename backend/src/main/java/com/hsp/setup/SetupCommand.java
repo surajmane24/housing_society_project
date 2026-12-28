@@ -122,8 +122,10 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
     private boolean toldBy(String type, String key, String label) {
         var outcome = notifications.mailOutcomes(type, key).stream().findFirst();
         boolean accepted = outcome.map(NotificationService.MailOutcome::accepted).orElse(false);
+        boolean waiting = outcome.map(NotificationService.MailOutcome::waiting).orElse(false);
         String why = outcome.map(o -> o.reason() == null ? "" : " (" + o.reason() + ")").orElse("");
-        System.out.println(label + ": " + (accepted ? "accepted by the mail server." : "not sent" + why + "."));
+        System.out.println(label + ": " + (accepted ? "accepted by the mail server."
+                : waiting ? "waits, because the e-mails of today are used up. The server sends it after midnight (India)." : "not sent" + why + "."));
         return accepted;
     }
 

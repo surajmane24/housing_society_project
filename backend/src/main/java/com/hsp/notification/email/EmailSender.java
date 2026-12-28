@@ -81,7 +81,11 @@ public class EmailSender implements ChannelSender {
     /** AC-18.6, F-025 US-2: one place of the day is taken here, in the class of the type; at a limit the Delivery is skipped. */
     @Override
     public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
-        MailClass mailClass = catalogue.isType(message.type()) ? catalogue.type(message.type()).mailClass() : MailClass.OTHER;
+        NotificationTypeDefinition type = catalogue.isType(message.type()) ? catalogue.type(message.type()) : null;
+        if (type != null && type.placeTakenByRequest()) {
+            return Optional.empty(); // B-091: a second place would be lost, or refuse a mail whose place is taken
+        }
+        MailClass mailClass = type == null ? MailClass.OTHER : type.mailClass();
         return switch (budget.take(mailClass, message.societyId())) {
             case TAKEN -> Optional.empty();
             case INSTALLATION_LIMIT -> Optional.of(DeliveryReason.DAILY_EMAIL_LIMIT);
@@ -128,10 +132,11 @@ public class EmailSender implements ChannelSender {
     private Prepared prepare(OutgoingMessage message) {
         ContactFacts facts = contacts.contacts(List.of(message.memberId())).get(message.memberId());
         NotificationTypeDefinition type = catalogue.isType(message.type()) ? catalogue.type(message.type()) : null;
-        if (facts == null || !facts.isActive() && (type == null || !type.anyStatus())) {
+        boolean fromRequest = type != null && type.addressFromRequest();
+        // facts are missing when the person was removed while his message waited for the next day (B-091): it still goes to the mailbox he had
+        if (facts == null ? !fromRequest || message.addressOverride() == null : !facts.isActive() && (type == null || !type.anyStatus())) {
             return new Prepared(null, null, DeliveryReason.NO_CONFIRMED_EMAIL);
         }
-        boolean fromRequest = type != null && type.addressFromRequest();
         String address;
         boolean mayUse;
         if (fromRequest || message.addressOverride() != null) {
@@ -149,7 +154,7 @@ public class EmailSender implements ChannelSender {
         if (EmailAddress.parse(address).isEmpty()) {
             return new Prepared(null, null, DeliveryReason.ADDRESS_REFUSED);
         }
-        String language = templates.languageOfType(message.type(), facts.language());
+        String language = templates.languageOfType(message.type(), facts == null ? "en" : facts.language());
         String society = societies.nameOf(message.societyId());
         String url = webAppUrl.isEmpty() ? "" : webAppUrl + "/profile";
         String reason = fill(templates.text("email.footer.reason", language), society, url);

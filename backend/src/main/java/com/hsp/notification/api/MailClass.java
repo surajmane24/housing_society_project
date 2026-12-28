@@ -7,15 +7,17 @@ package com.hsp.notification.api;
 public enum MailClass {
     /** Login codes (not a Notification type: ADR-016 amendment 2026-12-27). */
     LOGIN,
-    /** Confirmation codes, messages about a changed address, the test message. */
+    /** Confirmation codes, the message to a new address, the test message. */
     ACCOUNT,
     /** Everything else: bills, receipts, reminders, notices, complaints. */
     OTHER,
     /** Warnings to the person who runs the server (B-073). */
-    OPERATOR;
+    OPERATOR,
+    /** The message to the mailbox a person had (B-091): it waits for the next day when no place is left, and is never left out for that. */
+    CHANGED;
 
-    /** AC-2.6: one society can use only its share of the day. The few account mails have no share (F-025 design N-7), and a warning belongs to no society. */
+    /** AC-2.6, B-091: one society can use only its share of the day, so it cannot use up the mails of the others. A warning belongs to no society. */
     public boolean sharedBetweenSocieties() {
-        return this == LOGIN || this == OTHER;
+        return this != OPERATOR;
     }
 }

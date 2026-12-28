@@ -12,7 +12,6 @@ import com.hsp.auth.service.LoginCodeMail;
 import com.hsp.auth.service.LoginCodeSender.Outcome;
 import com.hsp.auth.service.LoginCodeSender.Result;
 import com.hsp.notification.config.NotificationEmailProperties;
-import com.hsp.notification.config.NotificationEmailProperties.Limits;
 import com.hsp.notification.email.EmailComposer.Composed;
 import com.hsp.notification.service.NotificationCatalogue;
 import com.hsp.notification.template.TemplateCatalogue;
@@ -59,7 +58,7 @@ class LoginCodeMailTest {
         ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(javaMail);
         when(javaMail.createMimeMessage()).thenAnswer(i -> new MimeMessage((Session) null));
-        SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(true, "no-reply@example.in", new Limits(null, null, null, null, null, null, null)),
+        SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(true, "no-reply@example.in", null),
                 new MockEnvironment().withProperty("spring.mail.host", "smtp.example.in"));
         return new EmailLoginCodeSender(smtp, new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()),
                 List.of("notifications", "notifications-f025"), List.of(approvedLanguages.split(",")), unapprovedBundles)));

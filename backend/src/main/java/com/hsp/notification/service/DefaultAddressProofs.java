@@ -8,6 +8,7 @@ import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.AddressProofs;
+import com.hsp.notification.api.MailClass;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.RecipientRule;
@@ -98,6 +99,12 @@ public class DefaultAddressProofs implements AddressProofs {
         budget.takeForAddress(MailBudget.Purpose.PROOF, addressHash).ifPresent(retryAt -> {
             throw tooManyCodes(now, retryAt);
         });
+        if (purpose != Purpose.CONFIRM) {
+            // B-091: a code that could not be mailed would let the person wait for nothing. The refusal rolls everything back, also this start
+            budget.takeInRequest(MailClass.ACCOUNT, SocietyContext.require()).ifPresent(retryAt -> {
+                throw waitUntil(now, retryAt, "No place for an account mail today").with("limit", "account-mail").withDetail("error.RATE_LIMITED.account-mail");
+            });
+        }
         List<EmailConfirmation> open = open(purpose, member, sessionId);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         EmailConfirmation row = rows.saveAndFlush(new EmailConfirmation(member, facts.personId(), purpose, sessionId, addressHash, baseHash, NO_ADDRESS,
@@ -215,7 +222,11 @@ public class DefaultAddressProofs implements AddressProofs {
     }
 
     private static HspException tooManyCodes(Instant now, Instant retryAt) {
-        return new HspException(ErrorCode.RATE_LIMITED, "Too many e-mail codes")
+        return waitUntil(now, retryAt, "Too many e-mail codes");
+    }
+
+    private static HspException waitUntil(Instant now, Instant retryAt, String logMessage) {
+        return new HspException(ErrorCode.RATE_LIMITED, logMessage)
                 .with("retryAt", retryAt.toString())
                 .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
     }

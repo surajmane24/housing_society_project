@@ -10,6 +10,7 @@ import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.ChannelSender.SendResult;
 import com.hsp.notification.api.Channel;
 import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.MailClass;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.config.NotificationProperties;
@@ -227,6 +228,11 @@ public class NotificationDispatcher {
         OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(), c.priority(),
                 c.type(), title, body, c.attemptCount(), to);
         Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
+        if (skip.isPresent() && type.mailClass() == MailClass.CHANGED && HeldMails.noPlace(skip.get())) {
+            // B-091: never left out. Its stored text holds no secret, so the worker can send it the next day
+            worker.hold(c, leaseUntil, to.value(), clock.instant(), actor);
+            return;
+        }
         if (skip.isPresent()) {
             worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);
             return;

@@ -60,6 +60,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("inbox_item", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("delivery_attempt", new Line("S", true, Set.of("society_isolation"), "SIU")),
+            // B-091 (V38): messages that wait for the next day, with their address; only the time of the next try can be changed (a column grant)
+            Map.entry("held_mail", new Line("S", true, Set.of("society_isolation"), "SID")),
             Map.entry("notification_preference", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("email_confirmation", new Line("S", true, Set.of("society_isolation"), "SIU")),
             Map.entry("device_registration", new Line("S", true, Set.of("society_isolation"), "SIUD")),

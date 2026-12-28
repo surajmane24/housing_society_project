@@ -197,6 +197,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_operator_warnings",
                 // B-089 (V37, ADR-012 amendment): passes of the operator that ended 24 hours ago
                 "purge_operator_passes",
+                // B-091 (V38, ADR-012 amendment): messages that found no place for 3 days
+                "purge_held_mail",
                 // B-028 (V34): run by its trigger only
                 "person_needs_member",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock

@@ -250,8 +250,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     }
 
     /** F-025 design 5.3: the mail limits with their defaults; 100 times the default is "switched off" and refused in strict mode. */
-    private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 200, "other-per-day", 2000,
-            "society-floor", 200, "login-codes-per-address-hour", 10, "login-codes-kept-for-known", 2, "proof-codes-per-address-hour", 3);
+    private static final Map<String, Integer> MAIL_LIMITS = Map.of("login-per-day", 1000, "account-per-day", 160, "changed-per-day", 40, "other-per-day", 2000,
+            "society-floor", 200, "account-society-floor", 20, "changed-society-floor", 5, "login-codes-per-address-hour", 10, "login-codes-kept-for-known", 2,
+            "proof-codes-per-address-hour", 3);
 
     private static final String MAIL = "hsp.notification.email.";
 
@@ -289,7 +290,7 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
                 out.add("spring.mail." + setting.getKey() + " (" + setting.getValue() + ") is required: login codes go by e-mail");
             }
         }
-        for (String key : List.of("login-per-day", "account-per-day", "other-per-day")) {
+        for (String key : List.of("login-per-day", "account-per-day", "changed-per-day", "other-per-day")) {
             if (blankToNull(read(env, MAIL + "limits." + key, out)) == null) {
                 out.add(MAIL + "limits." + key + " must not be blank");
             }

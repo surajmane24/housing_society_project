@@ -39,9 +39,10 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * F-025 US-2 (AC-2.1 to AC-2.4, 2.6 to 2.8; B-045) on the real counters: three mail classes that never use each other's places, the share
+ * F-025 US-2 (AC-2.1 to AC-2.4, 2.6 to 2.8; B-045) on the real counters: the mail classes that never use each other's places, the share
  * of a society, two servers, a restart and the change of the day. Small limits, so every place is really taken. A "server" is a
  * {@link MailBudget} of its own on the same database. The way through the sender: {@code EmailDeliveryIT}.
  */
@@ -66,18 +67,18 @@ class MailBudgetIT extends AbstractIntegrationTest {
         owner.update("delete from mail_daily_count");
     }
 
-    /** Limits: login 10, account 4, other 6; the floor of a share is 2. */
+    /** Limits: login 10, account 4, changed 3, other 6; the floor of a share is 2, for account and changed 1. */
     private MailBudget server(int activeSocieties) {
         MailBudgetStore counted = spy(store);
         doReturn(activeSocieties).when(counted).activeSocieties();
-        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, null, null, null)), locks, clock, transactions);
+        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 3, 6, 2, 1, 1, null, null, null)), locks, clock, transactions);
     }
 
     /** The same with two login codes an hour for one mailbox, one of them kept for known requests (which ask here). */
     private MailBudget serverWithSmallMailboxes(int activeSocieties) {
         MailBudgetStore counted = spy(store);
         doReturn(activeSocieties).when(counted).activeSocieties();
-        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 6, 2, 2, 1, null)), locks, clock, transactions);
+        return new MailBudget(counted, new NotificationEmailProperties(true, "", new Limits(10, 4, 3, 6, 2, 1, 1, 2, 1, null)), locks, clock, transactions);
     }
 
     private static String mailbox() {
@@ -111,6 +112,7 @@ class MailBudgetIT extends AbstractIntegrationTest {
                 case LOGIN -> 10;
                 case ACCOUNT -> 4;
                 case OTHER -> 6;
+                case CHANGED -> 3; // B-091
                 case OPERATOR -> 20; // B-073: warnings to the operator, a fixed figure
             };
             assertThat(take(budget, full, a, limit)).as(full + " up to its limit").containsOnly(Place.TAKEN);
@@ -137,8 +139,48 @@ class MailBudgetIT extends AbstractIntegrationTest {
         assertThat(take(budget, MailClass.LOGIN, a, 5)).as("login codes have a share of their own").containsOnly(Place.TAKEN);
         assertThat(budget.take(MailClass.LOGIN, a)).isEqualTo(Place.SOCIETY_LIMIT);
         assertThat(take(budget, MailClass.LOGIN, b, 5)).containsOnly(Place.TAKEN);
-        assertThat(take(budget, MailClass.ACCOUNT, a, 4)).as("account mails have no share (N-7)").containsOnly(Place.TAKEN);
-        assertThat(sent(MailClass.ACCOUNT, a)).isZero();
+        // B-091 (D-7): these two had no share before, so one society could use up the account mails of all
+        for (MailClass own : List.of(MailClass.ACCOUNT, MailClass.CHANGED)) {
+            int share = own == MailClass.ACCOUNT ? 2 : 1;
+            assertThat(take(budget, own, a, share)).as(own.name()).containsOnly(Place.TAKEN);
+            assertThat(take(budget, own, a, 20)).as(own.name()).containsOnly(Place.SOCIETY_LIMIT);
+            assertThat(take(budget, own, b, share)).as(own + " of the other society").containsOnly(Place.TAKEN);
+        }
+        // the warnings to the operator belong to no society
+        assertThat(take(budget, MailClass.OPERATOR, MailBudgetStore.INSTALLATION, 20)).containsOnly(Place.TAKEN);
+        assertThat(sent(MailClass.OPERATOR, MailBudgetStore.INSTALLATION)).isEqualTo(20);
+    }
+
+    /** B-091: a place that is taken in the transaction of the request is given back when that request fails, and there is no place twice. */
+    @Test
+    void aPlaceTakenInTheRequestIsGivenBackWithIt() {
+        MailBudget budget = server(2);
+        TransactionTemplate request = new TransactionTemplate(transactions);
+        request.executeWithoutResult(s -> {
+            assertThat(budget.takeInRequest(MailClass.ACCOUNT, a)).isEmpty();
+            s.setRollbackOnly();
+        });
+        assertThat(sent(MailClass.ACCOUNT, MailBudgetStore.INSTALLATION)).isZero();
+        for (int i = 0; i < 2; i++) {
+            request.executeWithoutResult(s -> assertThat(budget.takeInRequest(MailClass.ACCOUNT, a)).isEmpty());
+        }
+        request.executeWithoutResult(s -> {
+            assertThat(budget.takeInRequest(MailClass.ACCOUNT, a)).as("the next day in India").contains(BusinessTime.startOfDay(BusinessTime.today(clock).plusDays(1)));
+            s.setRollbackOnly();
+        });
+        assertThat(sent(MailClass.ACCOUNT, MailBudgetStore.INSTALLATION)).isEqualTo(2);
+        assertThat(budget.take(MailClass.ACCOUNT, b)).as("the other society").isEqualTo(Place.TAKEN);
+    }
+
+    /** B-091: the line for the operator says what becomes of the messages to a former address: they wait, nothing is skipped. */
+    @Test
+    void theLinesOfTheMessagesToAFormerAddressSayThatTheyWait(CapturedOutput output) {
+        MailBudget budget = server(1);
+        take(budget, MailClass.CHANGED, a, 5);
+        assertThat(lines(output)).last().asString().endsWith("The daily e-mail limit of 3 is reached for the class CHANGED: further e-mails of this class wait for the next day");
+        owner.update("delete from mail_daily_count");
+        take(server(3), MailClass.CHANGED, a, 3);
+        assertThat(shareLines(output)).singleElement().asString().endsWith("its further e-mails of this class wait for the next day");
     }
 
     /** AC-2.6: with one society the share is the whole limit; with many it is the floor, and the installation limit still holds. */
@@ -241,13 +283,14 @@ class MailBudgetIT extends AbstractIntegrationTest {
     /** A mailbox that has had its login codes leaves no line: it would be a trace of when codes were asked for one person (AC-14.3). */
     @Test
     void aFullMailboxLeavesNoLine(CapturedOutput output) {
+        int start = output.getAll().length(); // the start of the application names this class when the test is the first one
         MailBudget budget = serverWithSmallMailboxes(1);
         String mailbox = mailbox();
         for (int i = 0; i < 5; i++) {
             budget.takeForLoginCode(mailbox, a, true);
         }
         assertThat(budget.takeForLoginCode(mailbox, a, true)).isEqualTo(LoginPlace.ADDRESS_LIMIT);
-        assertThat(output.getAll()).doesNotContain("MailBudget").doesNotContain(mailbox);
+        assertThat(output.getAll().substring(start)).doesNotContain("MailBudget").doesNotContain(mailbox);
     }
 
     private static List<String> shareLines(CapturedOutput output) {

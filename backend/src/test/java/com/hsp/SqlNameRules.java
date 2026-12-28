@@ -43,6 +43,8 @@ final class SqlNameRules {
             // F-010 (V18, design 4.2): the four narrow functions, each in its one store
             Map.entry("societies_with_notification_work", "NotificationStore.java"),
             Map.entry("purge_old_notifications", "NotificationStore.java"),
+            // B-091 (V38): messages that found no place for 3 days
+            Map.entry("purge_held_mail", "NotificationStore.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
             // F-025 (V29): how many societies share a mail limit, and the old mail counters
             Map.entry("active_society_count", "MailBudgetStore.java"),

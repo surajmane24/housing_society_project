@@ -64,8 +64,8 @@ public interface NotificationService {
      */
     java.util.List<MailOutcome> mailOutcomes(String type, String key);
 
-    /** {@code reason} is null when it was accepted or is still waiting. */
-    record MailOutcome(boolean accepted, DeliveryReason reason) {}
+    /** {@code reason} is null when it was accepted or is still {@code waiting}. */
+    record MailOutcome(boolean accepted, boolean waiting, DeliveryReason reason) {}
 
     /** The society's automatic Dues reminder settings (US-11, N13 values; the defaults while never saved), for the billing job (AC-16.1, AC-16.2). */
     ReminderSettings reminderSettings();

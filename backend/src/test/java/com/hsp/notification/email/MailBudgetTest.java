@@ -40,11 +40,11 @@ class MailBudgetTest {
     /** AC-2.1, AC-2.5: the defaults of the requirements; a value that is not positive is refused, never taken as "no limit". */
     @Test
     void defaults() {
-        assertThat(new NotificationEmailProperties(null, null, null).limits()).isEqualTo(new Limits(1000, 200, 2000, 200, 10, 2, 3));
-        assertThatThrownBy(() -> new Limits(0, null, null, null, null, null, null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("login-per-day");
-        assertThatThrownBy(() -> new Limits(null, null, null, null, 2, null, null)).as("B-095: not every place is kept").isInstanceOf(IllegalArgumentException.class)
+        assertThat(new NotificationEmailProperties(null, null, null).limits()).isEqualTo(new Limits(1000, 160, 40, 2000, 200, 20, 5, 10, 2, 3));
+        assertThatThrownBy(() -> new Limits(0, null, null, null, null, null, null, null, null, null)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("login-per-day");
+        assertThatThrownBy(() -> new Limits(null, null, null, null, null, null, null, 2, null, null)).as("B-095: not every place is kept").isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("login-codes-kept-for-known");
-        assertThatThrownBy(() -> new Limits(null, null, null, null, null, null, -1)).isInstanceOf(IllegalArgumentException.class)
+        assertThatThrownBy(() -> new Limits(null, null, null, null, null, null, null, null, null, -1)).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("proof-codes-per-address-hour");
     }
 
@@ -68,15 +68,22 @@ class MailBudgetTest {
         verify(store).take(any(), eq(MailClass.OTHER), eq(society), eq(500));
     }
 
-    /** Design N-7: the few account mails have no share, so the societies are not even counted for them. */
+    /** B-091 (D-7): the account mails had no share before, so one society could use up those of all others. Now only the warnings to the operator have none. */
     @Test
-    void accountMailsHaveNoShare() {
+    void everyClassOfTheSocietiesHasAShare() {
         MailBudgetStore store = mock(MailBudgetStore.class);
+        when(store.activeSocieties()).thenReturn(100);
         when(store.take(any(), any(), any(), anyInt())).thenReturn(OptionalInt.of(1));
         MailBudget budget = new MailBudget(store, new NotificationEmailProperties(true, "", null), mock(AdvisoryLock.class), new MutableClock(),
                 mock(PlatformTransactionManager.class));
-        assertThat(budget.take(MailClass.ACCOUNT, UUID.randomUUID())).isEqualTo(Place.TAKEN);
-        verify(store).take(any(), eq(MailClass.ACCOUNT), eq(MailBudgetStore.INSTALLATION), eq(200));
-        verify(store, times(0)).activeSocieties();
+        UUID society = UUID.randomUUID();
+        for (MailClass mailClass : MailClass.values()) {
+            assertThat(budget.take(mailClass, mailClass == MailClass.OPERATOR ? MailBudgetStore.INSTALLATION : society)).isEqualTo(Place.TAKEN);
+        }
+        verify(store).take(any(), eq(MailClass.ACCOUNT), eq(MailBudgetStore.INSTALLATION), eq(160));
+        verify(store).take(any(), eq(MailClass.ACCOUNT), eq(society), eq(20));
+        verify(store).take(any(), eq(MailClass.CHANGED), eq(MailBudgetStore.INSTALLATION), eq(40));
+        verify(store).take(any(), eq(MailClass.CHANGED), eq(society), eq(5));
+        verify(store, times(1)).take(any(), eq(MailClass.OPERATOR), any(), eq(20));
     }
 }

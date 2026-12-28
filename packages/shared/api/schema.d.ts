@@ -4790,14 +4790,14 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             result?: string | null;
         };
         NotificationLogDelivery: {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
         };
@@ -4808,7 +4808,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "QUEUED" | "HELD" | "SENT" | "FAILED" | "SKIPPED";
             title?: string | null;
@@ -5829,7 +5829,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "PUSH" | "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string|null} */
-            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
+            reason?: "OFF_BY_YOU" | "NO_CONFIRMED_EMAIL" | "NO_DEVICE" | "NOT_SET_UP" | "ALREADY_READ" | "TOO_MANY" | "DAILY_EMAIL_LIMIT" | "SOCIETY_EMAIL_LIMIT" | "HELD_FOR_NEXT_DAY" | "PERSON_NOT_ACTIVE" | "NO_LONGER_LINKED" | "SOURCE_CLOSED" | "DEVICE_NOT_REGISTERED" | "ADDRESS_REFUSED" | "PROVIDER_ERROR" | "TIMEOUT" | "NO_CONNECTION" | "PROVIDER_BUSY" | "INTERRUPTED" | "NO_INBOX" | null;
             /** @enum {string} */
             status: "SENDING" | "SENT" | "NOT_SENT";
         };

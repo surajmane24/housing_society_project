@@ -161,6 +161,9 @@ final class GuardRails {
             // F-025 (ADR-012 amendment 2026-12-27): the number of active societies, and the mail counters of all societies
             Map.entry("com.hsp.notification.email.MailBudgetStore.activeSocieties", Set.of("com.hsp.notification.email.MailBudget")),
             Map.entry("com.hsp.notification.email.MailBudgetStore.purge", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            // B-091 (V38): messages of all societies that found no place for 3 days; and the place of a code of a change, taken in its request
+            Map.entry("com.hsp.notification.store.NotificationStore.purgeHeldMail", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
+            Map.entry("com.hsp.notification.email.MailBudget.takeInRequest", Set.of("com.hsp.notification.service.DefaultAddressProofs")),
             // F-025 design 5.4: the mail places of a login code go only through the port LoginCodePlaces
             Map.entry("com.hsp.notification.email.MailBudget.takeForLoginCode", Set.of("com.hsp.notification.email.MailLoginCodePlaces")),
             // F-007 (ADR-012 X-10): the societies with files to delete

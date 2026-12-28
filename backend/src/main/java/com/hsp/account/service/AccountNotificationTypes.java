@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * The codes and the messages of a changed login address (F-025 US-8, US-9, design 5.7). The mails go to the old and to the new address, which exist
- * only in memory, whatever the status of the person is, and count as account mails. No text of any type holds an address or a number. Templates:
+ * only in memory, whatever the status of the person is, and count as account mails; the message to
+ * the old address has places of its own and waits for the next day when none is left (B-091). No text of any type holds an address or a number. Templates:
  * {@code notifications-f025*.properties} (drafts in Hindi and Marathi until they are approved).
  */
 @Configuration
@@ -38,12 +39,12 @@ public class AccountNotificationTypes {
 
     @Bean
     public NotificationTypeDefinition loginEmailChangedOldType() {
-        return changed(LOGIN_EMAIL_CHANGED_OLD);
+        return changed(LOGIN_EMAIL_CHANGED_OLD).formerAddressMail().build();
     }
 
     @Bean
     public NotificationTypeDefinition loginEmailChangedNewType() {
-        return changed(LOGIN_EMAIL_CHANGED_NEW);
+        return changed(LOGIN_EMAIL_CHANGED_NEW).accountMail().build();
     }
 
     @Bean
@@ -59,11 +60,11 @@ public class AccountNotificationTypes {
 
     private static NotificationTypeDefinition code(Purpose purpose) {
         return NotificationTypeDefinition.of(purpose.notificationType(), Categories.ACCOUNT).channels(Channel.EMAIL).placeholders("code", "name", "society")
-                .transientValues().addressFromRequest().unconfirmedEmailAllowed().anyStatus().accountMail().build();
+                .transientValues().addressFromRequest().unconfirmedEmailAllowed().anyStatus().accountMail().placeTakenByRequest().build();
     }
 
-    private static NotificationTypeDefinition changed(String code) {
+    private static NotificationTypeDefinition.Builder changed(String code) {
         return NotificationTypeDefinition.of(code, Categories.ACCOUNT).channels(Channel.EMAIL).placeholders("name", "society", "when", "by")
-                .addressFromRequest().unconfirmedEmailAllowed().anyStatus().accountMail().build();
+                .addressFromRequest().unconfirmedEmailAllowed().anyStatus();
     }
 }

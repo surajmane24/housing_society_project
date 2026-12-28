@@ -80,7 +80,8 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.notification.email.sender", "smtp");
         env.setProperty("hsp.notification.email.from-address", "no-reply@example.in");
         env.setProperty("hsp.notification.email.limits.login-per-day", "1000");
-        env.setProperty("hsp.notification.email.limits.account-per-day", "200");
+        env.setProperty("hsp.notification.email.limits.account-per-day", "160");
+        env.setProperty("hsp.notification.email.limits.changed-per-day", "40");
         env.setProperty("hsp.notification.email.limits.other-per-day", "2000");
         env.setProperty("spring.mail.host", "smtp.example.in");
         env.setProperty("spring.mail.username", MAIL_USER);
@@ -457,7 +458,8 @@ class StartupSettingsGuardTest {
 
     /** F-025 AC-2.1: a mail limit is a positive number, and in strict mode at most 100 times its default; no value in the message. */
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"login-per-day,100000", "account-per-day,20000", "other-per-day,200000", "society-floor,20000",
+    @org.junit.jupiter.params.provider.CsvSource({"login-per-day,100000", "account-per-day,16000", "changed-per-day,4000", "other-per-day,200000", "society-floor,20000",
+            "account-society-floor,2000", "changed-society-floor,500",
             "login-codes-per-address-hour,1000", "login-codes-kept-for-known,200", "proof-codes-per-address-hour,300"})
     void mailLimitsAreInRange(String key, int most) {
         String name = "hsp.notification.email.limits." + key;
