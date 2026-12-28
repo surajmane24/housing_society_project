@@ -320,7 +320,7 @@ Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-
 
 `infra/server` is the definition of a server (ADR-019): a proxy (Caddy), the API, the web app, the migration step and, if you want it there, PostgreSQL. It needs a Linux computer with Docker and nothing of a hosting provider. **It was started for tests only. A real server, a real domain and a certificate of a public authority: not run.** Read [Before any server](#before-any-server-kept-by-hand) first.
 
-**What it does.** Only the proxy answers from outside, on the ports 80 and 443. It fetches and renews the certificates itself, sends HTTP pages on to HTTPS and takes no data over HTTP, sends `Strict-Transport-Security` for a year, and refuses a body that is too large (64 KB, 1 MB for the four addresses with a row for every flat, 5 MB + 256 KB for files) or that does not say its length, before HSP sees it. It waits 150 seconds for an answer, because an export may take 120. The API believes the network address of a caller from this proxy and from nobody else. A process that stops is started again.
+**What it does.** Only the proxy answers from outside, on the ports 80 and 443. It fetches and renews the certificates itself, sends HTTP pages on to HTTPS and takes no data over HTTP, sends `Strict-Transport-Security` for a year, and refuses a body that is too large (64 KB, 1 MB for the four addresses with a row for every flat, 5 MB + 256 KB for files) or that does not say its length, before HSP sees it. It waits 150 seconds for an answer, because an export may take 120. A slow caller waits at the proxy and not in the API: the proxy passes a body on when all of it is there, asks the API for the login before it takes a file, a body above 8 KB or a request for a stored file, and gives uploads and downloads 40 places each. One more waits up to 10 seconds for a place, then the answer is 503. A body that stops coming is cut (a file after 30 seconds, anything else after 15); 5 MB may take 11 minutes. The API believes the network address of a caller from this proxy and from nobody else. A process that stops is started again.
 
 **First start**
 
@@ -339,6 +339,8 @@ Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-
 
 **A new version.** Build, back up the database, `docker compose run --rm migrate`, then `docker compose up -d --wait`. The step prints the versions and ends with 0, or with `NOT DONE.`, the reason and 2. An application that does not fit the database does not start, says so in one line (`The database is at V36, this version needs V37. Run the migration step first.`) and changes nothing.
 
+When the `Caddyfile` has changed too, start the proxy again: `docker compose up -d --force-recreate proxy`. Docker does not notice a change inside that file.
+
 **Users of the database**
 
 | User                              | Who has the password                                   | Rights                                                      |
@@ -351,7 +353,9 @@ Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-
 - `HSP_DB_BINDING_KEY` ties a society to a transaction (ADR-012). The step stores it in the database, where only the owner can read it, and the application gets the same value. To change it: stop the application, change `.env`, run the step, start the application.
 - The application refuses to start in staging and production when it is told to migrate itself, or when `DB_OWNER_PASSWORD` is in its environment.
 
-**Memory.** `HSP_API_HEAP_MB` (512) and `HSP_API_MEMORY_MB` (1712): the limit is at least the heap + 1,200 MB, see [File storage](#file-storage-f-007-adr-017).
+**Memory.** `HSP_API_HEAP_MB` (512) and `HSP_API_MEMORY_MB` (1712): the limit is at least the heap + 1,200 MB, see [File storage](#file-storage-f-007-adr-017). The proxy has 512 MB, enough for several thousand requests that wait at the same time (measured 2026-12-28).
+
+**Very many connections.** The proxy counts all callers together, not each address. Somebody with very many connections or addresses can still fill it. Limit the connections of one address in the firewall of the server or at the provider; not tried by us. Leave room: a whole society can stand behind one address.
 
 **Who is asking?** The proxy keeps no list of requests, because an address of HSP can hold a search text. To find the source of an attack, add `log` to the site of the API in the `Caddyfile` for a short time, restart the proxy, and block the address in the firewall of the server.
 

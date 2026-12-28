@@ -38,3 +38,20 @@ Until now HSP ran only on a developer's computer. The API listened on its own po
 4. **A body without its length is refused by the proxy (411).** Otherwise its size is known only after HSP got a part of it. Browsers and the app always send the length.
 5. **`internal-proxies` must be exactly one address**, in every profile that uses `native`; `trusted-proxies` must stay empty.
 6. **IPv4 only.** With IPv6, Docker Desktop or Docker without root rights the proxy may see an address of Docker instead of the caller's. The README says so.
+
+## Amended 2026-12-28 (developer, gate G-1 rework 1, SEC-G1-1; for the architect to ratify)
+Changes point 2 (what the proxy does with a body) and the sentence "The proxy counts nothing" of point 5. The API has 200 request threads. Rule: **nobody keeps one of them waiting without a bound.**
+1. **An ordinary body waits at the proxy.** It is passed on when all of it is there (`request_buffers`, at most 64 KB).
+2. **The login comes first** for a file, a body above 8 KB and a stored file to download: the proxy asks `GET /api/v1/me` and gives the 401 of the API back. So a caller without a login fills at most 8 KB for each request. Cost: one short request more for each of these.
+3. **Uploads and downloads have 40 places each**, all callers together. They are not held at the proxy, because 5 MB each would fill its memory, and the API holds a whole file in its heap. One more waits up to 10 s, then 503. Two more names of the API in the network (`api-files`, `api-downloads`) make Caddy count them apart.
+4. **Limits of time:** 15 s of pause and 1 KB a second on average; a file 30 s and 8 KB a second (5 MB in 11 minutes); a piece of 64 KB of a download 30 s. No rate for answers: Caddy counts it from the start of the request, and a slow upload would never get its answer.
+5. **Headers at most 16 KB; memory of the proxy 512 MB** (`GOMEMLIMIT` 440 MB).
+
+| Option | Why not |
+|---|---|
+| A time limit alone | The threads can be filled again after each cut; a limit short enough to help would cut a permitted file |
+| Hold files at the proxy too | About 50 of them fill its memory; Caddy does not write them to a disk |
+| More threads, or virtual threads, in the API | More threads move the limit only. Virtual threads take away the bound of all other work and change the application |
+| A limit for each address at the proxy | Not in Caddy without a plugin and an image of our own; a society behind one address would share it. The README names the firewall |
+
+**Stays possible:** somebody logged in can hold all places for files, so that others can upload or download no file while it lasts; everything else works. Very many connections or addresses can fill the proxy itself, as before; the bar is higher now.

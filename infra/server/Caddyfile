@@ -7,8 +7,12 @@
 	servers {
 		# no HTTP/3: it needs one more port and gives nothing here
 		protocols h1 h2
+		# the API takes 8 KB and the web app 16; the default here is 1 MB, held for every request that waits
+		max_header_size 16KiB
 		timeouts {
 			read_header 10s
+			# SEC-G1-1: a body may pause for 15 s and has to come with 1 KB a second on average, or the connection is closed
+			read_body_idle 15s 1024
 			idle 2m
 		}
 		# no trusted_proxies: a forwarded address that the caller sends is thrown away
@@ -54,6 +58,18 @@
 	header_up -X-Real-IP
 }
 
+(upstream) {
+	import upstream-headers
+	transport http {
+		dial_timeout 5s
+		# an export may take 120 s (hsp.export); this must stay longer
+		response_header_timeout {$HSP_PROXY_TIMEOUT:150s}
+		keepalive 15s
+	}
+}
+
+# SEC-G1-1, the rule of this file: nobody keeps the API waiting for a body. (size) = the largest body, (whole) and (places) = the two ways to the API, (login-first)
+# = whoever is not logged in gets the 401 of the API before his body is waited for.
 (size) {
 	@too_large expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > {args[0]}`
 	handle @too_large {
@@ -64,15 +80,40 @@
 		request_body {
 			max_size {args[0]}
 		}
-		reverse_proxy {$HSP_API_UPSTREAM:api:8080} {
-			import upstream-headers
-			transport http {
-				dial_timeout 5s
-				# an export may take 120 s (hsp.export); this must stay longer
-				response_header_timeout {$HSP_PROXY_TIMEOUT:150s}
-				keepalive 15s
-			}
-		}
+		{block}
+	}
+}
+
+(login-first) {
+	forward_auth {args[0]} {$HSP_API_UPSTREAM:api:8080} {
+		uri /api/v1/me
+		# this question has no body
+		header_up -Content-Type
+		import upstream
+	}
+}
+
+# The proxy takes the whole body and only then asks the API, so a slow caller waits here and not in one of the 200 request threads of the API.
+# One byte more than the largest body: only then the end of the body is known too
+(whole) {
+	reverse_proxy {$HSP_API_UPSTREAM:api:8080} {
+		request_buffers {args[0]}
+		import upstream
+	}
+}
+
+# A file is too large to be held here. It goes straight on, by a name of the API that has 40 places of its own: the other threads stay free. One more waits up to
+# 10 s for a place, then 503. A file has to come with 8 KB a second on average, so 5 MB may take 11 minutes
+(places) {
+	timeouts {
+		read_timeout 30s 8192
+		# for each piece of 64 KB. No rate here: it would count from the start of the request, and a slow file would never get its answer
+		write_timeout 30s
+	}
+	reverse_proxy {args[0]} {
+		unhealthy_request_count 40
+		lb_try_duration 10s
+		import upstream
 	}
 }
 
@@ -112,7 +153,10 @@ http://{$HSP_WEB_HOST}, http://{$HSP_API_HOST} {
 	}
 
 	@file header Content-Type multipart/form-data*
-	@large path /api/v1/opening-balances /api/v1/one-time-charges /api/v1/one-time-charges/preview /api/v1/charge-heads/*/flats
+	@large {
+		method POST PUT PATCH DELETE
+		path /api/v1/opening-balances /api/v1/one-time-charges /api/v1/one-time-charges/preview /api/v1/charge-heads/*/flats
+	}
 
 	# A body says how long it is; every browser and the app do that. So a body that is too large is refused before HSP gets one byte.
 	@unknown {
@@ -126,13 +170,40 @@ http://{$HSP_WEB_HOST}, http://{$HSP_API_HOST} {
 	}
 
 	handle @file {
-		import size 5505024
+		import size 5505024 {
+			import login-first *
+			import places {$HSP_API_FILES_UPSTREAM:api-files:8080}
+		}
 	}
 	handle @large {
-		import size 1048576
+		import size 1048576 {
+			import login-first *
+			import places {$HSP_API_FILES_UPSTREAM:api-files:8080}
+		}
+	}
+	# the API holds a whole file in its memory until the caller has taken it
+	@download {
+		method GET HEAD
+		path /api/v1/notices/*/files/* /api/v1/expenses/*/files/* /api/v1/complaints/*/photos/* /api/v1/my-complaints/*/photos/*
+	}
+	handle @download {
+		request_body {
+			max_size 1
+		}
+		import login-first *
+		import places {$HSP_API_DOWNLOADS_UPSTREAM:api-downloads:8080}
 	}
 	handle {
-		import size 65536
+		import size 65536 {
+			# what an address without a login needs fits in 8 KB, so a caller without a login can fill no more of the memory here
+			@long expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > 8192`
+			import login-first @long
+			@no_length header !Content-Length
+			request_body @no_length {
+				max_size 8192
+			}
+			import whole 65537
+		}
 	}
 
 	handle_errors {

@@ -103,6 +103,22 @@ login=$(web -D - -H 'Content-Type: application/json' -H "Origin: https://$FRONT:
 has "a login with the code of the mail" '"accessToken"' "$login"
 has "its cookie goes over HTTPS only" "Secure" "$(grep -i '^set-cookie: hsp_refresh' <<< "$login")"
 
+# ---- slow callers wait at the proxy (SEC-G1-1); the rest: ProxyIT, ProxyLimitsIT ----
+token=$(sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p' <<< "$login")
+# 403 comes from the API: this person has not confirmed his invitation yet
+is "a file reaches the API by its own name" 403 "$(code_of -H "Authorization: Bearer $token" -F 'file=x;filename=a.pdf' "https://$BACK:18443/api/v1/notice-files")"
+is "a download too" 403 "$(code_of -H "Authorization: Bearer $token" "https://$BACK:18443/api/v1/expenses/$request/files/$request")"
+is "with 250 slow callers others are answered at once" "401 401 401" "$(dc exec -T web node -e "
+const tls = require('tls'), host = '$BACK';
+const call = (head, then) => { const s = tls.connect({ host: 'proxy', port: 443, servername: host, rejectUnauthorized: false }, () => s.write(head)); s.on('error', () => {}); s.once('data', then); return s; };
+const other = () => new Promise((done) => { call('GET /api/v1/me HTTP/1.1\r\nHost: ' + host + '\r\nConnection: close\r\n\r\n', (d) => done(String(d).slice(9, 12))); setTimeout(() => done('late'), 3000); });
+(async () => {
+  for (let i = 0; i < 250; i++) call('POST /api/v1/auth/otp HTTP/1.1\r\nHost: ' + host + '\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{', () => {});
+  await new Promise((go) => setTimeout(go, 3000));
+  console.log([await other(), await other(), await other()].join(' '));
+  process.exit();
+})()" | tr -d '\r')"
+
 # ---- the address of the caller (AC-B004.14); every limit: ProxyLimitsIT ----
 is "one caller through the proxy is one address" 1 "$(web -o /dev/null -H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.2' -d '{"mobile":"9000000902"}' "https://$BACK:18443/api/v1/auth/otp"
   sql "select count(distinct address_hash) from login_code")"

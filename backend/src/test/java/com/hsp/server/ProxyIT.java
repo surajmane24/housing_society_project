@@ -6,12 +6,18 @@ import com.hsp.common.testsupport.TestProxy;
 import com.hsp.common.testsupport.TestProxy.Answer;
 import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +35,9 @@ class ProxyIT {
     private record Reached(String path, Map<String, List<String>> headers, int bytes) {}
 
     private static final List<Reached> REACHED = new CopyOnWriteArrayList<>();
+    /** Every request that the server behind has to work on, also while its body is not there yet. */
+    private static final List<String> BEGUN = new CopyOnWriteArrayList<>();
+    private static final String NOBODY = "\nAuthorization: Bearer nobody";
     private static HttpServer upstream;
     private static TestProxy proxy;
 
@@ -42,8 +51,14 @@ class ProxyIT {
         }));
         upstream.createContext("/", exchange -> {
             try (exchange) {
+                String path = exchange.getRequestURI().toString();
+                if (path.equals("/api/v1/me")) { // the question of the proxy whether the caller is logged in
+                    exchange.sendResponseHeaders("Bearer nobody".equals(exchange.getRequestHeaders().getFirst("Authorization")) ? 401 : 200, -1);
+                    return;
+                }
+                BEGUN.add(path);
                 byte[] body = exchange.getRequestBody().readAllBytes();
-                REACHED.add(new Reached(exchange.getRequestURI().toString(), exchange.getRequestHeaders(), body.length));
+                REACHED.add(new Reached(path, exchange.getRequestHeaders(), body.length));
                 String wait = exchange.getRequestURI().getQuery();
                 if (wait != null && wait.startsWith("wait=")) {
                     Thread.sleep(1000L * Integer.parseInt(wait.substring(5)));
@@ -71,6 +86,7 @@ class ProxyIT {
     @BeforeEach
     void nothingYet() {
         REACHED.clear();
+        BEGUN.clear();
     }
 
     private static Answer api(String head, byte[] body) throws Exception {
@@ -149,6 +165,122 @@ class ProxyIT {
         Answer cut = api("GET /export?wait=8", new byte[0]);
         assertThat(cut.status()).isEqualTo(504);
         assertThat(cut.header("Access-Control-Allow-Origin")).containsExactly(TestProxy.WEB_ORIGIN);
+    }
+
+    // ---- SEC-G1-1: a caller who is slow waits at the proxy and not in the API ----
+
+    private static Socket begin(String head, String body) throws Exception {
+        Socket s = proxy.open(TestProxy.API_HOST);
+        TestProxy.send(s, TestProxy.API_HOST, head, body.getBytes(StandardCharsets.US_ASCII));
+        return s;
+    }
+
+    private static void sendTheRest(Socket s, int bytes) throws Exception {
+        s.getOutputStream().write(bytes(bytes));
+        s.getOutputStream().flush();
+    }
+
+    private static Future<Answer> later(Callable<Answer> request) {
+        FutureTask<Answer> task = new FutureTask<>(request);
+        Thread.ofVirtual().start(task);
+        return task;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POST /api/v1/auth/otp,application/json,500", "POST /api/v1/auth/otp,application/x-www-form-urlencoded,8192", "GET /api/v1/notices,application/json,500",
+            "PUT /api/v1/notices/1,application/json,65536"})
+    void theApiSeesABodyOnlyWhenAllOfItIsThere(String line, String type, int length) throws Exception {
+        try (Socket s = begin(line + "\nContent-Type: " + type + "\nContent-Length: " + length, "{")) {
+            sendTheRest(s, length - 2);
+            Thread.sleep(1_000);
+            assertThat(BEGUN).as("one byte is missing").isEmpty();
+            sendTheRest(s, 1);
+            assertThat(TestProxy.read(s).status()).isEqualTo(200);
+        }
+        assertThat(REACHED).singleElement().satisfies(r -> assertThat(r.bytes()).isEqualTo(length));
+    }
+
+    /** Caddy does not hold a body whose sender asks for that; then it must not pass the request on either. */
+    @Test
+    void nobodyCanAskTheProxyNotToWait() throws Exception {
+        for (String wish : List.of("Incremental: ?1", "Upgrade: websocket\nConnection: Upgrade", "Expect: 100-continue")) {
+            try (Socket s = begin("POST /api/v1/auth/otp\nContent-Type: application/json\nContent-Length: 500\n" + wish, "{")) {
+                Thread.sleep(1_000);
+                assertThat(BEGUN).as(wish).isEmpty();
+            }
+        }
+        assertThat(api("POST /api/v1/auth/otp\nContent-Type: application/json\nContent-Length: 2\nIncremental: ?1", new byte[] {'{', '}'}).status()).isEqualTo(501);
+    }
+
+    /** Whoever is not logged in gets the answer of the API before his file, his long body or his download costs anything. */
+    @ParameterizedTest
+    @CsvSource({"POST /api/v1/expense-files,multipart/form-data; boundary=x,300000", "POST /api/v1/opening-balances,application/json,300000", "POST /api/v1/auth/otp,application/json,8193",
+            "GET /api/v1/notices/1/files/2,,0", "GET /api/v1/my-complaints/1/photos/2,,0"})
+    void withoutALoginNothingLargeIsWaitedFor(String line, String type, int length) throws Exception {
+        String head = line + NOBODY + (type == null ? "" : "\nContent-Type: " + type + "\nContent-Length: " + length);
+        assertThat(api(head, bytes(length > 262_144 ? 0 : length)).status()).as("above 256 KB before one byte of it came").isEqualTo(401);
+        assertThat(BEGUN).isEmpty();
+        assertThat(api(head.replace(NOBODY, ""), bytes(length)).status()).as("the control").isEqualTo(200);
+        assertThat(REACHED).singleElement().satisfies(r -> assertThat(r.bytes()).isEqualTo(length));
+    }
+
+    /** Neither a pause nor a drop now and then keeps a request open. But a slow answer and a slow file that keeps coming are not cut, whatever the limits for pauses are. */
+    @Test
+    void onlyABodyThatDoesNotComeIsCut() throws Exception {
+        try (Socket pause = begin("POST /pause\nContent-Type: application/json\nContent-Length: 500", "{");
+                Socket drops = begin("POST /drops\nContent-Type: application/json\nContent-Length: 500", "{")) {
+            Future<Answer> slowAnswer = later(() -> proxy.tls(TestProxy.WEB_HOST, "POST /slow?wait=18\nContent-Type: application/json\nContent-Length: 2", new byte[] {'{', '}'}));
+            Future<Answer> slowFile = later(() -> {
+                try (Socket s = begin("POST /api/v1/expense-files\nContent-Type: multipart/form-data; boundary=x\nContent-Length: 340001", "x")) {
+                    for (int i = 0; i < 34; i++) { // longer than the 30 s of a pause
+                        Thread.sleep(1_000);
+                        sendTheRest(s, 10_000);
+                    }
+                    return TestProxy.read(s);
+                }
+            });
+            for (int i = 0; i < 9; i++) {
+                Thread.sleep(2_000);
+                try {
+                    sendTheRest(drops, 1);
+                } catch (IOException closed) {
+                    break;
+                }
+            }
+            for (Socket s : List.of(pause, drops)) {
+                s.setSoTimeout(1_000);
+                assertThat(s.getInputStream().read()).as("answered or closed, not still waiting").isGreaterThanOrEqualTo(-1);
+            }
+            assertThat(slowAnswer.get().status()).isEqualTo(200);
+            assertThat(slowFile.get().status()).isEqualTo(200);
+        }
+        assertThat(REACHED).extracting(Reached::path).containsExactlyInAnyOrder("/slow?wait=18", "/api/v1/expense-files");
+    }
+
+    /** Files have 40 places; who holds them all takes nothing else away. */
+    @Test
+    void slowFilesUseOnlyTheirOwnPlaces() throws Exception {
+        String file = "POST /api/v1/expense-files\nContent-Type: multipart/form-data; boundary=x\nContent-Length: ";
+        List<Socket> slow = new ArrayList<>();
+        try {
+            for (int i = 0; i < 45; i++) {
+                slow.add(begin(file + 1_000_000, "x"));
+            }
+            for (int i = 0; i < 50 && BEGUN.size() < 40; i++) {
+                Thread.sleep(100);
+            }
+            assertThat(BEGUN).hasSize(40);
+            assertThat(api("GET /api/v1/dues", new byte[0]).status()).isEqualTo(200);
+            assertThat(api("GET /api/v1/notices/1/files/2", new byte[0]).status()).as("downloads have places of their own").isEqualTo(200);
+            Answer full = api(file + 10, bytes(10));
+            assertThat(full.status()).isEqualTo(503);
+            assertThat(full.header("Access-Control-Allow-Origin")).containsExactly(TestProxy.WEB_ORIGIN);
+        } finally {
+            for (Socket s : slow) {
+                s.close();
+            }
+        }
+        assertThat(api(file + 10, bytes(10)).status()).as("the places are free again").isEqualTo(200);
     }
 
     // ---- the rest of the definition ----

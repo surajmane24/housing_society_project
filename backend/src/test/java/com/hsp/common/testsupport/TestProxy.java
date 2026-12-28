@@ -33,6 +33,9 @@ public final class TestProxy extends GenericContainer<TestProxy> {
     public static final String WEB_ORIGIN = "https://" + WEB_HOST;
     /** This computer, seen from a container. */
     private static final String HOST = "host.docker.internal";
+    /** The names of the API with their own number of places in the Caddyfile. */
+    private static final String FILES = "api-files";
+    private static final String DOWNLOADS = "api-downloads";
 
     private SSLContext tls;
 
@@ -49,12 +52,14 @@ public final class TestProxy extends GenericContainer<TestProxy> {
     public TestProxy(int upstreamPort) {
         super(TestImages.PROXY);
         withCopyFileToContainer(MountableFile.forHostPath(Path.of("..", "infra", "server", "Caddyfile")), "/etc/caddy/Caddyfile");
-        withExtraHost(HOST, "host-gateway");
+        List.of(HOST, FILES, DOWNLOADS).forEach(name -> withExtraHost(name, "host-gateway"));
         withEnv("HSP_WEB_HOST", WEB_HOST);
         withEnv("HSP_API_HOST", API_HOST);
         withEnv("HSP_WEB_ORIGIN", WEB_ORIGIN);
         withEnv("HSP_TLS", "internal");
         withEnv("HSP_API_UPSTREAM", HOST + ":" + upstreamPort);
+        withEnv("HSP_API_FILES_UPSTREAM", FILES + ":" + upstreamPort);
+        withEnv("HSP_API_DOWNLOADS_UPSTREAM", DOWNLOADS + ":" + upstreamPort);
         withEnv("HSP_WEB_UPSTREAM", HOST + ":" + upstreamPort);
         withExposedPorts(80, 443);
         waitingFor(Wait.forLogMessage(".*certificate obtained successfully.*", 2).withStartupTimeout(Duration.ofSeconds(60)));
@@ -72,13 +77,19 @@ public final class TestProxy extends GenericContainer<TestProxy> {
 
     /** One request over TLS to a host of the proxy; the certificate is checked against the authority of this proxy. */
     public Answer tls(String host, String head, byte[] body) throws Exception {
-        try (SSLSocket socket = (SSLSocket) context().getSocketFactory().createSocket(connect(getMappedPort(443)), host, 443, true)) {
-            SSLParameters parameters = socket.getSSLParameters();
-            parameters.setServerNames(List.of(new SNIHostName(host)));
-            parameters.setEndpointIdentificationAlgorithm("HTTPS");
-            socket.setSSLParameters(parameters);
+        try (Socket socket = open(host)) {
             return exchange(socket, host, head, body);
         }
+    }
+
+    /** A connection over TLS that stays open; {@link #send} and {@link #read} use it step by step. */
+    public Socket open(String host) throws Exception {
+        SSLSocket socket = (SSLSocket) context().getSocketFactory().createSocket(connect(getMappedPort(443)), host, 443, true);
+        SSLParameters parameters = socket.getSSLParameters();
+        parameters.setServerNames(List.of(new SNIHostName(host)));
+        parameters.setEndpointIdentificationAlgorithm("HTTPS");
+        socket.setSSLParameters(parameters);
+        return socket;
     }
 
     /** One request to the port for plain HTTP. */
@@ -96,6 +107,12 @@ public final class TestProxy extends GenericContainer<TestProxy> {
 
     /** @param head the first line and any headers, lines divided by \n; Host and Connection are added */
     public static Answer exchange(Socket socket, String host, String head, byte[] body) throws IOException {
+        send(socket, host, head, body);
+        return read(socket);
+    }
+
+    /** The head and the first bytes of the body, which may be fewer than the head says. */
+    public static void send(Socket socket, String host, String head, byte[] body) throws IOException {
         socket.setSoTimeout(30_000);
         String[] lines = head.strip().split("\n");
         StringBuilder text = new StringBuilder(lines[0] + " HTTP/1.1\r\nHost: " + host + "\r\n");
@@ -108,10 +125,10 @@ public final class TestProxy extends GenericContainer<TestProxy> {
         socket.getOutputStream().write(text.toString().getBytes(StandardCharsets.ISO_8859_1));
         socket.getOutputStream().write(body);
         socket.getOutputStream().flush();
-        return read(socket.getInputStream());
     }
 
-    private static Answer read(InputStream in) throws IOException {
+    public static Answer read(Socket socket) throws IOException {
+        InputStream in = socket.getInputStream();
         String status = line(in);
         List<String> headers = new java.util.ArrayList<>();
         for (String l = line(in); !l.isEmpty(); l = line(in)) {

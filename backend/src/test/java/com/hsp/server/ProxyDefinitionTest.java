@@ -58,11 +58,28 @@ class ProxyDefinitionTest {
         StandardEnvironment env = settings();
         JsonLimitProperties json = Binder.get(env).bind("hsp.web", JsonLimitProperties.class).get();
         String text = caddyfile();
-        assertThat(all("(?m)^\\s*@large path (.+)$", text)).singleElement().asString().satisfies(p -> assertThat(p.split(" ")).containsExactlyElementsOf(json.jsonLargePaths()));
+        assertThat(all("@large \\{\\s*method POST PUT PATCH DELETE\\s*path (.+)", text)).singleElement().asString().satisfies(p -> assertThat(p.split(" ")).containsExactlyElementsOf(json.jsonLargePaths()));
         long file = DataSize.parse(env.getRequiredProperty("spring.servlet.multipart.max-file-size")).toBytes() + 256 * 1024;
         assertThat(file).isLessThan(DataSize.parse(env.getRequiredProperty("spring.servlet.multipart.max-request-size")).toBytes());
         assertThat(all("handle (@file|@large|)\\s*\\{\\s*import size", text)).containsExactly("@file", "@large", "");
         assertThat(all("import size (\\d+)", text)).containsExactly(String.valueOf(file), String.valueOf(json.jsonLargeMaxBytes()), String.valueOf(json.jsonMaxBytes()));
+    }
+
+    /** SEC-G1-1: a body that is held at the proxy is held whole, and files and downloads together leave most threads of the API free. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void slowCallersWaitAtTheProxyOrInAFewPlaces() throws IOException {
+        StandardEnvironment env = settings();
+        String text = caddyfile();
+        long json = Binder.get(env).bind("hsp.web", JsonLimitProperties.class).get().jsonMaxBytes();
+        assertThat(all("import whole (\\d+)", text)).as("one byte more, or the end of the largest body is waited for in the API").containsExactly(String.valueOf(json + 1));
+        assertThat(all("request_buffers (\\S+)", text)).containsExactly("{args[0]}");
+        List<String> names = all("import places \\{\\$\\w+:([\\w-]+):8080}", text);
+        assertThat(names).containsExactlyInAnyOrder("api-files", "api-files", "api-downloads");
+        Map<String, Map<String, Object>> networks = (Map<String, Map<String, Object>>) services().get("api").get("networks");
+        assertThat((List<String>) networks.get("front").get("aliases")).containsExactlyInAnyOrder("api-files", "api-downloads");
+        int places = Integer.parseInt(all("unhealthy_request_count (\\d+)", text).getFirst());
+        assertThat(2 * places).isLessThanOrEqualTo(env.getProperty("server.tomcat.threads.max", Integer.class, 200) / 2);
     }
 
     /** AC-B004.15: the proxy waits longer than the longest export and the wait for its place. */

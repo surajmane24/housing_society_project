@@ -146,9 +146,9 @@
 
 | Component | Where | What it does |
 |---|---|---|
-| Server definition | `infra/server/` (`compose.yaml`, `Caddyfile`, two container files, `postgres/05-hsp-owner-role.sh`) | Proxy, API, web app, migration step, PostgreSQL (ADR-019). A new size limit or large address of `hsp.web` goes into the `Caddyfile` too (`ProxyDefinitionTest`) |
+| Server definition | `infra/server/` (`compose.yaml`, `Caddyfile`, two container files, `postgres/05-hsp-owner-role.sh`) | Proxy, API, web app, migration step, PostgreSQL (ADR-019). A new size limit or large address of `hsp.web` goes into the `Caddyfile` too (`ProxyDefinitionTest`), and so does a new address that gives out a stored file (`ProxyLimitsIT`). An address without a login takes at most 8 KB |
 | `smoke.sh` | `infra/server/` | Starts the definition with invented values, checks it, removes it. CI job `server` |
-| `TestProxy` | `common.testsupport` (test) | The real `Caddyfile` in a container in front of a port of this computer, and a client that sends exactly the bytes of the test |
+| `TestProxy` | `common.testsupport` (test) | The real `Caddyfile` in a container in front of a port of this computer, and a client that sends exactly the bytes of the test, also step by step (`open`, `send`, `read`) |
 | `TestDatabase.newServerContainer()` | `common.testsupport` (test) | A database as a server has it: owner without superuser rights, short error lines |
 
 ## Shared front-end (`packages/shared`)

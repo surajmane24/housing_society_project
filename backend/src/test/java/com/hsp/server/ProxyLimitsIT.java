@@ -12,6 +12,8 @@ import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestImages;
 import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestPhotos;
 import com.hsp.common.testsupport.TestProxy;
 import com.hsp.common.testsupport.TestProxy.Answer;
 import com.hsp.people.entity.MemberStatus;
@@ -22,8 +24,11 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -40,6 +46,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.testcontainers.containers.GenericContainer;
 
 /**
@@ -183,11 +191,14 @@ class ProxyLimitsIT extends AbstractIntegrationTest {
         return PROXY.tls(TestProxy.API_HOST, post("/api/v1/auth/login", body) + claims(), body);
     }
 
-    /** Through the proxy from the other caller; the status. */
     private int codeFromTheOther(MobileNumber m) throws Exception {
+        return statusForTheOther("/api/v1/auth/otp", "--header 'Content-Type: application/json' --post-data '{\"mobile\":\"" + m.e164() + "\"}'");
+    }
+
+    /** Through the proxy from the other caller; the status. */
+    private int statusForTheOther(String path, String options) throws Exception {
         String out = OTHER.execInContainer("sh", "-c", "grep -q hsp-servertest /etc/hosts || echo '" + PROXY.address() + " " + TestProxy.API_HOST + "' >> /etc/hosts; "
-                + "wget -S -O /dev/null --no-check-certificate --header 'Content-Type: application/json' --header 'X-Forwarded-For: 203.0.113.9' --post-data '{\"mobile\":\"" + m.e164()
-                + "\"}' https://" + TestProxy.API_HOST + "/api/v1/auth/otp 2>&1").getStdout();
+                + "wget -S -T 20 -O /dev/null --no-check-certificate --header 'X-Forwarded-For: 203.0.113.9' " + options + " https://" + TestProxy.API_HOST + path + " 2>&1").getStdout();
         java.util.regex.Matcher status = java.util.regex.Pattern.compile("HTTP/1\\.1 (\\d{3})").matcher(out);
         assertThat(status.find()).as(out).isTrue();
         return Integer.parseInt(status.group(1));
@@ -311,6 +322,86 @@ class ProxyLimitsIT extends AbstractIntegrationTest {
             clock.advance(Duration.ofSeconds(61));
         }
         assertThat(straightToThePort(person).status()).isEqualTo(429);
+    }
+
+    /** So many callers who do not finish what they began; more than the application has threads. */
+    private static List<Socket> slowCallers(String head) throws Exception {
+        List<Socket> all = new ArrayList<>();
+        for (int i = 0; i < 230; i++) {
+            Socket s = PROXY.open(TestProxy.API_HOST);
+            all.add(s);
+            TestProxy.send(s, TestProxy.API_HOST, head, new byte[] {'{'});
+        }
+        Thread.sleep(1_000);
+        return all;
+    }
+
+    private static void close(List<Socket> sockets) throws java.io.IOException {
+        for (Socket s : sockets) {
+            s.close();
+        }
+    }
+
+    private void othersAreAnsweredAtOnce() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            long from = System.nanoTime();
+            assertThat(PROXY.tls(TestProxy.API_HOST, "GET /api/v1/me", new byte[0]).status()).isEqualTo(401);
+            assertThat(statusForTheOther("/api/v1/me", "")).isEqualTo(401);
+            assertThat(Duration.ofNanos(System.nanoTime() - from)).isLessThan(Duration.ofSeconds(4));
+        }
+    }
+
+    private static String file(LoggedIn who, int length) {
+        return "POST /api/v1/notice-files\nAuthorization: " + who.bearer() + "\nContent-Type: multipart/form-data; boundary=x\nContent-Length: " + length;
+    }
+
+    /** SEC-G1-1: slow callers without a login keep nobody waiting, and a permitted file over a poor line arrives meanwhile. */
+    @Test
+    void slowCallersWithoutALoginDoNotStopTheApi() throws Exception {
+        byte[] picture = TestPhotos.png(TestPhotos.noise(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB));
+        byte[] start = "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
+        byte[] end = "\r\n--x--\r\n".getBytes(StandardCharsets.US_ASCII);
+        assertThat(picture.length).as("a real file").isGreaterThan(300_000);
+        LoggedIn manager = login.active(Set.of(Role.COMMITTEE_MEMBER));
+        List<Socket> slow = slowCallers("POST /api/v1/auth/otp\nContent-Type: application/json\nContent-Length: 500");
+        try (Socket upload = PROXY.open(TestProxy.API_HOST)) {
+            TestProxy.send(upload, TestProxy.API_HOST, file(manager, start.length + picture.length + end.length), start);
+            int piece = picture.length / 8 + 1;
+            for (int sent = 0; sent < picture.length; sent += piece) {
+                upload.getOutputStream().write(picture, sent, Math.min(piece, picture.length - sent));
+                upload.getOutputStream().flush();
+                Thread.sleep(1_000);
+                if (sent == 0) {
+                    othersAreAnsweredAtOnce();
+                }
+            }
+            upload.getOutputStream().write(end);
+            upload.getOutputStream().flush();
+            assertThat(TestProxy.read(upload).status()).isEqualTo(201);
+        } finally {
+            close(slow);
+        }
+    }
+
+    /** SEC-G1-1: with a login slow files take the places of files and no more. */
+    @Test
+    void slowFilesOfSomebodyLoggedInDoNotStopTheApi() throws Exception {
+        List<Socket> slow = slowCallers(file(login.active(Set.of(Role.COMMITTEE_MEMBER)), 1_000_000));
+        try {
+            othersAreAnsweredAtOnce();
+        } finally {
+            close(slow);
+        }
+    }
+
+    /** SEC-G1-1: every address that gives out a stored file is in the list of the proxy. */
+    @Test
+    void theProxyKnowsEveryDownload(@Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mapping) throws Exception {
+        List<String> downloads = mapping.getHandlerMethods().keySet().stream().filter(m -> m.getMethodsCondition().getMethods().contains(RequestMethod.GET))
+                .flatMap(m -> m.getPathPatternsCondition().getPatternValues().stream()).filter(p -> p.matches(".*/(files|photos)/\\{\\w+}")).map(p -> p.replaceAll("\\{\\w+}", "*")).toList();
+        java.util.regex.Matcher list = java.util.regex.Pattern.compile("@download \\{\\s*method GET HEAD\\s*path (.+)").matcher(Files.readString(Path.of("..", "infra", "server", "Caddyfile")));
+        assertThat(list.find()).isTrue();
+        assertThat(list.group(1).strip().split(" ")).containsExactlyInAnyOrderElementsOf(downloads);
     }
 
     /** AC-B004.18: the proxy answers, and the application writes no line about it. */
