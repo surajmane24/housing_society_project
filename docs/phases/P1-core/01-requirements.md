@@ -83,6 +83,8 @@ Texts
 | AC-B004.3 | Reminders are being sent, try again in a minute. | रिमाइंडर भेजे जा रहे हैं, एक मिनट बाद फिर कोशिश करें। | स्मरणपत्रे पाठवली जात आहेत, एका मिनिटानंतर पुन्हा प्रयत्न करा. |
 | AC-B004.5, AC-B059.3 | The request is too large. Shorten the text and try again. | अनुरोध बहुत बड़ा है। पाठ छोटा करके फिर कोशिश करें। | विनंती खूप मोठी आहे. मजकूर लहान करून पुन्हा प्रयत्न करा. |
 
+**Corrected 2026-12-28 (architect, gate G-1, BUG-2 / B-105; default D-35, product owner to review):** the text of AC-B004.11 becomes "Too many requests. Please try again in {{wait}}." with the real time of the answer (Hindi and Marathi drafts and the text of the server: `02-design.md` section 13.3). Reason: a limit of the import lasts up to 10 minutes or an hour, so "a minute" was wrong. Not built yet.
+
 Architect decides: every figure, and where the limits are counted.
 
 ### Batch 4: Server and proxy

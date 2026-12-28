@@ -1,10 +1,11 @@
 # Phase 1 phase-end fix round: Technical design (batches 2 to 11)
 **Author:** architect · **Date:** 2026-12-28 · **Based on:** `01-requirements.md` v1 (42 items, 166 criteria) · **Plan:** `fix-round-plan.md` sections 3 and 4
 **Branch:** `phase/P1-phase-end-fix-round` · **ADRs of this design:** new ADR-019; amended ADR-006, ADR-016, ADR-017, ADR-018
+**After gate G-1 (2026-12-28):** section 13 holds the ratifications, the decisions for BUG-1 to BUG-3 and B-107, and what batches 5 to 11 must know about what batches 2 to 4 really built. Where a sentence above was wrong for the later batches it is corrected in its place and marked with the date.
 
 How to read this file
 - Section 0 holds every decision of plan section 4, in one or two sentences each. Sections 1 to 8 follow the design template. Section 9 is the task list for each batch. Section 12 maps all 166 criteria.
-- **No default is approved.** D-1 to D-24 are used as they stand. D-25 to D-33 are new in this file (section 0.3). Each is **"Default applied, product owner to review"**.
+- **No default is approved.** D-1 to D-24 are used as they stand. D-25 to D-33 are new in this file (section 0.3), D-34 to D-37 are new after gate G-1 (section 13.8). Each is **"Default applied, product owner to review"**.
 - The repository is public: open weaknesses are named by their effect only. All examples use invented data.
 - What I read and what I did not check is in section 11.4. I wrote no product code and ran no test.
 
@@ -93,8 +94,8 @@ How to read this file
 ## 2. Generic opportunities
 | Building block | Where | Used by |
 |---|---|---|
-| `ActionLimiter.takeAlone` and society-wide limits; `@RequestLimit` on a controller method, read by one `HandlerInterceptor` | `com.hsp.common.limit` | Every limit of B-004 part 1; later features get a limit with one annotation |
-| `JsonBodyLimitFilter` and the strict number rule (`StrictNumbersModule`) | `com.hsp.common.web`, `com.hsp.common.json` | Every JSON request of every feature |
+| `ActionLimiter.takeAlone` and society-wide limits; `@RequestLimit` on a controller method, read by one advisor right behind the permission check (`RequestLimitConfig`) *(corrected 2026-12-28 after gate G-1, section 13.7)* | `com.hsp.common.limit` | Every limit of B-004 part 1; later features get a limit with one annotation |
+| `RequestBodyLimitFilter` with the general limit (it existed; no second filter was built) *(corrected 2026-12-28 after gate G-1, section 13.7)* and the strict number rule (`StrictNumbersModule`) | `com.hsp.common.web`, `com.hsp.common.json` | Every JSON request of every feature |
 | `ExportGate.guard` | `com.hsp.common.export` | Flat export now; every later file that is not a `ReportDocument` |
 | Template variants (`one`, `unnamed`) | `com.hsp.notification.template` | B-072, B-097; every later text with a count |
 | `ReasonText` (annotation + cleaner) and `reasonSchema` with one shared test list `reason-rules.json` | `com.hsp.common.text`, `packages/shared/validation` | Every reason of billing, expenses, complaints, late fee |
@@ -133,7 +134,7 @@ No endpoint exists for freeing a number, for the migration or for the change of 
 After each batch that changes the contract the developer runs the API sync (`scripts/api-sync.mjs`) and commits the changed contract and types with the item.
 
 ## 4. Data model
-The next free migration is **V34**. One migration for each batch that needs one, numbered in the order the batches are built. If an item needs a second migration inside a batch, it takes the next number and the later batches move up; the developer notes the real numbers in `03-dev-notes.md`.
+**After batch 4 the next free migration is V37** (V34 to V36 are built with the numbers below; checked 2026-12-28). When this was written it was V34. One migration for each batch that needs one, numbered in the order the batches are built. If an item needs a second migration inside a batch, it takes the next number and the later batches move up; the developer notes the real numbers in `03-dev-notes.md`.
 
 | Migration | Batch | Item | Content |
 |---|---|---|---|
@@ -141,7 +142,7 @@ The next free migration is **V34**. One migration for each batch that needs one,
 | `V35__request_limits.sql` | 3 | B-004 | `ck_action_attempt_action` gets the new actions (section 5.2, at most 24 characters each); index `ix_action_attempt_society (society_id, action, attempted_at DESC)` |
 | `V36__server_start.sql` | 4 | B-030, B-073 | `GRANT SELECT ON flyway_schema_history TO ${approle}`; `ck_mail_daily_count_class` gets `OPERATOR`; table `operator_warning` |
 | `V37__known_requests.sql` | 5 | B-089, B-095 | Table `operator_pass`; column `mail_address_attempt.known boolean NOT NULL DEFAULT false` |
-| `V38__changed_address_mail.sql` | 6 | B-091 | `ck_mail_daily_count_class` gets `CHANGED`; table `held_mail` |
+| `V38__changed_address_mail.sql` | 6 | B-091 | `ck_mail_daily_count_class` gets `CHANGED` beside the four names of V36 (`LOGIN`, `ACCOUNT`, `OTHER`, `OPERATOR`) *(corrected 2026-12-28 after gate G-1, section 13.7)*; table `held_mail` |
 | `V39__file_scan.sql` | 7 | B-065 | Columns on `stored_file` and their check |
 | `V40__push_token_cipher.sql` | 8 | B-044 | Columns on `device_registration` |
 | `V41__complaint_place_removal.sql` | 9 | B-074 | The list of `removed_kind` gets `PLACE`; the place of a complaint can be empty after a removal, as the developer finds it done for the title |
@@ -200,6 +201,7 @@ Changed tables
 
 ### 5.2 Batch 3: request limits
 `ActionLimiter.takeAlone(society, member, limit)`: a short transaction of its own, advisory lock `limit:<action>:<member>`, count, insert. A society-wide limit locks `limit:<action>:<society>` and counts all members. A refusal is recorded once per window, as today. `@RequestLimit(person = …, society = …)` on the controller method names the limits; one interceptor calls the limiter after the login and the permission check, before the work. The figures are settings under `hsp.limits.*`; `StartupSettingsGuard` checks their ranges.
+**As built (2026-12-28):** the "interceptor" is an advisor right behind the permission check, `JsonBodyLimitFilter` is the existing `RequestBodyLimitFilter`, and one more limit exists (`heavy-picture`). The table of what is there: `03-dev-notes.md`, batch 3, section 2; section 13.7 rows 1 to 3.
 
 | Limit (`limit` in the answer) | Per person | Per society | Action in `action_attempt` |
 |---|---|---|---|
@@ -221,6 +223,7 @@ Each action has a second name ending in `_NOTED` for the one record per window.
 - **AC-B004.9:** the developer repeats the measurement of F-009 SEC-2 with `tools/load-test` (two accounts with heavy pictures, a third person uploads) and writes the figures into `03-dev-notes.md`. **Remedy, built only if the third person still gets a refusal:** a person whose pictures ended at the time limit 5 times in an hour is refused further picture uploads for the rest of that hour (429, counted by `UploadTries`). No third picture place: it would cost about 145 MB more memory.
 
 ### 5.3 Batch 4: server definition (ADR-019)
+**As built (2026-12-28):** the proxy does more than this section says (the body waits at the proxy, login first for a file, 40 places for uploads and for downloads, 411 without a length), and the application gets `HSP_DB_BINDING_KEY`. The valid text is ADR-019 with its two amendments and the ratification; section 13.7 rows 7 to 9 say what follows for batches 5, 7 and 8.
 New folder `infra/server/`:
 | File | Content |
 |---|---|
@@ -248,7 +251,7 @@ What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, th
 ### 5.5 Batch 6: messages about an address
 - **B-092.** `DefaultAddressProofs`: a new address can be named while the proof is younger than 15 minutes (as today). The check at the last step accepts the proof when it is younger than 15 minutes **or** the code that is being entered was asked for with this proof and is still valid. No setting changes; the texts keep "15 minutes".
 - **B-091.**
-  - `MailClass.CHANGED` for the type `LOGIN_EMAIL_CHANGED_OLD` only. Settings: `account-per-day` 160 (was 200), `changed-per-day` 40, `account-society-floor` 20, `changed-society-floor` 5. `ACCOUNT` and `CHANGED` are shared between societies with the existing formula (the limit divided by the active societies, at least the floor, at most the limit; one society has it all).
+  - `MailClass.CHANGED` (`com.hsp.notification.api`; beside `LOGIN`, `ACCOUNT`, `OTHER` and the `OPERATOR` of batch 4 *(corrected 2026-12-28 after gate G-1, section 13.7)*) for the type `LOGIN_EMAIL_CHANGED_OLD` only. Settings: `account-per-day` 160 (was 200), `changed-per-day` 40, `account-society-floor` 20, `changed-society-floor` 5. `ACCOUNT` and `CHANGED` are shared between societies with the existing formula (the limit divided by the active societies, at least the floor, at most the limit; one society has it all).
   - No place today: the dispatcher writes `held_mail` (the address it holds in memory) and puts the Delivery back as Queued with the new reason `HELD_FOR_NEXT_DAY` and the time 00:05 of the next day in India. `DeliveryWorker` reads the address of such a Delivery from `held_mail`, takes the place first, sends, and deletes the row in the transaction that records the result. The values of this type hold no secret (`name`, `society`, `when`, `by`) and are stored with the request, so the text names the real time of the change (AC-B091.4). The lease and the rule for an interrupted send stay: never twice.
   - Codes of a change (AC-B091.5): the place of the code is taken **inside the request** (all or none, as for a login code). No place: `429` with `limit: account-mail` and the seconds until the next day; nothing is changed. The sender does not take a second place for such a code.
   - All three ways go through `AddressChangeMessages.addressChanged`, so one change covers them.
@@ -258,6 +261,7 @@ What stays: every figure of F-025 AC-12.1 to 12.6, the answer of `/auth/otp`, th
 - **B-098.** The count and the list behind it use one condition: no address, or `EmailAddress.parse` fails. The developer puts the condition into the query (a format check in SQL that agrees with `EmailAddress` for the test list) or filters in Java; one place only.
 
 ### 5.6 Batch 7: files (ADR-017 amended)
+**Read section 13.7 row 8 first** (2026-12-28): how an upload reaches the API behind the proxy since rework 1, and what that means for the scan, its two time limits, the texts and the check in `smoke.sh`. Task T-7.4 (B-107, section 13.5) is proposed for this batch.
 - `FileScanner` (`com.hsp.common.storage`): `Result scan(byte[] content)` → `CLEAN`, `INFECTED`, `NOT_AVAILABLE`.
   - `ClamAvScanner`: opens a TCP connection to `hsp.storage.scan.host:port` (3310), sends `zINSTREAM` with the bytes in chunks, reads one line. `OK` → clean, `FOUND` → infected, everything else and every I/O error → not available. Connect 2 s, answer 30 s. About 60 lines, no library.
   - `EicarStubScanner`: infected when the bytes hold the standard test string, else clean. Allowed in local, test and dev only.
@@ -355,11 +359,11 @@ Templates of B-060 and the `.one` and `.unnamed` variants: English in the normal
 Every new image gets a line in `.github/scripts/ci-images.sh` with its digest and two sources that need no account (the developer checks with `docker buildx imagetools inspect` that the mirror has the same digest; if no second public mirror has an image, Docker Hub is the second source, as for `ryuk`).
 
 **Memory of the scan service.** The official page asks for at least 3 GiB and advises 4 GiB, because a reload of the signatures holds two copies for a short time. The definition switches that off (`ConcurrentDatabaseReload no`): scanning then stops for some seconds during a reload, and HSP answers "cannot be checked at the moment" in that time. Limit of the container: **2,048 MB**. The developer measures the real use after a start and after a reload in batch 7 and corrects the figure in the README and in ADR-017. It is on top of the 1,712 MB of the API.
-**Locally.** This laptop has 15.7 GB, 4.6 GB were free when I looked, and Docker has 8 GB. The scan service is therefore not started by any local command by default: `stub` is the local mode, and `ClamAvScannerIT` runs locally only with `HSP_TEST_SCAN=1`. In CI it always runs.
-**CI time.** Both integration jobs stood at about 11.5 to 12 minutes after batch 1. Rule for every batch: the developer writes the times of all jobs into `03-dev-notes.md`; a job above 13 minutes in a green run is brought down in the same batch (move a package in `it-part-1.txt`, or add a third part). The proxy tests and `ClamAvScannerIT` go into the new job `server` (below) if they would push a part above 13 minutes.
+**Locally.** The computer of batches 1 to 4 has 15.7 GB, 4.6 GB were free when I looked, and Docker has 8 GB (true for that computer only *(corrected 2026-12-28 after gate G-1, section 13.7)*). On every computer the scan service is not started by any local command by default: `stub` is the local mode, and `ClamAvScannerIT` runs locally only with `HSP_TEST_SCAN=1`. In CI it always runs.
+**CI time.** Both integration jobs stood at about 11.5 to 12 minutes after batch 1; since batch 3 there are three (section 13.7 row 6). Rule for every batch: the developer writes the times of all jobs into `03-dev-notes.md`; a job above 13 minutes in a green run is brought down in the same batch (move a package in `it-part-1.txt` or `it-part-3.txt`, or add a part). The proxy tests and `ClamAvScannerIT` go into the new job `server` (below) if they would push a part above 13 minutes.
 
 ### 8.4 CI
-New job **`server`** (batch 4): builds the jar and the web output, runs `infra/server/smoke.sh`. Target below 10 minutes. From batch 7 on it starts the profile `scan` too and sends the standard test file through the proxy. **The job names for B-088 become:** `backend`, `backend-integration-1`, `backend-integration-2`, `frontend`, `e2e`, `server` (and `backend-integration-3` if the rule of 8.3 needs it).
+New job **`server`** (batch 4): builds the jar and the web output, runs `infra/server/smoke.sh`. Target below 10 minutes. From batch 7 on it starts the profile `scan` too and sends the standard test file through the proxy. **The job names for B-088 are** (as built *(corrected 2026-12-28 after gate G-1, section 13.7)*): `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `frontend`, `e2e-1`, `e2e-2`, `server`. The check of batch 7 through the proxy logs in first (section 13.7 row 8).
 
 ## 9. Task breakdown for the developer
 One commit for each item (`P1: dev — B-0XX <what>`); an item with several tasks may have several commits. Each task ends with its tests green. "Turned round" means: the test that recorded the weakness now proves the repair, and loses `knownGap_` or `_recorded` in its name.
@@ -423,6 +427,7 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | T-7.1 | B-065: `FileScanner`, two implementations, V39, guard, start check, audit row, texts, image in `ci-images.sh`, compose profile `scan`, memory measured | AC-B065.1 to .6 | `ClamAvScannerIT` (the real service in a test container): clean PDF stored with the result; the standard test file inside a PDF upload refused, nothing stored, record without file and name; service stopped → PDF 503, JPEG and PNG go on. `FileScanIT` (stand-in): a resident cannot attach a PDF anywhere; the try counts; a PDF row without a clean scan is refused by the database; old PDFs can still be downloaded |
 | T-7.2 | B-084: own reason and text | AC-B084.1 to .3 | `PictureTimeLimitIT` (time limit forced): the new text in three languages; a broken picture keeps the old text; the try is counted as before; component tests web and phone |
 | T-7.3 | B-069: order of the form | AC-B069.1 to .3 | `NoticeFilesIT.aChangeOfTheFilesIsAContentChange` changed; a new case in `ExpenseFilesIT`: first of three removed, one added → it is last |
+| T-7.4 | *(added 2026-12-28, proposed; the Manager places it)* B-107: places for each person, the test for SEC-G1-5, two texts | Section 13.5, 13.6 | `PersonPlacesTest`, `FileTransferPlacesIT`, a new case in `ProxyLimitsIT` |
 
 ### Batch 8: Exports and push tokens (V40)
 | Task | Description | Satisfies | Tests that prove it |
@@ -431,6 +436,8 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | T-8.2 | B-083: own code and text, counted | AC-B083.1 to .3 | `ExportGateSecurityIT.sec2_…` turned round; texts in three languages, the form without a period for the flat export |
 | T-8.3 | B-085: `ExportGate.guard`, flat export through it | AC-B085.1 to .3 | `FlatExportGateIT`: the 31st file of the hour refused; a second one at the same moment refused; rights, content and audit row as before |
 | T-8.4 | B-044: `DataCipher`, V40, the step for old rows, `rekey-data`, guard | AC-B044.1 to .4 | `PushTokenCipherIT`: the application role reads no token in the table; a row from before the change still gets its push; a strict start without the key is refused; `NoSecretAnywhereIT` finds no token; `DataCipherTest`: a cipher text moved to another row does not open; change of the key |
+| T-8.5 | *(added 2026-12-28, proposed; the Manager places it)* B-102: no two secrets equal, no published value | Section 13.6 | `StartupSettingsGuardTest` |
+| T-8.6 | *(added 2026-12-28, proposed; the Manager places it)* B-106: the step checks before it changes, and says the truth afterwards | Section 13.4 | `MigrationStepIT`, two new cases |
 
 ### Batch 9: Notices and complaints (V41)
 | Task | Description | Satisfies | Tests that prove it |
@@ -440,6 +447,7 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | T-9.3 | B-075: every hash made from a removed text | AC-B075.1 to .3 | One test for each of the nine kinds: no value that stays in the database equals a hash of the removed text; the same request again makes no entry and brings nothing back |
 | T-9.4 | B-076: limit of steps that send a message | AC-B076.1 to .4 | `ComplaintUpdateLimitIT`: the 11th refused; an internal note still works; all handlers together; the raiser and HSP itself not counted; every kind sends exactly when it is in the list |
 | T-9.5 | B-077, B-072: texts, Template variant `one`, `pluralBy` | AC-B077.1 to .3, AC-B072.1 to .4 | `TemplateVariantTest` for 1 and 2 in three languages; text tests on the server and in both apps that the two limit texts hold no digit; the refused-file text names JPEG and PNG only |
+| T-9.6 | *(added 2026-12-28, proposed; the Manager places it)* B-105: the limit text names the real time | Section 13.3 | `describeError.test.ts`, the text test of the server bundles |
 
 ### Batch 10: Billing and expenses (no migration)
 | Task | Description | Satisfies | Tests that prove it |
@@ -459,6 +467,7 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | T-11.3 | B-087 | AC-B087.1 to .3 | Phone component test of the heading in three languages; browser test at 390 px in Hindi and Marathi; `PaymentSearchIT`: 400 with the field for both inputs |
 | T-11.4 | B-024: pictures by a browser script into `docs/phases/P1-core/pictures/<hi\|mr>/<width>/` | AC-B024.1, .2 | The files exist (invented data only); the item stays open |
 | T-11.5 | B-007 O-4: the test | AC-B007.1, .2 | Phone unit test: a 429 on the renewal, the stored token changes meanwhile, the one retry uses the new one and the session lives |
+| T-11.6 | *(added 2026-12-28, proposed; the Manager places it)* B-104: `GET /api/v1/status` for "System status" | Section 13.2 | `StatusIT`, `useHealth.test.tsx`, `smoke.sh`, the browser test of the page |
 
 ## 10. Test strategy hints
 - **Unit:** `StrictNumbersTest`, `MemoryWatchTest`, `DataCipherTest`, `TemplateVariantTest`, `ReasonRulesTest`, the share formula of `MailBudget`, the mark list of `KnownDevices`.
@@ -577,24 +586,130 @@ One commit for each item (`P1: dev — B-0XX <what>`); an item with several task
 | B-007 | AC-B007.1, .2 | T-11.5 | Phone renewal |
 
 Count: batch 2: 15 · batch 3: 11 · batch 4: 19 · batch 5: 14 · batch 6: 21 · batch 7: 12 · batch 8: 13 · batch 9: 22 · batch 10: 27 · batch 11: 12 · **together 166**. Every criterion has a task and a place.
+**Added 2026-12-28:** five tasks for B-102, B-104 to B-107 (T-7.4, T-8.5, T-8.6, T-9.6, T-11.6). They have no criteria of the business analyst; their conditions and places are in section 13.9.
+
+## 13. After gate G-1 (2026-12-28): decisions, and what batches 5 to 11 must know
+**Author:** architect · **Read for it:** `05-security-report.md` (both parts), `04-test-report.md`, `03-dev-notes.md` (batches 3 and 4, rework 1), `infra/server/Caddyfile` and `compose.yaml`, `DatabaseStart`, `DatabaseSocietyBinder`, `DatabaseRoleCheck`, `MigrateCommand`, `RenewedAgainAudit`, `SessionService` (the renewal), `GuardRails`, `RequestLimitConfig`, `RequestLimits`, `LimitedRequest`, `UploadTurns`, `RequestBodyLimitFilter`, `SecurityConfig`, `PublicApi`, `useHealth.ts`, `StarterStatus.tsx`, `errors.ts` (`describeError`), the limit texts in three languages, V12, V13, V34 to V36, `MailClass`, `ci.yml`. **I wrote no product code and ran no test or container.** This section is a design. Nothing in it is built.
+**Batches 5 to 11 are built on another computer.** Nothing below needs a path, a tool, a container or a file that exists only on the computer of batches 1 to 4. Figures measured there (memory, times of the load test) are named as such.
+
+### 13.1 Ratified
+| What | Decision | Reason, in short |
+|---|---|---|
+| ADR-019, amendment of batch 4 (six points) | **Ratified**, with one addition: the binding key must not be equal to another secret (B-102) | The owner's password is out of the running application; the application role still cannot read the key (ADR-019, "Ratified", points 1 and 2) |
+| ADR-019, amendment of rework 1 (the body waits at the proxy, cut after 15 s, login before a file, a body above 8 KB or a download, 40 + 40 places) | **Ratified** as built. Four rules for later changes are written into the ADR | It closes SEC-G1-1, tested twice. A time limit alone, more threads or files held at the proxy do not (table in the ADR) |
+| ADR-012, amendment of batch 4 (`HSP_DB_BINDING_KEY`, `operator_warning`, the history readable) | **Ratified** | D-11 of ADR-012 named this way already |
+| `RenewedAgainAudit` on the list of `GuardRails` | **Ratified**, with a rule for later classes (ADR-012) | The society comes from the session row whose seal was checked, never from the request; it writes one audit row for the member of that session |
+| Batch 3, deviation 1: the limit is an advisor right behind the permission check, not a `HandlerInterceptor` | **Ratified.** Sections 2 and 5.2 are corrected | An interceptor runs before `@PreAuthorize`: a person without the permission would use places and read 429 instead of 403. The advisor also runs after the check of the request body, so a request that is refused with 400 uses no place |
+| Batch 3, deviations 2 to 7 and batch 4, deviations 2 to 8 | **Accepted** as written in `03-dev-notes.md` | None changes a decision; each is narrower or equal to the design |
+
+### 13.2 BUG-1 (B-104): "System status" gets an address of its own, with a login. `/actuator` stays closed
+**Decision.** New `GET /api/v1/status`. Whoever is logged in may ask, with any role (the same rule as `GET /api/v1/me`). Answer `200` with `{ "status": "UP" }` and `Cache-Control: no-store`. Without a login: `401`, as everywhere. The proxy does not change: `/actuator` and everything below it stay unforwarded (ADR-019, point 2).
+- **Why with a login.** The page is behind the login in the web app (`(app)/status`) and on the phone (`(app)/status`). So no new public address is needed (CLAUDE.md rule 8).
+- **Why no cache and no look at the database.** The check of the login already reads the session from the database. An answer therefore means: the proxy, the API and the database work. The address does no work of its own, so there is nothing to cache. It gives no version, no part and no detail.
+- **Why not the forward of exactly `/actuator/health`.** It would be the first address without a login that asks the database for every call, it would need the cache, and it would be the first exception in a rule that is easy to widen by mistake (SEC-G1-5 shows how path lists at the proxy differ from what the API understands).
+- **Build.** A small controller in `com.hsp.common` (the developer picks the package beside the other general addresses). `useHealth` (shared) asks the new address; its name and the two `StarterStatus` components stay. Locally `/actuator/health` stays public for the waiting loop of CI and the health check inside the container network. If no client uses the `/actuator` addresses of the contract any more, the developer may take them out of the contract (`springdoc.show-actuator`) with the API sync.
+- **Conditions.** (1) Behind the proxy a logged-in resident reads "Connected". (2) Without a login `401`; the answer has exactly the one field. (3) `/actuator/health` through the proxy is still `404`. (4) Web and phone show "Not reachable" when the address gives an error.
+- **Tests.** `StatusIT` (every role, no login, the body, the header); `useHealth.test.tsx`; `smoke.sh`: after its login the address gives 200 through the proxy, and the existing line for `/actuator/health` stays; the browser test of the page stays green.
+- **Proposed place:** batch 11 (screens), task **T-11.6**, no migration. It is due before the first server that other people use. **D-34.**
+
+### 13.3 BUG-2 (B-105): the limit text names the real time
+`describeError` already gives every limit text the value `{{wait}}`, made from `retryAfterSeconds` by the one formatter (`formatWait`: seconds, minutes, hours). So the repair is the text. One text for every limit of B-004, for a person and for a society.
+
+| Where | English | Hindi (draft) | Marathi (draft) |
+|---|---|---|---|
+| Screens, `errors.RATE_LIMITED_REQUESTS` (web and phone) | Too many requests. Please try again in {{wait}}. | बहुत ज़्यादा अनुरोध। कृपया {{wait}} बाद फिर कोशिश करें। | खूप जास्त विनंत्या. कृपया {{wait}} नंतर पुन्हा प्रयत्न करा. |
+| Server, `error.RATE_LIMITED.requests` (the `detail` of the answer, for a client without a text of its own) | Too many requests. Please wait and try again later. | बहुत ज़्यादा अनुरोध। कृपया कुछ देर बाद फिर कोशिश करें। | खूप जास्त विनंत्या. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा. |
+
+- The wording follows the texts that exist for other limits (`RATE_LIMITED_ADMIN_ACTIONS`, `uploadLimit`; on the server `error.RATE_LIMITED.uploads`). The server text names no time, like its neighbours: the time is in `retryAfterSeconds` and `Retry-After`.
+- It replaces the text of AC-B004.11 in `01-requirements.md` (dated note written there). Hindi and Marathi are drafts (D-14).
+- **Conditions.** (1) A person refused by `flat-import-preview` with 9 minutes left reads "in 9 minutes", with 50 minutes left for the society "in 50 minutes", with 40 seconds left for `reads` "in 40 seconds". (2) No text of a limit says "a minute" unless its wait is always one minute (`NOTIFICATIONS_BUSY` and `REMINDERS_BUSY` are; they stay).
+- **Tests.** `describeError.test.ts`: the three waits in three languages; the text test of the server for the three bundles.
+- **Proposed place:** batch 9, with the texts of T-9.5, task **T-9.6**. **D-35.**
+
+### 13.4 BUG-3 (B-106): the step checks before it changes, and says the truth afterwards
+Cause, read in the code: `DatabaseStart.migrate` checks the right to make temporary tables only after `flyway.migrate()`, because V13 is the migration that takes this right away; on an empty database the check cannot come first. A backup restored into a new database has V13 in its history, but the right is back (it belongs to the database, not to the backup).
+1. **Before.** When the history already holds V13, the full check of the application role (with the temporary tables) runs **before** `flyway.migrate()`. A refusal then changes nothing: `NOT DONE. Nothing was changed. <reason>`, exit code 2. The reason already names the command that takes the right away.
+2. **After.** For an empty database or one older than V13 the check stays after the migration. If it refuses then, the line is `The migrations are applied: the database is at V<n>. NOT READY, the server will not start: <reason>`, exit code 2. The code stays 2 on purpose: a script must not go on to start the application, and the application would refuse for the same reason.
+3. The step does **not** take the right away by itself. It changes rights only through migrations, so that the history says what was done.
+- README "A new version" names both lines.
+- **Tests** (`MigrationStepIT`): a database at V36 whose application role may make temporary tables, with a newer migration waiting: refused, and columns, rights, functions, history and rows are the same as before (the comparison that AC-B030.2 uses); the same fault that only shows after the migration (the right comes through a second role): the line names the new version.
+- **Proposed place:** batch 8, task **T-8.6** (the batch that touches the operator commands anyway). No default needed: it is a text for the operator.
+
+### 13.5 B-107 (Medium): places for each person, in the application
+**The simplest sound repair:** each person may have a few file requests running at the same time on one server. The next one is refused at once, before its body is read. Then one person holds 3 of the 40 upload places and 8 of the 40 download places, not all of them. No plugin for Caddy, no image of our own, no change of `infra/server`, no migration.
+- **Reuse.** `UploadTurns` already counts per person in memory on one server ("one file of a person at a time"), but inside the service, after the whole body has arrived. The slow body is the weakness, so the count must sit one step earlier. Its counting part becomes a small shared class `PersonPlaces` (`com.hsp.common.limit`: take a place of a kind for a member, give it back); `UploadTurns` keeps its tested behaviour (it waits 5 s) and uses it only if that needs no change of its tests.
+- **New `FileTransferPlacesFilter`** (`com.hsp.common.web`), in the security chain right after the login is known. It looks at exactly the requests that the proxy sends through its places: a `multipart/form-data` request and a request with a body to an address of `hsp.web.json-large-paths` count as **upload**; `GET` and `HEAD` of an address that ends in `/files/{id}` or `/photos/{id}` count as **download** (rule 4 of the ratified ADR-019). No place free for this person: at once `429 RATE_LIMITED` with `limit: file-transfers` and `retryAfterSeconds: 5`, and not one byte of the body is read. The place is given back when the request ends, also when the connection breaks. A request without a login passes and gets its 401 as today.
+- **Settings** `hsp.limits.file-transfers.uploads-at-a-time` (3) and `.downloads-at-a-time` (8), each from 1 to 20 (`StartupSettingsGuard`). Per server and in memory, like the other places that protect one server (ADR-019, point 5). **D-36.**
+- **Who did it.** When a person is refused, one WARN line with the ids of the member and the society, at most once in 10 minutes for one person; no name, no number. Today nothing records who holds the places.
+- **Texts** (Hindi and Marathi are drafts, D-14):
+
+| Key | English | Hindi (draft) | Marathi (draft) |
+|---|---|---|---|
+| `errors.RATE_LIMITED_file-transfers` | Too many files at the same time. Please wait until one is finished and try again. | एक साथ बहुत सी फ़ाइलें। कृपया एक के पूरा होने तक रुकें और फिर कोशिश करें। | एकाच वेळी खूप फाइल. कृपया एक पूर्ण होईपर्यंत थांबा आणि पुन्हा प्रयत्न करा. |
+| `errors.SERVICE_UNAVAILABLE` (the 503 of the proxy when no place is free within 10 s; it has no text today and shows the English title) | The server is busy. Please try again in a minute. | सर्वर व्यस्त है। कृपया एक मिनट बाद फिर कोशिश करें। | सर्व्हर व्यस्त आहे. कृपया एका मिनिटानंतर पुन्हा प्रयत्न करा. |
+
+- **Conditions.** (1) While three uploads of one person are still arriving, his fourth is answered 429 within a second and its body is not read; another person's upload is stored meanwhile. (2) The same for downloads with 8 and 9. (3) Behind the real `Caddyfile`, one logged-in person who starts 40 slow uploads holds at most 3 places, and a second person gets his 201. (4) A place comes back after the end of a request and after a broken connection. (5) No screen of the web app or the phone asks for more files at once than the figure allows.
+- **Tests.** `PersonPlacesTest` (unit); `FileTransferPlacesIT` (conditions 1, 2, 4; a slow JSON to a large address counts as an upload; no login gives 401); a new case in `ProxyLimitsIT` (condition 3); a test that reads the largest number of files of one screen against the setting (condition 5).
+- **Traps.** A filter in front of this one that reads a request parameter of a form makes the server read the whole body first; condition 1 finds it. If a screen asks for more than 8 files at once, the developer does not raise the figure silently: he comes back.
+- **Size.** One filter, one small class, two settings, two texts in three languages, four test classes. About half of a developer run. No migration, no change of the server definition. The contract gets the 429 on the file addresses if it lists the answers of each address.
+- **When: in this fix round, with batch 7 (files), task T-7.4. Not Phase 2.** The reason: it needs only a login, a resident of the first real society has one, and today no log says who it is, so the committee and the operator could not even find the person. The cost is small and batch 7 changes and tests the uploads anyway. It does not block gate G-1 (Medium, ADR-008); the Manager places it.
+- **What stays possible after it.** Several people together can still fill the places (14 for uploads, 5 for downloads); each is a member whose id is in the log. A count for each society is not built: the first server has one society. This rest is Low.
+
+### 13.6 One line each
+| Item | Decision |
+|---|---|
+| **AC-B004.9** (partly met) | **Acceptable; no further remedy.** 7 of 191 uploads of other people were refused, all in the first 20 seconds of an attack, each with "try again", and the next try was stored; nothing was lost, the server did not restart. The slow pictures are stopped by the limit of 5 an hour; the allowed large photos by one file of a person at a time and 60 uploads an hour. The only stronger remedy is a third place for pictures: about 145 MB more memory for every server, and the first seconds would stay. The criterion stays "partly met, the rest accepted"; the Manager closes it. The final run measures again, because batch 7 and B-107 change the uploads. **D-37** |
+| **SEC-G1-5** (Low) | The proxy keeps its lists. One test with B-107 (T-7.4) sends the three other spellings of a download address to the API and expects no file: if a later setting of the framework accepts them, the test is red. Nothing else |
+| **V34**, the check at the insert only | Nothing needed. The application role has no `DELETE` on `society_member` (V12), a membership is soft-deleted, and the person of a membership cannot be changed (`updatable = false`). Written into ADR-012 |
+| **B-101** (SEC-G1-2), **B-103** (SEC-G1-4) | No design question. Phase 2, as the security tester proposes; B-101 with the review of D-30 |
+| **B-102** (SEC-G1-3) | With batch 8, task **T-8.5**: batch 8 adds one more secret (`HSP_DATA_KEY`) to the same check. Rule: every secret of the server (token secret, hash key, binding key, data key) differs from each other one, and none is a value that the repository publishes (`.env.example`, `.env.smoke`, the local settings, the README) |
+
+### 13.7 What batches 2 to 4 and the rework really built: corrections for batches 5 to 11
+| # | The design said | What is there | What a later batch does with it |
+|---|---|---|---|
+| 1 | `@RequestLimit` is read by a `HandlerInterceptor` (sections 2, 5.2) | An advisor right behind the permission check (`RequestLimitConfig`); the kinds are the enum `LimitedRequest`, the figures `hsp.limits.<name>` | A new limit of this kind: a value in `LimitedRequest`, its figures, and its action with the names `_NOTED` and `_SOC_NOTED` in `ck_action_attempt_action`. That needs a migration that repeats the whole list of V35 (names of at most 24 characters). Batches 5 to 11 as designed need none: B-094 uses the existing `PEOPLE_ADMIN`, B-067 and B-076 count their own rows under their locks, B-107 counts in memory |
+| 2 | `JsonBodyLimitFilter` (sections 2, 5.2) | `RequestBodyLimitFilter` existed and has the general limit now; the code is `REQUEST_TOO_LARGE` | T-10.4 (B-059): the server part for these requests is done; the developer checks what is left of B-059 |
+| 3 | Limits of batch 3 (table of 5.2) | One more: `heavy-picture`, 5 an hour for one person (the remedy of AC-B004.9); an `-society` limit records its refusal as `…_SOC_NOTED` | T-7.2 (B-084): after 5 pictures that ended at the time limit the person reads the limit text of 13.3, not `TOOK_TOO_LONG` |
+| 4 | Migrations V34 to V36 | Built with these numbers. **The next free one is V37**; V37 to V42 stand as in section 4 | Every new migration is run by an owner **without** superuser rights (`MigrationStepIT`). The lists that name the newest version or every table are updated with it: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`. The tests have their own migrations from V9001 on. A server refuses to start until the step ran, so the job `server` must be green for every batch with a migration |
+| 5 | `MailClass.CHANGED` and `ck_mail_daily_count_class` (5.5, V38) | `MailClass` lives in `com.hsp.notification.api` and has `LOGIN`, `ACCOUNT`, `OTHER`, `OPERATOR`. V36 wrote the check with these four. `sharedBetweenSocieties()` is true for `LOGIN` and `OTHER` only | V38 writes the check with **five** names (the four and `CHANGED`). `sharedBetweenSocieties()` becomes true for `ACCOUNT` and `CHANGED` with their floors (5.5); `OPERATOR` never has a share. `SmtpOperatorMail` and its 20 places are not touched by the held mail |
+| 6 | CI jobs (8.4): `backend-integration-1`, `-2`, `e2e`, `server` | **Eight jobs:** `backend`, `backend-integration-1`, `-2`, `-3`, `frontend`, `e2e-1`, `e2e-2`, `server`. The parts are the files `backend/src/test/it-part-1.txt` (billing, complaints) and `it-part-3.txt` (expenses, notices, notifications, reports); part 2 takes every other class, also `com.hsp.server` (the proxy tests) | Batches 5 to 8 add to part 2 (9:11 in run 52239053802). **Batches 9 and 10 add to part 1, which took 12:55 in that run:** expect to move a package or to add a fourth part there; the rule of 13 minutes stands. New job names go to the product owner for B-088 |
+| 7 | The proxy only checks sizes and times (5.3) | ADR-019 as ratified: the body of an ordinary request waits at the proxy; a file, a body above 8 KB and a download need the login first (one `GET /api/v1/me`); 40 places for uploads and 40 for downloads; a body without its length is 411 | **Batch 5:** the bodies of `/auth/otp`, `/auth/login` and `/auth/refresh` stay far below 8 KB with a `deviceMark` of 219 characters; the cookie `hsp_device` fits into the 8 KB of headers that the API takes. The address for `free-number` is an IPv4 address (the definition is IPv4 only). On a server the command runs as README "Server" says for `setup` (`docker compose run --rm --no-deps api free-number …`). **Batch 7:** next row |
+| 8 | Batch 7, the scan (5.6, 8.3, 8.4) | Nothing of batch 7 is built. The way of an upload on a server is now: size and length at the proxy, login first, one of the 40 places, the body at 8 KB a second or more (5 MB may take 11 minutes), then the API | (a) The scan (2 s to connect, 30 s for the answer) runs after the API has the whole file, inside the 150 s of the proxy. These two figures are not raised without ADR-019. (b) The upload holds its place and its thread during the scan; the scan runs inside the turn of the person (`UploadTurns.oneAtATime`), so one person has one scan at a time. (c) `503 FILE_SCAN_UNAVAILABLE` comes from the API with its code; the 503 of the proxy has the code `SERVICE_UNAVAILABLE`: the upload component tells them apart by the code, not by the status. (d) The check in `smoke.sh` logs in first (it has a login already) and sends the test file as a form with its length; without a login the proxy answers 401 and the scan is never asked. (e) The service of the profile `scan` gets no published port and sits on the internal network; its address goes into `.env.example` and `.env.smoke`. (f) No file in the repository is the standard test file: a test builds the string at run time from two halves, so that no scanner on a developer's computer or at the host of the repository removes or reports a file |
+| 9 | Batch 8, the data key (5.7) | The server takes its secrets from `infra/server/.env` (`HSP_DB_BINDING_KEY`, `HSP_JWT_SECRET`, `HSP_AUTH_HASH_KEY`); `migrate` is a small application of its own without the settings of the application | `HSP_DATA_KEY`, `HSP_DATA_KEY_ID` and `HSP_DATA_KEY_OLD` go into `.env.example`, `.env.smoke` (invented values), the service `api` of `compose.yaml`, README "Server" and the test settings (`ProductionLikeConfig`). The step `migrate` must not need them: old rows are encrypted by the application, not by the step. `rekey-data` runs like the other operator commands. The check of the key is built together with B-102 (13.6) |
+| 10 | B-083, the end of the time limit of an export (5.7) | The time limit of a statement is set on the connection: 60 s, and 120 s inside an export (`SET LOCAL`) | T-8.2 catches both ends: the time-out of the transaction and a statement that the database cancelled |
+| 11 | "This laptop has 15.7 GB …" (8.3) and the figures of `tools/load-test` | True for the computer of batches 1 to 4 only | On another computer: the scan service is still not started by any local command by default (`stub` is the local mode, `ClamAvScannerIT` runs locally only with `HSP_TEST_SCAN=1`, in CI always). The load test of the final run is compared with a run of the state before on the **same** computer, not with the figures in `03-dev-notes.md` |
+| 12 | The ▶ START NEXT AGENT block at the end of this file (batch 2) | Out of date | Replaced by a pointer to `HANDOFF.md` |
+
+### 13.8 New defaults (none is approved)
+| # | Item | Question | Default applied, product owner to review |
+|---|---|---|---|
+| D-34 | B-104 (BUG-1) | What may "System status" ask, and who? | An address of its own, `GET /api/v1/status`, for a logged-in person with any role; it says only "UP". The addresses for the operator stay closed at the proxy |
+| D-35 | B-105 (BUG-2) | What does a person read when a limit lasts longer than a minute? | "Too many requests. Please try again in 9 minutes." (the real time). One text for all limits of B-004; Hindi and Marathi are drafts |
+| D-36 | B-107 | How many files may one person move at the same time, and when is it built? | 3 uploads and 8 downloads at a time for one person on one server; the next one is refused at once. Built in this round with batch 7, before a society uses a server |
+| D-37 | AC-B004.9 | Is a short refusal of other people during an attack with heavy pictures acceptable? | Yes: 7 of 191 uploads in the first 20 seconds, the next try works. No third picture place (about 145 MB more memory for every server) |
+
+### 13.9 New tasks and where the changes show
+These items have no criteria of the business analyst; the conditions of 13.2 to 13.6 take their place. The batch is my proposal, **the Manager places them**. The 166 criteria of section 12 are unchanged.
+
+| Task | Item | Proposed batch | Conditions | Address, screen or place |
+|---|---|---|---|---|
+| T-7.4 | B-107, with the test for SEC-G1-5 | 7 | 13.5 (1) to (5), 13.6 | Every upload and download; `FileTransferPlacesFilter`; the upload component (text) |
+| T-8.5 | B-102 | 8 | 13.6 | `StartupSettingsGuard`; `StartupSettingsGuardTest` (equal secrets, each published value) |
+| T-8.6 | B-106 (BUG-3) | 8 | 13.4 | Command `migrate`; README |
+| T-9.6 | B-105 (BUG-2) | 9 | 13.3 (1), (2) | Every limit text, web and phone; server bundles |
+| T-11.6 | B-104 (BUG-1) | 11 | 13.2 (1) to (4) | `GET /api/v1/status`; page "System status", web and phone |
+
+Contract (addition to section 3):
+| Batch | Method and path | Roles | Change | Errors |
+|---|---|---|---|---|
+| 11 | `GET /status` (new) | Any logged-in person | `{ "status": "UP" }`, `Cache-Control: no-store` | `401` |
+| 7 | Every upload, every download of a stored file, the four large addresses | as today | | `429 RATE_LIMITED` with `limit: file-transfers`, `retryAfterSeconds: 5` |
+
+Security (addition to section 7):
+| Endpoint / data | Who can access | Scoping rule |
+|---|---|---|
+| `GET /status` | Any logged-in person | Says only "UP"; nothing of a society, a person or the server |
+| Places for files | The logged-in person | Counted per member in the memory of one server; nobody sees the count of another person; the log line names ids only |
 
 ## ▶ START NEXT AGENT
-| | |
-|---|---|
-| **Next agent** | `developer` |
-| **Feature** | Phase 1 phase-end fix round, step 4, **batch 2** (B-062, B-046, B-093, B-028), folder `docs/phases/P1-core/` |
-| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes: `02-design.md` exists, step 3 of `fix-round-plan.md` says Done, the branch is pushed |
-| **Command** | No slash command knows a phase folder. Use the prompt below |
-| **Waiting on you** | Nothing blocks. To review: defaults D-1 to D-33 (none approved), first **D-25 with D-5 and D-17** (how a number is freed), then D-26, D-27, D-30 |
-
-**Copy-paste prompt:**
-> Use the **developer** agent for the **Phase 1 phase-end fix round, step 4, batch 2: load and stored data on the server** (`docs/phases/P1-core/`).
-> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3 and 5) → `docs/phases/P1-core/01-requirements.md` (batch 2: B-062, B-046, B-093, B-028) → `docs/phases/P1-core/02-design.md` (sections 0, 1, 3, 4, 5.1, 9 "Batch 2", 10, 11) → the latest note in `docs/phases/P1-core/HANDOFF.md` (architect → developer, 2026-12-28) → `docs/phases/P1-core/03-dev-notes.md` (batch 1, for the CI times).
-> 2. Work on branch `phase/P1-phase-end-fix-round` (`git switch phase/P1-phase-end-fix-round`). Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
-> 3. Check before starting: the branch is checked out and pushed, step 3 in `fix-round-plan.md` says Done, `02-design.md` exists, CI of the last commit is green, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it). If any is false, stop and report BLOCKED.
-> 4. Your task: build tasks **T-2.1 to T-2.7** in this order of items: B-062, B-046, B-093, B-028. Deliver the code, the tests named in the design, the migration `V34__person_needs_membership.sql`, and a section "Batch 2" in `03-dev-notes.md` with the criteria AC-B062.1 to .4, AC-B046.1 to .5, AC-B093.1 to .3 and AC-B028.1 to .3 marked done, not done or partly, each with its evidence. One commit for each item (`P1: dev — B-0XX <what>`), pushed; CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch).
-> 5. Reuse: `OpeningBalanceService` with `DuesLedger` (same transaction, same billing lock, no change of ADR-015), `NotificationDispatcher`, `TestNotificationService`, `ConstraintErrors`, the schema `hsp_rls`, `NoSecretAnywhereIT`, `RlsSecurityTesterIT`. Run the API sync after the change of the test message and commit the contract with it.
-> 6. Watch out: measure B-062 before you change it; if the target needs another transaction rule, stop and report. The trigger of B-028 fires for every role, so read every place that inserts a `person`, also in test fixtures. The statement time limit is set on the connection, never on the database role. Login codes keep their own queues: change nothing there, add the test. Run `NoSecretAnywhereIT` once without the fix and note that it was red. The defaults are not approved: write "Default applied, product owner to review" where you use one. The repository is public: no personal data, no secret, weaknesses by their effect only.
-> 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own ports and containers, and stop only what you started. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 to 3 backend test parts at a time (memory).
-> 8. Set step 4 in `fix-round-plan.md` to "batch 2 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`. The round runs without stopping: the next agent is **developer** again for batch 3 (design sections 5.2 and 9 "Batch 3"), then batch 4, then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+See the end of the note "architect → manager (after gate G-1)" in `HANDOFF.md`. The block for batch 2 that stood here is out of date (section 13.7, row 12).

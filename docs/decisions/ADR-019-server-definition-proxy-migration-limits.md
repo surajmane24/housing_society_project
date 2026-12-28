@@ -55,3 +55,19 @@ Changes point 2 (what the proxy does with a body) and the sentence "The proxy co
 | A limit for each address at the proxy | Not in Caddy without a plugin and an image of our own; a society behind one address would share it. The README names the firewall |
 
 **Stays possible:** somebody logged in can hold all places for files, so that others can upload or download no file while it lasts; everything else works. Very many connections or addresses can fill the proxy itself, as before; the bar is higher now.
+
+## Ratified 2026-12-28 (architect, after gate G-1; read in `infra/server/Caddyfile`, `compose.yaml`, `DatabaseStart`, `DatabaseSocietyBinder`, `RequestLimitConfig`)
+**Both amendments above are ratified.** They are part of the decision now. Gate G-1 round 2 tested them (`05-security-report.md`). What I add or correct:
+
+1. **Batch 4, point 1, `HSP_DB_BINDING_KEY`: ratified.** It is the only way that keeps the owner's password out of the running application. A function that lets the application read the key was the other way; it would give the key to whoever can run a statement as the application, so it is rejected. The key is a secret of the same rank as the password of the database: it lives in the settings of the server only, and it must not be equal to another secret (B-102 adds that check; it is due before the first real server).
+2. **Batch 4, points 2 to 6: ratified** as written. IPv4 only is a limit of this definition, so the address that an operator opens for a number (design 5.4) is an IPv4 address.
+3. **Rework 1: ratified.** The rule "nobody keeps a request thread of the API waiting without a bound" is the rule of this ADR from now on. The 40 + 40 places, the 15 s, the login before a file, a body above 8 KB or a download, and the 512 MB of the proxy stay as they are. `ProxyDefinitionTest` holds the places at no more than half of the request threads.
+4. **Rules that follow for every later change** (they were true in the code, and not written):
+   - An address that works without a login takes a body of at most 8 KB. Today these are the three of `PublicApi`; each needs a few hundred bytes.
+   - An address that gives out a stored file ends in `/files/{id}` or `/photos/{id}` and is in the list `@download` of the proxy. `ProxyLimitsIT.theProxyKnowsEveryDownload` is red when one is missing.
+   - A new address with one row for every flat goes into `hsp.web.json-large-paths` and into `@large`; `ProxyDefinitionTest` keeps the two lists equal.
+   - Work that the API does after it has the whole request must end inside the 150 s of the proxy. The scan of a PDF (batch 7: 2 s to connect, 30 s for the answer) fits.
+5. **`/actuator` stays unforwarded, with no exception.** BUG-1 is repaired without the proxy: the page "System status" asks an address of its own under `/api/v1` that needs a login (design section 13.2, D-34). Point 2 of the decision does not change.
+6. **What stays possible after rework 1 is repaired in the application, not in the proxy (B-107, Medium).** Each person gets a small number of file requests at a time on one server, counted in memory behind the login check and before the body is read (design section 13.5, D-36). No plugin for Caddy and no image of our own. Planned with batch 7, so it is there before the first society uses a server. Until it is built the sentence "somebody logged in can hold all places for files" stays true.
+7. **SEC-G1-5 (Low):** the proxy keeps its lists. The API refuses the other spellings of a path, and that is the protection. One test with B-107 holds this (design 13.6).
+8. **Not changed:** "two servers behind one proxy", IPv6, a strict profile as a whole server, a real server, a real domain and a certificate of a public authority were not run by anybody.

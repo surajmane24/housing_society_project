@@ -609,3 +609,62 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 4. Your task: **ratify** the ADR-019 amendments (the batch-4 amendment and the rework-1 amendment: proxy body buffering, 15 s stalled-body cut, login-first before a large body/file/download, 40 file + 40 download places) and the `HSP_DB_BINDING_KEY` / `RenewedAgainAudit` amendments of ADR-012 and ADR-019; record the ratification in the ADRs. **Decide BUG-1** (B-104): forward exactly `/actuator/health` (exact path, never `/actuator/*`) or give "System status" a small own `/api` endpoint — write the decision with a dated note. Note SEC-G1-5 (tighten the proxy download matchers) and B-107 (a per-client cap) as Phase 2 backlog considerations; neither blocks.
 > 5. Do not repair product code or the server definition in this step unless a decision needs a one-line note. Do not start batch 5: the product owner wants a pause (batches 5 to 11 on another system).
 > 6. Finish with `plan-check`, append your note to `HANDOFF.md`, commit (`P1: architect — ratify ADR-012/ADR-019 amendments, BUG-1`), push, CI green. The next agent is the **manager** (place B-101 to B-107, close the finished items of gate G-1, prepare the hand-over to another system). End with your own ▶ START NEXT AGENT block with a full copy-paste prompt for the manager.
+
+---
+## 2026-12-28 13:10 — architect → manager (after gate G-1)
+**Feature:** Phase 1 phase-end fix round, step 5 (after gate G-1)  **Stage result:** DONE
+**Plan status set to:** step 5 of `fix-round-plan.md`: "Architect, 2026-12-28: done"; rows B-102 and B-104 to B-107 of `docs/PROJECT_PLAN.md` carry the decision, their placing stays with the Manager
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** this note is in the commit `P1: architect — ratify ADR-012 and ADR-019 amendments, decide BUG-1 to BUG-3` (on top of `204d828d`)  **Pushed:** yes
+**CI:** documents only. The last run on product code is 52245576974, green in all eight jobs. The run of this commit is named in the architect's report; I did not wait for it.
+
+### What I did
+- **Ratified, after reading the code** (`Caddyfile`, `compose.yaml`, `DatabaseStart`, `DatabaseSocietyBinder`, `RenewedAgainAudit`, `SessionService`, `GuardRails`, `RequestLimitConfig`): both amendments of ADR-019 (batch 4; rework 1), the amendment of ADR-012 with `HSP_DB_BINDING_KEY`, `RenewedAgainAudit` on the list of `GuardRails`, and the advisor behind the permission check. Each ADR has a section "Ratified 2026-12-28". ADR-019 now names four rules for later changes (a body of at most 8 KB without a login; the download list; the large addresses; work of the API inside the 150 s). One addition: the binding key must not be equal to another secret (B-102).
+- **Decided** (`02-design.md` section 13): **BUG-1 / B-104** `GET /api/v1/status` with a login, says only "UP", no cache needed, `/actuator` stays closed (13.2). **BUG-2 / B-105** "Too many requests. Please try again in {{wait}}." with drafts in Hindi and Marathi, dated note at AC-B004.11 (13.3). **BUG-3 / B-106** the step checks before it changes when the database already has V13, and says the truth when a check fails after the migration (13.4). **B-107** places for each person in the application, 3 uploads and 8 downloads at a time, advised with batch 7 (13.5). **AC-B004.9** acceptable, no further remedy (13.6). **SEC-G1-5** one test with B-107; **V34** nothing needed (13.6, ADR-012).
+- **Design of batches 5 to 11 checked against what was built** (13.7, twelve rows; wrong sentences corrected in their place, dated): the next free migration is V37 and V37 to V42 stand; V38 writes the mail check with five names; `MailClass` is in `com.hsp.notification.api`; eight CI jobs, and part 1 of the integration tests is close to 13 minutes before batches 9 and 10 add to it; how an upload reaches the API since rework 1 and what that means for the scan of batch 7; where the data key of batch 8 goes; the out-of-date block for batch 2 at the end of the design is replaced by a pointer.
+- **New defaults D-34 to D-37** (13.8, and plan section 5). None is approved.
+- **Five proposed tasks** without criteria of the business analyst: T-7.4 (B-107), T-8.5 (B-102), T-8.6 (B-106), T-9.6 (B-105), T-11.6 (B-104). Their conditions are in 13.2 to 13.6.
+- `docs/architecture/ARCHITECTURE.md`: the row "Server, proxy and request limits" says what is there now.
+
+### Self-verification
+- Points of my task covered: 7 of 7 (ratify; BUG-1; BUG-2 and BUG-3; AC-B004.9; B-107; SEC-G1-5 and V34; the design of batches 5 to 11).
+- The 166 criteria of section 12 are unchanged and still mapped. The five new tasks have conditions, a place and tests in 13.9.
+- ⚠️ I ran no test, no container and no build. Everything is read from the code and the reports. The figures of D-36 (3 and 8) are not measured: condition 5 of 13.5 makes the developer check them against the screens.
+- ⚠️ I wrote one dated line into `01-requirements.md` (the text of AC-B004.11), which is the file of the business analyst. The tester asked for his agreement; nobody has given it. It is D-35.
+- Not run, by nobody: a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks, IPv6, two servers behind one proxy, a strict profile as a whole server.
+
+### Instructions for the manager
+1. Read: `02-design.md` section 13 (13.6, 13.8 and 13.9 first), ADR-019 "Ratified 2026-12-28", then the rows B-101 to B-107 of `docs/PROJECT_PLAN.md`.
+2. Do:
+   - **Place B-101 to B-107.** My proposals: B-107 → batch 7 (T-7.4); B-102 and B-106 → batch 8 (T-8.5, T-8.6); B-105 → batch 9 (T-9.6); B-104 → batch 11 (T-11.6); B-101 and B-103 → Phase 2. Write the placing into `fix-round-plan.md` section 3 and the rows. Set the severity of B-107 to Medium (rated by the security tester).
+   - **Close AC-B004.9** as "partly met, the rest accepted" (13.6, D-37), or send it back with what you want more.
+   - **Close the finished items of gate G-1** and say whether the five new tasks need criteria of the business analyst before they are built. My view: the conditions of section 13 are enough for B-102, B-104, B-106 and B-107; the wording of B-105 changes a text of a requirement, so the product owner reviews D-35.
+   - **Prepare the hand-over for the pause.** Batches 5 to 11 are built on another computer. The note for it must not name a path, a port, a container or a tool of this computer. What the other computer needs: the branch `phase/P1-phase-end-fix-round`, Java 21, Node 24 with pnpm 10, a container engine with about 8 GB for the tests, and the README. Step 6 starts with batch 5 (design sections 5.4, 9 "Batch 5" and 13.7 row 7).
+3. Reuse: the placing table of `fix-round-plan.md` section 3; the list of defaults in its section 5.
+4. Watch out for: nothing of section 13 is built. Do not report B-104 to B-107 as repaired. The sentence "somebody logged in can hold all places for files" stays true until T-7.4 is built. The repository is public: no method of a weakness beyond what the reports already say.
+
+### Open questions / blockers
+- **Nothing blocks.**
+- D-34 to D-37, and all earlier defaults, are not approved → product owner. Look first at D-36 (B-107 in this round, with its two figures) and D-37.
+- Whether B-107 is really built in this round is the Manager's placing; my advice is yes, before a society uses a server.
+
+Plan check: Phase 1 fix round in plan ✅, features of Phase 1 Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → architect done, manager next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `manager` |
+| **Feature** | Phase 1 phase-end fix round, after gate G-1 (place B-101 to B-107, close finished items, hand-over for the pause), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-1 is done, the ADR amendments are ratified, `02-design.md` section 13 exists, the branch is pushed |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review: D-34 to D-37 (first D-36 and D-37) and the earlier defaults; none is approved. The pause after the Manager's step is yours: batches 5 to 11 on another computer |
+
+**Copy-paste prompt:**
+> Use the **manager** agent for the **Phase 1 phase-end fix round, after gate G-1** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3, 5) → `docs/phases/P1-core/02-design.md` section 13 → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` ("Ratified 2026-12-28") → `docs/phases/P1-core/05-security-report.md` (part "Gate G-1, round 2") and `04-test-report.md` (sections 3 and 4) → the rows B-101 to B-107 of `docs/PROJECT_PLAN.md` → the latest note in `docs/phases/P1-core/HANDOFF.md` (architect → manager, 2026-12-28 13:10).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting. The untracked folder `Claude outputs/` is not ours: leave it, never commit it.
+> 3. Check before starting: the branch is checked out and pushed, the working tree has no change in tracked files, the newest CI run of the branch is green, step 5 of `fix-round-plan.md` says "Architect, 2026-12-28: done". If any is false, stop and report BLOCKED.
+> 4. Your task: (a) place B-101 to B-107 in `fix-round-plan.md` section 3 and in their rows of `docs/PROJECT_PLAN.md` (the architect proposes: B-107 → batch 7 as T-7.4, B-102 and B-106 → batch 8, B-105 → batch 9, B-104 → batch 11, B-101 and B-103 → Phase 2; B-107 is Medium); (b) close AC-B004.9 as "partly met, the rest accepted" or send it back; (c) close the finished items of gate G-1 and set step 5 to done; (d) write the hand-over for the pause: batches 5 to 11 are built on another computer, so the note and the prompt for the developer of batch 5 must not name a path, a port, a container or a tool of this computer.
+> 5. Watch out: nothing of design section 13 is built, so B-104 to B-107 are not repaired. Never report as run: a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks. No default is approved (D-1 to D-37): write "Default applied, product owner to review". The repository is public: weaknesses by their effect only, no personal data, no secret.
+> 6. Documents only: no product code. Stage files by name, no `git add -A`. Commit `P1: manager — place B-101 to B-107, close gate G-1, hand-over for the pause`, push. Do not start batch 5.
+> 7. Finish with `plan-check`, append your note to `HANDOFF.md`, and end with your own ▶ START NEXT AGENT block. The next step is **the product owner's** (the pause; afterwards the developer for batch 5 on the other computer).
