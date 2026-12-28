@@ -8,7 +8,7 @@ export interface TokenResult {
   expiresInSeconds: number;
   personId: string;
   refreshToken?: string | undefined;
-  /** After a login on MOBILE: the mark of this device (F-025 AC-12.3). Web has it in a cookie that scripts cannot read. */
+  /** After a login on MOBILE: the marks of this device, one opaque text (F-025 AC-12.3, B-090). Web has it in a cookie that scripts cannot read. */
   deviceMark?: string | undefined;
 }
 
@@ -29,7 +29,8 @@ export interface RefreshTokenStore {
 }
 
 /**
- * Mobile keeps the mark of a known device in the same protected storage (F-025 AC-12.3). It is no login: it only gives this phone a few more
+ * Mobile keeps the marks of a known device (one for each of its last five people, B-090) in the same protected storage (F-025 AC-12.3). They are
+ * one text of up to 219 characters that only the server makes and reads: store it and send it back as it is, never look inside. It is no login: it only gives this phone a few more
  * code requests when somebody else used up those of the number. So a log-out does not remove it.
  */
 export interface DeviceMarkStore {
@@ -69,7 +70,7 @@ export interface Session {
   subscribe(listener: () => void): () => void;
   /** The access token, kept in memory only. */
   getAccessToken(): string | null;
-  /** The mark this phone sends with a code request; null on web, and when there is none. Never fails. */
+  /** The text of the marks this phone sends with a code request and a login; null on web, and when there is none. Never fails. */
   getDeviceMark(): Promise<string | null>;
   /** Page load / app start: renews once with what the device holds, and says where we are. Also the "Try again" action. */
   start(): Promise<void>;

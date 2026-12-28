@@ -32,7 +32,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * F-025, written by the tester: what happens exactly at a limit, one step before it and one after it, at midnight in India, and to a change of an address
- * while something else about the person changes. {@code knownGap_} records an open defect of {@code 04-test-report.md}; turn it round when it is repaired.
+ * while something else about the person changes. A method {@code knownGap_...} records an open defect; there is none now.
  */
 class LoginEmailTesterIT extends AccountTestBase {
 
@@ -277,11 +277,11 @@ class LoginEmailTesterIT extends AccountTestBase {
     // ---- the only Society Admin
 
     /**
-     * BUG-1 (Minor, AC-12.3): a device keeps ONE mark. When a second person logs in on the same browser, the mark of the first one is replaced, and he
-     * has no reserve there any more, although he logged in on it within the 90 days. When it is repaired: the last request is a 202.
+     * BUG-1 (B-090, AC-12.3, AC-B090.1): two people log in on one browser, one after the other. When strangers used up the codes of both numbers, the
+     * browser still gets the reserve for each of them. Turned round in the Phase 1 fix round (it recorded that the first person got a 429).
      */
     @Test
-    void knownGap_bug1_onASharedBrowserOnlyTheLastPersonKeepsTheReserve() throws Exception {
+    void bug1_onASharedBrowserEveryPersonKeepsTheReserve() throws Exception {
         LoggedIn admin = person(Role.SOCIETY_ADMIN);
         LoggedIn resident = login.active(admin.society(), Set.of(Role.OWNER));
         String cookie = null;
@@ -299,7 +299,7 @@ class LoginEmailTesterIT extends AccountTestBase {
             }
         }
         assertThat(ask(resident.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the last person").isEqualTo(202);
-        assertThat(ask(admin.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the one before him").isEqualTo(429);
+        assertThat(ask(admin.person().getMobile(), TestLogin.randomAddress(), Device.web(cookie))).as("the one before him").isEqualTo(202);
     }
 
     /** E-10, AC-10.2: when strangers used up the codes of the only Society Admin, his open session still does everything, an address change included. */

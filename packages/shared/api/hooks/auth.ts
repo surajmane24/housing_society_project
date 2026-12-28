@@ -29,7 +29,7 @@ export function useLogin(client: HspClient, session: Session, clientType: Client
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: { codeRequestId: string; mobile: string; code: string }) => {
-      const tokens = await loginWithCode(client, { ...input, client: clientType });
+      const tokens = await loginWithCode(client, { ...input, client: clientType }, await session.getDeviceMark());
       await session.signIn(tokens);
       queryClient.removeQueries({ queryKey: meQueryKey });
       return tokens;

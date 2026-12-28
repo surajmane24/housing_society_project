@@ -4,7 +4,7 @@ import com.hsp.auth.config.HspAuthProperties;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
-/** The mark of a known device in the web app ({@link KnownDevices}). It stays after a log-out: it says "used here", not "logged in" (N-9). */
+/** The marks of a known device in the web app, one text made by {@link KnownDevices}. It stays after a log-out: it says "used here", not "logged in" (N-9). */
 @Component
 public class DeviceCookie {
 
@@ -16,7 +16,7 @@ public class DeviceCookie {
         this.props = props;
     }
 
-    public ResponseCookie issue(String mark) {
-        return AuthCookie.of(NAME, mark, props.deviceTtl(), props.cookieSecure());
+    public ResponseCookie issue(String marks) {
+        return AuthCookie.of(NAME, marks, props.deviceTtl(), props.cookieSecure());
     }
 }

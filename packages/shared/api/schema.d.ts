@@ -4332,6 +4332,8 @@ export interface components {
             code: string;
             /** Format: uuid */
             codeRequestId: string;
+            /** @description MOBILE only: the deviceMark this phone has, sent back as it is, so that the phone stays known for the other people who logged in on it. Ignored on WEB, which has a cookie. An unknown, damaged or longer one is ignored, never refused. */
+            deviceMark?: string;
             mobile: string;
         };
         MeDto: {
@@ -5024,7 +5026,7 @@ export interface components {
             setupVersion?: number;
         };
         OtpRequest: {
-            /** @description Phone only: the deviceMark of the last login on this phone. The web app has it in a cookie that scripts cannot read. An unknown one is ignored. */
+            /** @description Phone only: the deviceMark of the last login on this phone, sent back as it is. The web app has it in a cookie that scripts cannot read. An unknown, damaged or longer one is ignored, never refused. */
             deviceMark?: string;
             mobile: string;
         };
@@ -5838,7 +5840,7 @@ export interface components {
         };
         TokenResponse: {
             accessToken: string;
-            /** @description After a login on MOBILE: keep it in the secure store and send it with every code request */
+            /** @description After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login */
             deviceMark?: string;
             /** Format: int64 */
             expiresInSeconds: number;

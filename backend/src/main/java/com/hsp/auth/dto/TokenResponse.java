@@ -14,7 +14,7 @@ public record TokenResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long expiresInSeconds,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID personId,
         String refreshToken,
-        @Schema(description = "After a login on MOBILE: keep it in the secure store and send it with every code request") String deviceMark) {
+        @Schema(maxLength = 219, description = "After a login on MOBILE: an opaque text. Keep it as it is in the secure store and send it with every code request and every login") String deviceMark) {
 
     @Override
     public String toString() {

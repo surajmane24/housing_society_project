@@ -42,7 +42,7 @@ public class LoginCodeService {
 
     /** What a check of a code gave. */
     public sealed interface LoginOutcome {
-        /** {@code deviceMark}: what this device has to keep ({@link KnownDevices}); null when the access ended at the same moment. */
+        /** {@code deviceMark}: the text this device has to keep ({@link KnownDevices}); null when the access ended at the same moment. */
         record Success(SessionService.IssuedSession session, String deviceMark) implements LoginOutcome {}
 
         record Incorrect(int triesLeft) implements LoginOutcome {}
@@ -86,7 +86,7 @@ public class LoginCodeService {
     /**
      * Asks for a code. 429 when a limit of BR-6 is hit; nothing is stored then.
      *
-     * @param deviceMark the mark of the device, or null; it is only asked for when the limits of the number are used up (AC-12.3)
+     * @param deviceMark the marks of the device as one text, or null; they only matter when the limits of the number are used up (AC-12.3)
      */
     public OtpResponse requestCode(MobileNumber mobile, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
@@ -126,7 +126,7 @@ public class LoginCodeService {
      * with it proves the mailbox, so the address is confirmed (AC-5.2). The lock of the number comes first, as in a request and in a change of the
      * address (design 7.3), so no session can slip through between "address changed" and "sessions ended".
      *
-     * @param deviceMark the mark the device has already, or null. It proves nothing here; a known one is kept instead of making another
+     * @param deviceMark the marks the device has already, as one text, or null. They prove nothing here; a known one is kept instead of making another
      */
     public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
