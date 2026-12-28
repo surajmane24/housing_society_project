@@ -53,6 +53,10 @@ hsp:
     auto-run-enabled: false
     # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce
     dues-reminder-enabled: false
+  ops:
+    # tests feed MemoryTrend and MemoryWatch themselves
+    memory-watch: false
+    mail-tries: 0ms,20ms,40ms
   complaint:
     # tests call ComplaintClockJob.runOnce() or run(society) themselves
     clock-enabled: false

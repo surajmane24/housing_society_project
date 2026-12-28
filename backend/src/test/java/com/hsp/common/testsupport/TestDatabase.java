@@ -27,6 +27,12 @@ public final class TestDatabase {
         logFlagsFrozenAtTrace();
     }
 
+    /** The owner of a server's database: no superuser (B-030). */
+    public static final String SERVER_OWNER = "hsp_server_owner";
+    /** LOCAL ONLY, test containers. */
+    public static final String SERVER_OWNER_PASSWORD = "hsp_server_owner_local_only";
+    private static final Path OWNER_SCRIPT = Path.of("..", "infra", "server", "postgres", "05-hsp-owner-role.sh");
+
     private TestDatabase() {
     }
 
@@ -61,6 +67,17 @@ public final class TestDatabase {
                 .withCopyFileToContainer(MountableFile.forHostPath(INIT_SCRIPT, 0755), "/docker-entrypoint-initdb.d/10-hsp-app-role.sh");
     }
 
+    /**
+     * B-030: a database as {@code infra/server} makes it. The container user is its administrator, the tables belong to {@link #SERVER_OWNER}, and the log holds no
+     * detail lines (AC-B004.17).
+     */
+    public static PostgreSQLContainer newServerContainer() {
+        return newContainer().withCommand("postgres", "-c", "fsync=off", "-c", "log_error_verbosity=terse")
+                .withEnv("DB_OWNER_USERNAME", SERVER_OWNER)
+                .withEnv("DB_OWNER_PASSWORD", SERVER_OWNER_PASSWORD)
+                .withCopyFileToContainer(MountableFile.forHostPath(OWNER_SCRIPT, 0755), "/docker-entrypoint-initdb.d/05-hsp-owner-role.sh");
+    }
+
     /** spring.datasource.* = container URL + app role; spring.flyway.user/password = the container user (the owner). */
     public static void register(DynamicPropertyRegistry registry, PostgreSQLContainer container) {
         registry.add("spring.datasource.url", container::getJdbcUrl);
@@ -68,6 +85,9 @@ public final class TestDatabase {
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
         registry.add("spring.flyway.user", container::getUsername);
         registry.add("spring.flyway.password", container::getPassword);
+        // B-030: the test applications migrate themselves, also with the prod profile, and they share one database: its random binding key stays
+        registry.add("hsp.db.migrate-at-start", () -> "true");
+        registry.add("hsp.db.binding-key", () -> "");
         // F-005 AC-1.4: the automatic bill job is off in every test, also with the prod profile (tests call BillingAutoRunJob.runOnce())
         registry.add("hsp.billing.auto-run-enabled", () -> "false");
     }

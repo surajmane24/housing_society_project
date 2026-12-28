@@ -24,6 +24,7 @@ class StartupSettingsGuardTest {
     private static final String MAIL_USER = "mail-user-never-printed";
     private static final String MAIL_PASSWORD = "mail-password-never-printed";
     private static final String SMTP = "spring.mail.properties.";
+    private static final String BINDING_KEY = "binding-key-for-tests-0123456789abcdef";
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
 
     private static void limits(MockEnvironment env) {
@@ -89,10 +90,10 @@ class StartupSettingsGuardTest {
         env.setProperty(SMTP + "[mail.smtp.ssl.checkserveridentity]", "true");
         env.setProperty("hsp.web-app-url", "https://app.example.in");
         env.setProperty("hsp.cors.allowed-origins", "https://app.example.in");
-        // F-024: the application role and the table owner of Flyway
+        // F-024, B-030: the application role; the owner of the tables belongs to the migration step only
         env.setProperty("spring.datasource.username", "hsp_app");
-        env.setProperty("spring.flyway.user", "hsp_owner");
-        env.setProperty("spring.flyway.password", OWNER_PASSWORD);
+        env.setProperty("hsp.db.migrate-at-start", "false");
+        env.setProperty("hsp.db.binding-key", BINDING_KEY);
         // F-007: the file store
         env.setProperty("hsp.storage.endpoint", "https://storage.example.in");
         env.setProperty("hsp.storage.region", "ap-south-1");
@@ -125,22 +126,76 @@ class StartupSettingsGuardTest {
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
     }
 
-    /** F-024 AC-2.5. */
+    /** F-024 AC-2.5, B-030: whoever migrates needs the owner: dev at its start, and the command in every profile that needs secrets. */
     @Test
-    void ownerVariablesAreRequiredOutsideLocalAndTest() {
-        for (String profile : List.of("prod", "staging", "dev")) {
+    void ownerVariablesAreRequiredForWhoeverMigrates() {
+        MockEnvironment dev = strict();
+        dev.setActiveProfiles("dev");
+        dev.setProperty("hsp.db.migrate-at-start", "true");
+        assertThat(StartupSettingsGuard.problems(dev)).containsExactly("DB_OWNER_USERNAME is required", "DB_OWNER_PASSWORD is required");
+        for (String[] profile : new String[][] {{"prod"}, {"staging"}, {"dev"}, {}}) {
+            // the step gets the settings of the database and nothing else
+            MockEnvironment step = new MockEnvironment();
+            step.setActiveProfiles(profile);
+            step.setProperty("hsp.command", "migrate");
+            step.setProperty("spring.datasource.username", "hsp_app");
+            assertThat(StartupSettingsGuard.problems(step)).as(String.join(",", profile)).hasSize(3).contains("DB_OWNER_USERNAME is required", "DB_OWNER_PASSWORD is required")
+                    .anyMatch(p -> p.contains("HSP_DB_BINDING_KEY"));
+            step.setProperty("spring.flyway.user", "hsp_owner");
+            step.setProperty("spring.flyway.password", OWNER_PASSWORD);
+            step.setProperty("hsp.db.binding-key", BINDING_KEY);
+            assertThat(StartupSettingsGuard.problems(step)).as(String.join(",", profile)).isEmpty();
+        }
+    }
+
+    /** B-030, AC-B030.2, .3: a server neither migrates at its start nor holds the owner's password, also not in an unused variable. */
+    @Test
+    void aServerNeitherMigratesNorHoldsTheOwnersPassword() {
+        for (String[] profile : new String[][] {{"prod"}, {"staging"}, {}}) {
             MockEnvironment env = strict();
             env.setActiveProfiles(profile);
-            env.setProperty("hsp.auth.cookie-secure", "true");
-            env.setProperty("hsp.auth.code-delivery", "email");
-            env.setProperty("spring.flyway.user", "");
-            env.setProperty("spring.flyway.password", "");
-            assertThat(StartupSettingsGuard.problems(env)).as(profile).contains("DB_OWNER_USERNAME is required", "DB_OWNER_PASSWORD is required");
+            env.setProperty("hsp.db.migrate-at-start", "true");
+            assertThat(StartupSettingsGuard.problems(env)).singleElement().asString().contains("HSP_DB_MIGRATE_AT_START").contains("must be false");
+            env.setProperty("hsp.db.migrate-at-start", "false");
+            for (String name : List.of("spring.flyway.password", "DB_OWNER_PASSWORD")) {
+                env.setProperty(name, OWNER_PASSWORD);
+                assertThat(StartupSettingsGuard.problems(env)).as(name).singleElement().asString().contains("must not be given to the running application").doesNotContain(OWNER_PASSWORD);
+                env.setProperty(name, "");
+            }
+            for (String bad : List.of("", "short", "local-only-0123456789012345678901234567890")) {
+                env.setProperty("hsp.db.binding-key", bad);
+                assertThat(StartupSettingsGuard.problems(env)).as(bad).singleElement().asString().startsWith("hsp.db.binding-key ");
+            }
         }
-        MockEnvironment noProfile = strict();
-        noProfile.setActiveProfiles();
-        noProfile.setProperty("spring.flyway.user", "");
-        assertThat(StartupSettingsGuard.problems(noProfile)).contains("DB_OWNER_USERNAME is required");
+    }
+
+    /** B-004, AC-B004.14: only the one address of the proxy is believed. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(value = {"172.30.0.2|true", "172.30.0.2/32|true", "fd00::2|true", "fd00::2/128|true", "|false", "172.30.0.0/16|false",
+            "10.0.0.0/8,172.30.0.2|false", "172.30.0.2,172.30.0.3|false", "172\\.30\\.0\\.2|false", ".*|false", "fd00::/64|false", "proxy|false"}, delimiter = '|')
+    void theProxyIsOneAddress(String address, boolean allowed) {
+        for (String profile : List.of("prod", "dev")) {
+            MockEnvironment env = strict();
+            env.setActiveProfiles(profile);
+            env.setProperty("server.forward-headers-strategy", "native");
+            env.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For");
+            env.setProperty("server.tomcat.remoteip.internal-proxies", address == null ? "" : address);
+            assertThat(StartupSettingsGuard.problems(env)).as(address + " " + profile).hasSize(allowed ? 0 : 1).allMatch(p -> p.contains("the one address of the proxy"));
+        }
+    }
+
+    /** B-073: the operator's address is one address or none. */
+    @Test
+    void theOperatorAddressIsOneAddressOrNone() {
+        MockEnvironment env = strict();
+        for (String good : List.of("", "operator@example.in")) {
+            env.setProperty("hsp.ops.operator-email", good);
+            assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        }
+        for (String bad : List.of("operator", "a@example.in, b@example.in", "a@example.in\r\nBcc: b@example.in")) {
+            env.setProperty("hsp.ops.operator-email", bad);
+            assertThat(StartupSettingsGuard.problems(env)).singleElement().asString().contains("HSP_OPERATOR_EMAIL").doesNotContain("example.in");
+        }
     }
 
     /** F-024 AC-2.5: local and test have defaults (application-local.yml, application-test.yml), nothing is required of the environment. */
@@ -171,6 +226,8 @@ class StartupSettingsGuardTest {
     @Test
     void noValueIsPrinted() {
         MockEnvironment env = strict();
+        env.setProperty("spring.flyway.user", "hsp_owner");
+        env.setProperty("spring.flyway.password", OWNER_PASSWORD);
         env.setProperty("spring.datasource.username", "hsp_owner");
         env.setProperty("hsp.auth.jwt-secret", "x");
         assertThat(String.join("|", StartupSettingsGuard.problems(env))).doesNotContain(OWNER_PASSWORD).doesNotContain(JWT).doesNotContain("hsp_owner");
@@ -184,6 +241,7 @@ class StartupSettingsGuardTest {
             env.setActiveProfiles(profile);
             env.setProperty("hsp.auth.cookie-secure", "true");
             env.setProperty("hsp.auth.code-delivery", "email");
+            env.setProperty("spring.flyway.user", "hsp_owner");
             env.setProperty("spring.datasource.username", "HSP_Owner");
             assertThat(StartupSettingsGuard.problems(env)).as(profile).anyMatch(p -> p.startsWith("DB_USERNAME is the table owner") && p.contains("README"));
         }
@@ -363,7 +421,13 @@ class StartupSettingsGuardTest {
         MockEnvironment env = strict();
         env.setProperty("server.forward-headers-strategy", "native");
         env.setProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For");
+        env.setProperty("server.tomcat.remoteip.internal-proxies", "172.30.0.2");
         assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        env.setProperty("server.tomcat.remoteip.trusted-proxies", ".*");
+        assertThat(StartupSettingsGuard.problems(env)).singleElement().asString().contains("trusted-proxies must not be set");
+        env.setProperty("server.tomcat.remoteip.trusted-proxies", "");
+        env.setProperty("server.tomcat.remoteip.remote-ip-header", "");
+        assertThat(StartupSettingsGuard.problems(env)).singleElement().asString().contains("remote-ip-header must be set");
     }
 
     @Test

@@ -75,11 +75,16 @@ final class GuardRails {
             "com.hsp.common.export.ExportTries",
             // F-025 (V32): action_attempt is not a JPA entity (insert and count only), one narrow function
             "com.hsp.common.limit.ActionTries",
+            // B-073 (V36): operator_warning is not a JPA entity (upserts of one statement), one narrow function
+            "com.hsp.common.ops.OperatorWarningStore",
             // F-024 (ADR-012): the society binding and the role check use JDBC types on purpose
             "com.hsp.common.tenancy.DatabaseSocietyBinder",
             "com.hsp.common.tenancy.SocietyBindingJpaDialect",
             "com.hsp.common.tenancy.RowLevelSecurityConfig",
             "com.hsp.common.tenancy.DatabaseRoleCheck",
+            // B-030 (ADR-019): migrates as the owner, or compares the version; the command hands it the connection pool
+            "com.hsp.common.tenancy.DatabaseStart",
+            "com.hsp.setup.MigrateCommand",
             "com.hsp.common.tenancy.DatabaseRefusal");
 
     /** The entity manager and the Hibernate session: only the two classes that build the repositories. */
@@ -126,7 +131,7 @@ final class GuardRails {
     private static final String HSP_REPOSITORY = "com.hsp.common.entity.HspRepository";
 
     /** G-F24-1: the calls that bind the society or load the key. Only the tenancy package may make them. */
-    static final Set<String> BINDER_CALLS = Set.of("bindCurrentSociety", "loadKey");
+    static final Set<String> BINDER_CALLS = Set.of("bindCurrentSociety", "loadKey", "storeKey", "useKey");
 
     /**
      * G-F24-2: each narrow path (owner class + method) and the only classes that may call it (design 5.3). A caller that is not
@@ -164,6 +169,8 @@ final class GuardRails {
             Map.entry("com.hsp.common.export.ExportTries.purge", Set.of("com.hsp.common.storage.internal.FilePurgeJob")),
             // F-025 (V32): counted actions of all societies older than 48 hours
             Map.entry("com.hsp.common.limit.ActionTries.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // B-073 (V36): warnings to the operator that ended 30 days ago
+            Map.entry("com.hsp.common.ops.OperatorWarningStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
             // F-025 (V33): known devices of all societies without a login for 90 days
             Map.entry("com.hsp.auth.store.KnownDeviceStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
             // F-025 design 5.8: a login address is replaced in one place, which has proved or confirmed it, holds the locks and tells both mailboxes;

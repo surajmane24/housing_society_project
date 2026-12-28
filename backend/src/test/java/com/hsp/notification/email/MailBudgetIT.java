@@ -111,6 +111,7 @@ class MailBudgetIT extends AbstractIntegrationTest {
                 case LOGIN -> 10;
                 case ACCOUNT -> 4;
                 case OTHER -> 6;
+                case OPERATOR -> 20; // B-073: warnings to the operator, a fixed figure
             };
             assertThat(take(budget, full, a, limit)).as(full + " up to its limit").containsOnly(Place.TAKEN);
             assertThat(take(budget, full, a, 2)).as(full + " over its limit").containsOnly(Place.INSTALLATION_LIMIT);

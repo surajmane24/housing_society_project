@@ -87,8 +87,8 @@ logging:
 
 server:
   port: 8080
-  # The caller address is the direct connection only. A proxy is set up at the first deployment (B-004), together with
-  # "native" and the remoteip settings; StartupSettingsGuard refuses "framework" and a lone remoteip header.
+  # The caller address is the direct connection only. Behind the proxy of infra/server the environment sets "native" and the one address of the proxy
+  # (B-004, ADR-019); StartupSettingsGuard refuses "framework", a lone remoteip header and "native" without exactly one trusted address.
   forward-headers-strategy: none
   error:
     include-stacktrace: never
@@ -119,6 +119,13 @@ springdoc:
   group-configs: []
 
 hsp:
+  db:
+    # B-030 (ADR-019): true = the application migrates as the table owner when it starts (local, test, dev). A server sets false, and staging and production refuse true: the
+    # command "migrate" is a step of its own, and the application only compares the database with its version and refuses to start when they differ
+    migrate-at-start: ${HSP_DB_MIGRATE_AT_START:true}
+    # the secret that ties a society to a transaction (ADR-012 D-5, D-11): the migration step stores it, the application needs the same value. Empty = the random one of the
+    # database, which only an application that migrates itself can read
+    binding-key: ${HSP_DB_BINDING_KEY:}
   # B-004 (design P1 fix round 5.2): how often one person, and one society, may ask for something heavy. Counted in the database, so the figures hold for
   # all servers together and after a restart. One more is 429 with the time to try again
   limits:
@@ -274,6 +281,18 @@ hsp:
       expenses: 20000
     max-days:
       payments: 366
+  ops:
+    # B-073 (design 8.2): warnings to the person who runs the server: a line in the log and, with an address, a mail in English (at most 20 a day)
+    operator-email: ${HSP_OPERATOR_EMAIL:}
+    # how a warning names this server; empty = the host name. Give each server a name that stays the same when it is started again
+    server-name: ${HSP_SERVER_NAME:}
+    # a complaint that failed in so many runs of the complaint clock in a row (12 = one hour)
+    clock-fail-runs: 12
+    # once a minute; only with a memory limit, of the container or this one
+    memory-watch: true
+    memory-limit-mb: ${HSP_MEMORY_LIMIT_MB:0}
+    # the pauses before each try to hand over a warning mail
+    mail-tries: 0s,1m,5m
   complaint:
     # F-009 (design 8.1): closing after 7 days, reminders, the weekly summary (India time); safe on two servers
     clock-cron: "0 */5 * * * *"

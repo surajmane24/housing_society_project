@@ -1,10 +1,13 @@
 package com.hsp.complaint.service;
 
+import com.hsp.common.ops.OperatorWarnings;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.complaint.store.ComplaintStore;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -23,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>Safe with two servers and after a stop: a row that somebody holds is left for the next run, the state is read under the lock, and everything is done once
  * because the database says so. A society, a part or a complaint with a problem never stops the others (AC-9.10, AC-13.13).
+ * A complaint that fails in run after run is told to the operator (B-073).
  */
 @Component
 @EnableScheduling
@@ -44,12 +48,14 @@ public class ComplaintClockJob {
     private final ComplaintStore store;
     private final ComplaintClockWork work;
     private final TransactionTemplate tx;
+    private final OperatorWarnings warnings;
     private final boolean enabled;
 
-    public ComplaintClockJob(ComplaintStore store, ComplaintClockWork work, TransactionTemplate tx, @Value("${hsp.complaint.clock-enabled:true}") boolean enabled) {
+    public ComplaintClockJob(ComplaintStore store, ComplaintClockWork work, TransactionTemplate tx, OperatorWarnings warnings, @Value("${hsp.complaint.clock-enabled:true}") boolean enabled) {
         this.store = store;
         this.work = work;
         this.tx = tx;
+        this.warnings = warnings;
         this.enabled = enabled;
     }
 
@@ -68,13 +74,20 @@ public class ComplaintClockJob {
     }
 
     public void runOnce() {
-        store.societiesWithWork().forEach(this::run);
+        Set<UUID> brokenOff = new HashSet<>();
+        for (UUID society : store.societiesWithWork()) {
+            if (!run(society)) {
+                brokenOff.add(society);
+            }
+        }
+        warnings.complaintRunDone(brokenOff);
     }
 
-    /** One society; a problem is in the log and nowhere else. */
-    public void run(UUID society) {
+    /** One society; a problem is in the log and, for one complaint again and again, told to the operator. False when a part broke off, so nobody knows about the rest. */
+    public boolean run(UUID society) {
         try {
-            SocietyContext.runAs(society, () -> {
+            return SocietyContext.runAs(society, () -> {
+                boolean[] whole = {true};
                 work.parts().forEach((name, part) -> {
                     try {
                         int done = part.applyAsInt(this::inBatches);
@@ -82,13 +95,15 @@ public class ComplaintClockJob {
                             log.info("Complaint clock: society {}, {}: {}", society, name, done);
                         }
                     } catch (RuntimeException e) {
+                        whole[0] = false;
                         log.error("Complaint clock: society {}, {} failed", society, name, e);
                     }
                 });
-                return null;
+                return whole[0];
             });
         } catch (RuntimeException e) {
             log.error("Complaint clock: society {} failed", society, e);
+            return false;
         }
     }
 
@@ -121,6 +136,9 @@ public class ComplaintClockJob {
                     return done;
                 }
             } catch (RuntimeException e) {
+                if (limit == 1 && !rows.isEmpty()) {
+                    warnings.complaintFailed(SocietyContext.require(), id.apply(rows.getFirst()));
+                }
                 if (rows.isEmpty() || limit == 1 && ++failedInARow >= GIVE_UP_AFTER) {
                     throw e;
                 }

@@ -193,6 +193,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_action_attempts",
                 // F-025 (V33, ADR-012 amendment): devices nobody logged in on for 90 days
                 "purge_known_devices",
+                // B-073 (V36, ADR-012 amendment): warnings to the operator that ended 30 days ago
+                "purge_operator_warnings",
                 // B-028 (V34): run by its trigger only
                 "person_needs_member",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock

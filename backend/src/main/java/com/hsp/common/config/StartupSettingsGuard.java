@@ -82,6 +82,10 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             out.add("profiles: local, test or dev cannot be combined with staging or prod");
         }
         boolean secretsRequired = strict || active.contains("dev");
+        if (MIGRATE.equals(read(env, "hsp.command", out))) {
+            checkDatabaseUsers(env, strict, secretsRequired, out); // the migration step opens no port and needs nothing but the database
+            return out;
+        }
 
         // time and count limits
         for (String key : DURATIONS) {
@@ -165,7 +169,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         if (strategy != null && strategy.equalsIgnoreCase("framework")) {
             out.add("server.forward-headers-strategy: framework is not allowed (the caller address could be invented)");
         }
-        if (strategy == null || !strategy.equalsIgnoreCase("native")) {
+        if ("native".equalsIgnoreCase(strategy)) {
+            checkProxyAddress(env, out);
+        } else {
             for (String key : List.of("server.tomcat.remoteip.remote-ip-header", "server.tomcat.remoteip.protocol-header")) {
                 if (blankToNull(read(env, key, out)) != null) {
                     out.add(key + " is only allowed together with server.forward-headers-strategy: native");
@@ -194,9 +200,14 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         checkFlatSettings(env, strict, out);
+        String operator = blankToNull(read(env, "hsp.ops.operator-email", out));
+        if (operator != null && com.hsp.common.contact.EmailAddress.parse(operator).isEmpty()) {
+            out.add("hsp.ops.operator-email (HSP_OPERATOR_EMAIL) must be one valid e-mail address, or empty");
+        }
+        checkRange(env, "hsp.ops.clock-fail-runs", 1, 288, strict, out);
         checkRequestLimits(env, strict, out);
         MAIL_LIMITS.forEach((key, usual) -> checkRange(env, "hsp.notification.email.limits." + key, 1, 100L * usual, strict, out));
-        checkDatabaseUsers(env, secretsRequired, out);
+        checkDatabaseUsers(env, strict, secretsRequired, out);
         if (strict) {
             checkStorageSettings(env, out);
             if (blankToNull(read(env, "hsp.command", out)) == null) {
@@ -204,6 +215,27 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         return out;
+    }
+
+    private static final String PROXY = "server.tomcat.remoteip.internal-proxies";
+    /** One IPv4 or one IPv6 address, with the length of the whole address or without one. */
+    private static final java.util.regex.Pattern ONE_ADDRESS = java.util.regex.Pattern.compile("(\\d{1,3}(\\.\\d{1,3}){3}(/32)?)|([0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}(/128)?)");
+
+    /**
+     * B-004 (ADR-019): with "native" the server believes the caller address that a trusted proxy sends. The defaults trust every private network, so anybody in one
+     * could invent an address and every limit per network address would be gone. So the one address of the proxy must be set, in every profile.
+     */
+    private static void checkProxyAddress(Environment env, List<String> out) {
+        String proxy = blankToNull(read(env, PROXY, out));
+        if (proxy == null || !ONE_ADDRESS.matcher(proxy).matches()) {
+            out.add(PROXY + " must be the one address of the proxy when server.forward-headers-strategy is native (no network, no list, no pattern)");
+        }
+        if (blankToNull(read(env, "server.tomcat.remoteip.trusted-proxies", out)) != null) {
+            out.add("server.tomcat.remoteip.trusted-proxies must not be set: there is one proxy");
+        }
+        if (blankToNull(read(env, "server.tomcat.remoteip.remote-ip-header", out)) == null) {
+            out.add("server.tomcat.remoteip.remote-ip-header must be set when server.forward-headers-strategy is native, or every caller has the address of the proxy");
+        }
     }
 
     /** The number, or null when there is none or it cannot be read (that is reported where the setting itself is checked). */
@@ -274,12 +306,15 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
 
     private static final java.util.regex.Pattern PLAIN_DB_USER = java.util.regex.Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
 
+    /** The operator command that runs the migrations (ADR-019). */
+    public static final String MIGRATE = "migrate";
+
     /**
-     * F-024 (ADR-012 D-12): the application connects as the application role, never as the table owner; the owner
-     * (Flyway only) must be given outside local and test. The name of the application role is a Flyway placeholder in a
-     * GRANT, so it must be a plain lower-case name. No value is printed except the variable names.
+     * F-024 (ADR-012 D-12): the application connects as the application role, never as the table owner. The name of the application role is a Flyway
+     * placeholder in a GRANT, so it must be a plain lower-case name. B-030 (ADR-019): only the migration step has the owner; a running server gets neither his
+     * password nor the job. Both have the binding key. No value is printed except the variable names.
      */
-    private static void checkDatabaseUsers(Environment env, boolean ownerRequired, List<String> out) {
+    private static void checkDatabaseUsers(Environment env, boolean strict, boolean secretsRequired, List<String> out) {
         String appUser = blankToNull(read(env, "spring.datasource.username", out));
         String owner = blankToNull(read(env, "spring.flyway.user", out));
         if (appUser != null && owner != null && appUser.equalsIgnoreCase(owner)) {
@@ -288,13 +323,27 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         if (appUser != null && !PLAIN_DB_USER.matcher(appUser).matches()) {
             out.add("DB_USERNAME must be a plain lower-case database user name");
         }
-        if (ownerRequired) {
+        boolean step = MIGRATE.equals(blankToNull(read(env, "hsp.command", out)));
+        boolean atStart = !"false".equalsIgnoreCase(blankToNull(read(env, "hsp.db.migrate-at-start", out)));
+        boolean password = blankToNull(read(env, "spring.flyway.password", out)) != null || blankToNull(read(env, "DB_OWNER_PASSWORD", out)) != null;
+        String bindingKey = read(env, "hsp.db.binding-key", out);
+        if (!step && strict && atStart) {
+            out.add("hsp.db.migrate-at-start (HSP_DB_MIGRATE_AT_START) must be false: the migration is a step of its own, see README \"Server\"");
+        } else if (secretsRequired && (step || atStart)) {
             if (owner == null) {
                 out.add("DB_OWNER_USERNAME is required");
             }
-            if (blankToNull(read(env, "spring.flyway.password", out)) == null) {
+            if (!password) {
                 out.add("DB_OWNER_PASSWORD is required");
             }
+        }
+        if (!step && password && (strict || secretsRequired && !atStart)) {
+            out.add("DB_OWNER_PASSWORD must not be given to the running application, only to the migration step");
+        }
+        if (step && secretsRequired || !step && !atStart) {
+            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, out);
+        } else if (blankToNull(bindingKey) != null && secretsRequired) {
+            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, out);
         }
     }
 

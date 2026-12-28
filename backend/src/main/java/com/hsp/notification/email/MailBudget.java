@@ -52,6 +52,8 @@ public class MailBudget {
 
     static final Duration ADDRESS_WINDOW = Duration.ofHours(1);
     static final Duration SOCIETIES_KEPT = Duration.ofMinutes(10);
+    /** Warnings to the operator in one day (D-29). */
+    static final int OPERATOR_PER_DAY = 20;
     private static final int WARN_PERCENT = 80;
     private static final Logger log = LoggerFactory.getLogger(MailBudget.class);
 
@@ -186,6 +188,7 @@ public class MailBudget {
             case LOGIN -> limits.loginPerDay();
             case ACCOUNT -> limits.accountPerDay();
             case OTHER -> limits.otherPerDay();
+            case OPERATOR -> OPERATOR_PER_DAY;
         };
     }
 

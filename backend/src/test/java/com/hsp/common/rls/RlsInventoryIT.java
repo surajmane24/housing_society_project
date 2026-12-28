@@ -101,7 +101,10 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
-            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "")),
+            // B-073 (V36): warnings to the operator, ids only
+            Map.entry("operator_warning", new Line("T", false, Set.of(), "SIU")),
+            // B-030 (V36): a server compares it with its own version
+            Map.entry("flyway_schema_history", new Line("F", false, Set.of(), "S")),
             Map.entry("hsp_rls.binding_key", new Line("K", false, Set.of(), ""))));
 
     private static final String TABLES = """
