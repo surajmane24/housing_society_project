@@ -165,7 +165,7 @@ class LoginEmailTesterIT extends AccountTestBase {
 
     // ---- a change of the own address and something else at the same time
 
-    /** AC-8.2, 8.7: 15 minutes for the code and 15 for the proof. The proof ends also when the code of the new mailbox is still young. */
+    /** AC-8.2, 8.7 (as changed by B-092): 15 minutes for the code, 15 for naming the new address, and 15 for its code, also when the proof ends before it. */
     @Test
     void theFifteenMinutesOfEachStep() throws Exception {
         LoggedIn me = person(Role.OWNER);
@@ -180,9 +180,10 @@ class LoginEmailTesterIT extends AccountTestBase {
         enter(me, address).andExpect(status().isOk());
         String second = codeTo(address, NEW);
         clock.advance(Duration.ofSeconds(31));
-        refused(finish(me, address, second), 409, "EMAIL_CHANGE_NOT_PROVED");
-        state(me).andExpect(jsonPath("$.step").value("NONE"));
+        refused(enter(me, fresh("other")), 409, "EMAIL_CHANGE_NOT_PROVED"); // the proof ended: no other address with it
         assertThat(storedAddress(me)).isEqualTo(addressOf(me));
+        finish(me, address, second).andExpect(status().isOk()); // the mail says fifteen minutes, and one half has gone
+        assertThat(storedAddress(me)).isEqualTo(address);
     }
 
     /** AC-11.3, 8.10: the person becomes Treasurer while he changes to the mailbox he shares with his wife. The rule of his roles at the end counts. */
