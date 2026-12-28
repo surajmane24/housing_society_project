@@ -283,3 +283,112 @@ No Critical and no Major defect is open, so the gate goes on to the security tes
 
 ## ▶ START NEXT AGENT
 See the end of the note "tester → security-tester (gate G-2)" in `HANDOFF.md`.
+
+---
+
+# Part "Gate G-2, re-check": the repairs B-113 to B-117 (step 7d)
+**Date:** 2026-12-29 · **Round:** 1 · **Tested state:** `39a59eeb` (product code as in `68d6ffc6`), then my two test classes on top · **CI of the tested code:** 52379850623 and 52382536867, green in all eight jobs · **CI with my tests:** section 5
+
+## Verdict: FAIL
+**One Major defect, BUG-6, made by the repair of B-116.** B-113, B-114, B-115 and B-117 are good. Next: the developer, BUG-6 only.
+
+| | Passed | Partly | Failed |
+|---|---|---|---|
+| B-113 (7) | 7 | 0 | 0 |
+| B-114 (5) | 4 | 1 (AC-B114.5) | 0 |
+| B-115 (5) | 5 | 0 | 0 |
+| B-116 (4) | 2 | 0 | 2 (AC-B116.1, .2) |
+| B-117 (3) | 3 | 0 | 0 |
+| **The 24** | **21** | **1** | **2** |
+| AC-B112.1 again | 1 | 0 | 0 |
+
+**Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks. The phone app was not started: its part is read in its tests and in CI.
+
+**No default is approved.** D-41 to D-45: **Default applied, product owner to review.**
+
+## 1. Criteria
+"Def" = done by me on the started server definition (built from `39a59eeb`, own project name, ports and volumes, all services). "Own" = a test of mine (section 5). "R" = a test of the developer that I read and ran here in the opposite order of CI. "CI" = green in CI, not run by me.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| AC-B113.1 | ✅ | Own `FormerMailboxDaysTesterIT`: eight days, two servers. `FormerMailboxPlaceIT` R. Def: at once when today has a place |
+| AC-B113.2 | ✅ | Own: 24 changes at the same moment, half own, half by a Society Admin: 15 made, 9 refused without a trace (address, messages, places). `FormerMailboxPlaceIT` R: every table before and after, both ways, the last place, midnight in India. Def: the same code is accepted once there is a place |
+| AC-B113.3 | ✅ | Own: every accepted change has one place and exactly one mail, refused ones changed nothing; the same people changed again and again. `FormerMailboxPlaceIT` R |
+| AC-B113.4 | ✅ | Own: 5 on each of the three days, never more. `AccountMailLimitSecurityTesterIT`, `MailBudgetIT` R |
+| AC-B113.5 | ✅ | Def: no place on three days for the installation and the society: `change-email` ends with 0, both mails "accepted by the mail server", the counters unchanged. `OperatorCommandIT` R |
+| AC-B113.6 | ✅ | `FormerMailboxPlaceIT.withoutAFormerMailboxNoPlaceIsNeeded` R |
+| AC-B113.7 | ✅ | Def, in the browser, own change and Society Admin, three languages, 1280 and 390 px: "Nothing was changed. Please try again in about 21 hours.", nothing cut off, nothing changed. Phone: its tests, CI. No part of the worker waits for a place (read). See BUG-7 |
+| AC-B114.1 | ✅ | Own: a mail server that fails now and then: as many places as accepted changes. The scene of BUG-5: `FormerMailboxPlaceIT.triesThatFailTakeNoPlaceFromTheOthers`; the classes `ACCOUNT` and `OTHER`: `EmailDailySlotIT` R |
+| AC-B114.2 | ✅ | `FormerMailboxIT`, `RetryPolicyTest` R: 9 tries, the three returns, the border of 3 days |
+| AC-B114.3 | ✅ | `DeliveryWorkerIT`, `EmailDailySlotIT` R; no test of the others has a changed expectation (section 4) |
+| AC-B114.4 | ✅ | `FormerMailboxIT.withTwoServersEachTryIsMadeOnce` R, own with two servers. Def: no address and no number in the logs of API, database, proxy and web; 0 rows left |
+| **AC-B114.5** | ⚠️ partly | I agree with the developer. Def: the log says "Queued" and shows each try with its time and reason; the time of the next try is not there. **It matters little:** the operator's line says "up to 3 days", nobody has to do anything while a message waits. Not a defect of the code: 15.2 and 15.8 contradict each other. For the architect |
+| AC-B115.1 | ✅ | Def: section 2. `NotificationStopIT` R |
+| AC-B115.2 | ✅ | `NotificationStopIT.whatStillRunsAfterTheWaitIsInterruptedAndNeverSentAgain` R |
+| AC-B115.3 | ✅ | Def: section 2 |
+| AC-B115.4 | ✅ | Def: exit code 143 each time, 0.1 to 2.8 seconds after the signal. `ProxyDefinitionTest` and `smoke.sh`: CI |
+| AC-B115.5 | ✅ | One stop for all (read); the command ends by itself on Def. The tests for "never twice" are unchanged (section 4). README read |
+| **AC-B116.1** | ❌ | **BUG-6.** One request after the other: right. Own `FlatPeopleTesterIT`, random mixtures of new people, known people and one refused; `AdminLimitIT` R |
+| **AC-B116.2** | ❌ | **BUG-6**, the same count. One after the other: `AdminLimitIT.everyPersonLookedAtCountsWhateverEndsTheRequest` R |
+| AC-B116.3 | ✅ | `AdminLimitIT.fewerActionsLeftThanPeople`, saved requests R |
+| AC-B116.4 | ✅ | Own: one record for each refusal. `AdminRefusalsTesterIT` R, unchanged; the limit of a resident is another class, unchanged; its tests: CI |
+| AC-B117.1 | ✅ | Def, mail server off: the lines of 15.6 word for word; "no message was sent" does not appear |
+| AC-B117.2 | ✅ | `OperatorCommandIT.withoutMailSettingsNobodyIsTold`, `SetupCommandWordsTest` R, against 15.6 word for word |
+| AC-B117.3 | ✅ | README read; Def: no full number and no full address in the output |
+| AC-B112.1 again | ✅ | With the border of 14.5: a stop before the hand-over began, 25 messages: each sent exactly once, 16 of them after the next start. `FormerMailboxIT.aServerThatStopsRightAfterTheChangeLosesNothing` R, unchanged |
+
+## 2. The stops (AC-B115.3)
+The whole definition, a mail server that needs 250 ms for each answer (about 1.8 seconds from the contact to the last answer), `docker compose stop api`, then start. Where a message was is read from the time of the stop signal in the log of the API, the tries in the database and the steps in the log of the mail server.
+
+**30 ordinary stops, 24 of them with messages on their way, 66 messages to a former mailbox: each arrived exactly once and is recorded as sent. None lost, none "Interrupted", none twice. Exit code 143 every time.** In the other 6 the change reached the API after the signal: it was not made, its caller got no answer, nothing was left behind. In 17 stops one address was changed, in 7 three, six or eight at once.
+
+| Where the message was at the signal | Messages | In so many stops | What became of it |
+|---|---|---|---|
+| Not taken yet, its change was still being answered | 9 | 6 | The change was finished first (the web server ends its requests), then the message was sent, before the end |
+| Not taken yet, it waited for a free place | 14 | 5 | Given back, sent after the start |
+| Taken, the mail server not asked yet | 2 | 2 | Given back, sent after the start |
+| **Being handed over** (contact 5, greeting 7, sender 4, receiver 2, content announced 1, content sent and no answer yet 4) | **23** | **15** | The stop waited, the answer was recorded |
+| Taken by the mail server | 18 | 8 | Recorded as sent |
+
+A stop can have messages in several places. Two more stops to try the script out are not counted; they showed the same.
+
+**5 killed processes, 12 messages: none arrived twice.** 5 had been taken by the mail server: sent, recorded. 7 were taken by the worker or being handed over: "Interrupted" after the lease, not sent again, as designed.
+
+## 3. Defects
+| ID | Severity | Title | Expected | Actual | Where |
+|---|---|---|---|---|---|
+| **BUG-6** | **Major** | The new count of B-116 can hold up the whole server, and then loses what it counts | A refused request of a Society Admin costs a moment, and every person looked at counts (AC-B116.1, .2) | When many such requests are refused together, the application gives no answer to anybody, people of other societies included, for up to half a minute, and most of these people are not counted. The code before the repair answers the same load at once and counts every request. It needs a Society Admin; nothing is read or changed that should not be | `PeopleAdminLimit`; deviation 5 of the developer |
+| **BUG-7** | Minor | The refusal text names the wrong thing | The text says what is used up | "No more codes for an address change can be sent today": a Society Admin needs no code, and the person has just entered a valid one. The rest ("Nothing was changed. Please try again in …") is right. The text is the one the design asks for (AC-B113.7), so this is for the architect. Proposal: "No more address changes can be made today." | `RATE_LIMITED_account-mail`, three languages, and the text of the server |
+
+**BUG-6, how to see it:** the steps, the figures and the test go to the coordinator and the developer outside the repository. They come into it together with the repair.
+
+## 4. The older tests with a changed expectation
+I compared the whole difference `c4c52b7e..39a59eeb` of `backend/src/test`, `web`, `mobile` and `packages` line by line.
+- **The eight tests of his list are right.** Each change follows from 15.1, 15.2 or 15.6; the four renamed ones check at least as much as before. 15.6 as a reason is right: B-117 is that section.
+- **Set-up only, as he says:** `ChangeRaceIT` gives the places back before each round and expects the same; `NoSecretAnywhereIT`, `FormerMailboxTesterIT` (two tests) and the others of `HeldMailIT` use up the counters, because the sender asks for no place any more; `NotificationPropertiesTest` has one more argument; `RecordingSender` can do more and behaves as before when nobody asks.
+- **Not in his list, harmless:** `OperatorCommandIT.changeEmailSaysWhatItDidAndWhatItDidNot` expects the whole new last line instead of a part of it (stricter; he names it in section 9 only).
+- **A little weaker because of the rule:** `FormerMailboxTesterIT.manyChangesAtOnce` no longer says on which day each message goes. My new test does.
+- Nothing is switched off, deleted or loosened.
+
+**`NotificationStopIT`:** the repair removes the cause. The cause was a loop that worked for every society in a shared database; it now sees its own society only, and every server of the class ends after each test, also after a failure. Shown: the class with 24 due messages of three other societies in the database, five rounds of each test, 30 of 30 green, and the 24 messages untouched each time.
+
+## 5. The deviations the coordinator named, and tests
+1. **The place is asked for before the new address is looked at:** right. The other order would tell a Society Admin without a place whether an address is in use. When the address is refused, the place is given back (R).
+2. **The count of B-116 in a second transaction while the first is being closed:** not acceptable, BUG-6. The design asked for the hook of B-094, which counts after the first one has ended.
+
+| Added | Tests | What |
+|---|---|---|
+| `account/FormerMailboxDaysTesterIT` | 2 | 24 changes at the same moment; eight days with two servers and a mail server that fails now and then |
+| `account/FlatPeopleTesterIT` | 1 | 48 requests with random mixtures of people |
+
+**Runs on this computer** (a copy outside the project folder, one part at a time): 24 classes, my two among them, 211 tests, and 30 runs of the stop with messages of other societies around, in the opposite order of CI: green. The unit tests `RetryPolicyTest`, `SetupCommandWordsTest`, `ProxyDefinitionTest`, `NotificationPropertiesTest`: green. **Red on the code before the repairs** (`c4c52b7e`): all 3 of my tests. No full local run: the full run is CI.
+**CI with my tests:** the run of the commit that holds this report; its number is in my report to the coordinator. Before my tests: 1,782 unit tests, 2,399 integration tests (2 skipped as before); no job above 13 minutes.
+**Two faults of my own first versions,** no findings: a test clock that jumped hours during a send looks like a server that is gone; and codes for own changes have places of their own, which my test used up.
+
+## 6. Observations
+1. **A stop with many messages at once:** the message to the **new** mailbox is held in memory only, four are sent at a time, and those that had not begun end as "Interrupted" (26 of 66 here, only when several addresses were changed at once). That is as designed (15.3) and as before; the message to the former mailbox is the protected one.
+2. A change that reaches the API after the stop signal gets no answer and is not made; nothing is left behind.
+3. **Memory:** before the start of the definition 3.0 GB were free, while it ran about 2.3 GB. One local test part was started with 2.45 GB free, against the rule of 3 GB; I ended it and repeated it with a check before. Nothing broke.
+
+## ▶ START NEXT AGENT
+See the end of the note "tester → developer (re-check of the repairs after gate G-2)" in `HANDOFF.md`.
