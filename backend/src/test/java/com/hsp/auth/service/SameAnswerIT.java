@@ -38,6 +38,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -386,5 +388,46 @@ class SameAnswerIT extends AbstractIntegrationTest {
             assertThat(given.statements()).isEqualTo(before.statements());
             assertThat(given.seconds()).isBetween(before.seconds() - 5, before.seconds());
         }
+    }
+
+    /** General codes of a number, each asked from an address of its own, unless one is given. */
+    private void generalCodes(MobileNumber number, String address, int codes, String ago) {
+        for (int i = 0; i < codes; i++) {
+            owner.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at)"
+                    + " values (?, ?, ?, ?, false, 0, now() - ?::interval, now() - ?::interval)", UUID.randomUUID(), hasher.mobileHash(number),
+                    hasher.networkHash(address == null ? TestLogin.randomAddress() : address), hasher.hash("x" + UUID.randomUUID()), ago, ago);
+        }
+    }
+
+    /**
+     * AC-B111.1: a known request has just got a code from the reserve. Whoever asks for the same number from elsewhere within the next 60 seconds gets the
+     * answer he gets for a number nobody has with the same general codes, after the same statements: in all three states of the general codes.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"used up", "one comes free in this minute", "not used up"})
+    void aCodeFromTheReserveDoesNotDelayAStranger(String generalCodes) throws Exception {
+        MobileNumber number = TestLogin.randomMobile();
+        Member member = login.member(society, number, "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        MobileNumber unknown = TestLogin.randomMobile();
+        String home = TestLogin.randomAddress();
+        for (MobileNumber m : List.of(number, unknown)) {
+            switch (generalCodes) {
+                case "used up" -> generalCodes(m, null, 10, "70 minutes");
+                case "one comes free in this minute" -> {
+                    generalCodes(m, null, 1, "3570 seconds");
+                    generalCodes(m, null, 4, "20 minutes");
+                }
+                default -> generalCodes(m, home, 3, "20 minutes"); // only the share of the own address is used up
+            }
+        }
+        assertThat(request(number, home, AuthApi.Device.web(mark(number, member))).status()).isEqualTo(202);
+        assertThat(owner.queryForObject("select count(*) from login_code where mobile_hash = ? and reserve", Integer.class, hasher.mobileHash(number))).isEqualTo(1);
+
+        Given ofRegistered = request(number, TestLogin.randomAddress(), AuthApi.Device.UNKNOWN);
+        Given ofUnknown = request(unknown, TestLogin.randomAddress(), AuthApi.Device.UNKNOWN);
+        assertThat(ofUnknown.status()).isEqualTo(generalCodes.equals("not used up") ? 202 : 429);
+        assertThat(ofRegistered.answer()).isEqualTo(ofUnknown.answer());
+        assertThat(ofRegistered.seconds()).isBetween(ofUnknown.seconds() - 5, ofUnknown.seconds() + 5);
+        assertThat(ofRegistered.statements()).isEqualTo(ofUnknown.statements());
     }
 }

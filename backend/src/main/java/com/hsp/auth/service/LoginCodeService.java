@@ -204,6 +204,9 @@ public class LoginCodeService {
      * The limits of BR-6 and F-025 AC-12.1 to 12.3. The pause between two codes and the limit of the network address always hold. When the codes of
      * the number are used up, all of them or those of this network address, a known request may use the reserve of the number:
      * three in 24 hours, over the devices and the passes of the operator together (B-089).
+     *
+     * <p>B-111 (ADR-006, point 6): what a request that is not known is answered depends only on rows that every number can have. Only a registered number
+     * can have a code from the reserve, so such a code does not count for the pause of a request that is not known. A known request waits after every code.
      */
     private Turn turn(String mobileHash, String addressHash, boolean known, Instant now) {
         Instant dayAgo = now.minus(Duration.ofHours(24));
@@ -212,7 +215,8 @@ public class LoginCodeService {
         List<Instant> reserve = asked.stream().filter(Asked::reserve).map(Asked::at).toList();
         List<Instant> here = store.createdSinceForMobileAndAddress(mobileHash, addressHash, dayAgo);
 
-        long pause = asked.isEmpty() ? 0 : seconds(Duration.between(now, asked.getLast().at().plus(props.resendAfter())));
+        List<Instant> before = known ? asked.stream().map(Asked::at).toList() : general;
+        long pause = before.isEmpty() ? 0 : seconds(Duration.between(now, before.getLast().plus(props.resendAfter())));
         List<Instant> address = store.createdSinceForAddress(addressHash, now.minus(Duration.ofMinutes(60)));
         long always = Math.max(pause, waitFor(address, props.codesPerAddressHour(), Duration.ofMinutes(60), now));
         long number = Math.max(waitHourAndDay(general, props.codesPerNumberHour(), props.codesPerNumberDay(), now),

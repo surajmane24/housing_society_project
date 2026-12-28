@@ -184,6 +184,32 @@ class KnownDeviceIT extends AbstractIntegrationTest {
         assertThat(ask(Device.web(mark))).as("60 seconds apart").isEqualTo(429);
     }
 
+    /** AC-B111.2: a known request waits 60 seconds after every code of the number, whether it came from the reserve or not. */
+    @Test
+    void aKnownRequestWaitsAfterACodeOfAnyKind() throws Exception {
+        String mark = knownBrowser();
+        strangers(8, Duration.ofMinutes(70));
+        strangers(1, Duration.ofSeconds(20)); // with the login: ten, the last one general
+        waits(mark, 40);
+        clock.advance(Duration.ofSeconds(30));
+        waits(mark, 10);
+        clock.advance(Duration.ofSeconds(11));
+        assertThat(ask(Device.web(mark))).as("the first of the reserve").isEqualTo(202);
+        waits(mark, 60);
+        clock.advance(Duration.ofSeconds(50));
+        waits(mark, 10);
+        clock.advance(Duration.ofSeconds(11));
+        assertThat(ask(Device.web(mark))).as("the second of the reserve").isEqualTo(202);
+        assertThat(owner.queryForObject("select count(*) from login_code where mobile_hash = ? and reserve", Integer.class, hasher.mobileHash(mobile))).isEqualTo(2);
+    }
+
+    /** Refused for about this many seconds: the clock of the test runs on while it asks. */
+    private void waits(String mark, int seconds) throws Exception {
+        api.requestCode(mobile.e164(), TestLogin.randomAddress(), Device.web(mark)).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.greaterThanOrEqualTo(Math.max(1, seconds - 10)),
+                        org.hamcrest.Matchers.lessThanOrEqualTo(seconds))));
+    }
+
     /** A mark of another number, a made-up or damaged one, and a cookie sent by another website are like no mark: the very same refusal. */
     @Test
     void anyOtherMarkIsLikeNoMark() throws Exception {
