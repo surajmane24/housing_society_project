@@ -462,3 +462,55 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 10. Commit `P1: security — gate G-1 <what>`, push, CI green. Set step 5 in `fix-round-plan.md`, append your note to `HANDOFF.md`, finish with `plan-check` and `handoff`. Next agent: the **developer** for step 6 (batches 5 and 6, design sections 5.4, 5.5 and 9) when no Critical or High finding is open; otherwise the **developer** with your list of findings, and then the gate again. End with your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: the verdict for G-1, findings with severity, your judgement of each point under 6, what was not run, CI run number and counts, and the block.
+
+## 2026-12-28 (after the tester's gate G-1 note) — security-tester → developer (gate G-1 FAIL)
+**Status:** step 5, security-tester part: **FAIL** · **Report:** `05-security-report.md`, part "Gate G-1" · **CI before my test:** 52222898257 green in all eight jobs
+
+**Note on SEC-G1-1 and the public repository.** SEC-G1-1 is an open High finding in a public repository. This note, `05-security-report.md`, `fix-round-plan.md` and the commit describe it by its **effect, severity, affected part and the condition the repair must meet only** — no method, no figures, no reproduction steps. The full method, figures, suggested repair and how to prove it are in the security-tester's **out-of-band hand-back to the manager**, together with a `knownGap_` regression test (a `…SecurityTesterIT`) held outside the working tree. The manager passes the method and the test to the developer when the developer is dispatched; the developer commits the test **with** the repair, so both arrive in one push.
+
+### What I did
+- Full checklist over batches 1 to 4 on my own evidence, in a copy of the repo and a copy of the server definition outside the project folder (own project `hsp-g1sec`, ports 18080/18443), then removed it; the user's containers and ports were not touched.
+- Ran the server definition at root level TRACE and attacked it: proxy paths/methods/hosts/sizes/HTTP framing, forged caller addresses (through the proxy and straight to the port), request framing, and the rights of the application role on the V34–V36 objects in the live database.
+- **Found one High: SEC-G1-1** — an unauthenticated resource-exhaustion weakness in the server definition's request handling that can make the whole API unavailable for every society; the existing request limits do not prevent it. Proven live; the API recovers by itself once the condition ends; no data is changed. (Effect only; method in the hand-back to the manager.)
+- **One Low: SEC-G1-2** — one authorised committee member can use up a society's hourly import cap (figures already public in the design).
+- Judged the six points: `HSP_DB_BINDING_KEY` (acceptable, architect to ratify), `RenewedAgainAudit` (acceptable), BUG-1 / forwarding `/actuator/health` (acceptable only as an exact path; a small own endpoint is cleaner), operator warnings (ids/figures only — confirmed), the society import cap (SEC-G1-2), and the public-repo browser traces (only throw-away CI data; 7-day retention is the right mitigation).
+- Wrote a `knownGap_` regression test for SEC-G1-1 and ran it green in my copy; it is **not committed** (its name and body would describe the method). Delivered to the manager out of band.
+
+### Self-verification
+- Checklist items covered: all that apply (see `05-security-report.md` section 1). Payments N/A (Phase 2), file uploads deferred to batch 7 / final run, mobile token storage unchanged in this gate.
+- Blocking: 1 High (SEC-G1-1) → gate FAILs under ADR-008. 1 Low (SEC-G1-2) and observations do not block.
+- Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, the browser/mobile suites behind the proxy, IPv6, two servers behind one proxy, a strict profile as a whole server.
+
+### Instructions for the developer
+1. Read: `05-security-report.md` (part "Gate G-1"), then `02-design.md` section 5.3 and `ADR-019`, then this note. **Get the SEC-G1-1 method, figures and the regression test from the manager (out-of-band brief); they are deliberately not in any tracked file.**
+2. Do, before the gate re-runs: fix **SEC-G1-1** in `infra/server`. The repair must bound how long the proxy waits for an incomplete request before it releases the resources, and should cap how much one client can hold at once, with a matching bound on the application side as defence in depth. Keep the bound generous enough for a slow legitimate 5 MB upload over a poor line. Commit the manager's regression test **in the same change**, turned to guard the fix, and add a behavioural check (the whole API stays reachable under the condition) to `smoke.sh`/`ProxyIT` if practical.
+3. Do not change product code for **SEC-G1-2** unless the product owner/architect decides to; it is a backlog Low (Phase 2, with the review of D-30). For the architect: ratify the ADR-012/ADR-019 amendment for `HSP_DB_BINDING_KEY` and `RenewedAgainAudit`, and decide the BUG-1 way (exact `/actuator/health`, or a small own endpoint).
+4. Reuse: the existing `infra/server/Caddyfile` request-handling settings and `ProxyDefinitionTest` for a config-level assertion.
+5. Watch out: the fix is in `infra/server`, not in the limiter (the limiter cannot see an incomplete request). Keep CI green; add nothing that describes the open finding's method to a tracked file until the repair lands in the same push.
+6. After the fix, re-run **gate G-1** (tester then security-tester) on the whole of batches 1 to 4 before step 6.
+
+### Open questions / blockers
+- **Blocks the gate:** SEC-G1-1 (High).
+- **Architect:** ratify the `HSP_DB_BINDING_KEY` and `RenewedAgainAudit` amendments; decide the BUG-1 way.
+- **Product owner / Manager:** SEC-G1-2 and the backlog; defaults applied, product owner to review: D-8, D-10, D-14, D-19, D-29, D-30.
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → security-tester part done (FAIL), developer next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: `05-security-report.md` (part "Gate G-1") is committed with SEC-G1-1 (effect only); the manager holds the method and the regression test to pass on |
+| **Command** | `/next-step P1-core` |
+| **Waiting on you** | The manager hands the SEC-G1-1 method, figures and regression test to the developer (kept out of the public repo). Architect to ratify the `HSP_DB_BINDING_KEY` / `RenewedAgainAudit` amendments and decide BUG-1 (does not block the fix). Defaults applied, product owner to review: D-8, D-10, D-14, D-19, D-29, D-30 |
+
+**Copy-paste prompt:**
+> Use the **developer** agent for the **Phase 1 phase-end fix round** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/05-security-report.md` (part "Gate G-1") → `docs/phases/P1-core/02-design.md` section 5.3 → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` → the latest note in `docs/phases/P1-core/HANDOFF.md` (security-tester → developer, 2026-12-28). **Ask the manager for the SEC-G1-1 out-of-band brief (method, figures, regression test); it is not in the repository because the finding is open and the repo is public.**
+> 2. Work on branch `phase/P1-phase-end-fix-round` (`git switch phase/P1-phase-end-fix-round`). Never commit to `housing_society_1`; never touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1` or the folders `backend/target`, `web/.next`; use Node 24 for pnpm and commits.
+> 3. Check before starting: the branch is checked out and pushed, CI is green, step 5 shows the security part FAIL. If any is false, stop and report BLOCKED.
+> 4. Your task: fix **SEC-G1-1** (High) in `infra/server` — an unauthenticated resource-exhaustion weakness in the proxy's request handling can make the whole API unavailable for every society, and the request limits do not prevent it. The repair must bound how long the proxy waits for an incomplete request and cap how much one client holds at once, with a defence-in-depth bound on the application side, generous enough for a slow 5 MB upload. Commit the manager's regression test in the **same** change (turned to guard the fix) and add a behavioural check to `smoke.sh`/`ProxyIT` if practical. Commit `P1: dev — B-004 gate G-1 SEC-G1-1 …`, push, CI green.
+> 5. Focus on SEC-G1-1 only for the gate. Leave SEC-G1-2 (Low) to the backlog unless the product owner/architect decides otherwise. Reuse the existing Caddyfile request-handling settings and `ProxyDefinitionTest`. Do not add the finding's method to any tracked file except in the same push as the repair.
+> 6. After the fix, re-run **gate G-1** (tester, then security-tester) over batches 1 to 4 before step 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
