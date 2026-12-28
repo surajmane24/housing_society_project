@@ -15,6 +15,9 @@ node_modules/
 .env
 .env.*
 !.env.example
+# invented values for the test of the server definition
+!infra/server/.env.smoke
+infra/server/.smoke-work.*/
 
 # IDE / OS
 .idea/

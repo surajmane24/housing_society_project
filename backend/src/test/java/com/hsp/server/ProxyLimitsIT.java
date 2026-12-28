@@ -1,0 +1,317 @@
+package com.hsp.server;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.hsp.auth.service.HmacHasher;
+import com.hsp.common.contact.MobileNumber;
+import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.AbstractIntegrationTest;
+import com.hsp.common.testsupport.MutableClock;
+import com.hsp.common.testsupport.OwnerJdbc;
+import com.hsp.common.testsupport.RecordingLoginCodeSender;
+import com.hsp.common.testsupport.TestImages;
+import com.hsp.common.testsupport.TestLogin;
+import com.hsp.common.testsupport.TestProxy;
+import com.hsp.common.testsupport.TestProxy.Answer;
+import com.hsp.people.entity.MemberStatus;
+import com.jayway.jsonpath.JsonPath;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+
+/**
+ * AC-B004.14: the whole application with the settings of {@code infra/server} behind the real proxy. The limits per network address (F-025 AC-12.1, 12.2, 12.6) count the
+ * real address of the caller, whatever he claims, through the proxy and straight to the port. Two callers with two real addresses: this computer, and a container.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@DirtiesContext // the port and the container belong to this class
+@ExtendWith(OutputCaptureExtension.class)
+class ProxyLimitsIT extends AbstractIntegrationTest {
+
+    private static final int PORT = freePort();
+    private static final TestProxy PROXY = new TestProxy(PORT);
+    /** Another caller, with a network address of its own. */
+    private static final GenericContainer<?> OTHER = new GenericContainer<>(TestImages.PROXY).withCommand("sleep", "3600");
+
+    @Autowired TestLogin login;
+    @Autowired RecordingLoginCodeSender sender;
+    @Autowired MutableClock clock;
+    @Autowired HmacHasher hasher;
+    private final JdbcTemplate owner = OwnerJdbc.template();
+
+    private MobileNumber person;
+    private int invented;
+
+    @DynamicPropertySource
+    static void likeAServer(DynamicPropertyRegistry registry) {
+        PROXY.start();
+        OTHER.start();
+        registry.add("server.port", () -> PORT);
+        registry.add("server.forward-headers-strategy", () -> "native");
+        registry.add("server.tomcat.remoteip.remote-ip-header", () -> "X-Forwarded-For");
+        registry.add("server.tomcat.remoteip.protocol-header", () -> "X-Forwarded-Proto");
+        registry.add("server.tomcat.remoteip.internal-proxies", ProxyLimitsIT::addressOfTheProxy);
+    }
+
+    /** With Docker on Linux a container calls with its own address; Docker Desktop calls from this computer. */
+    private static String addressOfTheProxy() {
+        return System.getProperty("os.name").startsWith("Linux") ? PROXY.address() : "127.0.0.1";
+    }
+
+    private static int freePort() {
+        try (ServerSocket s = new ServerSocket(0)) {
+            return s.getLocalPort();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @AfterAll
+    static void stop() {
+        PROXY.stop();
+        OTHER.stop();
+    }
+
+    @BeforeEach
+    void setUp() {
+        clean();
+        person = member();
+    }
+
+    @AfterEach
+    void clean() {
+        clock.reset();
+        for (String address : List.of(PROXY.gateway(), otherAddress(), directAddress(), addressOfTheProxy())) {
+            owner.update("delete from login_code where address_hash = ?", hash(address));
+            owner.update("delete from login_failure where address_hash = ?", hash(address));
+        }
+    }
+
+    // ---- helpers ----
+
+    private MobileNumber member() {
+        MobileNumber m = TestLogin.randomMobile();
+        login.member(login.society(), m, "Asha Test", Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        return m;
+    }
+
+    private static String otherAddress() {
+        return OTHER.getContainerInfo().getNetworkSettings().getNetworks().values().iterator().next().getIpAddress();
+    }
+
+    /** An address of this computer that is not the one of the proxy: a caller straight to the port. */
+    private static String directAddress() {
+        try {
+            for (NetworkInterface n : java.util.Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                for (InetAddress a : java.util.Collections.list(n.getInetAddresses())) {
+                    if (n.isUp() && a instanceof Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress()) {
+                        return a.getHostAddress();
+                    }
+                }
+            }
+        } catch (java.net.SocketException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException("this computer has no network address");
+    }
+
+    private String hash(String address) {
+        return hasher.hash("address:" + HmacHasher.addressKey(address));
+    }
+
+    /** Every way to claim an address, and a new address each time. */
+    private String claims() {
+        String a = "203.0.113." + (1 + ++invented % 250);
+        return "\nX-Forwarded-For: " + a + "\nX-Forwarded-For: " + a + ", 198.51.100.4\nX-Real-IP: " + a + "\nForwarded: for=" + a + "\nTrue-Client-IP: " + a
+                + "\nX-Client-IP: " + a + "\nCF-Connecting-IP: " + a;
+    }
+
+    private static byte[] json(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String post(String path, byte[] body) {
+        return "POST " + path + "\nContent-Type: application/json\nContent-Length: " + body.length;
+    }
+
+    private Answer code(MobileNumber m) throws Exception {
+        byte[] body = json("{\"mobile\":\"" + m.e164() + "\"}");
+        return PROXY.tls(TestProxy.API_HOST, post("/api/v1/auth/otp", body) + claims(), body);
+    }
+
+    private Answer straightToThePort(MobileNumber m) throws Exception {
+        byte[] body = json("{\"mobile\":\"" + m.e164() + "\"}");
+        try (Socket socket = new Socket(directAddress(), PORT)) {
+            return TestProxy.exchange(socket, TestProxy.API_HOST, post("/api/v1/auth/otp", body) + claims() + "\nX-Forwarded-Proto: https", body);
+        }
+    }
+
+    private Answer logIn(String request, MobileNumber m, String code) throws Exception {
+        byte[] body = json("{\"codeRequestId\":\"" + request + "\",\"mobile\":\"" + m.e164() + "\",\"code\":\"" + code + "\",\"client\":\"WEB\"}");
+        return PROXY.tls(TestProxy.API_HOST, post("/api/v1/auth/login", body) + claims(), body);
+    }
+
+    /** Through the proxy from the other caller; the status. */
+    private int codeFromTheOther(MobileNumber m) throws Exception {
+        String out = OTHER.execInContainer("sh", "-c", "grep -q hsp-servertest /etc/hosts || echo '" + PROXY.address() + " " + TestProxy.API_HOST + "' >> /etc/hosts; "
+                + "wget -S -O /dev/null --no-check-certificate --header 'Content-Type: application/json' --header 'X-Forwarded-For: 203.0.113.9' --post-data '{\"mobile\":\"" + m.e164()
+                + "\"}' https://" + TestProxy.API_HOST + "/api/v1/auth/otp 2>&1").getStdout();
+        java.util.regex.Matcher status = java.util.regex.Pattern.compile("HTTP/1\\.1 (\\d{3})").matcher(out);
+        assertThat(status.find()).as(out).isTrue();
+        return Integer.parseInt(status.group(1));
+    }
+
+    private int codesOf(String address) {
+        return owner.queryForObject("select count(*) from login_code where address_hash = ?", Integer.class, hash(address));
+    }
+
+    private int failuresOf(String address) {
+        return owner.queryForObject("select count(*) from login_failure where address_hash = ?", Integer.class, hash(address));
+    }
+
+    private void older(int codes, MobileNumber m, String address, Duration ago) {
+        for (int i = 0; i < codes; i++) {
+            Timestamp at = Timestamp.from(clock.instant().minus(ago));
+            owner.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at) values (?, ?, ?, ?, false, 0, ?, ?)",
+                    UUID.randomUUID(), hasher.mobileHash(m), hash(address), hasher.hash("x" + UUID.randomUUID()), at, at);
+        }
+    }
+
+    private void olderFailures(int n, String address, Duration ago) {
+        for (int i = 0; i < n; i++) {
+            owner.update("insert into login_failure (id, address_hash, created_at) values (gen_random_uuid(), ?, ?)", hash(address), Timestamp.from(clock.instant().minus(ago)));
+        }
+    }
+
+    private static void refused(Answer a) {
+        refused(a, "RATE_LIMITED");
+    }
+
+    private static void refused(Answer a, String code) {
+        assertThat(a.status()).isEqualTo(429);
+        assertThat((String) JsonPath.read(a.body(), "$.code")).isEqualTo(code);
+        assertThat(a.header("Retry-After")).hasSize(1);
+        assertThat(a.header("Strict-Transport-Security")).containsExactly("max-age=31536000");
+    }
+
+    // ---- tests ----
+
+    /** F-025 AC-12.2: 3 codes of a number an hour for one address; a second caller has a count of his own. */
+    @Test
+    void theProxyTellsTheRealAddressAndAnInventedOneChangesNoCount() throws Exception {
+        for (int i = 1; i <= 3; i++) {
+            assertThat(code(person).status()).isEqualTo(202);
+            assertThat(codesOf(PROXY.gateway())).isEqualTo(i);
+            clock.advance(Duration.ofSeconds(61));
+        }
+        refused(code(person));
+        assertThat(codesOf(addressOfTheProxy())).as("nobody has the address of the proxy").isEqualTo(addressOfTheProxy().equals(PROXY.gateway()) ? 3 : 0);
+        for (int i = 1; i <= 250; i += 50) {
+            assertThat(codesOf("203.0.113." + i)).isZero();
+        }
+        assertThat(codeFromTheOther(person)).isEqualTo(202);
+        assertThat(codesOf(otherAddress())).isEqualTo(1);
+        clock.advance(Duration.ofHours(1));
+        assertThat(code(person).status()).isEqualTo(202);
+    }
+
+    /** F-025 AC-12.2: 5 codes of a number a day for one address. */
+    @Test
+    void theLimitOfADayForOneNumberAndOneAddressHolds() throws Exception {
+        older(4, person, PROXY.gateway(), Duration.ofHours(5));
+        assertThat(code(person).status()).isEqualTo(202);
+        clock.advance(Duration.ofSeconds(61));
+        refused(code(person));
+    }
+
+    /** F-025 AC-12.1: 60 seconds apart, 5 an hour and 10 a day for one number over all addresses, 30 an hour for one address over all numbers. */
+    @Test
+    void theOtherLimitsOfCodesHold() throws Exception {
+        assertThat(code(person).status()).isEqualTo(202);
+        refused(code(person)); // 60 seconds apart
+
+        MobileNumber hour = member();
+        older(5, hour, TestLogin.randomAddress(), Duration.ofMinutes(30));
+        refused(code(hour));
+        MobileNumber day = member();
+        older(10, day, TestLogin.randomAddress(), Duration.ofHours(10));
+        refused(code(day));
+
+        older(28, TestLogin.randomMobile(), PROXY.gateway(), Duration.ofMinutes(10)); // with the one above: 29
+        assertThat(code(member()).status()).isEqualTo(202);
+        MobileNumber last = member();
+        refused(code(last));
+        assertThat(codeFromTheOther(last)).as("another caller is not refused").isEqualTo(202);
+    }
+
+    /** F-025 AC-12.6: 20 wrong codes an hour and 60 a day for one address. */
+    @Test
+    void theLimitsOfWrongCodesHold() throws Exception {
+        for (int[] limit : new int[][] {{19, 30}, {59, 600}}) {
+            clean();
+            olderFailures(limit[0], PROXY.gateway(), Duration.ofMinutes(limit[1]));
+            MobileNumber m = member();
+            Answer asked = code(m);
+            assertThat(asked.status()).isEqualTo(202);
+            String request = JsonPath.read(asked.body(), "$.codeRequestId");
+            String right = waitForCode(m);
+            Answer wrong = logIn(request, m, right.equals("000000") ? "111111" : "000000");
+            assertThat((String) JsonPath.read(wrong.body(), "$.code")).isEqualTo("OTP_INCORRECT");
+            assertThat(failuresOf(PROXY.gateway())).isEqualTo(limit[0] + 1);
+            refused(logIn(request, m, right), "TOO_MANY_WRONG_CODES"); // also with the right code
+        }
+    }
+
+    private String waitForCode(MobileNumber m) throws InterruptedException {
+        for (int i = 0; i < 100 && sender.lastCode(m).isEmpty(); i++) {
+            Thread.sleep(50);
+        }
+        return sender.lastCode(m).orElseThrow();
+    }
+
+    /** Whoever reaches the port without the proxy is the caller himself, whatever he claims. On a server the port has no way from outside (smoke.sh). */
+    @Test
+    void straightToThePortAnInventedAddressChangesNothingEither() throws Exception {
+        assertThat(directAddress()).isNotEqualTo(addressOfTheProxy());
+        for (int i = 1; i <= 3; i++) {
+            assertThat(straightToThePort(person).status()).isEqualTo(202);
+            assertThat(codesOf(directAddress())).isEqualTo(i);
+            clock.advance(Duration.ofSeconds(61));
+        }
+        assertThat(straightToThePort(person).status()).isEqualTo(429);
+    }
+
+    /** AC-B004.18: the proxy answers, and the application writes no line about it. */
+    @Test
+    void aBodyThatIsTooLargeReachesNoCodeOfTheApplication(CapturedOutput log) throws Exception {
+        Answer a = PROXY.tls(TestProxy.API_HOST, "POST /api/v1/auth/otp\nContent-Type: application/json\nContent-Length: 65537", new byte[0]);
+        assertThat(a.status()).isEqualTo(413);
+        assertThat(a.header("X-Request-Id")).isEmpty();
+        assertThat(code(person).header("X-Request-Id")).as("the control: a request that arrives has one").hasSize(1);
+        assertThat(log.getOut().lines().filter(l -> l.contains("request completed") && l.contains("/api/v1/auth/otp"))).hasSize(1);
+        assertThatThrownBy(() -> PROXY.tls("other.hsp-servertest.localhost", "GET /", new byte[0])).as("no other name is served").isInstanceOf(java.io.IOException.class);
+    }
+}

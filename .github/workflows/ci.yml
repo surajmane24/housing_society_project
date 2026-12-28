@@ -123,7 +123,7 @@ jobs:
         working-directory: backend
         run: bash ../.github/scripts/maven-download.sh
       - name: images · from public mirrors, by digest (B-025)
-        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk caddy
       - name: backend · mvn verify, integration tests on Testcontainers PostgreSQL (offline, once)
         working-directory: backend
         shell: bash
@@ -326,3 +326,50 @@ jobs:
           # B-015: anyone can download this file and it holds the login codes and tokens of the throw-away stack above. So: 7 days, and
           # never let this job test a shared or real environment. The job has no secret of the repository.
           retention-days: 7
+
+  # B-004, B-030 (ADR-019): the server definition of infra/server is started as it is, with invented values and a certificate of its own, checked and removed.
+  # Not run here or anywhere: a real server, a real domain, a certificate of a public authority.
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: setup java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: backend · Maven cache (a changed pom.xml starts from the last one, B-086)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: setup node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: images · from public mirrors, by digest (B-025)
+        run: bash .github/scripts/ci-images.sh caddy temurin node postgres s3 mailpit
+      - name: backend · download the build dependencies (up to 3 tries, no test runs)
+        working-directory: backend
+        run: bash ../.github/scripts/maven-download.sh
+      - name: backend · build the jar (offline)
+        working-directory: backend
+        run: ./mvnw -B -q -o -DskipTests package
+      - name: web · build for the server definition
+        env:
+          HSP_WEB_STANDALONE: '1'
+          NEXT_PUBLIC_API_BASE_URL: https://api.hsp-servertest.localhost:18443
+        run: pnpm --filter @hsp/web build
+      - name: server · start the definition, check it, remove it
+        run: bash infra/server/smoke.sh

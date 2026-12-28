@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# B-004, B-030 (ADR-019): starts the server definition for a test, on this computer only: own names (hsp-servertest), own ports (127.0.0.1:18080 and 18443), a
+# certificate of its own, invented values, a mail catcher and a local file store. Checks what no other test can see and removes everything it started.
+# It needs about 2.5 GB of memory, the jar in backend/target and the web app built with HSP_WEB_STANDALONE=1 (README, "Server").
+# NOT part of it, and never to be reported as run: a real server, a real domain, a certificate of a public authority.
+set -uo pipefail
+export MSYS_NO_PATHCONV=1
+cd "$(dirname "$0")" || exit 1
+
+P=hsp-servertest
+FRONT=app.hsp-servertest.localhost
+BACK=api.hsp-servertest.localhost
+MOBILE=9000000901
+WORK=$(mktemp -d .smoke-work.XXXXXX) # here and not in /tmp: Docker on Windows does not know that folder
+FAILED=0
+dc() { docker compose --env-file .env.smoke -f compose.yaml -f compose.smoke.yaml "$@"; }
+ok() { echo "ok      $1"; }
+bad() { echo "FAILED  $1${2:+: $2}"; FAILED=1; }
+# is <what> <expected> <actual>
+is() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "expected '$2', got '$3'"; fi; }
+has() { case "$3" in *"$2"*) ok "$1" ;; *) bad "$1" "no '$2'" ;; esac; }
+hasnot() { case "$3" in *"$2"*) bad "$1" ;; *) ok "$1" ;; esac; }
+web() { curl -sS --ssl-no-revoke --max-time 30 --cacert "$WORK/root.crt" --resolve "$FRONT:18443:127.0.0.1" --resolve "$BACK:18443:127.0.0.1" "$@"; }
+code_of() { web -o /dev/null -w '%{http_code}' "$@"; }
+sql() { dc exec -T db psql -U postgres -d hsp -Atc "$1" | tr -d '\r'; }
+owner_password=$(sed -n 's/^DB_OWNER_PASSWORD=//p' .env.smoke)
+
+if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$P")" ]; then
+  echo "A test $P is there already. Is it running somewhere else? If not: docker compose -p $P down -v"; exit 1
+fi
+ls ../../backend/target/hsp-backend-*.jar ../../web/.next/standalone/web/server.js > /dev/null || { echo "Build the jar and the web app first, see README, \"Server\""; exit 1; }
+
+finish() {
+  if [ "$FAILED" != 0 ]; then dc ps -a; for s in proxy api migrate db; do echo "--- $s"; dc logs --no-color --tail 40 "$s" 2>&1; done; fi
+  dc --profile db down -v --remove-orphans > /dev/null 2>&1
+  docker image rm hsp-api:servertest hsp-web:servertest > /dev/null 2>&1
+  rm -rf "$WORK"
+  is "everything that was started is gone" "" "$(docker ps -aq --filter "label=com.docker.compose.project=$P"; docker volume ls -q --filter "label=com.docker.compose.project=$P"; docker network ls -q --filter "label=com.docker.compose.project=$P")"
+  if [ "$FAILED" = 0 ]; then echo "The server definition works. Not run: a real server, a real domain, a public certificate."; else echo "The test of the server definition FAILED"; fi
+  exit "$FAILED"
+}
+trap finish EXIT
+
+dc build -q || { bad "build the images"; exit; }
+
+# ---- the migration is a step of its own (AC-B030.1 to .4) ----
+dc up -d --wait db > /dev/null 2>&1 || { bad "start the database"; exit; }
+is "an application before the step ends with an error" 1 "$(dc run --rm --no-deps -T api > "$WORK/early.log" 2>&1; echo $?)"
+has "and says why in one line" "The database is empty, this version needs V" "$(cat "$WORK/early.log")"
+is "and changed nothing" 0 "$(sql "select count(*) from pg_tables where schemaname in ('public', 'hsp_rls')")"
+dc up -d --wait > "$WORK/up.log" 2>&1 || { cat "$WORK/up.log"; bad "start everything"; exit; }
+ok "everything is up and healthy"
+has "the step migrated" "Migration done. The database was empty" "$(dc logs --no-color migrate)"
+is "the owner of the tables is no superuser" "f" "$(sql "select bool_or(rolsuper) from pg_roles where rolname in ('hsp_owner', 'hsp_app')")"
+is "and owns every table" "hsp_owner" "$(sql "select distinct tableowner from pg_tables where schemaname in ('public', 'hsp_rls')")"
+is "errors of the database are logged without values" "terse" "$(sql "show log_error_verbosity")"
+
+api=$(dc ps -q api)
+hasnot "no owner password in the settings of the running application" "$owner_password" "$(docker inspect "$api")"
+environment=$(docker exec "$api" cat /proc/1/environ | tr '\0' '\n')
+has "(the environment of the process can be read)" "HSP_DB_MIGRATE_AT_START=false" "$environment"
+hasnot "no owner password in the environment of the process" "$owner_password" "$environment"
+hasnot "and no owner name" "DB_OWNER" "$environment"
+
+# ---- memory and restart (AC-B004.16) ----
+limit=$(docker inspect -f '{{.HostConfig.Memory}}' "$api")
+heap=$(docker exec "$api" java -XX:+PrintFlagsFinal -version 2>&1 | awk '$2 == "MaxHeapSize" {print $4}')
+has "-Xmx is set by hand" "-Xmx" "$environment"
+if [ "$((limit / 1048576))" -ge "$((heap / 1048576 + 1200))" ]; then ok "memory limit $((limit / 1048576)) MB for a heap of $((heap / 1048576)) MB"; else bad "memory limit" "$limit for a heap of $heap"; fi
+is "no swap on top" "$limit" "$(docker inspect -f '{{.HostConfig.MemorySwap}}' "$api")"
+has "MALLOC_ARENA_MAX=2" "MALLOC_ARENA_MAX=2" "$environment"
+
+# ---- only the proxy is reachable (AC-B004.12, .13) ----
+is "only the proxy has ports outside" "proxy" "$(for c in $(dc ps -q); do docker inspect -f '{{if .HostConfig.PortBindings}}{{index .Config.Labels "com.docker.compose.service"}}{{end}}' "$c"; done | sed '/^$/d')"
+dc cp proxy:/data/caddy/pki/authorities/local/root.crt "$WORK/root.crt" > /dev/null 2>&1 || bad "the certificate of the test"
+headers=$(web -D - -o /dev/null "https://$FRONT:18443/login")
+has "the web app answers over HTTPS" " 200" "$headers"
+has "with HSTS" "max-age=31536000" "$(grep -i '^strict-transport-security' <<< "$headers")"
+has "and may call the API" "https://$BACK:18443" "$(grep -i '^content-security-policy' <<< "$headers")"
+is "plain HTTP sends a page to HTTPS" 308 "$(curl -s -o /dev/null -w '%{http_code}' --resolve "$FRONT:18080:127.0.0.1" "http://$FRONT:18080/login")"
+is "plain HTTP takes no data" 403 "$(curl -s -o /dev/null -w '%{http_code}' --resolve "$BACK:18080:127.0.0.1" -H 'Content-Type: application/json' -d '{}' "http://$BACK:18080/api/v1/auth/otp")"
+is "the addresses for the operator are not there" 404 "$(code_of "https://$BACK:18443/actuator/health")"
+
+# ---- sizes, also with HTTP/2 (AC-B004.18) ----
+head -c 65537 /dev/zero | tr '\0' ' ' > "$WORK/large.json"
+for version in --http1.1 --http2; do
+  is "too large a body is refused ($version)" 413 "$(code_of "$version" -H 'Content-Type: application/json' --data-binary "@$WORK/large.json" "https://$BACK:18443/api/v1/auth/otp")"
+  is "a body without its length is refused ($version)" 411 "$(code_of "$version" -H 'Content-Type: application/json' -X POST -T - "https://$BACK:18443/api/v1/auth/otp" < "$WORK/large.json")"
+done
+
+# ---- an operator command, and a login through the proxy ----
+dc run --rm --no-deps -T -e HSP_SETUP_SOCIETY_NAME="Green Meadows Society" -e HSP_SETUP_ADMIN_NAME="Asha Patil" -e HSP_SETUP_ADMIN_MOBILE=$MOBILE \
+  -e HSP_SETUP_ADMIN_EMAIL=admin@hsp.test api setup > "$WORK/setup.log" 2>&1 && ok "the command setup works" || { bad "the command setup"; tail -5 "$WORK/setup.log"; }
+answer=$(web -H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.1' -d "{\"mobile\":\"$MOBILE\"}" "https://$BACK:18443/api/v1/auth/otp")
+request=$(sed -n 's/.*"codeRequestId":"\([^"]*\)".*/\1/p' <<< "$answer")
+code=
+for _ in $(seq 1 20); do
+  code=$(dc exec -T mailpit wget -qO- "http://127.0.0.1:8025/api/v1/search?query=to:admin@hsp.test" 2> /dev/null | grep -oE '\b[0-9]{6}\b' | head -1)
+  [ -n "$code" ] && break
+  sleep 1
+done
+login=$(web -D - -H 'Content-Type: application/json' -H "Origin: https://$FRONT:18443" -d "{\"codeRequestId\":\"$request\",\"mobile\":\"$MOBILE\",\"code\":\"$code\",\"client\":\"WEB\"}" "https://$BACK:18443/api/v1/auth/login")
+has "a login with the code of the mail" '"accessToken"' "$login"
+has "its cookie goes over HTTPS only" "Secure" "$(grep -i '^set-cookie: hsp_refresh' <<< "$login")"
+
+# ---- the address of the caller (AC-B004.14); every limit: ProxyLimitsIT ----
+is "one caller through the proxy is one address" 1 "$(web -o /dev/null -H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.2' -d '{"mobile":"9000000902"}' "https://$BACK:18443/api/v1/auth/otp"
+  sql "select count(distinct address_hash) from login_code")"
+dc exec -T web node -e "
+(async () => { for (let i = 3; i < 6; i++) await fetch('http://api:8080/api/v1/auth/otp', { method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.' + i }, body: JSON.stringify({ mobile: '900000090' + i }) }); })()"
+is "one caller straight to the port is one address too, whatever it claims" "2 5" "$(sql "select count(distinct address_hash) || ' ' || count(*) from login_code")"
+
+# ---- a killed application comes back by itself ----
+docker run --rm --pid=host --entrypoint kill postgres:16.16-alpine -9 "$(docker inspect -f '{{.State.Pid}}' "$api")" || bad "end the process"
+back=no
+for _ in $(seq 1 60); do
+  sleep 3
+  if [ "$(docker inspect -f '{{.RestartCount}} {{.State.Health.Status}}' "$api")" = "1 healthy" ]; then back=yes; break; fi
+done
+is "a killed application is started again" yes "$back"
+is "and answers" 200 "$(code_of "https://$FRONT:18443/login")"
+is "and works" 401 "$(code_of "https://$BACK:18443/api/v1/me")"

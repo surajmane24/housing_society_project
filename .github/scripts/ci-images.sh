@@ -2,7 +2,7 @@
 # B-025: fetches the container images of CI from public mirrors, because Docker Hub limits downloads without an account (401 / 429).
 # No account and no secret. Every image is asked for by its digest, so a mirror can only deliver exactly the image of Docker Hub, and then
 # gets its usual name: compose.yaml and the tests find it on the machine and download nothing. Up to 3 rounds over the two sources.
-# After raising a version (compose.yaml, TestImages, MailpitSupport, or Testcontainers for ryuk) change the line here too; the digest is
+# After raising a version (compose.yaml, infra/server, TestImages, MailpitSupport, or Testcontainers for ryuk) change the line here too; the digest is
 # shown by:  docker buildx imagetools inspect <name>
 # Usage: ci-images.sh <short name>...        e.g. ci-images.sh postgres s3 mailpit
 #        ci-images.sh --check <Maven log>    red if a test downloaded an image itself
@@ -14,6 +14,9 @@ postgres|postgres:16.16-alpine|sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae61
 s3|chrislusf/seaweedfs:4.57|sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f|mirror.gcr.io/chrislusf/seaweedfs|ghcr.io/chrislusf/seaweedfs
 mailpit|axllent/mailpit:v1.34.1|sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d|mirror.gcr.io/axllent/mailpit|ghcr.io/axllent/mailpit
 ryuk|testcontainers/ryuk:0.14.0|sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0|mirror.gcr.io/testcontainers/ryuk|docker.io/testcontainers/ryuk
+caddy|caddy:2.11.9-alpine|sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0|mirror.gcr.io/library/caddy|public.ecr.aws/docker/library/caddy
+temurin|eclipse-temurin:21.0.13.1_2-jre|sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b|mirror.gcr.io/library/eclipse-temurin|public.ecr.aws/docker/library/eclipse-temurin
+node|node:24.24.0-slim|sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202|mirror.gcr.io/library/node|public.ecr.aws/docker/library/node
 '
 
 fetch() {

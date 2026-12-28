@@ -1,0 +1,150 @@
+# The proxy in front of HSP (B-004, ADR-019): the only thing on the server that answers from outside. It ends TLS, refuses bodies that are too large before HSP sees
+# them, and tells the API the real network address of the caller. Every value comes from the environment (compose.yaml).
+# The sizes and the four large addresses are the ones of hsp.web in application.yml; ProxyDefinitionTest keeps the two lists equal.
+{
+	admin off
+	skip_install_trust
+	servers {
+		# no HTTP/3: it needs one more port and gives nothing here
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+		# no trusted_proxies: a forwarded address that the caller sends is thrown away
+	}
+	log {
+		format filter {
+			wrap json
+			# an address of HSP can hold a search text, and a header a login
+			request delete
+		}
+	}
+}
+
+# HSP_TLS=internal: a certificate of its own, for a test. Without it Caddy fetches and renews public certificates for the two names.
+(tls-public) {
+}
+(tls-internal) {
+	tls internal
+}
+
+(hsts) {
+	# ">" = after the answer of HSP, so there is exactly one
+	header {
+		>Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+}
+
+# The same answer as RequestBodyLimitFilter, readable for the web app
+(refusal) {
+	header {
+		Content-Type "application/problem+json"
+		Cache-Control "no-store"
+		Access-Control-Allow-Origin "{$HSP_WEB_ORIGIN}"
+		Vary "Origin"
+	}
+}
+
+(upstream-headers) {
+	header_up -Forwarded
+	header_up -X-Forwarded-Port
+	header_up -X-Real-IP
+}
+
+(size) {
+	@too_large expression `{http.request.header.Content-Length} != "" && int({http.request.header.Content-Length}) > {args[0]}`
+	handle @too_large {
+		error 413
+	}
+	handle {
+		# for a body that lies about its length
+		request_body {
+			max_size {args[0]}
+		}
+		reverse_proxy {$HSP_API_UPSTREAM:api:8080} {
+			import upstream-headers
+			transport http {
+				dial_timeout 5s
+				# an export may take 120 s (hsp.export); this must stay longer
+				response_header_timeout {$HSP_PROXY_TIMEOUT:150s}
+				keepalive 15s
+			}
+		}
+	}
+}
+
+# HTTP never carries data: a page is sent on to HTTPS, anything else is refused
+http://{$HSP_WEB_HOST}, http://{$HSP_API_HOST} {
+	@page method GET HEAD
+	redir @page https://{host}{uri} 308
+	respond 403 {
+		close
+	}
+}
+
+{$HSP_WEB_HOST} {
+	import tls-{$HSP_TLS:public}
+	import hsts
+	request_body {
+		max_size 65536
+	}
+	reverse_proxy {$HSP_WEB_UPSTREAM:web:3000} {
+		import upstream-headers
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 60s
+			# shorter than the 5 s of Node.js, which would otherwise close a connection that is just used again
+			keepalive 4s
+		}
+	}
+}
+
+{$HSP_API_HOST} {
+	import tls-{$HSP_TLS:public}
+	import hsts
+
+	@internal path /actuator /actuator/*
+	handle @internal {
+		respond 404
+	}
+
+	@file header Content-Type multipart/form-data*
+	@large path /api/v1/opening-balances /api/v1/one-time-charges /api/v1/one-time-charges/preview /api/v1/charge-heads/*/flats
+
+	# A body says how long it is; every browser and the app do that. So a body that is too large is refused before HSP gets one byte.
+	@unknown {
+		method POST PUT PATCH DELETE
+		header Content-Type *
+		header !Content-Length
+	}
+	handle @unknown {
+		import refusal
+		respond `{"type":"about:blank","title":"Length Required","status":411,"code":"REQUEST_LENGTH_REQUIRED"}` 411
+	}
+
+	handle @file {
+		import size 5505024
+	}
+	handle @large {
+		import size 1048576
+	}
+	handle {
+		import size 65536
+	}
+
+	handle_errors {
+		import hsts
+		import refusal
+		@large_file {
+			header Content-Type multipart/form-data*
+			expression `{err.status_code} == 413`
+		}
+		respond @large_file `{"type":"about:blank","title":"Content Too Large","status":413,"code":"FILE_TOO_LARGE"}` 413
+		@large_body expression `{err.status_code} == 413`
+		respond @large_body `{"type":"about:blank","title":"Content Too Large","status":413,"code":"REQUEST_TOO_LARGE"}` 413
+		respond `{"type":"about:blank","title":"Service Unavailable","status":{err.status_code},"code":"SERVICE_UNAVAILABLE"}` {err.status_code}
+	}
+}

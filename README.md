@@ -142,7 +142,7 @@ Two of the Excel files of the dues list at once, and two of the PDFs with Latin 
   days after "Resolved", sends the reminders and the Monday summary, and takes the photos away 12 months after closing. After a stop it does
   what was missed; two servers at once do nothing twice. Settings, both optional: `hsp.complaint.clock-cron` (Spring cron, zone Asia/Kolkata,
   default `0 */5 * * * *`) and `hsp.complaint.clock-enabled=false`, which switches the job off on a server. **At least one server must run it.**
-- A complaint that fails in every run is left out, and the log has an error for it every 5 minutes. Nothing else warns you.
+- A complaint that fails in every run is left out, and the log has an error for it every 5 minutes. After 12 runs in a row (an hour) the operator is warned: [Warnings to the operator](#warnings-to-the-operator-b-073).
 - Residents attach JPEG and PNG only, no PDF, as long as files are not scanned for viruses (B-065).
 
 ## Install dependencies
@@ -180,7 +180,7 @@ The database has two users:
 - **New volume** (first `pnpm infra:up`, or after `docker compose down -v`): nothing to do, the role is created automatically by `infra/postgres/initdb/10-hsp-app-role.sh`.
 - **Existing volume from before F-024** (the init folder does not run on existing data): copy the four `DB_` lines from `.env.example` into your `.env`, run `pnpm infra:up` (recreates the container with the script mounted; data is kept) and then `pnpm db:app-role` once. It is safe to run again. Then start the backend. The backend refuses to start with `DB_USERNAME=hsp` (the owner) and the message points here.
 - **Existing volume at V12** (rework SEC-1): the backend start applies V13 (no temporary tables for `hsp_app`, session seals); nothing to run by hand. Everybody logs in again once (sessions before V13 have no seal).
-- **A server** (later, B-004): create both users, give the application role no other rights, set the four variables.
+- **A server:** three users, and the running application gets the name and password of the application role only: [Server](#server-b-004-b-030).
 
 ### Troubleshooting
 
@@ -268,13 +268,15 @@ Login codes go by e-mail, so without a mail provider nobody can log in on a serv
 | ACCOUNT | `HSP_MAIL_ACCOUNT_PER_DAY` | 200     | confirmation codes, messages about a changed address, the test message |
 | OTHER   | `HSP_MAIL_OTHER_PER_DAY`   | 2,000   | bills, reminders, notices, complaints                                  |
 
+Warnings to the operator have a class of their own with 20 mails a day (`OPERATOR`, no setting).
+
 **3. The log lines of these limits, and what the operator does.** Each appears at most once a day for each class and server. A day ends at midnight in India.
 
-| Line in the log                                                             | What to do                                                                                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `80 % of the daily e-mail limit of … is used for the class …`               | Look whether the day is a special one (a bill run, a new society). If it comes often, raise the limit of the class, up to the plan of the provider                                                                                                                                                                                                        |
-| `The daily e-mail limit of … is reached for the class …`                    | Mails of this class are skipped until midnight. For `LOGIN` **no new login is possible in any society**: raise the limit now and start the server again. People who are logged in notice nothing                                                                                                                                                          |
-| `The society … has used its share of … e-mails of the class … for today: …` | Only this society is affected. For `LOGIN` nobody of it can log in anew until midnight, and nobody there is told: **tell its Society Admin.** Ask whether so many people really logged in. If not, somebody asks for codes for numbers of this society: look for the lines about many wrong codes and at the proxy log, and block the source at the proxy |
+| Line in the log                                                             | What to do                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `80 % of the daily e-mail limit of … is used for the class …`               | Look whether the day is a special one (a bill run, a new society). If it comes often, raise the limit of the class, up to the plan of the provider                                                                                                                                                                                                          |
+| `The daily e-mail limit of … is reached for the class …`                    | Mails of this class are skipped until midnight. For `LOGIN` **no new login is possible in any society**: raise the limit now and start the server again. People who are logged in notice nothing                                                                                                                                                            |
+| `The society … has used its share of … e-mails of the class … for today: …` | Only this society is affected. For `LOGIN` nobody of it can log in anew until midnight, and nobody there is told: **tell its Society Admin.** Ask whether so many people really logged in. If not, somebody asks for codes for numbers of this society: look for the lines about many wrong codes, find the source at the proxy and block it (see "Server") |
 
 **4. Records of the sender domain (OC-2).** In the DNS of the domain of `HSP_MAIL_FROM`: **SPF** (names the provider as allowed sender), **DKIM** (the key of the provider, so that each mail is signed) and **DMARC** (what a mailbox does with a mail that fails; begin with `p=none` and read the reports, then `quarantine`). Without them the codes end in the spam folder or are refused. The provider shows the exact records.
 
@@ -299,9 +301,9 @@ The start-up check looks at settings only. **A server that starts is not a permi
 
 **Before other people can reach a server:**
 
-- B-004: the TLS proxy, HSTS, the real address of the caller, the limits tested again behind it; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights), B-046 (queue of the notification sender) and B-093 (log level; until it is done, never set the root log level to TRACE on a server)
+- B-004: the TLS proxy, HSTS, the real address of the caller and the limits behind it are built and tested with a certificate of their own ([Server](#server-b-004-b-030)); **a real server, a real domain and a public certificate: not run**; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights: built, in the same part), B-046 (queue of the notification sender) and B-093 (log level; until it is done, never set the root log level to TRACE on a server)
 - B-062: saving many opening balances without blocking the society
-- B-073: warnings for the operator besides the log
+- B-073: `HSP_OPERATOR_EMAIL` is set and a warning was seen in that mailbox: not run ([Warnings to the operator](#warnings-to-the-operator-b-073))
 
 **Before the first real society, besides these:**
 
@@ -313,6 +315,59 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
 
 Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-045 (separate mail limits).
+
+## Server (B-004, B-030)
+
+`infra/server` is the definition of a server (ADR-019): a proxy (Caddy), the API, the web app, the migration step and, if you want it there, PostgreSQL. It needs a Linux computer with Docker and nothing of a hosting provider. **It was started for tests only. A real server, a real domain and a certificate of a public authority: not run.** Read [Before any server](#before-any-server-kept-by-hand) first.
+
+**What it does.** Only the proxy answers from outside, on the ports 80 and 443. It fetches and renews the certificates itself, sends HTTP pages on to HTTPS and takes no data over HTTP, sends `Strict-Transport-Security` for a year, and refuses a body that is too large (64 KB, 1 MB for the four addresses with a row for every flat, 5 MB + 256 KB for files) or that does not say its length, before HSP sees it. It waits 150 seconds for an answer, because an export may take 120. The API believes the network address of a caller from this proxy and from nobody else. A process that stops is started again.
+
+**First start**
+
+1. Two names of one domain, one for the web app and one for the API, whose DNS entries (`A`) point to the server. **No `AAAA` entry:** over IPv6, with Docker Desktop and with Docker without root rights the proxy can see an address of Docker instead of the caller's, and then all callers share one limit.
+2. `cp infra/server/.env.example infra/server/.env` and fill in every value; the file is git-ignored. Mail: [Mail provider](#mail-provider-f-025). Files: [File storage](#file-storage-f-007-adr-017).
+3. Build the two images. The address of the API is written into the web pages, so the web image belongs to one server:
+
+   ```
+   cd backend && ./mvnw -DskipTests package && cd ..
+   NEXT_PUBLIC_API_BASE_URL=https://<API host> HSP_WEB_STANDALONE=1 pnpm --filter @hsp/web build    # on Linux
+   cd infra/server && docker compose build
+   ```
+
+4. `docker compose up -d --wait` starts everything: the database, then the step `migrate`, then the application when the step has ended well.
+5. The first society: `docker compose run --rm --no-deps api setup`. The other operator commands work the same way.
+
+**A new version.** Build, back up the database, `docker compose run --rm migrate`, then `docker compose up -d --wait`. The step prints the versions and ends with 0, or with `NOT DONE.`, the reason and 2. An application that does not fit the database does not start, says so in one line (`The database is at V36, this version needs V37. Run the migration step first.`) and changes nothing.
+
+**Users of the database**
+
+| User                              | Who has the password                                   | Rights                                                      |
+| --------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
+| `postgres`                        | nobody outside the container of the database           | administrator; makes the two others when the volume is new  |
+| Table owner (`DB_OWNER_USERNAME`) | the step `migrate` only, never the running application | owns the database `hsp` and its tables; no superuser rights |
+| Application role (`DB_USERNAME`)  | the application and the step                           | reads and writes rows, bound by row-level security          |
+
+- A database somewhere else (without `COMPOSE_PROFILES=db`): run `infra/server/postgres/05-hsp-owner-role.sh` and `infra/postgres/initdb/10-hsp-app-role.sh` there as its administrator, set `log_error_verbosity = terse`, and set `DB_URL`.
+- `HSP_DB_BINDING_KEY` ties a society to a transaction (ADR-012). The step stores it in the database, where only the owner can read it, and the application gets the same value. To change it: stop the application, change `.env`, run the step, start the application.
+- The application refuses to start in staging and production when it is told to migrate itself, or when `DB_OWNER_PASSWORD` is in its environment.
+
+**Memory.** `HSP_API_HEAP_MB` (512) and `HSP_API_MEMORY_MB` (1712): the limit is at least the heap + 1,200 MB, see [File storage](#file-storage-f-007-adr-017).
+
+**Who is asking?** The proxy keeps no list of requests, because an address of HSP can hold a search text. To find the source of an attack, add `log` to the site of the API in the `Caddyfile` for a short time, restart the proxy, and block the address in the firewall of the server.
+
+**The test of the definition.** `infra/server/smoke.sh` starts it with invented values, the project name `hsp-servertest` and the ports 18080 and 18443 of this computer only, checks it and removes everything again. It needs about 2.5 GB of free memory and the build of step 3 with `NEXT_PUBLIC_API_BASE_URL=https://api.hsp-servertest.localhost:18443`. CI runs it in the job `server`.
+
+### Warnings to the operator (B-073)
+
+Some problems nobody sees on a screen. The server writes a line `Operator warning: ...` and, when `HSP_OPERATOR_EMAIL` is set, sends a mail in English. Both hold ids and figures only.
+
+| Warning                          | When                                                                                                                                                                | What to do                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `a complaint fails in every run` | the clock of the complaints failed 12 times in a row (an hour) for the same complaint                                                                               | look in the log for `complaint <id> was left out`; the reason follows                                    |
+| `the memory is almost full`      | above 90 % of the limit in 5 samples in a row, one a minute; ended after 15 minutes below 85 %                                                                      | look whether it was a moment of many uploads; if it comes back, give the server more memory              |
+| `the memory rises for hours`     | the lowest value of an hour is 60 MB above the one 12 hours before and at least 9 of these hours went up; not in the first 6 hours; ended after 12 hours without it | on the first busy morning it can be normal; if it goes on for a day, plan a restart and tell a developer |
+
+One cause is told at most once in 24 hours, and once more (`ended: ...`) when it is over, also with two servers and after a restart. At most 20 such mails go out in a day, and they never use a place of a login code. The memory is the one of the container; without a limit of a container set `HSP_MEMORY_LIMIT_MB`, otherwise it is not watched. `HSP_SERVER_NAME` names the server in the warning. If the server is down or the mail provider does not work, nobody is warned: watch from outside too. The figures are defaults: product owner to review (D-19, D-29).
 
 ## Notification runbook (F-010)
 
@@ -337,7 +392,7 @@ The worker takes them within a few seconds. Requests that are `DONE` keep no Val
 
 ## Database migrations
 
-Flyway runs on start-up. Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).
+On a developer machine and in the profile `dev` Flyway runs on start-up. On a server the migration is a step of its own: [Server](#server-b-004-b-030). Migration files are in `backend/src/main/resources/db/migration` and are named `V<n>__<description>.sql` (two underscores, for example `V2__create_user.sql`).
 
 - **Never edit a migration that has already been applied** (to any shared database). Flyway checks a checksum and the application refuses to start with "Migration checksum mismatch". Fix a mistake with a new `V<n+1>__` file.
 - `V1__baseline.sql` has no tables. It holds the column conventions every business table must follow (id, society_id, audit columns, soft delete, version).
@@ -390,6 +445,13 @@ The approval of expenses by a second person is Off until the society switches it
 5. New limits, all with a setting and a range that the start-up check enforces: a number gets at most 3 codes an hour and 5 a day from one network address (`hsp.auth.codes-per-number-address-hour`, `-day`), a known device 3 more a day (`hsp.auth.device-reserve-per-day`); a Society Admin changes at most 50 people an hour (`HSP_PEOPLE_ADMIN_ACTIONS_PER_HOUR`); a resident tries at most 5 numbers that are refused and adds at most 10 family members a day (`HSP_FLAT_FAMILY_REFUSED_PER_DAY`, `HSP_FLAT_FAMILY_ADDED_PER_DAY`).
 6. Web: after a login the browser keeps one more cookie, `hsp_device`, for 90 days. No script can read it. It is no login.
 7. The mobile app has no new module.
+
+**Phase 1 fix round, batch 4 (V36): a staging or production server no longer migrates itself.** The migration only adds a table and rights. Local work does not change.
+
+1. Such a server needs `HSP_DB_BINDING_KEY` and must not have `DB_OWNER_PASSWORD` any more. Run the step `migrate` first (`java -jar hsp-backend.jar migrate`, with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_OWNER_USERNAME`, `DB_OWNER_PASSWORD` and the same key), then start the application: [Server](#server-b-004-b-030).
+2. The table owner must not be a superuser of the database. If it is one, let the administrator run `ALTER ROLE <owner> NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS` and make it the owner of the database.
+3. `server.forward-headers-strategy=native` needs the one address of the proxy in `server.tomcat.remoteip.internal-proxies`, in every profile.
+4. Optional: `HSP_OPERATOR_EMAIL` and `HSP_SERVER_NAME`, see [Warnings to the operator](#warnings-to-the-operator-b-073).
 
 ## First society and first login (F-002)
 
@@ -473,9 +535,9 @@ Commit `packages/shared/api`. CI fails with "API contract changed but packages/s
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Seven jobs run in parallel: **backend** (secret scan, dependency scan, unit tests and build rules), **backend-integration-1**, **-2** and **-3** (integration tests on a real database, a part in each; the second also the contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e-1** and **e2e-2** (half of the browser tests each: PostgreSQL, Mailpit and the S3 server from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the six jobs `backend`, `backend-integration-1`, `backend-integration-2`, `frontend`, `e2e-1` and `e2e-2` as required checks (a repository owner action; on 26 December 2026 the branch was not protected).
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and on pull requests to `housing_society_1`. Eight jobs run in parallel: **backend** (secret scan, dependency scan, unit tests and build rules), **backend-integration-1**, **-2** and **-3** (integration tests on a real database, a part in each; the second also the contract-drift check), **frontend** (format, lint, typecheck, unit tests, `next build`, `expo export` for Android and iOS) and **e2e-1** and **e2e-2** (half of the browser tests each: PostgreSQL, Mailpit and the S3 server from `compose.yaml`, the backend jar as `hsp_app`, the production web build, then the Playwright browser tests in Chrome; traces and screenshots are kept when a test fails) and **server** (`infra/server/smoke.sh`: the server definition is started, checked and removed). Each step is named, so a red run shows which part failed. To make the checks block merging, enable branch protection on `housing_society_1` with the eight jobs `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `frontend`, `e2e-1`, `e2e-2` and `server` as required checks (a repository owner action; on 26 December 2026 the branch was not protected).
 
-The backend tests are in four jobs because one took too long (B-078, B-099); every test runs in exactly one of them: the unit tests in `backend` (`-DskipITs`), the integration tests in the other three (`-DskipUnitTests=true`). `backend/src/test/it-part-1.txt` and `it-part-3.txt` name the packages of the first and the third integration job, and the second runs everything else, so a class of a new package goes there by itself; to balance them, move a line. All four, and the `e2e` job, first download everything the build needs in a step of its own (`.github/scripts/maven-download.sh`, at most 3 tries with a pause, no test runs) and then build and test **offline** (`-o`) and **once**: a test that fails stays red. After a change of `backend/pom.xml` they start from the last Maven cache and download only what is new (B-086). If a test step says that something is missing in offline mode, the download step has to learn about it.
+The backend tests are in four jobs because one took too long (B-078, B-099); every test runs in exactly one of them: the unit tests in `backend` (`-DskipITs`), the integration tests in the other three (`-DskipUnitTests=true`). `backend/src/test/it-part-1.txt` and `it-part-3.txt` name the packages of the first and the third integration job, and the second runs everything else, so a class of a new package goes there by itself; to balance them, move a line. All four, the `e2e` jobs and the `server` job first download everything the build needs in a step of its own (`.github/scripts/maven-download.sh`, at most 3 tries with a pause, no test runs) and then build and test **offline** (`-o`) and **once**: a test that fails stays red. After a change of `backend/pom.xml` they start from the last Maven cache and download only what is new (B-086). If a test step says that something is missing in offline mode, the download step has to learn about it.
 
 The container images of CI come from public mirrors, not from Docker Hub, which limits downloads without an account (B-025): `.github/scripts/ci-images.sh` fetches each one by its digest, so it is the same image, tries two sources up to 3 times and gives it its usual name. No account and no secret is needed. After raising the version of an image, change its line in that script too; CI is red if a test downloads an image itself. Local work is not affected.
 

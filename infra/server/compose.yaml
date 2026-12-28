@@ -1,0 +1,192 @@
+# HSP on a server (B-004, B-030, ADR-019). How to: README, "Server". Every value comes from the file .env next to this one (copy .env.example); this file holds no
+# secret and no domain. Only the proxy answers from outside. Nothing here has run on a real server yet.
+name: ${HSP_PROJECT:-hsp-server}
+
+x-hsp: &hsp
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+# What the application and the migration step both need
+x-database: &database
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+  DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/hsp}
+  DB_USERNAME: ${DB_USERNAME:-hsp_app}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  HSP_DB_BINDING_KEY: ${HSP_DB_BINDING_KEY:?set HSP_DB_BINDING_KEY}
+  # outside the Java heap: README, "Memory"
+  MALLOC_ARENA_MAX: '2'
+
+services:
+  proxy:
+    <<: *hsp
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    depends_on: [api, web]
+    environment:
+      HSP_WEB_HOST: ${HSP_WEB_HOST:?set HSP_WEB_HOST}
+      HSP_API_HOST: ${HSP_API_HOST:?set HSP_API_HOST}
+      HSP_WEB_ORIGIN: ${HSP_WEB_ORIGIN:-https://${HSP_WEB_HOST}}
+      HSP_TLS: ${HSP_TLS:-public}
+      HSP_PROXY_TIMEOUT: ${HSP_PROXY_TIMEOUT:-150s}
+    # IPv4 only: over IPv6 Docker would put its own address in the place of the caller's. See README, "Server"
+    ports:
+      - '${HSP_HTTP_PORT:-0.0.0.0:80}:80'
+      - '${HSP_HTTPS_PORT:-0.0.0.0:443}:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # the certificates and their keys
+      - proxy-data:/data
+    networks:
+      front:
+        ipv4_address: ${HSP_PROXY_ADDRESS:-172.30.77.2}
+    mem_limit: 256m
+
+  api:
+    <<: *hsp
+    image: hsp-api:${HSP_VERSION:-local}
+    build: &api-build
+      context: ../../backend/target
+      dockerfile: ../../infra/server/backend.Dockerfile
+    depends_on: &after-db
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      # AC-B030.3: no name and no password of the owner here. The guard refuses the start when they are there
+      HSP_DB_MIGRATE_AT_START: 'false'
+      JAVA_TOOL_OPTIONS: -Xmx${HSP_API_HEAP_MB:-512}m -XX:+ExitOnOutOfMemoryError
+      # the network address of the caller is believed from the proxy and from nobody else
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_REMOTEIP_REMOTE_IP_HEADER: X-Forwarded-For
+      SERVER_TOMCAT_REMOTEIP_PROTOCOL_HEADER: X-Forwarded-Proto
+      SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: ${HSP_PROXY_ADDRESS:-172.30.77.2}
+      HSP_CORS_ALLOWED_ORIGINS: ${HSP_WEB_ORIGIN:-https://${HSP_WEB_HOST}}
+      HSP_WEB_APP_URL: ${HSP_WEB_ORIGIN:-https://${HSP_WEB_HOST}}
+      HSP_JWT_SECRET: ${HSP_JWT_SECRET:?set HSP_JWT_SECRET}
+      HSP_AUTH_HASH_KEY: ${HSP_AUTH_HASH_KEY:?set HSP_AUTH_HASH_KEY}
+      HSP_CODE_DELIVERY: email
+      HSP_MAIL_ENABLED: ${HSP_MAIL_ENABLED:-true}
+      HSP_MAIL_FROM: ${HSP_MAIL_FROM:?set HSP_MAIL_FROM}
+      MAIL_HOST: ${MAIL_HOST:?set MAIL_HOST}
+      S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT}
+      S3_REGION: ${S3_REGION:?set S3_REGION}
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+      # warnings to the operator (README, "Warnings to the operator")
+      HSP_SERVER_NAME: ${HSP_SERVER_NAME:-server-1}
+      # a name without a value: taken over when .env has it, else the default of the application
+      HSP_OPERATOR_EMAIL:
+      MAIL_SMTP_PORT:
+      MAIL_USERNAME:
+      MAIL_PASSWORD:
+      HSP_MAIL_LOGIN_PER_DAY:
+      HSP_MAIL_ACCOUNT_PER_DAY:
+      HSP_MAIL_OTHER_PER_DAY:
+      HSP_DB_POOL_SIZE:
+      HSP_EXPORT_MAX_CONCURRENT:
+      HSP_STORAGE_IMAGE_MAX_CONCURRENT:
+      HSP_PUSH_MODE:
+    # heap + 1,200 MB (README, "Memory"); no swap, so the limit is the limit
+    mem_limit: ${HSP_API_MEMORY_MB:-1712}m
+    memswap_limit: ${HSP_API_MEMORY_MB:-1712}m
+    stop_grace_period: 40s
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/actuator/health/readiness']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    networks: [front, database]
+
+  # Its own step: brings the database to the version of the image as the owner of the tables, and ends. "docker compose up" runs it before the application
+  migrate:
+    <<: *hsp
+    image: hsp-api:${HSP_VERSION:-local}
+    build: *api-build
+    restart: 'no'
+    command: [migrate]
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    environment:
+      <<: *database
+      DB_OWNER_USERNAME: ${DB_OWNER_USERNAME:-hsp_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD}
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    mem_limit: 768m
+    networks: [front, database]
+
+  web:
+    <<: *hsp
+    # the address of the API is written into the pages when they are built, so this image belongs to one server
+    image: hsp-web:${HSP_VERSION:-local}
+    build:
+      context: ../../web/.next
+      dockerfile: ../../infra/server/web.Dockerfile
+    environment:
+      NODE_OPTIONS: --max-old-space-size=320
+    mem_limit: 512m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [front]
+
+  # Only with "--profile db" (COMPOSE_PROFILES=db in .env); without it DB_URL names a database somewhere else
+  db:
+    image: postgres:16.16-alpine
+    profiles: [db]
+    restart: unless-stopped
+    # terse: an error in the log without the line that holds the value, for example a mobile number (AC-B004.17)
+    command: ['postgres', '-c', 'log_error_verbosity=terse']
+    environment:
+      POSTGRES_DB: hsp
+      # the administrator; used inside this container only
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      DB_OWNER_USERNAME: ${DB_OWNER_USERNAME:-hsp_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:-}
+      HSP_APP_DB_USER: ${DB_USERNAME:-hsp_app}
+      HSP_APP_DB_PASSWORD: ${DB_PASSWORD:-}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./postgres/05-hsp-owner-role.sh:/docker-entrypoint-initdb.d/05-hsp-owner-role.sh:ro
+      - ../postgres/initdb/10-hsp-app-role.sh:/docker-entrypoint-initdb.d/10-hsp-app-role.sh:ro
+    healthcheck:
+      # over TCP: while a new database is being prepared it answers on the socket only
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'hsp']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    logging: *logging
+    networks: [database]
+
+networks:
+  front:
+    ipam:
+      config:
+        - subnet: ${HSP_SERVER_SUBNET:-172.30.77.0/24}
+          # the others get their addresses from here, so nobody can take the one of the proxy
+          ip_range: ${HSP_SERVER_RANGE:-172.30.77.128/25}
+  # no way out to the internet
+  database:
+    internal: true
+
+volumes:
+  proxy-data:
+  database:

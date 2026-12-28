@@ -1,0 +1,109 @@
+package com.hsp.server;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.hsp.common.web.JsonLimitProperties;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.convert.DurationStyle;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.util.unit.DataSize;
+import org.yaml.snakeyaml.Yaml;
+
+/** B-004, ADR-019: the files of {@code infra/server} say the same as the settings of HSP, and keep the promises of the design that need no running server. */
+class ProxyDefinitionTest {
+
+    private static final Path SERVER = Path.of("..", "infra", "server");
+
+    private static StandardEnvironment settings() throws IOException {
+        StandardEnvironment env = new StandardEnvironment();
+        env.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+        new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml")).forEach(env.getPropertySources()::addLast);
+        return env;
+    }
+
+    private static String caddyfile() throws IOException {
+        return Files.readString(SERVER.resolve("Caddyfile"));
+    }
+
+    private static List<String> all(String pattern, String text) {
+        List<String> out = new ArrayList<>();
+        Matcher m = Pattern.compile(pattern).matcher(text);
+        while (m.find()) {
+            out.add(m.group(1));
+        }
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Map<String, Object>> services() throws IOException {
+        Map<String, Object> compose = new Yaml().load(Files.readString(SERVER.resolve("compose.yaml")));
+        return (Map<String, Map<String, Object>>) compose.get("services");
+    }
+
+    /** AC-B004.18: the sizes of the proxy are the ones of HSP, for the same addresses. */
+    @Test
+    void theSizesAndTheLargeAddressesAreTheOnesOfTheApplication() throws IOException {
+        StandardEnvironment env = settings();
+        JsonLimitProperties json = Binder.get(env).bind("hsp.web", JsonLimitProperties.class).get();
+        String text = caddyfile();
+        assertThat(all("(?m)^\\s*@large path (.+)$", text)).singleElement().asString().satisfies(p -> assertThat(p.split(" ")).containsExactlyElementsOf(json.jsonLargePaths()));
+        long file = DataSize.parse(env.getRequiredProperty("spring.servlet.multipart.max-file-size")).toBytes() + 256 * 1024;
+        assertThat(file).isLessThan(DataSize.parse(env.getRequiredProperty("spring.servlet.multipart.max-request-size")).toBytes());
+        assertThat(all("handle (@file|@large|)\\s*\\{\\s*import size", text)).containsExactly("@file", "@large", "");
+        assertThat(all("import size (\\d+)", text)).containsExactly(String.valueOf(file), String.valueOf(json.jsonLargeMaxBytes()), String.valueOf(json.jsonMaxBytes()));
+    }
+
+    /** AC-B004.15: the proxy waits longer than the longest export and the wait for its place. */
+    @Test
+    void theProxyWaitsLongerThanAnExport() throws IOException {
+        StandardEnvironment env = settings();
+        Duration export = DurationStyle.detectAndParse(env.getRequiredProperty("hsp.export.time-limit"));
+        Duration place = DurationStyle.detectAndParse(env.getRequiredProperty("hsp.export.slot-wait"));
+        assertThat(export).isEqualTo(Duration.ofSeconds(120));
+        List<String> defaults = all("HSP_PROXY_TIMEOUT:-?(\\w+)}", caddyfile() + Files.readString(SERVER.resolve("compose.yaml")));
+        assertThat(defaults).hasSize(2).allSatisfy(d -> assertThat(DurationStyle.detectAndParse(d)).isGreaterThan(export.plus(place)));
+    }
+
+    /** AC-B004.12, .16, .17, B-030: what the compose file promises. {@code smoke.sh} reads the same from the running containers. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyTheProxyIsReachableAndTheApplicationHasNoOwner() throws IOException {
+        Map<String, Map<String, Object>> services = services();
+        assertThat(services).containsOnlyKeys("proxy", "api", "migrate", "web", "db");
+        services.forEach((name, service) -> assertThat(service.containsKey("ports")).as(name).isEqualTo(name.equals("proxy")));
+        Map<String, Object> api = (Map<String, Object>) services.get("api").get("environment");
+        assertThat(api.keySet()).noneMatch(k -> k.contains("OWNER"));
+        assertThat(api.toString()).doesNotContain("OWNER");
+        assertThat(api).containsEntry("HSP_DB_MIGRATE_AT_START", "false").containsEntry("MALLOC_ARENA_MAX", "2");
+        assertThat(api.get("SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES"))
+                .isEqualTo(((Map<String, Map<String, Object>>) services.get("proxy").get("networks")).get("front").get("ipv4_address"));
+        String text = Files.readString(SERVER.resolve("compose.yaml"));
+        int heap = Integer.parseInt(all("-Xmx\\$\\{HSP_API_HEAP_MB:-(\\d+)}m", text).getFirst());
+        assertThat(all("HSP_API_MEMORY_MB:-(\\d+)}m", text)).hasSize(2).containsOnly(String.valueOf(heap + 1200));
+        assertThat(services.get("api").get("restart")).isEqualTo("unless-stopped");
+        assertThat((List<String>) services.get("db").get("command")).contains("log_error_verbosity=terse");
+    }
+
+    /** The repository is public. */
+    @Test
+    void noSecretAndNoDomainIsInTheDefinition() throws IOException {
+        for (String line : Files.readAllLines(SERVER.resolve(".env.example"))) {
+            if (line.matches("[A-Z0-9_]*(PASSWORD|SECRET|KEY|HOST|FROM|EMAIL|ENDPOINT)[A-Z0-9_]*=.*")) {
+                assertThat(line).endsWith("=");
+            }
+        }
+        assertThat(caddyfile()).doesNotContain("trusted_proxies {").doesNotContainPattern("https?://[a-z]+\\.");
+    }
+}

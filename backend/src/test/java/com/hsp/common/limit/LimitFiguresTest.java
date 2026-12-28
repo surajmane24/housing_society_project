@@ -62,7 +62,7 @@ class LimitFiguresTest {
     void nothingElseSetsThem() throws IOException {
         Path root = Path.of("..");
         int read = 0;
-        for (String folder : List.of(".github", "web/e2e", ".env.example", "compose.yaml")) {
+        for (String folder : List.of(".github", "infra/server", "web/e2e", ".env.example", "compose.yaml")) {
             try (Stream<Path> files = Files.walk(root.resolve(folder))) {
                 for (Path f : files.filter(Files::isRegularFile).filter(f -> f.toString().matches(".*(\\.(ts|sh|ya?ml|sql|json)|example)$")).toList()) {
                     read++;

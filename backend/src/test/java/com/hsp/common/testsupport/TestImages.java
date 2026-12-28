@@ -13,6 +13,9 @@ public final class TestImages {
     /** SeaweedFS, the S3 server (F-007, ADR-017 rule 11). Must equal the default image of {@code compose.yaml}. */
     public static final String S3 = "chrislusf/seaweedfs:4.57";
 
+    /** Caddy, the proxy of {@code infra/server} (B-004, ADR-019). Must equal the image of {@code infra/server/compose.yaml}. */
+    public static final String PROXY = "caddy:2.11.9-alpine";
+
     private TestImages() {
     }
 }
