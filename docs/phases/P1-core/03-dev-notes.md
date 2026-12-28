@@ -174,3 +174,137 @@ CI runs 52172926294, 52176176263, 52178160175, 52180620870.
 
 **Self-check list:** 1 viewers: result of a test message by another person 404, without login 401 (`TestNotificationIT`, matrix). 2 watch-out items: sections 3 and 6. 3 deviations: section 7, none touches a permission. 4 inputs: AC-B046.3. 5 screens: only two texts are new; the component tests cover them in English, **pictures at 390 and 1280 px in three languages were not taken**. 6 nothing weakened: section 7. 7 clean push: section 8.
 
+
+# Batch 3: Request limits (B-004, part 1)
+**Date:** 2026-12-28 · **Round:** 1 · Design sections 0, 1, 3, 4, 5.2, 9
+
+## 1. Task checklist
+- [x] T-3.1 `@RequestLimit`, counts for a society, settings, start check, V35, texts (`dcea7ae7`)
+- [x] T-3.2 to T-3.4 limits on the import, the bill-run preview, the bulk reminder, the dashboard and the reports (`dcea7ae7`)
+- [x] T-3.5 size of a request and of one text (`dcea7ae7`, repaired in `bd7603a4`)
+- [x] T-3.6 cap of the audit rows (`dcea7ae7`)
+- [x] T-3.7 one export place for one society (`1357a4fc`)
+- [x] T-3.8 measured, remedy needed and built (`d53451fa` tool, `e9180acb` remedy)
+- [x] CI: a third integration job, because `backend-integration-1` was at 12:43 (`5fa830d7`)
+- [x] T-3.9 all suites with the default figures (section 8)
+
+## 2. The limits
+**Every figure: Default applied (D-30), product owner to review.** All are settings (README, "Limits for heavy requests").
+
+| Name (`limit` in the answer) | One person | One society | Answer |
+|---|---|---|---|
+| `flat-import-preview` | 20 in 10 minutes | 60 an hour | 429 |
+| `flat-import` | 10 in 10 minutes | 30 an hour | 429 |
+| `flat-import-error-file` | 20 in 10 minutes | 60 an hour | 429 |
+| `bill-run-preview` | 6 a minute | | 429 |
+| `reminder-preview` | 6 a minute | | 429 |
+| `reminder-send` | 6 a minute | one at a time | 429; 409 `REMINDERS_BUSY` |
+| `reads`: dashboard and reports together | 120 a minute | | 429 |
+| `heavy-picture`: pictures that ended at the time limit | 5 an hour | | 429 for pictures, PDFs go on |
+| `session-renewed-again`: audit rows | 60 an hour | | nothing is refused |
+| Request without a file | 65,536 bytes; 1,048,576 on the large addresses | | 413 `REQUEST_TOO_LARGE` |
+| One text in a request | 20,000 characters | | 400 at the field |
+| Export files | | one place of each server | 429 `EXPORT_SERVER_BUSY` as before, after the short wait |
+
+**Addresses with one row for every flat**, each measured with 5,000 rows (`JsonBodyLimitIT`):
+
+| Address | Bytes |
+|---|---|
+| `PUT /opening-balances` | 555,053 |
+| `PUT /charge-heads/{id}/flats` (not named in the design) | 305,023 |
+| `POST /one-time-charges` | 195,261 |
+| `POST /one-time-charges/preview` | 195,168 |
+
+A "reminder for chosen flats" (design 5.2) does not exist; the bulk reminder takes filters only. The test reads the request of every address and is red when one with a list of more than 200 elements is missing from the settings.
+**Longest text:** the largest `@Size` of a text is 500; a notice may have 5,000 characters, 10,000 when all are emoji. So 20,000 stays.
+
+## 3. T-3.8: two people upload the heaviest pictures (F-009 SEC-2)
+`tools/load-test/HeavyPictures.java`: own server with 1,712 MB and 6 processors on the laptop, on mains power. Another person uploads a phone photo every 4 seconds for 2 minutes. "Slow" is a picture that ends at the time limit of 6 seconds (refused); "large" is a photo of 50 megapixels (stored).
+
+| Scene, 2 minutes each | His uploads refused, before | With the remedy | His slowest stored photo, before / after |
+|---|---|---|---|
+| Nobody else | 0 of 15 | 0 of 15 | 0.6 s / 0.6 s |
+| Two people, slow pictures, one at a time | **8 of 27** | **2 of 29** (seconds 1 and 19) | 5.3 s / 5.0 s |
+| Two people, slow pictures, 20 at a time | 1 of 30 | 1 of 30 (second 1) | 5.0 s / 5.2 s |
+| Three people, slow pictures, 20 at a time | 2 of 29 | 2 of 29 (seconds 1 and 19) | 5.1 s / 5.0 s |
+| Two people, large photos, one at a time | 0 of 30 | 0 of 30 | 2.8 s / 3.2 s |
+| Two people, large photos, 20 at a time | 0 of 29 | 0 of 29 | 5.4 s / 5.3 s |
+| Three people, large photos, 20 at a time | 0 of 28 | 0 of 29 | 7.8 s / 6.0 s |
+| **All** | **11** | **5** | |
+
+- **Another person was still refused, so the remedy of the design is built:** after 5 pictures in an hour that ended at the time limit, a person gets no place for a picture until the oldest is an hour old (429; PDFs go on). `HeavyPictureLimitIT`.
+- **What it changes:** the refusals stop after about half a minute (5 pictures of 6 seconds); without it they go on as long as the 60 uploads of the hour last. **What stays:** in that first half minute another person can still be refused (503, "try again"). With 20 at a time the 60 uploads of the hour are used up within seconds, so the remedy changes nothing there.
+- The server was not restarted and ran in its memory limit. The figures of F-009 (1 of 14 refused) came from another machine load and cannot be compared one to one.
+
+## 4. Files changed
+- **Backend, new:** `common/limit/` `RequestLimit`, `LimitedRequest`, `LimitProperties`, `RequestLimits`, `RequestLimitConfig`; `common/web/JsonLimitProperties`; `common/json/RequestJsonConfig`; `auth/service/RenewedAgainAudit`; `V35__request_limits.sql`
+- **Backend, changed:** `ActionLimit`, `ActionLimitReached`, `ActionLimiter`, `ActionTries`, `RequestBodyLimitFilter`, `ErrorCode`, `GlobalExceptionHandler`, `AuditAction`, `StartupSettingsGuard`, `ExportGate`, `SessionService`, `DuesReminderService`, five controllers (annotation only), `FileStorageService`, `FileRefusal`, `FileUploadCheck`, `ImageCleaner`, `UploadTries`, `application.yml`, `messages*.properties`
+- **Shared:** `api/errors.ts`, `format/files.ts`, texts in `en`, `hi`, `mr`. **Web:** `BulkReminderDialog`. **Phone:** nothing (it has no bulk reminder and no import). **Contract:** exported again, no difference.
+- **CI:** `ci.yml`, `it-part-1.txt`, new `it-part-3.txt`, `IntegrationPartsTest`
+- **Tools and documents:** `tools/load-test`, `README.md`, `.env.example`, `FEATURE_REGISTRY.md`
+
+## 5. Reuse
+- Reused: `ActionLimiter` and `ActionTries` for every count, also for the pictures; `AdvisoryLock.tryLock`, `ExportGate`, `UploadTries`, `RequestBodyLimitFilter`, `StartupSettingsGuard`, `ProblemFactory`, `describeError`, `TestPhotos`, the load test.
+- New (registry updated: yes): `@RequestLimit`, the settings `hsp.limits` and `hsp.web`, `takeAlone`, `takeIfRoom`, `ActionLimit.Scope`; test helper `LimitRows`.
+
+## 6. Criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B004.1 | ✅ | `FlatImportLimitIT`: each of the three addresses, last place and first refusal for the person and for the society; the three do not share places |
+| AC-B004.2 | ✅ | `BillRunPreviewLimitIT`: the 7th in a minute refused, a colleague goes on, the bills can be made |
+| AC-B004.3 | ✅ | `ReminderLimitIT`: the 7th preview and the 7th send; a second send during a send is 409 within a second, in three languages; another society sends |
+| AC-B004.4 | ✅ | `ReadsLimitIT`: seven addresses count together; a new address without the limit makes the test red |
+| AC-B004.5 | ✅ | `JsonBodyLimitIT`: one byte too many with and without a length; the answer comes when only the head was sent; an upload of 5 MB passes |
+| AC-B004.6 | ✅ | the same: 20,001 characters are 400 at the field, also deep in a list |
+| AC-B004.7 | ✅ | `SessionRenewedAgainCapIT`: the 61st row over two sessions is not written, four sessions write 60; the sessions behave as before, the end of a session by a copied token is still recorded |
+| AC-B004.8 | ✅ | `ExportGateSecurityIT.sec3_…` (two tests, turned round) |
+| AC-B004.9 | ⚠️ partly | Measured and written down (section 3), the remedy named by the architect is built: `HeavyPictureLimitIT`. Another person can still be refused in the first half minute (5 of 191 uploads instead of 11 of 188). Whether that is enough: architect and Manager |
+| AC-B004.10 | ✅ | `RequestLimitIT`: two servers on one database, new objects as after a restart, the last place once for six requests at the same moment; `LimitFiguresTest`: figures from the settings |
+| AC-B004.11 | ✅ | `RequestLimitIT`: 429 with `Retry-After`, `limit` and the text in three languages; `LimitFiguresTest`: no profile, workflow or browser test sets another figure; all timing and browser tests green (section 8). Hindi and Marathi are drafts: **Default applied (D-14), product owner to review** |
+
+A person without the permission uses no place (`RequestLimitIT`, `FlatImportLimitIT`, `ReadsLimitIT`). A refusal is recorded once for each window.
+
+## 7. Deviations from the design
+1. **Not a `HandlerInterceptor`.** An interceptor runs before `@PreAuthorize`, so a person without the permission would use places. The count is an advisor directly behind the permission check.
+2. **No second filter.** `RequestBodyLimitFilter` existed and does the same work; it has the general limit now. A JSON body that is too large is `REQUEST_TOO_LARGE` everywhere (before: `FILE_TOO_LARGE`, a text about files). This also does the server part of B-059 for these requests.
+3. **Mapper of the requests.** The limit for one text is on the JSON of requests only. As a general setting it also cut off stored notification values (found by `NotificationSecurityTesterIT`).
+4. **SEC-25.** The audit row is written right after the renewal, in a transaction of its own: the society is known only then. If that fails, the renewal still works and an error is logged. `RenewedAgainAudit` is on the list of classes that may choose a society (`GuardRails`): **please review**.
+5. **Names.** The record of a refusal for a whole society has a name of its own (`…_SOC_NOTED`), or the record for one person would hide it.
+6. **Heavy pictures** are counted in `action_attempt` with `ActionLimiter`, called by `UploadTries`; the table of the uploads allows no change of a row. V35 was completed for it after its first push; no database outside the tests had it.
+7. **`BulkReminderDialog`** sends one request for a double click. The second one was answered 409 and hid the result of the first.
+
+## 8. Results
+| CI run | Commit | backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| 52182605001, before | `7a53fe06` | 3:30 | 12:22 | 11:44 | | 3:19 | 8:05 | 8:15 | green |
+| 52188298449 | `d53451fa` | 2:47 | red, 9:50 | red, 8:47 | | 4:14 | 8:34 | red, 8:06 | red, causes below |
+| 52191200102 | `e9180acb` | 3:34 | 12:43 | 11:41 | | 4:45 | 8:09 | 9:42 | **green in all six jobs** |
+| 52193378994 | `5fa830d7` (three integration jobs) | 3:25 | 8:42 | 6:47 | 9:28 | 5:10 | 11:09 | 9:18 | **green in all seven jobs** |
+
+- **52191200102:** 1,673 unit tests, 1,096 + 1,065 = 2,161 integration tests (one skipped in each part, as before), 135 browser tests, contract without a difference.
+- **52193378994:** 697 + 820 + 644 = 2,161 integration tests, the same number in three jobs (two skipped, as before). The longest job is `e2e-1` with 11:09; the times of the same job differ by up to three minutes between runs.
+- **The integration tests run in three jobs now:** `it-part-1.txt` (billing, complaints), `it-part-3.txt` (expenses, notices, notifications, reports), and the second job takes everything else, also the tests that batch 4 adds. **The names of the checks for B-088 are now:** `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `frontend`, `e2e-1`, `e2e-2`.
+
+**Red on the way, and why** (run 52188298449)
+1. `NotificationSecurityTesterIT`: a real fault of mine, deviation 3. Repaired in the code.
+2. Browser test of the bulk reminder with a double click: a real fault for the user, deviation 7. Repaired in the code, with a component test.
+3. `ImportExportTesterIT` (two tests) and `MoneySecurityTesterIT`: they ask for more than 20 import previews, or 6 reminder previews, for one person in a few seconds. **No figure was raised.** These are attack tests, not the normal work of a society; the requests are divided between committee members now, every assertion is the same. **To review:** whether 20 import previews in 10 minutes are enough is part of D-30.
+4. Three browser tests: the clean-up of the test people did not know the new rows in `action_attempt`, and what was left over disturbed the next two. All 22 clean-ups delete them now.
+
+**Older tests changed, with the reason**
+- `UploadTriesIT`: its 60 pictures are refused for their number of scans now, because after 5 at the time limit the new rule answers. Same assertions.
+- `BulkDuesReminderIT`, `MoneyTypesTesterIT`: a press during another send may be 409 (AC-B004.3); in the second one it is pressed again and all totals must be the same as before.
+- `HeavyListRequestIT`: 200 KB of nothing is 413 now at five addresses, so as much as fits into 64 KB is sent there too.
+- Four tests: the code `REQUEST_TOO_LARGE`. `describeError.test.ts`: the text of a limit without a text of its own.
+- `ExportGateSecurityIT.knownGap_sec3_…` turned round. Nothing deleted, disabled or loosened.
+
+**Local** (a copy outside the project folder): all 1,673 unit tests and build rules before the first push, the affected classes before each push, 1,095 shared tests, lint and types. `pnpm format:check` names one file, in the untracked folder of another matter. The full run is CI, as the task says.
+
+## 9. Known limitations
+- The text says "wait a minute", also when an import limit lasts up to an hour. The text is the one of the requirements; the exact time is in `Retry-After`.
+- `reads` writes one row for each request and keeps it for 48 hours: at most 172,800 rows a day for one person who never stops.
+- One reminder for one flat still waits for a running bulk send, as before.
+- The export places and the turns of the uploads count for one server.
+- Not on a real phone.
+
+**Self-check list:** 1 viewers: resident, treasurer and no login get 403 or 401 and use no place; a refusal names no other person. 2 watch-out items: sections 2, 3, 6. 3 deviations: section 7, none widens a permission. 4 inputs: sizes at the border, a wrong content type, a body without a length. 5 screens: only messages are new; the dialog has a component test in English, **no pictures at 390 and 1280 px in three languages were taken**. 6 nothing weakened: section 8. 7 clean push: section 8.

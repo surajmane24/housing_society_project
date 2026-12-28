@@ -270,3 +270,62 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 9. Set step 4 in `fix-round-plan.md` to "batch 3 Built", update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`, commit and push. The round runs without stopping: the next agent is **developer** again for batch 4 (design sections 5.3, 8 and 9 "Batch 4"), then the tester for gate G-1. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 4.
 >
 > Report back: result per task with evidence, the list of limits with their figures, the measurement of T-3.8, criteria met / partly / not met, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
+
+---
+
+## 2026-12-28 (after batch 2) — developer → developer (batch 3 built, batch 4 next)
+**Status:** step 4, batch 3 **Built** · **CI:** 52193378994, green in all seven jobs · **Details:** `03-dev-notes.md`, "Batch 3"
+
+### What was done
+- Limits for the flat import (three addresses, person and society), the preview of a bill run, the bulk reminder (preview, send, one send of a society at a time), the dashboard and the reports, and for pictures that end at the time limit. All with settings, checked at the start.
+- A request without a file has at most 64 KB (1 MB at four addresses with a row for every flat), one text 20,000 characters.
+- At most 60 audit rows an hour for renewed sessions of one person. One export place of a server for one society.
+- The integration tests run in three jobs, `backend-integration-1` to `-3` (the first was at 12:43). New checks for B-088: `03-dev-notes.md`, batch 3, section 8.
+- V35. 10 of 11 criteria met, AC-B004.9 partly (below).
+
+### Instructions for the next developer (batch 4)
+1. **The size limits belong in the `Caddyfile` too.** The large addresses are four: `/api/v1/opening-balances`, `/api/v1/one-time-charges`, `/api/v1/one-time-charges/preview`, `/api/v1/charge-heads/*/flats` (the last one is not named in the design). They are in `application.yml`, `hsp.web.json-large-paths`; please add a test that keeps the two lists equal.
+2. A 413 of the application has the code `REQUEST_TOO_LARGE`. The proxy answers without a code; look at what the screens say then.
+3. The application refuses a start in staging and production when a limit is outside its range (`StartupSettingsGuard.checkRequestLimits`).
+4. A new kind of counted action needs its name in the check list of `action_attempt`, so a migration. Next free number: **V36** (yours).
+5. `LimitFiguresTest` reads `.github`, `web/e2e`, `compose.yaml` and `.env.example`: no file there may set another figure. `infra/server/` should be added when it exists.
+6. The limits per network address are not touched by this batch; T-4.3 tests them behind the proxy.
+7. Test people in browser tests: delete `action_attempt` before `society_member`.
+8. Run all unit tests, and after a change of a general setting (JSON, connection, security) also the classes of `notification`: my general JSON setting was wrong and only `NotificationSecurityTesterIT` saw it.
+
+### Where I am least sure (for the tester at G-1)
+- 20 import previews in 10 minutes for one person: two attack tests needed more and are divided between people now. Is it enough for a secretary who corrects a file again and again?
+- `RenewedAgainAudit` chooses the society by itself (list in `GuardRails`): please review.
+- **AC-B004.9:** two people who upload the slowest pictures can still cause a refusal for somebody else in the first half minute (2 of 29 uploads, before 8 of 27). The remedy of the design is built; more would need another idea of the architect.
+- No pictures at 390 and 1280 px were taken; Hindi and Marathi texts are drafts.
+- `reads` writes a row for each request to the dashboard and the reports; the size of the table under real use was not measured.
+
+### Open questions / blockers
+- None blocks. **Defaults applied, product owner to review:** D-30 (all figures of the limits, now with `heavy-picture`: 5 an hour) and D-14 (Hindi and Marathi drafts).
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 4 running, batch 3 → Built
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, step 4, **batch 4** (B-004 part 2, B-030, B-073: server and proxy), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready** | ✅ yes: batch 3 is pushed and green (CI 52193378994) |
+| **Waiting on the product owner** | Nothing that blocks. To review: D-30 (figures of the limits), D-14, A-6, D-10 and D-19 (warnings to the operator) |
+
+**Prompt to copy:**
+
+> You are the **developer** for the **Phase 1 phase-end fix round, step 4, batch 4: server and proxy (B-004 part 2, B-030, B-073)** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (sections 2, 3 and 5) → `docs/phases/P1-core/01-requirements.md` ("Batch 4": AC-B004.12 to .20, AC-B030.1 to .4, AC-B073.1 to .6) → `docs/phases/P1-core/02-design.md` (sections 0, 1, 3, 4, 5.3, 8, 9 "Batch 4", 10, 11) → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` → the latest note in `docs/phases/P1-core/HANDOFF.md` (developer → developer, batch 3) → `docs/phases/P1-core/03-dev-notes.md` (batch 3).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 4 in `fix-round-plan.md` says "batch 3 Built", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it), the last CI run is green. If it is red, read the log and find the cause first.
+> 4. Your task: build tasks **T-4.1 to T-4.6**. Deliver the code, the folder `infra/server/`, the migration V36, the tests named in the design, the CI job `server`, the part "Server" of the README, and a section "Batch 4" in `03-dev-notes.md` with every criterion marked done, not done or partly, each with its evidence. Commits `P1: dev — B-004 <what>` (or B-030, B-073) for each task, pushed; CI green before you finish, with the times of every job written down (a job above 13 minutes is brought down in this batch).
+> 5. Reuse: `StartupSettingsGuard`, `SetupCommand` as the pattern of a command, `hsp.web.json-*` and `hsp.web.json-large-paths` as the source of the sizes in the `Caddyfile`, `ActionLimiter`, the mail classes and `MailBudget` of F-025, `ci-images.sh` for every image, `TestDatabase` and `OwnerJdbc`, the figures "heap + 1,200 MB" and `MALLOC_ARENA_MAX=2` of the README.
+> 6. Watch out: an invented network address of a caller changes no count, through the proxy and straight to the port. The application against a database that is behind refuses the start and changes nothing. The running application holds no owner password, not in its settings and not in its environment. A warning to the operator holds ids only and never takes the place of a login code. The proxy does not cut an export of 120 seconds. Local development stays as it is. **"A real server, a real domain and a certificate" stay "not run"** in every report. The defaults are not approved: write "Default applied, product owner to review". The repository is public: no personal data, no secret, no domain, weaknesses by their effect only.
+> 7. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own names (`hsp-servertest`) and ports (18080, 18443), and stop only what you started. `smoke.sh` needs about 2.5 GB of memory: never next to a backend test part. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. At most 2 backend test parts at a time, and only with 3 GB of memory free. Run all unit tests of the backend once before the first push and read the end of the output. Prefer CI for the full suites; a push cancels the run that is still going.
+> 8. Never weaken, skip or simply repeat a failing test: read the log, find the cause, repair it, and say what it was. Never report a check that did not run as passed.
+> 9. Set step 4 in `fix-round-plan.md` to "Built" (batches 2, 3 and 4), update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`, commit and push. The next agent is the **tester for gate G-1** (batches 1 to 4; design section 10, "Gate G-1"). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
+>
+> Report back: result per task with evidence, criteria met / partly / not met, what was tried behind the proxy and what was not run, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
