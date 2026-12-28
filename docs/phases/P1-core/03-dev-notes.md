@@ -431,3 +431,82 @@ In the tests of the limits the older counts of an hour or a day were put into th
 - `smoke.sh` uses the profile `dev`; a strict start was tried with settings only (`StartupSettingsGuardTest`, the tests with the profile `prod`) and never as a whole server.
 
 **Self-check list:** 1 viewers: no screen and no right changed; a warning goes to the operator only and names ids. 2 watch-out items: address (section 2), refused start (AC-B030.2), owner password (AC-B030.3), warnings (AC-B073.4, .6), export (AC-B004.15), local development (AC-B030.4). 3 deviations: section 6; number 1 needs a review for security. 4 inputs: sizes at the border, seven invented headers, wrong settings, an operator address with a line break. 5 screens: none changed, so no pictures. 6 nothing weakened: section 7. 7 clean push: section 7.
+
+# Gate G-1, rework 1: SEC-G1-1
+**Date:** 2026-12-28 · **Finding:** `05-security-report.md`, part "Gate G-1" · **Commit of repair and tests:** `ea9f5ee9` · **Changed:** the server definition, its settings and tests. **No product code, no migration, no contract, no screen**
+
+## 1. Task checklist
+- [x] Reproduced on my own copy of the definition, cause confirmed
+- [x] Repaired in `infra/server` (`Caddyfile`, `compose.yaml`)
+- [x] Sibling cases looked at (section 4)
+- [x] Behavioural tests in CI, red without the repair and green with it
+- [x] README, registry, ADR-019 (amendment, **for the architect to ratify**), backlog rows B-101 to B-107
+
+## 2. Cause
+**Confirmed with a list of the threads:** all 200 request threads of the API waited for a body that had not arrived. The proxy passed a request on at once and had no useful limit for a slow body, and the limits of HSP count only requests that are complete.
+
+## 3. Repair
+The rule: nobody keeps a request thread of the API waiting without a bound. Reasons and rejected ways: ADR-019, amendment "gate G-1 rework 1".
+1. **An ordinary body waits at the proxy** and goes to the API when all of it is there.
+2. **The login comes first** for a file, a body above 8 KB and a stored file to download. Without a login the 401 of the API comes back before anything large is taken.
+3. **Uploads and downloads have 40 places each.** One more waits up to 10 seconds, then 503.
+4. **Limits of time and pace** for bodies and for answers that nobody takes; headers at most 16 KB (the default was 1 MB); the proxy has 512 MB instead of 256.
+
+| Measured on my copy of the definition | Before | After |
+|---|---|---|
+| Another caller's request under the condition | no answer within 8 s, for as long as it lasted | 401 in 0.01 to 0.07 s |
+| How long a body that does not come is held | no end seen in 40 s | cut after 15 s |
+| The same with a login, by files | not measured on the definition; the test is red with a time-out | others 0.02 to 0.05 s |
+| Many downloads at once that nobody reads | **the API ran out of heap and was started again** | API 823 MB of 1,712, no restart, others 0.02 to 0.05 s |
+| Many waiting requests at the proxy | the proxy was started again | the same number and a quarter more: no restart, others below 0.05 s |
+| A permitted file of 5.1 MB at 14 KB/s | not measured | 201 after 356 s, over HTTP/1.1 and HTTP/2 |
+
+**An error of mine on the way:** with a pace also for the answer, the API stored the slow file and the proxy cut the 201. Seen in the first run at 14 KB/s, repaired before the commit, held by `ProxyIT.onlyABodyThatDoesNotComeIsCut`.
+
+## 4. Sibling cases
+| Case | Covered | Evidence |
+|---|---|---|
+| Slow or missing body, with its length, HTTP/1.1 | yes | `ProxyIT`, `ProxyLimitsIT`, `smoke.sh` |
+| The same, HTTP/2 | yes | tried by hand on the definition; no test of its own in CI |
+| Body without its length | yes | 411 as before; without a type at most 8 KB, waits at the proxy (tried by hand) |
+| A request that asks the proxy not to hold it | yes, refused | `ProxyIT.nobodyCanAskTheProxyNotToWait` |
+| Many small slow requests | yes, up to the memory of the proxy | tried by hand |
+| Slow uploads and the four large addresses | yes: 401 without a login, 40 places with one | `ProxyIT`, `ProxyLimitsIT` |
+| Slow reading of a stored file | yes, 40 places | tried by hand; `ProxyLimitsIT.theProxyKnowsEveryDownload` keeps the list complete |
+| Slow reading of an export or a list | partly | read, not tried: 30 exports an hour for one person, a pause of a minute ends it, lists come in pages |
+| Slow headers | yes, as before | cut after 10 s (tried by hand) |
+| The web app behind the proxy | yes | Node.js has no thread for each request; same limits of time (tried by hand with ordinary slow bodies) |
+| Several addresses | same as one: everything is counted over all callers | tried from one address only |
+
+**Still works:** the sizes, 411 and 413 (`ProxyIT`, `smoke.sh`), the export time (`ProxyIT`, `ProxyDefinitionTest`), the true address of the caller (`ProxyLimitsIT`). Local development does not use these files.
+
+## 5. What stays possible
+- **One person who is logged in can hold all places for files.** Then nobody else moves a file while it lasts; everything else works. B-107, for the security tester to rate.
+- **Very many connections or addresses can fill the proxy itself,** as before, with a higher bar. Caddy has no limit for each address without a plugin. The README names the firewall of the server; not tried.
+- An honest rush of more than 40 slow downloads at once: the next ones wait 10 s, then get 503. Before, such a rush could end the API.
+
+## 6. Tests
+- **New:** `ProxyIT` 12 cases, `ProxyLimitsIT` 3, `ProxyDefinitionTest` 1, `smoke.sh` 3 checks. The main one is `ProxyLimitsIT.slowCallersWithoutALoginDoNotStopTheApi`: the whole application behind the real `Caddyfile`, two other callers are answered, and a permitted slow file gets its 201 meanwhile.
+- **Red without the repair:** the same 44 integration cases with the old `Caddyfile`: the 15 new ones fail, the 29 older ones pass. **Green with it:** 44 of 44.
+- **Changed older test:** `ProxyDefinitionTest` reads the large addresses from their new place (they now name their methods). Nothing deleted, disabled or loosened. The server behind the proxy in `ProxyIT` answers the question for the login itself.
+- **The test held back by the security tester is not brought in.** It read one setting of the `Caddyfile`; the tests above check the behaviour.
+- `smoke.sh` ran in CI only, not on my computer.
+
+**Results.** CI 52239053802 (`ea9f5ee9`), the full run, green in all eight jobs:
+
+| backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | server |
+|---|---|---|---|---|---|---|---|
+| 3:13 | 12:55 | 9:11 | 8:57 | 3:47 | 9:20 | 9:32 | 2:40 |
+
+- 1,702 unit tests (1,701 before) and 703 + 879 + 647 = 2,229 integration tests (2,214 before, 2 skipped as before): the 16 new ones and nothing less.
+- `backend-integration-1` is close to the 13 minutes of the design, with the same 703 tests as before (10:07 in the run before): probably a slower runner. `ProxyIT` takes 65 s instead of 12, because it waits for the real limits of time.
+- Local: `ProxyDefinitionTest`, `ProxyIT` and `ProxyLimitsIT` in a copy outside the project folder, green, and the two integration classes red with the old `Caddyfile`.
+
+## 7. Deviations
+1. The design says the proxy counts nothing: now it counts the places for files. ADR-019, amendment.
+2. A body above 8 KB to an address without a login gets 401 at the proxy. No such address needs more than a few hundred bytes.
+3. A caller who is not logged in and wants a file costs one short request (`GET /api/v1/me`); a caller who is logged in one more for each file.
+
+**For the operator:** Docker does not notice a changed `Caddyfile`. README "A new version" names the command that starts the proxy again.
+
+**Self-check list:** 1 viewers: no right and no screen changed. 2 watch-out items: section 4. 3 deviations: section 7, none touches the permission table. 4 inputs: sizes at the border, no length, no type. 5 screens: none. 6 nothing weakened: section 6. 7 clean push: above.

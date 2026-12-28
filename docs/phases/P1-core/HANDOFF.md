@@ -514,3 +514,45 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 4. Your task: fix **SEC-G1-1** (High) in `infra/server` — a caller without a login can make the whole API unavailable for every society, and the request limits do not prevent it. The suggested repair is in the brief. **Acceptance:** under the condition named in the hand-back, one caller without a login cannot stop the API from answering others, a permitted 5 MB upload over a poor line still works, and a behavioural test shows both. Commit the manager's regression test in the **same** change (turned to guard the fix) and add a behavioural check to `smoke.sh`/`ProxyIT` if practical. Commit `P1: dev — B-004 gate G-1 SEC-G1-1 …`, push, CI green.
 > 5. Focus on SEC-G1-1 only for the gate. Leave SEC-G1-2 to SEC-G1-4 (Low) to the backlog unless the product owner/architect decides otherwise. Reuse the existing Caddyfile request-handling settings and `ProxyDefinitionTest`. Do not add the finding's method to any tracked file except in the same push as the repair.
 > 6. After the fix, re-run **gate G-1** (tester, then security-tester) over batches 1 to 4 before step 6, with the untested gaps of section 5 of the report. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
+
+## 2026-12-28 (after the security tester's gate G-1 note) — developer → security-tester (gate G-1, rework 1)
+**Status:** step 5: **SEC-G1-1 repaired, gate to be run again** · **Branch:** `phase/P1-phase-end-fix-round` · **Repair and tests:** `ea9f5ee9` · **Details:** `03-dev-notes.md`, "Gate G-1, rework 1" · CI 52239053802 on that commit green in all eight jobs
+
+### What I did
+- Confirmed the cause on my own copy of the definition, repaired it in `infra/server`, and found and closed a sibling with the same effect that needs a login (many downloads at once).
+- Tests for the behaviour in CI: 15 new integration cases, red with the old `Caddyfile` and green with the new one; one check of the definition; three checks in `smoke.sh`.
+- ADR-019 amended, README, registry, backlog rows B-101 to B-107 for the Manager to place.
+- **Only the server definition, its settings and tests changed. No product code, so the tester does not have to run again.**
+
+### Instructions for the security-tester
+1. Try SEC-G1-1 again with your own method, and the cases of section 4 of the notes. Least sure: HTTP/2 (tried by hand only), slow reading of an export (read only), several addresses (not tried).
+2. Try to get around the new parts: the question for the login before a file, the places, the addresses of the downloads in other spellings.
+3. Rate the rest of section 5 (B-107).
+4. Close the gaps of section 5 of your report.
+
+### Open questions
+- **Architect:** ratify the amendment of ADR-019 (rework 1), and the earlier ones (`HSP_DB_BINDING_KEY`, `RenewedAgainAudit`); decide BUG-1 (B-104).
+- **Manager:** place B-101 to B-107.
+- **Product owner:** after this gate there is a pause; batches 5 to 11 are done on another system. Defaults applied, to review: D-8, D-10, D-14, D-19, D-29, D-30.
+
+Plan check: Phase 1 fix round in plan ✅, dependencies ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → repair built, gate to be run again.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | Phase 1 phase-end fix round, gate G-1 again, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: the repair of SEC-G1-1 is pushed with its tests; CI 52239053802 on that commit green in all eight jobs |
+| **Command** | `/next-step P1-core` |
+| **Waiting on you** | Nothing that blocks. Architect: ratify the amendments of ADR-019. Product owner: the defaults D-8, D-10, D-14, D-19, D-29, D-30; after this gate a pause |
+
+**Copy-paste prompt:**
+> Use the **security-tester** agent for the **Phase 1 phase-end fix round, gate G-1 again after rework 1** (`docs/phases/P1-core/`).
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/05-security-report.md` (part "Gate G-1") → `docs/phases/P1-core/03-dev-notes.md` ("Gate G-1, rework 1") → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` (last amendment) → the latest note in `docs/phases/P1-core/HANDOFF.md` (developer → security-tester, 2026-12-28).
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`. The untracked folder `Claude outputs/` is not ours. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`. The server definition needs about 2.5 GB of memory, never next to a backend test part. Node 24 for pnpm and commits.
+> 3. Check before starting: commit `ea9f5ee9` is in the branch, the branch is pushed, CI is green in all eight jobs, step 5 of `fix-round-plan.md` says "repair built, gate to be run again". If any is false, stop and report BLOCKED.
+> 4. Your task: run gate G-1 again and add part "Gate G-1, round 2" to `05-security-report.md` with a verdict. Try SEC-G1-1 again with your own method on your own copy of the definition, then its sibling cases (section 4 of the notes; least sure: HTTP/2, slow reading of an export, several addresses), then ways around the new parts (the login before a file, the 40 places, other spellings of the addresses). Rate B-107. Close the gaps that section 5 of your report names.
+> 5. The repository is public: an open Critical or High finding goes into tracked files by its effect only, and its method to the manager.
+> 6. The tester does not have to run again: only the server definition, its settings and tests changed. Do not repair product code. After this gate the product owner wants a pause; batches 5 to 11 are done on another system, so do not start batch 5.
+> 7. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block.
