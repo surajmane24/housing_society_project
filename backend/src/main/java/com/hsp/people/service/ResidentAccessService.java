@@ -101,14 +101,14 @@ public class ResidentAccessService {
             throw new IllegalArgumentException("Not a resident role: " + residentRole);
         }
         if (!neutral) {
-            limit.take(caller); // F-025 AC-12.7; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
+            limit.takeOnFlat(caller); // F-025 AC-12.7, B-116: every number that is looked at counts, whatever becomes of the request; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
         }
         try {
             commands.refuseNumberInUse(mobile, null, neutral);
             addresses.check(email, null, Set.of(residentRole), emailField);
         } catch (HspException e) {
             if (!neutral) {
-                limit.refused(caller, PeopleAdminLimit.Kind.INVITE, e);
+                limit.refusedOnFlat(caller, PeopleAdminLimit.Kind.INVITE, e);
             }
             throw e;
         }

@@ -8,23 +8,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsp.common.security.Role;
-import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
+import com.hsp.common.testsupport.TestLogin;
 import com.hsp.common.testsupport.TestPeople;
+import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.FlatApi;
 import com.hsp.flat.ImportFiles;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import java.sql.Timestamp;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -236,5 +242,118 @@ class AdminLimitIT extends AccountTestBase {
         }
         assertThat(counted(admin)).isEqualTo(50);
         assertThat(audits(admin, "ADMIN_LIMIT_REACHED")).hasSize(1);
+    }
+
+    private int records(LoggedIn admin) {
+        return owner.queryForObject("select count(*) from audit_log where action = 'ADMIN_ACTION_REFUSED' and target_id = ?", Integer.class, admin.member().getId());
+    }
+
+    /** The two screens that name several people, with a flat that is ready for them. */
+    private Several several(String screen, LoggedIn admin) throws Exception {
+        FlatApi flats = new FlatApi(mvc);
+        String flat = flats.flat(admin, flats.wing(admin, "A"), "1");
+        Member first = login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        flats.post(admin, "/api/v1/flats/" + flat + "/owners", "{\"person\":" + FlatApi.existing(first.getId()) + ",\"ownerSince\":\"2019-01-01\",\"flatVersion\":" + flats.flatVersion(admin, flat)
+                + "}").andExpect(status().isCreated());
+        return (date, people) -> screen.equals("tenancy")
+                ? flats.post(admin, "/api/v1/flats/" + flat + "/tenancy", "{\"tenants\":[" + String.join(",", people) + "],\"primaryIndex\":0,\"movedInOn\":\"" + date + "\",\"flatVersion\":"
+                        + flats.flatVersion(admin, flat) + "}")
+                : flats.post(admin, "/api/v1/flats/" + flat + "/transfer", "{\"date\":\"" + date + "\",\"newOwners\":[" + String.join(",", people) + "],\"primaryIndex\":0,\"flatVersion\":"
+                        + flats.flatVersion(admin, flat) + "}");
+    }
+
+    private interface Several {
+        ResultActions send(String date, List<String> people) throws Exception;
+    }
+
+    private static String someone() {
+        return FlatApi.newPerson("Omkar Test", number());
+    }
+
+    /** B-116 (AC-B116.1, .3, .4): refused at the first, a middle or the last person: every one up to and with him counts, with one record. Saved: one for each. */
+    @ParameterizedTest
+    @CsvSource({"tenancy,0", "tenancy,1", "tenancy,3", "transfer,0", "transfer,1", "transfer,3"})
+    void everyPersonLookedAtCountsWhenOneIsRefused(String screen, int refused) throws Exception {
+        LoggedIn admin = admin();
+        Several several = several(screen, admin);
+        String today = BusinessTime.today(clock).toString();
+        String used = login.active(admin.society(), Set.of(Role.OWNER)).person().getMobile().e164();
+        String foreign = admin().person().getMobile().e164();
+        int people = people(admin);
+        int count = 0;
+        for (String taken : List.of(used, foreign)) {
+            List<String> named = new ArrayList<>(List.of(someone(), someone(), someone(), someone()));
+            named.set(refused, FlatApi.newPerson("Omkar Test", taken));
+            several.send(today, named).andExpect(status().isConflict());
+            count += refused + 1;
+            assertThat(counted(admin)).isEqualTo(count);
+        }
+        assertThat(records(admin)).isEqualTo(2);
+        assertThat(people(admin)).as("nothing is saved").isEqualTo(people);
+        several.send(today, List.of(someone(), someone(), someone())).andExpect(status().is2xxSuccessful());
+        assertThat(counted(admin)).as("one for each new person").isEqualTo(count + 3);
+        assertThat(records(admin)).isEqualTo(2);
+    }
+
+    /** B-116 (AC-B116.2, .4): the request ends later for a reason that is not about a number: the people looked at count, without a record; none looked at, none counted. */
+    @ParameterizedTest
+    @ValueSource(strings = {"tenancy", "transfer"})
+    void everyPersonLookedAtCountsWhateverEndsTheRequest(String screen) throws Exception {
+        LoggedIn admin = admin();
+        Several several = several(screen, admin);
+        String today = BusinessTime.today(clock).toString();
+        String existing = FlatApi.existing(login.member(admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE).getId());
+        String unknown = FlatApi.existing(UUID.randomUUID());
+        String withoutAddress = "{\"name\":\"Omkar Test\",\"mobile\":\"" + number() + "\"}";
+        int people = people(admin);
+        // no number was looked at: the date, and a person who does not exist before anybody else
+        several.send(BusinessTime.today(clock).plusDays(9).toString(), List.of(someone(), someone())).andExpect(status().isBadRequest());
+        several.send(today, List.of(unknown, someone())).andExpect(status().isNotFound());
+        assertThat(counted(admin)).isZero();
+
+        several.send(today, List.of(someone(), unknown)).andExpect(status().isNotFound());
+        assertThat(counted(admin)).as("a person who does not exist").isEqualTo(1);
+        several.send(today, List.of(someone(), someone(), withoutAddress)).andExpect(status().isBadRequest());
+        assertThat(counted(admin)).as("a person without an address").isEqualTo(3);
+        several.send(today, List.of(existing, someone(), existing)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_LINKED"));
+        assertThat(counted(admin)).as("the same person twice").isEqualTo(4);
+        assertThat(records(admin)).isZero();
+        assertThat(people(admin)).as("nothing is saved").isEqualTo(people);
+    }
+
+    /** B-116 (AC-B116.2): the program itself fails at the end, when all people were looked at. */
+    @Test
+    void everyPersonLookedAtCountsWhenTheProgramFails() throws Exception {
+        LoggedIn admin = admin();
+        Several several = several("tenancy", admin);
+        owner.execute("create or replace function test_no_tenancy() returns trigger language plpgsql as $$ begin raise exception 'not now'; end $$");
+        owner.execute("create trigger test_no_tenancy before insert on tenancy for each row when (new.society_id = '" + admin.society().getId() + "') execute function test_no_tenancy()");
+        try {
+            several.send(BusinessTime.today(clock).toString(), List.of(someone(), someone(), someone())).andExpect(status().is5xxServerError());
+        } finally {
+            owner.execute("drop trigger test_no_tenancy on tenancy");
+            owner.execute("drop function test_no_tenancy()");
+        }
+        assertThat(counted(admin)).isEqualTo(3);
+        assertThat(records(admin)).isZero();
+    }
+
+    /** B-116 (AC-B116.3): fewer actions left than people: the limit answers before the next number is looked at, the same for one in use and a free one. */
+    @ParameterizedTest
+    @ValueSource(strings = {"tenancy", "transfer"})
+    void fewerActionsLeftThanPeople(String screen) throws Exception {
+        LoggedIn admin = admin();
+        Several several = several(screen, admin);
+        String today = BusinessTime.today(clock).toString();
+        String used = login.active(admin.society(), Set.of(Role.OWNER)).person().getMobile().e164();
+        did(admin, 48);
+        several.send(today, List.of(someone(), someone(), FlatApi.newPerson("Omkar Test", used))).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("ADMIN_ACTIONS"));
+        assertThat(counted(admin)).as("the two who were looked at").isEqualTo(50);
+        for (String third : List.of(used, number())) {
+            several.send(today, List.of(FlatApi.newPerson("Omkar Test", third))).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("ADMIN_ACTIONS"));
+        }
+        assertThat(counted(admin)).isEqualTo(50);
+        assertThat(records(admin)).isZero();
+        assertThat(audits(admin, "ADMIN_LIMIT_REACHED")).as("one record an hour").hasSize(1);
     }
 }
