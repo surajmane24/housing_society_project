@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
-/** B-091, D-27: when a message to a former address that found no place of the day is tried again, and when it is given up. Days are days in India. */
+/** B-091, D-27: when a message to a former address that found no place of the day is tried again, and when it is given up, counted from the change. Days are days in India. */
 final class HeldMails {
 
     /** Its address is kept no longer than this; the same age is fixed in the clean-up function of V38. */

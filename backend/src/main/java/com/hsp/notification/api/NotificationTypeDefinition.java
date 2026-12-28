@@ -197,8 +197,8 @@ public final class NotificationTypeDefinition {
         }
 
         /**
-         * B-091: the message to the mailbox a person had ({@link MailClass#CHANGED}). Without a place of the day it waits for the next one, with its
-         * address in {@code held_mail}; so its text may hold no secret Value.
+         * B-091: the message to the mailbox a person had ({@link MailClass#CHANGED}). Its address is stored with the change ({@code held_mail}, B-112)
+         * and the worker sends it; without a place of the day it waits for the next one. So its text may hold no secret Value.
          */
         public Builder formerAddressMail() {
             this.mailClass = MailClass.CHANGED;

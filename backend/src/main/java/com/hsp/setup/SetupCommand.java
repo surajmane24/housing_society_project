@@ -11,6 +11,7 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
+import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.MailCheck;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.people.service.PeopleCommandService;
@@ -124,8 +125,10 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
         boolean accepted = outcome.map(NotificationService.MailOutcome::accepted).orElse(false);
         boolean waiting = outcome.map(NotificationService.MailOutcome::waiting).orElse(false);
         String why = outcome.map(o -> o.reason() == null ? "" : " (" + o.reason() + ")").orElse("");
+        boolean nextDay = outcome.map(o -> o.reason() == DeliveryReason.HELD_FOR_NEXT_DAY).orElse(false);
         System.out.println(label + ": " + (accepted ? "accepted by the mail server."
-                : waiting ? "waits, because the e-mails of today are used up. The server sends it after midnight (India)." : "not sent" + why + "."));
+                : nextDay ? "waits, because the e-mails of today are used up. The server sends it after midnight (India)."
+                : waiting ? "not sent yet" + why + ". The running server tries again within the next minutes." : "not sent" + why + "."));
         return accepted;
     }
 

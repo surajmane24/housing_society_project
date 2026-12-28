@@ -55,6 +55,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * would send the masked text; the person asks for a new code. When the server stops first, the lease runs out and the interruption rule
  * of {@link DeliveryWorker} marks the Delivery {@code FAILED INTERRUPTED} (it is never sent again).
  *
+ * <p>B-112: the message to the mailbox a person had ({@link MailClass#CHANGED}) holds no secret and must not be lost, so nothing of it is in memory only:
+ * its address is stored with the change ({@code held_mail}) and {@link DeliveryWorker} sends it, at once from a thread of this class or in any later round.
+ *
  * <p>B-046: this server keeps at most {@code hsp.notification.dispatch-queue} sends, waiting and running together. The place is taken inside
  * the transaction: when none is left the caller gets {@code NOTIFICATIONS_BUSY} at once and nothing is stored. Login codes do not come
  * here; they have their own queues ({@code LoginCodeDispatcher}).
@@ -104,13 +107,16 @@ public class NotificationDispatcher {
      * Inside the transaction of {@code requestNow}, after the expansion has been flushed: claims the Deliveries of the request and, when
      * the transaction commits, sends them. After a rollback nothing was stored and nothing is sent (BR-2). The Values stay in memory only.
      * {@code to} is the address of a type with {@code addressFromRequest} (F-025 design 5.7), else null; it stays in memory only, too.
-     * With {@code unnamed} the texts name no person (B-097).
+     * With {@code unnamed} the texts name no person (B-097). A message to a former mailbox is stored completely and sent by the worker (B-112).
      */
     public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("The dispatcher is called inside the transaction of requestNow");
         }
-        UUID society = SocietyContext.require();
+        if (type.mailClass() == MailClass.CHANGED) {
+            storeAndSendAfterCommit(requestId, type, to);
+            return;
+        }
         String actor = AuditLog.currentActor();
         Instant now = clock.instant();
         Instant leaseUntil = now.plus(properties.lease()).truncatedTo(ChronoUnit.MICROS);
@@ -125,6 +131,16 @@ public class NotificationDispatcher {
         }
         Map<String, Value> secret = Map.copyOf(values);
         runAfterCommit(type.code(), () -> sendAll(type, secret, to, unnamed, claimed, languageOf, leaseUntil, actor));
+    }
+
+    /** B-112: the stored text and the stored address are the whole message, so the server may stop at any moment before the send: the next round finds it. */
+    private void storeAndSendAfterCommit(UUID requestId, NotificationTypeDefinition type, EmailAddress to) {
+        String actor = AuditLog.currentActor();
+        Instant now = clock.instant();
+        List<UUID> waiting = notifications.findByRequestId(requestId).stream().map(Notification::getId).filter(id -> store.keepAddress(id, to.value(), now) > 0).toList();
+        if (!waiting.isEmpty()) {
+            runAfterCommit(type.code(), () -> waiting.forEach(id -> worker.sendIfDue(id, actor)));
+        }
     }
 
     /**
@@ -229,11 +245,6 @@ public class NotificationDispatcher {
         OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(), c.priority(),
                 c.type(), title, body, c.attemptCount(), to);
         Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
-        if (skip.isPresent() && type.mailClass() == MailClass.CHANGED && HeldMails.noPlace(skip.get())) {
-            // B-091: never left out. Its stored text holds no secret, so the worker can send it the next day
-            worker.hold(c, leaseUntil, to.value(), clock.instant(), actor);
-            return;
-        }
         if (skip.isPresent()) {
             worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, skip.get(), Finish.SKIPPED, null, actor);
             return;

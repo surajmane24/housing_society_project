@@ -147,9 +147,9 @@ They stood only in the prompts. They add to `CLAUDE.md`.
 | D-33 | B-097: the name of the society stays in the mails | design 0.3 |
 | D-34 | B-104: what "System status" asks (planned, batch 11) | design 13.8 |
 | D-35 | B-105: the limit text names the real time (planned, batch 9) | design 13.8 |
-| D-38 | B-111: two codes of one number may be less than 60 seconds apart when one is from the reserve of a known device (planned, before gate G-2) | design 14.8 |
+| D-38 | B-111: two codes of one number may be less than 60 seconds apart when one is from the reserve of a known device (built) | design 14.8 |
 | D-39 | B-097: the text of the code mail to a present address that is not confirmed (a draft of the developer, built) | design 14.8 |
-| D-40 | B-112: the former address is stored for every message to a former mailbox until it is sent, 3 days at most; it changes D-27 (planned, before gate G-2) | design 14.8 |
+| D-40 | B-112: the former address is stored for every message to a former mailbox until it is sent, 3 days at most; it changes D-27 (built) | design 14.8 |
 
 plan 5 = `fix-round-plan.md` section 5 · requirements 5 = `01-requirements.md` section 5 · design = `02-design.md`
 

@@ -3,6 +3,7 @@ package com.hsp.notification.service;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.Channel;
+import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.DeliveryStatus;
 import com.hsp.notification.api.NotificationRequest;
 import com.hsp.notification.api.NotificationService;
@@ -11,6 +12,8 @@ import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.delivery.NotificationDispatcher;
+import com.hsp.notification.entity.DeliveryAttempt;
+import com.hsp.notification.repository.DeliveryAttemptRepository;
 import com.hsp.notification.repository.DeliveryRepository;
 import com.hsp.notification.repository.NotificationRepository;
 import com.hsp.notification.repository.NotificationRequestRepository;
@@ -44,15 +47,17 @@ public class DefaultNotificationService implements NotificationService {
     private final NotificationRequestRepository requests;
     private final NotificationRepository notifications;
     private final DeliveryRepository deliveries;
+    private final DeliveryAttemptRepository attempts;
     private final Clock clock;
     private final NotificationDispatcher dispatcher;
     private final SocietyNotificationSettingsService societySettings;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
             ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests,
-            NotificationRepository notifications, DeliveryRepository deliveries, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
+            NotificationRepository notifications, DeliveryRepository deliveries, DeliveryAttemptRepository attempts, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
         this.notifications = notifications;
         this.deliveries = deliveries;
+        this.attempts = attempts;
         this.dispatcher = dispatcher;
         this.societySettings = societySettings;
         this.processor = processor;
@@ -176,7 +181,13 @@ public class DefaultNotificationService implements NotificationService {
     public List<MailOutcome> mailOutcomes(String type, String key) {
         return requests.findByTypeAndRequestKey(type, key).stream().flatMap(r -> notifications.findByRequestId(r.getId()).stream())
                 .flatMap(n -> deliveries.findByNotificationId(n.getId()).stream()).filter(d -> d.getChannel() == Channel.EMAIL)
-                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getStatus() == DeliveryStatus.QUEUED, d.getReason())).toList();
+                .map(d -> new MailOutcome(d.getStatus() == DeliveryStatus.SENT, d.getStatus() == DeliveryStatus.QUEUED,
+                        d.getStatus() == DeliveryStatus.QUEUED ? reasonOfLastTry(d.getId()) : d.getReason())).toList();
+    }
+
+    private DeliveryReason reasonOfLastTry(UUID delivery) {
+        List<DeliveryAttempt> tries = attempts.findByDeliveryIdInOrderByStartedAtAsc(List.of(delivery));
+        return tries.isEmpty() ? null : tries.getLast().getReason();
     }
 
     @Override

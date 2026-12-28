@@ -184,6 +184,28 @@ class OperatorCommandIT extends MailpitSupport {
         }
     }
 
+    /** B-112: the mail server cannot be reached during the command. The operator reads the truth, and the running server sends the message to the old address later. */
+    @Test
+    void theRunningServerSendsWhatTheCommandCouldNot() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        UUID society = admin.society().getId();
+        String old = TestPeople.emailOf(mobile);
+        String address = "later" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                "spring.mail.host=127.0.0.1", "spring.mail.port=1", "hsp.notification.email.sender=smtp"));
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent yet (NO_CONNECTION). The running server tries again within the next minutes.")
+                .contains("Message to the new address l***@example.in: not sent (NO_CONNECTION).").contains("no message was sent").doesNotContain("used up").doesNotContain(address);
+        assertThat(jdbc.queryForObject("select to_address from held_mail where society_id = ?", String.class, society)).isEqualTo(old);
+
+        jdbc.update("update delivery set next_attempt_at = now() where society_id = ? and status = 'QUEUED'", society); // the minute is over
+        nts.sendOnly(society);
+        nts.sendOnly(society);
+        assertThat(mailsTo(old, 5000)).singleElement().satisfies(m -> assertThat(m.get("Text").asString()).contains("by the platform operator").doesNotContain(address));
+        assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, society)).isZero();
+    }
+
     /** AC-10.4, 10.6: refused with the reason and nothing changed; without a working mail server the change is made and the output says that nobody was told. */
     @Test
     void changeEmailSaysWhatItDidAndWhatItDidNot() {

@@ -28,10 +28,12 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -112,9 +114,18 @@ public class DeliveryWorker {
 
     /** Sends the waiting Deliveries of one Notification now (test message) in the name of {@code actor}; ones a worker holds are left to it. */
     public int sendNow(UUID notificationId, String actor) {
+        return sendOf(actor, (now, leaseUntil) -> store.claimDeliveriesOf(notificationId, now, leaseUntil, actor));
+    }
+
+    /** As {@link #sendNow}, for a message that every round may find, too (B-112): one that waits for its next try or for the next day is left alone. */
+    public int sendIfDue(UUID notificationId, String actor) {
+        return sendOf(actor, (now, leaseUntil) -> store.claimDueDeliveriesOf(notificationId, now, leaseUntil, actor));
+    }
+
+    private int sendOf(String actor, BiFunction<Instant, Instant, List<ClaimedDelivery>> claim) {
         Instant now = clock.instant();
         Instant leaseUntil = lease(now);
-        List<ClaimedDelivery> claimed = tx.execute(s -> store.claimDeliveriesOf(notificationId, now, leaseUntil, actor));
+        List<ClaimedDelivery> claimed = tx.execute(s -> claim.apply(now, leaseUntil));
         if (claimed == null || claimed.isEmpty()) {
             return 0;
         }
@@ -137,7 +148,7 @@ public class DeliveryWorker {
         PushChecks.Round pushRound = pushChecks.round(claimed, clock.instant());
         for (ClaimedDelivery c : claimed) {
             ContactFacts f = facts == null ? null : facts.get(c.memberId());
-            // B-091: a held message is about the address of the person himself and goes to the mailbox he had, whatever his status is now
+            // B-091: a message to a former mailbox is about the address of the person himself and goes to the mailbox he had, whatever his status is now
             if (c.held() == null && (f == null || !f.isActive())) {
                 // E-17: the person left or was deactivated after the Notification was made
                 finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PERSON_NOT_ACTIVE, Finish.SKIPPED, null, actor);
@@ -183,7 +194,11 @@ public class DeliveryWorker {
                 Optional<DeliveryReason> skip = sender.get().skipBeforeSend(message);
                 return skip.isPresent() ? CallResult.skipped(skip.get()) : CallResult.sent(sender.get().send(message));
             }), startBy);
-            task.future = pool.submit(task);
+            try {
+                task.future = pool.submit(task);
+            } catch (RejectedExecutionException e) {
+                task.withdraw(); // B-112: the server stops. Nothing reached a provider, so the message goes back to the queue for the next start
+            }
             calls.put(c, task);
         }
         int requeued = 0;
@@ -194,7 +209,7 @@ public class DeliveryWorker {
             try {
                 CallResult answer = task.await(properties.sendWait().toNanos());
                 if (c.held() != null && HeldMails.noPlace(answer.skipped())) {
-                    hold(c, leaseUntil, c.held().toAddress(), c.held().since(), actor); // again no place: one more day
+                    hold(c, leaseUntil, actor); // never left out: one more day
                     continue;
                 }
                 if (answer.skipped() != null) {
@@ -378,19 +393,17 @@ public class DeliveryWorker {
     }
 
     /**
-     * B-091: no place of the day is left for the message to a former address, so it waits for the next day, with its address. A message that would then
-     * be waiting for more than 3 days ends as Skipped (D-27).
-     *
-     * @param since when it first found no place
+     * B-091: no place of the day is left for the message to a former address, so it waits for the next day. A message that would then be waiting for
+     * more than 3 days since the change ends as Skipped (D-27).
      */
-    void hold(ClaimedDelivery c, Instant leaseUntil, String toAddress, Instant since, String actor) {
+    private void hold(ClaimedDelivery c, Instant leaseUntil, String actor) {
         Instant now = clock.instant();
         Instant sendAfter = HeldMails.nextRound(now);
-        if (HeldMails.over(since, sendAfter)) {
+        if (HeldMails.over(c.held().since(), sendAfter)) {
             finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.DAILY_EMAIL_LIMIT, Finish.SKIPPED, null, actor);
             return;
         }
-        Boolean held = tx.execute(s -> store.hold(c, leaseUntil, toAddress, sendAfter, now, actor));
+        Boolean held = tx.execute(s -> store.hold(c, leaseUntil, sendAfter, now, actor));
         if (!Boolean.TRUE.equals(held)) {
             log.warn("Delivery {} was no longer held by this server; it does not wait for the next day", c.id());
         }

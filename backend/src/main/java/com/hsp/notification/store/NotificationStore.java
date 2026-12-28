@@ -308,7 +308,7 @@ public class NotificationStore {
 
     // ---- Deliveries (design 5.4)
 
-    /** B-091: a message that waits for the next day ({@code held_mail}): the address it goes to, and when it first found no place. */
+    /** A message to a former mailbox ({@code held_mail}, B-091, B-112): the address it goes to, and when it was asked for. */
     public record HeldMail(String toAddress, Instant since) {
 
         /** Never the address (AC-18.3). */
@@ -401,12 +401,22 @@ public class NotificationStore {
 
     /** The same claim for given Deliveries of one Notification (dispatcher, test message); ones held by a worker are skipped. */
     public List<ClaimedDelivery> claimDeliveriesOf(UUID notificationId, Instant now, Instant leaseUntil, String actor) {
+        return claimOf(notificationId, false, now, leaseUntil, actor);
+    }
+
+    /** As {@link #claimDeliveriesOf}, but only what is due: one that another server put back to wait keeps waiting. */
+    public List<ClaimedDelivery> claimDueDeliveriesOf(UUID notificationId, Instant now, Instant leaseUntil, String actor) {
+        return claimOf(notificationId, true, now, leaseUntil, actor);
+    }
+
+    private List<ClaimedDelivery> claimOf(UUID notificationId, boolean dueOnly, Instant now, Instant leaseUntil, String actor) {
         List<UUID> ids = jdbc.sql("""
                 select id from delivery
                  where notification_id = :notification and status in ('QUEUED', 'HELD') and claimed_until is null and deleted_at is null
+                   and (not :dueOnly or next_attempt_at <= :now)
                  order by id
                  for update skip locked
-                """).param("notification", notificationId).query(UUID.class).list();
+                """).param("notification", notificationId).param("dueOnly", dueOnly).param("now", Timestamp.from(now)).query(UUID.class).list();
         return claim(ids, now, leaseUntil, actor);
     }
 
@@ -454,13 +464,28 @@ public class NotificationStore {
                 rs.getString("to_address") == null ? null : new HeldMail(rs.getString("to_address"), rs.getTimestamp("held_since").toInstant()))).list();
     }
 
-    // ---- messages that wait for the next day (B-091, V38)
+    // ---- messages to a former mailbox (B-091, B-112, V38)
 
     /**
-     * No place of the day was left for a claimed Delivery: it goes back to the queue until {@code sendAfter}, with its address. The attempt is finished
+     * B-112: keeps the address for the waiting Deliveries of one Notification, in the transaction that stored them, so that a server that stops loses
+     * nothing. {@link #forgetHeldMail} removes it with the result. Returns how many wait; a Delivery that is over already gets no address.
+     */
+    public int keepAddress(UUID notificationId, String toAddress, Instant now) {
+        List<UUID> ids = jdbc.sql("select id from delivery where notification_id = :notification and status = 'QUEUED' and deleted_at is null")
+                .param("notification", notificationId).query(UUID.class).list();
+        for (UUID id : ids) {
+            jdbc.sql("insert into held_mail (id, society_id, delivery_id, to_address, send_after, created_at) values (:id, :society, :delivery, :to, :now, :now)")
+                    .param("id", UUID.randomUUID()).param("society", com.hsp.common.tenancy.SocietyContext.require()).param("delivery", id)
+                    .param("to", toAddress).param("now", Timestamp.from(now)).update();
+        }
+        return ids.size();
+    }
+
+    /**
+     * No place of the day was left for a claimed Delivery with a kept address: it goes back to the queue until {@code sendAfter}. The attempt is finished
      * as not sent and does not count as a try. Only while this server still holds the lease; false when it was lost, then nothing changes.
      */
-    public boolean hold(ClaimedDelivery c, Instant leaseUntil, String toAddress, Instant sendAfter, Instant now, String actor) {
+    public boolean hold(ClaimedDelivery c, Instant leaseUntil, Instant sendAfter, Instant now, String actor) {
         int changed = jdbc.sql("""
                 update delivery set next_attempt_at = :after, claimed_until = null, attempt_count = attempt_count - 1,
                        updated_at = :now, updated_by = :actor, version = version + 1
@@ -471,11 +496,7 @@ public class NotificationStore {
             return false;
         }
         finishAttempt(c.attemptId(), "NOT_SENT", DeliveryReason.HELD_FOR_NEXT_DAY, now, actor);
-        jdbc.sql("""
-                insert into held_mail (id, society_id, delivery_id, to_address, send_after, created_at) values (:id, :society, :delivery, :to, :after, :now)
-                on conflict (delivery_id) do update set send_after = excluded.send_after
-                """).param("id", UUID.randomUUID()).param("society", com.hsp.common.tenancy.SocietyContext.require()).param("delivery", c.id())
-                .param("to", toAddress).param("after", Timestamp.from(sendAfter)).param("now", Timestamp.from(now)).update();
+        jdbc.sql("update held_mail set send_after = :after where delivery_id = :delivery").param("after", Timestamp.from(sendAfter)).param("delivery", c.id()).update();
         return true;
     }
 
@@ -484,7 +505,7 @@ public class NotificationStore {
         jdbc.sql("delete from held_mail where delivery_id = :id").param("id", deliveryId).update();
     }
 
-    /** Messages of all societies that found no place for 3 days: Skipped, and the address is gone. Only caller: {@code NotificationCleanupJob}. */
+    /** Messages of all societies that could not go out for 3 days: Skipped, and the address is gone. Only caller: {@code NotificationCleanupJob}. */
     public int purgeHeldMail() {
         return jdbc.sql("select hsp_rls.purge_held_mail()").query(Integer.class).single();
     }

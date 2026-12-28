@@ -19,6 +19,7 @@ import com.hsp.notification.api.NotificationService;
 import com.hsp.notification.api.NotificationTypeDefinition;
 import com.hsp.notification.api.RecipientRule;
 import com.hsp.notification.api.Value;
+import com.hsp.notification.delivery.DeliveryWorker;
 import com.hsp.notification.service.NotificationCleanupJob;
 import com.hsp.notification.store.NotificationStore;
 import com.hsp.people.entity.Member;
@@ -37,20 +38,24 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * B-091 (AC-B091.2, .3): the message to the mailbox a person had, when no place of the day is left. It waits for the next day, goes out once and is never
- * left out for a missing place before 3 days are over; its address is gone with the result. The sender is the recording one; with the real counters and a
+ * left out for a missing place before 3 days are over; its address is gone with the result. B-112: the same when the server stops before the first try. The sender is the recording one; with the real counters and a
  * real mail server: {@code AccountMailLimitSecurityTesterIT}.
  */
 @ExtendWith(OutputCaptureExtension.class)
@@ -66,6 +71,8 @@ class HeldMailIT extends AbstractIntegrationTest {
     @Autowired TransactionTemplate tx;
     @Autowired MutableClock clock;
     @Autowired JdbcTemplate app;
+    @Autowired AutowireCapableBeanFactory beans;
+    @Autowired DeliveryWorker worker;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender email;
     final JdbcTemplate owner = OwnerJdbc.template();
     private Member member;
@@ -93,6 +100,19 @@ class HeldMailIT extends AbstractIntegrationTest {
         SocietyContext.runAs(m.getSocietyId(), () -> tx.execute(s -> notifications.requestNow(NotificationRequest.of(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD)
                 .key("t:" + UUID.randomUUID()).recipients(RecipientRule.persons(m.getId())).toAddress(EmailAddress.of(address)).value("name", Value.text("Asha Test"))
                 .value("society", Value.text("Green Park")).value("when", Value.text("10-May-2027 12:00")).value("by", Value.label("loginemail.by.admin")).build())));
+    }
+
+    /** The change is saved and the server stops before the message is tried: whatever would run after the commit does not run. */
+    private void tellAndStop(String address) {
+        assertThatThrownBy(() -> SocietyContext.runAs(society, () -> tx.executeWithoutResult(s -> {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    throw new IllegalStateException("the server stopped");
+                }
+            });
+            tell(member, address);
+        }))).hasMessage("the server stopped");
     }
 
     /** The message finds no place; {@code days} more rounds after midnight will find none either. */
@@ -305,6 +325,121 @@ class HeldMailIT extends AbstractIntegrationTest {
         }
         // an old request goes with everything that belongs to it, also the address
         owner.update("delete from notification_request where society_id = ?", society);
+        assertThat(held()).isEmpty();
+    }
+
+    /** B-112 (AC-B112.2): two servers start again at the same moment and find messages that were never tried. */
+    @Test
+    void messagesThatWereNeverTriedGoOutOnceWithTwoServers() throws Exception {
+        int messages = 30;
+        for (int i = 0; i < messages; i++) {
+            tellAndStop(i + to);
+        }
+        assertThat(held()).hasSize(messages);
+        assertThat(email.calls()).isEmpty();
+        email.delay(5);
+        CountDownLatch go = new CountDownLatch(1);
+        try (ExecutorService servers = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> rounds = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                rounds.add(servers.submit(() -> {
+                    go.await();
+                    return nts.sendOnly(society);
+                }));
+            }
+            go.countDown();
+            for (Future<?> round : rounds) {
+                round.get();
+            }
+        }
+        nts.sendOnly(society);
+        assertThat(email.calls()).hasSize(messages);
+        assertThat(email.calls().stream().map(m -> m.addressOverride().value()).distinct()).hasSize(messages);
+        assertThat(held()).isEmpty();
+    }
+
+    /** B-112 (AC-B112.2): the server that made the change and a round of another one want to send the message at the same moment, many times. */
+    @Test
+    void theFirstTryAndARoundOfAnotherServerNeverSendTwice() throws Exception {
+        int messages = 40;
+        AtomicBoolean done = new AtomicBoolean();
+        try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+            Future<?> rounds = other.submit(() -> {
+                while (!done.get()) {
+                    nts.sendOnly(society);
+                }
+            });
+            try {
+                for (int i = 0; i < messages; i++) {
+                    tell(member, i + to);
+                }
+            } finally {
+                done.set(true);
+            }
+            rounds.get();
+        }
+        nts.sendOnly(society);
+        assertThat(email.calls().stream().map(m -> m.addressOverride().value()).distinct()).hasSize(messages);
+        assertThat(email.calls()).hasSize(messages);
+        assertThat(nts.deliveriesOf(member.getId())).allSatisfy(d -> assertThat(d).containsEntry("status", "SENT").containsEntry("attempt_count", 1));
+        assertThat(held()).isEmpty();
+    }
+
+    /** B-112: a round of another server was faster and found no place. The first try of the server that made the change then leaves the message until the next day. */
+    @Test
+    void theFirstTryLeavesAMessageThatWaitsAlready() {
+        tellAndStop(to);
+        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
+        nts.sendOnly(society);
+        UUID notification = (UUID) delivery().get("notification_id");
+        assertThat(SocietyContext.runAs(society, () -> worker.sendIfDue(notification, "server-a"))).isZero();
+        assertThat(email.calls()).isEmpty();
+        assertThat(nts.attemptsOf((UUID) delivery().get("id"))).singleElement().satisfies(a -> assertThat(a).containsEntry("reason", "HELD_FOR_NEXT_DAY"));
+        at(DAY.plusDays(1), LocalTime.of(0, 6));
+        assertThat(SocietyContext.runAs(society, () -> worker.sendIfDue(notification, "server-a"))).isEqualTo(1);
+        assertThat(email.calls()).hasSize(1);
+        assertThat(held()).isEmpty();
+    }
+
+    /** B-112 (AC-B112.1): the server is stopping and takes no new send any more. Nothing reached the mail server, so the next start sends the message. */
+    @Test
+    void aServerThatIsStoppingGivesTheMessageBack() {
+        tellAndStop(to);
+        DeliveryWorker stopping = beans.createBean(DeliveryWorker.class);
+        beans.destroyBean(stopping);
+        SocietyContext.runAs(society, stopping::sendDue);
+        assertThat(email.calls()).isEmpty();
+        assertThat(delivery()).containsEntry("status", "QUEUED").containsEntry("attempt_count", 0).containsEntry("claimed_until", null);
+        assertThat(held()).hasSize(1);
+        nts.sendOnly(society);
+        assertThat(email.calls()).singleElement().satisfies(m -> assertThat(m.addressOverride().value()).isEqualTo(to));
+        assertThat(delivery()).containsEntry("status", "SENT");
+        assertThat(held()).isEmpty();
+    }
+
+    /** B-112 (AC-B112.3): the address is gone with the result, whatever it is. Interrupted and Skipped are in the tests above. */
+    @Test
+    void theAddressIsGoneWithEveryResultOfTheFirstTry(CapturedOutput output) {
+        tell(member, to);
+        assertThat(held()).as("sent").isEmpty();
+        email.answer(SendResult.permanent(DeliveryReason.ADDRESS_REFUSED));
+        tell(member, "refused" + to);
+        assertThat(held()).as("refused").isEmpty();
+        email.failWith(new IllegalStateException("not expected, for " + to));
+        tell(member, "broken" + to);
+        assertThat(held()).as("an error of the sender").isEmpty();
+        assertThat(nts.deliveriesOf(member.getId())).extracting(d -> d.get("status") + " " + d.get("reason"))
+                .containsExactlyInAnyOrder("SENT null", "FAILED ADDRESS_REFUSED", "FAILED PROVIDER_ERROR");
+        assertThat(email.calls()).as("none is tried again").hasSize(3);
+        assertThat(output.getAll()).doesNotContain(to);
+    }
+
+    /** No e-mail is set up: the message is over with the change, so no address is kept for it. */
+    @Test
+    void withoutEmailNoAddressIsKept() {
+        email.setUp(false);
+        tell(member, to);
+        assertThat(delivery()).containsEntry("status", "SKIPPED").containsEntry("reason", "NOT_SET_UP");
         assertThat(held()).isEmpty();
     }
 
