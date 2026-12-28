@@ -7,6 +7,7 @@ import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AuthApi;
+import com.hsp.common.testsupport.MutableClock;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.RecordingLoginCodeSender;
 import com.hsp.common.testsupport.TestLogin;
@@ -18,11 +19,13 @@ import com.hsp.notification.api.RecipientRule;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.config.F010NotificationTypes;
 import com.hsp.people.entity.Member;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,13 +49,16 @@ class EmailDeliveryIT extends MailpitSupport {
     @Autowired RecordingLoginCodeSender codes;
     @Autowired TestLogin login;
     @Autowired MockMvc mvc;
+    @Autowired MutableClock clock;
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
     @Autowired TransactionTemplate tx;
     final JdbcTemplate owner = OwnerJdbc.template();
 
     @BeforeEach
+    @AfterEach
     void freshDay() {
+        clock.reset();
         owner.update("delete from mail_daily_count");
     }
 
@@ -154,7 +160,9 @@ class EmailDeliveryIT extends MailpitSupport {
     @Test
     void dailyLimitSkipsAndOneLogLine(CapturedOutput output) throws Exception {
         NotificationWorld w = new NotificationWorld(login, mvc);
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        // a day of its own: the server writes the line once a day, and another test may have reached the limit of today already
+        clock.advance(Duration.ofDays(40));
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Kolkata"));
         owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'ACCOUNT', '00000000-0000-0000-0000-000000000000', 159)", today);
         Member one = w.person("One First", Role.OWNER);
         Member two = w.person("Two Second", Role.OWNER);
