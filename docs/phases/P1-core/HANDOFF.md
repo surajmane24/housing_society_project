@@ -396,3 +396,69 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 10. Commit `P1: test — gate G-1 <what>`, push, CI green. Set step 5 in `fix-round-plan.md` (tester part), append your note to `HANDOFF.md`, finish with `plan-check` and `handoff`. Next agent: the **security-tester** for gate G-1 when no Critical or Major defect is open; otherwise the **developer** with your list of defects. End with your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: the verdict for G-1, criteria passed / failed / partly / not run, defects with severity, your judgement of the points under 6, CI run number and counts, and the block.
+
+---
+
+## 2026-12-28 (after batch 4) — tester → security-tester (gate G-1)
+**Status:** step 5, tester part: **PASS WITH MINOR ISSUES** · **CI:** 52218937819, green in all eight jobs · **Details:** `04-test-report.md`, part "Gate G-1"
+
+**Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.** Please keep it like that.
+
+### What I did
+- 45 criteria of batches 2 to 4: 44 passed, AC-B004.9 partly. The 3 items of batch 1 passed. Every integration class runs in exactly one of the three jobs.
+- `smoke.sh` on this computer, 36 of 36. Then the definition started by hand: uploads, a report, limits with invented addresses, databases that are newer, changed or behind, an answer of 125 seconds, a real memory warning with its "ended".
+- V33 to V36 with 102,000 people and a million counted actions: 51 seconds, every other row unchanged.
+- Three test classes, 9 tests: `V34ReferencesTesterIT`, `LimitWindowTesterIT`, `OperatorWarningsTesterIT`. Counts: 1,701 unit, 2,214 integration (2 skipped, as before), 135 browser.
+- `HeavyPictures` again: the other person refused in 7 of 191 uploads, always in the first 20 seconds.
+
+### Defects, all Minor, none blocks
+- **BUG-1:** "System status" says "Not reachable" on every server. To be repaired before the first server that other people use; architect decides the way.
+- **BUG-2:** "wait a minute" is wrong for the import limits (up to 10 minutes or an hour). A text; business analyst has to agree.
+- **BUG-3:** the step says "NOT DONE" although it has migrated, when the check after the migration fails.
+
+### Instructions for the security-tester (design section 10, gate G-1)
+1. **Get around each limit of batch 3:** two sessions, two people, the count of a society, bodies without a length, other content types.
+2. **An invented caller address,** through the proxy and straight to the port.
+3. **B-028 and B-093 again.** V34: the audit log holds ids of people as text, which V34 does not look at (report, section 4, point 6).
+4. **No secret in the workflow; the owner's password nowhere in the running process.**
+5. **`HSP_DB_BINDING_KEY` (new, not in the design; ADR-012 and ADR-019, amended).** The application derives the key by SHA-256 from the setting and has it in its environment. Look at its strength, its change, what is written about it in logs and errors, and what somebody can do who reads the environment.
+6. **`RenewedAgainAudit`** chooses the society by itself (list in `GuardRails`): the developer asked for a review.
+7. BUG-1: if `/actuator/health` were forwarded, would that be acceptable? Your view helps the architect.
+
+### Where I am least sure
+- The browser suites and the mobile app were never run behind the proxy; I tried a few pages with Chrome.
+- The strict profiles were tried with settings only, never as a whole server.
+- "Red without the change" of `NoSecretAnywhereIT` is the developer's record.
+- A rise of memory over 12 hours was seen with samples only.
+
+### Open questions / blockers
+- None blocks. **Architect and Manager:** the rest of AC-B004.9, the way for BUG-1. **Business analyst:** the text of BUG-2. **Manager:** backlog items for BUG-1 to BUG-3.
+- **Defaults applied, product owner to review:** D-8, D-10, D-14, D-19, D-29, D-30.
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → tester part done, security-tester next
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | Phase 1 phase-end fix round, step 5, **gate G-1** over batches 1 to 4, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready** | ✅ yes: `04-test-report.md` is there, no Critical or Major defect, CI 52218937819 green |
+| **Waiting on the product owner** | Nothing that blocks. To review: D-8, D-10, D-14, D-19, D-29, D-30 |
+
+**Prompt to copy:**
+
+> You are the **security-tester** for the **Phase 1 phase-end fix round, step 5, gate G-1 over batches 1 to 4** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` → `docs/phases/P1-core/01-requirements.md` (batches 2 to 4) → `docs/phases/P1-core/02-design.md` (sections 0, 3, 4, 5.1 to 5.3, 7, 8, 10 "Gate G-1") → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` and ADR-012, each with its amendment → `docs/phases/P1-core/03-dev-notes.md` (all four batches) → `docs/phases/P1-core/04-test-report.md` → the latest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 5 in `fix-round-plan.md` shows the tester part as done, no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it), the newest CI run of the branch is green in all eight jobs. If it is red, read the log and report it first.
+> 4. Your task: test the security of batches 1 to 4 on your own evidence and write `docs/phases/P1-core/05-security-report.md` (part "Gate G-1") with the findings, their severity and their steps. Add tests of your own where a gap is left (names `…SecurityTesterIT`). Do not repair product code.
+> 5. Try: to get around each limit of batch 3 (two sessions, two people, the count of a society, a body without a length, another content type); an invented caller address, through the proxy and straight to the port; B-028 and B-093 again; no secret in the workflow and in the repository; the owner's password nowhere in the running process, its settings, its log and its errors; what the proxy lets through (paths, headers, sizes, HTTP); the rights of the application role on the new tables and functions of V34 to V36.
+> 6. Review and judge: **`HSP_DB_BINDING_KEY`** (new, not in the design: how the key is derived, its strength, its change, where it can be read, what somebody can do with it); `RenewedAgainAudit`, which chooses a society by itself; whether forwarding exactly `/actuator/health` would be acceptable (BUG-1); whether a warning to the operator can hold anything but ids and figures.
+> 7. **"A real server, a real domain and a certificate" stay "not run"** in your report, and so do a real mailbox and the device checks. Never report a check that did not run as passed. Defaults are not approved: write "Default applied, product owner to review". The repository is public: no personal data, no secret, no domain, weaknesses by their effect only.
+> 8. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own names and ports, and stop only what you started. `infra/server/smoke.sh` (project `hsp-servertest`, ports 18080 and 18443) needs about 2.5 GB of memory: never next to a backend test part. At most 2 backend test parts at a time, and only with 3 GB of memory free. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. Prefer CI for the full suites; a push cancels the run that is still going. The scratch folder is shared with earlier agents: work in a new folder of your own in it, delete only that one, and leave the older folders alone; the product owner decides about them.
+> 9. Never weaken, skip or simply repeat a failing test: read the log and find the cause. Only Critical and High findings block; Medium and Low go to the backlog with a planned phase.
+> 10. Commit `P1: security — gate G-1 <what>`, push, CI green. Set step 5 in `fix-round-plan.md`, append your note to `HANDOFF.md`, finish with `plan-check` and `handoff`. Next agent: the **developer** for step 6 (batches 5 and 6, design sections 5.4, 5.5 and 9) when no Critical or High finding is open; otherwise the **developer** with your list of findings, and then the gate again. End with your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: the verdict for G-1, findings with severity, your judgement of each point under 6, what was not run, CI run number and counts, and the block.
