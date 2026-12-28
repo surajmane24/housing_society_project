@@ -291,7 +291,7 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 5. `LimitFiguresTest` reads `.github`, `web/e2e`, `compose.yaml` and `.env.example`: no file there may set another figure. `infra/server/` should be added when it exists.
 6. The limits per network address are not touched by this batch; T-4.3 tests them behind the proxy.
 7. Test people in browser tests: delete `action_attempt` before `society_member`.
-8. The run after 52193378994 (documents only) was red once in `LoginCodeSendIT`: a race in the fake mail server of the tests, found and repaired (`03-dev-notes.md`, batch 3, section 8, cause 5). Look at the newest run of the branch before you start.
+8. Two runs after 52193378994 were red in older tests, without a change of product code: `LoginCodeSendIT` (a race in the fake mail server of the tests) and `OneTimeTimingIT` (one outlying time). Both repaired, no limit changed (`03-dev-notes.md`, batch 3, section 8, causes 5 and 6). Look at the newest run of the branch before you start.
 9. Run all unit tests, and after a change of a general setting (JSON, connection, security) also the classes of `notification`: my general JSON setting was wrong and only `NotificationSecurityTesterIT` saw it.
 
 ### Where I am least sure (for the tester at G-1)

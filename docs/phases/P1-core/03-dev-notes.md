@@ -283,18 +283,21 @@ A person without the permission uses no place (`RequestLimitIT`, `FlatImportLimi
 
 - **52191200102:** 1,673 unit tests, 1,096 + 1,065 = 2,161 integration tests (one skipped in each part, as before), 135 browser tests, contract without a difference.
 - **52194952748** (`3db13cf2`, documents only): **red** in `backend-integration-3` (8:34), the other six green. Cause 5 below.
-- **After the repair of cause 5** comes one more run, on the commit that adds this line. It is the newest run of the branch; its result is not written here, because a new commit would start the next one.
+- **52197660413** (`3a346386`, repair of cause 5): **red** in `backend-integration-1` (5:56), the other six green, `backend-integration-3` with the repaired test in 8:38. Cause 6 below.
+- **After the repair of cause 6** comes one more run, on the commit that adds this line. It is the newest run of the branch; its result is not written here, because a new commit would start the next one.
 - **52193378994:** 697 + 820 + 644 = 2,161 integration tests, the same number in three jobs (two skipped, as before). The longest job is `e2e-1` with 11:09; the times of the same job differ by up to three minutes between runs.
 - **The integration tests run in three jobs now:** `it-part-1.txt` (billing, complaints), `it-part-3.txt` (expenses, notices, notifications, reports), and the second job takes everything else, also the tests that batch 4 adds. **The names of the checks for B-088 are now:** `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `frontend`, `e2e-1`, `e2e-2`.
 
-**Red on the way, and why** (1 to 4: run 52188298449)
+**Red on the way, and why** (1 to 4: run 52188298449; 5 and 6 come from older tests, on commits that change no product code)
 1. `NotificationSecurityTesterIT`: a real fault of mine, deviation 3. Repaired in the code.
 2. Browser test of the bulk reminder with a double click: a real fault for the user, deviation 7. Repaired in the code, with a component test.
 3. `ImportExportTesterIT` (two tests) and `MoneySecurityTesterIT`: they ask for more than 20 import previews, or 6 reminder previews, for one person in a few seconds. **No figure was raised.** These are attack tests, not the normal work of a society; the requests are divided between committee members now, every assertion is the same. **To review:** whether 20 import previews in 10 minutes are enough is part of D-30.
 4. Three browser tests: the clean-up of the test people did not know the new rows in `action_attempt`, and what was left over disturbed the next two. All 22 clean-ups delete them now.
 5. `LoginCodeSendIT`, "Address already in use" (run 52194952748, on a commit with documents only; the test is from F-025): the fake mail server of the tests closed its port and opened the same one again at once, while its own thread still held it. Shown apart from HSP on Linux under load: 944 of 3,000 times without waiting for that thread, 0 of 3,000 with it. `FakeSmtpServer.stop()` waits for the thread now. Test code only.
+6. `OneTimeTimingIT.issueWithNotifications` (run 52197660413, F-006 AC-7.7 "at most 20 % longer with notifications"): 21.4 %, measured once: 426 ms of 2,414 ms. The same kind of work was measured three more times in the same run (two other classes) with 6.3, 7.7 and 10.4 %, and in this test with 7.3 to 10.3 % in the four runs before. One pause of the machine is as long as the whole measured step. Why it paused is not known. The step is measured three times now and the middle one counts; **the limit of 20 % is the same**. `NotificationTimingIT` and `NotificationTimingTesterIT` still measure once.
 
 **Older tests changed, with the reason**
+- `OneTimeTimingIT`, `FakeSmtpServer`: causes 5 and 6 above.
 - `UploadTriesIT`: its 60 pictures are refused for their number of scans now, because after 5 at the time limit the new rule answers. Same assertions.
 - `BulkDuesReminderIT`, `MoneyTypesTesterIT`: a press during another send may be 409 (AC-B004.3); in the second one it is pressed again and all totals must be the same as before.
 - `HeavyListRequestIT`: 200 KB of nothing is 413 now at five addresses, so as much as fits into 64 KB is sent there too.
