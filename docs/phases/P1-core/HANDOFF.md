@@ -668,3 +668,46 @@ Plan check: Phase 1 fix round in plan ✅, features of Phase 1 Done ✅, branch 
 > 5. Watch out: nothing of design section 13 is built, so B-104 to B-107 are not repaired. Never report as run: a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks. No default is approved (D-1 to D-37): write "Default applied, product owner to review". The repository is public: weaknesses by their effect only, no personal data, no secret.
 > 6. Documents only: no product code. Stage files by name, no `git add -A`. Commit `P1: manager — place B-101 to B-107, close gate G-1, hand-over for the pause`, push. Do not start batch 5.
 > 7. Finish with `plan-check`, append your note to `HANDOFF.md`, and end with your own ▶ START NEXT AGENT block. The next step is **the product owner's** (the pause; afterwards the developer for batch 5 on the other computer).
+
+---
+## 2026-12-28 13:20 — manager → product owner (gate G-1 closed, pause)
+**Feature:** Phase 1 phase-end fix round, step 5 closed  **Stage result:** DONE (gate G-1: APPROVED)
+**Plan status set to:** step 5 of `fix-round-plan.md` Done; batches 1 to 4 closed; milestone M1 stays "Fix round", paused
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit:** this note is in `P1: manager — place B-101 to B-107, close gate G-1, hand-over for the pause`  **Pushed:** yes
+**CI:** 52249516946 (the architect's documents) and 52245576974 green in all eight jobs. The run of this commit is in the Manager's report.
+
+### What I did
+- **Placed:** B-107 with SEC-G1-5 → batch 7 (T-7.4); B-102 and B-106 → batch 8 (T-8.5, T-8.6); B-105 → batch 9 (T-9.6); B-104 → batch 11 (T-11.6); B-101 and B-103 → Phase 2. B-107 is Medium. The architect's three proposals (`02-design.md` 11.3) are B-108 to B-110, Phase 2.
+- **Criteria:** the conditions of design section 13 are enough, with a few short ones added for B-102, B-106, B-107 and SEC-G1-5 (`fix-round-plan.md` section 3): 20 in all, no run of the business analyst.
+- **AC-B004.9** closed as "partly met, the rest accepted" (D-37, a default). The final run measures it again; the plan says when it opens again.
+- **Closed 10 items:** B-099, B-015, B-025, B-062, B-046, B-093, B-028, B-004, B-030, B-073. **40 items are open** in batches 5 to 11, with 141 criteria.
+- **Gate G-1 judged:** enough to close, because CI runs the case of SEC-G1-1 against the real application with 230 and 250 callers. Six points must run on the whole application at G-2 and in the final run (`fix-round-plan.md` section 7a).
+- **Hand-over for the pause:** [`pause-handover.md`](pause-handover.md): state, set-up, how the round runs, working rules, defaults D-1 to D-37, what only the product owner can do, first message and prompt for batch 5. README list "Before any server" brought up to date.
+
+### Self-verification
+- Points of my task covered: 5 of 5. Evidence I looked at myself: the migrations V34 to V36, `ProxyLimitsIT`, the `Caddyfile`, `smoke.sh`, the server `compose.yaml`, `ci.yml`, the log of CI 52245576974 (counts, times, 376 integration classes and none twice).
+- ⚠️ I ran no test myself: documents only, and CI had just run everything on the same product code.
+- ⚠️ The disk space in the set-up list is an estimate, and the set-up was not tried on another computer.
+- Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
+
+### Instructions for the product owner
+1. Pause. Nothing has to be answered. Better: answer **D-25 with D-5 and D-17** before batch 5.
+2. On the other computer: `pause-handover.md` section 2, then the first message of its section 7.
+
+### Open questions / blockers
+- Nothing blocks. No default is approved (D-1 to D-37).
+
+Plan check: Phase 1 fix round in plan ✅, all nine features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 5 → Done, step 6 next after the pause.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | **You, the product owner** (the pause and the new computer), then `developer` for batch 5 |
+| **Feature** | Phase 1 phase-end fix round, step 6, **batch 5** (B-089, B-090, B-095; T-5.1 to T-5.5; V37), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, on the other computer after `pause-handover.md` section 2: requirements and design of batch 5 are done, gate G-1 is closed |
+| **Command** | No slash command knows a phase folder. Use the message below |
+| **Waiting on you** | Set up the computer. Optional before batch 5: D-25 with D-5 and D-17 (without an answer the default is built) |
+
+**Copy-paste message for the new session** (it leads to the full prompt of the developer, `pause-handover.md` section 7):
+> Go on with the Phase 1 phase-end fix round. Read `CLAUDE.md`, then `docs/phases/P1-core/pause-handover.md` completely, then sections 2, 3, 5, 7 and 7a of `docs/phases/P1-core/fix-round-plan.md`. You are the coordinator: run the round without stopping, as section 3 of the hand-over says. Check first: branch `phase/P1-phase-end-fix-round`, no uncommitted change, the newest CI run green, the checks of section 2 point 7 passed. Then start the **developer** for batch 5 with the prompt of section 7.

@@ -8,9 +8,10 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 
 ## 1. Where Phase 1 stands
 - All nine features of Phase 1 (F-004 to F-010, F-012, F-025) are Done and merged. No Critical or Major defect and no Critical or High finding is open.
-- Open backlog items in the whole plan: 58. **45 belong to this round**, 13 do not (section 6).
+- Open backlog items in the whole plan: 58. **45 belong to this round**, 13 do not (section 6). (State at the start of the round.)
 - Closed by this comparison with the merged code: **B-023** (tests no longer rely on the order of audit rows, F-024 T-1 `8d77171`; the row was never closed). Every other open item was looked for in the merged code and is still open.
 - No server is set up and none may be started for other people (README "Before any server").
+- **After gate G-1 (2026-12-28):** the 10 items of batches 1 to 4 are closed. Five findings of the gate join the round (B-102, B-104 to B-107), two go to Phase 2 (B-101, B-103). **40 items are open in batches 5 to 11:** 35 of the 45, and these 5. **The round is paused by the product owner; it goes on on another computer: [`pause-handover.md`](pause-handover.md).**
 
 ## 2. Steps of the round
 | Step | Who | What | State |
@@ -19,11 +20,12 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 2 | business-analyst | `01-requirements.md` in this folder: a few testable criteria for each item of batches 2 to 11, with the defaults of section 5; corrections to old criteria: F-009 AC-11.2 (B-074), F-005 AC-11.1 with AC-15.4 (B-052), F-007 AC-5.5 (B-060) | Done 2026-12-28 (`01-requirements.md`: 42 items, 166 criteria; the old criteria corrected in their feature files; new defaults D-15 to D-24, none approved; no question held back) |
 | 3 | architect | `02-design.md` in this folder: the questions of section 4, ADR amendments, task list per batch, the numbers of the new migrations (the next free one is V34) | Done 2026-12-28 (`02-design.md`: 18 decisions, 56 tasks for batches 2 to 11, all 166 criteria mapped; migrations V34 to V42, none for batch 10; new ADR-019, amended ADR-006, ADR-016, ADR-017, ADR-018; F-025 AC-8.7 corrected for B-092; new defaults D-25 to D-33, none approved; no question held back; B-100 stays in Phase 2; a new CI job `server` comes with batch 4) |
 | 4 | developer | Batches 2, 3, 4 (before any server) | **Built** 2026-12-28 (batches 2, 3 and 4): batch 2 Built 2026-12-28 (`03-dev-notes.md`, CI 52180620870); **batch 3 Built** 2026-12-28 (CI 52193378994); **batch 4 Built** 2026-12-28 (`03-dev-notes.md`, "Batch 4", CI 52211074996). Next: tester, gate G-1 |
-| 5 | tester, then security-tester | **Gate G-1** over batches 1 to 4 | Tester part done 2026-12-28 (PASS WITH MINOR ISSUES, `04-test-report.md`, CI 52218937819). **Security-tester: FAIL** 2026-12-28 (`05-security-report.md`, part "Gate G-1"): 1 High (SEC-G1-1, an unauthenticated resource-exhaustion weakness in the server definition's request handling can make the whole API unavailable for every society; effect only — the method and the regression test are in the security-tester's out-of-band brief to the manager, not in the repository, because the finding is open and the repo is public), 3 Low (SEC-G1-2 to SEC-G1-4), and some points only read or not tested (section 5 of the report). Under ADR-008 the High blocks → **back to the developer**, then the gate again. **Developer, rework 1, 2026-12-28: repair built, gate to be run again** (`03-dev-notes.md`, "Gate G-1, rework 1"; CI 52239053802; server definition and tests only, so the tester does not have to run again). **Security-tester, round 2, 2026-12-28: PASS WITH RISKS** (`05-security-report.md`, part "Gate G-1, round 2", CI 52241541912 green in all eight jobs): SEC-G1-1 re-tested and **CLOSED**; remaining 1 Medium (B-107, accepted residual) and 4 Low (SEC-G1-2 to SEC-G1-5), none blocks. **Gate G-1 DONE.** **Architect, 2026-12-28: done** (`02-design.md` section 13; ADR-012 and ADR-019, "Ratified"): the amendments are ratified; BUG-1 to BUG-3 decided (B-104: `GET /api/v1/status` with a login, `/actuator` stays closed; B-105: the limit text names the real time; B-106: the step checks before it changes); AC-B004.9: the rest is acceptable, **the Manager closes it**; B-107: places for each person in the application, advised with batch 7; five proposed tasks (T-7.4, T-8.5, T-8.6, T-9.6, T-11.6); the design of batches 5 to 11 corrected, next free migration V37; new defaults D-34 to D-37, none approved. Next: manager (place B-101 to B-107, close finished items, hand over). After this gate: a pause; batches 5 to 11 are done on another system |
-| 6 | developer | Batches 5, 6 (login and address) | Pending |
-| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6 | Pending |
+| 5 | tester, then security-tester | **Gate G-1** over batches 1 to 4 | **Done 2026-12-28.** Tester: PASS WITH MINOR ISSUES (`04-test-report.md`). Security tester: round 1 FAIL (one High, SEC-G1-1), repaired by the developer (`03-dev-notes.md`, "Gate G-1, rework 1"), round 2 PASS WITH RISKS, SEC-G1-1 closed (`05-security-report.md`). Architect: amendments of ADR-012 and ADR-019 ratified, BUG-1 to BUG-3 decided (`02-design.md` section 13). **Manager: gate closed, batches 1 to 4 closed (10 items), B-101 to B-107 placed (section 3), AC-B004.9 closed as "partly met, the rest accepted".** What the next gate and the final run still owe: section 7a. CI 52245576974 green in all eight jobs |
+| – | product owner | **Pause.** Batches 5 to 11 are built on another computer | [`pause-handover.md`](pause-handover.md) holds the set-up, the working rules and the prompt for batch 5 |
+| 6 | developer | Batches 5, 6 (login and address) | Pending; **the next step after the pause, batch 5 first** |
+| 7 | tester, then security-tester | **Gate G-2** over batches 5 and 6, with the points of section 7a | Pending |
 | 8 | developer | Batches 7 to 11 | Pending |
-| 9 | tester, then security-tester | **Final run** (section 7) | Pending |
+| 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
 
 One developer run for each batch. Each item has its own commit (`P1: dev — B-0XX <what>`), notes go to `03-dev-notes.md` in this folder. CI is green before the next batch starts. If a batch is too large for one run, the developer stops after a finished item and the next run goes on there.
@@ -31,22 +33,52 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 **Why the business analyst and the architect come after batch 1:** B-099 needs neither, and every later batch adds tests.
 
 ## 3. Batches
-| # | Batch | Items, in this order | Count | Design first? |
+| # | Batch | Items, in this order | Count | Design first? | State |
+|---|---|---|---|---|---|
+| 1 | CI | B-099, B-015, B-025 | 3 | No | **Closed** |
+| 2 | Load and stored data on the server | B-062, B-046, B-093, B-028 | 4 | B-046, B-028 | **Closed** |
+| 3 | Request limits (B-004, part 1) | B-004 | 1 | Yes | **Closed** |
+| 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes | **Closed** |
+| | **Gate G-1** | | | | **Done** |
+| 5 | Nobody can be kept out | B-089, B-090, B-095 | 3 | Done (V37) | Next |
+| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098 | 6 | Done (V38) | Pending |
+| | **Gate G-2** | | | | Pending |
+| 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)** | 3 + 1 | Done (V39) | Pending |
+| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)** | 4 + 2 | Done (V40) | Pending |
+| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)** | 6 + 1 | Done (V41) | Pending |
+| 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | Pending |
+| 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | Pending |
+| | **Together** | B-004 is counted once | **45 + 5 = 50** | | **10 closed, 40 open** |
+
+### The findings of gate G-1: where they go (Manager, 2026-12-28)
+| Item | Severity | Place | Task | Why there |
 |---|---|---|---|---|
-| 1 | CI | B-099, B-015, B-025 | 3 | No |
-| 2 | Load and stored data on the server | B-062, B-046, B-093, B-028 | 4 | B-046, B-028 |
-| 3 | Request limits (B-004, part 1) | B-004 | 1 | Yes |
-| 4 | Server and proxy (B-004, part 2) | B-004 part 2, B-030, B-073 | 2 | Yes |
-| | **Gate G-1** | | | |
-| 5 | Nobody can be kept out | B-089, B-090, B-095 | 3 | Yes |
-| 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098 | 6 | Yes, except B-098 |
-| | **Gate G-2** | | | |
-| 7 | Files | B-065, B-084, B-069 | 3 | B-065 |
-| 8 | Exports and push tokens | B-082, B-083, B-085, B-044 | 4 | B-044 |
-| 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072 | 6 | B-072 |
-| 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | B-052, B-060 |
-| 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4 | 5 | No |
-| | **Together** | B-004 is counted once | **45** | |
+| B-107, with SEC-G1-5 | Medium, Low | **Batch 7** | T-7.4 | Any resident could stop all file transfers, and no log says who it was. Batch 7 changes and tests the uploads anyway. Not Phase 2: it is due before a society uses a server |
+| B-102 (SEC-G1-3) | Low | **Batch 8** | T-8.5 | Batch 8 adds one more secret to the same check |
+| B-106 (BUG-3) | Minor | **Batch 8** | T-8.6 | That batch touches the operator commands |
+| B-105 (BUG-2) | Minor | **Batch 9** | T-9.6 | With the other limit texts |
+| B-104 (BUG-1) | Minor | **Batch 11** | T-11.6 | A screen; due before the first server other people use |
+| B-101 (SEC-G1-2) | Low | Phase 2 | | With the review of the figures of D-30 |
+| B-103 (SEC-G1-4) | Low | Phase 2, first batch | | Gives nothing away and stores nothing |
+
+**Criteria.** The business analyst is not needed for these five. The conditions of design section 13 are testable, except for B-102, SEC-G1-5 and two points of B-107 and B-106; those are written here. Numbers for the reports:
+| Criterion | Text |
+|---|---|
+| AC-B107.1 to .5 | `02-design.md` 13.5, conditions (1) to (5) |
+| AC-B107.6 | Given a person is refused a place, Then the log has one WARN line with the ids of the member and the society, at most once in 10 minutes for that person, without a name, a number or an address |
+| AC-B107.7 (SEC-G1-5) | Given a stored file and somebody who may see it, When he asks the API for it with a slash at the end, a double slash or an encoded slash, Then no file comes back |
+| AC-B102.1 | Given a strict start (staging, production, no profile) and two secrets of the server with the same value, Then the start is refused; the line names the two settings and never a value |
+| AC-B102.2 | Given a strict start and a secret with a value that the repository publishes (`.env.example`, `.env.smoke`, the local settings, the README), Then the start is refused in the same way |
+| AC-B102.3 | Given the local start, the tests and `smoke.sh`, Then they work as before |
+| AC-B106.1 | Given a database with V13 or later whose application role may make temporary tables, and a newer migration waiting, When `migrate` runs, Then it ends with code 2 and "NOT DONE. Nothing was changed.", and nothing has changed |
+| AC-B106.2 | Given a check that can only fail after the migration, Then the line names the version the database is at, says "NOT READY", and the code is 2 |
+| AC-B106.3 | The README part "A new version" names both lines |
+| AC-B105.1, .2 | `02-design.md` 13.3, conditions (1) and (2). Texts: default D-35, product owner to review |
+| AC-B104.1 to .4 | `02-design.md` 13.2, conditions (1) to (4) |
+
+That is 20 criteria more: 186 in all, 45 judged at G-1, **141 to go**.
+
+**AC-B004.9, closed as "partly met, the rest accepted"** (default D-37, product owner to review). The criterion asked for a measurement and a remedy if others are still refused. Both are there. What is left: 7 of 191 uploads of other people refused, all in the first 20 seconds of an attack; each next try was stored, nothing was lost and the server did not restart. The one stronger remedy costs about 145 MB more memory on every server and would not take the first seconds away. **The final run measures it again,** because batch 7 changes the uploads. It opens again, for the architect, when a refusal comes later than 30 seconds after the start of a scene, when the next try is refused too, when the server restarts, or when clearly more uploads are refused than with the state before batch 7 on the same computer.
 
 **Where the order differs from the plan of 2026-12-27, and why**
 - B-015 and B-025 go with B-099 instead of B-004: same file (`ci.yml`), and B-015 allows it.
@@ -114,7 +146,9 @@ Security at G-2: full look at the change of an address, on all three ways.
 | B-084 | An own text "please try again" when reading a picture takes too long, three languages | Test that forces the time limit |
 | B-069 | The files keep the order of the form | `NoticeFilesIT` and the same for expenses |
 
-Residents still attach no PDF. Security at the final run: B-065.
+| B-107 (new, 2026-12-28) | T-7.4: a few files at the same time for each person, refused before the body is read; the test for SEC-G1-5. Default D-36 | AC-B107.1 to .7 |
+
+Residents still attach no PDF. Security at the final run: B-065, B-107.
 
 ### Batch 8: Exports and push tokens
 | Item | To do | Verified by |
@@ -123,6 +157,8 @@ Residents still attach no PDF. Security at the final run: B-065.
 | B-083 | An export over the time limit gets its own text and is counted | `ExportGateSecurityIT.knownGap_sec2_…` turned round; F-012 AC-11.9 met |
 | B-085 | The flat export goes through `ExportGate` | 31st export in an hour refused, one at a time |
 | B-044 | Push tokens are stored encrypted, the key is outside the database | The token is not readable in the database; old rows still work |
+| B-102 (new, 2026-12-28) | T-8.5: no two secrets equal, no published value | AC-B102.1 to .3 |
+| B-106 (new, 2026-12-28) | T-8.6: the migration step checks before it changes, and says the truth afterwards | AC-B106.1 to .3 |
 
 ### Batch 9: Notices and complaints
 | Item | To do | Verified by |
@@ -133,6 +169,7 @@ Residents still attach no PDF. Security at the final run: B-065.
 | B-076 | Limit of steps that send a message, for a complaint and an hour. Default D-4 | Limit test; the step without a message still works |
 | B-077 | The texts of the two limits name no number | Three languages |
 | B-072 | "1 complaint is", "2 complaints are" in three languages; the text for a refused file names JPEG and PNG only | Template tests for 1 and 2 |
+| B-105 (new, 2026-12-28) | T-9.6: the limit text names the real time, three languages. Default D-35 | AC-B105.1, .2 |
 
 ### Batch 10: Billing and expenses
 | Item | To do | Verified by |
@@ -155,6 +192,7 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 | B-087 | Heading "Overdue" on the phone; words not broken at 390 px; 400 instead of 409 for two odd inputs | Tests and pictures |
 | B-024 (part) | Pictures of the main screens in Hindi and Marathi for a native reader. The reading itself is the product owner's | Pictures in the phase folder; the item stays open until read |
 | B-007, point O-4 only | The code already reads the stored token again before the one retry. Missing is a test for a token that changed in the meantime. DC-1 to DC-17 stay open | The new test |
+| B-104 (new, 2026-12-28) | T-11.6: "System status" asks `GET /api/v1/status`, with a login. Default D-34 | AC-B104.1 to .4 |
 
 ## 4. What the architect decides (step 3)
 1. **B-092:** which criterion gives way: the proof lives as long as the code, or the screen and the mail show the real time.
@@ -191,7 +229,8 @@ Security at the final run: B-048 and B-052 with an owner with and without a date
 ## 6. Not in this round
 | Items | Where |
 |---|---|
-| B-001, B-006, B-013, B-037, B-042, B-053, B-100 | Phase 2 |
+| B-001, B-006, B-013, B-037, B-042, B-053, B-100, B-101, B-103 | Phase 2 |
+| B-108, B-109, B-110 (new, proposals of `02-design.md` 11.3) | Phase 2 |
 | B-014 (rest) | F-023 (Phase 3) and F-026 (Phase 2) |
 | B-021 | First feature that shows or exports the audit log |
 | B-031 | Phase 3, F-023 |
@@ -210,6 +249,23 @@ Open Dependabot pull requests #10, #11, #13, #14, #15 and #21 are not part of th
 
 **The sign-off of the round is not the sign-off of Phase 1.** That one needs section 8 done, or moved by the product owner with a date.
 
+## 7a. What gate G-1 did not run on the whole application
+**Judgement of the Manager, 2026-12-28: the evidence is enough to close G-1.** In round 2 the security tester ran the real proxy settings against a stand-in for the application, with 50 connections, because memory was short. Alone that would not be enough: the API has 200 threads. But the same case runs against the real application in CI, twice, with more callers than it has threads: `ProxyLimitsIT` (230 slow callers, the whole application behind the real `Caddyfile`, and a permitted slow file arrives meanwhile) and `smoke.sh` (250, the whole server definition). Both are green in 52245576974; the Manager read the tests and the log.
+
+The points below were run only with a stand-in, only by hand by the developer, before the repair, or not at all. **A stand-in does not count for them any more:**
+| # | Point | Who, when |
+|---|---|---|
+| 1 | SEC-G1-1 again on the started server definition with the real application: at least 250 slow callers, HTTP/1.1 and HTTP/2, from at least two network addresses; others are answered within a second | Security tester, G-2 |
+| 2 | On the started definition: a login with a code, a login on a known device, and `free-number` as the command in the container (batch 5 changes this way) | Tester, G-2 |
+| 3 | On the started definition, because the repair changed the way of a file after the tester had run: a file of 5 MB is stored and fetched, one that is too large is refused, an export arrives | Tester, G-2 |
+| 4 | Slow uploads, slow reading of stored files and slow reading of an export, with a login, against the real application, with the places of B-107 | Security tester, final run |
+| 5 | Chrome behind the proxy: login, dues, a file up and down, an export, "System status" | Tester, final run |
+| 6 | AC-B004.9 measured again (section 3), and the load test | Tester, final run |
+
+They need about 2.5 GB of free memory for the definition and nothing heavy next to it. A point that cannot be run is "not run" and comes back to the Manager.
+
+**Stay "not run", by anybody:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks, IPv6, two servers behind one proxy, a strict profile as a whole server (its checks have unit tests).
+
 ## 8. Phase-end checks
 ### 8.1 Confirmed 2026-12-28 by the Manager (read in the code, the history and earlier reports; nothing was run)
 | Check | Evidence |
@@ -226,17 +282,18 @@ Open Dependabot pull requests #10, #11, #13, #14, #15 and #21 are not part of th
 **Skipped tests in that run:** one is B-013. The other is `BillingAutoRunJobIT.notDueBeforeTheBillDay`, which skips itself from the 28th to the end of a month; the run was on the 28th. Compare "Tests run", not the number of skipped tests.
 
 ### 8.2 Closed by this round
-All items of section 3; the final run of section 7. State: Pending.
+All items of section 3; the final run of section 7. State 2026-12-28: batches 1 to 4 closed at gate G-1 (10 items); 40 items, gate G-2 and the final run pending.
 
 ### 8.3 Left after the round: only the product owner can do these. Not run, not passed
 | What | Needed before |
 |---|---|
 | Mail provider and own sender domain (Q18); then OC-1 to OC-8 and a login with a code from a real mailbox | First real society |
 | A server with domain and certificate; then the checks of batch 4 on it | Anybody else reaches HSP |
+| `HSP_OPERATOR_EMAIL` set and a warning seen in that real mailbox (B-073) | Anybody else reaches HSP |
 | An e-mail address for every Society Admin | First real society |
 | Phone checks: F-001 AC-7.3 and 7.5, DC-1 to DC-5 and DC-7 to DC-17, iPhone check (DC-6 is with F-026); DC-10 also needs a Firebase project and an Apple membership | First mobile release |
-| README setup on a clean Windows computer in under 30 minutes (B-036) | Phase 1 sign-off, or moved by him |
-| Required CI jobs (B-088), with the job names from batch 1; public or private repository | Phase 1 sign-off |
+| README setup on a clean Windows computer in under 30 minutes (B-036). The new computer of the pause can be that computer, if it never had HSP: `pause-handover.md` section 2 | Phase 1 sign-off, or moved by him |
+| Required CI jobs (B-088), eight names: `backend`, `backend-integration-1`, `-2`, `-3`, `frontend`, `e2e-1`, `e2e-2`, `server`; public or private repository | Phase 1 sign-off |
 | Reading and approval of the Hindi and Marathi texts (F-025 Q19, B-024) | First real society |
 | Review of the defaults of F-006 (Q1 to Q13), F-007 (Q1 to Q19), F-008 (Q1 to Q25), F-009 (Q1 to Q32), F-012 (Q1 to Q23), F-025 (Q1 to Q17, Q19, N-1 to N-17) and section 5. First: F-025 Q9 with B-089 | Phase 1 sign-off |
 | F-012.1 (bank statement upload): planned or not | Before Phase 2 is planned |

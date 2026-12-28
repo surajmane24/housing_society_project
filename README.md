@@ -301,8 +301,8 @@ The start-up check looks at settings only. **A server that starts is not a permi
 
 **Before other people can reach a server:**
 
-- B-004: the TLS proxy, HSTS, the real address of the caller and the limits behind it are built and tested with a certificate of their own ([Server](#server-b-004-b-030)); **a real server, a real domain and a public certificate: not run**; with it B-015 (test traces kept for a short time), B-028 (people without a membership), B-030 (database owner without superuser rights: built, in the same part), B-046 (queue of the notification sender) and B-093 (log level; until it is done, never set the root log level to TRACE on a server)
-- B-062: saving many opening balances without blocking the society
+- B-004: the TLS proxy, HSTS, the real address of the caller and the limits behind it are built and tested with a certificate of their own ([Server](#server-b-004-b-030)); **a real server, a real domain and a public certificate: not run**
+- B-107 (a few files at a time for each person), B-102 (check of the secrets), B-104 ("System status" behind the proxy), B-105 and B-106 (two texts): planned in the Phase 1 fix round, **not built yet**
 - B-073: `HSP_OPERATOR_EMAIL` is set and a warning was seen in that mailbox: not run ([Warnings to the operator](#warnings-to-the-operator-b-073))
 
 **Before the first real society, besides these:**
@@ -313,6 +313,8 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **The product owner has read and approved the Hindi and Marathi texts of F-025.** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty)
 - B-089, B-090, B-091, B-095 and B-097: five repairs of the login codes and of the messages about a changed address, found in the security test of F-025
 - B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
+
+Done in the Phase 1 fix round (28 December 2026): B-015, B-028, B-030, B-046, B-062, B-073 and B-093.
 
 Done with F-025: B-010 (`renew-invite`), B-017 (limit for family members) and B-045 (separate mail limits).
 
