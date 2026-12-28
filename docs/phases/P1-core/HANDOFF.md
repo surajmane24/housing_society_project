@@ -1253,7 +1253,7 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 ## 2026-12-29 04:10 — tester → developer (re-check of the repairs after gate G-2)
 **Feature:** Phase 1 phase-end fix round, step 7d (B-113 to B-117)  **Stage result:** SENT BACK
 **Plan status set to:** step 7d "Rework – developer (BUG-6)"; gate G-2 stays passed and not closed; the round is not Done
-**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** my two test classes, then the report and the notes  **Pushed:** yes  **CI:** the run of the last commit is in my report
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** my two test classes, then the report and the notes  **Pushed:** yes  **CI:** 52401266564, every test green; `backend-integration-2` is red in the check of the packages only (see below)
 
 **Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
 
@@ -1268,7 +1268,11 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 - **BUG-6 (Major), B-116:** when many refused requests of the flat screens come together, the whole server can stand still for up to half a minute, for every society, and most of the people looked at are not counted. The code before the repair did neither. Your deviation 5. **The steps and the test are outside the repository; the coordinator gives them to you.**
 - **BUG-7 (Minor), for the architect:** the refusal text speaks of codes. Not for this rework unless he decides so.
 
+### CI is red for a reason outside this work
+The check of the packages (`pnpm audit`) fails since tonight: a new notice about `node-forge` (Moderate, a part of the tools of Expo, repaired in 1.4.6). The same packages were green two hours before. **Not raised by me** (no change of packages by the tester). Without it no run gets green, also not for a rework that is right.
+
 ### Instructions for developer
+0. First, as a commit of its own: raise `node-forge` to 1.4.6 or later (an entry in `pnpm.overrides`, as for other packages) and check that the phone app still builds. The check itself is not loosened.
 1. Read `04-test-report.md`, part "Gate G-2, re-check", sections 1, 3 and 5; design 15.5 (its **Build** line names the hook of B-094); the test the coordinator gives you.
 2. Repair BUG-6 only. A request must never wait for a second database connection while it holds one. The rule of AC-B116.1 to .4 stays, also for a request that ends with an error of the program.
 3. Put the test into the repository together with the repair, in one commit.
@@ -1288,7 +1292,7 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 | **Next agent** | `developer` |
 | **Feature** | Phase 1 phase-end fix round, step 7d, **rework of BUG-6 only** (B-116), folder `docs/phases/P1-core/` |
 | **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
-| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green and the coordinator has handed over the test of BUG-6 |
+| **Ready to start?** | ✅ Yes, when the coordinator has handed over the test of BUG-6. CI is red in the check of the packages only (`node-forge`, step 4 of the prompt) |
 | **Command** | No slash command knows a phase folder. Use the prompt below |
 | **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
 
@@ -1297,8 +1301,8 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 >
 > 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (section 4) → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2, re-check", sections 1, 3 and 5) → `docs/phases/P1-core/02-design.md` (15.5) → `docs/phases/P1-core/03-dev-notes.md` (part "Repairs after gate G-2", section 7, point 5) → the newest note in `docs/phases/P1-core/HANDOFF.md` → the test and the steps of BUG-6, which the coordinator gives you from outside the repository. Without them stop and ask.
 > 2. Work on branch `phase/P1-phase-end-fix-round`, in a second copy outside the project folder for tests. Never commit to `housing_society_1`, never force-push, never merge, never bypass a hook.
-> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays), the newest CI run is green. If not, stop and report BLOCKED.
-> 4. Your task: every person whose number was looked at still counts, whatever ends the request (AC-B116.1 to .4), **and no request waits for a second database connection while it holds one.** The design names the hook of B-094, which counts after the transaction has ended; errors that are no refusal need the same. Look whether another place built in this round does the same thing.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays), in the newest CI run nothing is red except the check of the packages (`pnpm audit`, `node-forge`) in `backend-integration-2`. If not, stop and report BLOCKED.
+> 4. First, in a commit of its own: raise `node-forge` to 1.4.6 or later (`pnpm.overrides`), without loosening the check. Then your task: every person whose number was looked at still counts, whatever ends the request (AC-B116.1 to .4), **and no request waits for a second database connection while it holds one.** The design names the hook of B-094, which counts after the transaction has ended; errors that are no refusal need the same. Look whether another place built in this round does the same thing.
 > 5. Nothing else: not BUG-7, not AC-B114.5 (architect). No migration, no change of the contract. No older test gets a changed expectation.
 > 6. Take the tester's test into `backend/src/test/java/com/hsp/account/FlatPeopleTesterIT.java`, show it red before and green after, and commit it together with the repair (`P1: dev — B-116 …`). In files and commit messages a weakness stands by its effect only: the repository is public.
 > 7. At most 2 backend test parts at a time and only with 3 GB of memory free; leave the full suites to CI; no job above 13 minutes. Leave the product owner's local installation alone (containers `hsp-…`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`). Node 24 for pnpm and for commits.
