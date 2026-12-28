@@ -16,6 +16,10 @@
 | IndianState, IndianPhone, @ValidIndianPhone | `com.hsp.common.contact` | The 36 state and union territory codes (same list as V9 and `INDIAN_STATES` in shared); phone with area code or `+91` to the stored form `+91…` | F-003 T-13 |
 | @SafeText, TextRules | `com.hsp.common.text` | Bean Validation for every free text a person types: no control, format or separator characters; `startsWithLetterOrDigit = true` for names (BR-15, O-S1). Same rules in `packages/shared/validation/text.ts` with a shared fixture | F-003 T-9 |
 | ConstraintErrors | `com.hsp.common.error` | Maps a database constraint name to an error code and field (`ux_person_mobile`, `ux_wing_code`, `ux_flat_number`). Add a row for every new unique index. The log keeps only the constraint name (SEC-28). A rule that the database checks at the commit (a deferred trigger, V34) is found too, when its text says `violates check constraint "name"` | F-003 T-5 |
+| `OperatorWarnings`, `OperatorMail` | `com.hsp.common.ops` | Tells the person who runs the server about a problem that only the log shows: a WARN line and, with `HSP_OPERATOR_EMAIL`, a mail in English (class `OPERATOR`, 20 a day, own thread). At most once in 24 h for a cause and once "ended", over all servers (`operator_warning`, V36). Ids and figures only. A new cause: a value in `Kind`, its name in the check of the table, a method here | P1 B-073 |
+| `MemoryWatch`, `MemoryTrend`, `ContainerMemory` | `com.hsp.common.ops` | Once a minute the memory of the container (cgroup v2, without the files Linux only keeps); `MemoryTrend` is the rule without clock and input | P1 B-073 |
+| `DatabaseStart` | `com.hsp.common.tenancy` | The only way to the right version of the database: `migrate` (command `migrate`, local, tests, dev) or `compare` (a server: read only, refuses with one line). `StartRefusedException` = a start that is refused with one line for the operator | P1 B-030 |
+| `MigrateCommand` | `com.hsp.setup` | `java -jar hsp-backend.jar migrate`: the migration as the owner, without the rest of HSP | P1 B-030 |
 | `@RequestLimit(LimitedRequest.X)` | `com.hsp.common.limit` | A limit for an address: "at most N requests of a person (and of his society) in a window". Put it on the method of the controller. It counts after `@PreAuthorize` and before the method, in a short transaction of its own, so a person without the permission uses no place, and a roll-back of the work takes nothing back. A new limit: a value of `LimitedRequest`, its figures under `hsp.limits.<name>`, its action (and `<ACTION>_NOTED`, for a society `<ACTION>_SOC_NOTED`) in the check list of `action_attempt` by a migration, a line in `StartupSettingsGuard`. Every address under `/dashboard` and `/reports` needs `READS` (`ReadsLimitIT` checks it) | P1 B-004 |
 | Size of a request (`hsp.web`, `RequestBodyLimitFilter`) | `com.hsp.common.web` | Every body without a file: 64 KB, 413 `REQUEST_TOO_LARGE` before it is read; one text 20,000 characters, 400 at its field. An address that takes a row for every flat goes on `hsp.web.json-large-paths` (1 MB); `JsonBodyLimitIT` is red when a request with a list of more than 200 elements is missing there | P1 B-004 |
 | `StrictNumbersModule` | `com.hsp.common.json` | Every whole-number field of every request body takes a JSON integer or a string of digits only; `"3\u0000"`, `1e1`, `3.5` and an empty text are a 400 at the field. Works by itself, nothing to call; money (`BigDecimal`) is not touched | P1 B-046 |
@@ -137,6 +141,15 @@
 | `ExpenseListFilter`; `GET /expenses?financialYear=`, `GET /bills?billDateFrom=&billDateTo=` | `com.hsp.expense`, `com.hsp.billing` | The filters behind the figures of a year and of Billed (E11, E12) | F-012 T-5, T-6 |
 | `DashboardService`, `CollectionsReportService`, `ComplaintStatisticsService` with `DashboardController`, `ReportController` | `com.hsp.report` | The dashboard parts and the two reports (E1 to E4, E6). One permission per address; a second permission only leaves a figure out and is asked before the figure is worked out | F-012 T-9, T-10 |
 | Guard rails `REPORT_ASKS_ONLY_FIGURE_SERVICES`, `NOBODY_USES_REPORT` | `GuardRails` | The reports use no repository and no entity; no feature uses the reports (ADR-018) | F-012 T-9 |
+
+### Server definition and its tests (P1 B-004, B-030)
+
+| Component | Where | What it does |
+|---|---|---|
+| Server definition | `infra/server/` (`compose.yaml`, `Caddyfile`, two container files, `postgres/05-hsp-owner-role.sh`) | Proxy, API, web app, migration step, PostgreSQL (ADR-019). A new size limit or large address of `hsp.web` goes into the `Caddyfile` too (`ProxyDefinitionTest`) |
+| `smoke.sh` | `infra/server/` | Starts the definition with invented values, checks it, removes it. CI job `server` |
+| `TestProxy` | `common.testsupport` (test) | The real `Caddyfile` in a container in front of a port of this computer, and a client that sends exactly the bytes of the test |
+| `TestDatabase.newServerContainer()` | `common.testsupport` (test) | A database as a server has it: owner without superuser rights, short error lines |
 
 ## Shared front-end (`packages/shared`)
 | Component | Location | What it does | Added in |
@@ -285,6 +298,7 @@
 | complaint, complaint_entry, complaint_photo, complaint_reminder, complaint_counter | One row per complaint with its state now, target times and form key; everything that happened (a CHECK ties each kind to its audience, so an internal note cannot become public); photos; reminders that were made; the last number per society. Nothing is ever deleted. `hsp_rls.societies_with_complaint_work()` (X-12) gives society ids only, for the clock of slice 4 | V25 | F-009 T-7 |
 | expense, expense_settings | One row per expense (status, Sender, history, form key; never deleted, only cancelled; nobody can decide on what he sent) and one settings row per society (no row = approval Off) | V22 | F-007 T-B1 |
 | notice, notice_read | One row per notice (status, history, form key; only a draft can be deleted) and one read receipt per notice and person (first and newest opening that counts). `content_version` counts the changes of title, text or files, the receipt keeps the version that was shown: "before the last update" compares these numbers, never times (B-071). "Expired" is not stored | V23, V26 | F-008 T-5 |
+| operator_warning | One row per cause of a warning to the operator (ids, runs in a row, when seen, told, ended). Technical table, only `OperatorWarningStore`; cleaned 30 days after the end by `AuthCleanupJob` | V36 | P1 B-073 |
 | tenancy, flat_link | Tenancy (agreement, police verification) and the links person-flat-household with move-in and move-out dates; `society_member.roles_follow_links` | V11 | F-003 T-19 |
 
 ## F-004 billing (backend, shared, web and mobile screens)

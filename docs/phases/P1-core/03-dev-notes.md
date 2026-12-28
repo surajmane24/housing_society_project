@@ -314,3 +314,120 @@ A person without the permission uses no place (`RequestLimitIT`, `FlatImportLimi
 - Not on a real phone.
 
 **Self-check list:** 1 viewers: resident, treasurer and no login get 403 or 401 and use no place; a refusal names no other person. 2 watch-out items: sections 2, 3, 6. 3 deviations: section 7, none widens a permission. 4 inputs: sizes at the border, a wrong content type, a body without a length. 5 screens: only messages are new; the dialog has a component test in English, **no pictures at 390 and 1280 px in three languages were taken**. 6 nothing weakened: section 8. 7 clean push: section 8.
+
+---
+
+# Batch 4: Server and proxy (B-004 part 2, B-030, B-073)
+**Date:** 2026-12-28 · **Round:** 1 · Design sections 0, 5.3, 8.2, 9, 10; ADR-019
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain and a certificate of a public authority; a warning in a real mailbox.**
+
+## 1. Task checklist
+- [x] T-4.1 command `migrate`, start that only compares, rules of the start check, V36, script for the owner role
+- [x] T-4.2 `infra/server/`, stand-alone web build, exactly one trusted proxy, images in `ci-images.sh`, README "Server"
+- [x] T-4.3 the real address of the caller; the limits for each network address behind the proxy
+- [x] T-4.4 short error lines of the database
+- [x] T-4.5 `OperatorWarnings`, the three causes, class `OPERATOR`
+- [x] T-4.6 CI job `server`; "not run" here, in the README, in `smoke.sh` and in the workflow
+
+## 2. What was tried behind the proxy
+The real `infra/server/Caddyfile` in a container, with a certificate of its own local authority.
+
+| What | Where |
+|---|---|
+| Codes: 60 seconds apart, 3 an hour and 5 a day for one number and one address, 5 an hour and 10 a day for one number, 30 an hour for one address (F-025 AC-12.1, 12.2) | `ProxyLimitsIT`, the whole application behind the proxy |
+| Wrong codes: 20 an hour and 60 a day for one address, also with the right code afterwards (AC-12.6) | the same |
+| An invented address in seven headers at once, a new one for each request: the count goes on for the real address | the same, through the proxy **and** straight to the port |
+| Six ways to claim an address, one of them asks the proxy to drop its own header | `ProxyIT` |
+| A second caller with another real address has a count of his own | `ProxyLimitsIT` (a container), `smoke.sh` |
+| Size at the border and one byte more, for all kinds; a body without its length; HTTP/1.1 and HTTP/2 | `ProxyIT`, `smoke.sh` |
+| An answer after 4 s passes and one after 8 s is cut when the limit is 6 s; the default is 150 s | `ProxyIT`, `ProxyDefinitionTest` |
+| Set-up, a code by mail, a login with the `Secure` cookie, the web page with the address of the API in its policy | `smoke.sh` |
+| Google Chrome: login, first set-up of the profile, five lists and the profile, renewal of the session, a body that is too large (the page can read `REQUEST_TOO_LARGE`), a form with a file of 4 MB and a DELETE without a body pass the proxy (both without a login, so 401 from the API) | by hand, once, with the running definition |
+
+In the tests of the limits the older counts of an hour or a day were put into the table; the last allowed and the first refused request went through the proxy.
+
+**Not tried behind the proxy:** the browser test suites, the mobile app, a stored upload, an export that really takes 120 seconds, many callers at once, IPv6, a second server behind one proxy.
+
+## 3. Files
+- **Server:** `infra/server/` (`compose.yaml`, `Caddyfile`, `backend.Dockerfile`, `web.Dockerfile`, `.env.example`, `postgres/05-hsp-owner-role.sh`, `smoke.sh`, `compose.smoke.yaml`, `.env.smoke` with invented values)
+- **Backend:** `common.tenancy` (`DatabaseStart`, `StartRefusedException`, `StartRefusedAnalyzer`, `DatabaseSocietyBinder`, `RowLevelSecurityConfig`), `setup.MigrateCommand`, `HspApplication`, `StartupSettingsGuard`, `common.ops` (new), `notification.email.SmtpOperatorMail`, `MailClass`, `MailBudget`, `ComplaintClockJob`, `AuthCleanupJob`, settings files, `V36__server_start.sql`
+- **Web:** `next.config.ts` (only with `HSP_WEB_STANDALONE=1`). **Mobile, shared:** nothing. No screen and no address of the API changed
+- **CI:** job `server`; `caddy`, `temurin` and `node` in `ci-images.sh`
+- **Tests:** `MigrationStepIT`, `ProxyIT`, `ProxyLimitsIT`, `ProxyDefinitionTest`, `DatabaseLogIT`, `OperatorWarningsIT`, `OperatorMailIT`, `MemoryWatchTest`, `StartupSettingsGuardTest` (new cases); helpers `TestProxy`, `TestDatabase.newServerContainer()`
+
+## 4. Reuse
+- Reused: `StartupSettingsGuard`, `DatabaseRoleCheck`, `10-hsp-app-role.sh`, `hsp.web` as the source of the sizes, `MailBudget`, `SmtpMail`, `EmailComposer`, `ComplaintClockJob`, `ci-images.sh`, `maven-download.sh`, `TestDatabase`, `OwnerJdbc`, `MailpitSupport`.
+- New (registry updated: yes): `OperatorWarnings`, `MemoryWatch`, `DatabaseStart`, `MigrateCommand`, the server definition, `TestProxy`.
+- `SetupCommand` was not extended: it needs the whole application, and that needs the database to be at its version already.
+
+## 5. Criteria
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B004.12 | ✅ | `smoke.sh`: only the proxy has ports outside; `ProxyDefinitionTest`: no other service may get one |
+| AC-B004.13 | ✅ | `ProxyIT`: HSTS exactly once on every answer, also on a refusal; plain HTTP sends a page on (308) and refuses data (403), and nothing reaches HSP. `smoke.sh` the same with the real web app. Public certificate: not run |
+| AC-B004.14 | ✅ | `ProxyLimitsIT`, `ProxyIT`, `smoke.sh` (section 2); `StartupSettingsGuardTest`: only one address may be trusted |
+| AC-B004.15 | ✅ | `ProxyDefinitionTest`: 150 s is more than the 120 s of an export and the 10 s it may wait for its place; `ProxyIT`: the limit works as set. An export of 120 s itself was not made |
+| AC-B004.16 | ✅ | `smoke.sh`, read from the running container: 1,712 MB for a heap of 512 MB, no swap, `-Xmx`, `MALLOC_ARENA_MAX=2`; the process is killed and the server is healthy again by itself |
+| AC-B004.17 | ✅ | `DatabaseLogIT`: a second person with the same number; the log has the error without the number. The same with the default setting of PostgreSQL shows the number, so the test would see it |
+| AC-B004.18 | ✅ | `ProxyIT`: nothing reaches the server behind; `ProxyLimitsIT`: no line of the application. A file between 5 MB and 5 MB + 256 KB is refused by HSP as before (the proxy sees the whole form, not the file) |
+| AC-B004.19 | ✅ | `smoke.sh`: project `hsp-servertest`, ports 18080 and 18443, and nothing is left; README "Server" |
+| AC-B004.20 | ✅ | "Not run" here, in the README (twice), in the workflow and in the last line of `smoke.sh` |
+| AC-B030.1 | ✅ | `MigrationStepIT`, `smoke.sh`: the owner is no superuser and owns every table; in staging and production the step refuses a superuser |
+| AC-B030.2 | ✅ | `MigrationStepIT`: empty, at V33, at V36 with a newer version, a newer database, a changed migration: refused in one line, and columns, rights, functions, history and rows are the same as before |
+| AC-B030.3 | ✅ | `smoke.sh`: not in the settings of the container and not in the environment of the process; the start check refuses it in staging and production |
+| AC-B030.4 | ✅ | `MigrationStepIT`: both databases, with an owner without superuser rights, and the application works on them. Local start as before: every other integration test and the browser tests (profile `local`) |
+| AC-B073.1 | ✅ | `OperatorWarningsIT`: nothing after 11 runs, a warning after 12, ids only; two servers count a run once |
+| AC-B073.2, .3 | ✅ | `MemoryWatchTest` (samples and the files of the container). The warning of a real server under load was not produced |
+| AC-B073.4 | ✅ | `OperatorWarningsIT`: line and mail without title, name, society name, number and error text; `OperatorMailIT`: the mail as it arrives |
+| AC-B073.5 | ✅ | `OperatorWarningsIT`: the second after 24 hours, "ended" once. **Default D-19 applied, product owner to review** |
+| AC-B073.6 | ✅ | `OperatorWarningsIT`: without an address only the line; `OperatorMailIT`: 20 places of its own, no row in another class, a login code still gets its place |
+
+## 6. Deviations from the design, and what it did not say
+1. **`HSP_DB_BINDING_KEY` (new, required on a server).** The design took the owner away from the running application, but the application read the binding key of ADR-012 as the owner. ADR-012 D-11 names the answer: the operator gives the key to the step and to the application. ADR-012 and ADR-019 have a dated note. **Please review: architect, security tester.**
+2. **A database before V36 is refused as "older than V36"**, without its number: the application may not read the history there. From V36 on both numbers are named.
+3. **A body without its length gets 411 from the proxy.** Otherwise HSP would have got a part of it before the limit was reached.
+4. **Stand-alone web build only with `HSP_WEB_STANDALONE=1`**, so `next start` and the browser tests stay as they were.
+5. **The memory is counted without the files that Linux only keeps** (`inactive_file`), as in the load tests of the README; with them there would be false warnings.
+6. **The line in the log follows the same rule as the mail**: once in 24 hours for one cause, also without an address. The error of the complaint itself still stands in the log for every run.
+7. **`MigrationStepIT` names V9001 as the newest version**: the test application has two test-only migrations after V36.
+8. **`internal-proxies` is exactly one address**, stricter than "not a wide range", in every profile.
+
+## 7. Results
+| CI run | Commit | backend | integration-1 | integration-2 | integration-3 | frontend | e2e-1 | e2e-2 | server | Result |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 52199347883, before | `5b4f92cd` | 3:28 | 8:07 | 5:23 | 8:27 | 5:01 | 7:59 | 9:24 | | green |
+| 52208409110 | `fc96fa44` | 3:21 | 8:56 | **7:43, red** | 8:20 | 4:35 | 7:36 | 9:26 | 2:32 | red (causes 6 to 8) |
+| **52211074996** | `6572a2af` | 3:33 | 10:11 | 5:44 | 9:59 | 4:07 | 9:18 | 8:08 | 3:07 | **green** |
+
+- **No job is above 13 minutes**; the longest took 10:11. The job `server` was green in both runs (T-4.6).
+- **52211074996:** 1,701 unit tests; 703 + 855 + 647 = 2,205 integration tests, the 2,161 of batch 3 and the 44 new ones (two skipped, the same as before: `PeopleTesterIT`, `BillingAutoRunJobIT`); every integration class ran, none twice; 71 + 64 = 135 browser tests.
+
+- **The names of the checks for B-088 are now:** `backend`, `backend-integration-1`, `backend-integration-2`, `backend-integration-3`, `frontend`, `e2e-1`, `e2e-2`, `server`.
+- **Local** (a copy outside the project folder): all 1,701 unit tests and build rules, green; 22 affected integration classes with 174 tests, green; the eight classes of the causes 6 to 8 in the opposite order, green; `smoke.sh` green twice on Windows (36 checks), and `pnpm lint` green. The full run is CI, as the task says.
+- Use of memory of the definition at rest: API 504 MB of 1,712, web app 63 of 512, proxy 19 of 256 (one look, no load).
+
+**Red on the way, and why** (1 to 5 local, before the first push; 6 to 8 in CI 52208409110, job `backend-integration-2`: 6 tests of 855)
+1. `smoke.sh`, "Address already in use": Docker gave the fixed address of the proxy to another container that started earlier. **A real fault of the definition**: the other containers get their addresses from a range of their own now.
+2. `smoke.sh`, the certificate of the test: Docker on Windows does not know the folder `/tmp` of Git Bash. The work folder lies next to the script now.
+3. `MigrationStepIT`: the application of the tests needs the test-only tables, and a person needs a membership (V34); the test was wrong, not the code.
+4. `ProxyLimitsIT`: expected the code `RATE_LIMITED` for too many wrong codes; the application says `TOO_MANY_WRONG_CODES`, as before.
+5. `StartupSettingsGuardTest`: two of its cases relied on an owner in the settings of a server; they set it themselves now.
+6. **CI: `SameAnswerIT`, `ErrorHandlingIT`, `RequestIdIT` (one test each).** They read the log, and `MigrationStepIT` had started an application with the profile `prod`, which switches the whole JVM to JSON lines. It keeps the plain lines now, as `ProductionLikeConfig` always did.
+7. **CI: `JvmTimeZoneIT` (2 tests).** `DatabaseLogIT` left a connection pool to a database it had stopped, and that test waits for every known pool. It uses plain connections now.
+8. **CI: `ProxyLimitsIT`, straight to the port.** The test called this computer by the address of a Docker bridge, and Docker on Linux rewrites the caller's address of such a call (seen again with a small program on Linux). The test takes only an address now that a server sees unchanged. No expectation was changed.
+
+6 to 8 were faults of my new tests, not of HSP. I had not seen them locally because Windows runs the classes in another order and Docker Desktop has another network. The eight classes were run again in the opposite order (section "Local").
+
+**Older tests changed, with the reason.** `StartupSettingsGuardTest.ownerVariablesAreRequiredOutsideLocalAndTest` is turned round: a server must **not** have the owner's password; whoever migrates still needs it. `ProductionLikeConfig` has no owner and has a binding key; the test databases still migrate at the start. Lists for V36 (`HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`). Nothing deleted, disabled or loosened.
+
+## 8. Known limitations
+- **The page "System status" says "Not reachable" behind the proxy** (seen in Chrome), in the web app and by its code in the mobile app too: it asks `/actuator/health`, and the design does not forward `/actuator`. I kept the rule of the design, because it is a decision about security. **Question to the architect:** forward exactly `/actuator/health` (it shows only "UP" outside local, test and dev), or give the page another source, or take the link away?
+- A new Flyway version, a changed `compose.yaml` or `Caddyfile` needs a new `smoke.sh`; CI does it.
+- The step and the application have the binding key in their environment. Whoever can read the environment of the application can bind any society, as with the memory of the application before.
+- The proxy writes no list of requests. README "Server" says how to switch one on for a short time.
+- If the server is down, nobody is warned; the operator has to watch from outside too.
+- A memory that rises with the working day for 12 hours by 60 MB can give a warning; the figures are D-29. **Default applied, product owner to review.**
+- `smoke.sh` uses the profile `dev`; a strict start was tried with settings only (`StartupSettingsGuardTest`, the tests with the profile `prod`) and never as a whole server.
+
+**Self-check list:** 1 viewers: no screen and no right changed; a warning goes to the operator only and names ids. 2 watch-out items: address (section 2), refused start (AC-B030.2), owner password (AC-B030.3), warnings (AC-B073.4, .6), export (AC-B004.15), local development (AC-B030.4). 3 deviations: section 6; number 1 needs a review for security. 4 inputs: sizes at the border, seven invented headers, wrong settings, an operator address with a line break. 5 screens: none changed, so no pictures. 6 nothing weakened: section 7. 7 clean push: section 7.

@@ -30,3 +30,11 @@ Until now HSP ran only on a developer's computer. The API listened on its own po
 - Every request with a limit costs one short transaction more. The heavy requests are the ones that have a limit.
 - **Not proven by this round and never to be counted as run:** a real server, a real domain and a certificate of a public authority. The definition is started for tests only, with its own names and ports (`infra/server/smoke.sh`, CI job `server`), in the profile `dev`, because a strict profile refuses the mail catcher.
 - Backup, encryption of the disks, the file store and the mail provider are settings of the operator at the first real server; they are not part of this definition.
+
+## Amended 2026-12-28 (developer, batch 4; for review by the architect and the security tester)
+1. **The binding key comes from the operator** (point 4 did not say how the application gets it; ADR-012 D-11 names this way). Only the table owner can read `hsp_rls.binding_key`, and the running application is not the owner any more. So the operator sets `HSP_DB_BINDING_KEY` (at least 32 bytes) for the step and for the application. The step stores its SHA-256 as the owner; the application derives the same and tries it once at the start on its own connection. A wrong key refuses the start. The application role still cannot read the table. To change the key: stop the application, change the value, run the step, start the application.
+2. **The history is readable for the application role** (`GRANT SELECT ON flyway_schema_history`, V36). A database before V36 is refused with "older than V36" instead of its number.
+3. **`HSP_WEB_STANDALONE=1`** switches the stand-alone output on for the image only: `next start` and the browser tests stay as they were.
+4. **A body without its length is refused by the proxy (411).** Otherwise its size is known only after HSP got a part of it. Browsers and the app always send the length.
+5. **`internal-proxies` must be exactly one address**, in every profile that uses `native`; `trusted-proxies` must stay empty.
+6. **IPv4 only.** With IPv6, Docker Desktop or Docker without root rights the proxy may see an address of Docker instead of the caller's. The README says so.

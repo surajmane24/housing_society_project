@@ -330,3 +330,69 @@ Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-p
 > 9. Set step 4 in `fix-round-plan.md` to "Built" (batches 2, 3 and 4), update `docs/FEATURE_REGISTRY.md` for every new reusable piece, append your note to `HANDOFF.md`, commit and push. The next agent is the **tester for gate G-1** (batches 1 to 4; design section 10, "Gate G-1"). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
 >
 > Report back: result per task with evidence, criteria met / partly / not met, what was tried behind the proxy and what was not run, CI run numbers and job times, failures on the way and their causes, deviations from the design, new defaults or open questions, and the block.
+
+---
+
+## 2026-12-28 (after batch 3) — developer → tester (batch 4 built, gate G-1 next)
+**Status:** step 4 **Built** (batches 2, 3 and 4) · **CI:** 52211074996, green in all eight jobs · **Details:** `03-dev-notes.md`, "Batch 4"
+
+**Not run, by nobody: a real server, a real domain and a certificate of a public authority.** Please keep it like that in the test report.
+
+### What was done
+- `infra/server/`: proxy (Caddy), API, web app, migration step, PostgreSQL. Only the proxy answers from outside. `smoke.sh` starts it with invented values, checks it and removes it; it is the CI job `server`.
+- The command `migrate` has the owner's password, the running application has not. An application that does not fit the database refuses to start in one line and changes nothing. V36.
+- The limits per network address were tried again behind the real proxy, with invented addresses, through the proxy and straight to the port.
+- Warnings to the operator: a complaint that fails in 12 runs, memory above 90 %, memory that rises for hours. Ids and figures only, at most once a day for one cause, 20 mails a day of their own.
+- 19 of 19 criteria are marked done by me, each with its evidence.
+
+### Instructions for the tester (gate G-1: batches 1 to 4)
+1. Test on your own evidence, not on my table. Criteria: `01-requirements.md`, batches 1 to 4. What G-1 needs: design section 10.
+2. **Counts:** 1,701 unit tests, 2,205 integration tests (two skipped, as before), 135 browser tests; details in `03-dev-notes.md`, batch 4, section 7. No class may run twice or not at all in the three integration jobs.
+3. **`smoke.sh` on your computer:** in a copy, never next to a backend test part. Build first: README "Server" step 3 and "The test of the definition". 36 lines "ok" are expected.
+4. **The update from V33 with data through the step:** `MigrationStepIT` does it with one society; do it with a larger old database.
+5. **Timing tests of batch 2** again.
+6. **Three points of batch 3, please judge them yourself:**
+   - the open part of **AC-B004.9**: two people with the slowest pictures can still cause a refusal for somebody else in the first half minute. Is the criterion met, partly met, or a defect?
+   - the **three older attack tests** (two in `ImportExportTesterIT`, one in `MoneySecurityTesterIT`) whose requests are divided between committee members now, because they asked for more than the new limits allow: do they still prove what they proved before?
+   - **`OneTimeTimingIT`**, which takes the middle of three measurements now, with the same limit: is that still a fair test of F-006 AC-7.7?
+
+### Where I am least sure
+- **`HSP_DB_BINDING_KEY`** is my addition (ADR-012 D-11, amended). The design did not say how an application without the owner gets the key. For the architect and the security tester.
+- **"System status" says "Not reachable" behind the proxy**, because the design does not forward `/actuator`. Real, seen in Chrome. I did not change the rule.
+- The address of a caller was seen right with Docker on Linux (CI) and Docker Desktop, IPv4 only.
+- The memory warning never fired on a real server, only with samples.
+- A real export of 120 seconds through the proxy was not made.
+- The first CI run was red in six tests: three of my new test classes disturbed classes that ran after them, and I had not seen it locally because the order there is another one. Repaired; please run some classes in the opposite order too (`-Dfailsafe.runOrder=reversealphabetical`).
+
+### Open questions / blockers
+- None blocks gate G-1. **Architect:** forward exactly `/actuator/health`, or another source for the page? And review of the binding key.
+- **Defaults applied, product owner to review:** D-10, D-19 (warnings), D-29 (their figures), D-30 (limits), D-14 (Hindi and Marathi drafts).
+- Checks for B-088 (a repository setting, product owner): `backend`, `backend-integration-1`, `-2`, `-3`, `frontend`, `e2e-1`, `e2e-2`, `server`.
+
+Plan check: Phase 1 fix round in plan ✅, features Done ✅, branch `phase/P1-phase-end-fix-round` ✅, step 4 → Built, step 5 next
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `tester` |
+| **Feature** | Phase 1 phase-end fix round, step 5, **gate G-1** over batches 1 to 4, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` |
+| **Ready** | ✅ yes: batches 1 to 4 are pushed and green (CI 52211074996) |
+| **Waiting on the product owner** | Nothing that blocks. To review: D-10, D-14, D-19, D-29, D-30 |
+
+**Prompt to copy:**
+
+> You are the **tester** for the **Phase 1 phase-end fix round, step 5, gate G-1 over batches 1 to 4** (`docs/phases/P1-core/`).
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` → `docs/phases/P1-core/01-requirements.md` (batches 2 to 4; batch 1 is in the plan, section 3) → `docs/phases/P1-core/02-design.md` (sections 0, 3, 4, 5.1 to 5.3, 8, 9, 10 "Gate G-1") → `docs/decisions/ADR-019-server-definition-proxy-migration-limits.md` with its amendment → `docs/phases/P1-core/03-dev-notes.md` (all four batches) → the latest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never change a repository setting.
+> 3. Check before starting: the branch is checked out and pushed, step 4 in `fix-round-plan.md` says "Built", no uncommitted change in tracked files (the untracked folder `Claude outputs/` belongs to another matter: leave it, never commit it), the newest CI run of the branch is green in all eight jobs. If it is red, read the log and report it first.
+> 4. Your task: test the batches 1 to 4 against every criterion on your own evidence and write `docs/phases/P1-core/04-test-report.md` (part "Gate G-1"): a table with every criterion, passed, failed, partly or not run, the counts of the tests against the runs before, and the defects with severity and steps. Add tests of your own where the developer's tests leave a gap (names `…TesterIT`). Do not repair product code.
+> 5. Run: the counts of all suites; `infra/server/smoke.sh` on this computer (README "Server"); the update of a database at V33 with a large amount of data through the command `migrate`; the application against a database that is behind, newer or changed; the timing tests of batch 2; the limits of batch 3 at the border; the limits per network address behind the proxy with invented addresses; the warnings to the operator (12 runs, 24 hours, "ended", no address set).
+> 6. Judge three points of batch 3 yourself: the open part of AC-B004.9; the three older attack tests (two in `ImportExportTesterIT`, one in `MoneySecurityTesterIT`) whose requests were divided between committee members; `OneTimeTimingIT`, which now takes the middle of three measurements. Say also whether the page "System status", which shows "Not reachable" behind the proxy, is a defect and how severe.
+> 7. **"A real server, a real domain and a certificate" stay "not run"** in your report, and so do a real mailbox and the device checks. Never report a check that did not run as passed. Defaults are not approved: write "Default applied, product owner to review". The repository is public: no personal data, no secret, no domain, weaknesses by their effect only.
+> 8. Do not touch the containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, the ports 8080, 3000, 5432, 9000, 1025, 8025, or the folders `backend/target` and `web/.next`; work in a copy outside the project folder with your own names and ports, and stop only what you started. `smoke.sh` (project `hsp-servertest`, ports 18080 and 18443) needs about 2.5 GB of memory: never next to a backend test part. At most 2 backend test parts at a time, and only with 3 GB of memory free. Stage files by name, no `git add -A`. Use Node 24 for pnpm and for commits. Prefer CI for the full suites; a push cancels the run that is still going. Remove your own images and copies at the end.
+> 9. Never weaken, skip or simply repeat a failing test: read the log and find the cause. A repair of product code is the developer's work.
+> 10. Commit `P1: test — gate G-1 <what>`, push, CI green. Set step 5 in `fix-round-plan.md` (tester part), append your note to `HANDOFF.md`, finish with `plan-check` and `handoff`. Next agent: the **security-tester** for gate G-1 when no Critical or Major defect is open; otherwise the **developer** with your list of defects. End with your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: the verdict for G-1, criteria passed / failed / partly / not run, defects with severity, your judgement of the points under 6, CI run number and counts, and the block.
