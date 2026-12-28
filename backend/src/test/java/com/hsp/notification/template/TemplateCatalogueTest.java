@@ -129,6 +129,29 @@ class TemplateCatalogueTest {
             assertThat(keys("notifications" + language)).as(language).noneMatch(k -> k.startsWith("logincode.") || k.startsWith("mailcheck.")
                     || k.contains("EMAIL_CHANGE") || k.contains("LOGIN_EMAIL") || k.contains("COMMITTEE_LOGIN"));
             assertThat(keys("notifications-f025" + language)).as(language).isEqualTo(keys("notifications-f025")).contains("logincode.subject");
+            // B-097: only variants of texts of F-025, so nothing else waits for this approval
+            assertThat(keys("notifications-p1" + language)).as(language).isEqualTo(keys("notifications-p1")).contains("logincode.body.unnamed")
+                    .allMatch(k -> k.endsWith(".unnamed")).allMatch(k -> F025.contains(k.substring(0, k.length() - ".unnamed".length())));
+        }
+    }
+
+    /** B-097: a mail that may go to an address nobody confirmed needs a text without the name; else the server does not start. */
+    @Test
+    void aTypeThatNamesThePersonAtAnUnconfirmedAddressStopsTheStart() throws Exception {
+        NotificationTypeDefinition changed = new com.hsp.account.service.AccountNotificationTypes().loginEmailChangedOldType();
+        NotificationCatalogue types = new NotificationCatalogue(List.of(changed), List.of(new F010NotificationTypes().accountCategory()));
+        assertThatThrownBy(() -> new TemplateCatalogue(types, List.of("notifications", "notifications-f025"), List.of("en"), List.of()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("LOGIN_EMAIL_CHANGED_OLD EMAIL_BODY (hi) names the person at an address nobody confirmed");
+        assertThat(new TemplateCatalogue(types, List.of("notifications", "notifications-f025", "notifications-p1"), List.of("en"), List.of())).isNotNull();
+    }
+
+    private static final Set<String> F025 = f025();
+
+    private static Set<String> f025() {
+        try {
+            return keys("notifications-f025");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
         }
     }
 

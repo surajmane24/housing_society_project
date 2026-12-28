@@ -109,13 +109,13 @@ public class DefaultNotificationService implements NotificationService {
             recipients = processor.recipientsOf(id);
         } else if (onlyAtOnce(type)) {
             // design 5.11: the stored texts show the secret as bullets; the dispatcher sends the real text after the commit, from memory only
-            recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()));
+            recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()), request.unnamed());
             if (created) {
                 requests.flush();
-                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress());
+                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress(), request.unnamed());
             }
         } else {
-            recipients = processor.expand(requests.findById(id).orElseThrow(), request.values());
+            recipients = processor.expand(requests.findById(id).orElseThrow(), request.values(), false);
         }
         events.publishEvent(new NotificationsRequested(1));
         return recipients;
@@ -205,6 +205,9 @@ public class DefaultNotificationService implements NotificationService {
         }
         if (type.addressFromRequest() != (r.toAddress() != null)) {
             throw new IllegalArgumentException("Type " + type.code() + (type.addressFromRequest() ? " needs" : " does not accept") + " an address in the request");
+        }
+        if (r.unnamed() && !onlyAtOnce(type)) {
+            throw new IllegalArgumentException("Type " + type.code() + " is expanded later, and nothing would remember that its texts name nobody");
         }
         if (r.priority() != null && r.priority() != type.priority() && !type.priorityFromRequest()) {
             throw new IllegalArgumentException("Type " + type.code() + " is always " + type.priority());

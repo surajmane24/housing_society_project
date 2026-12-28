@@ -32,6 +32,9 @@ import org.springframework.stereotype.Component;
  * name (AC-2.2). The Hindi and Marathi texts of an unapproved bundle ({@code hsp.notification.unapproved-bundles}, F-025 AC-3.8, Q19) are drafts:
  * a type or text of such a bundle is English for everybody, whatever languages are approved. The server does not start when a Channel of a type has no English Template or a Template uses a Placeholder the type does
  * not list (AC-2.1, AC-2.4).
+ *
+ * <p>B-097: {@code <key>.unnamed} is the variant for an address nobody confirmed. It must not use {@code {name}}, and a type that may go to such an address
+ * needs one wherever its text names the person; else the server does not start.
  */
 @Component
 public class TemplateCatalogue {
@@ -62,6 +65,9 @@ public class TemplateCatalogue {
         }
     }
 
+    /** The end of the key of a text that names no person. */
+    public static final String UNNAMED = ".unnamed";
+    static final String NAME = "name";
     public static final List<String> LANGUAGES = List.of("en", "hi", "mr");
     static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z][A-Za-z0-9]{0,39})}");
 
@@ -71,9 +77,9 @@ public class TemplateCatalogue {
     private final Set<String> draftKeys;
 
     public TemplateCatalogue(NotificationCatalogue catalogue,
-            @Value("${hsp.notification.template-bundles:notifications,notifications-f025}") List<String> basenames,
+            @Value("${hsp.notification.template-bundles:notifications,notifications-f025,notifications-p1}") List<String> basenames,
             @Value("${hsp.notification.approved-languages:en}") List<String> approvedLanguages,
-            @Value("${hsp.notification.unapproved-bundles:notifications-f025}") List<String> unapprovedBundles) {
+            @Value("${hsp.notification.unapproved-bundles:notifications-f025,notifications-p1}") List<String> unapprovedBundles) {
         List<String> names = basenames.stream().map(String::trim).toList();
         Set<String> unapproved = new LinkedHashSet<>(unapprovedBundles.stream().map(String::trim).filter(b -> !b.isEmpty()).toList());
         if (!names.containsAll(unapproved)) {
@@ -149,10 +155,15 @@ public class TemplateCatalogue {
 
     /** The Template of a type's part in the language (each key falls back to English on its own). Empty when there is none. */
     public Optional<Template> template(String type, Part part, String language) {
-        return template(type, part, language, this::text);
+        return template(type, part, language, false);
     }
 
-    private static Optional<Template> template(String type, Part part, String language, BinaryOperator<String> texts) {
+    /** With {@code unnamed} the variant that names no person, wherever there is one (B-097). */
+    public Optional<Template> template(String type, Part part, String language, boolean unnamed) {
+        return template(type, part, language, unnamed, this::text);
+    }
+
+    private static Optional<Template> template(String type, Part part, String language, boolean unnamed, BinaryOperator<String> texts) {
         List<String> keys = new ArrayList<>();
         keys.add("notification." + type + "." + part.channelKey + "." + part.part);
         if (part.isBody()) {
@@ -163,7 +174,11 @@ public class TemplateCatalogue {
             keys.add("notification." + type + ".title");
         }
         for (String key : keys) {
-            String value = texts.apply(key, language);
+            String value = unnamed ? texts.apply(key + UNNAMED, language) : null;
+            if (value != null) {
+                return Optional.of(new Template(key + UNNAMED, List.of(value)));
+            }
+            value = texts.apply(key, language);
             if (value == null) {
                 continue;
             }
@@ -208,7 +223,7 @@ public class TemplateCatalogue {
                     for (String language : LANGUAGES) {
                         Optional<Template> t;
                         try {
-                            t = template(type.code(), part, language, this::stored); // drafts are checked too
+                            t = template(type.code(), part, language, false, this::stored); // drafts are checked too
                         } catch (TemplateException e) {
                             problems.add(e.getMessage());
                             continue;
@@ -222,10 +237,18 @@ public class TemplateCatalogue {
                         if (!unknown.isEmpty()) {
                             problems.add(type.code() + " " + part + " (" + language + ") uses Placeholders the type does not list: " + unknown);
                         }
+                        if (type.unconfirmedEmailAllowed()
+                                && placeholders(template(type.code(), part, language, true, this::stored).orElseThrow()).contains(NAME)) {
+                            problems.add(type.code() + " " + part + " (" + language + ") names the person at an address nobody confirmed");
+                        }
                     }
                 }
             }
         }
+        // also the variants that belong to no type (the login code)
+        bundles.forEach((language, texts) -> texts.stringPropertyNames().stream().filter(k -> k.endsWith(UNNAMED))
+                .filter(k -> placeholders(new Template(k, List.of(texts.getProperty(k)))).contains(NAME))
+                .forEach(k -> problems.add(k + " (" + language + ") uses the Placeholder " + NAME)));
         if (!problems.isEmpty()) {
             throw new IllegalStateException("Notification Templates are not complete: " + problems);
         }

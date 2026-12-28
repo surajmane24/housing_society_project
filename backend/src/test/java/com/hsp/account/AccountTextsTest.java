@@ -40,7 +40,7 @@ class AccountTextsTest {
     private static TemplateRenderer renderer(List<String> unapproved) {
         F010NotificationTypes f010 = new F010NotificationTypes();
         return new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(types(), List.of(f010.accountCategory(), f010.committeeAlertsCategory())),
-                List.of("notifications", "notifications-f025"), List.of("en", "hi", "mr"), unapproved));
+                List.of("notifications", "notifications-f025", "notifications-p1"), List.of("en", "hi", "mr"), unapproved));
     }
 
     private static Map<String, Value> values(NotificationTypeDefinition type, String name, String by) {
@@ -79,8 +79,26 @@ class AccountTextsTest {
             Rendered english = renderer(List.of()).render(type, "en", values(type, "आशा पाटील", "admin"));
             assertThat(all(own)).as(type.code()).isNotEqualTo(all(english)).contains("आशा पाटील".substring(0, type.placeholders().contains("name") || type.placeholders().contains("person") ? 9 : 0))
                     .doesNotContain("{").doesNotContain("http").doesNotContain("by your");
-            assertThat(all(renderer(List.of("notifications-f025")).render(type, language, values(type, "आशा पाटील", "admin")))).as(type.code()).isEqualTo(all(english));
+            assertThat(all(renderer(List.of("notifications-f025", "notifications-p1")).render(type, language, values(type, "आशा पाटील", "admin")))).as(type.code()).isEqualTo(all(english));
         }
+    }
+
+    /** B-097: the variant for an address nobody confirmed. It renders without a name, so none can be in it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "hi", "mr"})
+    void theUnnamedMailsHaveNoNameAndKeepTheSociety(String language) {
+        for (NotificationTypeDefinition type : types().stream().filter(NotificationTypeDefinition::unconfirmedEmailAllowed).toList()) {
+            Map<String, Value> values = values(type, "Asha Patil", "admin");
+            values.remove("name");
+            Rendered r = renderer(List.of()).render(type, language, values, true);
+            assertThat(all(r)).as(type.code()).contains("Green Park").doesNotContain("{").doesNotContain("http");
+            assertThat(r.emailSubject()).isEqualTo(renderer(List.of()).render(type, language, values(type, "Asha Patil", "admin")).emailSubject());
+            // while the new texts are drafts the whole mail is English, not only its body
+            assertThat(renderer(List.of("notifications-p1")).render(type, language, values, true)).isEqualTo(renderer(List.of()).render(type, "en", values, true));
+        }
+        NotificationTypeDefinition fresh = of("EMAIL_CHANGE_CODE_NEW");
+        assertThat(renderer(List.of()).render(fresh, "en", values(fresh, "Asha Patil", "self"), true).emailBody())
+                .startsWith("482913 makes this address the login address of an HSP account at Green Park. Valid for 15 minutes.");
     }
 
     /** AC-15.6: a name can neither add a line, nor markup, nor a Placeholder, nor hidden characters; the subject holds no name at all. */

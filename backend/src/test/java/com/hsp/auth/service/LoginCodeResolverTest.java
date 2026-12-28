@@ -58,8 +58,12 @@ class LoginCodeResolverTest {
     }
 
     private void person(String email) {
+        person(email, true);
+    }
+
+    private void person(String email, boolean confirmed) {
         Access access = new Access(UUID.randomUUID(), UUID.randomUUID(), society, Set.of(Role.OWNER), MemberStatus.INVITED);
-        when(directory.findForLogin(eq(pending.mobile()), any())).thenReturn(Optional.of(new LoginAccess(access, "Asha Patil", "mr", email, "Green Park")));
+        when(directory.findForLogin(eq(pending.mobile()), any())).thenReturn(Optional.of(new LoginAccess(access, "Asha Patil", "mr", email, confirmed, "Green Park")));
     }
 
     @Test
@@ -73,6 +77,15 @@ class LoginCodeResolverTest {
         order.verify(places).take(HASH, society, true);
         order.verify(store).arm(pending.codeRequestId(), HASH);
         assertThat(output.getAll()).doesNotContain("482913").doesNotContainIgnoringCase("asha");
+    }
+
+    /** B-097: an address nobody confirmed can be a typing mistake; the mail to it has no name. */
+    @Test
+    void theNameIsOnlyInTheMailToAConfirmedAddress() {
+        person("asha.p@example.in", false);
+        when(places.take(HASH, society, true)).thenReturn(LoginCodePlaces.Result.TAKEN);
+        when(store.arm(pending.codeRequestId(), HASH)).thenReturn(true);
+        assertThat(resolver.resolve(pending)).contains(new LoginCodeMail("asha.p@example.in", null, "Green Park", society, "mr", "482913", Duration.ofMinutes(10)));
     }
 
     @Test

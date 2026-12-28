@@ -45,6 +45,7 @@ class MyLoginEmailIT extends AccountTestBase {
     @Test
     void afterBothCodesTheNewAddressIsTheConfirmedLoginAddress(CapturedOutput output) throws Exception {
         LoggedIn me = owner();
+        owner.update("update person set email_confirmed_at = now() where id = ?", me.person().getId()); // so the mail names him (B-097)
         LoggedIn phone = anotherSession(me, "MOBILE");
         String old = addressOf(me);
         String address = fresh("New.Asha");

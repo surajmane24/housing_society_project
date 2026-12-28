@@ -104,8 +104,9 @@ public class NotificationDispatcher {
      * Inside the transaction of {@code requestNow}, after the expansion has been flushed: claims the Deliveries of the request and, when
      * the transaction commits, sends them. After a rollback nothing was stored and nothing is sent (BR-2). The Values stay in memory only.
      * {@code to} is the address of a type with {@code addressFromRequest} (F-025 design 5.7), else null; it stays in memory only, too.
+     * With {@code unnamed} the texts name no person (B-097).
      */
-    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to) {
+    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("The dispatcher is called inside the transaction of requestNow");
         }
@@ -123,7 +124,7 @@ public class NotificationDispatcher {
             return;
         }
         Map<String, Value> secret = Map.copyOf(values);
-        runAfterCommit(type.code(), () -> sendAll(type, secret, to, claimed, languageOf, leaseUntil, actor));
+        runAfterCommit(type.code(), () -> sendAll(type, secret, to, unnamed, claimed, languageOf, leaseUntil, actor));
     }
 
     /**
@@ -177,7 +178,7 @@ public class NotificationDispatcher {
         });
     }
 
-    private void sendAll(NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, List<ClaimedDelivery> claimed, Map<UUID, String> languageOf,
+    private void sendAll(NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed, List<ClaimedDelivery> claimed, Map<UUID, String> languageOf,
             Instant leaseUntil, String actor) {
         UUID society = SocietyContext.require();
         // SEC-7 (T-END): the same link rule as the worker; no query unless a Delivery is of a relation-bound Category with a flat
@@ -199,7 +200,7 @@ public class NotificationDispatcher {
                     worker.finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PROVIDER_ERROR, Finish.FAILED, null, actor);
                     continue;
                 }
-                sendOne(society, type, values, to, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);
+                sendOne(society, type, values, to, unnamed, c, languageOf.getOrDefault(c.notificationId(), "en"), leaseUntil, actor);
             } catch (RuntimeException e) {
                 // a Delivery that was claimed is always finished: the lease would otherwise end it as INTERRUPTED later
                 log.error("Delivery {} ({} {}): the dispatcher failed: {}", c.id(), c.channel(), c.type(), e.getClass().getSimpleName());
@@ -208,7 +209,7 @@ public class NotificationDispatcher {
         }
     }
 
-    private void sendOne(UUID society, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, ClaimedDelivery c, String language, Instant leaseUntil,
+    private void sendOne(UUID society, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed, ClaimedDelivery c, String language, Instant leaseUntil,
             String actor) {
         Optional<ChannelSender> sender = senders.of(c.channel());
         if (sender.isEmpty()) {
@@ -217,7 +218,7 @@ public class NotificationDispatcher {
         }
         Rendered text;
         try {
-            text = renderer.render(type, language, values);
+            text = renderer.render(type, language, values, unnamed);
         } catch (TemplateException e) {
             log.error("Delivery {} ({} {}): the text could not be made", c.id(), c.channel(), c.type());
             worker.finish(c, leaseUntil, AttemptResult.PERMANENT_FAILURE, DeliveryReason.PROVIDER_ERROR, Finish.FAILED, null, actor);

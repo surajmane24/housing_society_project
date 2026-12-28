@@ -36,17 +36,18 @@ class AddressChangedMailpitIT extends MailpitSupport {
     void bothMailboxesAreTold(String language, String oldSubject, String newSubject) throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         Member person = login.member(admin.society(), TestLogin.randomMobile(), NAME, Set.of(Role.OWNER), MemberStatus.ACTIVE);
-        owner.update("update person set language = ? where id = ?", language, person.getPersonId());
+        owner.update("update person set language = ?, email_confirmed_at = now() where id = ?", language, person.getPersonId());
         String before = TestPeople.emailOf(person.getPerson().getMobile());
         String after = "after" + UUID.randomUUID().toString().substring(0, 12) + "@example.in";
         mvc.perform(put("/api/v1/people/" + person.getId() + "/login-email").header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + after + "\",\"version\":" + person.getVersion() + ",\"confirmed\":true}")).andExpect(status().isOk());
 
-        check(before, after, oldSubject, person, admin.society().getName());
-        check(after, before, newSubject, person, admin.society().getName());
+        // B-097: the old address was confirmed, the new one was only typed by the admin
+        check(before, after, oldSubject, person, admin.society().getName(), true);
+        check(after, before, newSubject, person, admin.society().getName(), false);
     }
 
-    private void check(String address, String other, String subject, Member person, String society) throws Exception {
+    private void check(String address, String other, String subject, Member person, String society, boolean named) throws Exception {
         List<JsonNode> mails = mailsTo(address, 10_000);
         assertThat(mails).hasSize(1);
         JsonNode mail = mails.getFirst();
@@ -57,9 +58,11 @@ class AddressChangedMailpitIT extends MailpitSupport {
         assertThat(mail.get("To")).hasSize(1);
         assertThat(mail.get("Cc")).isEmpty();
         assertThat(mail.get("Bcc")).isEmpty();
-        assertThat(text).contains(NAME).contains(society).doesNotContain(other).doesNotContain(number).doesNotContain("{");
+        assertThat(text.contains(NAME)).isEqualTo(named);
+        assertThat(text).contains(society).doesNotContain(other).doesNotContain(number).doesNotContain("{");
         // the name cannot change the layout or add a link
-        assertThat(html).contains("Asha &lt;a href=").contains(society).doesNotContain(other).doesNotContain(number);
+        assertThat(html.contains("Asha &lt;a href=")).isEqualTo(named);
+        assertThat(html).doesNotContain("evil.example\"").contains(society).doesNotContain(other).doesNotContain(number);
         assertThat(html.split("<a ", -1)).as("the only link is the one of HSP to the own profile").hasSize(2);
         assertThat(html).contains("<a href=\"http://localhost:3000/profile\">");
     }

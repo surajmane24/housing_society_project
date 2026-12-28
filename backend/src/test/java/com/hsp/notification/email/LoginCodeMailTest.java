@@ -61,7 +61,7 @@ class LoginCodeMailTest {
         SmtpMail smtp = new SmtpMail(provider, new NotificationEmailProperties(true, "no-reply@example.in", null),
                 new MockEnvironment().withProperty("spring.mail.host", "smtp.example.in"));
         return new EmailLoginCodeSender(smtp, new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()),
-                List.of("notifications", "notifications-f025"), List.of(approvedLanguages.split(",")), unapprovedBundles)));
+                List.of("notifications", "notifications-f025", "notifications-p1"), List.of(approvedLanguages.split(",")), unapprovedBundles)));
     }
 
     private static LoginCodeMail mail(String name, String society, String language) {
@@ -96,6 +96,22 @@ class LoginCodeMailTest {
             assertThat(part).contains("482913").contains("आशा पाटील").contains("ग्रीन पार्क").contains(validity).doesNotContain("{").doesNotContain("http");
         }
         assertThat(mail.text().lines().filter(l -> !l.isBlank())).as("code, two warnings, sign, reason").hasSize(5);
+    }
+
+    /** B-097: to an address the person has not confirmed the same mail without his name. */
+    @ParameterizedTest
+    @CsvSource({"en,482913 is your HSP login code at Green Park. Valid for 10 minutes.", "hi,482913 Green Park के लिए आपका HSP लॉगिन कोड है। 10 मिनट तक मान्य।",
+            "mr,482913 हा Green Park साठी तुमचा HSP लॉगिन कोड आहे. 10 मिनिटे वैध."})
+    void withoutANameTheMailHasTheSameParts(String language, String first) {
+        Composed mail = sender("en,hi,mr").compose(mail(null, "Green Park", language));
+        Composed named = sender("en,hi,mr").compose(mail("Asha", "Green Park", language));
+        assertThat(mail.subject()).isEqualTo(named.subject());
+        assertThat(mail.text().lines().findFirst()).contains(first);
+        assertThat(mail.text().lines().skip(1)).containsExactlyElementsOf(named.text().lines().skip(1).toList());
+        assertThat(mail.html()).contains(first).doesNotContain("null").doesNotContain("{");
+        // one language in one mail, also when only the new texts are drafts
+        assertThat(sender("en,hi,mr", List.of("notifications-p1")).compose(mail(null, "Green Park", language)).text())
+                .isEqualTo(sender("en").compose(mail(null, "Green Park", "en")).text());
     }
 
     /** AC-3.8: a language whose texts are not approved, and a person without a language, get English. */
@@ -164,7 +180,7 @@ class LoginCodeMailTest {
 
     @Test
     void aMissingTextOrValueIsAnError() {
-        TemplateRenderer texts = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()), List.of("notifications", "notifications-f025"), List.of("en"), List.of()));
+        TemplateRenderer texts = new TemplateRenderer(new TemplateCatalogue(new NotificationCatalogue(List.of(), List.of()), List.of("notifications", "notifications-f025", "notifications-p1"), List.of("en"), List.of()));
         assertThatThrownBy(() -> texts.plainText("logincode.nothing", "en", Map.of())).isInstanceOf(TemplateException.class);
         assertThatThrownBy(() -> texts.plainText("logincode.body", "en", Map.of("code", "482913"))).isInstanceOf(TemplateException.class)
                 .hasMessageNotContaining("482913");

@@ -113,7 +113,7 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
             return names;
         }, b.tenantMobile());
         assertThat(columns).containsExactly("person_id", "member_id", "society_id", "roles", "status", "person_name", "language", "email",
-                "society_name");
+                "email_confirmed", "society_name");
         assertThat(appJdbc.queryForObject("select count(*) from hsp_rls.access_by_member(?, now())", Long.class, UUID.randomUUID())).isZero();
         // the login times are written without a society in the thread, one row, no version change
         long version = owner.queryForObject("select version from society_member where id = ?", Long.class, b.tenantMemberId());

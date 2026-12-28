@@ -2,6 +2,7 @@ package com.hsp.notification.service;
 
 import com.hsp.auth.service.HmacHasher;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MailNaming;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -115,7 +116,12 @@ public class DefaultAddressProofs implements AddressProofs {
                 .recipients(RecipientRule.persons(member)).value("code", Value.secret(code)).requestedBy(member);
         if (purpose != Purpose.CONFIRM) {
             // to the address of the row, also for the one of today: it could be changed between here and the sending
-            mail.value("name", Value.text(facts.name())).value("society", Value.text(societies.nameOf(SocietyContext.require()))).toAddress(target);
+            if (MailNaming.mayName(target, facts.email(), facts.emailConfirmed())) {
+                mail.value("name", Value.text(facts.name()));
+            } else {
+                mail.unnamed();
+            }
+            mail.value("society", Value.text(societies.nameOf(SocietyContext.require()))).toAddress(target);
         }
         notifications.requestNow(mail.build());
         return row.getValidUntil();

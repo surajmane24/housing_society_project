@@ -3,6 +3,7 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.store.LoginCodeStore;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MailNaming;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.people.store.AccessDirectory;
 import com.hsp.people.store.AccessDirectory.LoginAccess;
@@ -67,7 +68,8 @@ public class LoginCodeResolver {
             if (places.take(mailHash, society, pending.known()) != LoginCodePlaces.Result.TAKEN || !store.arm(pending.codeRequestId(), mailHash)) {
                 return Optional.empty();
             }
-            return Optional.of(new LoginCodeMail(address.get().value(), person.personName(), person.societyName(), society, person.language(),
+            String name = MailNaming.mayName(address.get(), person.email(), person.emailConfirmed()) ? person.personName() : null;
+            return Optional.of(new LoginCodeMail(address.get().value(), name, person.societyName(), society, person.language(),
                     pending.code(), props.codeTtl()));
         } catch (RuntimeException e) {
             // the class only: the text of a database error can hold a value

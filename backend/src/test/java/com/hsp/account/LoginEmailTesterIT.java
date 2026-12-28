@@ -262,6 +262,8 @@ class LoginEmailTesterIT extends AccountTestBase {
         MobileNumber two = TestLogin.randomMobile();
         login.member(one.society(), two, "Second Person", Set.of(Role.OWNER), MemberStatus.ACTIVE);
         owner.update("update person set email = ? where mobile = ?", addressOf(one).toUpperCase(java.util.Locale.ROOT), two.e164());
+        // both confirmed it, so the mails name them; for an address nobody confirmed see UnnamedMailIT (B-097)
+        owner.update("update person set email_confirmed_at = now() where mobile in (?, ?)", one.person().getMobile().e164(), two.e164());
         auth.requestCode(one.person().getMobile(), TestLogin.randomAddress());
         String oneCode = loginCodes.lastCodeTo(addressOf(one)).orElseThrow();
         auth.requestCode(two, TestLogin.randomAddress());

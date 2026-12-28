@@ -303,9 +303,9 @@ hsp:
     # B-046: codes for an address, messages about a changed address and test messages that wait or are being sent on this server (4 at a time);
     # one more is answered with 503 NOTIFICATIONS_BUSY at once
     dispatch-queue: ${HSP_NOTIFICATION_DISPATCH_QUEUE:200}
-    # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles are drafts, so everybody gets them in English. The product owner has not
+    # F-025 AC-3.8, Q19: the Hindi and Marathi texts of these bundles (p1: B-097) are drafts, so everybody gets them in English. The product owner has not
     # approved them yet. After the approval set the variable to an empty value (HSP_NOTIFICATION_UNAPPROVED_BUNDLES=); no other text changes
-    unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025}
+    unapproved-bundles: ${HSP_NOTIFICATION_UNAPPROVED_BUNDLES:notifications-f025,notifications-p1}
     email:
       # F-010 (AC-19.1): all from environment variables; no default switches e-mail on outside local, dev and test
       sender: smtp

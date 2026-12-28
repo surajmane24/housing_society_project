@@ -37,18 +37,23 @@ public class TemplateRenderer {
     }
 
     public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values) {
+        return render(type, personLanguage, values, false);
+    }
+
+    /** With {@code unnamed} the texts for an address nobody confirmed: they name no person (B-097). */
+    public Rendered render(NotificationTypeDefinition type, String personLanguage, Map<String, Value> values, boolean unnamed) {
         String language = templates.languageOfType(type.code(), personLanguage);
         Set<String> cleaned = new LinkedHashSet<>();
         boolean inApp = type.channels().contains(Channel.IN_APP);
         boolean push = type.channels().contains(Channel.PUSH);
         boolean email = type.channels().contains(Channel.EMAIL);
         // the inbox copy is made for every type that has one; push and e-mail texts only for their Channels
-        String inAppTitle = inApp ? PushText.cut(text(type, Part.IN_APP_TITLE, language, values, false, " ", cleaned), TITLE_ROOM) : null;
-        String inAppBody = inApp ? PushText.cut(text(type, Part.IN_APP_BODY, language, values, true, "\n", cleaned), BODY_ROOM) : null;
-        String pushTitle = push ? PushText.cut(text(type, Part.PUSH_TITLE, language, values, false, " ", cleaned), PushText.TITLE_MAX) : null;
-        String pushBody = push ? PushText.cut(text(type, Part.PUSH_BODY, language, values, false, " ", cleaned), PushText.BODY_MAX) : null;
-        String subject = email ? PushText.cut(text(type, Part.EMAIL_SUBJECT, language, values, false, " ", cleaned), TITLE_ROOM) : null;
-        String emailBody = email ? PushText.cut(text(type, Part.EMAIL_BODY, language, values, true, "\n", cleaned), BODY_ROOM) : null;
+        String inAppTitle = inApp ? PushText.cut(text(type, Part.IN_APP_TITLE, language, values, unnamed, false, " ", cleaned), TITLE_ROOM) : null;
+        String inAppBody = inApp ? PushText.cut(text(type, Part.IN_APP_BODY, language, values, unnamed, true, "\n", cleaned), BODY_ROOM) : null;
+        String pushTitle = push ? PushText.cut(text(type, Part.PUSH_TITLE, language, values, unnamed, false, " ", cleaned), PushText.TITLE_MAX) : null;
+        String pushBody = push ? PushText.cut(text(type, Part.PUSH_BODY, language, values, unnamed, false, " ", cleaned), PushText.BODY_MAX) : null;
+        String subject = email ? PushText.cut(text(type, Part.EMAIL_SUBJECT, language, values, unnamed, false, " ", cleaned), TITLE_ROOM) : null;
+        String emailBody = email ? PushText.cut(text(type, Part.EMAIL_BODY, language, values, unnamed, true, "\n", cleaned), BODY_ROOM) : null;
         return new Rendered(language, inAppTitle, inAppBody, pushTitle, pushBody, subject, emailBody, Set.copyOf(cleaned));
     }
 
@@ -71,9 +76,19 @@ public class TemplateRenderer {
         });
     }
 
-    private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean allowLineBreaks,
+    /** The language of a mail made of these texts: that of the person, or English while one of them is a draft or his language is not approved. */
+    public String languageOfTexts(String personLanguage, String... keys) {
+        for (String key : keys) {
+            if (templates.languageOfText(key, personLanguage).equals("en")) {
+                return "en";
+            }
+        }
+        return personLanguage;
+    }
+
+    private String text(NotificationTypeDefinition type, Part part, String language, Map<String, Value> values, boolean unnamed, boolean allowLineBreaks,
             String joiner, Set<String> cleaned) {
-        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language);
+        Optional<com.hsp.notification.template.Template> template = templates.template(type.code(), part, language, unnamed);
         if (template.isEmpty()) {
             throw new TemplateException(type.code() + " has no Template for " + part);
         }

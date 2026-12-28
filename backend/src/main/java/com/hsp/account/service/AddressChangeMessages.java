@@ -3,6 +3,7 @@ package com.hsp.account.service;
 import com.hsp.account.service.AddressChanges.Actor;
 import com.hsp.account.service.AddressChanges.Path;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.contact.MailNaming;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.time.DateText;
@@ -43,8 +44,10 @@ class AddressChangeMessages {
     String addressChanged(Facts person, EmailAddress address, Actor actor, Instant at) {
         String key = "login-email:" + UUID.randomUUID();
         // a stored text from before F-025 that is no address cannot get a mail
-        EmailAddress.parse(person.email()).ifPresent(old -> mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, key, person, old, actor, at));
-        mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, key, person, address, actor, at);
+        EmailAddress.parse(person.email()).ifPresent(old -> mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, key, person, old,
+                MailNaming.mayName(old, person.email(), person.emailConfirmed()), actor, at));
+        // only the person himself proved the new address (AC-8.4); one that somebody else typed is confirmed by the first login with it
+        mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, key, person, address, MailNaming.mayName(address, address.value(), actor.path() == Path.SELF), actor, at);
         notifications.request(NotificationRequest.of(AccountNotificationTypes.LOGIN_EMAIL_CHANGED).key(key).recipients(RecipientRule.persons(person.memberId()))
                 .value("when", when(at)).value("by", by(actor.path())).requestedBy(actor.memberId()).build());
         if (actor.path() != Path.SELF) {
@@ -59,10 +62,10 @@ class AddressChangeMessages {
         addresses.facts(event.memberId()).ifPresent(person -> tellTheOtherAdmins("login-number:" + UUID.randomUUID(), person, event.actorMemberId(), "number"));
     }
 
-    private void mail(String type, String key, Facts person, EmailAddress to, Actor actor, Instant at) {
-        notifications.requestNow(NotificationRequest.of(type).key(key).recipients(RecipientRule.persons(person.memberId())).toAddress(to)
-                .value("name", Value.text(person.name())).value("society", Value.text(societies.nameOf(SocietyContext.require())))
-                .value("when", when(at)).value("by", by(actor.path())).requestedBy(actor.memberId()).build());
+    private void mail(String type, String key, Facts person, EmailAddress to, boolean named, Actor actor, Instant at) {
+        NotificationRequest.Builder mail = NotificationRequest.of(type).key(key).recipients(RecipientRule.persons(person.memberId())).toAddress(to)
+                .value("society", Value.text(societies.nameOf(SocietyContext.require()))).value("when", when(at)).value("by", by(actor.path())).requestedBy(actor.memberId());
+        notifications.requestNow((named ? mail.value("name", Value.text(person.name())) : mail.unnamed()).build());
     }
 
     /** Every Active Society Admin except the one who acted; when it was the operator, except the person himself, who has his own message (N-5). */

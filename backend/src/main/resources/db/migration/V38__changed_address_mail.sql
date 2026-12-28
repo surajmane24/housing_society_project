@@ -56,3 +56,23 @@ END
 $$;
 REVOKE ALL ON FUNCTION hsp_rls.purge_held_mail() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION hsp_rls.purge_held_mail() TO ${approle};
+
+-- 4. B-097: the code mail names the person only at an address he confirmed, so the function of V30 also says whether he did. Everything else is unchanged.
+--    Caller: AccessDirectory.findForLogin <- LoginCodeResolver, LoginCodeService, OperatorPasses.
+DROP FUNCTION hsp_rls.login_by_mobile(text, timestamptz);
+CREATE FUNCTION hsp_rls.login_by_mobile(p_mobile text, p_now timestamptz)
+    RETURNS TABLE (person_id uuid, member_id uuid, society_id uuid, roles varchar[], status varchar,
+                   person_name varchar, language varchar, email varchar, email_confirmed boolean, society_name varchar)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT p.id, m.id, m.society_id, m.roles, m.status, p.name, p.language, p.email, p.email_confirmed_at IS NOT NULL, s.name
+    FROM public.society_member m
+    JOIN public.person p ON p.id = m.person_id
+    JOIN public.society s ON s.id = m.society_id
+    WHERE m.deleted_at IS NULL AND p.deleted_at IS NULL AND s.deleted_at IS NULL
+      AND (m.status = 'ACTIVE' OR (m.status = 'INVITED' AND m.invite_expires_at > p_now))
+      AND p.mobile = p_mobile
+$$;
+REVOKE ALL ON FUNCTION hsp_rls.login_by_mobile(text, timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION hsp_rls.login_by_mobile(text, timestamptz) TO ${approle};

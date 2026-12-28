@@ -65,7 +65,7 @@ hsp:
     worker-enabled: false
     cleanup-enabled: false
     # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
-    template-bundles: notifications,notifications-f025,notifications-test
+    template-bundles: notifications,notifications-f025,notifications-p1,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
     approved-languages: en,hi,mr
     # the texts of F-025 are tested in three languages; that production sends them in English only: LoginCodeMailTest, TemplateCatalogueTest

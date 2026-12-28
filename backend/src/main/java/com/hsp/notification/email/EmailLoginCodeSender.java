@@ -4,7 +4,9 @@ import com.hsp.auth.service.LoginCodeMail;
 import com.hsp.auth.service.LoginCodeSender;
 import com.hsp.notification.api.ChannelSender.SendResult;
 import com.hsp.notification.email.EmailComposer.Composed;
+import com.hsp.notification.template.TemplateCatalogue;
 import com.hsp.notification.template.TemplateRenderer;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -12,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * The login code as an e-mail (F-025 D-1, US-3; ADR-016 amendment 2026-12-27), in the language of the person when its texts are approved. It is
  * not a Notification: no preference, quiet hours or society switch holds it back, and it leaves no request, Delivery, Inbox item or copy
- * (AC-3.9, 14.3, 14.7). The mail names the person and the society and has no link and no number (AC-3.2). Nothing is logged here.
+ * (AC-3.9, 14.3, 14.7). The mail names the society, and the person only at an address he confirmed (B-097), and has no link and no number (AC-3.2). Nothing is logged here.
  */
 @Component
 @ConditionalOnProperty(name = "hsp.auth.code-delivery", havingValue = "email")
@@ -38,9 +40,16 @@ public class EmailLoginCodeSender implements LoginCodeSender {
     }
 
     Composed compose(LoginCodeMail mail) {
-        Map<String, String> values = Map.of("code", mail.code(), "minutes", Long.toString(mail.validFor().toMinutes()), "name", mail.personName(),
-                "society", mail.societyName());
-        return EmailComposer.compose(mail.societyName(), texts.plainText("logincode.subject", mail.language(), values),
-                texts.plainText("logincode.body", mail.language(), values), texts.plainText("logincode.reason", mail.language(), values), "", "");
+        Map<String, String> values = new HashMap<>(Map.of("code", mail.code(), "minutes", Long.toString(mail.validFor().toMinutes()), "society", mail.societyName()));
+        String body = "logincode.body";
+        if (mail.personName() == null) {
+            body += TemplateCatalogue.UNNAMED;
+        } else {
+            values.put("name", mail.personName());
+        }
+        // one language for the whole mail: English while one of its texts is a draft
+        String language = texts.languageOfTexts(mail.language(), "logincode.subject", body, "logincode.reason");
+        return EmailComposer.compose(mail.societyName(), texts.plainText("logincode.subject", language, values), texts.plainText(body, language, values),
+                texts.plainText("logincode.reason", language, values), "", "");
     }
 }
