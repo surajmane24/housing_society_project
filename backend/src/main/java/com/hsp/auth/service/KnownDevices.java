@@ -3,6 +3,7 @@ package com.hsp.auth.service;
 import com.hsp.auth.config.HspAuthProperties;
 import com.hsp.auth.dto.ClientType;
 import com.hsp.auth.store.KnownDeviceStore;
+import com.hsp.auth.store.OperatorPassStore;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,11 +39,13 @@ public class KnownDevices {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final KnownDeviceStore store;
+    private final OperatorPassStore passes;
     private final HmacHasher hasher;
     private final HspAuthProperties props;
 
-    public KnownDevices(KnownDeviceStore store, HmacHasher hasher, HspAuthProperties props) {
+    public KnownDevices(KnownDeviceStore store, OperatorPassStore passes, HmacHasher hasher, HspAuthProperties props) {
         this.store = store;
+        this.passes = passes;
         this.hasher = hasher;
         this.props = props;
     }
@@ -79,9 +82,11 @@ public class KnownDevices {
         return fresh;
     }
 
-    /** His access ended, or somebody else changed his number or his address: no device is known for him any more. The marks of other people stay. */
+    /** His access ended, or somebody else changed his number or his address: no device is known for him any more, and no
+     * network address either (B-089). The marks of other people stay. */
     void forget(UUID personId) {
         store.forget(personId);
+        passes.forget(personId);
     }
 
     /** The marks in the text of a device, the newest first; none when the text is missing, damaged or too long. */

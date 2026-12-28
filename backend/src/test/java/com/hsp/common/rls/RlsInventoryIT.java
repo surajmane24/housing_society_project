@@ -99,6 +99,8 @@ class RlsInventoryIT extends AbstractIntegrationTest {
             Map.entry("login_session", new Line("T", false, Set.of(), "SIUD")),
             // F-025 V33: the devices a number logged in on (keyed hashes), asked before the login
             Map.entry("known_device", new Line("T", false, Set.of(), "SIUD")),
+            // B-089 (V37): a number the operator opened for one network address (keyed hashes), asked before the login; no UPDATE
+            Map.entry("operator_pass", new Line("T", false, Set.of(), "SID")),
             Map.entry("refresh_token", new Line("T", false, Set.of(), "SIU")),
             Map.entry("audit_log", new Line("T", false, Set.of(), "I")),
             // B-073 (V36): warnings to the operator, ids only

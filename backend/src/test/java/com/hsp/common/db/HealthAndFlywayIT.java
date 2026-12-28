@@ -54,7 +54,7 @@ class HealthAndFlywayIT extends AbstractIntegrationTest {
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
         assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "test_record", "society", "person", "society_member",
-                "login_code", "login_failure", "login_session", "known_device", "refresh_token", "audit_log", "wing", "flat", "tenancy", "flat_link",
+                "login_code", "login_failure", "login_session", "known_device", "operator_pass", "refresh_token", "audit_log", "wing", "flat", "tenancy", "flat_link",
                 "billing_settings", "charge_head", "charge_rate", "charge_head_flat", "bill_run", "bill_run_skip", "bill_sequence", "bill", "bill_line",
                 "payment", "opening_balance_setup", "opening_balance", "flat_due", "flat_credit", "money_allocation", "bill_late_fee", "late_fee_waiver", "one_time_charge",
                 "society_notification_settings", "notification_request", "notification", "inbox_item", "delivery", "delivery_attempt",

@@ -60,6 +60,8 @@ final class SqlNameRules {
             Map.entry("purge_operator_warnings", "OperatorWarningStore.java"),
             // F-025 (V33): known devices without a login for 90 days
             Map.entry("purge_known_devices", "KnownDeviceStore.java"),
+            // B-089 (V37): passes of the operator that ended 24 hours ago
+            Map.entry("purge_operator_passes", "OperatorPassStore.java"),
             // F-009 (V25, X-12): the societies with work for the complaint clock (the class comes with its job, slice 4)
             Map.entry("societies_with_complaint_work", "ComplaintStore.java"));
 

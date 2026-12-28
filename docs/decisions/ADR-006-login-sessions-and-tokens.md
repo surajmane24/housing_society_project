@@ -128,4 +128,6 @@ Design: `docs/phases/P1-core/02-design.md` (A-1, A-7, sections 5.4, 5.5). Every 
 | A mark for each person stored as one shared mark of the device | The database would show which people share a device |
 | The screen and the mail show the real time left of the proof | A code asked for late would be valid for a minute or two; the person starts again and uses one of his three starts of the day |
 
+**As built (developer, 2026-12-28, V37), for the review at gate G-2:** the command takes its two values from `HSP_SETUP_MOBILE` and `HSP_SETUP_NETWORK_ADDRESS` like the other commands and not as `--mobile --address`, so that they are in no list of processes. A number is open for one address at a time; the command given again replaces the pass. It refuses a person who may not log in or has no e-mail address. The mark of a person that has ended is left out of the text of the device at the next login, so it takes no place. The phone sends its text with the login too (`deviceMark` in `/auth/login`).
+
 **Still possible (named, not hidden):** somebody on the same network address as the freed person sees for up to 30 minutes that requests for the number work again. A person without a known device who cannot name a stable network address (mobile data) is helped only by trying again on Wi-Fi, or by a new mobile number.

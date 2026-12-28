@@ -26,7 +26,8 @@ public class LoginCodeResolver {
 
     private static final Logger log = LoggerFactory.getLogger(LoginCodeResolver.class);
 
-    /** A stored code request and its code, in memory only. {@code known}: it came from a device that is known for the number (B-095). */
+    /** A stored code request and its code, in memory only. {@code known}: it came from a device that is known for the number, or from the
+     * network address the operator opened for it (B-089, B-095). */
     public record Pending(UUID codeRequestId, MobileNumber mobile, String code, boolean known) {
 
         @Override

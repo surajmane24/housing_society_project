@@ -311,7 +311,8 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **A login was tried with a code from a real mailbox** (OC-5; on a phone DC-15)
 - **Every Society Admin who exists before the update to F-025 has an e-mail address, entered before the update**, see the release notes; otherwise he cannot log in any more and cannot help the others
 - **The product owner has read and approved the Hindi and Marathi texts of F-025.** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty)
-- B-089, B-090, B-091, B-095 and B-097: five repairs of the login codes and of the messages about a changed address, found in the security test of F-025
+- B-091 and B-097: two repairs of the messages about a changed address, found in the security test of F-025
+- B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built with batch 5 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; how the operator frees a number is a default that the product owner has not reviewed
 - B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
 
 Done in the Phase 1 fix round (28 December 2026): B-015, B-028, B-030, B-046, B-062, B-073 and B-093.
@@ -459,6 +460,12 @@ The approval of expenses by a second person is Off until the society switches it
 3. `server.forward-headers-strategy=native` needs the one address of the proxy in `server.tomcat.remoteip.internal-proxies`, in every profile.
 4. Optional: `HSP_OPERATOR_EMAIL` and `HSP_SERVER_NAME`, see [Warnings to the operator](#warnings-to-the-operator-b-073).
 
+**Phase 1 fix round, batch 5 (V37): known devices and `free-number`.** The migration adds a table and a column. No new secret.
+
+1. A browser and a phone remember the last 5 people who logged in on them (before: only the last one). Nobody has to log in again; a device from before keeps working.
+2. Of the 10 login codes an hour for one mailbox 2 are kept for known devices (`hsp.notification.email.limits.login-codes-kept-for-known`, smaller than `login-codes-per-address-hour`, else the server does not start). People who share a mailbox get at most 8 an hour on new devices.
+3. New command `free-number`: [The only Society Admin cannot log in](#the-only-society-admin-cannot-log-in-f-025), the fourth case.
+
 ## First society and first login (F-002)
 
 The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.
@@ -475,23 +482,40 @@ The system has no sign-up. The first Society Admin is created once by the person
 3. Enter the admin's mobile number and press **Send code**. **The code goes to the registered e-mail address of the person. Locally no mail leaves your machine: open Mailpit at <http://localhost:8025>; the newest mail to the admin's address says "123456 is the HSP login code for ...".** Type the six digits and press **Log in**.
 4. The first login shows a welcome step (check your name, choose the language, read the privacy note). After **Continue** you see the home screen with your society, your roles and the menu.
 
-Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). From one network address a number gets at most 3 an hour and 5 a day; when all codes of the number are used up, a browser or phone on which the person logged in within 90 days can still ask for 3 a day. At most 10 login codes an hour go to one mailbox. A person without an e-mail address (everybody from before F-025) sees the normal code screen but gets no mail and cannot log in with a code until an address is set. The database holds the people; `docker compose down -v` would delete them (do not run it).
+Limits that apply while you try this: a new code at most once a minute, 5 per hour and 10 per day for one number (`HSP_AUTH_*` settings, BR-6). From one network address a number gets at most 3 an hour and 5 a day; when all codes of the number are used up, a browser or phone on which the person logged in within 90 days can still ask for 3 a day; it remembers the last 5 people who logged in on it. At most 10 login codes an hour go to one mailbox, and 2 of these 10 only for such a known device. A person without an e-mail address (everybody from before F-025) sees the normal code screen but gets no mail and cannot log in with a code until an address is set. The database holds the people; `docker compose down -v` would delete them (do not run it).
 
 ### The only Society Admin cannot log in (F-025)
 
-Any other person who cannot log in asks a Society Admin of his society: _People → the person → Change e-mail address_. When there is no other Society Admin, the operator helps. There are three cases:
+Any other person who cannot log in asks a Society Admin of his society: _People → the person → Change e-mail address_. When there is no other Society Admin, the operator helps. There are four cases (the fourth can hit everybody, see below):
 
 | Case                                                   | Command                    | What it does                                                                                                                                                                                                |
 | ------------------------------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | He cannot read his mailbox any more, or has no address | `pnpm setup:change-email`  | Asks for his mobile number and the new address, shows a short summary with hidden data and asks "yes" before it changes anything. Then all his sessions end and the next login code goes to the new address |
 | He has another mobile number                           | `pnpm setup:change-mobile` | Asks for the old and the new number. The address stays                                                                                                                                                      |
+| Somebody else keeps asking for codes for the number    | `pnpm setup:free-number`   | Asks for his mobile number and the public network address he is on now. For 30 minutes, until his first login, he gets codes from that address although the codes of the number are used up                 |
 | He was invited and did not log in within 30 days       | `pnpm setup:renew-invite`  | Gives 30 more days                                                                                                                                                                                          |
 
 Do this every time, before the command:
 
 1. **Call back the mobile number that is registered** for him, never a number from the message that asks for help. Somebody who controls the mailbox of a Society Admin can log in as him. If the registered number does not work either, let a second member of the committee whom you know confirm who he is.
-2. **Write down the date and the case** (which of the three, and who confirmed it), without the address, the number or a code. HSP keeps its own record of the change with the date.
+2. **Write down the date and the case** (which of the four, and who confirmed it), without the address, the number or a code. HSP keeps its own record of the change with the date.
 3. Run the command. `change-email` tells the old and the new address and the other Society Admins about the change and says at the end whether these mails were sent. If one was not sent, tell the person yourself.
+
+**The fourth case: somebody else keeps asking for codes for the number (B-089).** The sign: the login screen says that there were too many requests, and it says so again the next day, although he did not ask. A browser or phone on which he logged in within the last 90 days still gets a code, so let him try that first. _Default applied, product owner to review._
+
+1. The operator helps every registered person in this case, not only a Society Admin. **A resident asks through a Society Admin of his society**, who passes it on; the operator does not act on a message from the resident alone.
+2. **Call back the registered mobile number of the person you free**, as above.
+3. Ask him to stay on **one connection: Wi-Fi, not mobile data** (there the address changes), and to read out the **public** network address of that connection. A web search for "what is my IP address" shows it on the device he wants to log in with. It must be the IPv4 address, four numbers with dots. An address that starts with `10.`, `192.168.` or `172.16.` to `172.31.` is the one inside his home and does not help.
+4. Run the command while he waits. It answers "is open for the network address", with hidden data, or `NOT DONE.` with the reason; then nothing was changed.
+5. Ask him to request a code **within the 30 minutes**, on that connection. When the screen asks for a minute of patience, he waits and tries once more. The code goes to his registered e-mail address, as always. After the login his device is known, and the next time he does not need you.
+6. Write down the date and the case, without the number and without the network address. HSP keeps its own record (`NUMBER_FREED`).
+
+He gets at most 3 codes in 24 hours in this way, together with his known devices. If the address has changed, run the command again: it replaces the earlier one. Nothing changes for any other address, so the person who goes on asking sees nothing of it; only somebody on the same connection can see that requests work again. There is no button for this in the app. On a server the two values come from the environment, so that they are not in the list of processes:
+
+```
+read -r HSP_SETUP_MOBILE; read -r HSP_SETUP_NETWORK_ADDRESS; export HSP_SETUP_MOBILE HSP_SETUP_NETWORK_ADDRESS
+docker compose run --rm --no-deps -e HSP_SETUP_MOBILE -e HSP_SETUP_NETWORK_ADDRESS api free-number
+```
 
 If no mail leaves the server at all, `pnpm setup:mail-check` shows the kind of error; another address does not help then.
 

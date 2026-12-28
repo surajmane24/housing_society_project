@@ -36,10 +36,16 @@ class KnownDeviceForgottenIT extends AccountTestBase {
         String body = auth.login(person.person().getMobile(), loginCodes.lastCodeTo(addressOf(person)).orElseThrow(), "MOBILE").andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<String>read(body, "$.deviceMark")).isNotBlank();
-        assertThat(devices()).isEqualTo(1);
+        assertThat(owner.queryForObject("select count(*) from known_device where person_id = ?", Integer.class, person.person().getId())).isEqualTo(1);
+        // B-089: a network address the operator opened for him ends in the same moments
+        owner.update("insert into operator_pass (id, mobile_hash, address_hash, person_id, created_at, expires_at) values (?, ?, ?, ?, now(), now() + interval '30 minutes')",
+                java.util.UUID.randomUUID(), "a".repeat(64), "b".repeat(64), person.person().getId());
     }
 
+    /** Known devices, and with them the open pass: always both or none. */
     private int devices() {
+        assertThat(owner.queryForObject("select count(*) from operator_pass where person_id = ?", Integer.class, person.person().getId()))
+                .isEqualTo(owner.queryForObject("select count(*) from known_device where person_id = ?", Integer.class, person.person().getId()));
         return owner.queryForObject("select count(*) from known_device where person_id = ?", Integer.class, person.person().getId());
     }
 

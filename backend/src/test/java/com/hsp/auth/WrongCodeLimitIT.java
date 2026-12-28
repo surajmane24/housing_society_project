@@ -56,6 +56,7 @@ class WrongCodeLimitIT extends AbstractIntegrationTest {
     @Autowired SessionStore sessionStore;
     @Autowired com.hsp.common.limit.ActionTries actionTries;
     @Autowired com.hsp.auth.store.KnownDeviceStore knownDevices;
+    @Autowired com.hsp.auth.store.OperatorPassStore operatorPasses;
 
     @Autowired
     com.hsp.common.ops.OperatorWarningStore operatorWarnings;
@@ -282,7 +283,7 @@ class WrongCodeLimitIT extends AbstractIntegrationTest {
         String newHash = hasher.hash("address:new-" + UUID.randomUUID());
         store.insertFailure(oldHash, clock.instant().minus(Duration.ofHours(49)));
         store.insertFailure(newHash, clock.instant().minus(Duration.ofHours(47)));
-        new AuthCleanupJob(store, sessionStore, actionTries, knownDevices, operatorWarnings, clock).run();
+        new AuthCleanupJob(store, sessionStore, actionTries, knownDevices, operatorPasses, operatorWarnings, clock).run();
         assertThat(jdbc.queryForObject("select count(*) from login_failure where address_hash = ?", Integer.class, oldHash)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from login_failure where address_hash = ?", Integer.class, newHash)).isEqualTo(1);
     }

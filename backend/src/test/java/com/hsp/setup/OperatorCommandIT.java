@@ -3,6 +3,8 @@ package com.hsp.setup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hsp.auth.service.HmacHasher;
+import com.hsp.auth.service.OperatorPasses;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.security.Role;
 import com.hsp.common.testsupport.AuthApi;
@@ -41,6 +43,8 @@ class OperatorCommandIT extends MailpitSupport {
     @Autowired PersonLoginEmailService loginEmails;
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
+    @Autowired OperatorPasses passes;
+    @Autowired HmacHasher hasher;
     JdbcTemplate jdbc = OwnerJdbc.template();
 
     private Map<String, Object> invite(Member m) {
@@ -58,7 +62,7 @@ class OperatorCommandIT extends MailpitSupport {
         for (int i = 0; i < keysAndValues.length; i += 2) {
             values.setProperty(keysAndValues[i], keysAndValues[i + 1]);
         }
-        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications);
+        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications, passes);
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         System.setOut(new PrintStream(captured, true));
@@ -217,6 +221,70 @@ class OperatorCommandIT extends MailpitSupport {
             assertThat(run.output()).contains("NOT DONE. ").contains("HSP_SETUP_MAIL_TO").doesNotContain("@");
         }
         assertThat(accountMails()).isEqualTo(before);
+    }
+
+    private int passes(Member m) {
+        return jdbc.queryForObject("select count(*) from operator_pass where person_id = ?", Integer.class, m.getPersonId());
+    }
+
+    private int freed(Member m) {
+        return jdbc.queryForObject("select count(*) from audit_log where action = 'NUMBER_FREED' and target_id = ?", Integer.class, m.getPersonId());
+    }
+
+    /**
+     * B-089, AC-B089.2, .3: started for real. The pass that the other process wrote counts in this application, masked output, a record with "operator" and
+     * without the number and the address.
+     */
+    @Test
+    void theOperatorOpensANumberForOneNetworkAddress() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String home = "203.0.113." + (1 + (int) (Math.random() * 250));
+        for (int i = 0; i < 10; i++) { // somebody else used up the day of the number
+            jdbc.update("insert into login_code (id, mobile_hash, address_hash, code_hash, deliverable, attempts, created_at, expires_at) values (?, ?, ?, ?, false, 0, now() - interval '70 minutes',"
+                    + " now() - interval '60 minutes')", UUID.randomUUID(), hasher.mobileHash(mobile), hasher.networkHash(TestLogin.randomAddress()), hasher.hash("x" + UUID.randomUUID()));
+        }
+        api.requestCode(mobile, home).andExpect(status().isTooManyRequests());
+
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "free-number", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS=" + home));
+
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.port()).isLessThanOrEqualTo(0);
+        assertThat(run.output()).contains("The number " + mobile.masked() + " is open for the network address 203.0.*.* for 30 minutes").doesNotContain(home).doesNotContain("NOT DONE");
+        assertThat(jdbc.queryForList("select actor, society_id, target_type, detail::text as detail from audit_log where action = 'NUMBER_FREED' and target_id = ?", admin.person().getId()))
+                .singleElement().satisfies(r -> assertThat(r).containsEntry("actor", "operator").containsEntry("society_id", admin.society().getId())
+                        .containsEntry("target_type", "person").containsEntry("detail", null)); // no detail at all: no number, no address
+        api.requestCode(mobile, TestLogin.randomAddress()).andExpect(status().isTooManyRequests());
+        api.requestCode(mobile, home).andExpect(status().isAccepted());
+    }
+
+    /** AC-B089.4: an unknown number, a missing or an invalid value. The reason, an error code, and nothing changed. */
+    @Test
+    void freeNumberRefusesWhatItCannotDoAndChangesNothing() {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        LoggedIn gone = login.active(admin.society(), Set.of(Role.OWNER));
+        jdbc.update("update society_member set status = 'DEACTIVATED' where id = ?", gone.member().getId());
+        int allPasses = jdbc.queryForObject("select count(*) from operator_pass", Integer.class);
+        int allRecords = jdbc.queryForObject("select count(*) from audit_log", Integer.class);
+        String home = "203.0.113.7";
+        List<String[]> refusals = List.of(new String[] {"HSP_SETUP_MOBILE", TestLogin.randomMobile().e164(), "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_NETWORK_ADDRESS", home},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164()}, new String[] {"HSP_SETUP_MOBILE", "", "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", " "},
+                new String[] {"HSP_SETUP_MOBILE", "1e9", "HSP_SETUP_NETWORK_ADDRESS", home}, new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", home + "/24"},
+                new String[] {"HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", "example.in"}, new String[] {"HSP_SETUP_MOBILE", gone.person().getMobile().e164(), "HSP_SETUP_NETWORK_ADDRESS", home});
+        for (String[] values : refusals) {
+            CommandRunner.Run run = command("free-number", values);
+            assertThat(run.exitCode()).as(String.join(" ", values)).isEqualTo(2);
+            assertThat(run.output()).startsWith("NOT DONE. ").doesNotContain(home).doesNotContain("example.in").doesNotContain(mobile.e164().substring(3)).doesNotContain(" is open ");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from operator_pass", Integer.class)).isEqualTo(allPasses);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log", Integer.class)).as("no record either").isEqualTo(allRecords);
+        // and with right values it works, for everybody who may log in (D-17), and again
+        for (int i = 1; i <= 2; i++) {
+            assertThat(masked(mobile, command("free-number", "HSP_SETUP_MOBILE", mobile.e164(), "HSP_SETUP_NETWORK_ADDRESS", home)).exitCode()).isZero();
+            assertThat(passes(admin.member())).as("one pass at a time").isEqualTo(1);
+            assertThat(freed(admin.member())).isEqualTo(i);
+        }
     }
 
     private int accountMails() {

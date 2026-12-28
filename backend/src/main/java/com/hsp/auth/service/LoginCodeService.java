@@ -65,10 +65,11 @@ public class LoginCodeService {
     private final LoginCodeDispatcher dispatcher;
     private final WrongCodeWatch watch;
     private final KnownDevices devices;
+    private final OperatorPasses passes;
 
     public LoginCodeService(LoginCodeStore store, AccessDirectory directory, SessionService sessions, AdvisoryLock locks,
             AuditLog audit, HmacHasher hasher, HspAuthProperties props, Clock clock, TransactionTemplate tx,
-            LoginCodeDispatcher dispatcher, WrongCodeWatch watch, KnownDevices devices) {
+            LoginCodeDispatcher dispatcher, WrongCodeWatch watch, KnownDevices devices, OperatorPasses passes) {
         this.store = store;
         this.directory = directory;
         this.sessions = sessions;
@@ -81,6 +82,7 @@ public class LoginCodeService {
         this.dispatcher = dispatcher;
         this.watch = watch;
         this.devices = devices;
+        this.passes = passes;
     }
 
     /**
@@ -90,7 +92,7 @@ public class LoginCodeService {
      */
     public OtpResponse requestCode(MobileNumber mobile, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
-        String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
+        String addressHash = hasher.networkHash(remoteAddress);
         Pending pending = tx.execute(status -> {
             // Always this order: first the number, then the address (two requests cannot wait for each other)
             locks.lock(LoginGuard.lockKey(mobileHash));
@@ -101,7 +103,10 @@ public class LoginCodeService {
             if (wrongCodeWait > 0) {
                 throw new HspException(ErrorCode.TOO_MANY_WRONG_CODES, "Wrong-code limit reached").with("retryAfterSeconds", wrongCodeWait);
             }
-            boolean known = devices.isKnown(deviceMark, mobileHash, now);
+            // Known: by a mark of the device, or because the operator opened the number for this address. Both look-ups always run (AC-B089.6)
+            boolean knownDevice = devices.isKnown(deviceMark, mobileHash, now);
+            boolean opened = passes.isOpen(mobileHash, addressHash, now);
+            boolean known = knownDevice || opened;
             Turn turn = turn(mobileHash, addressHash, known, now);
             if (turn.seconds() > 0) {
                 throw new HspException(ErrorCode.RATE_LIMITED, "Limit reached").with("retryAfterSeconds", turn.seconds());
@@ -131,7 +136,7 @@ public class LoginCodeService {
      */
     public LoginOutcome login(UUID codeRequestId, MobileNumber mobile, String code, ClientType client, String remoteAddress, String deviceMark) {
         String mobileHash = hasher.mobileHash(mobile);
-        String addressHash = hasher.hash("address:" + HmacHasher.addressKey(remoteAddress));
+        String addressHash = hasher.networkHash(remoteAddress);
         LoginOutcome outcome = tx.execute(status -> {
             locks.lock(LoginGuard.lockKey(mobileHash));
             Instant now = clock.instant();
@@ -165,6 +170,7 @@ public class LoginCodeService {
             }
             Access access = person.get().access();
             SessionService.IssuedSession session = sessions.create(access, client);
+            passes.end(mobileHash);
             boolean stillActive = directory.recordLogin(access.memberId());
             audit.record(AuditAction.LOGIN, access.societyId(), new AuditLog.Target("member", access.memberId()),
                     Map.of("client", client.name()), access.personId().toString());
@@ -191,14 +197,15 @@ public class LoginCodeService {
         return waitHourAndDay(day, props.wrongCodesPerAddressHour(), props.wrongCodesPerAddressDay(), now);
     }
 
-    /** Whether the number may have a code now: seconds to wait, 0 = yes; {@code reserve}: yes, but only out of the reserve of a known device. */
+    /** Whether the number may have a code now: seconds to wait, 0 = yes; {@code reserve}: yes, but only out of the reserve of the known requests. */
     private record Turn(long seconds, boolean reserve) {}
 
     /**
      * The limits of BR-6 and F-025 AC-12.1 to 12.3. The pause between two codes and the limit of the network address always hold. When the codes of
-     * the number are used up, all of them or those of this network address, a known device may use the reserve of the number.
+     * the number are used up, all of them or those of this network address, a known request may use the reserve of the number:
+     * three in 24 hours, over the devices and the passes of the operator together (B-089).
      */
-    private Turn turn(String mobileHash, String addressHash, boolean knownDevice, Instant now) {
+    private Turn turn(String mobileHash, String addressHash, boolean known, Instant now) {
         Instant dayAgo = now.minus(Duration.ofHours(24));
         List<Asked> asked = store.askedSinceForMobile(mobileHash, dayAgo);
         List<Instant> general = asked.stream().filter(a -> !a.reserve()).map(Asked::at).toList();
@@ -210,7 +217,7 @@ public class LoginCodeService {
         long always = Math.max(pause, waitFor(address, props.codesPerAddressHour(), Duration.ofMinutes(60), now));
         long number = Math.max(waitHourAndDay(general, props.codesPerNumberHour(), props.codesPerNumberDay(), now),
                 waitHourAndDay(here, props.codesPerNumberAddressHour(), props.codesPerNumberAddressDay(), now));
-        if (number == 0 || !knownDevice) {
+        if (number == 0 || !known) {
             return new Turn(Math.max(always, number), false);
         }
         long untilReserve = waitFor(reserve, props.deviceReservePerDay(), Duration.ofHours(24), now);

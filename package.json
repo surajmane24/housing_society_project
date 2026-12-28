@@ -24,6 +24,7 @@
     "setup:change-mobile": "node scripts/setup-command.mjs change-mobile",
     "setup:change-email": "node scripts/setup-command.mjs change-email",
     "setup:renew-invite": "node scripts/setup-command.mjs renew-invite",
+    "setup:free-number": "node scripts/setup-command.mjs free-number",
     "setup:mail-check": "node scripts/setup-command.mjs mail-check",
     "prepare": "husky"
   },

@@ -53,6 +53,8 @@ final class GuardRails {
             "com.hsp.auth.store.SessionStore",
             // F-025 (V33): the marks of known devices are no entities, like the sessions; one narrow function
             "com.hsp.auth.store.KnownDeviceStore",
+            // B-089 (V37): operator_pass is not a JPA entity (keyed hashes, asked before the login), one narrow function
+            "com.hsp.auth.store.OperatorPassStore",
             "com.hsp.common.audit.AuditLog",
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
@@ -139,7 +141,7 @@ final class GuardRails {
      */
     static final Map<String, Set<String>> NARROW_PATH_CALLERS = Map.ofEntries(
             // F-025 (V30, ADR-012 amendment 2026-12-27): the person behind a number with the address of his code, and the confirmation by a login
-            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeResolver", "com.hsp.auth.service.LoginCodeService")),
+            Map.entry(ACCESS_DIRECTORY + ".findForLogin", Set.of("com.hsp.auth.service.LoginCodeResolver", "com.hsp.auth.service.LoginCodeService", "com.hsp.auth.service.OperatorPasses")),
             Map.entry(ACCESS_DIRECTORY + ".confirmLoginEmail", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".recordLogin", Set.of("com.hsp.auth.service.LoginCodeService")),
             Map.entry(ACCESS_DIRECTORY + ".loadAccess", Set.of("com.hsp.auth.service.SessionService", "com.hsp.auth.service.SessionAuthenticator")),
@@ -173,6 +175,10 @@ final class GuardRails {
             Map.entry("com.hsp.common.ops.OperatorWarningStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
             // F-025 (V33): known devices of all societies without a login for 90 days
             Map.entry("com.hsp.auth.store.KnownDeviceStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            // B-089 (V37): passes of the operator that ended 24 hours ago; and only his command opens a number, no endpoint and no screen (D-5)
+            Map.entry("com.hsp.auth.store.OperatorPassStore.purge", Set.of("com.hsp.auth.service.AuthCleanupJob")),
+            Map.entry("com.hsp.auth.store.OperatorPassStore.insert", Set.of("com.hsp.auth.service.OperatorPasses")),
+            Map.entry("com.hsp.auth.service.OperatorPasses.open", Set.of("com.hsp.setup.SetupCommand")),
             // F-025 design 5.8: a login address is replaced in one place, which has proved or confirmed it, holds the locks and tells both mailboxes;
             // nobody else takes the lock of the logins of a number, so its place in the order of locks stays the first
             Map.entry("com.hsp.people.entity.Person.setEmail", Set.of("com.hsp.people.entity.Person", "com.hsp.people.service.LoginAddresses")),

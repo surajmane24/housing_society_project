@@ -55,7 +55,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NoSecretAnywhereIT extends AbstractIntegrationTest {
 
     private static final List<String> TABLES = List.of("audit_log", "notification", "inbox_item", "delivery", "delivery_attempt", "notification_request", "login_code",
-            "email_confirmation", "known_device");
+            "email_confirmation", "known_device", "operator_pass");
 
     @LocalServerPort int port;
     @Autowired TestLogin login;

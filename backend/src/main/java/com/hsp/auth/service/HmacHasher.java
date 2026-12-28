@@ -42,6 +42,11 @@ public class HmacHasher implements KeyedHasher {
         return hash("mobile:" + mobile.e164());
     }
 
+    /** The hash of the network address of a caller, the same everywhere: {@link #addressKey} decides what counts as one address. */
+    public String networkHash(String remoteAddress) {
+        return hash("address:" + addressKey(remoteAddress));
+    }
+
     public static boolean constantTimeEquals(String a, String b) {
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }

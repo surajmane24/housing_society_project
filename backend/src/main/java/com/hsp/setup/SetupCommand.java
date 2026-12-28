@@ -3,6 +3,8 @@ package com.hsp.setup;
 import com.hsp.common.audit.AuditAction;
 import com.hsp.account.service.AccountNotificationTypes;
 import com.hsp.account.service.PersonLoginEmailService;
+import com.hsp.auth.service.NetworkAddress;
+import com.hsp.auth.service.OperatorPasses;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileNumber;
 import com.hsp.common.error.ErrorCode;
@@ -22,7 +24,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The operator commands {@code setup} and {@code change-mobile} (F-002 design 5.6, AC-4.1 to 4.4, E-6), {@code change-email},
- * {@code renew-invite} and {@code mail-check} (F-025 AC-10.2, 10.3, 10.5). Started by
+ * {@code renew-invite} and {@code mail-check} (F-025 AC-10.2, 10.3, 10.5), and {@code free-number} (B-089). Started by
  * {@code java -jar hsp-backend.jar setup}: the application starts without a port, runs the command and exits. Exit
  * code 0 = done or already set up, 2 = invalid input or refused. The messages never show a full number or a secret.
  */
@@ -37,10 +39,12 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
     private final MailCheck mailCheck;
     private final PersonLoginEmailService loginEmails;
     private final NotificationService notifications;
+    private final OperatorPasses passes;
     private volatile int exitCode;
 
     public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people, MailCheck mailCheck,
-            PersonLoginEmailService loginEmails, NotificationService notifications) {
+            PersonLoginEmailService loginEmails, NotificationService notifications, OperatorPasses passes) {
+        this.passes = passes;
         this.loginEmails = loginEmails;
         this.notifications = notifications;
         this.env = env;
@@ -61,8 +65,9 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
                 case "change-mobile" -> runChangeMobile();
                 case "change-email" -> runChangeEmail();
                 case "renew-invite" -> runRenewInvite();
+                case "free-number" -> runFreeNumber();
                 case "mail-check" -> runMailCheck();
-                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, change-email, renew-invite or mail-check.");
+                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, change-email, renew-invite, free-number or mail-check.");
             }
         } catch (IllegalArgumentException e) {
             fail(e.getMessage());
@@ -127,6 +132,20 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
                 () -> new IllegalArgumentException("The mobile number is not valid (HSP_SETUP_MOBILE)."));
         inSocietyOf(mobile, "No person with this number", () -> people.renewInviteAsOperator(mobile));
         System.out.println("The invite of the Society Admin " + mobile.masked() + " was renewed. The admin can log in now with this mobile number.");
+    }
+
+    /**
+     * B-089, D-25: somebody else keeps asking for codes for the number. For one network address and 30 minutes the person gets what a known device gets;
+     * nothing changes for any other address. The values come from the environment, so that they are in no list of processes.
+     */
+    private void runFreeNumber() {
+        MobileNumber mobile = MobileNumber.parse(env.getProperty("HSP_SETUP_MOBILE")).orElseThrow(
+                () -> new IllegalArgumentException("The mobile number is not valid (HSP_SETUP_MOBILE)."));
+        NetworkAddress address = NetworkAddress.parse(env.getProperty("HSP_SETUP_NETWORK_ADDRESS")).orElseThrow(
+                () -> new IllegalArgumentException("The network address is not valid (HSP_SETUP_NETWORK_ADDRESS). It must be one address in digits."));
+        inSocietyOf(mobile, "No person with this number", () -> passes.open(mobile, address));
+        System.out.println("The number " + mobile.masked() + " is open for the network address " + address.masked() + " for " + OperatorPasses.OPEN_FOR.toMinutes()
+                + " minutes, until the first login. Ask the person to request a login code now, on that connection. The code goes to the registered e-mail address, as always.");
     }
 
     private void runMailCheck() {

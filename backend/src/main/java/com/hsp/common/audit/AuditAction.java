@@ -14,6 +14,8 @@ public enum AuditAction {
     MOBILE_CHANGED,
     LOGIN,
     LOGIN_FAILED,
+    /** B-089: the operator opened the number of the target for one network address; without the number and the address. */
+    NUMBER_FREED,
     LOGOUT,
     LOGOUT_ALL,
     SESSION_REUSED,

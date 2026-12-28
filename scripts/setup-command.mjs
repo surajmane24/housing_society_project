@@ -5,6 +5,7 @@
 //   pnpm setup:change-mobile     a new mobile number for a person (E-6)
 //   pnpm setup:change-email      another login e-mail address for a person who cannot read the old one (F-025 AC-10.2)
 //   pnpm setup:renew-invite      30 more days for a Society Admin who has not logged in yet (F-025 AC-10.3)
+//   pnpm setup:free-number       opens a number for one network address when somebody else keeps asking for its codes (B-089)
 //   pnpm setup:mail-check        one test mail without a code (F-025 AC-10.5)
 // Values can also be given in advance as HSP_SETUP_* environment variables; then nothing is asked.
 import { spawn } from 'node:child_process';
@@ -39,6 +40,13 @@ const COMMANDS = {
   'renew-invite': {
     command: 'renew-invite',
     fields: [['HSP_SETUP_MOBILE', 'Mobile number of the invited Society Admin']],
+  },
+  'free-number': {
+    command: 'free-number',
+    fields: [
+      ['HSP_SETUP_MOBILE', 'Mobile number of the person (call it back first, see README)'],
+      ['HSP_SETUP_NETWORK_ADDRESS', 'Public network address that the person read out'],
+    ],
   },
   'mail-check': {
     command: 'mail-check',
