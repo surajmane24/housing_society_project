@@ -102,11 +102,11 @@ class AddressChanges {
         addresses.replace(person.memberId(), address, proved ? now : null);
         proofs.cancelOpen(person.memberId());
         logins.afterAddressChange(person.personId(), person.mobile(), actor.keepSession(), actor.path() != Path.SELF);
-        record(person, address, actor.path(), proved);
-        return messages.addressChanged(person, address, actor, now);
+        UUID change = record(person, address, actor.path(), proved);
+        return messages.addressChanged(person, address, actor, now, change);
     }
 
-    private void record(Facts person, EmailAddress address, Path path, boolean proved) {
+    private UUID record(Facts person, EmailAddress address, Path path, boolean proved) {
         UUID society = SocietyContext.require();
         AuditLog.Target target = new AuditLog.Target("member", person.memberId());
         Map<String, Object> detail = new LinkedHashMap<>();
@@ -116,10 +116,11 @@ class AddressChanges {
         }
         detail.put("newHash", proofs.addressHash(address.value()));
         detail.put("confirmed", proved);
-        audit.record(person.email() == null ? AuditAction.EMAIL_SET : AuditAction.EMAIL_CHANGED, society, target, detail);
+        UUID change = audit.record(person.email() == null ? AuditAction.EMAIL_SET : AuditAction.EMAIL_CHANGED, society, target, detail);
         if (proved) {
             audit.record(AuditAction.EMAIL_CONFIRMED, society, target, Map.of("path", "change"));
         }
+        return change;
     }
 
     /** After the transaction of the change was rolled back: the refusal is recorded when it is one of the rules. */

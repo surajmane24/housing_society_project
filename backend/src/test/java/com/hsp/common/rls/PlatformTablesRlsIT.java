@@ -199,6 +199,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "purge_operator_passes",
                 // B-091 (V38, ADR-012 amendment): messages that found no place for 3 days
                 "purge_held_mail",
+                // B-096 (V38, ADR-012 amendment): two questions about one member of the bound society, asked of the record of actions
+                "member_had_role_since", "login_changes_by_others",
                 // B-028 (V34): run by its trigger only
                 "person_needs_member",
                 // F-009 (V25, ADR-012 X-12): the societies with work for the complaint clock

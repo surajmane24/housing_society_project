@@ -45,6 +45,9 @@ final class SqlNameRules {
             Map.entry("purge_old_notifications", "NotificationStore.java"),
             // B-091 (V38): messages that found no place for 3 days
             Map.entry("purge_held_mail", "NotificationStore.java"),
+            // B-096 (V38): two questions about one member of the own society
+            Map.entry("member_had_role_since", "AuditTrail.java"),
+            Map.entry("login_changes_by_others", "AuditTrail.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
             // F-025 (V29): how many societies share a mail limit, and the old mail counters
             Map.entry("active_society_count", "MailBudgetStore.java"),

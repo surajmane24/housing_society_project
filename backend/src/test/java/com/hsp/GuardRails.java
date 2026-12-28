@@ -56,6 +56,8 @@ final class GuardRails {
             // B-089 (V37): operator_pass is not a JPA entity (keyed hashes, asked before the login), one narrow function
             "com.hsp.auth.store.OperatorPassStore",
             "com.hsp.common.audit.AuditLog",
+            // B-096 (V38): the application cannot read audit_log; two narrow functions answer two questions about one member
+            "com.hsp.common.audit.AuditTrail",
             "com.hsp.common.db.AdvisoryLock",
             "com.hsp.society.store.SocietyStore",
             "com.hsp.billing.store.BillingSocietyStore",
@@ -164,6 +166,9 @@ final class GuardRails {
             // B-091 (V38): messages of all societies that found no place for 3 days; and the place of a code of a change, taken in its request
             Map.entry("com.hsp.notification.store.NotificationStore.purgeHeldMail", Set.of("com.hsp.notification.service.NotificationCleanupJob")),
             Map.entry("com.hsp.notification.email.MailBudget.takeInRequest", Set.of("com.hsp.notification.service.DefaultAddressProofs")),
+            // B-096 (V38): what the record of actions says about one member
+            Map.entry("com.hsp.common.audit.AuditTrail.hadRoleSince", Set.of("com.hsp.account.service.AddressChangeMessages")),
+            Map.entry("com.hsp.common.audit.AuditTrail.loginChangesByOthers", Set.of("com.hsp.account.service.AddressChangeMessages")),
             // F-025 design 5.4: the mail places of a login code go only through the port LoginCodePlaces
             Map.entry("com.hsp.notification.email.MailBudget.takeForLoginCode", Set.of("com.hsp.notification.email.MailLoginCodePlaces")),
             // F-007 (ADR-012 X-10): the societies with files to delete

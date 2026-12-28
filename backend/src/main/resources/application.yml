@@ -185,6 +185,8 @@ hsp:
   account:
     # F-025 AC-8.9: so many times in 24 hours a person may start to change his own login address
     email-changes-per-day: ${HSP_ACCOUNT_EMAIL_CHANGES_PER_DAY:3}
+    # B-096 (D-28): the other Society Admins hear of a changed login address or number of a person who has a committee role, or had or got one within this time
+    committee-lookback: 7d
   flat:
     # F-003 BR-12: most family members in one household (the code keeps it between 1 and 50)
     max-family-per-household: ${HSP_FLAT_MAX_FAMILY:20}

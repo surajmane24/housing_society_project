@@ -76,3 +76,41 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION hsp_rls.login_by_mobile(text, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION hsp_rls.login_by_mobile(text, timestamptz) TO ${approle};
+
+-- 5. B-096: what the record of actions says about one member of the own society, for "who has to be told". The application cannot read audit_log (V12), so two
+--    narrow questions: did he have one of these roles at any moment since a time; and which changes of his login address or number did others make since then.
+--    No address, no number, no hash and no other detail of a row. Without a bound society both give nothing.
+--    Caller: AuditTrail <- com.hsp.account.service.AddressChangeMessages.
+CREATE FUNCTION hsp_rls.member_had_role_since(p_member uuid, p_roles text[], p_since timestamptz) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.audit_log a
+         WHERE a.society_id = (SELECT hsp_rls.current_society()) AND a.target_type = 'member' AND a.target_id = p_member
+           AND a.action = 'ROLES_CHANGED' AND a.occurred_at >= p_since
+           AND (a.detail -> 'from' ?| p_roles OR a.detail -> 'to' ?| p_roles))
+$$;
+REVOKE ALL ON FUNCTION hsp_rls.member_had_role_since(uuid, text[], timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION hsp_rls.member_had_role_since(uuid, text[], timestamptz) TO ${approle};
+
+-- by_member is null when the platform operator did it (then by_operator is true); his change of a number has no society in its row.
+CREATE FUNCTION hsp_rls.login_changes_by_others(p_member uuid, p_since timestamptz)
+    RETURNS TABLE (change_id uuid, of_number boolean, by_member uuid, by_operator boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT a.id, a.action = 'MOBILE_CHANGED', actor.id, a.actor = 'operator'
+      FROM public.society_member m
+      JOIN public.audit_log a
+        ON (a.action IN ('EMAIL_SET', 'EMAIL_CHANGED') AND a.target_type = 'member' AND a.target_id = m.id
+            AND a.society_id = m.society_id AND a.detail ->> 'path' IN ('ADMIN', 'OPERATOR'))
+        OR (a.action = 'MOBILE_CHANGED' AND a.target_type = 'person' AND a.target_id = m.person_id
+            AND (a.society_id = m.society_id OR a.society_id IS NULL AND a.actor = 'operator'))
+      LEFT JOIN public.society_member actor ON actor.person_id::text = a.actor AND actor.society_id = m.society_id AND actor.deleted_at IS NULL
+     WHERE m.id = p_member AND m.society_id = (SELECT hsp_rls.current_society()) AND a.occurred_at >= p_since
+       AND (actor.id IS NOT NULL OR a.actor = 'operator')
+     ORDER BY a.occurred_at, a.id
+$$;
+REVOKE ALL ON FUNCTION hsp_rls.login_changes_by_others(uuid, timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION hsp_rls.login_changes_by_others(uuid, timestamptz) TO ${approle};
