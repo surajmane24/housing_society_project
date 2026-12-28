@@ -7,12 +7,16 @@ import com.hsp.common.limit.ActionLimit;
 import com.hsp.common.limit.ActionLimiter;
 import com.hsp.common.security.CurrentUser;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,7 +30,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * people without a limit. A mistake in the request (format, old version) is not counted.
  *
  * <p>B-116 (D-44): a request of the flat screens can name several new people. Every one whose number was looked at counts as one action, whatever becomes of the
- * request: {@link #takeOnFlat} instead of {@link #take}.
+ * request: {@link #takeOnFlat} instead of {@link #take}, and the request runs inside {@link #countingWhatWasLookedAt}. What a roll-back took away is counted again
+ * only when the transaction has ended and its connection is back: a request never waits for a second connection while it holds one.
  */
 @Component
 public class PeopleAdminLimit {
@@ -38,15 +43,17 @@ public class PeopleAdminLimit {
     private static final Set<ErrorCode> COUNTED = Set.of(ErrorCode.MOBILE_IN_USE, ErrorCode.MOBILE_NOT_AVAILABLE, ErrorCode.EMAIL_SHARE_LIMIT,
             ErrorCode.EMAIL_COMMITTEE_SHARED);
 
+    private static final Logger log = LoggerFactory.getLogger(PeopleAdminLimit.class);
+
     private final ActionLimiter limiter;
     private final ActionLimit limit;
-    private final TransactionTemplate ownTx;
+    private final TransactionTemplate transactions;
+    /** The transactions of the running request that ended without a commit; null outside {@link #countingWhatWasLookedAt}. */
+    private final ThreadLocal<List<LookedAt>> undone = new ThreadLocal<>();
 
     public PeopleAdminLimit(ActionLimiter limiter, @Value("${hsp.people.admin-actions-per-hour:50}") int most, PlatformTransactionManager transactions) {
         this.limiter = limiter;
-        // the count after a roll-back must not join the transaction that has just ended
-        this.ownTx = new TransactionTemplate(transactions);
-        this.ownTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.transactions = new TransactionTemplate(transactions);
         this.limit = new ActionLimit("ADMIN_ACTIONS", "PEOPLE_ADMIN", "PEOPLE_ADMIN_NOTED", AuditAction.ADMIN_LIMIT_REACHED, most, Duration.ofHours(1));
     }
 
@@ -64,10 +71,36 @@ public class PeopleAdminLimit {
     }
 
     /**
+     * Runs a request of the flat screens. What {@link #takeOnFlat} counted and a roll-back took away is counted again here, before the answer, whatever ended the
+     * request (a refusal, a mistake, a failure of the program). When it cannot be written, the log says so and the answer stays the same. Call it outside every
+     * transaction: inside one the connection would not be back at its end.
+     */
+    public <T> T countingWhatWasLookedAt(Supplier<T> request) {
+        if (undone.get() != null) {
+            return request.get(); // the one outside counts
+        }
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("The people looked at are counted after the transaction; call it outside one");
+        }
+        List<LookedAt> ended = new ArrayList<>();
+        undone.set(ended);
+        try {
+            return request.get();
+        } finally {
+            undone.remove();
+            ended.forEach(LookedAt::countAgain);
+        }
+    }
+
+    /**
      * As {@link #take}, for one new person of a request that can name several (the flat screens): when the transaction is rolled back, for whatever reason, the action
-     * is counted again in a transaction of its own. Refused at the limit it counts nothing, because the number is not looked at then.
+     * is counted again after it. Refused at the limit it counts nothing, because the number is not looked at then. Only inside {@link #countingWhatWasLookedAt}:
+     * elsewhere it refuses before any number is looked at, so no count can be lost.
      */
     public void takeOnFlat(CurrentUser admin) {
+        if (undone.get() == null) {
+            throw new IllegalStateException("A request that invites people on a flat runs inside countingWhatWasLookedAt");
+        }
         take(admin);
         onFlat(admin).looked++;
     }
@@ -102,21 +135,29 @@ public class PeopleAdminLimit {
             this.admin = admin;
         }
 
+        /** The connection is still held here, so nothing may be asked of the database: that is left to {@link #countingWhatWasLookedAt}. */
         @Override
         public void afterCompletion(int status) {
-            if (status == STATUS_COMMITTED || looked == 0) {
-                return;
+            if (status != STATUS_COMMITTED && looked > 0) {
+                undone.get().add(this);
             }
-            ownTx.executeWithoutResult(s -> {
-                int left = looked;
-                if (refused != null) {
-                    limiter.countRefused(admin.societyId(), admin.memberId(), limit, AuditAction.ADMIN_ACTION_REFUSED, Map.of("kind", refused.name()));
-                    left--; // this one is counted with its record
-                }
-                for (int i = 0; i < left; i++) {
-                    limiter.count(admin.societyId(), admin.memberId(), limit);
-                }
-            });
+        }
+
+        private void countAgain() {
+            try {
+                transactions.executeWithoutResult(s -> {
+                    int left = looked;
+                    if (refused != null) {
+                        limiter.countRefused(admin.societyId(), admin.memberId(), limit, AuditAction.ADMIN_ACTION_REFUSED, Map.of("kind", refused.name()));
+                        left--; // this one is counted with its record
+                    }
+                    for (int i = 0; i < left; i++) {
+                        limiter.count(admin.societyId(), admin.memberId(), limit);
+                    }
+                });
+            } catch (RuntimeException e) {
+                log.error("{} actions of a Society Admin could not be counted after a roll-back ({})", looked, e.getClass().getSimpleName());
+            }
         }
     }
 }
