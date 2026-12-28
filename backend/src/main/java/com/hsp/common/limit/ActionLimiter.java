@@ -1,5 +1,6 @@
 package com.hsp.common.limit;
 
+import com.hsp.common.audit.AuditAction;
 import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.HspException;
@@ -106,6 +107,17 @@ public class ActionLimiter {
     @Transactional(propagation = Propagation.MANDATORY)
     public void count(UUID society, UUID member, ActionLimit limit) {
         tries.add(society, member, limit.action(), clock.instant());
+    }
+
+    /**
+     * Counts an action that was refused, and records it, in a transaction of its own (B-094): the transaction of the action was rolled back, and with it the place
+     * it had taken. Several refusals at the same moment can go a little over the limit; the next action is refused then.
+     */
+    public void countRefused(UUID society, UUID member, ActionLimit limit, AuditAction action, Map<String, ?> detail) {
+        transactions.executeWithoutResult(status -> {
+            count(society, member, limit);
+            audit.record(action, society, new AuditLog.Target("member", member), detail);
+        });
     }
 
     /** Records that the limit was reached, once per window, so that repeated tries cannot fill the audit log. */

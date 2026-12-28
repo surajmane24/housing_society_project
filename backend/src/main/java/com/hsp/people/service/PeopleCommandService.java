@@ -139,8 +139,13 @@ public class PeopleCommandService {
         EmailAddress email = EmailAddress.of(request.email());
         Member admin = activeAdmin(caller);
         limit.take(caller);
-        refuseNumberInUse(mobile, null);
-        addresses.check(email, null, request.roles(), "email");
+        try {
+            refuseNumberInUse(mobile, null);
+            addresses.check(email, null, request.roles(), "email");
+        } catch (HspException e) {
+            limit.refused(caller, PeopleAdminLimit.Kind.INVITE, e);
+            throw e;
+        }
         Instant now = clock.instant();
         Person person = persons.save(new Person(name, mobile, email));
         Member member = members.saveAndFlush(new Member(person, EnumSet.copyOf(request.roles()), null, MemberStatus.INVITED,
@@ -214,7 +219,12 @@ public class PeopleCommandService {
             throw new ValidationFailedException("same number", List.of(new FieldViolation("mobile", "validation.invalid")));
         }
         limit.take(caller);
-        refuseNumberInUse(mobile, target.getPersonId());
+        try {
+            refuseNumberInUse(mobile, target.getPersonId());
+        } catch (HspException e) {
+            limit.refused(caller, PeopleAdminLimit.Kind.NUMBER, e);
+            throw e;
+        }
         Member m = target;
         members.forceIncrementVersion(m);
         UUID change = moveNumber(m.getPerson(), old, mobile, m.getSocietyId());

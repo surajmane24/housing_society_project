@@ -103,8 +103,15 @@ public class ResidentAccessService {
         if (!neutral) {
             limit.take(caller); // F-025 AC-12.7; a resident has his own limit (com.hsp.flat, FamilyAddLimit)
         }
-        commands.refuseNumberInUse(mobile, null, neutral);
-        addresses.check(email, null, Set.of(residentRole), emailField);
+        try {
+            commands.refuseNumberInUse(mobile, null, neutral);
+            addresses.check(email, null, Set.of(residentRole), emailField);
+        } catch (HspException e) {
+            if (!neutral) {
+                limit.refused(caller, PeopleAdminLimit.Kind.INVITE, e);
+            }
+            throw e;
+        }
         Instant now = clock.instant();
         Person person = persons.save(new Person(name.strip(), mobile, email));
         Member member = new Member(person, EnumSet.of(residentRole), null, MemberStatus.INVITED, caller.personId(), now, now.plus(inviteTtl));

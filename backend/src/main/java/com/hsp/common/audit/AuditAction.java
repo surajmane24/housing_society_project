@@ -80,6 +80,11 @@ public enum AuditAction {
     EMAIL_CHANGE_LIMIT_REACHED,
     /** F-025: a Society Admin did more administration of people than allowed in an hour. */
     ADMIN_LIMIT_REACHED,
+    /**
+     * B-094: an invite, a new number or a new address was refused because of the data that is there already (target the Society Admin who tried; detail {@code kind}
+     * INVITE, NUMBER or ADDRESS; never the number, the address, or whose it is).
+     */
+    ADMIN_ACTION_REFUSED,
     /** F-025 (AC-12.9): a resident's try to add a family member was refused; detail {@code reason}, never the number. */
     FAMILY_ADD_REFUSED,
     /** F-025: a resident reached the limit of added people or of refused tries. */

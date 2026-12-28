@@ -60,6 +60,7 @@ public class PersonLoginEmailService {
             });
         } catch (HspException e) {
             changes.recordRefusal(e, id, Path.ADMIN);
+            adminLimit.refused(caller, PeopleAdminLimit.Kind.ADDRESS, e);
             throw e;
         }
     }
