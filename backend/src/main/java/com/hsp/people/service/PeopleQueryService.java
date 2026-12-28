@@ -1,5 +1,6 @@
 package com.hsp.people.service;
 
+import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MobileSearch;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.NotFoundException;
@@ -87,7 +88,7 @@ public class PeopleQueryService {
         int expired = statusName.equals("INVITE_EXPIRED") ? 1 : statusName.equals("INVITED") ? 2 : 0;
         Instant now = clock.instant();
         int linkedFilter = linked == null ? 0 : linked ? 1 : 2;
-        Page<Member> found = members.search(stored, linkedFilter, expired, now, roleName, emailStateName, text, namePattern(text),
+        Page<Member> found = members.search(stored, linkedFilter, expired, now, roleName, emailStateName, EmailAddress.SQL_FORMAT, text, namePattern(text),
                 MobileSearch.pattern(text, caller.can(Permission.PEOPLE_VIEW_MOBILE)),
                 page.toPageable(SORT_PATHS, Sort.by(Sort.Order.asc("person.name").ignoreCase()), "id"));
         Map<UUID, String> inviters = inviterNames(found.getContent());
@@ -104,7 +105,7 @@ public class PeopleQueryService {
     /** AC-7.5: the number behind the hint on the people screen. */
     @Transactional(readOnly = true)
     public EmailSummary emailSummary() {
-        return new EmailSummary(members.countWithoutAddress(clock.instant()));
+        return new EmailSummary(members.countWithoutAddress(clock.instant(), EmailAddress.SQL_FORMAT));
     }
 
     /** The details of one member for the answer of a read or a change. */

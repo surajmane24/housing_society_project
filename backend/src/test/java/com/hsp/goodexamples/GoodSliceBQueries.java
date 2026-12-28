@@ -43,4 +43,8 @@ public interface GoodSliceBQueries {
 
     @Query("select m from Member m where array_position(m.roles, :role) > 0 and local_date > m.inviteExpiresAt")
     List<Member> positions(String role);
+
+    /** B-098: is the stored text a usable address? The pattern comes from {@code EmailAddress}. */
+    @Query("select count(m) from Member m join m.person p where not regexp_like(trim(p.email), :format)")
+    long countUnusable(String format);
 }

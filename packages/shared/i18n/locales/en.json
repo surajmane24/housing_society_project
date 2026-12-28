@@ -2528,9 +2528,9 @@
     },
     "filter": "E-mail address",
     "filterMissing": "No e-mail address",
-    "cannotLogIn": "{{count}} people cannot log in: no e-mail address",
-    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address",
-    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address",
+    "cannotLogIn": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_one": "{{count}} person cannot log in: no e-mail address, or one that cannot be used",
+    "cannotLogIn_other": "{{count}} people cannot log in: no e-mail address, or one that cannot be used",
     "showThem": "Show them"
   },
   "changeEmail": {

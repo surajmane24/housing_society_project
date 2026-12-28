@@ -73,9 +73,23 @@ describe('people (AC-7.5, 9.2)', () => {
     await renderApp(<PeopleScreen />, { fetch: s.fetch });
     expect((await screen.findByTestId('person-email-1')).props.children).toBe('E-mail: Yes');
     expect(screen.getByTestId('person-email-3').props.children).toBe('E-mail: Missing');
-    expect(await screen.findByText('1 person cannot log in: no e-mail address')).toBeTruthy();
+    expect(
+      await screen.findByText('1 person cannot log in: no e-mail address, or one that cannot be used'),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByTestId('show-missing-email'));
     await waitFor(() => expect(urls.some((u) => u.includes('emailState=MISSING'))).toBe(true));
+  });
+
+  it('for two people the text is in the plural (B-098)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/people': () => json({ items: [person('1', 'CONFIRMED')], page: 0, size: 20, totalItems: 1 }),
+      'GET /api/v1/people/email-summary': () => json({ cannotLogIn: 2 }),
+    });
+    await renderApp(<PeopleScreen />, { fetch: s.fetch });
+    expect(
+      await screen.findByText('2 people cannot log in: no e-mail address, or one that cannot be used'),
+    ).toBeTruthy();
   });
 
   it('nobody else asks for the number', async () => {

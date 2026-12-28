@@ -262,7 +262,9 @@ final class GuardRails {
             // SEC-24 (S24-1): Hibernate's other standard functions, each shown by a good example in com.hsp.goodexamples
             "year", "month", "day", "hour", "minute", "second", "week", "quarter", "epoch", "left", "right", "position",
             "truncate", "trunc", "greatest", "least", "array_contains", "array_length", "array_position", "id", "fk",
-            "local_date", "local_datetime", "instant", "format", "collate");
+            "local_date", "local_datetime", "instant", "format", "collate",
+            // B-098: also a standard function of Hibernate; it reads one text and one pattern, and the pattern is a constant of the code
+            "regexp_like");
     private static final Pattern ENTITY_NAME_SPEL = Pattern.compile("#\\{\\s*#entityName\\s*}");
     /** SEC-24: the whole dotted name before a bracket, so {@code pg_catalog.set_config(} is seen and not skipped after the dot. */
     private static final Pattern NAME_BEFORE_BRACKET =
