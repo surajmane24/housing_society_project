@@ -35,6 +35,8 @@ import tools.jackson.databind.JsonNode;
 /** F-025 AC-10.2 to 10.6: the operator commands change-email, renew-invite and mail-check, started for real; the mails go to a real Mailpit. */
 class OperatorCommandIT extends MailpitSupport {
 
+    private static final String ONE_WAITS = "The change is made. A message still waits and the running server sends it. If the notification log shows \"Failed\" for it later, tell the person yourself.";
+
     @Autowired TestLogin login;
     @Autowired AuthApi api;
     @Autowired FirstSetupService setup;
@@ -172,7 +174,7 @@ class OperatorCommandIT extends MailpitSupport {
             CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
                     "spring.mail.host=" + MAILPIT.getHost(), "spring.mail.port=" + MAILPIT.getMappedPort(1025), "hsp.notification.email.sender=smtp"));
             assertThat(run.exitCode()).as(run.output()).isZero();
-            assertThat(run.output()).contains("Message to the old address t***@example.in: accepted")
+            assertThat(run.output()).contains("Message to the old address t***@example.in: accepted by the mail server.").doesNotContain("The change is made").doesNotContain("waits")
                     .contains("Message to the new address w***@example.in: accepted").doesNotContain(old).doesNotContain(address);
             assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
             assertThat(mailsTo(old, 5000)).hasSize(1);
@@ -200,8 +202,10 @@ class OperatorCommandIT extends MailpitSupport {
         CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
                 "spring.mail.host=127.0.0.1", "spring.mail.port=1", "hsp.notification.email.sender=smtp"));
         assertThat(run.exitCode()).as(run.output()).isZero();
-        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent yet (NO_CONNECTION). The running server tries again within the next minutes.")
-                .contains("Message to the new address l***@example.in: not sent (NO_CONNECTION).").contains("no message was sent").doesNotContain("used up").doesNotContain(address);
+        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent yet, the mail server could not be reached (NO_CONNECTION). The running server tries again for up to 3 days;"
+                        + " the notification log shows the result.")
+                .contains("Message to the new address l***@example.in: not sent, the mail server could not be reached (NO_CONNECTION).").contains(ONE_WAITS)
+                .doesNotContain("o message was sent").doesNotContain("used up").doesNotContain(address).doesNotContain(old);
         assertThat(jdbc.queryForObject("select to_address from held_mail where society_id = ?", String.class, society)).isEqualTo(old);
 
         jdbc.update("update delivery set next_attempt_at = now() where society_id = ? and status = 'QUEUED'", society); // the minute is over
@@ -209,6 +213,23 @@ class OperatorCommandIT extends MailpitSupport {
         nts.sendOnly(society);
         assertThat(mailsTo(old, 5000)).singleElement().satisfies(m -> assertThat(m.get("Text").asString()).contains("by the platform operator").doesNotContain(address));
         assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, society)).isZero();
+    }
+
+    /** B-117 (AC-B117.2, F-025 AC-10.6): without mail settings nothing is sent and nothing can wait: the person has to be told. No full number and no address in any line. */
+    @Test
+    void withoutMailSettingsNobodyIsTold() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        MobileNumber mobile = admin.person().getMobile();
+        String address = "alone" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
+        CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
+                "hsp.notification.email.enabled=false", "hsp.notification.email.sender=smtp"));
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).contains("Message to the old address t***@example.in: not sent, e-mail is not set up on this server (NOT_SET_UP).")
+                .contains("Message to the new address a***@example.in: not sent, e-mail is not set up on this server (NOT_SET_UP).")
+                .contains("The change is made, but no message was sent and none waits. Tell the person yourself.").doesNotContain("still waits")
+                .doesNotContain(address).doesNotContain(TestPeople.emailOf(mobile));
+        assertThat(storedAddress(admin.member())).isEqualTo(address);
+        assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
     }
 
     /** AC-10.4, 10.6: refused with the reason and nothing changed; without a working mail server the change is made and the output says that nobody was told. */
@@ -240,12 +261,12 @@ class OperatorCommandIT extends MailpitSupport {
             MAILPIT.getDockerClient().unpauseContainerCmd(MAILPIT.getContainerId()).exec();
         }
         assertThat(run.exitCode()).isZero();
-        assertThat(run.output()).contains("no message was sent").contains(": not sent").doesNotContain(address);
+        assertThat(run.output()).contains("no message was sent and none waits. Tell the person yourself.").contains(": not sent").doesNotContain("still waits").doesNotContain(address);
         assertThat(storedAddress(admin.member())).isEqualTo(address);
         nts.process(admin.society().getId());
         assertThat(nts.inboxOf(second.member().getId())).singleElement().satisfies(i -> assertThat((String) i.get("body")).startsWith("The platform operator changed the login e-mail address of "));
         assertThat(nts.inboxOf(admin.member().getId())).extracting(i -> i.get("type")).containsExactly("LOGIN_EMAIL_CHANGED");
-        nothingWaits(admin.society().getId()); // B-112: the message to the old address waits for its next try
+        nothingWaits(admin.society().getId());
     }
 
     @Test

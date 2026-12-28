@@ -109,27 +109,52 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
             PersonLoginEmailService.OperatorChange change = loginEmails.changeByOperator(mobile, address);
             System.out.println("The login e-mail address of " + mobile.masked() + " is now " + address.masked() + " (not confirmed). All sessions of that person"
                     + " ended and open login codes stopped working. The next login code goes to the new address.");
-            boolean told = change.oldMasked() != null && toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, change.messageKey(), "Message to the old address " + change.oldMasked());
+            Mail old = Mail.NONE;
             if (change.oldMasked() == null) {
                 System.out.println("There was no old address that could be told.");
+            } else {
+                old = toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, change.messageKey(), "Message to the old address " + change.oldMasked());
             }
-            told |= toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, change.messageKey(), "Message to the new address " + address.masked());
-            if (!told) {
-                System.out.println("The change is made, but no message was sent. Tell the person yourself.");
+            Mail fresh = toldBy(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, change.messageKey(), "Message to the new address " + address.masked());
+            if (old == Mail.WAITS || fresh == Mail.WAITS) {
+                System.out.println("The change is made. A message still waits and the running server sends it. If the notification log shows \"Failed\" for it later, tell the person yourself.");
+            } else if (old != Mail.ACCEPTED && fresh != Mail.ACCEPTED) {
+                System.out.println("The change is made, but no message was sent and none waits. Tell the person yourself.");
             }
         });
     }
 
-    private boolean toldBy(String type, String key, String label) {
+    /** What became of one mail of a command. */
+    private enum Mail { ACCEPTED, WAITS, NONE }
+
+    /** Prints the line of one mail (B-117). */
+    private Mail toldBy(String type, String key, String label) {
         var outcome = notifications.mailOutcomes(type, key).stream().findFirst();
-        boolean accepted = outcome.map(NotificationService.MailOutcome::accepted).orElse(false);
-        boolean waiting = outcome.map(NotificationService.MailOutcome::waiting).orElse(false);
-        String why = outcome.map(o -> o.reason() == null ? "" : " (" + o.reason() + ")").orElse("");
-        boolean nextDay = outcome.map(o -> o.reason() == DeliveryReason.HELD_FOR_NEXT_DAY).orElse(false);
-        System.out.println(label + ": " + (accepted ? "accepted by the mail server."
-                : nextDay ? "waits, because the e-mails of today are used up. The server sends it after midnight (India)."
-                : waiting ? "not sent yet" + why + ". The running server tries again within the next minutes." : "not sent" + why + "."));
-        return accepted;
+        if (outcome.map(NotificationService.MailOutcome::accepted).orElse(false)) {
+            System.out.println(label + ": accepted by the mail server.");
+            return Mail.ACCEPTED;
+        }
+        String why = outcome.map(NotificationService.MailOutcome::reason).map(reason -> ", " + inWords(reason)).orElse("");
+        if (outcome.map(NotificationService.MailOutcome::waiting).orElse(false)) {
+            System.out.println(label + ": not sent yet" + why + ". The running server tries again for up to 3 days; the notification log shows the result.");
+            return Mail.WAITS;
+        }
+        System.out.println(label + ": not sent" + why + ".");
+        return Mail.NONE;
+    }
+
+    /** Plain words for the operator, with the word of the program, so that he finds it in the log. */
+    static String inWords(DeliveryReason reason) {
+        String words = switch (reason) {
+            case NO_CONNECTION -> "the mail server could not be reached";
+            case PROVIDER_ERROR -> "the mail server did not take it";
+            case ADDRESS_REFUSED -> "the mail server refused the address";
+            case NOT_SET_UP -> "e-mail is not set up on this server";
+            case DAILY_EMAIL_LIMIT -> "the e-mails of today are used up";
+            case INTERRUPTED -> "the send was cut off and is not repeated";
+            default -> null;
+        };
+        return words == null ? reason.name() : words + " (" + reason + ")";
     }
 
     private void runRenewInvite() {
