@@ -12,6 +12,7 @@ import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.time.DateText;
+import com.hsp.notification.api.ChannelSender;
 import com.hsp.notification.api.ChannelSender.OutgoingMessage;
 import com.hsp.notification.api.DeliveryReason;
 import com.hsp.notification.api.NotificationTypeDefinition;
@@ -424,5 +425,32 @@ class FormerMailboxPlaceIT extends AccountTestBase {
         }
         assertThat(storedAddress(person)).isEqualTo(next);
         assertThat(places(DAY, admin.society().getId())).isZero();
+    }
+
+    /** B-114 (AC-B114.1): the mail server is off, several addresses are changed and every try fails; it is on again and one more is changed: that message goes out at once. */
+    @Test
+    void triesThatFailTakeNoPlaceFromTheOthers() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        UUID society = admin.society().getId();
+        List<LoggedIn> people = List.of(owner(admin), owner(admin), owner(admin), owner(admin));
+        email.answerAll(ChannelSender.SendResult.temporary(DeliveryReason.NO_CONNECTION));
+        for (LoggedIn person : people) {
+            adminSets(sameSession(admin), person, fresh("off")).andExpect(status().isOk());
+        }
+        for (int minutes : new int[] {1, 5, 30}) {
+            clock.advance(Duration.ofMinutes(minutes).plusSeconds(20));
+            nts.sendOnly(society);
+        }
+        assertThat(places(DAY, society)).as("a place belongs to a message, not to a try").isEqualTo(people.size());
+        email.answerAll(null);
+        LoggedIn last = owner(admin);
+        adminSets(sameSession(admin), last, fresh("on")).andExpect(status().isOk());
+        assertThat(mailsTo(addressOf(last), TYPE)).as("at once").hasSize(1);
+        assertThat(message(last)).containsEntry("status", "SENT");
+        assertThat(places(DAY, society)).isEqualTo(SHARE);
+        clock.advance(Duration.ofMinutes(121));
+        nts.sendOnly(society);
+        assertThat(people).allSatisfy(p -> assertThat(message(p)).containsEntry("status", "SENT").containsEntry("attempt_count", 5));
+        assertThat(places(DAY, society)).isEqualTo(SHARE);
     }
 }

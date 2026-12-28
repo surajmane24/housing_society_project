@@ -32,6 +32,7 @@ public class RecordingSender implements ChannelSender {
     private volatile java.util.concurrent.CountDownLatch gate;
     private volatile boolean setUp = true;
     private volatile RuntimeException failure;
+    private volatile SendResult always;
     private final java.util.concurrent.atomic.AtomicLong hangOnceMillis = new java.util.concurrent.atomic.AtomicLong();
     private volatile UUID hungDelivery;
 
@@ -102,12 +103,18 @@ public class RecordingSender implements ChannelSender {
             throw f;
         }
         SendResult next = script.poll();
-        return next != null ? next : SendResult.accepted();
+        SendResult all = always;
+        return next != null ? next : all != null ? all : SendResult.accepted();
     }
 
     /** The next answers, in order; afterwards every call is accepted. */
     public void answer(SendResult... results) {
         script.addAll(List.of(results));
+    }
+
+    /** Every call without an answer of its own gets this one; null = accepted again. */
+    public void answerAll(SendResult result) {
+        always = result;
     }
 
     /** The next call (only that one) hangs this long, as a provider that stops answering; it returns early when interrupted. */
@@ -164,6 +171,7 @@ public class RecordingSender implements ChannelSender {
         gate = null;
         setUp = true;
         failure = null;
+        always = null;
         hangOnceMillis.set(0);
         hungDelivery = null;
     }

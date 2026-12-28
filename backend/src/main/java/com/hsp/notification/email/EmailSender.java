@@ -81,6 +81,9 @@ public class EmailSender implements ChannelSender {
     /** AC-18.6, F-025 US-2: one place of the day is taken here, in the class of the type; at a limit the Delivery is skipped. */
     @Override
     public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
+        if (message.attempt() > 1) {
+            return Optional.empty(); // B-114: its place was taken at the first try, also when that was yesterday
+        }
         NotificationTypeDefinition type = catalogue.isType(message.type()) ? catalogue.type(message.type()) : null;
         if (type != null && type.placeTakenByRequest()) {
             return Optional.empty(); // B-091: a second place would be lost, or refuse a mail whose place is taken

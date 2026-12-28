@@ -319,20 +319,30 @@ public class NotificationStore {
     }
 
     /**
+     * What the earlier tries of a Delivery that reached its Channel came to (B-114).
+     *
+     * @param sends how many there were. A try that ended before the Channel was asked is not one of them
+     * @param reason why the last one of them did not send it; null without one
+     */
+    public record Earlier(int sends, DeliveryReason reason) {
+        static final Earlier NONE = new Earlier(0, null);
+    }
+
+    /**
      * A claimed Delivery with what the sender needs (no token, and no address except that of a {@link HeldMail}), and its Notification's Category, flat and audience relations
      * (SEC-7: a Delivery of a relation-bound Category with a flat goes out only while its person still holds such a link to the flat), and
      * its Source (both null without one) and the key of its request for {@code SourceChecks}.
      */
     public record ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel,
             Priority priority, String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations,
-            String sourceKind, UUID sourceId, String requestKey, HeldMail held) {
+            String sourceKind, UUID sourceId, String requestKey, HeldMail held, Earlier earlier) {
 
-        /** Not held. */
+        /** Not held, and the first try. */
         public ClaimedDelivery(UUID id, UUID attemptId, UUID notificationId, UUID inboxItemId, UUID memberId, Channel channel, Priority priority,
                 String type, String title, String body, int attemptCount, String category, UUID flatId, String audienceRelations, String sourceKind,
                 UUID sourceId, String requestKey) {
             this(id, attemptId, notificationId, inboxItemId, memberId, channel, priority, type, title, body, attemptCount, category, flatId,
-                    audienceRelations, sourceKind, sourceId, requestKey, null);
+                    audienceRelations, sourceKind, sourceId, requestKey, null, Earlier.NONE);
         }
 
         /** Without the key of its request. */
@@ -452,7 +462,10 @@ public class NotificationStore {
         return jdbc.sql("""
                 select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
                        d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id, r.request_key,
-                       h.to_address, h.created_at as held_since
+                       h.to_address, h.created_at as held_since,
+                       (select count(*) from delivery_attempt a where a.delivery_id = d.id and a.result = 'TEMPORARY_FAILURE') as sends,
+                       (select a.reason from delivery_attempt a where a.delivery_id = d.id and a.result = 'TEMPORARY_FAILURE'
+                         order by a.started_at desc limit 1) as last_reason
                   from delivery d
                   join notification n on n.id = d.notification_id
                   join notification_request r on r.id = n.request_id
@@ -467,7 +480,8 @@ public class NotificationStore {
                 rs.getString("title"), rs.getString("body"), rs.getInt("attempt_count"), rs.getString("category"),
                 rs.getObject("flat_id", UUID.class), rs.getString("audience_relations"), rs.getString("source_kind"),
                 rs.getObject("source_id", UUID.class), rs.getString("request_key"),
-                rs.getString("to_address") == null ? null : new HeldMail(rs.getString("to_address"), rs.getTimestamp("held_since").toInstant()))).list();
+                rs.getString("to_address") == null ? null : new HeldMail(rs.getString("to_address"), rs.getTimestamp("held_since").toInstant()),
+                new Earlier(rs.getInt("sends"), rs.getString("last_reason") == null ? null : DeliveryReason.valueOf(rs.getString("last_reason"))))).list();
     }
 
     // ---- messages to a former mailbox (B-091, B-112, V38)

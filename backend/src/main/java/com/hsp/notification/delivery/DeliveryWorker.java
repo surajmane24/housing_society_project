@@ -45,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * commits; checks the person is still Active and, for a relation-bound Category with a flat, still linked to that flat
  * ({@link LinkChecks}, SEC-7); calls the {@link ChannelSender} on a pool of 4 threads; then records the result in
  * its own transaction: accepted → Sent; permanent → Failed (AC-8.3); temporary → Queued again after 1, 5, 30 minutes, Failed after
- * the 4th attempt (AC-8.2). A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
+ * the 4th attempt (AC-8.2); a message to a former mailbox is tried for 3 days ({@link RetryPolicy}, B-114). A place of the day belongs to a message, not to a try. A lease that ran out with an open attempt (server stopped during the call) → Failed {@code INTERRUPTED},
  * never sent again (R-1, AC-8.4). The wait for an answer ({@code sendWait}) counts per Delivery from the start of its own call; a call
  * that started and got no answer in time is Failed {@code INTERRUPTED} and never retried (R-1); a call that never started because no
  * send thread was free in time goes back to the queue unsent (BUG-2, rework round 3). Attempt rows hold no text, address or token
@@ -166,7 +166,8 @@ public class DeliveryWorker {
                 continue;
             }
             if (source == SourceChecks.Answer.UNKNOWN) {
-                record(c, leaseUntil, SendResult.temporary(DeliveryReason.PROVIDER_ERROR), actor);
+                // not sent and not counted: the Channel was not asked, so the try that asks it first takes the place of the day (B-114)
+                tryAgain(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.PROVIDER_ERROR, actor);
                 continue;
             }
             // T-C4 (design 5.4 step 2, push part): a held push whose item was read, and the Normal pushes per hour
@@ -181,11 +182,13 @@ public class DeliveryWorker {
                 continue;
             }
             if (c.held() != null && HeldMails.over(c.held().since(), clock.instant())) {
-                finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.DAILY_EMAIL_LIMIT, Finish.SKIPPED, null, actor);
+                // no server looked at it in time: Failed with the reason of its last try; Skipped when it never had one
+                boolean tried = c.earlier().reason() != null;
+                finish(c, leaseUntil, AttemptResult.NOT_SENT, tried ? c.earlier().reason() : DeliveryReason.DAILY_EMAIL_LIMIT, tried ? Finish.FAILED : Finish.SKIPPED, null, actor);
                 continue;
             }
             OutgoingMessage message = new OutgoingMessage(society, c.id(), c.notificationId(), c.inboxItemId(), c.memberId(), c.channel(),
-                    c.priority(), c.type(), c.title(), c.body(), c.attemptCount(),
+                    c.priority(), c.type(), c.title(), c.body(), c.earlier().sends() + 1,
                     c.held() == null ? null : EmailAddress.parse(c.held().toAddress()).orElse(null));
             // SEC-5 (T-E0b): the check before the send (the e-mail daily slot, AC-18.6) runs inside the call, on the send thread, after the
             // call has started: a call that never starts (BUG-2, put back in the queue) has taken nothing and takes it once, in the round
@@ -366,12 +369,15 @@ public class DeliveryWorker {
         switch (result.outcome()) {
             case ACCEPTED -> finish(c, leaseUntil, AttemptResult.ACCEPTED, null, Finish.SENT, null, actor);
             case PERMANENT_FAILURE -> finish(c, leaseUntil, AttemptResult.PERMANENT_FAILURE, result.reason(), Finish.FAILED, null, actor);
-            case TEMPORARY_FAILURE -> {
-                Optional<Instant> retryAt = RetryPolicy.retryAt(c.attemptCount(), clock.instant());
-                finish(c, leaseUntil, AttemptResult.TEMPORARY_FAILURE, result.reason(), retryAt.isPresent() ? Finish.QUEUED : Finish.FAILED,
-                        retryAt.orElse(null), actor);
-            }
+            case TEMPORARY_FAILURE -> tryAgain(c, leaseUntil, AttemptResult.TEMPORARY_FAILURE, result.reason(), actor);
         }
+    }
+
+    /** Back to the queue until its next try, or Failed when it has none left. */
+    private void tryAgain(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, String actor) {
+        Instant now = clock.instant();
+        Optional<Instant> retryAt = c.held() == null ? RetryPolicy.retryAt(c.attemptCount(), now) : RetryPolicy.retryHeldAt(c.attemptCount(), now, c.held().since());
+        finish(c, leaseUntil, attempt, reason, retryAt.isPresent() ? Finish.QUEUED : Finish.FAILED, retryAt.orElse(null), actor);
     }
 
     void finish(ClaimedDelivery c, Instant leaseUntil, AttemptResult attempt, DeliveryReason reason, Finish finish, Instant retryAt,
