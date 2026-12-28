@@ -129,3 +129,80 @@ No test is added to the repository this round. The behavioural regression for SE
 
 ## ▶ START NEXT AGENT
 See the end of the note "security-tester → architect (gate G-1, round 2 PASS)" in `HANDOFF.md`.
+
+# Part "Gate G-2": batches 5 and 6 and the rework before the gate (6b)
+**Date:** 2026-12-28 · **Round:** 1 · **Tested state:** `ca4c59e5` (branch `phase/P1-phase-end-fix-round`; product code as in `ccd9b6e4`) · **CI of that state:** 52341472529, green in all eight jobs. The run with my one added test is in the hand-back.
+
+## Verdict: PASS WITH RISKS
+No Critical and no High finding. Under ADR-008 nothing here blocks, so the gate goes on to the architect (for BUG-4, BUG-5 and the open points) and then to the manager. What remains: one **Medium** (SEC-G2-1, the shared budget for the former-mailbox warning) and one **Low** (SEC-G2-2, the number-presence check on the flat screens), plus observations. Point 1 of section 7a was run on the started definition and is **green**.
+
+**The repository is public.** No finding here is an open Critical or High, so none is withheld from the tracked file on that ground; but the exact steps of SEC-G2-1 and SEC-G2-2 are kept out of the tracked files, the test names and the commit message, and are in the hand-back to the coordinator only. My added test asserts the defensive property (a request that is not known gets the same answer), not any abuse.
+
+### Not run, by nobody, and never counted as passed
+A real server, a real domain, a certificate of a public authority, a real mailbox, the device checks DC-1 to DC-17, IPv6, two servers behind one proxy, a strict profile as a whole server. The mobile app was not started (its part is read in its tests and in CI).
+
+**No default is approved** (D-1 to D-40): **Default applied, product owner to review.** The Hindi and Marathi mail texts of `notifications-f025` and `notifications-p1` are drafts.
+
+## 1. Checklist
+| # | Area | Result | Notes |
+|---|---|---|---|
+| 1 | Access control / IDOR | Pass | `operator_pass` and `held_mail` are keyed-hash / society-scoped; `held_mail` has RLS by society and cannot be read or sent by another society (`HeldMailIT.theAddressBelongsToItsSocietyAndCannotBeChanged`, read; my `G2` scratch check: a second society is untouched). The two audit-trail functions answer only for the bound society (row 11, B-096). No new endpoint; the three address-change paths keep their role checks (`@PreAuthorize`, `activeAdmin`, operator command). |
+| 2 | Authentication | Pass | B-089/B-090/B-095/B-111: a code request that is **not known** is answered only from rows every number can have; a reserve code, a device mark and an operator pass never enter it. Shown by my own `StrangerAfterAChangeSecurityTesterIT` (green) across every state a person can be put in, and by `StrangerNoticesNothingTesterIT`/`SameAnswerIT`/`KeptOutIT` (read). A pass is no login; it ends with the first login and after 30 minutes; a forged `operator_pass` row grants code requests only, never a session. |
+| 3 | Injection | Pass | B-098/ADR-007: `regexp_like` uses a **constant** pattern (`EmailAddress.SQL_FORMAT`); the text matched is the stored `person.email` column, length-capped at 254; no user value reaches the pattern. PostgreSQL's regex engine is NFA/DFA (not a backtracking engine), so a damaged stored address cannot drive catastrophic backtracking. New SQL in V37/V38 and `NotificationStore`/`AuditTrail` is parameterised. |
+| 4 | Input validation / mass assignment | Pass | DTOs on every path; a resident cannot name the person in a mail, set `confirmed`, or reach another society. `NetworkAddress.parse` accepts only a single host address (no range, group, port or name); `free-number` reads its two values from the environment, not the command line. |
+| 5 | Sensitive data / PII | Pass | B-097: every mail to an unconfirmed address names no person — the `.unnamed` templates in all three languages hold no `{name}`, and `TemplateCatalogue` refuses to start if one did. The former-mailbox address lives only in `held_mail` (never a log line: `EmailSender` logs the masked address only; `MailBudget` warns with the society id and figures only; `HeldMailIT.theAddressIsGoneWithEveryResultOfTheFirstTry`). |
+| 6 | Payments | N/A | Batches 5 and 6 change no payment code. |
+| 7 | File uploads | N/A | Not touched by these batches (files are batch 7). |
+| 8 | Rate limiting & abuse | **Pass with risks** | B-094 now counts refused admin tries (an improvement: before this round they were uncounted, SEC-2). Residual SEC-G2-2 (Low): the flat screens take up to 10 people per request and count the request once. Residual SEC-G2-1 (Medium): the former-mailbox warning shares the CHANGED mail budget. |
+| 9 | Headers, CORS | Pass | On the started definition the API answers carry HSTS, `nosniff`, `X-Frame-Options: DENY`, no `Server`/`Via`; `/actuator*` → 404 (`smoke.sh` on this build). No CORS or token-storage change in these batches. |
+| 10 | Dependencies | N/A | No dependency changed in batches 5 and 6 (`git diff` of `pom.xml`/lockfiles: none). `pnpm audit` runs in CI, green in 52341472529. |
+| 11 | Audit trail | Pass | `NUMBER_FREED` (operator, no number/address), `ADMIN_ACTION_REFUSED` (admin, kind only — `AdminRefusalsTesterIT`), `EMAIL_CHANGED`/`EMAIL_SET`/`EMAIL_CHANGE_REFUSED` (keyed hashes only). `member_had_role_since` and `login_changes_by_others` are `SECURITY DEFINER`, `MANDATORY`-transactional, scoped to `hsp_rls.current_society()`, and return ids/booleans only. |
+
+## 2. Point 1 of section 7a — slow callers on the started server definition (SEC-G1-1 again): GREEN
+Run on my own copy of the definition (project `hsp-secg2`, own ports 28080/28443, own subnet, own volumes; the real application image built from `ca4c59e5`; taken down with `-v` afterwards, no leftovers; the product owner's `hsp-*` containers untouched).
+
+| What | Result |
+|---|---|
+| 300 stalled callers held at once (over the 250 asked): 150 over **HTTP/1.1** from one source address, 150 over **HTTP/2** from a second source address, each sending complete headers that promise a body and then sending none | the API stayed reachable throughout |
+| `GET /api/v1/me` probe while the stalls were held, over HTTP/1.1 | **401 in 8–37 ms** (three probes) |
+| the same over HTTP/2 | **401 in 10–14 ms** (three probes) |
+| a normal `POST /auth/otp` from a **third** address while the stalls were held | **202 in 107 ms** |
+
+So on the whole started application, over HTTP/1.1 and HTTP/2, from more than two network addresses, others are answered well within a second while 300 callers are stalled. SEC-G1-1 stays closed on the real application. (Slow uploads/downloads with a login and the 40-place pools are the final run's point 4, not this gate.)
+
+## 3. Findings
+| ID | Severity | Title | Proof (effect only) | Recommended fix |
+|---|---|---|---|---|
+| **SEC-G2-1** | **Medium** | The former-mailbox warning shares the ordinary CHANGED mail budget | Measured on a test clock (figures in the hand-back). The e-mail to the **old** mailbox (F-025 AC-8.5 a) is the out-of-band signal of a login-address change. When the day has no CHANGED place it waits (B-091) and, after the 3-day cap (D-27/D-40), is Skipped — not sent. Because a Society Admin both performs address changes and generates account mail, the same society's CHANGED budget (40/day, society floor 5) can stay used up across the 3 days, so the warning is not delivered. **Controls already in place:** needs the `SOCIETY_ADMIN` role; the address change and the mail volume are both in the audit log and under the 50/hour admin limit; other societies are unaffected (measured); for a committee-role person the other admins are still told (B-096); the change stays in the record. This is a residual of D-7 ("the old mailbox is always told") meeting the shared daily budget; the enabling power (an admin changing a member's login e-mail) is the accepted E-8 residual of F-025. **My rating: Medium, not High** — bounded, audited, same-society, and the record remains. | Backlog, with the architect. Options: give a held CHANGED warning priority over fresh account/CHANGED mail of the same society (a reserved slice), or do not count a held former-mailbox warning against the daily budget, or raise the per-society CHANGED floor. Proposed phase: before the first real society (with BUG-5 and D-7/D-27). |
+| **SEC-G2-2** | Low | The flat screens let one admin action check several numbers for presence in HSP | Measured (figures in the hand-back). B-094 now counts a refused admin try (good — before this round refused tries were free, SEC-2). Residual: a tenancy/transfer request carries up to 10 people and counts as **one** action even when refused, so one of the 50 hourly actions can still confirm several numbers as free-in-the-society; a taken number returns the neutral "in HSP" bit (F-002 E-4/SEC-29). Effective rate on these screens is about ten times the People screen's one-number-per-action. Own-society membership is already visible to the admin; cross-society answers stay neutral; everything is counted and audited. | Backlog: count one action per person resolved on the multi-person screens, or cap the people a refused request may probe. Lower than before the round. Proposed phase: Phase 2 backlog, with D-18. |
+
+**BUG-4 and BUG-5 (the tester's two Minor defects), judged from an attacker's view (coordinator's request):**
+- **BUG-4** (an ordinary stop while the former-mailbox mail is being sent loses it): **not attacker-controllable** — the moment of a server stop is not in a caller's hands and cannot be forced. A race at a restart, already Low/Minor; the change, the record and the in-app item all remain. No new severity.
+- **BUG-5** (each retry uses a place of the day while the mail server is down): the self-inflicted, mail-server-down case is Minor as the tester found. The budget-sharing concern it points to is raised above as **SEC-G2-1 (Medium)**; the two share a cause (the held former-mailbox mail competes for the ordinary CHANGED budget).
+
+## 4. The points I was asked to judge
+1. **B-089/B-090/B-095/B-111 together — does the answer or its time tell that a number is registered?** No. For a request that is not known, `LoginCodeService.turn` reads the pause from the general (non-reserve) codes only and the number/address limits from non-reserve rows; the mark and the pass look-ups run for every request but change nothing on the not-known path. My `StrangerAfterAChangeSecurityTesterIT` put the registered number through: a code / reserve code, an address change by the admin and by the person, a number change, access ended, access ended-and-restored, a pass, a pass replaced, a pass with a code, a pass gone over — each with 0, 4 and 5 general codes, at 2 s / 31 s / 2 min / 47 min after. In every case the status, the seconds (±3), the problem fields and the headers matched those for a number nobody has. **`free-number`:** output and record are masked and hold no number/address; the pass ends at the first login and after 30 min; a forged row gives code requests only.
+2. **The change of an address on all three ways (B-091/B-092/B-112):** codes and the proof belong to one session (`EmailConfirmation.sessionId`, checked at each step); steps cannot be skipped (`requireProof`/`requireOpenProof`); the former mailbox is stored in `held_mail` in the change transaction and sent by the worker with a lease (never twice: `interruptExpired`/`finish` delete the row with the result). `held_mail`: RLS by society, `GRANT SELECT, INSERT, DELETE` and `UPDATE(send_after)` only, purged after 3 days, in no log line. The one way the warning may fail to be delivered is the shared budget — SEC-G2-1.
+3. **B-097:** no name reaches an unconfirmed address, in any of the three languages or in what is stored of the mail — the `.unnamed` templates carry no `{name}`, the catalogue refuses to start otherwise, and `MailNaming.mayName` needs the stored, confirmed address to equal the target.
+4. **B-096 / ADR-012 — the two record-of-actions questions:** both filter on `hsp_rls.current_society()` and the member; without a bound society they return nothing (`@Transactional(MANDATORY)`); they return ids/booleans only. `CommitteeLoginChangedIT.theRecordOfAnotherSocietySaysNothing` (read) confirms the cross-society isolation and the column set.
+5. **B-094 — what the 50/hour lets an admin learn:** on the People screen, one number per action. On the flat screens, several per action — SEC-G2-2. E-mail addresses are checked within the own society only (committee-share rule), which the admin can already see; cross-society addresses are never evaluated.
+6. **B-098 / ADR-007 — `regexp_like`:** fixed pattern, length-capped stored text, NFA engine — no injected pattern and no runaway time. See row 3.
+7. **Rights of the application role on V37/V38:** `operator_pass` SELECT/INSERT/DELETE (no UPDATE); `held_mail` SELECT/INSERT/DELETE + UPDATE(send_after only); the purge functions `SECURITY DEFINER`, EXECUTE to the app role only; the login/record functions REVOKE from PUBLIC, GRANT EXECUTE to the app role. These match `RlsInventoryIT`'s design matrix (green in CI).
+
+## 5. Tests
+### Added
+| Class | Tests | What |
+|---|---|---|
+| `account/StrangerAfterAChangeSecurityTesterIT` | 1 | A registered number and one nobody has, side by side: whatever an admin, the operator or the person does to the registered one (address, number, access, operator pass in every state), a request that is not known gets the same answer — status, time, problem fields, headers — with the general codes free, almost used up and used up, at four moments after. |
+
+- Green on this computer in a copy outside the project folder, including once with `-Dfailsafe.runOrder=reversealphabetical`. It lands in `com/hsp/account` → CI job `backend-integration-2` (about 10 min in the tester's run; one ~70 s class keeps it under 13).
+- **I did not commit a test for SEC-G2-1 or SEC-G2-2:** both are below the blocking line and their figures are in the hand-back; a tracked test would spell out the method in a public repository.
+- On the way my own test failed twice — both faults in the test, not the product: it compared the per-request `X-Request-Id` header (random for everyone) and used a test helper that returns no society object. Fixed (the id is treated as equal; the society comes from the admin). No product code was changed in the copy.
+- No test was deleted, disabled or weakened.
+
+## 6. Observations
+1. **Memory:** I measured free memory before each heavy step and kept to the rule — the definition ran with ~4 GB free and no backend test part beside it. The user's three containers were never touched; everything I started under project `hsp-secg2` was removed (no container, volume or network of that project remains).
+2. SEC-G2-1 and SEC-G2-2 are each a residual of batch 6 doing the right thing (D-7 "always told" and B-094 "refused tries count"), not a regression; I raise them so the architect can weigh the trade-offs named in the fixes.
+
+## ▶ START NEXT AGENT
+See the end of the note "security-tester → architect (gate G-2)" in `HANDOFF.md`.

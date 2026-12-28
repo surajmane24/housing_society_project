@@ -1051,3 +1051,50 @@ Plan check: Phase 1 fix round in plan ✅, batches 5 and 6 and rework 6b Built �
 > 10. Commit `P1: security — gate G-2, batches 5 and 6`, push, CI green. Set step 7 in `fix-round-plan.md` and append your note to `HANDOFF.md`. Critical or High: next is the **developer** with the findings. Otherwise next is the **architect** for BUG-4, BUG-5 and your open points, then the **manager** who closes the gate. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
 >
 > Report back: verdict, findings with severity and (only there) their method, point 1 of 7a run or not run, what was not run, CI run numbers and job times, failures and causes, open questions, and the block.
+
+---
+## 2026-12-28 23:40 — security-tester → architect (gate G-2)
+**Feature:** Phase 1 phase-end fix round, step 7, gate G-2 (batches 5 and 6, rework 6b)  **Stage result:** PASS WITH RISKS
+**Plan status set to:** step 7 of `fix-round-plan.md`: security-tester part done; architect next; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commit:** `P1: security — gate G-2, batches 5 and 6` (the report, the plan, this note and one test). The CI run of that commit is in my report to the coordinator
+**Tested state:** `ca4c59e5` (CI 52341472529 green in all eight jobs)
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.** The mobile app was not started.
+
+### What I did
+- **The 11 checklist items for batches 5 and 6:** no Critical, no High. Verdict PASS WITH RISKS (`05-security-report.md`, part "Gate G-2").
+- **Point 1 of section 7a on the started server definition with the real application: green.** 300 stalled callers (150 over HTTP/1.1 from one address, 150 over HTTP/2 from a second), `GET /me` answered 401 in 8–37 ms, a normal OTP from a third address 202 in 107 ms. SEC-G1-1 stays closed on the whole application.
+- **One test added:** `account/StrangerAfterAChangeSecurityTesterIT` (green), asserting that a request that is not known gets the same answer whatever an admin, the operator or the person did to the registered number.
+- Judged BUG-4 and BUG-5 from an attacker's view, and the points of the architect's note of 19:00 (ADR-006 point 6, ADR-007 `regexp_like`, ADR-012 record of actions).
+
+### Findings (none blocks under ADR-008)
+- **SEC-G2-1 (Medium):** the e-mail warning to the former mailbox shares the ordinary CHANGED daily budget (40/day, society floor 5), so within one society it can be held to the 3-day cap and then Skipped — not delivered. It needs the `SOCIETY_ADMIN` role, is audited and rate-limited, and does not touch other societies. It is a residual of D-7 meeting the shared budget; the enabling power is the accepted E-8 admin-change residual. My rating: Medium, not High. **Method (figures) in my report to the coordinator, not in tracked files.**
+- **SEC-G2-2 (Low):** on the flat screens (tenancy/transfer, up to 10 people) a refused request counts as one admin action but still checks several numbers for presence in HSP; about 10× the People screen's rate, still bounded by 50/hour and audited. Better than before the round (refused tries were uncounted). Backlog.
+
+### For the architect to decide (open points)
+- BUG-4 and BUG-5 (the tester's Minor defects) and SEC-G2-1 together: the fix for the shared budget (a reserved slice for held warnings, or not counting them against the budget, or a higher per-society floor). And whether a former-mailbox warning may end after 36 minutes without a mail server while one without a place waits 3 days (D-7 vs D-27).
+- Nothing else is open; ADR-006 point 6, ADR-007 and ADR-012 held.
+
+Plan check: Phase 1 fix round in plan ✅, batches 5 and 6 and rework 6b Built ✅, branch `phase/P1-phase-end-fix-round` ✅, step 7 → security-tester part done, architect next.
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `architect` |
+| **Feature** | Phase 1 phase-end fix round, step 7, close of **gate G-2**: BUG-4, BUG-5, SEC-G2-1 and the open points, then the manager closes the gate. Folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes: gate G-2 is PASS (tester PASS WITH MINOR ISSUES, security PASS WITH RISKS); no Critical/High and no Critical/Major defect; CI of `ca4c59e5` green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-40, none approved |
+
+**Copy-paste prompt:**
+> You are the **architect** for the **close of gate G-2 of the Phase 1 phase-end fix round** (`docs/phases/P1-core/`). Gate G-2 passed: the tester (PASS WITH MINOR ISSUES) and the security tester (PASS WITH RISKS) found no Critical or High finding and no Critical or Major defect. Your job is to place and, where cheap, decide the fixes for the open points, then hand to the manager to close the gate.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (sections 3–5) → `docs/phases/P1-core/fix-round-plan.md` (sections 3, 5, 7, 7a) → `docs/phases/P1-core/02-design.md` section 14 → `docs/phases/P1-core/04-test-report.md` (part "Gate G-2", BUG-4 and BUG-5) → `docs/phases/P1-core/05-security-report.md` (part "Gate G-2", SEC-G2-1, SEC-G2-2, section 4) → the notes of 2026-12-28 20:10, 22:30 and 23:40 in `HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. You write documents only, no product code, no tests, no containers. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook.
+> 3. Decide and record (an ADR note or a design note, and a backlog row in `docs/PROJECT_PLAN.md` section 5 with a planned phase for each): **BUG-4** (an ordinary stop while the former-mailbox mail is sent loses it; not attacker-controllable), **BUG-5** (each retry uses a place of the day), and **SEC-G2-1** (the former-mailbox warning shares the CHANGED daily budget, so one society's budget can hold its own warning to the 3-day cap). The security tester's proposed options for SEC-G2-1/BUG-5: a reserved slice of the CHANGED budget for held former-mailbox warnings, or do not count a held warning against the daily budget, or raise the per-society CHANGED floor. Also answer D-7 vs D-27: may a former-mailbox warning end after ~36 minutes without a mail server while one without a place waits 3 days? **SEC-G2-2** (Low): a backlog row too (count one action per person on the multi-person flat screens, or cap the probe). None of these blocks the gate (ADR-008); place them (my and the security tester's proposal: Low/Medium, before the first real society or Phase 2 backlog) unless you decide a cheap fix belongs in this round.
+> 4. Do not re-open what held: ADR-006 point 6, ADR-007 (`regexp_like`), ADR-012 (the two record-of-actions functions), B-097, B-098 — the security tester confirmed each.
+> 5. Then hand to the **manager** to close gate G-2 (confirm no Critical/High, the two gate reports, the plan and the registry in line) and go on to step 8 (batches 7 to 11). If you judge SEC-G2-1 needs a fix inside this round rather than the backlog, say so and route back to the **developer** first; otherwise the next agent is the **manager**.
+> 6. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt. Keep the public-repository rule: effect only in tracked files; the security tester's figures for SEC-G2-1/SEC-G2-2 are in the coordinator's hand-back, not in the repo.
+>
+> Report back: what you decided and placed for BUG-4, BUG-5, SEC-G2-1, SEC-G2-2 and D-7/D-27, the backlog rows and their phases, whether anything routes back to the developer, open questions, and the block.
