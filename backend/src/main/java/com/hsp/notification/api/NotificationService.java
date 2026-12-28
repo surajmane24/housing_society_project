@@ -22,6 +22,16 @@ public interface NotificationService {
     List<Recipient> requestNow(NotificationRequest request);
 
     /**
+     * B-113: takes the place of the day for one message to a former mailbox ({@link NotificationTypeDefinition.Builder#formerAddressMail()}) in the caller's
+     * transaction, today or on one of the next two days. The result goes into {@link NotificationRequest.Builder#notBefore} of the request.
+     *
+     * @return null: today, the message goes out at once; else when it goes out
+     * @throws com.hsp.common.error.HspException {@code RATE_LIMITED} with {@code limit: account-mail} when none of the three days has a place; the caller lets it
+     *     through, so that nothing is changed
+     */
+    java.time.Instant bookFormerAddressMail();
+
+    /**
      * The newest request of one of these types for a flat that reached at least one person (a reminder that was sent), for the line
      * "Last reminder" on the flat account (AC-13.6). Empty when there is none. No names, no texts.
      */

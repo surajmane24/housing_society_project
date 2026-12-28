@@ -42,6 +42,24 @@ describe('describeError (AC-8.8)', () => {
   });
 
   it.each([
+    ['en', 'Nothing was changed. Please try again in about 2 hours.'],
+    ['hi', 'कुछ भी नहीं बदला गया। कृपया लगभग 2 घंटे बाद फिर कोशिश करें।'],
+    ['mr', 'काहीही बदललेले नाही. कृपया सुमारे 2 तास नंतर पुन्हा प्रयत्न करा.'],
+  ])(
+    '%s: a change of a login address without a place says so and when to try again (B-091, B-113)',
+    (language, text) => {
+      const other = createI18n(language, { onMissingKey: () => {} });
+      const error = new ApiError({
+        status: 429,
+        code: 'RATE_LIMITED',
+        message: 'x',
+        details: { retryAfterSeconds: 7200, limit: 'account-mail' },
+      });
+      expect(describeError(error, other.t.bind(other) as unknown as typeof t)).toContain(text);
+    },
+  );
+
+  it.each([
     [
       'en',
       'Too many requests. Please wait a minute and try again.',

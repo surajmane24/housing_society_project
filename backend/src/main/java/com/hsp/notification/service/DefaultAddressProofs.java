@@ -4,7 +4,6 @@ import com.hsp.auth.service.HmacHasher;
 import com.hsp.common.contact.EmailAddress;
 import com.hsp.common.contact.MailNaming;
 import com.hsp.common.db.AdvisoryLock;
-import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
 import com.hsp.common.tenancy.SocietyContext;
@@ -103,7 +102,7 @@ public class DefaultAddressProofs implements AddressProofs {
         if (purpose != Purpose.CONFIRM) {
             // B-091: a code that could not be mailed would let the person wait for nothing. The refusal rolls everything back, also this start
             budget.takeInRequest(MailClass.ACCOUNT, SocietyContext.require()).ifPresent(retryAt -> {
-                throw waitUntil(now, retryAt, "No place for an account mail today").with("limit", "account-mail").withDetail("error.RATE_LIMITED.account-mail");
+                throw MailBudget.noPlace(now, retryAt);
             });
         }
         List<EmailConfirmation> open = open(purpose, member, sessionId);
@@ -230,12 +229,6 @@ public class DefaultAddressProofs implements AddressProofs {
     }
 
     private static HspException tooManyCodes(Instant now, Instant retryAt) {
-        return waitUntil(now, retryAt, "Too many e-mail codes");
-    }
-
-    private static HspException waitUntil(Instant now, Instant retryAt, String logMessage) {
-        return new HspException(ErrorCode.RATE_LIMITED, logMessage)
-                .with("retryAt", retryAt.toString())
-                .with("retryAfterSeconds", Math.max(1, Duration.between(now, retryAt).toSeconds()));
+        return MailBudget.waitUntil(now, retryAt, "Too many e-mail codes");
     }
 }

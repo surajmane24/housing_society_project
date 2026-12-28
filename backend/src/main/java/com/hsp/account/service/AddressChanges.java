@@ -93,9 +93,11 @@ class AddressChanges {
         }
     }
 
-    /** Checks the sharing rules, saves the address and does everything that has to follow. Inside {@link #underLocks}. Returns the key of the messages. */
+    /** Takes the place of the message to the former mailbox, checks the sharing rules, saves the address and does everything that has to follow. Inside {@link #underLocks}. Returns the key of the messages. */
     @Transactional(propagation = Propagation.MANDATORY)
     public String apply(Facts person, EmailAddress address, Actor actor) {
+        // B-113: first, so that a refusal for a missing place says nothing about the new address
+        Instant sendOldAfter = messages.bookPlace(person, actor.path());
         addresses.check(address, person.personId(), person.roles(), "email");
         Instant now = clock.instant();
         boolean proved = actor.path() == Path.SELF;
@@ -103,7 +105,7 @@ class AddressChanges {
         proofs.cancelOpen(person.memberId());
         logins.afterAddressChange(person.personId(), person.mobile(), actor.keepSession(), actor.path() != Path.SELF);
         UUID change = record(person, address, actor.path(), proved);
-        return messages.addressChanged(person, address, actor, now, change);
+        return messages.addressChanged(person, address, actor, now, change, sendOldAfter);
     }
 
     private UUID record(Facts person, EmailAddress address, Path path, boolean proved) {
@@ -123,9 +125,14 @@ class AddressChanges {
         return change;
     }
 
+    /** B-113: the message to the former mailbox has no place on three days, so nothing was changed. */
+    static boolean noPlace(HspException refusal) {
+        return refusal.code() == ErrorCode.RATE_LIMITED && "account-mail".equals(refusal.properties().get("limit"));
+    }
+
     /** After the transaction of the change was rolled back: the refusal is recorded when it is one of the rules. */
     void recordRefusal(HspException refusal, UUID memberId, Path path) {
-        if (RECORDED.contains(refusal.code())) {
+        if (RECORDED.contains(refusal.code()) || noPlace(refusal)) {
             tx.executeWithoutResult(status -> audit.record(AuditAction.EMAIL_CHANGE_REFUSED, SocietyContext.require(),
                     new AuditLog.Target("member", memberId), Map.of("path", path.name(), "reason", refusal.code().name())));
         }

@@ -26,6 +26,7 @@ public class RecordingSender implements ChannelSender {
     private final Map<UUID, AtomicInteger> callsPerDelivery = new ConcurrentHashMap<>();
     private final Queue<SendResult> script = new ConcurrentLinkedQueue<>();
     private final Queue<DeliveryReason> skips = new ConcurrentLinkedQueue<>();
+    private volatile java.util.function.Function<OutgoingMessage, Optional<DeliveryReason>> places = m -> Optional.empty();
     private final Set<UUID> unreachable = ConcurrentHashMap.newKeySet();
     private volatile long delayMillis;
     private volatile java.util.concurrent.CountDownLatch gate;
@@ -57,7 +58,12 @@ public class RecordingSender implements ChannelSender {
 
     @Override
     public Optional<DeliveryReason> skipBeforeSend(OutgoingMessage message) {
-        return Optional.ofNullable(skips.poll());
+        return Optional.ofNullable(skips.poll()).or(() -> places.apply(message));
+    }
+
+    /** Asks this for the place of every message, as the real sender asks the real counters. */
+    public void placesFrom(java.util.function.Function<OutgoingMessage, Optional<DeliveryReason>> counters) {
+        places = counters;
     }
 
     /** The next messages find no place of the day, for this reason; afterwards every message has one. */
@@ -152,6 +158,7 @@ public class RecordingSender implements ChannelSender {
         callsPerDelivery.clear();
         script.clear();
         skips.clear();
+        places = m -> Optional.empty();
         unreachable.clear();
         delayMillis = 0;
         gate = null;

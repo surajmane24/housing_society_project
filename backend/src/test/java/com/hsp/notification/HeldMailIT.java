@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hsp.account.service.AccountNotificationTypes;
 import com.hsp.common.contact.EmailAddress;
+import com.hsp.common.error.HspException;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.testsupport.AbstractIntegrationTest;
@@ -54,8 +55,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * B-091 (AC-B091.2, .3): the message to the mailbox a person had, when no place of the day is left. It waits for the next day, goes out once and is never
- * left out for a missing place before 3 days are over; its address is gone with the result. B-112: the same when the server stops before the first try. The sender is the recording one; with the real counters and a
+ * B-091 (AC-B091.2, .3), B-113: the message to the mailbox a person had, when its place is one of a later day. It waits for that day and goes out once; without a
+ * place on three days it is not even asked for. Its address is gone with the result. B-112: the same when the server stops before the first try. The sender is the recording one; with the real counters and a
  * real mail server: {@code AccountMailLimitSecurityTesterIT}.
  */
 @ExtendWith(OutputCaptureExtension.class)
@@ -97,8 +98,12 @@ class HeldMailIT extends AbstractIntegrationTest {
     }
 
     private void tell(Member m, String address) {
+        tell(m, address, null);
+    }
+
+    private void tell(Member m, String address, Instant sendAfter) {
         SocietyContext.runAs(m.getSocietyId(), () -> tx.execute(s -> notifications.requestNow(NotificationRequest.of(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD)
-                .key("t:" + UUID.randomUUID()).recipients(RecipientRule.persons(m.getId())).toAddress(EmailAddress.of(address)).value("name", Value.text("Asha Test"))
+                .key("t:" + UUID.randomUUID()).recipients(RecipientRule.persons(m.getId())).toAddress(EmailAddress.of(address)).notBefore(sendAfter).value("name", Value.text("Asha Test"))
                 .value("society", Value.text("Green Park")).value("when", Value.text("10-May-2027 12:00")).value("by", Value.label("loginemail.by.admin")).build())));
     }
 
@@ -115,12 +120,16 @@ class HeldMailIT extends AbstractIntegrationTest {
         }))).hasMessage("the server stopped");
     }
 
-    /** The message finds no place; {@code days} more rounds after midnight will find none either. */
-    private void hold(int days) {
-        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1 + days);
-        tell(member, to);
+    /** Its place is one of tomorrow, as the change of an address gets it when today has none ({@code FormerMailboxPlaceIT}). */
+    private void hold() {
+        tell(member, to, tomorrow());
         assertThat(held()).hasSize(1);
         assertThat(email.calls()).isEmpty();
+    }
+
+    /** 00:05 of the next day in India. */
+    private Instant tomorrow() {
+        return BusinessTime.startOfDay(BusinessTime.today(clock).plusDays(1)).plus(Duration.ofMinutes(5));
     }
 
     private void at(LocalDate day, LocalTime time) {
@@ -143,7 +152,7 @@ class HeldMailIT extends AbstractIntegrationTest {
     /** AC-B091.2, .3: 00:05 of the next day in India, not earlier, once; the attempt says why; the text keeps the time of the change. */
     @Test
     void theMessageGoesOutAfterMidnightInIndiaOnce(CapturedOutput output) {
-        hold(0);
+        hold();
         assertThat(delivery()).containsEntry("status", "QUEUED").containsEntry("reason", null).containsEntry("attempt_count", 0);
         assertThat(instant(delivery().get("next_attempt_at"))).isEqualTo(BusinessTime.startOfDay(DAY.plusDays(1)).plus(Duration.ofMinutes(5)));
         assertThat(nts.attemptsOf((UUID) delivery().get("id"))).singleElement().satisfies(a -> assertThat(a).containsEntry("result", "NOT_SENT").containsEntry("reason", "HELD_FOR_NEXT_DAY"));
@@ -175,9 +184,8 @@ class HeldMailIT extends AbstractIntegrationTest {
     @Test
     void twoServersSendEachMessageOnce() throws Exception {
         int messages = 30;
-        email.noPlace(DeliveryReason.SOCIETY_EMAIL_LIMIT, messages);
         for (int i = 0; i < messages; i++) {
-            tell(member, i + to);
+            tell(member, i + to, tomorrow());
         }
         assertThat(held()).hasSize(messages);
         at(DAY.plusDays(1), LocalTime.of(0, 6));
@@ -206,7 +214,7 @@ class HeldMailIT extends AbstractIntegrationTest {
     /** The mail server does not answer the next day: the usual tries, always to the former address, which stays until the end. */
     @Test
     void aPassingErrorOfTheMailServerLosesNothing() {
-        hold(0);
+        hold();
         at(DAY.plusDays(1), LocalTime.of(0, 6));
         email.answer(SendResult.temporary(DeliveryReason.NO_CONNECTION));
         nts.sendOnly(society);
@@ -222,7 +230,7 @@ class HeldMailIT extends AbstractIntegrationTest {
     /** The server stopped while it was sending: the mail may have gone out, so it is never sent again, and the address is gone. */
     @Test
     void aServerThatStopsWhileSendingNeverSendsTwice() {
-        hold(0);
+        hold();
         at(DAY.plusDays(1), LocalTime.of(0, 6));
         Instant now = clock.instant();
         var claimed = SocietyContext.runAs(society, () -> tx.execute(s -> store.claimDeliveries(now, now.plus(Duration.ofMinutes(2)).truncatedTo(ChronoUnit.MICROS), 10, "server-a")));
@@ -242,7 +250,7 @@ class HeldMailIT extends AbstractIntegrationTest {
     /** The server stopped before the send began (no free thread): back in the queue, still waiting. */
     @Test
     void aMessageThatWasNotStartedKeepsWaiting() {
-        hold(0);
+        hold();
         at(DAY.plusDays(1), LocalTime.of(0, 6));
         Instant now = clock.instant();
         Instant lease = now.plus(Duration.ofMinutes(2)).truncatedTo(ChronoUnit.MICROS);
@@ -256,34 +264,31 @@ class HeldMailIT extends AbstractIntegrationTest {
         assertThat(held()).isEmpty();
     }
 
-    /** D-27: one more try each day, after 3 days the message ends as Skipped and its address is gone. Waiting uses up none of the tries. */
+    /** B-113 (D-41): no place today and on the next two days: there is nothing that could wait and end as Skipped; the change is refused before anything is written. */
     @Test
-    void afterThreeDaysWithoutAPlaceItEndsAsSkipped() {
-        hold(3);
-        for (int day = 1; day <= 2; day++) {
-            at(DAY.plusDays(day), LocalTime.of(0, 6));
-            nts.sendOnly(society);
-            nts.sendOnly(society);
-            assertThat(delivery()).as("day " + day).containsEntry("status", "QUEUED").containsEntry("attempt_count", 0);
-            assertThat(held()).singleElement().satisfies(h -> assertThat(instant(h.get("created_at"))).as("the first day counts").isBefore(BusinessTime.startOfDay(DAY.plusDays(1))));
+    void withoutAPlaceOnThreeDaysNothingIsAskedFor() {
+        for (int day = 0; day < 3; day++) {
+            owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'CHANGED', ?, 1000)", DAY.plusDays(day), society);
         }
-        at(DAY.plusDays(3), LocalTime.of(0, 6));
-        nts.sendOnly(society);
-        assertThat(delivery()).containsEntry("status", "SKIPPED").containsEntry("reason", "DAILY_EMAIL_LIMIT");
-        assertThat(held()).isEmpty();
-        assertThat(email.calls()).isEmpty();
-        assertThat(nts.attemptsOf((UUID) delivery().get("id"))).extracting(a -> a.get("reason"))
-                .containsExactly("HELD_FOR_NEXT_DAY", "HELD_FOR_NEXT_DAY", "HELD_FOR_NEXT_DAY", "DAILY_EMAIL_LIMIT");
+        try {
+            assertThatThrownBy(() -> SocietyContext.runAs(society, () -> tx.execute(s -> notifications.bookFormerAddressMail()))).isInstanceOfSatisfying(HspException.class, e ->
+                    assertThat(e.properties()).containsEntry("limit", "account-mail").containsEntry("retryAt", BusinessTime.startOfDay(DAY.plusDays(1)).toString()));
+            assertThat(nts.deliveriesOf(member.getId())).isEmpty();
+            assertThat(held()).isEmpty();
+            assertThat(owner.queryForObject("select count(*) from mail_daily_count where day >= ? and mail_class = 'CHANGED' and scope_id = ?", Integer.class, DAY, new UUID(0, 0)))
+                    .as("the places of the installation were given back").isZero();
+        } finally {
+            owner.update("delete from mail_daily_count where day >= ?", DAY);
+        }
     }
 
     /** The server was off for days: a message that is too old does not go out any more, a younger one does. */
     @Test
     void aServerThatWasOffSendsOnlyWhatIsNotTooOld() {
-        hold(0);
+        hold();
         at(DAY.plusDays(2), LocalTime.of(20, 0));
         String younger = "x" + to;
-        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
-        tell(member, younger);
+        tell(member, younger, tomorrow());
         at(DAY.plusDays(4), LocalTime.of(9, 0));
         nts.sendOnly(society);
         assertThat(email.calls()).singleElement().satisfies(m -> assertThat(m.addressOverride().value()).isEqualTo(younger));
@@ -295,9 +300,8 @@ class HeldMailIT extends AbstractIntegrationTest {
     @Test
     void theCleanUpEndsWhatWaitedTooLong() {
         clock.reset(); // the clean-up has the clock of the database
-        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 3);
         for (String who : List.of("old", "claimed", "young")) {
-            tell(member, who + to);
+            tell(member, who + to, tomorrow());
         }
         owner.update("update held_mail set created_at = now() - interval '73 hours' where to_address in (?, ?)", "old" + to, "claimed" + to);
         owner.update("update held_mail set created_at = now() - interval '71 hours' where to_address = ?", "young" + to);
@@ -313,7 +317,7 @@ class HeldMailIT extends AbstractIntegrationTest {
     /** ADR-012: another society reads and removes nothing, and nobody can send a waiting message somewhere else. */
     @Test
     void theAddressBelongsToItsSocietyAndCannotBeChanged() {
-        hold(0);
+        hold();
         UUID other = login.society().getId();
         SocietyContext.runAs(other, () -> tx.executeWithoutResult(s -> {
             assertThat(app.queryForObject("select count(*) from held_mail", Integer.class)).isZero();
@@ -385,11 +389,10 @@ class HeldMailIT extends AbstractIntegrationTest {
         assertThat(held()).isEmpty();
     }
 
-    /** B-112: a round of another server was faster and found no place. The first try of the server that made the change then leaves the message until the next day. */
+    /** B-112, B-113: the place of the message is one of the next day. A first try leaves it until then. */
     @Test
     void theFirstTryLeavesAMessageThatWaitsAlready() {
-        tellAndStop(to);
-        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
+        hold();
         nts.sendOnly(society);
         UUID notification = (UUID) delivery().get("notification_id");
         assertThat(SocietyContext.runAs(society, () -> worker.sendIfDue(notification, "server-a"))).isZero();

@@ -107,14 +107,15 @@ public class NotificationDispatcher {
      * Inside the transaction of {@code requestNow}, after the expansion has been flushed: claims the Deliveries of the request and, when
      * the transaction commits, sends them. After a rollback nothing was stored and nothing is sent (BR-2). The Values stay in memory only.
      * {@code to} is the address of a type with {@code addressFromRequest} (F-025 design 5.7), else null; it stays in memory only, too.
-     * With {@code unnamed} the texts name no person (B-097). A message to a former mailbox is stored completely and sent by the worker (B-112).
+     * With {@code unnamed} the texts name no person (B-097). A message to a former mailbox is stored completely and sent by the worker (B-112),
+     * at once or, when its place is one of a later day, not before {@code sendAfter} (B-113; null: at once). Other types do not wait.
      */
-    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed) {
+    public void sendAfterCommit(UUID requestId, NotificationTypeDefinition type, Map<String, Value> values, EmailAddress to, boolean unnamed, Instant sendAfter) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("The dispatcher is called inside the transaction of requestNow");
         }
         if (type.mailClass() == MailClass.CHANGED) {
-            storeAndSendAfterCommit(requestId, type, to);
+            storeAndSendAfterCommit(requestId, type, to, sendAfter);
             return;
         }
         String actor = AuditLog.currentActor();
@@ -134,11 +135,13 @@ public class NotificationDispatcher {
     }
 
     /** B-112: the stored text and the stored address are the whole message, so the server may stop at any moment before the send: the next round finds it. */
-    private void storeAndSendAfterCommit(UUID requestId, NotificationTypeDefinition type, EmailAddress to) {
+    private void storeAndSendAfterCommit(UUID requestId, NotificationTypeDefinition type, EmailAddress to, Instant sendAfter) {
         String actor = AuditLog.currentActor();
         Instant now = clock.instant();
-        List<UUID> waiting = notifications.findByRequestId(requestId).stream().map(Notification::getId).filter(id -> store.keepAddress(id, to.value(), now) > 0).toList();
-        if (!waiting.isEmpty()) {
+        boolean later = sendAfter != null && sendAfter.isAfter(now);
+        List<UUID> waiting = notifications.findByRequestId(requestId).stream().map(Notification::getId)
+                .filter(id -> store.keepAddress(id, to.value(), later ? sendAfter : now, now, actor) > 0).toList();
+        if (!waiting.isEmpty() && !later) {
             runAfterCommit(type.code(), () -> waiting.forEach(id -> worker.sendIfDue(id, actor)));
         }
     }

@@ -54,14 +54,25 @@ class AddressChangeMessages {
         this.lookback = lookback;
     }
 
+    /**
+     * B-113 (D-41): the message to the former mailbox has its place before anything is changed, today or on one of the next two days. The operator's command
+     * needs none: it is the way back for a person whose address was changed against his will. Without an address that can get a mail there is no message.
+     *
+     * @return when the message goes out; null: at once
+     * @throws com.hsp.common.error.HspException {@code RATE_LIMITED} when no day has a place
+     */
+    Instant bookPlace(Facts person, Path path) {
+        return path == Path.OPERATOR || EmailAddress.parse(person.email()).isEmpty() ? null : notifications.bookFormerAddressMail();
+    }
+
     /** The old mailbox, the new mailbox, the person, and for a committee person the other Society Admins. Returns the request key. */
-    String addressChanged(Facts person, EmailAddress address, Actor actor, Instant at, UUID change) {
+    String addressChanged(Facts person, EmailAddress address, Actor actor, Instant at, UUID change, Instant sendOldAfter) {
         String key = addressKey(change);
         // a stored text from before F-025 that is no address cannot get a mail
         EmailAddress.parse(person.email()).ifPresent(old -> mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_OLD, key, person, old,
-                MailNaming.mayName(old, person.email(), person.emailConfirmed()), actor, at));
+                MailNaming.mayName(old, person.email(), person.emailConfirmed()), actor, at, sendOldAfter));
         // only the person himself proved the new address (AC-8.4); one that somebody else typed is confirmed by the first login with it
-        mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, key, person, address, MailNaming.mayName(address, address.value(), actor.path() == Path.SELF), actor, at);
+        mail(AccountNotificationTypes.LOGIN_EMAIL_CHANGED_NEW, key, person, address, MailNaming.mayName(address, address.value(), actor.path() == Path.SELF), actor, at, null);
         notifications.request(NotificationRequest.of(AccountNotificationTypes.LOGIN_EMAIL_CHANGED).key(key).recipients(RecipientRule.persons(person.memberId()))
                 .value("when", when(at)).value("by", by(actor.path())).requestedBy(actor.memberId()).build());
         if (actor.path() != Path.SELF && committeeLately(person)) {
@@ -101,8 +112,8 @@ class AddressChangeMessages {
         return person.committee() || trail.hadRoleSince(person.memberId(), COMMITTEE, clock.instant().minus(lookback));
     }
 
-    private void mail(String type, String key, Facts person, EmailAddress to, boolean named, Actor actor, Instant at) {
-        NotificationRequest.Builder mail = NotificationRequest.of(type).key(key).recipients(RecipientRule.persons(person.memberId())).toAddress(to)
+    private void mail(String type, String key, Facts person, EmailAddress to, boolean named, Actor actor, Instant at, Instant sendAfter) {
+        NotificationRequest.Builder mail = NotificationRequest.of(type).key(key).recipients(RecipientRule.persons(person.memberId())).toAddress(to).notBefore(sendAfter)
                 .value("society", Value.text(societies.nameOf(SocietyContext.require()))).value("when", when(at)).value("by", by(actor.path())).requestedBy(actor.memberId());
         notifications.requestNow((named ? mail.value("name", Value.text(person.name())) : mail.unnamed()).build());
     }

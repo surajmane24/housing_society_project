@@ -2,6 +2,8 @@ package com.hsp.notification.email;
 
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.email.MailBudget.Purpose;
+import java.sql.Connection;
+import java.sql.Savepoint;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -9,8 +11,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Direct SQL of the mail limits (ADR-007 amendment 2026-12-27; V29): the counters per day, class and scope, and the codes per target
@@ -23,9 +29,30 @@ public class MailBudgetStore {
     static final UUID INSTALLATION = new UUID(0, 0);
 
     private final JdbcClient jdbc;
+    private final JdbcOperations connection;
 
-    public MailBudgetStore(JdbcClient jdbc) {
+    public MailBudgetStore(JdbcClient jdbc, JdbcOperations connection) {
         this.jdbc = jdbc;
+        this.connection = connection;
+    }
+
+    /**
+     * Undoes what {@code takes} wrote when the result is not kept, and with it the locks on those rows, and leaves everything else in the transaction of the
+     * caller as it was (B-113). A savepoint, because the application may not lower a counter.
+     */
+    <T> T allOrNone(Supplier<T> takes, Predicate<T> kept) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("The places of a request are taken in its transaction");
+        }
+        return connection.execute((Connection c) -> {
+            Savepoint before = c.setSavepoint();
+            T result = takes.get();
+            if (!kept.test(result)) {
+                c.rollback(before);
+            }
+            c.releaseSavepoint(before);
+            return result;
+        });
     }
 
     /** Takes one place in one atomic statement: how many are used now, or empty when all {@code limit} places were used already. */

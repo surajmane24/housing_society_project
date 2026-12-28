@@ -108,20 +108,33 @@ public class LoginEmailChangeService {
         if (before.email() != null && state.proofValidUntil() == null && state.newCodeValidUntil() == null) {
             throw notProved(); // neither the proof nor a code that was asked for with it counts any more
         }
-        require(proofs.check(Purpose.CHANGE_NEW, user.memberId(), user.sessionId(), code, address));
+        Check check;
         try {
-            changes.underLocks(before.mobile(), () -> {
+            check = changes.underLocks(before.mobile(), () -> {
                 Facts me = own(user);
                 AddressChanges.requireSameNumber(me, before.mobile());
+                requireSameAddress(me, proofs.changeState(user.memberId(), user.sessionId())); // before the code: another change that won has cancelled it (AC-8.12)
+                Check c = checkNew(user, address, code);
+                if (!(c instanceof Check.Proved)) {
+                    return c; // not thrown here: a wrong try stays counted
+                }
                 requireOpenProof(me, proofs.changeState(user.memberId(), user.sessionId())); // the code is used up now, so no time is asked here
                 changes.apply(me, address, new Actor(Path.SELF, user.memberId(), user.sessionId()));
-                return null;
+                return c;
             });
         } catch (HspException e) {
+            if (!AddressChanges.noPlace(e)) {
+                checkNew(user, address, code); // the code is used up by every other refusal; only without a place it stays valid (B-113)
+            }
             changes.recordRefusal(e, user.memberId(), Path.SELF);
             throw e;
         }
+        require(check);
         return profiles.me(user);
+    }
+
+    private Check checkNew(CurrentUser user, EmailAddress address, String code) {
+        return proofs.check(Purpose.CHANGE_NEW, user.memberId(), user.sessionId(), code, address);
     }
 
     public void cancel(CurrentUser user) {

@@ -239,7 +239,7 @@ The notification service sends e-mail through SMTP. Locally every mail goes to M
 | `HSP_MAIL_FROM`                       | the From address (must be valid)                                                                                                                                                                                | empty                                           |
 | `HSP_MAIL_LOGIN_PER_DAY`              | most login codes per day                                                                                                                                                                                        | `1000`                                          |
 | `HSP_MAIL_ACCOUNT_PER_DAY`            | most other account mails per day: confirmation codes, the message to a new address, the test message                                                                                                            | `160`                                           |
-| `HSP_MAIL_CHANGED_PER_DAY`            | most messages to the mailbox a person had, when his login address changed; one more waits for the next day (B-091)                                                                                              | `40`                                            |
+| `HSP_MAIL_CHANGED_PER_DAY`            | most messages to the mailbox a person had, when his login address changed. One more has its place on one of the next two days; without one the address is not changed (B-091, B-113)                            | `40`                                            |
 | `HSP_MAIL_OTHER_PER_DAY`              | most other e-mails per day: bills, reminders, notices, complaints; the old name `HSP_MAIL_DAILY_LIMIT` still works                                                                                              | `2000`                                          |
 | `HSP_NOTIFICATION_LANGUAGES`          | languages whose notification texts are sent; others get English (hi and mr approved by the product owner 2026-12-21, Q11)                                                                                       | `en,hi,mr`                                      |
 | `HSP_NOTIFICATION_UNAPPROVED_BUNDLES` | text bundles whose Hindi and Marathi texts are drafts; their mails go out in English                                                                                                                            | `notifications-f025,notifications-p1`           |
@@ -264,12 +264,12 @@ Login codes go by e-mail, so without a mail provider nobody can log in on a serv
 
 **2. The four daily limits.** They are separate, so bills never use up the login codes. Their sum must fit the plan of the provider (OC-3).
 
-| Class   | Setting                    | Default | What counts                                                          |
-| ------- | -------------------------- | ------- | -------------------------------------------------------------------- |
-| LOGIN   | `HSP_MAIL_LOGIN_PER_DAY`   | 1,000   | login codes                                                          |
-| ACCOUNT | `HSP_MAIL_ACCOUNT_PER_DAY` | 160     | confirmation codes, the message to a new address, the test message   |
-| CHANGED | `HSP_MAIL_CHANGED_PER_DAY` | 40      | the message to the mailbox a person had (it waits when none is left) |
-| OTHER   | `HSP_MAIL_OTHER_PER_DAY`   | 2,000   | bills, reminders, notices, complaints                                |
+| Class   | Setting                    | Default | What counts                                                                                             |
+| ------- | -------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| LOGIN   | `HSP_MAIL_LOGIN_PER_DAY`   | 1,000   | login codes                                                                                             |
+| ACCOUNT | `HSP_MAIL_ACCOUNT_PER_DAY` | 160     | confirmation codes, the message to a new address, the test message                                      |
+| CHANGED | `HSP_MAIL_CHANGED_PER_DAY` | 40      | the message to the mailbox a person had (today or on one of the next two days; else nothing is changed) |
+| OTHER   | `HSP_MAIL_OTHER_PER_DAY`   | 2,000   | bills, reminders, notices, complaints                                                                   |
 
 Warnings to the operator have a class of their own with 20 mails a day (`OPERATOR`, no setting).
 
@@ -472,7 +472,7 @@ The approval of expenses by a second person is Off until the society switches it
 **Phase 1 fix round, batch 6 (V38): messages about an address.** The migration adds a table and three functions and changes one. No new secret.
 
 1. The 200 account mails a day are now 160 account mails and 40 messages to a former address (`HSP_MAIL_CHANGED_PER_DAY`). Whoever set `HSP_MAIL_ACCOUNT_PER_DAY` himself lowers it by the same number, so that the sum still fits the mail provider. Each society has a share of both.
-2. A message to a former address that finds no place is sent just after midnight (India), at most 3 days long. The notification log shows "Waiting for the next day". `change-email` says so too.
+2. The message to a former address has its place from the moment of the change: today, or on one of the next two days. In the second case it is sent just after midnight (India) of that day, and the notification log shows "Waiting for the next day". When none of the three days has a place, the login address is not changed and the person reads when to try again. The log of the server has one line a day for such a society; `HSP_MAIL_CHANGED_PER_DAY` raises the number. `change-email` needs no place and is never refused for one. _Default applied, product owner to review (D-41)._
 3. Mails to an address the person has not confirmed no longer name him. The new texts are in the bundle `notifications-p1`. Whoever set `HSP_NOTIFICATION_UNAPPROVED_BUNDLES` adds it: `notifications-f025,notifications-p1`; an empty value sends the drafts of both.
 4. A refused invite or a refused number or address counts towards the 50 actions an hour of a Society Admin and leaves the record `ADMIN_ACTION_REFUSED`.
 5. The other Society Admins are told about a changed login address or number also when the person had a committee role in the last 7 days, or gets one within 7 days.

@@ -208,10 +208,6 @@ public class DeliveryWorker {
             SendResult result;
             try {
                 CallResult answer = task.await(properties.sendWait().toNanos());
-                if (c.held() != null && HeldMails.noPlace(answer.skipped())) {
-                    hold(c, leaseUntil, actor); // never left out: one more day
-                    continue;
-                }
                 if (answer.skipped() != null) {
                     // for example the e-mail daily limit (AC-18.6): the sender has not counted this message
                     finish(c, leaseUntil, AttemptResult.NOT_SENT, answer.skipped(), Finish.SKIPPED, null, actor);
@@ -389,23 +385,6 @@ public class DeliveryWorker {
         });
         if (!Boolean.TRUE.equals(done)) {
             log.warn("Delivery {} was no longer held by this server; its result {} is not recorded", c.id(), attempt);
-        }
-    }
-
-    /**
-     * B-091: no place of the day is left for the message to a former address, so it waits for the next day. A message that would then be waiting for
-     * more than 3 days since the change ends as Skipped (D-27).
-     */
-    private void hold(ClaimedDelivery c, Instant leaseUntil, String actor) {
-        Instant now = clock.instant();
-        Instant sendAfter = HeldMails.nextRound(now);
-        if (HeldMails.over(c.held().since(), sendAfter)) {
-            finish(c, leaseUntil, AttemptResult.NOT_SENT, DeliveryReason.DAILY_EMAIL_LIMIT, Finish.SKIPPED, null, actor);
-            return;
-        }
-        Boolean held = tx.execute(s -> store.hold(c, leaseUntil, sendAfter, now, actor));
-        if (!Boolean.TRUE.equals(held)) {
-            log.warn("Delivery {} was no longer held by this server; it does not wait for the next day", c.id());
         }
     }
 

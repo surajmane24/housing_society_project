@@ -96,8 +96,9 @@ class AccountMailLimitSecurityTesterIT extends MailpitSupport {
 
     /**
      * Was {@code knownGap_atTheDailyLimitTheOldMailboxIsNotTold}, the finding of {@code 05-security-report.md}: at the limit the change was made and the old
-     * mailbox was not told (AC-9.5). Closed by B-091 and turned round: for each of the three ways the mailbox is told the next day, once, with the real time of
-     * the change (AC-B091.1 to .3). Also when every other class has used up its day.
+     * mailbox was not told (AC-9.5). Closed by B-091 and turned round: on the two ways inside a society the mailbox is told the next day, once, with the real time of
+     * the change (AC-B091.1 to .3); after a change by the operator it is told at once, because his message needs no place (AC-B113.5). Also when every other class has
+     * used up its day.
      */
     @ParameterizedTest
     @ValueSource(strings = {"self", "admin", "operator"})
@@ -123,10 +124,11 @@ class AccountMailLimitSecurityTesterIT extends MailpitSupport {
             default -> SocietyContext.runAs(society, () -> loginEmails.changeByOperator(person.person().getMobile(), EmailAddress.of(after)));
         }
         assertThat(owner.queryForObject("select email from person where id = ?", String.class, person.person().getId())).isEqualTo(after);
-        assertThat(mailsTo(before, 700)).as("no place today").hasSize(mailsBefore);
+        boolean operator = way.equals("operator");
+        assertThat(mailsTo(before, operator ? 5000 : 700)).as(operator ? "at once" : "no place today").hasSize(mailsBefore + (operator ? 1 : 0));
         // the message to the new mailbox is left out as before; only that to the former one waits
         assertThat(owner.queryForObject("select count(*) from delivery where recipient_member_id = ? and reason = 'DAILY_EMAIL_LIMIT'", Integer.class, person.member().getId())).isEqualTo(1);
-        assertThat(waiting(society)).containsExactly(before);
+        assertThat(waiting(society)).isEqualTo(operator ? List.of() : List.of(before));
         // the person himself sees the change in the app at once
         nts.process(society);
         assertThat(nts.inboxOf(person.member().getId())).extracting(i -> i.get("type")).contains("LOGIN_EMAIL_CHANGED");

@@ -29,6 +29,10 @@ class FormerMailboxTesterIT extends AccountTestBase {
         return owner.queryForList("select to_address from held_mail where society_id = ? order by created_at", String.class, person.society().getId());
     }
 
+    private void noPlaceToday(LoggedIn admin) {
+        owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'CHANGED', ?, 1000)", BusinessTime.today(clock), admin.society().getId());
+    }
+
     /** From noon of the day to this time of the day. */
     private void at(LocalDate day, int hour, int minute) {
         clock.setToday(day);
@@ -44,7 +48,8 @@ class FormerMailboxTesterIT extends AccountTestBase {
         String first = addressOf(person);
         String second = fresh("second");
         String third = fresh("third");
-        email.noPlace(DeliveryReason.SOCIETY_EMAIL_LIMIT, 6); // for each change: the former mailbox and the new one
+        noPlaceToday(admin); // B-113: the place is asked for by the change; it was the sender who found none
+        email.noPlace(DeliveryReason.SOCIETY_EMAIL_LIMIT, 3); // the message to each new mailbox
         List<String> times = new java.util.ArrayList<>();
         for (String next : List.of(second, third, first)) {
             times.add(DateText.dateTime(clock.instant()));
@@ -75,7 +80,8 @@ class FormerMailboxTesterIT extends AccountTestBase {
         assertThat(BusinessTime.today(clock)).isEqualTo(DAY);
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         LoggedIn person = login.active(admin.society(), Set.of(Role.OWNER));
-        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 2);
+        noPlaceToday(admin);
+        email.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1); // the message to the new mailbox
         adminSets(admin, person, fresh("night")).andExpect(status().isOk());
         assertThat(kept(person)).hasSize(1);
         assertThat(owner.queryForObject("select d.next_attempt_at from delivery d join held_mail h on h.delivery_id = d.id where h.society_id = ?", java.sql.Timestamp.class,
@@ -116,6 +122,9 @@ class FormerMailboxTesterIT extends AccountTestBase {
                 round.get();
             }
         }
+        nts.sendOnly(society);
+        // B-113: more changes on one day than the share of a society: the others have their place on the next day
+        at(BusinessTime.today(clock).plusDays(1), 0, 6);
         nts.sendOnly(society);
         for (LoggedIn person : people) {
             assertThat(mailsTo(addressOf(person), TYPE)).hasSize(1);

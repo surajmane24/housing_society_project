@@ -12,6 +12,7 @@ import com.hsp.notification.api.Priority;
 import com.hsp.notification.api.Recipient;
 import com.hsp.notification.api.Value;
 import com.hsp.notification.delivery.NotificationDispatcher;
+import com.hsp.notification.email.MailBudget;
 import com.hsp.notification.entity.DeliveryAttempt;
 import com.hsp.notification.repository.DeliveryAttemptRepository;
 import com.hsp.notification.repository.DeliveryRepository;
@@ -51,10 +52,13 @@ public class DefaultNotificationService implements NotificationService {
     private final Clock clock;
     private final NotificationDispatcher dispatcher;
     private final SocietyNotificationSettingsService societySettings;
+    private final MailBudget budget;
 
     public DefaultNotificationService(NotificationCatalogue catalogue, NotificationStore store, RequestCodec codec,
             ApplicationEventPublisher events, NotificationProcessor processor, NotificationRequestRepository requests,
-            NotificationRepository notifications, DeliveryRepository deliveries, DeliveryAttemptRepository attempts, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings) {
+            NotificationRepository notifications, DeliveryRepository deliveries, DeliveryAttemptRepository attempts, Clock clock, NotificationDispatcher dispatcher, SocietyNotificationSettingsService societySettings,
+            MailBudget budget) {
+        this.budget = budget;
         this.notifications = notifications;
         this.deliveries = deliveries;
         this.attempts = attempts;
@@ -117,13 +121,23 @@ public class DefaultNotificationService implements NotificationService {
             recipients = processor.expand(requests.findById(id).orElseThrow(), masked(request.values()), request.unnamed());
             if (created) {
                 requests.flush();
-                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress(), request.unnamed());
+                dispatcher.sendAfterCommit(id, type, request.values(), request.toAddress(), request.unnamed(), request.notBefore());
             }
         } else {
             recipients = processor.expand(requests.findById(id).orElseThrow(), request.values(), false);
         }
         events.publishEvent(new NotificationsRequested(1));
         return recipients;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Instant bookFormerAddressMail() {
+        MailBudget.Booking booking = budget.bookInRequest(SocietyContext.require());
+        if (booking.retryAt() != null) {
+            throw MailBudget.noPlace(clock.instant(), booking.retryAt());
+        }
+        return booking.sendAfter();
     }
 
     /** What the worker cannot send, because a part of the message is in no table: a secret Value, or the address of the request (F-025). */

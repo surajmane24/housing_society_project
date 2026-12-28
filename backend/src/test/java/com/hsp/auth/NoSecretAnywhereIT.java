@@ -16,7 +16,6 @@ import com.hsp.common.testsupport.TestPeople;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.NotificationTestSupport;
 import com.hsp.notification.RecordingSender;
-import com.hsp.notification.api.DeliveryReason;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.hsp.society.entity.Society;
@@ -270,7 +269,9 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
             secrets.put("code " + secrets.size(), fresh);
             step(me, "/new-code", "{\"email\":\"" + failed + "\",\"code\":\"" + fresh + "\"}", "40");
             assertThat(request("POST", "me/login-email/change/new-code", me, "{\"email\":\"" + first + "\",\"code\":\"" + fresh + "\"}")).startsWith("200").contains(first);
-            mails.noPlace(DeliveryReason.DAILY_EMAIL_LIMIT, 1);
+            // B-113: the place is asked for by the change; it was the sender who found none
+            owner.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values (?, 'CHANGED', ?, 1000) on conflict (day, mail_class, scope_id) do update set sent = 1000",
+                    com.hsp.common.time.BusinessTime.today(java.time.Clock.systemUTC()), admin.society().getId());
             Long version = owner.queryForObject("select version from society_member where id = ?", Long.class, me.member().getId());
             assertThat(request("PUT", "people/" + me.member().getId() + "/login-email", admin, "{\"email\":\"" + second + "\",\"version\":" + version
                     + ",\"confirmed\":true}")).startsWith("200").contains(second);

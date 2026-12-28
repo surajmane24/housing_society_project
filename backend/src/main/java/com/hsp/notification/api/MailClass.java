@@ -13,7 +13,7 @@ public enum MailClass {
     OTHER,
     /** Warnings to the person who runs the server (B-073). */
     OPERATOR,
-    /** The message to the mailbox a person had (B-091): it waits for the next day when no place is left, and is never left out for that. */
+    /** The message to the mailbox a person had (B-091). Its place is taken with the change, today or on one of the next two days; without one nothing is changed (B-113). */
     CHANGED;
 
     /** AC-2.6, B-091: one society can use only its share of the day, so it cannot use up the mails of the others. A warning belongs to no society. */

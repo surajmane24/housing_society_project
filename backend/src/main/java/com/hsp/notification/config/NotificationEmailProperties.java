@@ -26,7 +26,7 @@ public record NotificationEmailProperties(Boolean enabled, String fromAddress, L
      *
      * @param loginPerDay login codes per day, whole installation
      * @param accountPerDay other account mails per day
-     * @param changedPerDay messages to the mailbox a person had, per day (B-091); one more waits for the next day
+     * @param changedPerDay messages to the mailbox a person had, per day (B-091); one more has its place on one of the next two days, or nothing is changed (B-113)
      * @param otherPerDay all other mails per day (before F-025: {@code daily-limit}, {@code HSP_MAIL_DAILY_LIMIT}, still read)
      * @param societyFloor the smallest daily share of one society of the login codes and of the other mails (AC-2.6)
      * @param accountSocietyFloor the same of the account mails (B-091)

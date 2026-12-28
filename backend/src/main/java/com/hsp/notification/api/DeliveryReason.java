@@ -12,7 +12,7 @@ public enum DeliveryReason {
     DAILY_EMAIL_LIMIT,
     /** F-025 AC-2.6: the society has used its share of the daily limit of the mail class. */
     SOCIETY_EMAIL_LIMIT,
-    /** B-091: no place was left, so the message waits for the next day. Of an attempt only: its Delivery is still Queued. */
+    /** B-091, B-113: its place is one of a later day, so the message waits for that day. Of an attempt only: its Delivery is still Queued. */
     HELD_FOR_NEXT_DAY,
     PERSON_NOT_ACTIVE,
     /**

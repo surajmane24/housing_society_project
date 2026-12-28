@@ -198,10 +198,12 @@ public final class NotificationTypeDefinition {
 
         /**
          * B-091: the message to the mailbox a person had ({@link MailClass#CHANGED}). Its address is stored with the change ({@code held_mail}, B-112)
-         * and the worker sends it; without a place of the day it waits for the next one. So its text may hold no secret Value.
+         * and the worker sends it. Its place of the day comes from the change ({@link NotificationService#bookFormerAddressMail()}, B-113), so the sender takes
+         * none and nothing waits for one. Its text may hold no secret Value.
          */
         public Builder formerAddressMail() {
             this.mailClass = MailClass.CHANGED;
+            this.placeTakenByRequest = true;
             return this;
         }
 

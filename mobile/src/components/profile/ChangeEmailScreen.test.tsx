@@ -85,6 +85,30 @@ describe('S-62: my login address (US-8)', () => {
     expect(screen.queryByTestId('change-email-current-code')).toBeNull();
   });
 
+  it('no place for the message to the old mailbox: nothing was changed, and the same code can be sent again (B-113)', async () => {
+    let full = true;
+    const server = fakeServer({
+      ...me,
+      [`GET ${BASE}`]: state('ENTER_NEW'),
+      [`POST ${BASE}/new-address`]: state('PROVE_NEW'),
+      [`POST ${BASE}/new-code`]: () =>
+        full
+          ? problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 })
+          : json({ ...ME, email: 'new@example.in' }),
+    });
+    await renderApp(<ChangeEmailScreen />, { fetch: server.fetch });
+    await type('change-email-new', 'new@example.in');
+    await press('change-email-send');
+    await type('change-email-new-code', '654321');
+    await press('change-email-finish');
+    expect(await screen.findByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeTruthy();
+    expect(screen.queryByTestId('change-email-done')).toBeNull();
+    full = false;
+    await type('change-email-new-code', '654321');
+    await press('change-email-finish');
+    expect(await screen.findByTestId('change-email-done')).toBeTruthy();
+  });
+
   it('Cancel ends the change on the server and goes back to the profile', async () => {
     const server = fakeServer({
       ...me,
@@ -134,6 +158,21 @@ describe('S-7: the address of somebody else (US-9, AC-9.11)', () => {
     await waitFor(() => expect(s.count(PUT)).toBe(1));
     expect(s.calls.find((c) => c.key === PUT)!.body).toEqual({ email: 'new@example.in', version: 7, confirmed: true });
     expect(await screen.findByText(/Someone changed this/)).toBeTruthy();
+  });
+
+  it('no place for the message to the old mailbox: the form says that nothing was changed and when to try again (B-113)', async () => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json({ ...ME, permissions: ['PEOPLE_VIEW', 'PEOPLE_LOGIN_EMAIL'] }),
+      'GET /api/v1/people/p1': () => json(person),
+      [PUT]: () => problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 }),
+    });
+    await renderApp(<PersonScreen id="p1" />, { fetch: s.fetch });
+    await press('person-change-email');
+    await type('person-new-email', 'new@example.in');
+    await press('person-email-confirm-yes');
+    await press('person-email-save');
+    expect(await screen.findByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeTruthy();
+    expect(screen.getByTestId('person-email-form')).toBeTruthy();
   });
 
   it.each([

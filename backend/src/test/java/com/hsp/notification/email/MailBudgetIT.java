@@ -15,6 +15,7 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.MailClass;
 import com.hsp.notification.config.NotificationEmailProperties;
 import com.hsp.notification.config.NotificationEmailProperties.Limits;
+import com.hsp.notification.email.MailBudget.Booking;
 import com.hsp.notification.email.MailBudget.LoginPlace;
 import com.hsp.notification.email.MailBudget.Place;
 import com.hsp.notification.service.NotificationCleanupJob;
@@ -172,15 +173,108 @@ class MailBudgetIT extends AbstractIntegrationTest {
         assertThat(budget.take(MailClass.ACCOUNT, b)).as("the other society").isEqualTo(Place.TAKEN);
     }
 
-    /** B-091: the line for the operator says what becomes of the messages to a former address: they wait, nothing is skipped. */
+    private Booking book(MailBudget budget, UUID society) {
+        return new TransactionTemplate(transactions).execute(s -> budget.bookInRequest(society));
+    }
+
+    private int booked(int ahead, UUID scope) {
+        return owner.queryForObject("select coalesce(sum(sent), 0) from mail_daily_count where mail_class = 'CHANGED' and scope_id = ? and day = ?", Integer.class, scope,
+                BusinessTime.today(clock).plusDays(ahead));
+    }
+
+    private Instant fiveMinutesInto(int ahead) {
+        return BusinessTime.startOfDay(BusinessTime.today(clock).plusDays(ahead)).plus(Duration.ofMinutes(5));
+    }
+
+    /** B-113: three days in order, each all or none: a day the share refuses keeps no place of the installation. After them the refusal, until the next day in India. */
     @Test
-    void theLinesOfTheMessagesToAFormerAddressSayThatTheyWait(CapturedOutput output) {
+    void aMessageToAFormerMailboxIsBookedOnTheFirstOfThreeDaysWithAPlace() {
+        MailBudget budget = server(3); // 3 a day, 1 for each society
+        assertThat(book(budget, a)).isEqualTo(new Booking(null, null));
+        assertThat(book(budget, a)).isEqualTo(new Booking(fiveMinutesInto(1), null));
+        assertThat(book(budget, a)).isEqualTo(new Booking(fiveMinutesInto(2), null));
+        for (int i = 0; i < 3; i++) {
+            assertThat(book(budget, a)).isEqualTo(new Booking(null, BusinessTime.startOfDay(BusinessTime.today(clock).plusDays(1))));
+        }
+        for (int day = 0; day < 3; day++) {
+            assertThat(booked(day, a)).isEqualTo(1);
+            assertThat(booked(day, MailBudgetStore.INSTALLATION)).as("places of refused days were given back").isEqualTo(1);
+        }
+        assertThat(booked(3, a)).as("never a fourth day").isZero();
+        assertThat(book(budget, b)).as("the other society").isEqualTo(new Booking(null, null));
+
+        // the installation is full today and tomorrow
+        owner.update("update mail_daily_count set sent = 3 where scope_id = ? and day <> ?", MailBudgetStore.INSTALLATION, BusinessTime.today(clock).plusDays(2));
+        assertThat(book(budget, UUID.randomUUID())).isEqualTo(new Booking(fiveMinutesInto(2), null));
+        clock.advance(Duration.ofDays(1));
+        assertThat(book(budget, a)).as("the next day, one more third day").isEqualTo(new Booking(fiveMinutesInto(2), null));
+        assertThat(book(budget, a).retryAt()).isNotNull();
+    }
+
+    /** B-113: the place belongs to the change: when that is rolled back, the place is free again, also one of a later day. */
+    @Test
+    void aBookedPlaceIsGivenBackWithTheChange() {
+        MailBudget budget = server(3);
+        book(budget, a);
+        new TransactionTemplate(transactions).executeWithoutResult(s -> {
+            assertThat(budget.bookInRequest(a).sendAfter()).isEqualTo(fiveMinutesInto(1));
+            s.setRollbackOnly();
+        });
+        assertThat(booked(1, a) + booked(1, MailBudgetStore.INSTALLATION)).isZero();
+        assertThat(book(budget, a).sendAfter()).isEqualTo(fiveMinutesInto(1));
+    }
+
+    /** B-113, AC-2.7: many changes on two servers at the same moment take each place of the three days once. */
+    @Test
+    void twoServersBookEachPlaceOnce() throws Exception {
+        List<MailBudget> servers = List.of(server(1), server(1));
+        CountDownLatch go = new CountDownLatch(1);
+        List<Booking> all = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(8)) {
+            List<Future<Booking>> calls = new ArrayList<>();
+            for (int i = 0; i < 16; i++) {
+                MailBudget budget = servers.get(i % 2);
+                UUID society = i % 4 < 2 ? a : b;
+                calls.add(threads.submit(() -> {
+                    go.await();
+                    return book(budget, society);
+                }));
+            }
+            go.countDown();
+            for (Future<Booking> call : calls) {
+                all.add(call.get());
+            }
+        }
+        assertThat(all.stream().filter(x -> x.retryAt() == null)).as("3 a day on 3 days").hasSize(9);
+        for (int day = 0; day < 3; day++) {
+            Instant at = day == 0 ? null : fiveMinutesInto(day);
+            assertThat(all.stream().filter(x -> x.retryAt() == null && java.util.Objects.equals(x.sendAfter(), at))).hasSize(3);
+            assertThat(booked(day, MailBudgetStore.INSTALLATION)).isEqualTo(3);
+        }
+    }
+
+    /** B-091, B-113: the lines for the operator say what happens now: a full day of the installation, once each; and once a day that changes of a society are refused. */
+    @Test
+    void theLinesOfTheMessagesToAFormerAddress(CapturedOutput output) {
+        LocalDate day = BusinessTime.today(clock);
         MailBudget budget = server(1);
-        take(budget, MailClass.CHANGED, a, 5);
-        assertThat(lines(output)).last().asString().endsWith("The daily e-mail limit of 3 is reached for the class CHANGED: further e-mails of this class wait for the next day");
-        owner.update("delete from mail_daily_count");
-        take(server(3), MailClass.CHANGED, a, 3);
-        assertThat(shareLines(output)).singleElement().asString().endsWith("its further e-mails of this class wait for the next day");
+        for (int i = 0; i < 11; i++) {
+            book(budget, a);
+        }
+        assertThat(lines(output)).hasSize(3);
+        for (int i = 0; i < 3; i++) {
+            assertThat(lines(output).get(i)).endsWith("The daily e-mail limit of 3 is reached for the class CHANGED" + (i == 0 ? "" : " on " + day.plusDays(i))
+                    + ": further e-mails of this class go out on the next day that has a place");
+        }
+        assertThat(output.getAll().lines().filter(l -> l.contains("are refused until tomorrow"))).singleElement().asString().contains("WARN")
+                .endsWith("The society " + a + " has no place for a message to a former mailbox on 3 days: changes of a login address are refused until tomorrow");
+        assertThat(shareLines(output)).isEmpty();
+        clock.advance(Duration.ofDays(1));
+        for (int i = 0; i < 5; i++) {
+            book(budget, a);
+        }
+        assertThat(lines(output)).as("the new third day").hasSize(4);
+        assertThat(output.getAll().lines().filter(l -> l.contains("are refused until tomorrow"))).hasSize(2);
     }
 
     /** AC-2.6: with one society the share is the whole limit; with many it is the floor, and the installation limit still holds. */

@@ -420,6 +420,16 @@ public class NotificationStore {
         return claim(ids, now, leaseUntil, actor);
     }
 
+    private static final String INSERT_ATTEMPT = """
+            insert into delivery_attempt (id, society_id, created_at, created_by, updated_at, updated_by, version, delivery_id, started_at)
+            values (:id, :society, :now, :actor, :now, :actor, 0, :delivery, :now)
+            """;
+
+    private static MapSqlParameterSource attempt(UUID id, UUID society, UUID delivery, Instant now, String actor) {
+        return new MapSqlParameterSource().addValue("id", id).addValue("society", society).addValue("delivery", delivery)
+                .addValue("now", Timestamp.from(now)).addValue("actor", actor);
+    }
+
     private List<ClaimedDelivery> claim(List<UUID> ids, Instant now, Instant leaseUntil, String actor) {
         if (ids.isEmpty()) {
             return List.of();
@@ -436,13 +446,9 @@ public class NotificationStore {
         for (UUID id : ids) {
             UUID attempt = UUID.randomUUID();
             attemptOf.put(id, attempt);
-            attempts.add(new MapSqlParameterSource().addValue("id", attempt).addValue("society", society).addValue("delivery", id)
-                    .addValue("now", Timestamp.from(now)).addValue("actor", actor));
+            attempts.add(attempt(attempt, society, id, now, actor));
         }
-        named.batchUpdate("""
-                insert into delivery_attempt (id, society_id, created_at, created_by, updated_at, updated_by, version, delivery_id, started_at)
-                values (:id, :society, :now, :actor, :now, :actor, 0, :delivery, :now)
-                """, attempts.toArray(SqlParameterSource[]::new));
+        named.batchUpdate(INSERT_ATTEMPT, attempts.toArray(SqlParameterSource[]::new));
         return jdbc.sql("""
                 select d.id, d.notification_id, i.id as inbox_item_id, d.recipient_member_id, d.channel, d.priority, n.type, d.title, d.body,
                        d.attempt_count, n.category, n.flat_id, n.audience_relations, n.source_kind, n.source_id, r.request_key,
@@ -469,35 +475,27 @@ public class NotificationStore {
     /**
      * B-112: keeps the address for the waiting Deliveries of one Notification, in the transaction that stored them, so that a server that stops loses
      * nothing. {@link #forgetHeldMail} removes it with the result. Returns how many wait; a Delivery that is over already gets no address.
+     *
+     * <p>B-113: with {@code sendAfter} later than {@code now} the place of the message is one of a later day. The Delivery waits for it, and the log says so with
+     * an attempt "not sent" that does not count as a try.
      */
-    public int keepAddress(UUID notificationId, String toAddress, Instant now) {
+    public int keepAddress(UUID notificationId, String toAddress, Instant sendAfter, Instant now, String actor) {
         List<UUID> ids = jdbc.sql("select id from delivery where notification_id = :notification and status = 'QUEUED' and deleted_at is null")
                 .param("notification", notificationId).query(UUID.class).list();
+        UUID society = com.hsp.common.tenancy.SocietyContext.require();
         for (UUID id : ids) {
-            jdbc.sql("insert into held_mail (id, society_id, delivery_id, to_address, send_after, created_at) values (:id, :society, :delivery, :to, :now, :now)")
-                    .param("id", UUID.randomUUID()).param("society", com.hsp.common.tenancy.SocietyContext.require()).param("delivery", id)
-                    .param("to", toAddress).param("now", Timestamp.from(now)).update();
+            jdbc.sql("insert into held_mail (id, society_id, delivery_id, to_address, send_after, created_at) values (:id, :society, :delivery, :to, :after, :now)")
+                    .param("id", UUID.randomUUID()).param("society", society).param("delivery", id).param("to", toAddress)
+                    .param("after", Timestamp.from(sendAfter)).param("now", Timestamp.from(now)).update();
+            if (sendAfter.isAfter(now)) {
+                jdbc.sql("update delivery set next_attempt_at = :after, updated_at = :now, updated_by = :actor, version = version + 1 where id = :id")
+                        .param("id", id).param("after", Timestamp.from(sendAfter)).param("now", Timestamp.from(now)).param("actor", actor).update();
+                UUID attempt = UUID.randomUUID();
+                named.update(INSERT_ATTEMPT, attempt(attempt, society, id, now, actor));
+                finishAttempt(attempt, "NOT_SENT", DeliveryReason.HELD_FOR_NEXT_DAY, now, actor);
+            }
         }
         return ids.size();
-    }
-
-    /**
-     * No place of the day was left for a claimed Delivery with a kept address: it goes back to the queue until {@code sendAfter}. The attempt is finished
-     * as not sent and does not count as a try. Only while this server still holds the lease; false when it was lost, then nothing changes.
-     */
-    public boolean hold(ClaimedDelivery c, Instant leaseUntil, Instant sendAfter, Instant now, String actor) {
-        int changed = jdbc.sql("""
-                update delivery set next_attempt_at = :after, claimed_until = null, attempt_count = attempt_count - 1,
-                       updated_at = :now, updated_by = :actor, version = version + 1
-                 where id = :id and claimed_until = :lease and status = 'QUEUED' and attempt_count > 0
-                """).param("id", c.id()).param("after", Timestamp.from(sendAfter)).param("lease", Timestamp.from(leaseUntil))
-                .param("now", Timestamp.from(now)).param("actor", actor).update();
-        if (changed == 0) {
-            return false;
-        }
-        finishAttempt(c.attemptId(), "NOT_SENT", DeliveryReason.HELD_FOR_NEXT_DAY, now, actor);
-        jdbc.sql("update held_mail set send_after = :after where delivery_id = :delivery").param("after", Timestamp.from(sendAfter)).param("delivery", c.id()).update();
-        return true;
     }
 
     /** The Delivery is over: its address is forgotten, in the transaction that records the result. */

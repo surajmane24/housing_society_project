@@ -159,23 +159,24 @@ class OperatorCommandIT extends MailpitSupport {
         api.requestCode(mobile, TestLogin.randomAddress()).andExpect(status().isAccepted());
     }
 
-    /** B-091: the messages to former addresses of today are used up; the operator reads that this one goes out later, not that it was not sent. */
+    /** B-113 (AC-B113.5): the messages to former addresses are used up on three days; the one of the operator goes out at once all the same and takes no place. */
     @Test
-    void theOperatorReadsThatTheMessageToTheOldAddressWaits() throws Exception {
+    void theMessageOfTheOperatorNeedsNoPlace() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         MobileNumber mobile = admin.person().getMobile();
         String old = TestPeople.emailOf(mobile);
         String address = "waits" + UUID.randomUUID().toString().substring(0, 8) + "@example.in";
-        jdbc.update("insert into mail_daily_count (day, mail_class, scope_id, sent) values ((now() at time zone 'Asia/Kolkata')::date, 'CHANGED', '00000000-0000-0000-0000-000000000000', 40)"
-                + " on conflict (day, mail_class, scope_id) do update set sent = 40");
+        jdbc.update("insert into mail_daily_count (day, mail_class, scope_id, sent) select (now() at time zone 'Asia/Kolkata')::date + d, 'CHANGED', s, 40 from generate_series(0, 2) d,"
+                + " unnest(array['00000000-0000-0000-0000-000000000000'::uuid, ?]) s on conflict (day, mail_class, scope_id) do update set sent = 40", admin.society().getId());
         try {
             CommandRunner.Run run = masked(mobile, CommandRunner.run(POSTGRES, "change-email", "HSP_SETUP_MOBILE=" + mobile.e164(), "HSP_SETUP_NEW_EMAIL=" + address,
                     "spring.mail.host=" + MAILPIT.getHost(), "spring.mail.port=" + MAILPIT.getMappedPort(1025), "hsp.notification.email.sender=smtp"));
             assertThat(run.exitCode()).as(run.output()).isZero();
-            assertThat(run.output()).contains("Message to the old address t***@example.in: waits, because the e-mails of today are used up. The server sends it after midnight (India).")
+            assertThat(run.output()).contains("Message to the old address t***@example.in: accepted")
                     .contains("Message to the new address w***@example.in: accepted").doesNotContain(old).doesNotContain(address);
-            assertThat(jdbc.queryForObject("select to_address from held_mail where society_id = ?", String.class, admin.society().getId())).isEqualTo(old);
-            assertThat(noMailTo(old)).isTrue();
+            assertThat(jdbc.queryForObject("select count(*) from held_mail where society_id = ?", Integer.class, admin.society().getId())).isZero();
+            assertThat(mailsTo(old, 5000)).hasSize(1);
+            assertThat(jdbc.queryForList("select distinct sent from mail_daily_count where mail_class = 'CHANGED'", Integer.class)).as("no place was taken").containsExactly(40);
         } finally {
             jdbc.update("delete from mail_daily_count");
             nothingWaits(admin.society().getId());
