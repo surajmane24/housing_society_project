@@ -5,7 +5,6 @@ import {
   EXPENSE_CATEGORIES,
   expenseBody,
   expenseDateLimits,
-  expenseReasonSchema,
   expenseSearch,
   type ExpenseFormValues,
 } from './expenses';
@@ -25,7 +24,6 @@ const good: ExpenseFormValues = {
 const data = JSON.parse(readFileSync(new URL('../test-fixtures/expense-rules.json', import.meta.url), 'utf8')) as {
   today: string;
   cases: { field: keyof ExpenseFormValues; value: string; key: string | null; note: string }[];
-  reasons: { value: string; key: string | null }[];
 };
 
 describe('checkExpense (F-007 AC-1.4 to 1.6, the same answers as the backend)', () => {
@@ -72,13 +70,6 @@ describe('expenseBody', () => {
     expect(
       expenseBody({ ...good, description: ' Pump ', billNumber: '7', paymentMode: 'UPI', paymentReference: 'x' }, []),
     ).toMatchObject({ description: 'Pump', billNumber: '7', paymentMode: 'UPI', paymentReference: 'x', fileIds: [] });
-  });
-});
-
-describe('expenseReasonSchema (AC-4.5)', () => {
-  it.each(data.reasons)('$value', ({ value, key }) => {
-    const result = expenseReasonSchema.safeParse({ reason: value });
-    expect(result.success ? null : result.error.issues.map((i) => i.message)).toEqual(key ? [key] : null);
   });
 });
 

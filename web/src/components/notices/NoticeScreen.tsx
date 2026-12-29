@@ -17,7 +17,6 @@ import {
 } from '@hsp/shared/api';
 import { hasPermission } from '@hsp/shared/auth';
 import { formatDateOnly, todayIst } from '@hsp/shared/format';
-import { withdrawReasonSchema } from '@hsp/shared/validation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -217,7 +216,6 @@ function Actions({ notice, manage }: { notice: NoticeDetails; manage: NoticeMana
             confirmLabel={t('notices.action.withdraw')}
             keepLabel={t('notices.action.goBack')}
             reasonLabel={t('notices.action.reason')}
-            reasonSchema={withdrawReasonSchema}
             describe={(error) => describeNoticeError(error, t)}
             onOpen={start}
             onConfirm={async (reason) => {

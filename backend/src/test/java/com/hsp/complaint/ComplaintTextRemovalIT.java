@@ -201,7 +201,7 @@ class ComplaintTextRemovalIT extends ComplaintApiSupport {
         for (String target : new String[] {null, "", "title", "NUMBER", "Place"}) {
             invalid(remove(handler, id, target, null, REASON), "target");
         }
-        for (String reason : new String[] {null, " ", " 1234 ", "x".repeat(201), "two\nlines", "bell\u0007 rings"}) {
+        for (String reason : new String[] {null, " ", " 1234 ", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "\u200b\ufeff\u2060\u200c\u200d", "x".repeat(201), "two\nlines", "bell\u0007 rings"}) {
             invalid(remove(handler, id, "DESCRIPTION", null, reason), "reason");
         }
         invalid(remove(handler, id, "ENTRY_TEXT", null, "x"), "targetId", "reason");

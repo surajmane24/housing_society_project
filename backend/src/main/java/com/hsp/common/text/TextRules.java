@@ -83,7 +83,7 @@ public final class TextRules {
     }
 
     /** An explicit list, so that Java, the browsers and the engine of the phone app agree. All of them are one {@code char}. */
-    private static boolean isSpace(char c) {
+    static boolean isSpace(char c) {
         return c >= 0x0009 && c <= 0x000D || c == 0x0020 || c == 0x0085 || c == 0x00A0 || c == 0x1680 || c >= 0x2000 && c <= 0x200A
                 || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000;
     }

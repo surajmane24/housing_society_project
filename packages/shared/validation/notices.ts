@@ -10,8 +10,6 @@ export const NOTICE_LIMITS = {
   titleMax: 120,
   textMin: 3,
   textMax: 5000,
-  reasonMin: 5,
-  reasonMax: 200,
   searchMin: 2,
   searchMax: 100,
   maxDaysAhead: 365,
@@ -53,11 +51,6 @@ export const noticeFormSchema = (today: string, savedDay = '') =>
 
 /** The form of a notice as typed (S-53); an empty text = nothing chosen. */
 export type NoticeFormValues = z.input<ReturnType<typeof noticeFormSchema>>;
-
-/** The reason of a withdrawal: 5 to 200 characters after every kind of space at both ends is removed (AC-6.4, B-057). */
-export const withdrawReasonSchema = z.object({
-  reason: cleanText({ min: NOTICE_LIMITS.reasonMin, max: NOTICE_LIMITS.reasonMax, lineBreaks: false }),
-});
 
 /** The search box (AC-7.2): an empty text = no search; `%`, `_` and `\` are letters like any other. */
 export const noticeSearchSchema = z

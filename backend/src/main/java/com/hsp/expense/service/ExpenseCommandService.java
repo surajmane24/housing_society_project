@@ -6,6 +6,7 @@ import com.hsp.common.error.NotFoundException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.storage.AttachResult;
+import com.hsp.common.text.ReasonRules;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.web.RequestKeys;
 import com.hsp.expense.dto.ExpenseChange;
@@ -130,7 +131,7 @@ public class ExpenseCommandService {
             throw refusal(code, e);
         });
         e.requireVersion(version);
-        e.cancel(ExpenseRules.requireReason(reason), caller.memberId(), now());
+        e.cancel(ReasonRules.require("reason", reason), caller.memberId(), now());
         expenses.saveAndFlush(e);
         audit.cancelled(e);
         return views.details(e, caller.memberId());
@@ -149,7 +150,7 @@ public class ExpenseCommandService {
     @Transactional
     public ExpenseDetails reject(CurrentUser caller, UUID id, Long version, String reason) {
         Expense e = toDecide(caller, id, version);
-        e.reject(ExpenseRules.requireReason(reason), caller.memberId(), now());
+        e.reject(ReasonRules.require("reason", reason), caller.memberId(), now());
         expenses.saveAndFlush(e);
         audit.rejected(e);
         notifications.decided(e);

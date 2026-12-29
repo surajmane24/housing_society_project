@@ -1,4 +1,4 @@
-import { isSafeText, normaliseLineBreaks, stripSpaces, textLength } from './text';
+import { cleanReason, isSafeText, normaliseLineBreaks, stripSpaces, textLength } from './text';
 import { z } from './zod';
 
 /** How long a text may be, in characters as a person sees them; `min` 0: it may be left out. */
@@ -7,6 +7,8 @@ export interface TextLimits {
   max: number;
   /** A text of one line is refused when it has a line break inside. */
   lineBreaks: boolean;
+  /** Cleaned by the rule of every reason (`cleanReason`): invisible characters at the ends go too. */
+  reason?: true;
 }
 
 /** What is wrong with a text that is already cleaned, as a message key; null when it is fine. */
@@ -20,7 +22,7 @@ export function textProblem(text: string, { min, max, lineBreaks }: TextLimits):
 export const cleanText = (limits: TextLimits) =>
   z
     .string()
-    .transform((typed) => stripSpaces(normaliseLineBreaks(typed)))
+    .transform((typed) => (limits.reason ? cleanReason(typed) : stripSpaces(normaliseLineBreaks(typed))))
     .superRefine((text, ctx) => {
       const message = textProblem(text, limits);
       if (message) ctx.addIssue({ code: 'custom', message });

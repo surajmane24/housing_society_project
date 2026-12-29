@@ -112,7 +112,7 @@ export function StepDialog({
       reasonLabel={reasonLabel}
       {...(reasonHint ? { reasonHint } : {})}
       {...(initial ? { initialReason: initial } : {})}
-      reasonSchema={schema}
+      textSchema={schema}
       reasonError={(key) => complaintTextError(rule, key, t)}
       multiline={COMPLAINT_TEXTS[rule].lineBreaks}
       stopAfter={mustLookAgain}

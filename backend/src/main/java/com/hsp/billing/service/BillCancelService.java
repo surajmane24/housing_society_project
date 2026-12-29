@@ -68,7 +68,7 @@ public class BillCancelService {
             throw new HspException(ErrorCode.BILL_ALREADY_CANCELLED, "Bill is already cancelled");
         }
         policies.forEach(p -> p.check(List.of(b)));
-        doCancel(b, reason.strip(), caller, false);
+        doCancel(b, reason, caller, false);
         ledger.cancelBills(List.of(b));
         return mapper.details(b, societies.letterhead(SocietyContext.require()), null, true);
     }
@@ -82,7 +82,7 @@ public class BillCancelService {
         callers.requireStillAllowed(caller, Permission.BILLING_MANAGE);
         LocalDate first = BillingCalendar.toDate(month);
         List<Bill> live = bills.findByBillingMonthAndStatusAndKind(first, BillStatus.ISSUED, BillKind.MONTHLY);
-        cancelAll(live, reason.strip(), caller);
+        cancelAll(live, reason, caller);
         return new CancelMonthResult(month, live.size());
     }
 
@@ -102,11 +102,11 @@ public class BillCancelService {
         if (confirmLiveBills != live.size()) {
             throw new HspException(ErrorCode.VALIDATION_FAILED, "1 field(s) are invalid", List.of(new FieldViolation("confirmLiveBills", "validation.confirmBills")), 1);
         }
-        cancelAll(live, reason.strip(), caller);
-        charge.cancel(reason.strip(), clock.instant(), caller.memberId());
+        cancelAll(live, reason, caller);
+        charge.cancel(reason, clock.instant(), caller.memberId());
         charges.saveAndFlush(charge);
         Map<String, Object> d = new LinkedHashMap<>();
-        d.put("reason", reason.strip());
+        d.put("reason", reason);
         d.put("bills", live.size());
         audit.record(AuditAction.ONE_TIME_CHARGE_CANCELLED, charge.getSocietyId(), new AuditLog.Target("one_time_charge", chargeId), d);
     }

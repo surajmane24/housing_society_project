@@ -107,7 +107,7 @@ class ComplaintRaiserStepsIT extends ComplaintApiSupport {
                 .isEqualTo("You have reopened this complaint twice. If the problem is still there, raise a new complaint and name C-" + row(id).get("number") + ".");
         assertThat(row(id)).containsEntry("status", "RESOLVED").containsEntry("raiser_reopen_count", 2);
         done(handler, id, "reopen", "reason", "The committee still can");
-        for (String bad : new String[] {null, " 1234 ", "x".repeat(501), "two\nlines", "bell\u0007 rings"}) {
+        for (String bad : new String[] {null, " 1234 ", "x\u00a0\u00a0\u00a0\u00a0", "x\u200b\u200b\u200b\u200b", "x".repeat(501), "two\nlines", "bell\u0007 rings"}) {
             invalid(answer(raiser, in("RESOLVED"), "not-solved", "reason", bad), "reason");
         }
     }

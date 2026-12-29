@@ -332,47 +332,5 @@
       "key": "validation.text",
       "note": "direction override"
     }
-  ],
-  "reasons": [
-    {
-      "value": "  typed twice ",
-      "key": null
-    },
-    {
-      "value": "     ",
-      "key": "validation.required"
-    },
-    {
-      "value": "four",
-      "key": "validation.size"
-    },
-    {
-      "value": "  four   ",
-      "key": "validation.size"
-    },
-    {
-      "value": "😀😀😀",
-      "key": "validation.size"
-    },
-    {
-      "value": "😀😀😀😀😀",
-      "key": null
-    },
-    {
-      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
-      "key": null
-    },
-    {
-      "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
-      "key": "validation.size"
-    },
-    {
-      "value": "typed\ntwice",
-      "key": "validation.text"
-    },
-    {
-      "value": "typed twice\t",
-      "key": "validation.text"
-    }
   ]
 }

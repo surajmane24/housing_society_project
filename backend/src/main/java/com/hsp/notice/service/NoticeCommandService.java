@@ -7,6 +7,7 @@ import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.storage.AttachResult;
 import com.hsp.common.storage.StoredFileInfo;
+import com.hsp.common.text.ReasonRules;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.common.web.RequestKeys;
 import com.hsp.notice.dto.NoticeChange;
@@ -227,7 +228,7 @@ public class NoticeCommandService {
         if (n.getStatus() == NoticeStatus.WITHDRAWN) {
             throw refused(ErrorCode.NOTICE_WITHDRAWN, n);
         }
-        n.withdraw(NoticeRules.requireReason(reason), caller.memberId(), now());
+        n.withdraw(ReasonRules.require("reason", reason), caller.memberId(), now());
         notices.saveAndFlush(n);
         audit.withdrawn(n);
         return views.details(n, true);

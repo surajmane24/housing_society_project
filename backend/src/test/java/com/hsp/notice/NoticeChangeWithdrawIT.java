@@ -90,7 +90,7 @@ class NoticeChangeWithdrawIT extends NoticeApiSupport {
     void theReasonNeedsFiveCharacters() throws Exception {
         LoggedIn a = manager();
         String id = published(a);
-        for (String reason : List.of("", "four", "four\u00a0\u2003\u3000", "\u2007\u202f\u0085\u00a0\u3000", "x".repeat(201), "wrong\ndate", "wrong\u202edate")) {
+        for (String reason : List.of("", "four", "four\u00a0\u2003\u3000", "x    ", "x\u200b\u200b\u200b\u200b", "\u2007\u202f\u0085\u00a0\u3000", "x".repeat(201), "wrong\ndate", "wrong\u202edate")) {
             invalid(withdraw(a, id, 0, reason), "reason");
         }
         invalid(postTo(a, API + "/" + id + "/withdraw", java.util.Map.of("version", 0)), "reason");

@@ -71,12 +71,12 @@ public class LateFeeWaiverService {
             throw new HspException(ErrorCode.LATE_FEE_ALREADY_WAIVED, "The late fee of this bill is already waived");
         }
         BigDecimal amount = ledger.waiveLateFee(billId);
-        waivers.saveAndFlush(new LateFeeWaiver(billId, amount, reason.strip(), clock.instant(), caller.memberId()));
+        waivers.saveAndFlush(new LateFeeWaiver(billId, amount, reason, clock.instant(), caller.memberId()));
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("billNumber", b.getBillNumber());
         d.put("flatLabel", b.getFlatLabel());
         d.put("amount", amount.toPlainString());
-        d.put("reason", reason.strip());
+        d.put("reason", reason);
         audit.record(AuditAction.LATE_FEE_WAIVED, b.getSocietyId(), new AuditLog.Target("bill", b.getId()), d);
         return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
     }
