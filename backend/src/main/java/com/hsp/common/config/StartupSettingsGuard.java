@@ -30,6 +30,8 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
 
     /** Values that start with this marker are the published local-development values and never pass outside local/test. */
     public static final String LOCAL_MARKER = "local-only-";
+    /** The invented secrets of {@code infra/server/.env.smoke}; its test runs in the profile {@code dev}, which takes them. */
+    static final String SMOKE_MARKER = "smoke-only-";
     static final Set<String> RELAXED = Set.of("local", "test", "dev");
     static final Set<String> SERVER = Set.of("staging", "prod");
     static final int MIN_SECRET_BYTES = 32;
@@ -134,14 +136,17 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         String jwt = read(env, AUTH + "jwt-secret", out);
         String hash = read(env, AUTH + "hash-key", out);
         if (secretsRequired) {
-            checkSecret(AUTH + "jwt-secret (HSP_JWT_SECRET)", jwt, out);
-            checkSecret(AUTH + "hash-key (HSP_AUTH_HASH_KEY)", hash, out);
-            if (jwt != null && !jwt.isBlank() && jwt.equals(hash)) {
+            checkSecret(AUTH + "jwt-secret (HSP_JWT_SECRET)", jwt, strict, out);
+            checkSecret(AUTH + "hash-key (HSP_AUTH_HASH_KEY)", hash, strict, out);
+            if (!strict && jwt != null && !jwt.isBlank() && jwt.equals(hash)) {
                 out.add("hsp.auth.jwt-secret and hsp.auth.hash-key must be different");
             }
         }
 
-        checkDataKey(env, secretsRequired, strict, out);
+        checkDataKey(env, secretsRequired, out);
+        if (strict) {
+            checkEverySecretIsAnother(env, out);
+        }
 
         // cookie, web address
         String cookieSecure = read(env, AUTH + "cookie-secure", out);
@@ -222,16 +227,48 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
     }
 
     /** B-044: the key of the stored push tokens. A value that is no key stops every start; no message holds one. */
-    private static void checkDataKey(Environment env, boolean required, boolean strict, List<String> out) {
+    private static void checkDataKey(Environment env, boolean required, List<String> out) {
         String key = read(env, "hsp.data-key.value", out);
         if (blankToNull(key) == null && !required) {
             return;
         }
         out.addAll(DataKeys.problems(key, read(env, "hsp.data-key.number", out), read(env, "hsp.data-key.old", out)));
-        byte[] bytes = DataKeys.bytesOf(key);
-        if (strict && bytes != null && new String(bytes, StandardCharsets.UTF_8).startsWith(LOCAL_MARKER)) {
-            out.add("HSP_DATA_KEY has the published local value");
+    }
+
+    /** B-102: one stolen or published secret must not open the others too. The messages name the settings, never a value. */
+    private static void checkEverySecretIsAnother(Environment env, List<String> out) {
+        List<String> names = new ArrayList<>(List.of(AUTH + "jwt-secret", AUTH + "hash-key", "hsp.db.binding-key", "HSP_DATA_KEY"));
+        List<String> values = new ArrayList<>();
+        List<String> unread = new ArrayList<>(); // reported where the setting itself is checked
+        for (String key : List.of(AUTH + "jwt-secret", AUTH + "hash-key", "hsp.db.binding-key", "hsp.data-key.value")) {
+            values.add(blankToNull(read(env, key, unread)));
         }
+        String old = blankToNull(read(env, "hsp.data-key.old", unread));
+        for (String entry : old == null ? new String[0] : old.split(",")) {
+            names.add("HSP_DATA_KEY_OLD");
+            values.add(blankToNull(entry.substring(entry.indexOf(':') + 1)));
+        }
+        for (int i = 0; i < values.size(); i++) {
+            if (values.get(i) == null) {
+                continue;
+            }
+            if (i >= 3 && isPublished(values.get(i))) { // the three others: checkSecret
+                out.add(names.get(i) + PUBLISHED);
+            }
+            for (int j = i + 1; j < values.size(); j++) {
+                if (values.get(j) != null && values.get(i).trim().equals(values.get(j).trim())) {
+                    out.add(names.get(i) + " and " + names.get(j) + " must be different");
+                }
+            }
+        }
+    }
+
+    private static final String PUBLISHED = " has a value that the repository publishes (for local use or a test only)";
+
+    /** By its marker: every secret in a file of the repository begins with one of them; a data key begins with it when it is decoded. */
+    private static boolean isPublished(String secret) {
+        byte[] key = DataKeys.bytesOf(secret);
+        return java.util.stream.Stream.of(secret.trim(), key == null ? "" : new String(key, StandardCharsets.UTF_8)).anyMatch(s -> s.startsWith(LOCAL_MARKER) || s.startsWith(SMOKE_MARKER));
     }
 
     private static final String PROXY = "server.tomcat.remoteip.internal-proxies";
@@ -370,9 +407,9 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             out.add("DB_OWNER_PASSWORD must not be given to the running application, only to the migration step");
         }
         if (step && secretsRequired || !step && !atStart) {
-            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, out);
+            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, strict, out);
         } else if (blankToNull(bindingKey) != null && secretsRequired) {
-            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, out);
+            checkSecret("hsp.db.binding-key (HSP_DB_BINDING_KEY)", bindingKey, strict, out);
         }
     }
 
@@ -543,14 +580,14 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
         }
     }
 
-    private static void checkSecret(String label, String value, List<String> out) {
+    private static void checkSecret(String label, String value, boolean strict, List<String> out) {
         String name = label.substring(0, label.indexOf(' '));
         if (value == null || value.isBlank()) {
             out.add(label + " is required");
         } else if (value.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
             out.add(name + " must be at least 32 bytes long");
-        } else if (value.startsWith(LOCAL_MARKER)) {
-            out.add(name + " has the published local value");
+        } else if (value.startsWith(LOCAL_MARKER) || strict && isPublished(value)) {
+            out.add(name + PUBLISHED);
         }
     }
 

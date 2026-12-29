@@ -151,6 +151,75 @@ class StartupSettingsGuardTest {
         assertThat(StartupSettingsGuard.problems(strict())).isEmpty();
     }
 
+    private static final List<String> SECRETS = List.of("hsp.auth.jwt-secret", "hsp.auth.hash-key", "hsp.db.binding-key", "hsp.data-key.value");
+
+    /** AC-B102.1: every pair of secrets with the same value is refused; the line names the two settings and no value. */
+    @Test
+    void noTwoSecretsAreEqual() {
+        for (int i = 0; i < SECRETS.size(); i++) {
+            for (int j = i + 1; j < SECRETS.size(); j++) {
+                for (String profile : new String[] {"prod", "staging", null}) {
+                    MockEnvironment env = strict();
+                    env.setActiveProfiles(profile == null ? new String[0] : new String[] {profile});
+                    env.setProperty(SECRETS.get(i), DATA_KEY); // the only one of the four that is a good value for each
+                    env.setProperty(SECRETS.get(j), DATA_KEY + (j < 3 ? " " : "")); // a space more is no other secret
+                    if (i != 3 && j != 3) {
+                        env.setProperty("hsp.data-key.value", FORMER_DATA_KEY);
+                    }
+                    List<String> names = SECRETS.stream().map(s -> s.equals("hsp.data-key.value") ? "HSP_DATA_KEY" : s).toList();
+                    assertThat(StartupSettingsGuard.problems(env)).containsExactly(names.get(i) + " and " + names.get(j) + " must be different");
+                }
+            }
+        }
+        MockEnvironment env = strict();
+        env.setProperty("hsp.data-key.number", "2");
+        env.setProperty("hsp.data-key.old", "1:" + DATA_KEY);
+        assertThat(StartupSettingsGuard.problems(env)).as("a new key that is the former one").containsExactly("HSP_DATA_KEY and HSP_DATA_KEY_OLD must be different");
+    }
+
+    /** AC-B102.2, .3: every secret in the files that the repository publishes is refused on a server, and only there. */
+    @Test
+    void noSecretIsAPublishedValue() throws Exception {
+        java.util.Set<String> published = new java.util.TreeSet<>();
+        for (String file : List.of("../.env.example", "../infra/server/.env.example", "../infra/server/.env.smoke", "../README.md", "src/main/resources/application-local.yml",
+                "src/main/resources/application-dev.yml", "src/main/resources/application.yml", "src/main/resources/application-test.yml")) {
+            String text = java.nio.file.Files.readString(java.nio.file.Path.of(file));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?im)^[\\s#|`]*(?:HSP_JWT_SECRET|HSP_AUTH_HASH_KEY|HSP_DB_BINDING_KEY|HSP_DATA_KEY|jwt-secret|hash-key|binding-key|value)`?[ \\t]*[=:][ \\t]*(?:\\$\\{\\w+:)?([^\\s}$`]+)").matcher(text);
+            while (m.find()) {
+                published.add(m.group(1));
+            }
+        }
+        assertThat(published).as("the files were read").contains("local-only-jwt-secret-0123456789abcdef-hsp", "local-only-hash-key-0123456789abcdef-hsp", "smoke-only-jwt-secret-0123456789abcdef",
+                "smoke-only-hash-key-0123456789abcdef", "smoke-only-binding-key-0123456789abcdef").hasSizeGreaterThanOrEqualTo(10);
+        for (String value : published) {
+            boolean dataKey = com.hsp.common.security.DataKeys.bytesOf(value) != null;
+            for (String setting : dataKey ? SECRETS : SECRETS.subList(0, 3)) {
+                MockEnvironment env = strict();
+                env.setProperty(setting, value);
+                assertThat(StartupSettingsGuard.problems(env)).as(setting + " = " + value).singleElement().asString().contains("has a value that the repository publishes").doesNotContain(value);
+            }
+            if (value.startsWith("smoke-only-")) {
+                MockEnvironment dev = strict();
+                dev.setActiveProfiles("dev");
+                dev.setProperty("hsp.auth.jwt-secret", value);
+                assertThat(StartupSettingsGuard.problems(dev)).as("smoke.sh runs in dev").noneMatch(p -> p.contains("jwt-secret"));
+            }
+            // the step migrate gets the binding key only
+            MockEnvironment step = new MockEnvironment();
+            step.setActiveProfiles("prod");
+            step.setProperty("hsp.command", "migrate");
+            step.setProperty("spring.datasource.username", "hsp_app");
+            step.setProperty("spring.flyway.user", "hsp_owner");
+            step.setProperty("spring.flyway.password", OWNER_PASSWORD);
+            step.setProperty("hsp.db.binding-key", value);
+            assertThat(StartupSettingsGuard.problems(step)).as(value).singleElement().asString().startsWith("hsp.db.binding-key has a value");
+        }
+        MockEnvironment old = strict();
+        old.setProperty("hsp.data-key.number", "2");
+        old.setProperty("hsp.data-key.old", "1:bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        assertThat(StartupSettingsGuard.problems(old)).containsExactly("HSP_DATA_KEY_OLD has a value that the repository publishes (for local use or a test only)");
+    }
+
     /** B-044: a change of the key: the new one with a new number and the former ones beside it. In dev the key is needed too, and the local one is allowed there. */
     @Test
     void formerDataKeysAreAllowedAndDevNeedsAKey() {
@@ -337,14 +406,14 @@ class StartupSettingsGuardTest {
                 refusal("jwt secret missing", e -> e.setProperty("hsp.auth.jwt-secret", ""), "jwt-secret (HSP_JWT_SECRET) is required"),
                 refusal("jwt secret too short", e -> e.setProperty("hsp.auth.jwt-secret", "short"), "at least 32 bytes"),
                 refusal("jwt secret is the local value",
-                        e -> e.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp"), "published local value"),
+                        e -> e.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp"), "value that the repository publishes"),
                 refusal("hash key missing", e -> e.setProperty("hsp.auth.hash-key", ""), "hash-key (HSP_AUTH_HASH_KEY) is required"),
                 // B-044: the key of the push tokens
                 refusal("data key missing", e -> e.setProperty("hsp.data-key.value", " "), "HSP_DATA_KEY is required"),
                 refusal("data key too short", e -> e.setProperty("hsp.data-key.value", "c2hvcnQ="), "HSP_DATA_KEY must be exactly 32 bytes in base64"),
                 refusal("data key too long", e -> e.setProperty("hsp.data-key.value", java.util.Base64.getEncoder().encodeToString(new byte[33])), "HSP_DATA_KEY must be exactly 32 bytes"),
                 refusal("data key no base64", e -> e.setProperty("hsp.data-key.value", JWT), "HSP_DATA_KEY must be exactly 32 bytes in base64"),
-                refusal("data key is the local value", e -> e.setProperty("hsp.data-key.value", "bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA="), "HSP_DATA_KEY has the published local value"),
+                refusal("data key is the local value", e -> e.setProperty("hsp.data-key.value", "bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA="), "HSP_DATA_KEY has a value that the repository publishes"),
                 refusal("number of the data key 0", e -> e.setProperty("hsp.data-key.number", "0"), "HSP_DATA_KEY_ID must be a whole number between 1 and 32767"),
                 refusal("number of the data key too large", e -> e.setProperty("hsp.data-key.number", "32768"), "HSP_DATA_KEY_ID must be"),
                 refusal("number of the data key 1e2", e -> e.setProperty("hsp.data-key.number", "1e2"), "HSP_DATA_KEY_ID must be"),

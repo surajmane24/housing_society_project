@@ -524,9 +524,10 @@ The approval of expenses by a second person is Off until the society switches it
 **Phase 1 fix round, batch 8 (V40): push tokens are stored encrypted.** The migration adds two columns to `device_registration` and a function.
 
 1. **A server needs a new secret, or it does not start:** `HSP_DATA_KEY`, see [The data key](#the-data-key). The step `migrate` does not need it. Locally nothing changes: no new line in `.env`.
-2. The application encrypts the tokens that are there at its first start and says how many. Nobody has to log in again.
-3. New command `rekey-data` for a change of the key.
-4. A file that takes too long to make says so and counts as a try (B-083). _Flats → Export_ has the limits of every other export: 30 files an hour, one at a time (B-085).
+2. **A staging or production server does not start when two of its four secrets are equal** (`HSP_JWT_SECRET`, `HSP_AUTH_HASH_KEY`, `HSP_DB_BINDING_KEY`, `HSP_DATA_KEY`) or when one is a value from a file of this repository (B-102). The message names the settings. A new `HSP_JWT_SECRET` ends the logins; for a new `HSP_DB_BINDING_KEY` run the step `migrate` again; with a new `HSP_AUTH_HASH_KEY` open codes and known devices are forgotten and phones register again when the app is opened.
+3. The application encrypts the tokens that are there at its first start and says how many. Nobody has to log in again.
+4. New command `rekey-data` for a change of the key.
+5. A file that takes too long to make says so and counts as a try (B-083). _Flats → Export_ has the limits of every other export: 30 files an hour, one at a time (B-085).
 
 ## First society and first login (F-002)
 

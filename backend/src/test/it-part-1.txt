@@ -5,3 +5,4 @@
 # Without the two switches (./mvnw verify, -Dit.test=...) these files have no effect.
 com/hsp/billing/**/*IT.java
 com/hsp/server/**/*IT.java
+com/hsp/setup/**/*IT.java
