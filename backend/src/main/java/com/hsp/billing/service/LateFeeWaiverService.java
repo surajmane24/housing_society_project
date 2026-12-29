@@ -78,6 +78,6 @@ public class LateFeeWaiverService {
         d.put("amount", amount.toPlainString());
         d.put("reason", reason);
         audit.record(AuditAction.LATE_FEE_WAIVED, b.getSocietyId(), new AuditLog.Target("bill", b.getId()), d);
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
+        return mapper.forCommittee(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true));
     }
 }

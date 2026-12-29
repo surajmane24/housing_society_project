@@ -70,7 +70,7 @@ public class BillCancelService {
         policies.forEach(p -> p.check(List.of(b)));
         doCancel(b, reason, caller, false);
         ledger.cancelBills(List.of(b));
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), null, true);
+        return mapper.forCommittee(b, societies.letterhead(SocietyContext.require()), null);
     }
 
     @Transactional

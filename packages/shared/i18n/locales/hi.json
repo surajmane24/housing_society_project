@@ -1235,6 +1235,7 @@
       "lateFeeDays": "दिन",
       "lateFeeCountedTo": "इस तिथि तक गिना",
       "lateFeeAmount": "राशि",
+      "lateFeeEarlier": "फ्लैट की पहले की बकाया राशि",
       "lateFeeRule": {
         "SIMPLE_INTEREST": "विलंब शुल्क: प्रति वर्ष {{rate}} प्रतिशत साधारण ब्याज, देय तिथि के अगले दिन से प्रतिदिन गिना जाता है, {{grace}} दिन की छूट",
         "FIXED_AMOUNT": "विलंब शुल्क: {{grace}} दिन की छूट के बाद भी बकाया हो तो एक बार {{amount}}"

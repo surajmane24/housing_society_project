@@ -1235,6 +1235,7 @@
       "lateFeeDays": "दिवस",
       "lateFeeCountedTo": "या तारखेपर्यंत मोजले",
       "lateFeeAmount": "रक्कम",
+      "lateFeeEarlier": "फ्लॅटची आधीची थकबाकी",
       "lateFeeRule": {
         "SIMPLE_INTEREST": "विलंब शुल्क: वार्षिक {{rate}} टक्के साधे व्याज, देय तारखेच्या पुढच्या दिवसापासून रोज मोजले जाते, {{grace}} दिवस सवलत",
         "FIXED_AMOUNT": "विलंब शुल्क: {{grace}} दिवस सवलतीनंतरही थकले तर एकदा {{amount}}"

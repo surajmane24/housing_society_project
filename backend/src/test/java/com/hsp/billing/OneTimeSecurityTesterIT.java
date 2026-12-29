@@ -14,7 +14,6 @@ import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -223,9 +222,9 @@ class OneTimeSecurityTesterIT extends OneTimeSupport {
         return ChargesApi.form("Lift repair", "FINE", null, "FIXED_PER_FLAT", "\"1.00\"", "SELECTED_FLATS", List.of(), DUE).replace("\"flatIds\":[]", "\"flatIds\":[" + String.join(",", Collections.nCopies(n, "null")) + "]");
     }
 
-    /** O-1 of the test report: what a tenant can read, and work out, about a one-time bill from before his move-in from the late-fee breakdown. */
+    /** O-1 of the test report, turned round by B-052: a tenant reads one sum and nothing else about a one-time bill from before his move-in from the late-fee breakdown. */
     @Test
-    void theLateFeeBreakdownTellsATenantAboutAnEarlierCharge_recorded() throws Exception {
+    void theLateFeeBreakdownTellsATenantNothingAboutAnEarlierCharge() throws Exception {
         society("SH", 1, "500.00", TODAY, FEB, interest("12.00", 0));
         useCharges();
         String flat = flats.get(0);
@@ -244,15 +243,13 @@ class OneTimeSecurityTesterIT extends OneTimeSupport {
         // without the ids and times, in which "10000" can stand by chance
         String words = (seen + pdf).replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+", "");
         assertThat(words).doesNotContain("Secret").doesNotContain("FINE").doesNotContain("10000").doesNotContain("10,000");
-        // SEC-2: number, id, days and fee of the hidden bill are there; with the rate on his own bill they give its due date and its amount
-        assertThat((String) JsonPath.read(seen, "$.lateFeeItems[0].billNumber")).isEqualTo(number);
-        assertThat((String) JsonPath.read(seen, "$.lateFeeItems[0].lateBillId")).isEqualTo(hidden);
-        assertThat(pdf).contains(number);
-        int days = JsonPath.read(seen, "$.lateFeeItems[0].days");
-        LocalDate due = LocalDate.parse(JsonPath.read(seen, "$.lateFeeItems[0].countedTo")).minusDays(days);
-        assertThat(due).isEqualTo(DUE);
-        BigDecimal amount = dec(seen, "$.lateFeeItems[0].amount").multiply(new BigDecimal("36500")).divide(dec(seen, "$.lateFeeRule.rate").multiply(new BigDecimal(days)), 2, RoundingMode.HALF_UP);
-        assertThat(amount).isBetween(new BigDecimal("9995.00"), new BigDecimal("10005.00"));
+        // SEC-2, B-052 (AC-B052.1, .6): the fee of the hidden bill is one sum, equal to the "Late fee" line; no number, id, days or date of it
+        assertThat((List<?>) JsonPath.read(seen, "$.lateFeeItems")).isEmpty();
+        String fee = JsonPath.<List<String>>read(seen, "$.lines[?(@.source=='PENALTY')].amount").get(0);
+        assertThat((String) JsonPath.read(seen, "$.earlierDuesAmount")).isEqualTo(fee);
+        assertThat(seen).doesNotContain(number).doesNotContain(hidden).doesNotContain(DUE.toString()).doesNotContain("\"days\"").doesNotContain("countedTo");
+        assertThat(pdf).doesNotContain(number).doesNotContain("07-Jan-2027").contains("Earlier dues of the flat");
+        assertThat(get(t, "/api/v1/my-bills").getContentAsString()).doesNotContain(number).doesNotContain(hidden);
     }
 
     /** Title and description with markup and addresses: the bill PDF and the receipt hold no link, action or outside object. */

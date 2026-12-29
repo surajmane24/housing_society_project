@@ -2642,6 +2642,12 @@ export interface components {
             description?: string;
             /** Format: date */
             dueDate?: string;
+            /**
+             * Format: decimal
+             * @description Money as a decimal string (never a JSON number). Currency INR.
+             * @example 1234.50
+             */
+            earlierDuesAmount?: string;
             /** Format: uuid */
             flatId?: string;
             flatLabel?: string;

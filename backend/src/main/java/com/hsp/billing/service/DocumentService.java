@@ -191,17 +191,22 @@ public class DocumentService {
             rows.add(List.of("Total", "", InrFormat.format(b.total())));
             pdf.table(List.of(new Column("Charge", 4f, false), new Column("How it was worked out", 4f, false), new Column("Amount", 2f, true)), rows);
             LateFeeSettings rule = b.lateFeeRule();
-            if (b.lateFeeItems() != null && !b.lateFeeItems().isEmpty()) {
+            boolean explained = b.earlierDuesAmount() != null || (b.lateFeeItems() != null && !b.lateFeeItems().isEmpty());
+            if (explained) {
                 pdf.subheading("How the late fee was worked out");
                 List<List<String>> items = new ArrayList<>();
                 for (LateFeeItemView i : b.lateFeeItems()) {
                     items.add(List.of(i.billNumber(), rule != null && rule.method() == LateFeeMethod.FIXED_AMOUNT ? "" : String.valueOf(i.days()),
                             i.countedTo() == null ? "" : DATE.format(i.countedTo()), InrFormat.format(i.amount())));
                 }
+                if (b.earlierDuesAmount() != null) {
+                    // B-052: the late bills this reader may not see, as one sum without number, days or date
+                    items.add(List.of("Earlier dues of the flat", "", "", InrFormat.format(b.earlierDuesAmount())));
+                }
                 pdf.table(List.of(new Column("Bill", 4f, false), new Column("Days", 1f, false), new Column("Counted to", 2f, false), new Column("Amount", 2f, true)), items);
             }
             boolean ruleless = rule == null || rule.method() == null || rule.method() == LateFeeMethod.OFF;
-            pdf.note(ruleless && b.lateFeeItems() != null && !b.lateFeeItems().isEmpty()
+            pdf.note(ruleless && explained
                     ? "No late fee rule for this bill itself; the late fee above is for earlier bills, by their own rule" : ruleInWords(rule));
             if (b.lateFeeWaiver() != null) {
                 pdf.rows("Late fee waived", InrFormat.format(b.lateFeeWaiver().amount()));

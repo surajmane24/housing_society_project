@@ -94,7 +94,7 @@ public class BillQueryService {
     @Transactional(readOnly = true)
     public BillDetails get(UUID id) {
         Bill b = bills.findWithLinesById(id).orElseThrow(() -> new NotFoundException("Bill not found"));
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true), true);
+        return mapper.forCommittee(b, societies.letterhead(SocietyContext.require()), settlements.details(b, true));
     }
 
     /**

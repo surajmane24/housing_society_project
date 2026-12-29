@@ -19,13 +19,16 @@ import com.hsp.billing.repository.LateFeeWaiverRepository;
 import com.hsp.people.service.ResidentAccessService;
 import com.hsp.people.service.ResidentAccessService.MemberSummary;
 import com.hsp.society.dto.Letterhead;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -50,8 +53,22 @@ public class BillMapper {
                 b.getBillDate(), b.getDueDate(), b.getTotal(), b.getStatus(), s.paymentStatus(), s.overdue(), s.outstanding());
     }
 
-    /** @param committee true for the committee: only then {@code lateFeesElsewhere} (AC-7.7, design 7.2) and {@code oneTimeChargeId} (F-006 trap 14) are filled */
-    public BillDetails details(Bill b, Letterhead society, BillSettlement settlement, boolean committee) {
+    /** For the committee, who sees every bill: only here {@code lateFeesElsewhere} (AC-7.7, design 7.2) and {@code oneTimeChargeId} (F-006 trap 14) are filled. */
+    public BillDetails forCommittee(Bill b, Letterhead society, BillSettlement settlement) {
+        return details(b, society, settlement, null);
+    }
+
+    /**
+     * For a resident (B-052): a late bill he may not see is no row, its fee is only part of {@code earlierDuesAmount}.
+     *
+     * @param seen gets the ids of the late bills and gives back those this reader may see; whatever it does not give back stays hidden
+     */
+    public BillDetails forResident(Bill b, Letterhead society, BillSettlement settlement, UnaryOperator<Set<UUID>> seen) {
+        return details(b, society, settlement, Objects.requireNonNull(seen));
+    }
+
+    private BillDetails details(Bill b, Letterhead society, BillSettlement settlement, UnaryOperator<Set<UUID>> seen) {
+        boolean committee = seen == null;
         List<BillLineView> lines = b.getLines().stream().sorted(Comparator.comparingInt(BillLine::getLineNo))
                 .map(l -> new BillLineView(l.getLineNo(), l.getHeadName(), l.getMethod(), l.getRate(), l.getQuantity(), l.getAmount(), l.getSource())).toList();
         String by = null;
@@ -62,11 +79,19 @@ public class BillMapper {
         }
         LateFeeSettings rule = b.getLateFeeMethod() == null ? null
                 : new LateFeeSettings(b.getLateFeeMethod(), b.getLateFeeRate(), b.getLateFeeAmount(), b.getLateFeeGraceDays() == null ? null : (int) b.getLateFeeGraceDays());
-        List<LateFeeItemView> items = lateFees.findByBillIdInOrderByLateBillNumberAsc(List.of(b.getId())).stream()
+        List<BillLateFee> fees = lateFees.findByBillIdInOrderByLateBillNumberAsc(List.of(b.getId()));
+        BigDecimal earlierDues = null;
+        if (!committee && !fees.isEmpty()) {
+            Set<UUID> visible = seen.apply(fees.stream().map(BillLateFee::getLateBillId).collect(Collectors.toSet()));
+            BigDecimal hidden = fees.stream().filter(l -> !visible.contains(l.getLateBillId())).map(BillLateFee::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            earlierDues = hidden.signum() == 0 ? null : hidden;
+            fees = fees.stream().filter(l -> visible.contains(l.getLateBillId())).toList();
+        }
+        List<LateFeeItemView> items = fees.stream()
                 .map(l -> new LateFeeItemView(l.getLateBillId(), l.getLateBillNumber(), l.getDays(), l.getCountedTo(), l.getAmount())).toList();
         return new BillDetails(b.getId(), b.getBillNumber(), b.getKind(), BillingCalendar.toMonth(b.getBillingMonth()), b.getBillDate(), b.getDueDate(), b.getFlatId(),
                 b.getFlatLabel(), b.getFlatUse(), b.getArea(), b.getAreaBasis(), b.getBilledTo(), lines, b.getTotal(), b.getNote(), b.getStatus(), b.getCancelReason(),
-                b.getCancelledAt(), by, society, b.getVersion(), settlement, waiver(b), rule, items, committee ? elsewhere(b) : List.of(), b.getTitle(),
+                b.getCancelledAt(), by, society, b.getVersion(), settlement, waiver(b), rule, items, earlierDues, committee ? elsewhere(b) : List.of(), b.getTitle(),
                 b.getChargeCategory(), b.getDescription(), committee ? b.getOneTimeChargeId() : null);
     }
 

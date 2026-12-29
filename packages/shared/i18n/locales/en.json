@@ -1235,6 +1235,7 @@
       "lateFeeDays": "Days",
       "lateFeeCountedTo": "Counted to",
       "lateFeeAmount": "Amount",
+      "lateFeeEarlier": "Earlier dues of the flat",
       "lateFeeRule": {
         "SIMPLE_INTEREST": "Late fee: simple interest {{rate}} percent a year, counted per day from the day after the due date, {{grace}} grace days",
         "FIXED_AMOUNT": "Late fee: {{amount}} once, when unpaid after {{grace}} grace days"

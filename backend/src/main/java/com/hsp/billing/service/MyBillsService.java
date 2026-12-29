@@ -16,7 +16,9 @@ import com.hsp.society.service.SocietyService;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -71,6 +73,11 @@ public class MyBillsService {
         if (!visibility.canSeeBill(links, b)) {
             throw new NotFoundException("Bill not found");
         }
-        return mapper.details(b, societies.letterhead(SocietyContext.require()), settlements.details(b, visibility.credits(links, b.getFlatId())), false);
+        return mapper.forResident(b, societies.letterhead(SocietyContext.require()), settlements.details(b, visibility.credits(links, b.getFlatId())), ids -> visible(links, ids));
+    }
+
+    /** Which of these bills he may see: the same rule and the same query as the list. */
+    private Set<UUID> visible(List<BillViewerLink> links, Set<UUID> ids) {
+        return bills.findAll(visibility.bills(links).and((r, q, cb) -> r.get("id").in(ids))).stream().map(Bill::getId).collect(Collectors.toSet());
     }
 }

@@ -118,6 +118,12 @@
             "format" : "date",
             "type" : "string"
           },
+          "earlierDuesAmount" : {
+            "description" : "Money as a decimal string (never a JSON number). Currency INR.",
+            "example" : "1234.50",
+            "format" : "decimal",
+            "type" : "string"
+          },
           "flatId" : {
             "format" : "uuid",
             "type" : "string"
