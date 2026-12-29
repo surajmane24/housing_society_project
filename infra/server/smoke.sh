@@ -62,6 +62,15 @@ has "(the environment of the process can be read)" "HSP_DB_MIGRATE_AT_START=fals
 hasnot "no owner password in the environment of the process" "$owner_password" "$environment"
 hasnot "and no owner name" "DB_OWNER" "$environment"
 
+data_key=$(sed -n 's/^HSP_DATA_KEY=//p' .env.smoke)
+has "the application has the data key" "HSP_DATA_KEY=$data_key" "$environment"
+hasnot "the step that migrates does not have it" "$data_key" "$(docker inspect "$(dc ps -aq migrate)")"
+hasnot "the key is in no line of the log" "$data_key" "$(dc logs --no-color 2>&1)"
+rekey() { dc run --rm --no-deps -T "$@" api rekey-data 2>&1; echo "code $?"; }
+answer=$(rekey)
+has "the command rekey-data works" "Done. 0 stored push tokens" "$answer"
+has "and ends well" "code 0" "$answer"
+
 # ---- memory and restart (AC-B004.16) ----
 limit=$(docker inspect -f '{{.HostConfig.Memory}}' "$api")
 heap=$(docker exec "$api" java -XX:+PrintFlagsFinal -version 2>&1 | awk '$2 == "MaxHeapSize" {print $4}')

@@ -120,7 +120,9 @@ final class GuardRails {
             // gives its sender threads the society of the claimed Deliveries (design 5.4 step 3), outside a transaction
             Map.entry("com.hsp.notification.service.NotificationWorker", Set.of("runAs")),
             Map.entry("com.hsp.notification.delivery.DeliveryWorker", Set.of("runAs")),
-            Map.entry("com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs")));
+            Map.entry("com.hsp.notification.delivery.NotificationDispatcher", Set.of("runAs")),
+            // B-044 (design 5.7): the stored push tokens are encrypted inside each society with such rows in turn
+            Map.entry("com.hsp.notification.device.PushTokenEncryption", Set.of("runAs")));
 
     // ---- F-024 (ADR-007 amendment, ADR-012): the society binding and the narrow cross-society paths ----
 
@@ -196,7 +198,10 @@ final class GuardRails {
             // F-009 (ADR-012 X-12): the societies with complaints that are not closed, or closed ones with photos
             Map.entry("com.hsp.complaint.store.ComplaintStore.societiesWithWork", Set.of("com.hsp.complaint.service.ComplaintClockJob")),
             // F-010 slice C (design 4.2): a phone that logs in to another society releases its token there
-            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")));
+            Map.entry("com.hsp.notification.device.DeviceStore.releaseTokenElsewhere", Set.of("com.hsp.notification.device.DeviceRegistrationService")),
+            // B-044 (V40): the keys of the stored tokens over all societies; and only the command of the operator changes them
+            Map.entry("com.hsp.notification.device.DeviceStore.keysInUse", Set.of("com.hsp.notification.device.PushTokenEncryption")),
+            Map.entry("com.hsp.notification.api.DeviceTokenKeys.renew", Set.of("com.hsp.setup.SetupCommand")));
 
     /** Platform-level entities: not tied to one society (ADR-005, ADR-007 point 4). Every other entity extends BaseEntity. */
     static final List<String> PLATFORM_ENTITIES = List.of("com.hsp.society.entity.Society", "com.hsp.people.entity.Person");

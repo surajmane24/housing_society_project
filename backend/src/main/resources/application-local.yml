@@ -33,6 +33,9 @@ hsp:
   cors:
     allowed-origins: ${HSP_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   web-app-url: ${HSP_WEB_APP_URL:http://localhost:3000}
+  data-key:
+    # B-044: a published local-only value (the guard refuses it outside local and test), so a local start needs nothing new in .env
+    value: ${HSP_DATA_KEY:bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-jwt-secret-0123456789abcdef-hsp

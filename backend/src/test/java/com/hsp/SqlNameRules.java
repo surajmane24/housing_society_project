@@ -49,6 +49,8 @@ final class SqlNameRules {
             Map.entry("member_had_role_since", "AuditTrail.java"),
             Map.entry("login_changes_by_others", "AuditTrail.java"),
             Map.entry("release_push_token", "DeviceStore.java"),
+            // B-044 (V40): which society has rows with which data key, and how many
+            Map.entry("push_token_keys", "DeviceStore.java"),
             // F-025 (V29): how many societies share a mail limit, and the old mail counters
             Map.entry("active_society_count", "MailBudgetStore.java"),
             Map.entry("purge_mail_counters", "MailBudgetStore.java"),

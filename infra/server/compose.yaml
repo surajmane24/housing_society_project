@@ -70,6 +70,10 @@ services:
       HSP_WEB_APP_URL: ${HSP_WEB_ORIGIN:-https://${HSP_WEB_HOST}}
       HSP_JWT_SECRET: ${HSP_JWT_SECRET:?set HSP_JWT_SECRET}
       HSP_AUTH_HASH_KEY: ${HSP_AUTH_HASH_KEY:?set HSP_AUTH_HASH_KEY}
+      # B-044: encrypts the push tokens in the database; not given to the step migrate. The two others: only while the key is changed (README, "The data key")
+      HSP_DATA_KEY: ${HSP_DATA_KEY:?set HSP_DATA_KEY}
+      HSP_DATA_KEY_ID: ${HSP_DATA_KEY_ID:-1}
+      HSP_DATA_KEY_OLD: ${HSP_DATA_KEY_OLD:-}
       HSP_CODE_DELIVERY: email
       HSP_MAIL_ENABLED: ${HSP_MAIL_ENABLED:-true}
       HSP_MAIL_FROM: ${HSP_MAIL_FROM:?set HSP_MAIL_FROM}

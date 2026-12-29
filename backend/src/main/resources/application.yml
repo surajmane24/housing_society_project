@@ -131,6 +131,11 @@ hsp:
     # the secret that ties a society to a transaction (ADR-012 D-5, D-11): the migration step stores it, the application needs the same value. Empty = the random one of the
     # database, which only an application that migrates itself can read
     binding-key: ${HSP_DB_BINDING_KEY:}
+  data-key:
+    # B-044: encrypts the push tokens in the database. 32 bytes in base64 with their number (README "The data key"); old = number:key,... while the key is changed
+    value: ${HSP_DATA_KEY:}
+    number: ${HSP_DATA_KEY_ID:1}
+    old: ${HSP_DATA_KEY_OLD:}
   # B-004 (design P1 fix round 5.2): how often one person, and one society, may ask for something heavy. Counted in the database, so the figures hold for
   # all servers together and after a restart. One more is 429 with the time to try again
   limits:

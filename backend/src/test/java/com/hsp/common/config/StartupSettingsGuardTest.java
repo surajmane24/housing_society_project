@@ -20,12 +20,19 @@ class StartupSettingsGuardTest {
 
     private static final String JWT = "a-real-jwt-secret-with-more-than-32-bytes";
     private static final String HASH = "another-real-hash-key-with-32-bytes-plus";
+    private static final String DATA_KEY = key("a-real-data-key");
+    private static final String FORMER_DATA_KEY = key("a-former-data-key");
     private static final String STORAGE_SECRET = "a-real-storage-secret-key";
     private static final String MAIL_USER = "mail-user-never-printed";
     private static final String MAIL_PASSWORD = "mail-password-never-printed";
     private static final String SMTP = "spring.mail.properties.";
     private static final String BINDING_KEY = "binding-key-for-tests-0123456789abcdef";
     private static final String OWNER_PASSWORD = "owner-secret-never-printed";
+
+    /** 32 bytes in base64, made from a word. */
+    private static String key(String word) {
+        return java.util.Base64.getEncoder().encodeToString(java.util.Arrays.copyOf(word.getBytes(java.nio.charset.StandardCharsets.UTF_8), 32));
+    }
 
     private static void limits(MockEnvironment env) {
         Map.of("flat-import-preview", 20, "flat-import", 10, "flat-import-error-file", 20, "bill-run-preview", 6, "reminder-preview", 6, "reminder-send", 6, "reads", 120, "session-renewed-again", 60, "heavy-picture", 5)
@@ -84,6 +91,8 @@ class StartupSettingsGuardTest {
         env.setActiveProfiles("prod");
         env.setProperty("hsp.auth.jwt-secret", JWT);
         env.setProperty("hsp.auth.hash-key", HASH);
+        env.setProperty("hsp.data-key.value", DATA_KEY);
+        env.setProperty("hsp.data-key.number", "1");
         env.setProperty("hsp.auth.cookie-secure", "true");
         env.setProperty("hsp.auth.code-delivery", "email");
         // all limits as in application.yml: in strict mode a blank limit is refused
@@ -140,6 +149,26 @@ class StartupSettingsGuardTest {
     @Test
     void goodStrictSettingsPass() {
         assertThat(StartupSettingsGuard.problems(strict())).isEmpty();
+    }
+
+    /** B-044: a change of the key: the new one with a new number and the former ones beside it. In dev the key is needed too, and the local one is allowed there. */
+    @Test
+    void formerDataKeysAreAllowedAndDevNeedsAKey() {
+        MockEnvironment env = strict();
+        env.setProperty("hsp.data-key.number", "3");
+        env.setProperty("hsp.data-key.old", " 1:" + FORMER_DATA_KEY + " , 2:" + key("one-more-former-key") + " ");
+        assertThat(StartupSettingsGuard.problems(env)).isEmpty();
+        env.setActiveProfiles("dev");
+        assertThat(StartupSettingsGuard.problems(env)).noneMatch(p -> p.contains("HSP_DATA_KEY"));
+        env.setProperty("hsp.data-key.value", "bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        assertThat(StartupSettingsGuard.problems(env)).noneMatch(p -> p.contains("HSP_DATA_KEY"));
+        env.setProperty("hsp.data-key.value", "");
+        assertThat(StartupSettingsGuard.problems(env)).contains("HSP_DATA_KEY is required");
+        // the settings of a developer may lack it (application-local.yml has one), but a wrong one is told
+        env.setActiveProfiles("local");
+        assertThat(StartupSettingsGuard.problems(env)).noneMatch(p -> p.contains("HSP_DATA_KEY"));
+        env.setProperty("hsp.data-key.value", "wrong");
+        assertThat(StartupSettingsGuard.problems(env)).anyMatch(p -> p.startsWith("HSP_DATA_KEY must be"));
     }
 
     @Test
@@ -310,6 +339,17 @@ class StartupSettingsGuardTest {
                 refusal("jwt secret is the local value",
                         e -> e.setProperty("hsp.auth.jwt-secret", "local-only-jwt-secret-0123456789abcdef-hsp"), "published local value"),
                 refusal("hash key missing", e -> e.setProperty("hsp.auth.hash-key", ""), "hash-key (HSP_AUTH_HASH_KEY) is required"),
+                // B-044: the key of the push tokens
+                refusal("data key missing", e -> e.setProperty("hsp.data-key.value", " "), "HSP_DATA_KEY is required"),
+                refusal("data key too short", e -> e.setProperty("hsp.data-key.value", "c2hvcnQ="), "HSP_DATA_KEY must be exactly 32 bytes in base64"),
+                refusal("data key too long", e -> e.setProperty("hsp.data-key.value", java.util.Base64.getEncoder().encodeToString(new byte[33])), "HSP_DATA_KEY must be exactly 32 bytes"),
+                refusal("data key no base64", e -> e.setProperty("hsp.data-key.value", JWT), "HSP_DATA_KEY must be exactly 32 bytes in base64"),
+                refusal("data key is the local value", e -> e.setProperty("hsp.data-key.value", "bG9jYWwtb25seS0AAAAAAAAAAAAAAAAAAAAAAAAAAAA="), "HSP_DATA_KEY has the published local value"),
+                refusal("number of the data key 0", e -> e.setProperty("hsp.data-key.number", "0"), "HSP_DATA_KEY_ID must be a whole number between 1 and 32767"),
+                refusal("number of the data key too large", e -> e.setProperty("hsp.data-key.number", "32768"), "HSP_DATA_KEY_ID must be"),
+                refusal("number of the data key 1e2", e -> e.setProperty("hsp.data-key.number", "1e2"), "HSP_DATA_KEY_ID must be"),
+                refusal("former key without its number", e -> e.setProperty("hsp.data-key.old", FORMER_DATA_KEY), "HSP_DATA_KEY_OLD must be a list of number:key"),
+                refusal("former key with the number of the new one", e -> e.setProperty("hsp.data-key.old", "1:" + FORMER_DATA_KEY), "a new key needs a new number"),
                 refusal("hash key equal to jwt secret", e -> e.setProperty("hsp.auth.hash-key", JWT), "must be different"),
                 refusal("cookie not secure", e -> e.setProperty("hsp.auth.cookie-secure", "false"), "cookie-secure must be true"),
                 refusal("mail catcher in strict mode", e -> e.setProperty("hsp.auth.code-delivery", "mail-catcher"), "code-delivery (HSP_CODE_DELIVERY) must be email"),
@@ -413,7 +453,7 @@ class StartupSettingsGuardTest {
         List<String> problems = StartupSettingsGuard.problems(env);
         assertThat(problems).anyMatch(p -> p.contains(expectedText));
         // the message never shows a secret value
-        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH).doesNotContain(STORAGE_SECRET).doesNotContain("hsp_local_")
+        assertThat(String.join("|", problems)).doesNotContain(JWT).doesNotContain(HASH).doesNotContain(DATA_KEY).doesNotContain(FORMER_DATA_KEY).doesNotContain(STORAGE_SECRET).doesNotContain("hsp_local_")
                 .doesNotContain(MAIL_USER).doesNotContain(MAIL_PASSWORD).doesNotContain("example.in");
     }
 

@@ -1,5 +1,6 @@
 package com.hsp.common.config;
 
+import com.hsp.common.security.DataKeys;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -140,6 +141,8 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
 
+        checkDataKey(env, secretsRequired, strict, out);
+
         // cookie, web address
         String cookieSecure = read(env, AUTH + "cookie-secure", out);
         String webUrl = read(env, "hsp.web-app-url", out);
@@ -216,6 +219,19 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             }
         }
         return out;
+    }
+
+    /** B-044: the key of the stored push tokens. A value that is no key stops every start; no message holds one. */
+    private static void checkDataKey(Environment env, boolean required, boolean strict, List<String> out) {
+        String key = read(env, "hsp.data-key.value", out);
+        if (blankToNull(key) == null && !required) {
+            return;
+        }
+        out.addAll(DataKeys.problems(key, read(env, "hsp.data-key.number", out), read(env, "hsp.data-key.old", out)));
+        byte[] bytes = DataKeys.bytesOf(key);
+        if (strict && bytes != null && new String(bytes, StandardCharsets.UTF_8).startsWith(LOCAL_MARKER)) {
+            out.add("HSP_DATA_KEY has the published local value");
+        }
     }
 
     private static final String PROXY = "server.tomcat.remoteip.internal-proxies";

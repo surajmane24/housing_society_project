@@ -1,4 +1,3 @@
 # The packages of backend-integration-3; how it works: it-part-1.txt
 com/hsp/notification/**/*IT.java
-com/hsp/server/**/*IT.java
 com/hsp/auth/**/*IT.java

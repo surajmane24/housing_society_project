@@ -56,7 +56,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 class NoSecretAnywhereIT extends AbstractIntegrationTest {
 
     private static final List<String> TABLES = List.of("audit_log", "notification", "inbox_item", "delivery", "delivery_attempt", "notification_request", "login_code",
-            "email_confirmation", "known_device", "operator_pass");
+            "email_confirmation", "known_device", "operator_pass",
+            "device_registration");
 
     @LocalServerPort int port;
     @Autowired TestLogin login;
@@ -64,6 +65,8 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
     @Autowired HmacHasher hasher;
     @Autowired @Qualifier("recordingEmailSender") RecordingSender mails;
     @Autowired NotificationTestSupport nts;
+    @Autowired com.hsp.notification.api.DeviceTokenKeys tokenKeys;
+    @org.springframework.beans.factory.annotation.Value("${hsp.data-key.value}") String dataKey;
     final JdbcTemplate owner = OwnerJdbc.template();
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<String> answers = new ArrayList<>();
@@ -211,6 +214,41 @@ class NoSecretAnywhereIT extends AbstractIntegrationTest {
         }
         String log = output.getAll().substring(start);
         assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/api/v1/people");
+        assertThat(leaks(log, secrets)).isEmpty();
+    }
+
+    /** B-044, AC-B044.4: a phone registers, a row from before the encryption is encrypted, and the phone logs out. */
+    @Test
+    void noPushTokenIsLeftBehind(CapturedOutput output) throws Exception {
+        Member m = login.active(Set.of(Role.OWNER)).member();
+        LoggedIn phone = login.login(m, "MOBILE");
+        LoggedIn old = login.login(m, "MOBILE");
+        Map<String, String> secrets = new LinkedHashMap<>();
+        secrets.put("token new", "tokenNew" + UUID.randomUUID().toString().replace("-", ""));
+        secrets.put("token old", "tokenOld" + UUID.randomUUID().toString().replace("-", ""));
+        secrets.put("key", dataKey);
+        owner.update("insert into device_registration (id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, app_language, created_at,"
+                + " last_seen_at) values (?, ?, ?, ?, ?, 'ANDROID', 'FCM', ?, ?, 'en', now(), now())", UUID.randomUUID(), m.getSocietyId(), m.getId(), old.sessionId(), UUID.randomUUID(),
+                secrets.get("token old"), hasher.hash("push-token|" + secrets.get("token old")));
+        Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level before = root.getLevel();
+        int start = output.getAll().length();
+        root.setLevel(Level.TRACE);
+        String body = "{\"platform\":\"ANDROID\",\"pushToken\":\"" + secrets.get("token new") + "\",\"appLanguage\":\"en\"}";
+        try {
+            answers.add(request("PUT", "me/devices/" + UUID.randomUUID(), phone, body));
+            answers.add(request("PUT", "me/devices/" + UUID.randomUUID(), phone, body.replace("ANDROID", "WINDOWS"))); // refused
+            assertThat(answers).element(answers.size() - 2).asString().startsWith("204");
+            assertThat(answers.getLast()).startsWith("400");
+            assertThat(tokenKeys.renew().changed()).isGreaterThanOrEqualTo(1);
+            assertThat(owner.queryForObject("select count(*) from device_registration where member_id = ? and push_token_cipher is not null", Integer.class, m.getId())).isEqualTo(2);
+            assertThat(leaks(output.getAll().substring(start), secrets)).isEmpty();
+            answers.add(request("POST", "auth/logout", phone, "{}"));
+        } finally {
+            root.setLevel(before);
+        }
+        String log = output.getAll().substring(start);
+        assertThat(log).as("the log was really at TRACE").contains("TRACE").contains("/api/v1/me/devices");
         assertThat(leaks(log, secrets)).isEmpty();
     }
 

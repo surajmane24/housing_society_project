@@ -4,3 +4,4 @@
 # com/hsp/common stays in part 2: OpenApiSpecExportIT writes the file that the contract step of that job compares.
 # Without the two switches (./mvnw verify, -Dit.test=...) these files have no effect.
 com/hsp/billing/**/*IT.java
+com/hsp/server/**/*IT.java

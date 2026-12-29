@@ -12,9 +12,12 @@ import com.hsp.common.error.HspException;
 import com.hsp.common.security.OperatorAuthentication;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.notification.api.DeliveryReason;
+import com.hsp.notification.api.DeviceTokenKeys;
 import com.hsp.notification.api.MailCheck;
 import com.hsp.notification.api.NotificationService;
 import com.hsp.people.service.PeopleCommandService;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -25,7 +28,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The operator commands {@code setup} and {@code change-mobile} (F-002 design 5.6, AC-4.1 to 4.4, E-6), {@code change-email},
- * {@code renew-invite} and {@code mail-check} (F-025 AC-10.2, 10.3, 10.5), and {@code free-number} (B-089). Started by
+ * {@code renew-invite} and {@code mail-check} (F-025 AC-10.2, 10.3, 10.5), {@code free-number} (B-089) and {@code rekey-data} (B-044). Started by
  * {@code java -jar hsp-backend.jar setup}: the application starts without a port, runs the command and exits. Exit
  * code 0 = done or already set up, 2 = invalid input or refused. The messages never show a full number or a secret.
  */
@@ -41,10 +44,12 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
     private final PersonLoginEmailService loginEmails;
     private final NotificationService notifications;
     private final OperatorPasses passes;
+    private final DeviceTokenKeys tokenKeys;
     private volatile int exitCode;
 
     public SetupCommand(Environment env, FirstSetupService setup, PeopleCommandService people, MailCheck mailCheck,
-            PersonLoginEmailService loginEmails, NotificationService notifications, OperatorPasses passes) {
+            PersonLoginEmailService loginEmails, NotificationService notifications, OperatorPasses passes, DeviceTokenKeys tokenKeys) {
+        this.tokenKeys = tokenKeys;
         this.passes = passes;
         this.loginEmails = loginEmails;
         this.notifications = notifications;
@@ -68,7 +73,8 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
                 case "renew-invite" -> runRenewInvite();
                 case "free-number" -> runFreeNumber();
                 case "mail-check" -> runMailCheck();
-                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, change-email, renew-invite, free-number or mail-check.");
+                case "rekey-data" -> runRekeyData();
+                default -> fail("Unknown command: " + command + ". Use setup, change-mobile, change-email, renew-invite, free-number, mail-check or rekey-data.");
             }
         } catch (IllegalArgumentException e) {
             fail(e.getMessage());
@@ -176,6 +182,33 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
         inSocietyOf(mobile, "No person with this number", () -> passes.open(mobile, address));
         System.out.println("The number " + mobile.masked() + " is open for the network address " + address.masked() + " for " + OperatorPasses.OPEN_FOR.toMinutes()
                 + " minutes, until the first login. Ask the person to request a login code now, on that connection. The code goes to the registered e-mail address, as always.");
+    }
+
+    /** B-044: the push tokens get the current key. The keys come from the environment of the server; the output holds counts only. */
+    private void runRekeyData() {
+        SecurityContextHolder.getContext().setAuthentication(new OperatorAuthentication());
+        DeviceTokenKeys.Result result;
+        try {
+            result = tokenKeys.renew();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        String done = result.changed() + " stored push tokens were written again with the data key number " + tokenKeys.currentKey() + ".";
+        if (result.keyMissing() + result.keyWrong() + result.inUse() == 0) {
+            System.out.println("Done. " + done + " No token needs a former key any more: remove HSP_DATA_KEY_OLD and start the server again.");
+            return;
+        }
+        List<String> left = new ArrayList<>();
+        if (result.keyMissing() > 0) {
+            left.add(result.keyMissing() + ": this server does not have their key (KEY_MISSING)");
+        }
+        if (result.keyWrong() > 0) {
+            left.add(result.keyWrong() + ": the key with their number does not open them (KEY_WRONG)");
+        }
+        if (result.inUse() > 0) {
+            left.add(result.inUse() + ": they were being written at the same moment (IN_USE)");
+        }
+        fail(done + " Others stay as they are, " + String.join("; ", left) + ". Keep the former keys in HSP_DATA_KEY_OLD and run the command again (README, \"The data key\").");
     }
 
     private void runMailCheck() {

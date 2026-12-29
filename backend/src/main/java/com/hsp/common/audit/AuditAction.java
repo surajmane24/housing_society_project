@@ -93,6 +93,8 @@ public enum AuditAction {
     REQUEST_LIMIT_REACHED,
     /** B-065: the virus check refused a PDF this person sent. Who and when; nothing about the file (AC-B065.4). */
     FILE_REFUSED_BY_SCAN,
+    /** B-044: the operator wrote stored push tokens again with another key ({@code rekey-data}); how many and the number of the key. */
+    DATA_KEY_CHANGED,
     /** F-007 (BR-13): an expense entered (category, amount, expense date, status, number of files; never vendor, texts or a reference). */
     EXPENSE_ENTERED,
     /** F-007: an expense changed (names of the changed fields; from and to of amount, date, category and status; files added and removed). */

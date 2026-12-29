@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class HspApplication {
 
     /** The operator commands (design 5.6): the first word of the command line. They start the application without a port. */
-    static final Set<String> COMMANDS = Set.of("setup", "change-mobile", "change-email", "renew-invite", "free-number", "mail-check", StartupSettingsGuard.MIGRATE);
+    static final Set<String> COMMANDS = Set.of("setup", "change-mobile", "change-email", "renew-invite", "free-number", "mail-check", "rekey-data", StartupSettingsGuard.MIGRATE);
 
     /** The first word that is not an option ({@code --name=value}): the Maven plugin puts {@code --spring.profiles.active} first. */
     static String commandOf(String[] args) {

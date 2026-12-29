@@ -46,6 +46,8 @@ class OperatorCommandIT extends MailpitSupport {
     @Autowired NotificationService notifications;
     @Autowired NotificationTestSupport nts;
     @Autowired OperatorPasses passes;
+    @Autowired com.hsp.notification.api.DeviceTokenKeys tokenKeys;
+    @Autowired org.springframework.core.env.Environment environment;
     @Autowired HmacHasher hasher;
     JdbcTemplate jdbc = OwnerJdbc.template();
 
@@ -64,7 +66,7 @@ class OperatorCommandIT extends MailpitSupport {
         for (int i = 0; i < keysAndValues.length; i += 2) {
             values.setProperty(keysAndValues[i], keysAndValues[i + 1]);
         }
-        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications, passes);
+        SetupCommand command = new SetupCommand(values, setup, people, mailCheck, loginEmails, notifications, passes, tokenKeys);
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         System.setOut(new PrintStream(captured, true));
@@ -359,6 +361,40 @@ class OperatorCommandIT extends MailpitSupport {
             assertThat(passes(admin.member())).as("one pass at a time").isEqualTo(1);
             assertThat(freed(admin.member())).isEqualTo(i);
         }
+    }
+
+    /** B-044, design 5.7: the command gives every token the new key; the reasons of what stays are in plain words; no token and no key is printed. */
+    @Test
+    void rekeyDataWritesTheTokensWithTheNewKey() {
+        String testKey = environment.getProperty("hsp.data-key.value");
+        String newKey = java.util.Base64.getEncoder().encodeToString("a-new-data-key-of-a-command-0001".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        jdbc.update("delete from device_registration"); // it works for all societies
+        LoggedIn person = login.login(login.active(Set.of(Role.OWNER)).member(), "MOBILE");
+        String token = "tokenOfACommand" + UUID.randomUUID();
+        jdbc.update("insert into device_registration (id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, app_language, created_at, last_seen_at)"
+                + " values (?, ?, ?, ?, ?, 'ANDROID', 'FCM', ?, ?, 'en', now(), now())", UUID.randomUUID(), person.member().getSocietyId(), person.member().getId(), person.sessionId(), UUID.randomUUID(),
+                token, hasher.hash("push-token|" + token));
+
+        CommandRunner.Run run = command("rekey-data");
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.output()).isEqualToIgnoringNewLines("Done. 1 stored push tokens were written again with the data key number 1. No token needs a former key any more: remove HSP_DATA_KEY_OLD and start the server again.");
+        // started for real, with the new key and the former one
+        run = CommandRunner.run(POSTGRES, "rekey-data", "hsp.data-key.value=" + newKey, "hsp.data-key.number=7", "hsp.data-key.old=1:" + testKey);
+        assertThat(run.exitCode()).as(run.output()).isZero();
+        assertThat(run.port()).isLessThanOrEqualTo(0);
+        assertThat(run.output()).contains("Done. 1 stored push tokens were written again with the data key number 7.").doesNotContain(token).doesNotContain(newKey).doesNotContain(testKey);
+        assertThat(jdbc.queryForObject("select push_token_key from device_registration", Integer.class)).isEqualTo(7);
+        assertThat(jdbc.queryForList("select actor, detail::text as detail from audit_log where action = 'DATA_KEY_CHANGED' and society_id = ? order by occurred_at", person.member().getSocietyId()))
+                .hasSize(2).allSatisfy(r -> assertThat(r).containsEntry("actor", "operator"));
+        // without the key of the tokens: said in plain words, and nothing is lost
+        run = command("rekey-data");
+        assertThat(run.exitCode()).isEqualTo(2);
+        assertThat(run.output()).startsWith("NOT DONE. ").contains("1: this server does not have their key (KEY_MISSING)").contains("HSP_DATA_KEY_OLD");
+        run = CommandRunner.run(POSTGRES, "rekey-data", "hsp.data-key.value=" + newKey, "hsp.data-key.number=8", "hsp.data-key.old=7:" + testKey);
+        assertThat(run.exitCode()).isEqualTo(2);
+        assertThat(run.output()).contains("1: the key with their number does not open them (KEY_WRONG)").doesNotContain(newKey).doesNotContain(testKey);
+        assertThat(jdbc.queryForObject("select push_token_key from device_registration", Integer.class)).isEqualTo(7);
+        jdbc.update("delete from device_registration");
     }
 
     private int accountMails() {

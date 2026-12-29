@@ -67,6 +67,8 @@ hsp:
     # F-010: no background loop in tests; tests call NotificationWorker.runOnce / runFor
     worker-enabled: false
     cleanup-enabled: false
+    # B-044: contexts with other keys share the database; tests call PushTokenEncryption themselves
+    token-step-enabled: false
     # F-010: test types (NotificationTestTypes) have their English Templates in src/test/resources/notifications-test.properties
     template-bundles: notifications,notifications-f025,notifications-p1,notifications-test
     # tests run with all three languages (R-5: production default is en until the product owner approves hi and mr)
@@ -89,6 +91,8 @@ hsp:
       # limit of 10 per hour are tested where they are switched on (PushTest: QuietHoursIT, PushDeliveryIT)
       quiet-hours-enabled: false
       max-per-hour: 1000000
+  data-key:
+    value: bG9jYWwtb25seS10ZXN0LQAAAAAAAAAAAAAAAAAAAAA=
   auth:
     # Published local-only values (the guard refuses the marker outside local and test)
     jwt-secret: local-only-test-jwt-secret-0123456789abcdef

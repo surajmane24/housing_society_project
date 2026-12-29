@@ -103,7 +103,7 @@ is the `s3` service of `compose.yaml`, and the backend makes the bucket `hsp-loc
 
 ### Exports (F-012, ADR-018)
 
-The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF, the payments and the expenses as Excel only. A file is made when it is asked for, sent once and kept nowhere.
+The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF, the payments, the expenses and the list of flats as Excel only. A file is made when it is asked for, sent once and kept nowhere.
 
 - **Limits:** one file of a person at a time, 30 in an hour (counted in the table `export_attempt`, shared by all servers, emptied after 24
   hours by the job that also deletes old files), and `HSP_EXPORT_MAX_CONCURRENT` files at the same moment on one server (default 2); the next
@@ -375,6 +375,17 @@ When the `Caddyfile` has changed too, start the proxy again: `docker compose up 
 
 **The test of the definition.** `infra/server/smoke.sh` starts it with invented values, the project name `hsp-servertest` and the ports 18080 and 18443 of this computer only, checks it and removes everything again. It needs about 4 GB of free memory and the build of step 3 with `NEXT_PUBLIC_API_BASE_URL=https://api.hsp-servertest.localhost:18443`. CI runs it in the job `server`.
 
+### The data key
+
+The push tokens of the phones are stored encrypted (AES-256-GCM). `HSP_DATA_KEY` is the key: 32 bytes in base64, made with `openssl rand -base64 32`, only in the environment of the application, never in the database, and not needed by the step `migrate`. **Keep a copy apart from the backups of the database:** whoever has both can read the tokens. Locally there is nothing to do.
+
+- **To change it:** (1) make a new key; (2) in `.env` move the former one to `HSP_DATA_KEY_OLD=1:<former key>`, set the new one as `HSP_DATA_KEY` and give it a new number, `HSP_DATA_KEY_ID=2`; (3) `docker compose up -d`; (4) `docker compose run --rm --no-deps api rekey-data`. It prints how many tokens have the new key, and it can be stopped and run again; (5) when it says "Done", empty `HSP_DATA_KEY_OLD` and run `docker compose up -d` again. Backups from before still need the former key.
+- **"NOT DONE"** names how many tokens stay as they are and why: `KEY_MISSING` = this server does not have their key, `KEY_WRONG` = the key with their number does not open them, `IN_USE` = run it again.
+- **The server does not start, "the data key number ... is not the key that the stored push tokens were written with":** the key was replaced without a new number. Put the former key back, or follow the steps above. Nothing was changed.
+- **The log says "phones get no push: their tokens were written with the data key number ...":** that key is missing. Put it into `HSP_DATA_KEY_OLD`.
+- **The key is lost:** set a new key with a new number. Nobody has to log in again: such a phone gets no push until its app is opened and registers again.
+- After the update to V40 the application encrypts the rows that are there, at its start and once an hour. Backups made before still hold readable tokens, and so do deleted row versions in the files of the database until PostgreSQL has cleaned up (`VACUUM`).
+
 ### Virus check of PDFs (B-065)
 
 Every PDF that is uploaded (notices and bills of expenses) is checked before it is stored. The check is ClamAV, a service of its own; HSP sends it the file over the network and stores the file only after the answer "nothing found". Pictures are not sent there: HSP makes each of them anew. PDFs that were stored before the update stay and are not checked later.
@@ -509,6 +520,13 @@ The approval of expenses by a second person is Off until the society switches it
 1. **The server needs a scan service, or it does not start:** set `HSP_SCAN_HOST`. In the server definition: `COMPOSE_PROFILES=db,scan` and `HSP_SCAN_HOST=scan`, with 2 GB of memory more and a way out to `database.clamav.net`. See [Virus check of PDFs](#virus-check-of-pdfs-b-065).
 2. While the service does not answer, nobody can attach a PDF; photos and everything else work.
 3. A picture whose reading took too long says so and asks to try again (B-084). The files of a notice and of an expense stand in the order of the form (B-069); records saved before keep the order they have.
+
+**Phase 1 fix round, batch 8 (V40): push tokens are stored encrypted.** The migration adds two columns to `device_registration` and a function.
+
+1. **A server needs a new secret, or it does not start:** `HSP_DATA_KEY`, see [The data key](#the-data-key). The step `migrate` does not need it. Locally nothing changes: no new line in `.env`.
+2. The application encrypts the tokens that are there at its first start and says how many. Nobody has to log in again.
+3. New command `rekey-data` for a change of the key.
+4. A file that takes too long to make says so and counts as a try (B-083). _Flats → Export_ has the limits of every other export: 30 files an hour, one at a time (B-085).
 
 ## First society and first login (F-002)
 

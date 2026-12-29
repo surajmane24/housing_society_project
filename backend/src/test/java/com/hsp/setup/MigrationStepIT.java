@@ -217,6 +217,31 @@ class MigrationStepIT {
         }
     }
 
+    /** B-044 (AC-B044.2, .3): a phone from before V40, the step without any data key, then a real start: its token is encrypted. Another key under the same number: no start. */
+    @Test
+    void aPhoneFromBeforeV40IsEncryptedAtTheFirstStart() {
+        String db = database();
+        owner(db, "39").migrate();
+        UUID society = societyWithAMember(db);
+        JdbcTemplate jdbc = admin(db);
+        UUID member = jdbc.queryForObject("select id from society_member", UUID.class);
+        UUID session = UUID.randomUUID();
+        jdbc.update("insert into login_session (id, person_id, member_id, society_id, client, created_at, last_used_at, expires_at) select ?, person_id, id, society_id, 'MOBILE', now(), now(),"
+                + " now() + interval '1 day' from society_member", session);
+        jdbc.update("insert into device_registration (id, society_id, member_id, session_id, installation_id, platform, provider, push_token, push_token_hash, app_language, created_at,"
+                + " last_seen_at) values (gen_random_uuid(), ?, ?, ?, gen_random_uuid(), 'ANDROID', 'FCM', 'token-from-before-V40', repeat('a', 64), 'en', now(), now())", society, member, session);
+        assertThat(migrate(db).output()).contains("The database was at V39 and is at " + NOW + " now.");
+        assertThat(jdbc.queryForObject("select push_token from device_registration", String.class)).as("the step has no key and changes no token").isEqualTo("token-from-before-V40");
+
+        application(db, "--hsp.notification.token-step-enabled=true").close();
+        java.util.Map<String, Object> row = jdbc.queryForMap("select * from device_registration");
+        assertThat(row).containsEntry("push_token", null).containsEntry("push_token_key", 1);
+        String key = java.util.Base64.getEncoder().encodeToString("another-data-key-of-this-test-01".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(refused(db, "--hsp.notification.token-step-enabled=true", "--hsp.data-key.value=" + key)).startsWith("The server does not start: the data key number 1 ").doesNotContain(key);
+        assertThat(java.util.Arrays.equals((byte[]) jdbc.queryForMap("select * from device_registration").get("push_token_cipher"), (byte[]) row.get("push_token_cipher"))).isTrue();
+        application(db, "--hsp.notification.token-step-enabled=true").close();
+    }
+
     /** AC-B030.2 for every database after this one: both versions are named. */
     @Test
     void aDatabaseThatIsBehindNewerOrChangedIsRefused() {

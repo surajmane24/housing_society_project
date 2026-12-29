@@ -181,6 +181,8 @@ class PlatformTablesRlsIT extends AbstractIntegrationTest {
                 "mobiles_in_use", "society_of_mobile", "bind_society", "current_society", "mac", "societies_with_auto_billing",
                 // F-010 (V18, ADR-012 amendment): the same four checks for the notification functions
                 "societies_with_notification_work", "purge_old_notifications", "release_push_token", "societies_with_auto_dues_reminders",
+                // B-044 (V40, ADR-012 amendment): the numbers of the data keys in use, counts only
+                "push_token_keys",
                 // F-025 (V29, ADR-012 amendment): the number of active societies, and the mail counters
                 "active_society_count", "purge_mail_counters",
                 // F-007 (V21, ADR-012 X-10): the societies whose files the purge job has to delete
