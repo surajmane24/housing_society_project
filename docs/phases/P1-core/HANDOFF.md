@@ -1517,3 +1517,74 @@ Plan check: Phase 1 fix round in plan ✅, gate G-2 closed ✅, branch ✅, step
 > 8. Set step 7f, the criteria count (217 and yours; 106 to go and yours) and the rows of batches 7 to 9 in `fix-round-plan.md`, and B-114 and B-118 to B-122 in `docs/PROJECT_PLAN.md` with a line in the status log. Append your note to `HANDOFF.md`, commit (`P1: design — …`), push, wait for CI. Next is the **developer** for **batch 7, run 7a** (first the fourth part of the integration tests, `fix-round-plan.md` section 3 "The time of the CI jobs", a commit of its own; then T-7.4 with AC-B107.1 to .7, then your tasks); run 7b (T-7.1 with V39, T-7.2, T-7.3) follows. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7a.
 >
 > Report back: the decision for B-120 with its figures and what it costs a normal person, the answers to B-118, B-119, B-121, B-122 and AC-B114.5, the new criteria and defaults, the tasks of run 7a, whether V39 stays with T-7.1, the CI run, open questions, and the block.
+
+---
+
+## 2026-12-29 19:30 — architect → developer, batch 7, run 7a
+**Feature:** Phase 1 phase-end fix round, step 7f  **Stage result:** DONE
+**Plan status set to:** step 7f "Done", next step 8 (developer, batch 7, run 7a); 233 criteria in the round, 122 to go
+**Branch:** `phase/P1-phase-end-fix-round`  **Commit:** `P1: design — section 16: B-120 with B-119 and B-121`  **Pushed:** yes  **CI:** the run of the newest commit; documents only
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+### What I did
+- `02-design.md` section 16 (about two pages) and dated notes at 13.5, 13.7 row 24, 15.2 (AC-B114.5) and 15.5. Nothing else of the design is opened.
+- A dated note in ADR-019: "nobody keeps a database connection waiting without a bound".
+- `fix-round-plan.md`: step 7f, the count (233, 122 to go), the rows of batches 7 to 9, AC-B107.6, D-46 to D-53. `docs/PROJECT_PLAN.md`: B-114, B-118 to B-122, the status log.
+- I wrote no product code and ran no test. The measurements were read outside the repository; no figure and no way of them is in a file.
+
+### Self-verification
+| Point of my prompt | Result |
+|---|---|
+| B-120 (a): a bound for one person, every role, before a connection; the order of the filters; `FileTransferPlacesFilter`; does the login take a connection | ✅ 16.1, 16.2: the login check reads the database, the token does not; one filter in front of it |
+| (b) the changes of one society | ✅ 16.3: three wait at the lock, the next gives up at once |
+| (c) without a login | ✅ 16.2: counted by the network address, same figures |
+| (d) figures from the screens; what a screen does; three languages | ✅ 16.4, 16.5 |
+| Criteria AC-B120.x, each without a time limit | ✅ 16.7, ten |
+| B-119, B-121 | ✅ 16.8 |
+| B-118, B-122, AC-B114.5, the notes at 15.5 and row 24 | ✅ 16.9 |
+| Tasks of run 7a; what changes for 7b and batches 8 to 11; ADR-019 | ✅ 16.10 |
+| Every new criterion has a task and a place | ✅ the table in 16.10 (16 of 16) |
+
+### Instructions for the developer
+1. **Order of run 7a,** one commit each: the fourth part of the integration tests (`fix-round-plan.md` section 3, "The time of the CI jobs"), T-7.4, T-7.5, T-7.6, T-7.7, T-7.8, T-7.9. CI green at the end. Run 7b (T-7.1 with V39, T-7.2, T-7.3) is a run of its own afterwards.
+2. **Reuse:** `PersonPlaces` (T-7.4) for all four bounds; `UploadTurns` as the model of a waiting room; `KeyedHasher` for the address in the log; `ActionLimitReached` as the model of the 429 with `limit` and `retryAfterSeconds`; `PeopleAdminLimit.refused` and the limit `EMAIL_CHANGE` for B-121; `describeError` shows a new limit text without a change.
+3. **Traps:** the five of 16.10. Above all: the filter stands **before** the login check and counts by the person of the token; an older test with more than 50 requests of one caller at the same moment is listed and brought back, not answered with a higher figure.
+4. **No migration.** If one is needed after all, it is V39, the later ones move up by one, and every place that names them is corrected (15.7); say so first.
+
+### Open questions / blockers
+- None blocks. For the Manager at the review of the round: AC-B107.6 is corrected (the ids of the person and the session, 16.2), and AC-B114.5 has a new text (16.9).
+- Product owner, at the end of the round: D-1 to D-53, none approved. Of the new ones D-46 first. A ninth CI job name comes with run 7a (B-088).
+
+Plan check: Phase 1 fix round in plan ✅, B-118 to B-122 in the plan ✅, branch ✅, step 7f → Done, next: developer (batch 7, run 7a).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, **step 8: batch 7, run 7a** (the fourth integration part, B-107, B-120, B-119, B-121), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green: the design (`02-design.md` 13.5 and section 16) and the plan are written |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved; of the new ones D-46 first |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, batch 7, run 7a** (`docs/phases/P1-core/`). Gate G-2 is closed and the short design for B-120 is written.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (steps 7f and 8, section 3 with "The time of the CI jobs" and "Batch 7", section 7a) → `docs/phases/P1-core/02-design.md` (**13.5, 13.6, 13.7 rows 1, 4, 6, 8, 17 and 24, and section 16**) → `docs/decisions/ADR-019-…md` (the ratification and the note of 2026-12-29) → `docs/phases/P1-core/03-dev-notes.md` (batch 3 section 2, "Rework after the re-check (BUG-6)") → `docs/FEATURE_REGISTRY.md` → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 7f says "Done 2026-12-29", the newest CI run is green in all eight jobs. If not, stop and report BLOCKED.
+> 4. Your tasks, in this order, one commit each (`P1: dev — B-1XX <what>`):
+>    - **The fourth part of the integration tests,** before any new test (`fix-round-plan.md` section 3): job `backend-integration-4`; the test counts of the four parts together equal the count of the last run before; every class is in exactly one part. The contract step stays with the part that runs its test.
+>    - **T-7.4 (B-107):** design 13.5 with the two changes of 16.2: the filter is `CallerPlacesFilter`, **before the login check**, and counts by the person of the access token; the WARN line names the person and the session. AC-B107.1 to .7 (.6 as corrected in the plan).
+>    - **T-7.5 (B-120):** the waiting room and the free key of `PersonPlaces`; 4 ordinary requests at work and 46 waiting for one person, the same for one network address without a login; settings and `StartupSettingsGuard`; server texts. AC-B120.1 to .4, .6, .8, .10.
+>    - **T-7.6 (B-120):** at most 3 requests of one society wait at `SocietyService.lock`, `ExpenseLock`, `NoticeLock` and `BillingLock.acquireWaiting`; commands and jobs are not counted. AC-B120.5.
+>    - **T-7.7 (B-120):** one retry rule in `packages/shared/api` for web and phone (a refused read is asked again twice at most, a change never), the two texts of 16.5 in three languages (Hindi and Marathi are drafts), the test that counts the requests of the busiest screens. AC-B120.7, .9.
+>    - **T-7.8 (B-121):** 16.8. AC-B121.1 to .3. **T-7.9 (B-119):** the test of AC-B119.1 only.
+> 5. Rules of the design that are easy to miss: reuse `PersonPlaces` for all four bounds and write no second counter; no migration (V39 belongs to T-7.1 of run 7b; if you need one, say so first, 15.7); the five traps of 16.10; a criterion must not depend on a time limit of the computer (count connections, answers and records); if an older test meets a new bound, list it and come back before you raise a figure; if a request holds two database connections, come back.
+> 6. New defaults are D-46 to D-50 for this run: "Default applied, product owner to review". Do not present any default as approved. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement. No personal data, no secret. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). At most two backend test parts at a time, and only with 3 GB of memory free. Node 24 for commits. Stage files by name, no `git add -A`.
+> 9. Write "Batch 7, run 7a" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test; add the new reusable pieces to `docs/FEATURE_REGISTRY.md`; set the state of batch 7 in `fix-round-plan.md` and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** again for **run 7b** (T-7.1 with V39, T-7.2, T-7.3). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7b.
+>
+> Report back: each task with its commit, the criteria met and not met, the older tests that met a new bound, the figures you measured for the screens, the CI run with the time of each job, open questions, and the block.

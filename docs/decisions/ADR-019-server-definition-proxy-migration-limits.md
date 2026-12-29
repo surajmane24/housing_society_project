@@ -76,3 +76,21 @@ Changes point 2 (what the proxy does with a body) and the sentence "The proxy co
 Design: `docs/phases/P1-core/02-design.md` section 15.3 (B-115, default D-43, not approved). Not built yet when this note was written; **built 2026-12-29** (T-6.10, `docs/phases/P1-core/03-dev-notes.md`, "Repairs after gate G-2").
 
 The API container gets **60 seconds** to stop (`stop_grace_period`, 40 before). An ordinary stop now does two things one after the other: the web server waits for running requests (30 seconds at most, written in `application.yml`), then the sending parts give back what has not started and wait 15 seconds for e-mails that are being sent (ADR-016, point 9). 15 seconds are the reserve. **Rule:** the two waits and 10 seconds fit into `stop_grace_period`; a check is red when they do not, and whoever adds a wait to the stop adds it to this sum. Java stays process 1 of the image, so the stop signal reaches it. Nothing else of the definition changes.
+
+## Amended 2026-12-29 (architect, after gate G-2 closed): a bound for database connections
+Design: `docs/phases/P1-core/02-design.md` section 16 (B-120, defaults D-46 to D-48, not approved). **Not built yet when this note was written.**
+
+The rule of rework 1 was about request threads. It gets a second one: **nobody keeps a database connection waiting without a bound.**
+1. **One caller.** One person has 4 ordinary requests at work on one server and 46 that wait their turn in memory, without a connection; the next is refused at once. A caller without a valid login is counted by his network address, with the same figures. Counted in memory, for one server, like the other places of point 5.
+2. **Changes point 6 of the ratification:** the places for files (3 uploads, 8 downloads) are counted in front of the login check, by the person of the access token, in the same filter. The login check reads the database, so nothing that protects the connections may stand behind it.
+3. **One society.** At most 3 requests of one society wait for a lock of the society; the next is refused at once and has changed nothing.
+4. `StartupSettingsGuard` holds the figures of one person together at three quarters of the pool at most.
+
+| Option | Why not |
+|---|---|
+| A larger pool | Moves the limit only, and two servers share the connections of one database |
+| One number for one person, without waiting | Large enough for two tabs and a phone it would be most of the pool; small enough to protect the pool it would refuse normal screens |
+| Wait for the lock of the society before the transaction begins | Changes the structure of about ten services, a later endpoint can forget it, and two servers still need the lock of the database |
+| A limit for each address at the proxy | As in rework 1; and a family or a committee behind one address would be one caller |
+
+**Stays possible (Low, accepted):** several persons of several societies together, callers without a login from many addresses, and twice the figures with two servers behind one proxy, which nobody has run.

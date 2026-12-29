@@ -3,6 +3,7 @@
 **Branch:** `phase/P1-phase-end-fix-round` · **ADRs of this design:** new ADR-019; amended ADR-006, ADR-016, ADR-017, ADR-018
 **After gate G-1 (2026-12-28):** section 13 holds the ratifications, the decisions for BUG-1 to BUG-3 and B-107, and what batches 5 to 11 must know about what batches 2 to 4 really built. Where a sentence above was wrong for the later batches it is corrected in its place and marked with the date.
 **Before gate G-2 (2026-12-28):** section 14. **After gate G-2 (2026-12-28):** section 15 holds the repairs for SEC-G2-1, SEC-G2-2, BUG-4 and BUG-5 (B-113 to B-117, tasks T-6.8 to T-6.12, 24 criteria) and changes D-7, D-18 and D-27.
+**After gate G-2 closed (2026-12-29):** section 16 holds the short design for B-120 with B-119 and B-121 (tasks T-7.5 to T-7.9, 16 criteria, defaults D-46 to D-53, no migration), the words of B-118 and B-122 and the corrected text of AC-B114.5.
 
 How to read this file
 - Section 0 holds every decision of plan section 4, in one or two sentences each. Sections 1 to 8 follow the design template. Section 9 is the task list for each batch. Section 12 maps all 166 criteria.
@@ -640,7 +641,7 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 ### 13.5 B-107 (Medium): places for each person, in the application
 **The simplest sound repair:** each person may have a few file requests running at the same time on one server. The next one is refused at once, before its body is read. Then one person holds 3 of the 40 upload places and 8 of the 40 download places, not all of them. No plugin for Caddy, no image of our own, no change of `infra/server`, no migration.
 - **Reuse.** `UploadTurns` already counts per person in memory on one server ("one file of a person at a time"), but inside the service, after the whole body has arrived. The slow body is the weakness, so the count must sit one step earlier. Its counting part becomes a small shared class `PersonPlaces` (`com.hsp.common.limit`: take a place of a kind for a member, give it back); `UploadTurns` keeps its tested behaviour (it waits 5 s) and uses it only if that needs no change of its tests.
-- **New `FileTransferPlacesFilter`** (`com.hsp.common.web`), in the security chain right after the login is known. It looks at exactly the requests that the proxy sends through its places: a `multipart/form-data` request and a request with a body to an address of `hsp.web.json-large-paths` count as **upload**; `GET` and `HEAD` of an address that ends in `/files/{id}` or `/photos/{id}` count as **download** (rule 4 of the ratified ADR-019). No place free for this person: at once `429 RATE_LIMITED` with `limit: file-transfers` and `retryAfterSeconds: 5`, and not one byte of the body is read. The place is given back when the request ends, also when the connection breaks. A request without a login passes and gets its 401 as today.
+- **New `FileTransferPlacesFilter`** (`com.hsp.common.web`), in the security chain right after the login is known. *(Changed 2026-12-29, section 16.2: it is built as `CallerPlacesFilter`, **before** the login check, and counts by the person of the token; the WARN line names the person and the session.)* It looks at exactly the requests that the proxy sends through its places: a `multipart/form-data` request and a request with a body to an address of `hsp.web.json-large-paths` count as **upload**; `GET` and `HEAD` of an address that ends in `/files/{id}` or `/photos/{id}` count as **download** (rule 4 of the ratified ADR-019). No place free for this person: at once `429 RATE_LIMITED` with `limit: file-transfers` and `retryAfterSeconds: 5`, and not one byte of the body is read. The place is given back when the request ends, also when the connection breaks. A request without a login passes and gets its 401 as today.
 - **Settings** `hsp.limits.file-transfers.uploads-at-a-time` (3) and `.downloads-at-a-time` (8), each from 1 to 20 (`StartupSettingsGuard`). Per server and in memory, like the other places that protect one server (ADR-019, point 5). **D-36.**
 - **Who did it.** When a person is refused, one WARN line with the ids of the member and the society, at most once in 10 minutes for one person; no name, no number. Today nothing records who holds the places.
 - **Texts** (Hindi and Marathi are drafts, D-14):
@@ -697,7 +698,7 @@ Cause, read in the code: `DatabaseStart.migrate` checks the right to make tempor
 | 21 | A place of the day is taken at each send (5.5, F-025 design 5.3) | **Decided 2026-12-28 after gate G-2, built in step 7c (section 15):** a place belongs to a message, not to a try; the message to a former mailbox has its place from the change | A new mail type of a later batch (T-10.6, B-060) is an e-mail of the worker: one place for each message, 4 tries. Nothing to build for it |
 | 22 | Each sending part stops by itself (`@PreDestroy`) | One ordered stop for the worker, its pool and the dispatcher: nothing new is taken, what has not started is given back, 15 seconds for what runs (15.3) | A later batch that adds a thread which sends or stores for others joins this stop, or says why it need not (batch 7: the scan is inside a request, so it need not) |
 | 23 | `stop_grace_period: 40s` for the API (batch 4) | **60 seconds;** `server.shutdown` and the wait of the web server are written in `application.yml`; a check holds the sum | `ProxyDefinitionTest`, `smoke.sh` and the README lists of batch 4 are read again by whoever changes `compose.yaml` (batch 7 adds the scan service to it) |
-| 24 | A refused request of a Society Admin counts one (B-094, row 17) | On the flat screens it counts one for each new person whose number was looked at (15.5) | No later batch changes these screens. T-11.1 (B-043) changes the order of lists only |
+| 24 | A refused request of a Society Admin counts one (B-094, row 17) | On the flat screens it counts one for each new person whose number was looked at (15.5). **As built (note of 2026-12-29):** the count that a roll-back took away is written by the wrapper `PeopleAdminLimit.countingWhatWasLookedAt`, after the transaction has ended and its connection is back | No later batch changes these screens. T-11.1 (B-043) changes the order of lists only. **A new endpoint that invites people on a flat must stand inside the wrapper;** outside it the count refuses |
 | 25 | The limit `account-mail` answers a missing place for the code of a change (row 19) | It also answers a change that has no place for its message on three days (15.1); the time is the start of the next day in India | **T-9.6:** the text of this limit still names no minute; condition (2) of 13.3 holds for it as row 19 says |
 | 26 | The lines of an operator command (5.9) | `change-email` gives a reason in plain words with the word of the program in brackets (15.6) | **T-8.6 and `rekey-data` (batch 8):** the same form for a reason; "NOT DONE" and the exit codes of 13.4 do not change |
 
@@ -922,7 +923,7 @@ No endpoint, no screen, no text and no part of the contract changes. Security: n
 | AC-B114.2 | Given a message to a former mailbox and a mail server that cannot be reached, Then it is tried at once and after 1, 5 and 30 minutes and 2, 6, 12, 24 and 24 hours, 9 times at most, and never after the change is 3 days old. Given the mail server is back after 40 minutes, after 10 hours or after 2 days, Then the message goes out at the next try, once. Given it never comes back, Then the message ends as "Failed" with the reason of the last try, and the notification log shows each try |
 | AC-B114.3 | Given any other e-mail, Then its tries are as before (4 by the worker, 3 from memory), and no test of them has a changed expectation except for the number of places used |
 | AC-B114.4 | Given such a message, Then it is never sent twice: after a try whose result is not known it is "Interrupted" and has no further try; a refusal for good ends it at once; with two servers each try is made once. Its row in `held_mail` stays while it waits for a try and is gone with every end; the address is in no log line |
-| AC-B114.5 | Given a message that waits for a try, Then the notification log shows it as waiting with the time of the next try, and `change-email` says so in the words of 15.6 |
+| AC-B114.5 | Given a message that waits for a try, Then the notification log shows it as waiting and shows each try with its time and reason, and `change-email` says so in the words of 15.6. *(Text corrected 2026-12-29, section 16.9, D-53: it asked for the time of the next try, which the log does not hold; nothing is built)* |
 
 **Tests.** `RetryPolicyTest`: both lists and the border of 3 days. `FormerMailboxIT`: the three returns of the mail server with the test clock; the end after the last try (`afterFourTriesTheMessageIsFailedAndTheAddressIsGone` becomes the same test with nine tries); two servers. `EmailDeliveryIT` and `MailBudgetIT`: the places used after tries that fail, for the classes `OTHER` and `ACCOUNT`. A test of the scene of BUG-5.
 
@@ -970,7 +971,8 @@ Not in this list any more: no place on a day, a place used by tries, a mail serv
 - A request that changes nothing, **for any reason,** counts one for each new person whose number was looked at before it ended.
 - The limit is asked before each number is looked at, as today: with fewer actions left than people, the request is refused with the limit, and the answer is the same for a number that is in use and one that is free (AC-B094.3).
 - The record stays one row `ADMIN_ACTION_REFUSED` with the kind only, for a refusal because of stored data (AC-B094.2). The People screens, which name one person, do not change.
-- **Build.** `PeopleAdminLimit` keeps, for the transaction, how many numbers were looked at through `ResidentAccessService.inviteResident` for a Society Admin; when the transaction rolls back, that many are counted in a transaction of their own, with the hook that B-094 built (`ActionLimiter`, section 13.7 row 17). The count of one that `refused` adds today is part of it, not on top. No migration, no text, no change of the contract.
+- **Build.** `PeopleAdminLimit` keeps, for the transaction, how many numbers were looked at through `ResidentAccessService.inviteResident` for a Society Admin; when the transaction rolls back, that many are counted in a transaction of their own, with the hook that B-094 built (`ActionLimiter`, section 13.7 row 17).
+  **As built (note of 2026-12-29, after BUG-6):** the hook of B-094 is not used here. The five endpoints run inside the wrapper `PeopleAdminLimit.countingWhatWasLookedAt`; it writes the count after the transaction has ended and its connection is back, so no request holds two connections. A new endpoint that invites people on a flat must stand inside the wrapper. The count of one that `refused` adds today is part of it, not on top. No migration, no text, no change of the contract.
 
 | Criterion | Text |
 |---|---|
@@ -1047,5 +1049,131 @@ One developer run, in this order, one commit for each task. Step 7c of `fix-roun
 - **Not checked, for the developer:** that Spring's wait for running requests is 30 seconds in this application today (it is written down explicitly now either way); whether the screen of a Society Admin already shows the text of AC-B091.5 for this answer or needs one line; where the try number of a requeued call starts (the place must be taken exactly once for a message).
 - **Not run, by nobody:** a real server, a real domain, a public certificate, a real mailbox, the device checks.
 
+## 16. After gate G-2 closed (2026-12-29): B-120 with B-119 and B-121, and the small open points
+**Author:** architect · **Read for it:** `06-manager-review.md`, `05-security-report.md` (re-check, section 3), `04-test-report.md` (BUG-7, BUG-8), the measurements outside the repository, and in the code `SecurityConfig`, `SessionAuthenticator`, `RequestBodyLimitFilter`, `UploadTurns`, `AdvisoryLock`, `SocietyService`, `BillingLock`, `ExpenseLock`, `NoticeLock`, `ActionLimiter`, `PeopleAdminLimit`, `AddressChanges`, `SetupCommand`, `application.yml`, both `providers.tsx`, `packages/shared/api/errors.ts`, `auth/session.ts` and the hooks of the screens. **I wrote no product code and ran no test.** Nothing of this section is built. The repository is public: effect only, no figure and no way of the measurements.
+**Defaults D-46 to D-53 are new. None is approved: "Default applied, product owner to review".** No migration: **V39 stays with T-7.1.**
+
+### 16.1 The cause, and the rule
+The server has 20 database connections and 200 request threads. Two things used the connections up: requests of one society that **waited for each other's lock while each held a connection**, and a plain crowd of requests of one caller. Everybody else then waited for a connection. So the rule of ADR-019 gets a sister:
+> **Nobody keeps a database connection waiting without a bound.** One caller has a few requests at work at a time, and only a few requests of one society wait for the same lock.
+
+| # | Bound (in memory, for one server) | Figure | The next one |
+|---|---|---|---|
+| 1 | Ordinary requests of **one person** (any role) | 4 at work, 46 wait their turn for up to 5 s | `429 RATE_LIMITED`, `limit: requests-at-a-time`, `retryAfterSeconds: 2`, at once |
+| 2 | Files of one person (T-7.4, D-36) | 3 uploads, 8 downloads, nobody waits | as 13.5 (`file-transfers`) |
+| 3 | Requests **without a valid login**, for one network address | as row 1 | as row 1 |
+| 4 | Requests of **one society** that wait for a lock of the society | 3 wait | at once `429 RATE_LIMITED`, `limit: society-busy`, `retryAfterSeconds: 2`; for the billing lock `409 BILLING_BUSY` as today. Nothing was changed |
+
+One person so uses at most 4 + 3 + 8 = 15 of the 20 connections, and only 4 for a time worth speaking of. `StartupSettingsGuard` refuses a start when the three figures together are more than three quarters of the pool. Settings: `hsp.limits.requests-at-a-time.running` (4, from 2 to 8), `.waiting` (46, 0 to 100), `.wait` (5 s, 1 to 10), `hsp.limits.society-waits` (3, 1 to 5).
+
+### 16.2 (a) and (c): one caller, before a connection is taken
+- **Who the caller is.** Finding the member and the society takes a connection (`SessionAuthenticator` reads the session and the roles for every request). The **person** does not: his id is in the access token, and the signature is checked without the database. So the bound counts by the person of a validly signed token. A person with two tabs, two devices or several roles is one person; a family or a committee behind one network address are several.
+- **One filter, `CallerPlacesFilter`** (`com.hsp.common.web`), in the security chain after CORS and **before the login check**; `RequestIdFilter` and `RequestBodyLimitFilter` stay in front. **It takes the place of the `FileTransferPlacesFilter` of 13.5, which is not built yet:** it sorts a request by the rule of 13.5 (upload, download, else ordinary; method, content type and path are enough) and takes a place of that kind. The file places so move in front of the login check as well; otherwise a crowd of file requests would meet the database before anything counts it. The place is given back when the request really ends: answer, refusal, failure, broken connection, the end of an answer that is streamed.
+- **`PersonPlaces`** (`com.hsp.common.limit`, the class of T-7.4) gets two things: a waiting room (so many wait, each up to a time, in the order they came) and a key that need not be a member. `UploadTurns` is the same thing with one place; it uses the class only if its tests need no change (13.5).
+- **Why 4 at work and 46 waiting, not one larger number.** A number large enough for two tabs and a phone (16.4) would be most of the pool. Waiting in memory costs a thread, not a connection: normal use is never refused, and a flood has 4 connections.
+- **(c) Without a login** there is no person, and the measurements show an effect there too. A request without a validly signed token (the three addresses of `PublicApi`, and whatever will get a 401) counts for its **network address**, read as `AuthController` reads it for the limits of ADR-006, with the same figures. A whole office or a mobile network behind one address shares 50 such requests at the same moment; they are logins and renewals, which are rare and short. Requests with a login never count by address.
+- **Who did it.** One WARN line for a caller who is refused, at most once in 10 minutes for him: the ids of the person and the session, or for a caller without a login the keyed hash of the address (`KeyedHasher`). No name, number, address or token. **AC-B107.6 is corrected in this sense** (it said member and society, which are not known before the login check); the operator finds the member by the person.
+
+### 16.3 (b): one society, at the lock
+**Considered: wait for the lock without holding a connection.** The lock would have to be asked for before the transaction begins. It is taken as the first statement inside the transaction of about ten services, so their structure and tests would change, a later endpoint could forget it, and two servers would still need the lock of the database. **Chosen: give up quickly.** The four places where a request waits for a lock of its whole society (`SocietyService.lock`, `ExpenseLock`, `NoticeLock`, `BillingLock.acquireWaiting`) count who is waiting, with `PersonPlaces` and the society as the key. With 3 waiting, the next request is refused at once; its transaction has changed nothing, and its connection is back within milliseconds. The count is one for a society over the four locks. Operator commands and jobs are not counted (no request). `BillingLock` shows that this is the house style already: it tries, then says `BILLING_BUSY`.
+**Rule for later:** a new lock that a whole society waits for goes through the same count. The locks for one person, one number or one complaint need nothing: bound 1 or 3 holds them.
+**In normal use:** a save takes milliseconds, so nobody waits. While a flat import of some seconds runs, three people of that society may wait with a change; a fourth reads "try again in a moment".
+
+### 16.4 (d): what the screens really send at the same moment (counted in the hooks and screens)
+| What | Ordinary requests at the same moment |
+|---|---|
+| Frame of every screen: who am I (kept 60 s), unread count (once a minute and on return) | 2 |
+| The busiest screens: bill list 4 more, bill, notice and flat form 3 to 4, dashboard 3, the phone 3 to 4 and once the push registration | up to 7 with the frame |
+| Files of one screen: at most 5 on an item and 2 on a comment, 8 downloads at a time (13.5). On a server the proxy asks "who am I" once for each file request (ADR-019) | up to 8 more |
+| **One tab or one phone** | **15** |
+| Two tabs and a phone that load in the same instant, each a screen with files | 45; 50 are taken, so none is refused |
+| A save | 1, sent by one press |
+
+15 requests through 4 places take a few hundredths of a second longer. Long work of one person (one export, one bill run, one import; each is one at a time already) leaves a place free for his reads.
+
+### 16.5 (d): what a screen does when it is refused
+- **Reading:** a refused read (`requests-at-a-time`) is asked again by itself, up to 2 times, after the time the server names; the person sees a later answer. Then the text. Today the same retry rule stands twice, in the two `providers.tsx`: it becomes one function in `packages/shared/api`, used by both.
+- **Changing: the app never sends a change a second time by itself,** for whatever refusal. The person reads the text, the form keeps what was typed, and one press sends it once. Both refusals come before anything was stored, and the text says so where it matters.
+- **Renewing a session:** a 429 does not log out; `session.ts` holds that already.
+
+| Key (server: `error.RATE_LIMITED.<limit>`) | English | Hindi (draft, D-14) | Marathi (draft, D-14) |
+|---|---|---|---|
+| `errors.RATE_LIMITED_requests-at-a-time` | Too many requests at the same time. Please wait a moment and try again. | एक साथ बहुत ज़्यादा अनुरोध। कृपया थोड़ा रुककर फिर कोशिश करें। | एकाच वेळी खूप जास्त विनंत्या. कृपया थोडे थांबून पुन्हा प्रयत्न करा. |
+| `errors.RATE_LIMITED_society-busy` | Other changes of your society are being saved right now. Nothing was changed. Please try again in a moment. | आपकी सोसाइटी के दूसरे बदलाव अभी सहेजे जा रहे हैं। कुछ भी नहीं बदला गया। कृपया थोड़ी देर बाद फिर कोशिश करें। | तुमच्या सोसायटीचे इतर बदल आत्ता जतन होत आहेत. काहीही बदललेले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा. |
+
+### 16.6 What remains, said openly (Low; accepted, D-46)
+- **Several persons together, of one or several societies:** about five logins that each keep four changes waiting can still fill the connections; persons of one society are held to bound 4, so it takes several societies. Each has a login, and the log names each.
+- **Without a login, from many network addresses:** as ADR-019 says of the proxy; the README names the firewall. People behind the same address as such a caller may have to try a login again while it lasts.
+- **Inside the own society:** persons of a society can make its changes "busy" for each other while they go on.
+- **Two servers behind one proxy:** every figure counts for one server, so two servers allow twice as much on one database. Not run by anybody.
+
+### 16.7 Criteria of B-120 (each without a time limit that depends on the computer: they count connections, answers and records)
+| Criterion | Text |
+|---|---|
+| AC-B120.1 | Given one Society Admin who keeps very many requests open at the same moment (readings, changes that wait for each other, files), When a person of another society reads and saves meanwhile, Then every request of that person is answered normally, and **no request of anybody waits for a database connection** while it lasts (the test counts them) |
+| AC-B120.2 | The same holds for a Treasurer, for a resident (readings, and changes that are refused) and for a caller without a login from one network address (one number, and many numbers) |
+| AC-B120.3 | Given 4 ordinary requests of a person at work, Then his 5th to 50th wait without a database connection and are answered in their order; his 51st is refused at once with the answer of 16.1, **also while every connection of the pool is in use**; a request that waited longer than the set time gets the same answer |
+| AC-B120.4 | Given two persons behind one network address, each with a login, Then each has his own places. Given one person with two sessions, Then they share them |
+| AC-B120.5 | Given two or more persons of one society who send changes that wait for each other, Then at most 3 requests of that society wait for a lock of the society; the next is refused at once with the answer of 16.1 (billing: `BILLING_BUSY`), has changed nothing and has counted nothing but a try; a change of another society is saved meanwhile; an operator command and a job are not refused |
+| AC-B120.6 | Given any end of a request (answer, refusal, failure, broken connection, the end of a streamed file, a wait that ran out), Then its place is back: afterwards the full number is served again, and the class holds no caller any more |
+| AC-B120.7 | Given the busiest screens of web and phone (the rows of 16.4), Then a test counts at most 15 ordinary requests at the same moment for one of them; two of them and a phone screen that load together are all answered, without a 429 reaching a screen; the older tests stay green without a higher figure |
+| AC-B120.8 | Given a caller who is refused, Then the log has one WARN line with ids only (16.2), at most once in 10 minutes for him, also for AC-B107.6 |
+| AC-B120.9 | Given a refused read, Then web and phone ask again by themselves, at most twice, and show the text of 16.5 only afterwards, in three languages. Given a refused change, Then the app sends nothing by itself, shows the text, keeps what was typed, and the next press sends exactly one request. Given a refused renewal of the session, Then the person stays logged in |
+| AC-B120.10 | Given figures outside their ranges, or the three figures of one person together above three quarters of the pool, Then the start is refused with a line that names the settings |
+
+### 16.8 B-119 and B-121
+- **B-119 (BUG-8): B-120 takes enough of it away; nothing more is built (D-49).** The limit of 50 was passed by as much as requests ran at the same moment. With 4 at work, and 10 people at most in a request, he can pass it by at most 40 people, once in the hour; every person is counted and recorded, and the answers stay neutral. **AC-B119.1:** Given a Society Admin who sends very many flat requests with new people at the same moment, Then he is stopped at no more than 90 counted people in the hour, and the count and the records agree.
+- **B-121 (SEC-G2-4): a counted action, with names that exist (D-50).** *Change by a Society Admin:* a change that is refused for a missing place counts as one of his 50 actions an hour (`PeopleAdminLimit`, as the refusals of B-094). *Own change:* such a refusal ends the open change, so the same code is refused next and a new start is needed, which is limited for a day already (`EMAIL_CHANGE`). The person loses nothing: the place comes the next day, the code is long dead by then.
+
+| Criterion | Text |
+|---|---|
+| AC-B121.1 | Given a Society Admin whose change of an address is refused for a missing place, Then it counts as one of his actions; with the limit reached he gets the answer of that limit, and the hour has at most 50 such records and the one of the limit |
+| AC-B121.2 | Given an own change that is refused for a missing place at its last step, Then the change is ended: the same code is refused, and a new start counts towards the starts of the day; so a day has no more such records than starts |
+| AC-B121.3 | Given either, Then the answer and the text are those of B-113, nothing was changed, the refusal comes before the new address is looked at, and no migration is added |
+
+### 16.9 Four small answers
+| Point | Answer |
+|---|---|
+| **B-118** (BUG-7), with T-9.6, D-51 | `errors.RATE_LIMITED_account-mail`: "No more address changes can be made today. Nothing was changed. Please try again in {{wait}}." · "आज और पता नहीं बदला जा सकता। कुछ भी नहीं बदला गया। कृपया {{wait}} बाद फिर कोशिश करें।" · "आज आणखी पत्ते बदलता येत नाहीत. काहीही बदललेले नाही. कृपया {{wait}} नंतर पुन्हा प्रयत्न करा." The server text is the same with "tomorrow" ("कल", "उद्या") for the time. **AC-B118.1:** web, phone and server show these words in three languages; the word "code" is gone from them |
+| **B-122**, with T-8.6, D-52 | `the mail server did not answer in time; the message may have arrived and is not sent again (TIMEOUT)`. **AC-B122.1:** `SetupCommandWordsTest` holds the line; every reason that `change-email` can show has plain words |
+| **AC-B114.5**, D-53 | **The text is corrected, nothing is built.** New text: "Given a message that waits for a try, Then the notification log shows it as waiting and shows each try with its time and reason, and `change-email` says so in the words of 15.6." The time of the next try follows from the steps of D-42 and is in the README; nobody has to act while a message waits. The Manager sets the criterion again at the review of the round |
+| **15.5 and row 24 of 13.7** | Dated notes are in both places: the count is written by the wrapper after the transaction has ended and its connection is back; a new endpoint that invites people on a flat must stand inside the wrapper |
+
+### 16.10 Tasks, and what changes elsewhere
+Run 7a, in this order, one commit each. First the fourth part of the integration tests (`fix-round-plan.md` section 3), then:
+
+| Task | Item | Description | Satisfies | Tests |
+|---|---|---|---|---|
+| T-7.4 | B-107 | As 13.5, with two changes: the filter is `CallerPlacesFilter` at the place of 16.2 and counts by the person of the token; the WARN line of 16.2 | AC-B107.1 to .7 (.6 as corrected) | as 13.5; `FileTransferPlacesIT` keeps its name |
+| T-7.5 | B-120 (a), (c) | The waiting room and the free key of `PersonPlaces`; ordinary requests by person, without a login by address; settings and guard; server texts | AC-B120.1 to .4, .6, .8, .10 | `PersonPlacesTest`; `CallerPlacesIT` (.3, .4, .6, .8; the pool is held full by the test for .3); `OneCallerFloodIT` (.1, .2: counts the connections in use and the requests that wait for one); `StartupSettingsGuardTest` |
+| T-7.6 | B-120 (b) | The count of waiting requests at the four locks | AC-B120.5 | `SocietyWaitsIT`: the lock is held by the test, three wait, the fourth is refused for each of the four; another society; a command |
+| T-7.7 | B-120 (d) | One retry rule in `packages/shared/api` for both apps; the two texts in three languages; the count of the busiest screens | AC-B120.7, .9 | shared tests of the rule and of `describeError`; component tests web and phone (a read asks again, a save does not); a test that counts the requests of the screens of 16.4; one browser test with two tabs |
+| T-7.8 | B-121 | The two ways of 16.8 | AC-B121.1 to .3 | `AdminLimitIT`, `LoginEmailChangeIT` (or the class that holds the last step) |
+| T-7.9 | B-119 | A test only | AC-B119.1 | a case in `OneCallerFloodIT` or `AdminLimitIT` |
+
+**Traps.** (1) An older test that sends more than 50 requests of one caller at the same moment, or more than 50 without a login from one address, now meets the bound: the developer lists these tests and comes back before he raises a figure. (2) The proxy's "who am I" for a file request is an ordinary request of that person. (3) A filter in front that reads a form parameter reads the whole body (13.5). (4) The place of a streamed answer is given back at its real end, not when the filter returns. (5) Should a request turn out to hold two connections, AC-B120.1 is red: he comes back.
+**Contract:** every address can answer `429 RATE_LIMITED` with `limit: requests-at-a-time`; the addresses that change people, flats, expenses and notices also with `limit: society-busy`. No field, no endpoint, no table. **Security:** the counts live in memory, nobody reads the count of another caller; no right changes.
+**Run 7b:** nothing changes; the scan runs inside an upload place (13.7 row 8). **Batch 8:** T-8.6 also gets AC-B122.1. **Batch 9:** T-9.6 also gets AC-B118.1, and the two new limits keep their own texts ("a moment", no minute; condition (2) of 13.3 holds for them as for `account-mail`). **Batches 10 and 11:** nothing; `GET /status` is an ordinary request. **ADR-019** has a dated note.
+
+**Mapping:** each of the 16 new criteria has its task in the table above (AC-B120.1 to .10, AC-B119.1, AC-B121.1 to .3); AC-B118.1 belongs to T-9.6 (the screens that change an address, and the server text) and AC-B122.1 to T-8.6 (`change-email`).
+
+**Counts:** 217 + 16 = **233 criteria** in the round (10 of B-120, 1 of B-119, 3 of B-121, 1 of B-118, 1 of B-122); 111 judged, **122 to go**.
+
+| # | Item | Question | Default applied, product owner to review |
+|---|---|---|---|
+| D-46 | B-120 | How many requests may one person have on a server at the same moment? | 4 at work and 46 that wait up to 5 seconds, for every role; the same for one network address without a login. Files as D-36. What remains (16.6) is accepted as Low |
+| D-47 | B-120 | How many changes of one society may wait for each other? | 3; the next reads "try again in a moment" and nothing was changed |
+| D-48 | B-120 | What does a screen do when it is refused? | A read is asked again by itself, twice at most; a change never. The two texts of 16.5 |
+| D-49 | B-119 | Is the rest of BUG-8 acceptable? | Yes: at most 40 people above the 50, once in the hour, all counted and recorded |
+| D-50 | B-121 | How are refused changes without a place held down? | Society Admin: each counts as one of his 50 actions. Own change: the change ends and needs a new start |
+| D-51 | B-118 | The words of the refusal | "No more address changes can be made today. Nothing was changed. Please try again in …" |
+| D-52 | B-122 | The words for `TIMEOUT` | The line of 16.9 |
+| D-53 | AC-B114.5 | Must the notification log show the time of the next try? | No; it shows that the message waits, and each try |
+
+### 16.11 What I checked and what I did not
+- **Read in the code:** that the token carries the person and the session and that roles and society are read from the database for each request; the pool of 20; every place that waits for a lock, and which of them a whole society shares; that `BillingLock` tries for 3 seconds inside its transaction; the retry rule of both apps (no 4xx is asked again today) and that a 429 at a renewal does not log out; the hooks of the screens named in 16.4; the 10 people of a tenancy request; the allowed names of `action_attempt`.
+- **Not checked, for the developer:** whether any request holds two connections at once outside the five flat endpoints; whether a download gives its connection back before the file is streamed; whether the last step of the own change can end the change in the transaction that writes the record; the exact number of requests of each screen (AC-B120.7 counts it).
+- **Not run:** no test, no container, no server. **Not run, by nobody:** a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+
 ## ▶ START NEXT AGENT
-See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, repairs after gate G-2"). The block for batch 2 that stood here is out of date (section 13.7, row 12).
+See the end of the newest note of the architect in `HANDOFF.md` ("architect → developer, batch 7, run 7a"). The block for batch 2 that stood here is out of date (section 13.7, row 12).
