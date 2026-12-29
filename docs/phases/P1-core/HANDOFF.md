@@ -1311,7 +1311,7 @@ Plan check: Phase 1 fix round in plan ✅, B-113 to B-117 in the plan ✅, branc
 ## 2026-12-29 05:20 — developer → tester (rework of BUG-6)
 **Feature:** Phase 1 phase-end fix round, step 7d, rework (B-116)  **Stage result:** DONE
 **Plan status set to:** step 7d "BUG-6 repaired, next: tester (B-116 only)"; gate G-2 stays passed and not closed
-**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `f0c5f99b` (`node-forge`), `c7d35546` (B-116), then the notes  **Pushed:** yes  **CI:** the run of this push; its number follows in the next commit
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `f0c5f99b` (`node-forge`), `c7d35546` (B-116), then the notes  **Pushed:** yes  **CI:** 52411896224, green in all eight jobs
 
 **Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
 
