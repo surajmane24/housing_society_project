@@ -52,9 +52,9 @@ public interface NoticeRepository extends HspRepository<Notice, UUID> {
     @Query("select count(n) from Notice n where n.pinnedAt is not null and " + LIVE)
     long countPinned(@Param("today") LocalDate today);
 
-    /** BR-9: when the newest Urgent notices were published, the newest first; withdrawn and expired ones too. */
-    @Query("select n.publishedAt from Notice n where n.urgent = true and n.publishedAt > :since order by n.publishedAt desc, n.id")
-    List<Instant> urgentAfter(@Param("since") Instant since, Limit limit);
+    /** BR-9, B-067: when the newest Urgent or the newest normal notices were published, the newest first; withdrawn and expired ones too. */
+    @Query("select n.publishedAt from Notice n where n.urgent = :urgent and n.publishedAt > :since order by n.publishedAt desc, n.id")
+    List<Instant> publishedAfter(@Param("urgent") boolean urgent, @Param("since") Instant since, Limit limit);
 
     @Query(value = "select new com.hsp.notice.repository.NoticeRepository$FeedRow(n, r.id)" + FEED
             + " order by case when n.pinnedAt is null then 1 else 0 end, n.pinnedAt desc, n.publishedAt desc, n.id", countQuery = "select count(n)" + FEED)

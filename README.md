@@ -231,6 +231,8 @@ One person cannot slow the server down for the others. The counts are in the dat
 | `HSP_WEB_JSON_LARGE_MAX_BYTES`                                                        | 1048576   | the same for the addresses with one row for every flat (`hsp.web.json-large-paths`)                               |
 | `HSP_WEB_JSON_MAX_STRING`                                                             | 20000     | characters of one text in a request (400)                                                                         |
 
+`HSP_NOTICE_NORMAL_PER_DAY` (default 20, from 1 to 200) is the number of normal notices a society can publish in 24 hours (B-067). Urgent notices have their own 3.
+
 In staging and production the start is refused when a limit is 0 or more than 10 times its default. The figures are defaults: product owner to review (D-30).
 
 The last places in the table are different (B-107, B-120): they are counted in the memory of one server, before the login check and before a database connection is taken. A caller is the person of a valid login; without one it is the network address, as the proxy reports it. The next request of the caller is answered 429 with `limit` `requests-at-a-time` or `file-transfers`, the next change of the society with `society-busy` (bills: `BILLING_BUSY`). The app asks again by itself when it was reading, never when something was to be changed. The three figures of one caller together may be three quarters of `HSP_DB_POOL_SIZE` at most, else the start is refused (staging and production). A refused caller has one line `WARN` in the log, at most once in 10 minutes: the ids of the person and the session, or a hash of the address. Defaults D-36 and D-46 to D-48: product owner to review.

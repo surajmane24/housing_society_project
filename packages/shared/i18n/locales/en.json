@@ -324,6 +324,7 @@
     "NOTICE_NOT_LIVE": "Only a notice that residents can see can be pinned.",
     "NOTICE_PIN_LIMIT": "At most 3 notices can be pinned. Unpin one first.",
     "NOTICE_URGENT_LIMIT": "At most 3 Urgent notices in 24 hours. The next one is possible after {{retryAt}}.",
+    "NOTICE_LIMIT": "At most {{most}} notices in 24 hours. The next one is possible after {{retryAt}}.",
     "FILE_REFUSED": "This file cannot be used. Choose a photo (JPEG or PNG) or a PDF.",
     "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
     "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",

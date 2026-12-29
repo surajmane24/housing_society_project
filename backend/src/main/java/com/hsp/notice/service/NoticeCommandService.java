@@ -8,7 +8,6 @@ import com.hsp.common.security.Permission;
 import com.hsp.common.storage.AttachResult;
 import com.hsp.common.storage.StoredFileInfo;
 import com.hsp.common.time.BusinessTime;
-import com.hsp.common.time.DateText;
 import com.hsp.common.web.RequestKeys;
 import com.hsp.notice.dto.NoticeChange;
 import com.hsp.notice.dto.NoticeDetails;
@@ -19,7 +18,6 @@ import com.hsp.notice.entity.NoticeStatus;
 import com.hsp.notice.repository.NoticeRepository;
 import com.hsp.people.service.CallerCheck;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -29,7 +27,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,9 +40,6 @@ public class NoticeCommandService {
 
     /** BR-11. */
     static final int MAX_PINNED = 3;
-    /** BR-9: Urgent notices of a society in {@link #URGENT_WINDOW}. */
-    static final int MAX_URGENT = 3;
-    static final Duration URGENT_WINDOW = Duration.ofHours(24);
 
     /** A change of one of these fields of a published notice shows "Updated" (AC-6.2). */
     private static final Set<String> CONTENT = Set.of("title", "text", "files");
@@ -56,6 +50,7 @@ public class NoticeCommandService {
     private final NoticeLock lock;
     private final CallerCheck callers;
     private final NoticeRepository notices;
+    private final NoticePublishLimits limits;
     private final NoticeReaders readers;
     private final NoticeFiles files;
     private final NoticeViews views;
@@ -63,11 +58,12 @@ public class NoticeCommandService {
     private final NoticeNotifications messages;
     private final Clock clock;
 
-    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticeReaders readers, NoticeFiles files, NoticeViews views,
+    public NoticeCommandService(NoticeLock lock, CallerCheck callers, NoticeRepository notices, NoticePublishLimits limits, NoticeReaders readers, NoticeFiles files, NoticeViews views,
             NoticeAudit audit, NoticeNotifications messages, Clock clock) {
         this.lock = lock;
         this.callers = callers;
         this.notices = notices;
+        this.limits = limits;
         this.readers = readers;
         this.files = files;
         this.views = views;
@@ -237,28 +233,8 @@ public class NoticeCommandService {
         return views.details(n, true);
     }
 
-    /** N10: how many more Urgent notices are possible now, and when the next one is. */
-    @Transactional(readOnly = true)
-    public UrgentRoom urgentRoom() {
-        return urgentRoom(now());
-    }
-
-    /** @param nextAt null while {@code left} is more than 0 */
-    public record UrgentRoom(int left, Instant nextAt) {}
-
-    /** A withdrawn Urgent notice counts too: its push went out (Q25). */
-    private UrgentRoom urgentRoom(Instant now) {
-        List<Instant> newest = notices.urgentAfter(now.minus(URGENT_WINDOW), Limit.of(MAX_URGENT));
-        return newest.size() < MAX_URGENT ? new UrgentRoom(MAX_URGENT - newest.size(), null) : new UrgentRoom(0, newest.get(MAX_URGENT - 1).plus(URGENT_WINDOW));
-    }
-
     private void makePublic(Notice n, boolean urgent, UUID memberId, Instant now) {
-        if (urgent) {
-            UrgentRoom room = urgentRoom(now);
-            if (room.left() == 0) {
-                throw new HspException(ErrorCode.NOTICE_URGENT_LIMIT, "The limit of Urgent notices is reached", List.of(), DateText.dateTime(room.nextAt())).with("retryAt", room.nextAt().toString());
-            }
-        }
+        limits.requirePlace(urgent, now);
         n.publish(urgent, memberId, now);
     }
 

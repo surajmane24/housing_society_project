@@ -175,6 +175,21 @@ describe('new notice (S-53; F-008 US-2, US-4)', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('\u00a0Water supply ');
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it('says when the next notice is possible at the limit of normal ones, and keeps what was typed (B-067)', async () => {
+    const s = server({
+      [CREATE]: () => problem(409, 'NOTICE_LIMIT', { most: 20, retryAt: '2026-12-25T01:10:00Z' }),
+    });
+    renderApp(<NoticeFormScreen />, { fetch: s.fetch });
+    fill();
+    await press('Publish');
+    await confirm();
+    expect(await screen.findByTestId('notice-failure')).toHaveTextContent(
+      /^At most 20 notices in 24 hours. The next one is possible after 25-Dec-2026, 6:40 AM.$/,
+    );
+    expect(screen.getByLabelText('Title')).toHaveValue('\u00a0Water supply ');
+    expect(router.push).not.toHaveBeenCalled();
+  });
 });
 
 describe('change a draft', () => {

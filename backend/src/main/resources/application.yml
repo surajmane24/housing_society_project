@@ -326,6 +326,9 @@ hsp:
     memory-limit-mb: ${HSP_MEMORY_LIMIT_MB:0}
     # the pauses before each try to hand over a warning mail
     mail-tries: 0s,1m,5m
+  notice:
+    # B-067 (D-3): normal notices a society can publish in 24 hours (1 to 200); Urgent ones have their own 3
+    normal-per-day: ${HSP_NOTICE_NORMAL_PER_DAY:20}
   complaint:
     # F-009 (design 8.1): closing after 7 days, reminders, the weekly summary (India time); safe on two servers
     clock-cron: "0 */5 * * * *"

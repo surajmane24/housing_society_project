@@ -131,6 +131,8 @@ public enum ErrorCode {
     NOTICE_PIN_LIMIT(HttpStatus.CONFLICT),
     /** F-008: 3 Urgent notices in the last 24 hours; property {@code retryAt}. */
     NOTICE_URGENT_LIMIT(HttpStatus.CONFLICT),
+    /** B-067: so many normal notices of the society in the last 24 hours; properties {@code most} and {@code retryAt}. */
+    NOTICE_LIMIT(HttpStatus.CONFLICT),
     /** F-009 (AC-2.8): the person has no current flat link; one answer on every resident address of complaints, before any id is looked at. */
     COMPLAINTS_NOT_LINKED(HttpStatus.FORBIDDEN),
     /** F-009: the same form key came again with other content or from another person. */
