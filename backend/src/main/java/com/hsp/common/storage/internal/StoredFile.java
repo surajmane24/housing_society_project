@@ -117,6 +117,12 @@ public class StoredFile extends BaseEntity {
         this.attachedAt = at;
     }
 
+    /** Another place in the same record. */
+    public void moveTo(int position) {
+        require(status == FileStatus.ATTACHED, "moved");
+        this.position = (short) position;
+    }
+
     /** Nobody can read the file from now on; the owner stays on the row as history. */
     public void remove(RemoveReason reason, Instant at) {
         require(status == FileStatus.PENDING || status == FileStatus.ATTACHED, "removed");

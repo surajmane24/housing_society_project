@@ -21,14 +21,18 @@ import com.hsp.common.storage.internal.UploadTurns;
 import com.hsp.common.tenancy.SocietyContext;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -165,9 +169,9 @@ public class FileStorageService {
     }
 
     /**
-     * Gives the owner exactly these files, in the transaction of the feature: files that are already there stay in their place, new ones
-     * (uploaded by this person, for this purpose, not expired) take the lowest free places in the given order, the others are removed and
-     * unreadable from now on. Any other id is {@code FILE_NOT_FOUND}, whatever the reason, and nothing of the save happens.
+     * Gives the owner exactly these files in exactly this order, in the transaction of the feature: the place of a file is its place in the list
+     * (B-069); when files are only taken away, the order is the same and the others keep their number. A file is already there, or new (uploaded by this person, for this purpose, not expired); the others are removed and unreadable
+     * from now on. Any other id is {@code FILE_NOT_FOUND}, whatever the reason, and nothing of the save happens.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public AttachResult attach(FilePolicy policy, OwnerRef owner, List<UUID> fileIds, UUID memberId) {
@@ -186,19 +190,40 @@ public class FileStorageService {
         Set<UUID> keep = Set.copyOf(wanted);
         List<StoredFile> gone = rows.stream().filter(f -> !keep.contains(f.getId())).toList();
         List<StoredFile> added = wanted.stream().map(byId::get).filter(f -> !f.isAttachedTo(owner)).toList();
-        Set<Integer> taken = rows.stream().filter(f -> keep.contains(f.getId()) && f.isAttachedTo(owner)).map(StoredFile::getPosition)
-                .collect(Collectors.toCollection(HashSet::new));
+        List<StoredFile> kept = wanted.stream().map(byId::get).filter(f -> f.isAttachedTo(owner)).toList();
+        boolean reordered = !kept.equals(kept.stream().sorted(Comparator.comparing(StoredFile::getPosition)).toList());
         gone.forEach(f -> f.remove(RemoveReason.DETACHED, now));
         files.flush(); // the places are free in the database before somebody else gets them (unique index)
-        int place = 1;
-        for (StoredFile f : added) {
-            while (!taken.add(place)) {
-                place++;
-            }
-            f.attachTo(owner, place, now);
+        if (!added.isEmpty() || reordered) {
+            move(kept, f -> wanted.indexOf(f.getId()) + 1);
+            added.forEach(f -> f.attachTo(owner, wanted.indexOf(f.getId()) + 1, now));
+            files.flush();
         }
-        files.flush();
-        return new AttachResult(added.size(), gone.size(), wanted.size() - added.size());
+        return new AttachResult(added.size(), gone.size(), kept.size(), reordered);
+    }
+
+    /** One file after the other, each to a place that is free: the unique index looks at every single row. When all wait for each other, one steps aside. */
+    private void move(List<StoredFile> kept, ToIntFunction<StoredFile> target) {
+        Set<Integer> taken = kept.stream().map(StoredFile::getPosition).collect(Collectors.toCollection(HashSet::new));
+        List<StoredFile> waiting = new ArrayList<>(kept);
+        while (true) {
+            waiting.removeIf(f -> f.getPosition() == target.applyAsInt(f));
+            if (waiting.isEmpty()) {
+                return;
+            }
+            StoredFile next = waiting.stream().filter(f -> !taken.contains(target.applyAsInt(f))).findFirst().orElse(null);
+            int place;
+            if (next != null) {
+                place = target.applyAsInt(next);
+            } else {
+                next = waiting.getFirst();
+                place = IntStream.rangeClosed(1, FilePolicy.HARD_MAX_PER_OWNER).filter(p -> !taken.contains(p)).max().orElseThrow();
+            }
+            taken.remove(next.getPosition());
+            taken.add(place);
+            next.moveTo(place);
+            files.flush();
+        }
     }
 
     /** The files of one record, by place. */

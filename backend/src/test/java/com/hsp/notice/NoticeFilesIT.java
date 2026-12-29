@@ -1,6 +1,7 @@
 package com.hsp.notice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -254,10 +255,29 @@ class NoticeFilesIT extends NoticeApiSupport {
         String id = published(a, "fileIds", List.of(one, two));
         change(a, id, 0, "category", "NEWS", "fileIds", List.of(one, two)).andExpect(status().isOk()).andExpect(jsonPath("$.updatedAt").doesNotExist());
         String three = picture(a);
-        assertThat(kept(change(a, id, 1, "category", "NEWS", "fileIds", List.of(two, three)).andExpect(jsonPath("$.updatedAt").exists()))).containsExactly(three, two);
+        assertThat(kept(change(a, id, 1, "category", "NEWS", "fileIds", List.of(two, three)).andExpect(jsonPath("$.updatedAt").exists()))).as("the order of the form (B-069)").containsExactly(two, three);
         assertThat((String) audit(a).getLast().get("detail")).contains("[\"files\"]", "\"filesAdded\": 1", "\"filesRemoved\": 1");
         assertThat(fileStatus(one)).isEqualTo("REMOVED");
         change(a, id, 2, "category", "NEWS", "fileIds", null).andExpect(status().isOk()).andExpect(jsonPath("$.files").isEmpty());
+    }
+
+    /** AC-B069.1, .3: the first of three is taken away and one is added at the end: it is the last one, for the committee and for residents. Another order is a change too. */
+    @Test
+    void theFilesStandInTheOrderOfTheForm() throws Exception {
+        LoggedIn a = manager();
+        LoggedIn o = owner(a, "Asha Rao");
+        String one = pdf(a);
+        String two = pdf(a);
+        String three = pdf(a);
+        String id = published(a, "fileIds", List.of(one, two, three));
+        String added = picture(a);
+        change(a, id, 0, "fileIds", List.of(two, three, added)).andExpect(status().isOk());
+        for (LoggedIn who : List.of(a, o)) {
+            open(who, id).andExpect(status().isOk()).andExpect(jsonPath("$.files[*].id", contains(two, three, added)));
+        }
+        change(a, id, 1, "fileIds", List.of(added, two, three)).andExpect(status().isOk());
+        open(o, id).andExpect(jsonPath("$.files[*].id", contains(added, two, three)));
+        assertThat((String) audit(a).getLast().get("detail")).contains("[\"files\"]", "\"filesAdded\": 0", "\"filesRemoved\": 0");
     }
 
     /** AC-2.6, 2.7: a deleted draft loses its files; the same form sent twice is one notice with its files. */
