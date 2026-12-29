@@ -1483,7 +1483,8 @@ Plan check: Phase 1 fix round in plan ✅, B-113 and B-116 in the plan ✅, bran
 2. The figures are with the coordinator. The repository is public: effect only.
 
 ### Open questions / blockers
-- None blocks. Product owner, at the end of the round: D-1 to D-45, D-41 first; none is approved. With batch 9 a ninth CI job name for B-088.
+- None blocks. Product owner, at the end of the round: D-1 to D-45, D-41 first; none is approved. With batch 7 a ninth CI job name for B-088.
+- The first run of this step (52515658056) was green, but `e2e-2` took 13:41, above the 13 minutes of the round. Cause and plan: `fix-round-plan.md` section 3.
 
 Plan check: Phase 1 fix round in plan ✅, gate G-2 closed ✅, branch ✅, step 7e → Done, next: architect (7f).
 
@@ -1513,6 +1514,6 @@ Plan check: Phase 1 fix round in plan ✅, gate G-2 closed ✅, branch ✅, step
 > 5. New defaults go on from D-46. All are "Default applied, product owner to review"; D-1 to D-45 are not approved either. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks.
 > 6. The repository is public: a weakness stands in files and commit messages by its **effect only**; no way and no figure of the measurements. No personal data, no secret.
 > 7. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). No test and no container is needed. Node 24 for commits. Stage files by name, no `git add -A`.
-> 8. Set step 7f, the criteria count (217 and yours; 106 to go and yours) and the rows of batches 7 to 9 in `fix-round-plan.md`, and B-114 and B-118 to B-122 in `docs/PROJECT_PLAN.md` with a line in the status log. Append your note to `HANDOFF.md`, commit (`P1: design — …`), push, wait for CI. Next is the **developer** for **batch 7, run 7a** (T-7.4 with AC-B107.1 to .7, then your tasks); run 7b (T-7.1 with V39, T-7.2, T-7.3) follows. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7a.
+> 8. Set step 7f, the criteria count (217 and yours; 106 to go and yours) and the rows of batches 7 to 9 in `fix-round-plan.md`, and B-114 and B-118 to B-122 in `docs/PROJECT_PLAN.md` with a line in the status log. Append your note to `HANDOFF.md`, commit (`P1: design — …`), push, wait for CI. Next is the **developer** for **batch 7, run 7a** (first the fourth part of the integration tests, `fix-round-plan.md` section 3 "The time of the CI jobs", a commit of its own; then T-7.4 with AC-B107.1 to .7, then your tasks); run 7b (T-7.1 with V39, T-7.2, T-7.3) follows. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7a.
 >
 > Report back: the decision for B-120 with its figures and what it costs a normal person, the answers to B-118, B-119, B-121, B-122 and AC-B114.5, the new criteria and defaults, the tasks of run 7a, whether V39 stays with T-7.1, the CI run, open questions, and the block.
