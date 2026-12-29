@@ -88,11 +88,11 @@ public class CallerPlaces {
 
     /** Ids only, and once in ten minutes for a caller: whoever sends thousands of requests must not fill the log. */
     private void logOnce(Kind kind, Caller caller) {
-        Instant now = clock.instant();
         boolean[] first = new boolean[1];
-        logged.compute(caller.key(), (key, before) -> {
-            first[0] = before == null || !now.isBefore(before.plus(LOG_PAUSE)) || now.isBefore(before);
-            return first[0] ? now : before;
+        Instant now = logged.compute(caller.key(), (key, before) -> {
+            Instant at = clock.instant(); // in here: a moment read before another thread wrote its own would look like a clock that was set back
+            first[0] = before == null || !at.isBefore(before.plus(LOG_PAUSE)) || at.isBefore(before);
+            return first[0] ? at : before;
         });
         if (first[0]) {
             logged.values().removeIf(at -> !now.isBefore(at.plus(LOG_PAUSE)));
