@@ -502,6 +502,12 @@ The approval of expenses by a second person is Off until the society switches it
 4. A refused invite or a refused number or address counts towards the 50 actions an hour of a Society Admin and leaves the record `ADMIN_ACTION_REFUSED`.
 5. The other Society Admins are told about a changed login address or number also when the person had a committee role in the last 7 days, or gets one within 7 days.
 
+**Phase 1 fix round, batch 7 (V39): PDFs are checked for viruses.** The migration adds two columns to `stored_file`; from that moment on the database takes no PDF without a clean check. PDFs from before stay readable and are not checked.
+
+1. **The server needs a scan service, or it does not start:** set `HSP_SCAN_HOST`. In the server definition: `COMPOSE_PROFILES=db,scan` and `HSP_SCAN_HOST=scan`, with 2 GB of memory more and a way out to `database.clamav.net`. See [Virus check of PDFs](#virus-check-of-pdfs-b-065).
+2. While the service does not answer, nobody can attach a PDF; photos and everything else work.
+3. A picture whose reading took too long says so and asks to try again (B-084). The files of a notice and of an expense stand in the order of the form (B-069); records saved before keep the order they have.
+
 ## First society and first login (F-002)
 
 The system has no sign-up. The first Society Admin is created once by the person who runs the system (the operator), then logs in with a code and invites everybody else.
