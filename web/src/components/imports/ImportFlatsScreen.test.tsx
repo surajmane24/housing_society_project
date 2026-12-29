@@ -75,6 +75,26 @@ describe('import screen (S-17, AC-11.1 to 11.4)', () => {
     expect(s.fetch).not.toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining('flat-imports') }));
   });
 
+  /** B-022 (AC-B022.2) */
+  it('shows no name of a file that the server refused, and shows the next one', async () => {
+    let refused = true;
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'POST /api/v1/flat-imports/preview': () =>
+        refused
+          ? json({ code: 'IMPORT_FILE_INVALID', status: 422, detail: 'x', reason: 'NOT_XLSX' }, 422)
+          : json(preview()),
+    });
+    renderApp(<ImportFlatsScreen />, { fetch: s.fetch });
+    await userEvent.upload(await screen.findByLabelText(/Excel file/), xlsx('fake.xlsx'));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/Chosen file/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fake\.xlsx/)).not.toBeInTheDocument();
+    refused = false;
+    await userEvent.upload(screen.getByLabelText(/Excel file/), xlsx('good.xlsx'));
+    expect(await screen.findByText('Chosen file: good.xlsx')).toBeInTheDocument();
+  });
+
   it('downloads the file with the errors and the template', async () => {
     const s = fakeServer({
       'GET /api/v1/me': () => json(admin),

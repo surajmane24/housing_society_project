@@ -78,7 +78,13 @@ export function ImportFlatsScreen() {
     }
     setFileError(undefined);
     setFile(chosen);
-    preview.mutate(chosen, { onSuccess: setChecked, onError: setFailure });
+    preview.mutate(chosen, {
+      onSuccess: setChecked,
+      onError: (e) => {
+        setFile(null); // B-022: the name of a refused file does not stay under "No file chosen"
+        setFailure(e);
+      },
+    });
   };
 
   const startImport = () => {

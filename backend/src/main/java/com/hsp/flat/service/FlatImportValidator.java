@@ -68,6 +68,8 @@ public class FlatImportValidator {
 
     public static final int MAX_MESSAGES = 500;
     private static final int SHOW = 50;
+    /** The sheet with the flats first, then by row; what one row has keeps its order. */
+    private static final Comparator<RowMessage> FILE_ORDER = Comparator.comparing((RowMessage m) -> !FlatSheets.FLATS.equals(m.sheet())).thenComparingInt(RowMessage::row);
     private static final Pattern WING_CODE = Pattern.compile("[A-Za-z0-9]{1,10}");
     private static final Pattern FLAT_NUMBER = Pattern.compile("[A-Za-z0-9][A-Za-z0-9/-]{0,9}");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
@@ -156,6 +158,9 @@ public class FlatImportValidator {
             }
             flatRows(file.sheets().getOrDefault(FlatSheets.FLATS, List.of()));
             residentRows(file.sheets().getOrDefault(FlatSheets.RESIDENTS, List.of()));
+            // B-022: the checks find them one kind after the other; people read them in the order of the file
+            plan.errors.sort(FILE_ORDER);
+            plan.warnings.sort(FILE_ORDER);
             return plan;
         }
 
