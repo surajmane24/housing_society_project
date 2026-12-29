@@ -290,6 +290,51 @@ class MigrationStepIT {
         assertThat(admin(db).queryForObject("select to_regclass('flyway_schema_history') is null", Boolean.class)).isTrue();
     }
 
+    /** B-074 (AC-B074.2) and B-075: what was taken away before V41 is as it was, and the value that was made from a text that is gone is replaced; the others stay. */
+    @Test
+    void removalsFromBeforeV41StayAsTheyWere() {
+        String db = database();
+        owner(db, "40").migrate();
+        UUID society = societyWithAMember(db);
+        JdbcTemplate jdbc = admin(db);
+        UUID member = jdbc.queryForObject("select id from society_member", UUID.class);
+        String old = "ab".repeat(32);
+        String columns = "id, society_id, created_at, created_by, updated_at, updated_by, ";
+        String audited = "?, ?, now(), 't', now(), 't', ";
+        String complaint = "insert into complaint (" + columns + "number, category, about, place, title, title_removed_at, description, status, raised_by_member_id, raised_at, answer_by, solve_from,"
+                + " solve_by, last_public_at, request_key, request_hash) values (" + audited + "?, 'LIFT', 'COMMON_AREA', 'B wing lift', ?, ?::timestamptz, 'It stops between two floors.', 'OPEN', ?, now(),"
+                + " now() + interval '4 hours', now(), now() + interval '2 days', now(), gen_random_uuid(), ?)";
+        String entry = "insert into complaint_entry (" + columns + "complaint_id, kind, audience, happened_at, actor_member_id, actor_side, round, text, text_removed_at, removed_kind, reason, request_key,"
+                + " request_hash) values (" + audited + "?, ?, ?, now() - ? * interval '1 minute', ?, 'HANDLER', 1, ?, ?::timestamptz, ?, ?, gen_random_uuid(), ?)";
+        UUID removed = UUID.randomUUID();
+        UUID whole = UUID.randomUUID();
+        jdbc.update(complaint, removed, society, 1, null, "2026-12-01 10:00:00+00", member, old);
+        jdbc.update(complaint, whole, society, 2, "Lift stops", null, member, old);
+        UUID gone = UUID.randomUUID();
+        UUID there = UUID.randomUUID();
+        UUID why = UUID.randomUUID();
+        UUID firstWork = UUID.randomUUID();
+        UUID lastWork = UUID.randomUUID();
+        jdbc.update(entry, gone, society, whole, "COMMENT", "ALL", 5, member, null, "2026-12-01 11:00:00+00", null, null, old);
+        jdbc.update(entry, there, society, whole, "COMMENT", "ALL", 4, member, "Hello?", null, null, null, old);
+        jdbc.update(entry, why, society, removed, "TEXT_REMOVED", "HANDLERS", 3, member, null, null, "TITLE", "It names a neighbour", old);
+        jdbc.update(entry, firstWork, society, whole, "WORK_GIVEN_CHANGED", "HANDLERS", 2, member, null, null, null, null, old);
+        jdbc.update(entry, lastWork, society, whole, "WORK_GIVEN_CHANGED", "HANDLERS", 1, member, null, null, null, null, old);
+        String kept = "select id, status, title, title_removed_at, description, place, search_text, version, updated_at from complaint order by number";
+        String keptEntries = "select id, kind, text, text_removed_at, removed_kind, reason, actor_member_id, happened_at, request_key, version, updated_at from complaint_entry order by happened_at";
+        List<java.util.Map<String, Object>> before = jdbc.queryForList(kept);
+        List<java.util.Map<String, Object>> entriesBefore = jdbc.queryForList(keptEntries);
+
+        assertThat(migrate(db).output()).contains("The database was at V40 and is at " + NOW + " now.");
+
+        assertThat(jdbc.queryForList(kept)).isEqualTo(before);
+        assertThat(jdbc.queryForList(keptEntries)).isEqualTo(entriesBefore);
+        assertThat(jdbc.queryForObject("select count(*) from complaint where place_removed_at is not null", Integer.class)).isZero();
+        assertThat(jdbc.queryForList("select id from complaint where request_hash = ?", UUID.class, old)).containsExactly(whole);
+        assertThat(jdbc.queryForList("select id from complaint_entry where request_hash = ?", UUID.class, old)).containsExactlyInAnyOrder(there, why, lastWork);
+        assertThat(jdbc.queryForList("select request_hash from complaint_entry union select request_hash from complaint", String.class)).hasSize(4).allMatch(h -> h.matches("[0-9a-f]{64}"));
+    }
+
     /** AC-B106.1: a backup in a new database: V13 is in its history, but the right to make temporary tables is back. Refused before anything is changed. */
     @Test
     void aRoleWithTooManyRightsIsRefusedBeforeTheMigration() {

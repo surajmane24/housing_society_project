@@ -2365,6 +2365,7 @@
     "what": {
       "TITLE": "title",
       "DESCRIPTION": "description",
+      "PLACE": "place",
       "COMMENT": "comment",
       "NOTE": "internal note",
       "RESOLUTION_NOTE": "resolution note",
@@ -2431,6 +2432,7 @@
       "removeTitle": "Remove this ({{what}})?",
       "removeText": "It cannot be brought back. In its place everybody reads that it was removed. Only the committee sees the reason.",
       "removeReason": "Reason. Only the committee sees this. (5 to 200 characters)",
+      "removeReasonHint": "The reason is kept for good and cannot be removed. Do not write names, phone numbers or the removed text in it.",
       "keep": "Keep it",
       "own": "You raised this complaint",
       "ownHint": "Here you answer as the resident. What you write here is a comment that everybody of this complaint can read."

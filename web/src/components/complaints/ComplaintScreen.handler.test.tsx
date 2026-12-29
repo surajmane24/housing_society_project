@@ -276,6 +276,7 @@ describe('taking away a text or a photo (F-009 US-11)', () => {
   it.each([
     ['title', { target: 'TITLE' }],
     ['description', { target: 'DESCRIPTION' }],
+    ['place', { target: 'PLACE' }],
     ['text of the rating', { target: 'RATING_TEXT' }],
     ['comment', { target: 'ENTRY_TEXT', targetId: 'e5' }],
     ['Photo 1 of the complaint', { target: 'PHOTO', targetId: 'p1' }],
@@ -287,6 +288,9 @@ describe('taking away a text or a photo (F-009 US-11)', () => {
             status: 'CLOSED',
             closedHow: 'CONFIRMED',
             actions: {},
+            about: 'COMMON_AREA',
+            flatLabel: null as never,
+            place: 'B wing lift',
             photos: [photo({})] as never,
             rating: { stars: 2, text: 'words', ratedAt: '2026-12-22T07:30:00Z' } as never,
             timeline: [step('e5', 'COMMENT', { text: 'Hello?' })],
@@ -295,6 +299,10 @@ describe('taking away a text or a photo (F-009 US-11)', () => {
       { [REMOVALS]: () => json(handled()) },
     );
     await press(`Remove: ${what}`);
+    // B-074 (AC-B074.4): read before the first letter, also with a screen reader
+    expect(screen.getByLabelText(WHY)).toHaveAccessibleDescription(
+      'The reason is kept for good and cannot be removed. Do not write names, phone numbers or the removed text in it.',
+    );
     await inDialog('Remove');
     expect(await screen.findByText('This field is required')).toBeInTheDocument();
     type(WHY, 'A phone number');
@@ -318,6 +326,9 @@ describe('taking away a text or a photo (F-009 US-11)', () => {
         handled({
           title: null as never,
           titleRemovedAt: '2026-12-21T06:30:00Z',
+          about: 'COMMON_AREA',
+          flatLabel: null as never,
+          placeRemovedAt: '2026-12-21T06:30:00Z',
           photos: [photo({ id: null, kind: null, state: 'REMOVED' })] as never,
           timeline: [step('e5', 'NOTE', { audience: 'HANDLERS', textRemovedAt: '2026-12-21T06:30:00Z' })],
         }),
@@ -327,6 +338,9 @@ describe('taking away a text or a photo (F-009 US-11)', () => {
     expect(screen.getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
       'Remove: description',
     ]);
+    expect(screen.getByTestId('complaint-about')).toHaveTextContent(
+      'Common area (Removed by the committee on 21-Dec-2026)',
+    );
   });
 });
 

@@ -1390,7 +1390,7 @@
             "type" : "string"
           },
           "target" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "ENTRY_TEXT", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "targetId" : {
@@ -3004,6 +3004,10 @@
           "place" : {
             "type" : "string"
           },
+          "placeRemovedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "raisedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -3110,7 +3114,7 @@
             "type" : "integer"
           },
           "removedKind" : {
-            "enum" : [ "TITLE", "DESCRIPTION", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
+            "enum" : [ "TITLE", "DESCRIPTION", "PLACE", "COMMENT", "NOTE", "RESOLUTION_NOTE", "REASON", "RATING_TEXT", "PHOTO" ],
             "type" : "string"
           },
           "round" : {
@@ -6772,6 +6776,10 @@
             "type" : "array"
           },
           "place" : {
+            "type" : "string"
+          },
+          "placeRemovedAt" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "raisedAt" : {

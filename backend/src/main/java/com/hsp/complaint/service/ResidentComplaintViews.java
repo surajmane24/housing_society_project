@@ -55,7 +55,7 @@ class ResidentComplaintViews {
         String flatLabel = c.getFlatId() == null ? null : flats.labels(List.of(c.getFlatId())).get(c.getFlatId());
         Places places = photos.places(photoRows.publicPhotos(c.getId()), me);
         List<ResidentEntry> timeline = entries.publicTimeline(c.getId()).stream().map(e -> entry(e, places)).toList();
-        return new ResidentComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), flatLabel, c.getPlace(), c.getTitle(), c.getTitleRemovedAt(), c.getDescription(),
+        return new ResidentComplaintView(c.getId(), c.getNumber(), c.getCategory(), c.getAbout(), c.getFlatId(), flatLabel, c.getPlace(), c.getPlaceRemovedAt(), c.getTitle(), c.getTitleRemovedAt(), c.getDescription(),
                 c.getDescriptionRemovedAt(), c.getStatus(), c.getClosedHow(), c.getClosedAt(), c.getRaisedAt(), c.getLastPublicAt(), statusVersion(c), reopenedTimes(c), confirmUntil(c),
                 places.ofComplaint(), timeline, rating(c), actions(c, clock.instant()));
     }

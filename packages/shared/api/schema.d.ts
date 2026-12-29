@@ -3244,7 +3244,7 @@ export interface components {
         ComplaintRemovalForm: {
             reason?: string;
             /** @enum {string} */
-            target: "TITLE" | "DESCRIPTION" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
+            target: "TITLE" | "DESCRIPTION" | "PLACE" | "ENTRY_TEXT" | "RATING_TEXT" | "PHOTO";
             /** Format: uuid */
             targetId?: string;
         };
@@ -3982,6 +3982,8 @@ export interface components {
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
             /** Format: date-time */
+            placeRemovedAt?: string;
+            /** Format: date-time */
             raisedAt: string;
             raiser: components["schemas"]["HandlerRaiser"];
             raiserActions?: components["schemas"]["ResidentActions"];
@@ -4025,7 +4027,7 @@ export interface components {
             /** Format: int32 */
             removedCount?: number;
             /** @enum {string} */
-            removedKind?: "TITLE" | "DESCRIPTION" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
+            removedKind?: "TITLE" | "DESCRIPTION" | "PLACE" | "COMMENT" | "NOTE" | "RESOLUTION_NOTE" | "REASON" | "RATING_TEXT" | "PHOTO";
             /** Format: int32 */
             round: number;
             /** Format: date-time */
@@ -5615,6 +5617,8 @@ export interface components {
             number: number;
             photos: components["schemas"]["ResidentPhoto"][];
             place?: string;
+            /** Format: date-time */
+            placeRemovedAt?: string;
             /** Format: date-time */
             raisedAt: string;
             rating?: components["schemas"]["ResidentRating"];

@@ -11,6 +11,7 @@ import com.hsp.complaint.entity.EntryKind;
 import com.hsp.complaint.entity.RemovedKind;
 import com.hsp.complaint.entity.ReminderKind;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,6 +81,28 @@ class ComplaintSchemaIT extends ComplaintApiSupport {
         refused("ck_complaint_place", "complaint", complaintRow(raiser, null, "place", ""));
         complaint(raiser, null, "place", "B wing lift, 3rd floor");
         complaint(raiser, null);
+    }
+
+    /** V41 (B-074). */
+    @Test
+    void aPlaceThatWasTakenAway() {
+        refused("ck_complaint_place_removed", "complaint", complaintRow(raiser, null, "place", "B wing lift", "place_removed_at", now())); // removed and still there
+        refusedComplaint("ck_complaint_place_removed", "place_removed_at", now()); // a flat never had one
+        complaint(raiser, null, "place_removed_at", now());
+    }
+
+    /** V41 (B-075): the planner of the database keeps no sample of a text, or of a value that is made from one. */
+    @Test
+    void noSampleOfAText() {
+        for (int i = 0; i < 30; i++) {
+            UUID c = complaint(raiser, null, "title", "Samplezz title", "description", "Samplezz description", "place", "Samplezz place", "work_given_to", "Samplezz work", "request_hash", "5a".repeat(32));
+            entry(handler, c, "COMMENT", "HANDLER", "text", "Samplezz text", "request_key", UUID.randomUUID(), "request_hash", "5b".repeat(32));
+        }
+        db.execute("analyze complaint");
+        db.execute("analyze complaint_entry");
+        List<Map<String, Object>> samples = db.queryForList("select * from pg_stats where tablename in ('complaint', 'complaint_entry')");
+        assertThat(samples).isNotEmpty();
+        assertThat(samples.toString().toLowerCase(java.util.Locale.ROOT)).contains("lift").doesNotContain("samplezz").doesNotContain("5a".repeat(32)).doesNotContain("5b".repeat(32));
     }
 
     @Test

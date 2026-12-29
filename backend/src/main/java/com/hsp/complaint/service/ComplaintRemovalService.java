@@ -38,6 +38,7 @@ public class ComplaintRemovalService {
     enum Target {
         TITLE,
         DESCRIPTION,
+        PLACE,
         ENTRY_TEXT,
         RATING_TEXT,
         PHOTO;
@@ -144,6 +145,11 @@ public class ComplaintRemovalService {
                 requireThere(c.getDescription(), c.getDescriptionRemovedAt());
                 c.removeDescription(at);
                 yield RemovedKind.DESCRIPTION;
+            }
+            case PLACE -> {
+                requireThere(c.getPlace(), c.getPlaceRemovedAt());
+                c.removePlace(at);
+                yield RemovedKind.PLACE;
             }
             case RATING_TEXT -> {
                 requireThere(c.getRatingText(), c.getRatingTextRemovedAt());

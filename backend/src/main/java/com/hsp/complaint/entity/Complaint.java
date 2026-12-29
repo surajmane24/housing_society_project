@@ -39,8 +39,11 @@ public class Complaint extends BaseEntity {
     @Column(name = "flat_id", updatable = false)
     private UUID flatId;
 
-    @Column(name = "place", updatable = false, length = 80)
+    @Column(name = "place", length = 80)
     private String place;
+
+    @Column(name = "place_removed_at")
+    private Instant placeRemovedAt;
 
     @Column(name = "title", length = 120)
     private String title;
@@ -271,6 +274,11 @@ public class Complaint extends BaseEntity {
         descriptionRemovedAt = at;
     }
 
+    public void removePlace(Instant at) {
+        place = null;
+        placeRemovedAt = at;
+    }
+
     public void removeRatingText(Instant at) {
         ratingText = null;
         ratingTextRemovedAt = at;
@@ -295,6 +303,7 @@ public class Complaint extends BaseEntity {
     public ComplaintAbout getAbout() { return about; }
     public UUID getFlatId() { return flatId; }
     public String getPlace() { return place; }
+    public Instant getPlaceRemovedAt() { return placeRemovedAt; }
     public String getTitle() { return title; }
     public Instant getTitleRemovedAt() { return titleRemovedAt; }
     public String getDescription() { return description; }

@@ -106,6 +106,9 @@ describe('one complaint for the person who raised it, on the phone (S-57; F-009 
         mine({
           title: null as never,
           titleRemovedAt: '2026-12-21T06:30:00Z',
+          about: 'COMMON_AREA',
+          flatLabel: null as never,
+          placeRemovedAt: '2026-12-21T06:30:00Z',
           description: null as never,
           descriptionRemovedAt: '2026-12-21T06:30:00Z',
           photos: [
@@ -117,6 +120,7 @@ describe('one complaint for the person who raised it, on the phone (S-57; F-009 
       ),
     );
     expect(await screen.findAllByText('Removed by the committee on 21-Dec-2026')).toHaveLength(3);
+    expect(screen.getByText('Common area (Removed by the committee on 21-Dec-2026)')).toBeTruthy(); // B-074
     expect(screen.getAllByTestId('photo-gone')).toHaveLength(2);
     expect(screen.getByText('Photo removed')).toBeTruthy();
     expect(screen.getByText('Photo deleted 12 months after closing')).toBeTruthy();
