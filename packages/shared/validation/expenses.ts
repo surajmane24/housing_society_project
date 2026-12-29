@@ -102,11 +102,12 @@ export function checkExpense(v: ExpenseFormValues, today: string): Record<string
   else if (!(EXPENSE_CATEGORIES as readonly string[]).includes(v.category)) e.category = 'validation.invalid';
 
   const vendor = clean(v.vendor);
-  if (vendor !== '' && isSafeText(vendor) && !startsWithLetterOrDigit(vendor)) e.vendor = 'validation.text';
+  if (vendor !== '' && isSafeText(vendor) && !startsWithLetterOrDigit(vendor)) e.vendor = 'validation.vendorStart';
   else put('vendor', textProblem(v.vendor, EXPENSE_LIMITS.vendorMin, EXPENSE_LIMITS.vendorMax));
 
   const amount = paise(v.amount.trim());
   if (v.amount.trim() === '') e.amount = 'validation.required';
+  else if (/^[\d.,]*,[\d.,]*$/.test(v.amount.trim())) e.amount = 'validation.amountCommas';
   else if (amount === null || amount < 1n || amount > paise(EXPENSE_LIMITS.amountMax)!)
     e.amount = 'validation.amountRange';
 

@@ -117,8 +117,12 @@ class ExpenseRulesTest {
         assertThat(vendor(" A ")).containsExactly("vendor:validation.size");
         assertThat(vendor("a".repeat(101))).containsExactly("vendor:validation.size");
         assertThat(vendor("   ")).containsExactly("vendor:validation.required");
-        for (String bad : new String[] {"=1+1", "@home", "-5", "<b>x</b>", "Tanker\n", "\tTanker", "a\u0000b", "a\u200Bb", "\uD800ab"}) {
+        for (String bad : new String[] {"Tanker\n", "\tTanker", "a\u0000b", "a\u200Bb", "\uD800ab"}) {
             assertThat(vendor(bad)).as(bad).containsExactly("vendor:validation.text");
+        }
+        // AC-B059.1: the text names the first character
+        for (String bad : new String[] {"=1+1", "@home", "-5", "<b>x</b>", "\u00a0Tanker"}) {
+            assertThat(vendor(bad)).as(bad).containsExactly("vendor:validation.vendorStart");
         }
     }
 

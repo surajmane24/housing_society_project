@@ -159,6 +159,32 @@ class ExpenseCreateIT extends ExpenseApiSupport {
         }
     }
 
+    /** AC-B059.1, .2: the texts say what to change, in the language of the caller (hi and mr are drafts, D-14); an exponent is no comma. */
+    @Test
+    void theFirstSignAndTheCommasAreNamed() throws Exception {
+        LoggedIn a = treasurer();
+        Map<String, List<String>> texts = Map.of("en", List.of("Paid to must start with a letter or a digit.", "Type the amount without commas, for example 12500.00."),
+                "hi", List.of("\"किसे भुगतान किया\" किसी अक्षर या अंक से शुरू होना चाहिए।", "राशि बिना अल्पविराम के लिखें, जैसे 12500.00।"),
+                "mr", List.of("\"कोणाला दिले\" अक्षराने किंवा अंकाने सुरू झाले पाहिजे.", "रक्कम स्वल्पविरामाशिवाय लिहा, उदा. 12500.00."));
+        for (var language : texts.entrySet()) {
+            for (String vendor : List.of("<b>x</b>", "=1+1")) {
+                inLanguage(a, language.getKey(), form("vendor", vendor)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("vendor")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.vendorStart"))
+                        .andExpect(jsonPath("$.fieldErrors[0].message").value(language.getValue().get(0)));
+            }
+            for (String amount : List.of("12,500.00", "1,00,000")) {
+                inLanguage(a, language.getKey(), form("amount", amount)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("amount")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.amountCommas"))
+                        .andExpect(jsonPath("$.fieldErrors[0].message").value(language.getValue().get(1)));
+            }
+        }
+        create(a, form("amount", "1e2")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("amount")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.money"));
+        create(a, form("amount", "1,a")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("amount")).andExpect(jsonPath("$.fieldErrors[0].messageKey").value("validation.money"));
+        assertThat(count("expense", a)).isZero();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions inLanguage(LoggedIn a, String language, Map<String, Object> form) throws Exception {
+        return send(a, post(API).header("Idempotency-Key", UUID.randomUUID().toString()).header("Accept-Language", language).contentType(MediaType.APPLICATION_JSON).content(body(form)));
+    }
+
     /** AC-9.7 (B-051): the number of files is looked at first, and a large body is not even read. */
     @Test
     void manyFileIdsFast() throws Exception {

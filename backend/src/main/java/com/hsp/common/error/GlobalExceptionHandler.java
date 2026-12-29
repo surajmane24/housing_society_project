@@ -174,7 +174,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest webRequest) {
         if (ex.getCause() instanceof tools.jackson.databind.exc.InvalidFormatException ife && numberKey(ife.getTargetType()) != null && !ife.getPath().isEmpty()) {
-            String key = numberKey(ife.getTargetType());
+            String key = withCommas(ife) ? "validation.amountCommas" : numberKey(ife.getTargetType());
             HttpServletRequest request = servlet(webRequest);
             return respond(validation(request, List.of(new FieldErrorDto(pathOf(ife), key, problems.message(key, request)))));
         }
@@ -207,6 +207,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         return path.toString();
+    }
+
+    /** B-059: an amount as people write it, {@code 12,500.00}; the text says to leave the commas out. Only at a field that is called an amount. */
+    private static boolean withCommas(tools.jackson.databind.exc.InvalidFormatException ife) {
+        return ife.getTargetType() == java.math.BigDecimal.class && ife.getValue() instanceof String text && text.strip().matches("[0-9.,]*,[0-9.,]*")
+                && pathOf(ife).endsWith("amount");
     }
 
     /** The text for a refused number of this type; null for every other type. */

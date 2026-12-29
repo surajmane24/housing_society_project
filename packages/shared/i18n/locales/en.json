@@ -230,6 +230,8 @@
     "flatsNotForAll": "Flats are chosen only for Selected flats",
     "noFlats": "The society has no flats yet",
     "amountRange": "Enter an amount from {{min}} to {{max}} with at most 2 decimals",
+    "amountCommas": "Type the amount without commas, for example 12500.00.",
+    "vendorStart": "Paid to must start with a letter or a digit.",
     "range": "Choose 1 to 5 stars",
     "complaint": {
       "flat": "Choose one of the flats you are linked to now"

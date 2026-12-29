@@ -79,7 +79,7 @@ public final class ExpenseRules {
         if (c.vendor() == null) {
             v.add(required("vendor"));
         } else if (TextRules.isSafe(c.vendor()) && !TextRules.startsWithLetterOrDigit(c.vendor())) {
-            v.add(new FieldViolation("vendor", "validation.text"));
+            v.add(new FieldViolation("vendor", "validation.vendorStart"));
         } else {
             checkText(v, "vendor", c.vendor(), VENDOR_MIN, VENDOR_MAX);
         }

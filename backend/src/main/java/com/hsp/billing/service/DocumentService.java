@@ -226,11 +226,12 @@ public class DocumentService {
         }
     }
 
+    /** The words of the screens (F-006 BR-7, B-049): {@code billing.chargeCategory} in the English texts of web and phone; {@code OneTimeTesterIT} compares them. */
     private static String categoryText(ChargeCategory c) {
         return switch (c) {
-            case REPAIRS -> "Repairs";
-            case EVENT -> "Event";
-            case FINE -> "Fine";
+            case REPAIRS -> "Repairs and works";
+            case EVENT -> "Event or festival";
+            case FINE -> "Fine / penalty";
             case OTHER -> "Other";
         };
     }

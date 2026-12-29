@@ -10,6 +10,8 @@ import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.notification.NotificationTestSupport;
 import com.hsp.people.entity.Member;
 import com.jayway.jsonpath.JsonPath;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -252,10 +254,12 @@ class OneTimeTesterIT extends OneTimeSupport {
 
     /** TC-6.4, B-049 (AC-B049.1): the PDF names the category with the words of the screens (BR-7), read here from the English texts of web and phone. */
     @Test
-    void categoryOnThePdf_recorded() throws Exception {
+    void categoryOnThePdf_asOnTheScreens() throws Exception {
         society("QI", 1, "500.00", TODAY, JAN, OFF);
         useCharges();
-        for (var c : Map.of("REPAIRS", "Repairs", "EVENT", "Event", "FINE", "Fine", "OTHER", "Other").entrySet()) {
+        Map<String, String> words = JsonPath.read(Files.readString(Path.of("../packages/shared/i18n/locales/en.json")), "$.billing.chargeCategory");
+        assertThat(words).containsExactlyInAnyOrderEntriesOf(Map.of("REPAIRS", "Repairs and works", "EVENT", "Event or festival", "FINE", "Fine / penalty", "OTHER", "Other"));
+        for (var c : words.entrySet()) {
             String b = oneTimeBill(charges.issueId(admin, ChargesApi.form("Levy", c.getKey(), null, "FIXED_PER_FLAT", "\"10.00\"", "ALL_FLATS", null, DUE)), flats.get(0));
             String t = PdfText.of(api.get(admin, "/api/v1/bills/" + b + "/pdf").andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
             assertThat(t.replaceAll("\\s+", " ")).contains("Category " + c.getValue() + " Charge date");

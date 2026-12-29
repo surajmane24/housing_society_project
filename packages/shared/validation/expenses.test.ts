@@ -31,6 +31,14 @@ describe('checkExpense (F-007 AC-1.4 to 1.6, the same answers as the backend)', 
     expect(checkExpense({ ...good, [field]: value }, data.today)).toEqual(key ? { [field]: key } : {});
   });
 
+  // AC-B059.2: the amount as people write it; the text says what to change
+  it.each(['12,500.00', '1,00,000', '12.500,00', ' 1,5 '])('an amount with commas is named as such: %s', (amount) => {
+    expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountCommas' });
+  });
+  it.each(['1e3', 'a,b', '1.234', '-1,000'])('other wrong amounts keep their text: %s', (amount) => {
+    expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountRange' });
+  });
+
   it('names every wrong field at once', () => {
     const empty = { ...good, expenseDate: '', category: '', vendor: '', amount: '' };
     expect(checkExpense(empty, data.today)).toEqual({
@@ -41,7 +49,7 @@ describe('checkExpense (F-007 AC-1.4 to 1.6, the same answers as the backend)', 
     });
   });
 
-  it.each(['1e2', '1E2', '12,500', '₹5', '.5', '5.', '+5', 'abc', '१२', '0x10', 'Infinity'])(
+  it.each(['1e2', '1E2', '₹5', '.5', '5.', '+5', 'abc', '१२', '0x10', 'Infinity'])(
     'refuses the amount %s',
     (amount) => {
       expect(checkExpense({ ...good, amount }, data.today)).toEqual({ amount: 'validation.amountRange' });

@@ -37,7 +37,7 @@ class OneTimeBillPdfIT extends OneTimeSupport {
         String number = owner.queryForObject("select bill_number from bill where id = ?::uuid", String.class, bill);
         assertThat(r.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("Bill-" + number.replace('/', '-') + ".pdf");
         String t = PdfText.of(r.getResponse().getContentAsByteArray());
-        assertThat(t).contains("One-time charge").contains("Bill number " + number).contains("Charge Lift repair contribution").contains("Category Repairs").contains("Charge date 23-Dec-2026").contains("Due date 07-Jan-2027")
+        assertThat(t).contains("One-time charge").contains("Bill number " + number).contains("Charge Lift repair contribution").contains("Category Repairs and works").contains("Charge date 23-Dec-2026").contains("Due date 07-Jan-2027")
                 .contains("Flat PA-1").contains("Billed to Asha Patil").contains("Lift repair contribution fixed ₹10,000.00").contains("Total ₹10,000.00").contains("simple interest 12.00 % a year")
                 .contains("Paid ₹4,000.00").contains("₹6,000.00").contains("Decided in the SGM").contains("Pay by UPI")
                 .doesNotContain("Maintenance bill").doesNotContain("Bill date").doesNotContain("null");
@@ -65,7 +65,7 @@ class OneTimeBillPdfIT extends OneTimeSupport {
         society("PC", 1, "500.00", TODAY, YearMonth.of(2027, 1), OFF);
         useCharges();
         String t = PdfText.of(pdf(issued("<b>A & B</b> &lt; {flat} $1", "FINE", "<img src=http://example.com/x> javascript:alert(1)")));
-        assertThat(t).contains("<b>A & B</b> &lt; {flat} $1").contains("<img src=http://example.com/x> javascript:alert(1)").contains("Category Fine");
+        assertThat(t).contains("<b>A & B</b> &lt; {flat} $1").contains("<img src=http://example.com/x> javascript:alert(1)").contains("Category Fine / penalty");
     }
 
     @Test
@@ -73,6 +73,6 @@ class OneTimeBillPdfIT extends OneTimeSupport {
         society("PD", 1, "500.00", TODAY, YearMonth.of(2027, 1), OFF);
         useCharges();
         String t = PdfText.of(pdf(issued("गणपती वर्गणी", "EVENT", "सर्वसाधारण सभा")));
-        assertThat(t).doesNotContain("?").contains("गण").contains("Category Event").contains("₹10,000.00");
+        assertThat(t).doesNotContain("?").contains("गण").contains("Category Event or festival").contains("₹10,000.00");
     }
 }
