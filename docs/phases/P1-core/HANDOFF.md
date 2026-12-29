@@ -1831,3 +1831,63 @@ Plan check: Phase 1 fix round in plan ✅, batch 9 Built ✅, branch ✅, step 8
 > 9. Write "Batch 10" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test, the list of the reason fields, and every older test with a changed expectation (also renamed ones and those of web, phone and shared); add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 10 to "Built" in `fix-round-plan.md` (section 2 step 8 and the table of section 3) and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 11**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 11.
 >
 > Report back: each task with its commit, the criteria met and not met, the list of reason fields, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.
+
+---
+## 2026-12-30 04:43 — developer → developer, batch 11
+**Feature:** Phase 1 phase-end fix round, step 8, batch 10  **Stage result:** DONE
+**Plan status set to:** batch 10 "Built", next batch 11
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit of the code:** `0696a998`; the commit with this note changes documents only  **Pushed:** yes
+
+### What I did
+- B-048, B-055, B-057, B-050, B-049, B-059, B-052 and B-060 are built: 27 of 27 criteria met in the tests (`03-dev-notes.md`, "Batch 10", section 6). No migration.
+- Every reason field is listed (section 3), who sees what of bills and late fees (section 4), and what can still be worked out from the one sum.
+- CI 52632286280 green in all ten jobs; times in section 10.
+
+### Self-verification
+- Input items covered: 8 of 8. Older tests with a changed expectation: section 7, each with its rule. Nobody looked at the new row and texts by eye (section 9).
+
+### For batch 11
+1. **V42 is yours** (`V42__natural_label_order.sql`). Seven lists follow a migration (13.7 row 13); a generated column rewrites its table, so look at the time of the step on a full table.
+2. **B-043 touches lists only.** `BillMapper`, the rows of the late fee and `BillingVisibility` need no change. The rows of the late fee are in the order of the bill number, not of the flat.
+3. **B-087:** the search of payments goes through `SearchText`; look at `TextRules` and `@SafeText` before you write a check of its own.
+4. **B-024:** a new row stands on a resident's bill since batch 10, "Earlier dues of the flat". Take the pictures of a bill that has it; the Hindi and Marathi words are drafts.
+5. **B-104:** `GET /status` is a new address: `CallerPlaces` (batch 7) counts it like every other.
+6. **CI:** new integration tests go where there is room (section 10).
+7. Commit with `git add` by name, and check `git status` before: two tasks in one file need care.
+
+### Open questions / blockers
+- None blocks batch 11. For the Manager: **B-127** (new proposal, the name of a charge head counts storage units), with B-123 to B-126.
+- Product owner, at the end of the round: D-1 to D-53, none approved. With D-24: the rest that the one sum still tells (`03-dev-notes.md`, "Batch 10", section 4).
+
+Plan check: Phase 1 fix round in plan ✅, batch 10 Built ✅, branch ✅, step 8 → next: developer (batch 11).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, **step 8: batch 11**, the last one (B-043 with V42, B-022, B-087, the part of B-024, B-007 O-4, B-104), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, batch 11** (`docs/phases/P1-core/`), the last batch. Batch 10 is built.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 8, section 3 "Batch 11" and "The time of the CI jobs") → `docs/phases/P1-core/02-design.md` (section 4 with V42, the items of batch 11 in 5.8 and section 6, section 9 "Batch 11", 13.2 and 13.9 for B-104, 13.7 rows 4, 13, 20 and 24) → `docs/phases/P1-core/01-requirements.md` (AC-B043.x, AC-B022.x, AC-B087.x, AC-B024.x, AC-B007.x; AC-B104.1 to .4 are the conditions (1) to (4) of 13.2) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 10") → `docs/FEATURE_REGISTRY.md` → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 8 says "Batch 10: Built", the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your tasks, in this order, one commit each (`P1: dev — B-XXX <what>`):
+>    - **T-11.1 (B-043):** migration **V42** (`V42__natural_label_order.sql`): the function `hsp_natural_key` and a stored generated column beside every stored flat label that a list sorts by; `SortableFields` maps the sort once; the cell "Status" of a due shows the existing text of its state, or "-". List every list that sorts by flat label. AC-B043.1 to .3, `NaturalOrderIT` over each of them and across two pages.
+>    - **T-11.2 (B-022):** the warnings of a flat import stand in the order of the file; no name of a refused file stays. AC-B022.1, .2.
+>    - **T-11.3 (B-087):** the heading of the overdue list on the phone in three languages; no word of the column "Payment" broken at 390 px in Hindi and Marathi; a zero byte in the search of payments and a year of 9 digits give 400 with the field. AC-B087.1 to .3.
+>    - **T-11.4 (B-024, the part):** pictures of the main screens in Hindi and Marathi at 1280 and 390 px by a browser script, into `docs/phases/P1-core/pictures/<hi|mr>/<width>/`. AC-B024.1, .2. Invented data only: look at every picture before you commit it. The item stays **open** until the product owner or a reader he names has read them.
+>    - **T-11.5 (B-007, point O-4 only):** the test that the one retry after a 429 uses the renewal token stored **now**. AC-B007.1, .2. DC-1 to DC-17 stay open and not run; this test is no device check.
+>    - **T-11.6 (B-104):** `GET /api/v1/status`, with a login, only `{ "status": "UP" }` and `Cache-Control: no-store`; "System status" on web and phone asks it. `/actuator` stays closed at the proxy. Default D-34. AC-B104.1 to .4, with `StatusIT`, `useHealth.test.tsx`, `smoke.sh` and the browser test of the page.
+> 5. Rules that are easy to miss: never edit an applied migration (V41 is the newest one there); V42 is the only one of this batch, a second one needs the architect. Seven lists follow a migration (13.7 row 13: `HealthAndFlywayIT`, `RlsInventoryIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules`, `NoSecretAnywhereIT`, `MigrationStepIT`, which runs it as an owner without superuser rights). A server starts only after the migration step, so the job `server` must be green. The order is made in the database, so it holds across pages; the order by other columns, the paging and the exports must not change. A new address needs the API sync, a permission test for every role and without a login. No text of this batch goes out as a mail. If a figure of the design does not work in practice, list it and come back before you change it.
+> 6. Defaults (D-34 and the others) are "Default applied, product owner to review". Do not present any default as approved. Hindi and Marathi texts are drafts (D-14). Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement. No personal data, no secret, also in no picture. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database, his `.env`); the pictures need a server, a database and ports of their own. At most two backend test parts at a time, only with 3 GB of memory free, and the scan service never next to a test part. Node 24 for commits. Stage files by name, no `git add -A`. Read a test result before you commit, as a step of its own.
+> 9. Write "Batch 11" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test, the list of the lists that sort by flat label, and every older test with a changed expectation (also renamed ones and those of web, phone and shared); add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 11 to "Built" in `fix-round-plan.md` (section 2 step 8 and the table of section 3) and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **tester** for the **final run** (step 9, sections 7 and 7a of the plan), then the security tester. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for the tester.
+>
+> Report back: each task with its commit, the criteria met and not met, the lists that sort by flat label, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.

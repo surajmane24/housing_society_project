@@ -1434,3 +1434,152 @@ No test was removed, switched off or loosened.
 The limit is 13:00. **`backend-integration-4` was above it once (14:02, all green):** the new test of B-075 read every row of every table, also the many rows that other classes leave. It reads the rows of its own society and those of no society now; what it finds is the same. Part 4 is still the longest: put new classes of notices, complaints, flats, expenses and reports there with care.
 
 **Self-check list:** 1 viewers: raiser, neighbour, handler, handler of another society and a stranger for the place (section 3); a tenant, a family member and a former resident only in the older tests, their rights did not change. 2 traps of the design (13.7 rows 13, 14, 16, 17, 19, 25): sections 2, 5 and 6; no text of this batch goes out as a mail. 3 deviations: section 7, none gives a person more to see. 4 inputs: reasons too short, too long, with control characters; hostile files. 5 screens: not by eye, see section 8. 6 nothing weakened: section 6. 7 format, lint and CI green.
+
+---
+# Batch 10 (B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060)
+**Date:** 2026-12-30 · **Round:** step 8, batch 10 · **Design:** `02-design.md` 5.8, 8.1, 13.7 rows 2, 14, 16 and 18, D-32 · **Commits:** `804e2b53` (B-048), `96a7599f` (B-055, B-057), `7f44f602` (B-050), `f166f1c3` (B-049, B-059), `9c71dfe9` (B-052), `0696a998` (B-060), and the last one with these notes. **No migration.**
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] T-10.1 (B-048) · [x] T-10.2 (B-055, B-057) · [x] T-10.3 (B-050)
+- [x] T-10.4 (B-049, B-059) · [x] T-10.5 (B-052) · [x] T-10.6 (B-060)
+
+## 2. How it works now
+- **A link without a date (B-048):** a tenant's link that has no date of its own and whose tenancy is deleted gives no bill, payment, due, receipt or money message. One such link also no longer disturbs the messages of the other people of the flat. `FlatBillingFacts` has one rule for one person and for many.
+- **Reasons (B-055, B-057):** `ReasonRules` with `@ReasonText` on the server, `reasonSchema` in shared for web and phone, both proved by the same 38 cases of `reason-rules.json`. Every kind of space, and the five signs that cannot be seen (U+200B to U+200D, U+2060, U+FEFF), are taken off both ends; then 5 to 200 characters are counted; the cleaned text is stored.
+- **Characters (B-050, default D-32):** a character is a code point, on the server, on the web and on the phone. An emoji is one, a Devanagari letter and its vowel sign are two. Title 3 to 60, description up to 200 as before.
+- **Texts (B-049, B-059):** the bill PDF names the category as the English screens do (the test reads the words from `en.json`). "Paid to must start with a letter or a digit." and "Type the amount without commas, for example 12500.00." in three languages, on the server and in the form.
+- **Earlier dues of the flat (B-052, defaults D-1, D-24):** `BillMapper.forResident` asks `BillingVisibility` which late bills the reader may see. Those keep their row; the others are one sum, `earlierDuesAmount`, the last row of the table. It is absent when nothing is hidden. The committee answer (`forCommittee`) is as before.
+- **The approval of expenses (B-060, default D-2):** in the transaction that saves the switch, a message (Inbox and push, no e-mail) to every other Active Society Admin and Treasurer: who, on or off, when, and what it means. Its key is the audit row of the change.
+
+## 3. Every reason field found
+| Place | Length | Checked by | Test |
+|---|---|---|---|
+| Cancel a bill | 5 to 200 | `@ReasonText` | `ReasonPlacesIT.cancelABill` |
+| Cancel a one-time charge | 5 to 200 | `@ReasonText` | `ReasonPlacesIT.cancelACharge` |
+| Cancel the bills of a month | 5 to 200 | `@ReasonText` | `ReasonPlacesIT.reverseAPaymentWaiveAFeeCancelAMonth` |
+| Reverse a payment | 5 to 200 | `@ReasonText` | The same |
+| Waive a late fee | 5 to 200 | `@ReasonText` | The same |
+| Cancel an expense, reject an expense | 5 to 200 | Service, `ReasonRules.require` | `ExpenseTesterIT.aReasonPaddedWithNoBreakSpaces_refused` |
+| Withdraw a notice | 5 to 200 | Service, `ReasonRules.require` | `NoticeChangeWithdrawIT` |
+| Take away a text or a photo of a complaint | 5 to 200 | Service, `ComplaintRules` | `ComplaintTextRemovalIT` |
+| A handler opens a complaint again | 5 to 200 | Service, `ComplaintRules` | `ComplaintStepsIT` |
+| The resident says "not solved" | 5 to **500** (F-009) | Service, same cleaning | `ComplaintRaiserStepsIT` |
+| The resident withdraws a complaint | **0** to 200 (F-009) | Service, same cleaning; only invisible signs count as no reason | `ComplaintRaiserStepsIT.withdraw` |
+
+`ReasonFieldsTest` finds a new form with a field `reason` that follows no rule. **Old reasons stay as they are stored** and are shown as before: no reason can be edited in HSP, so none is checked again. The hint of B-074 beside the reason of a removal is still there.
+
+## 4. Who sees what
+**B-048 (`LinkWithoutDateIT`, `LinkReadsSecurityTesterIT.sec10_…_givesNoBill`)**
+
+| Reader | List, bill, PDF, dues, payments, receipts, messages |
+|---|---|
+| Tenant whose link has no date and whose tenancy is deleted | Nothing; a bill or payment by its address is 404 |
+| Tenant with a date, of his own or of his tenancy | From his move-in, as before |
+| Owner without a date | Everything of the flat, as before |
+| Owner with a date | From his date, the open ones and those paid since, as before |
+| Former tenant, owner of another flat, another society | Nothing, 404, as before |
+| Family member | 403, as before |
+| Society Admin, Treasurer | Everything, as before |
+
+**B-052 (`LateFeeDetailsIT`; the same check on the API and on the PDF of every reader)**
+
+| Reader | Rows of the late fee |
+|---|---|
+| Society Admin, Treasurer, owner without a date | One for each late bill, no sum |
+| Owner with a date | His own; also an older bill that is still open or was paid since his date, because he sees that bill (F-005 US-16). The rest is one sum |
+| Tenant | Bills from his move-in; the rest is one sum |
+| Nothing of the late bills is his | The sum alone |
+| Committee member without the right to see bills, family member | 403 |
+| Former tenant, another flat, another society | 404 |
+
+**What can be worked out from the sum.** It is the line "Late fee" less the rows shown, so it tells nothing that the bill does not say already. Number, id, month, days, due date, title and amount of an earlier bill are in no answer and on no PDF of his. What remains: that the flat had late dues before his time and how much fee they made on this bill; from month to month, whether they still make one; and where the society takes a **fixed** fee, a guess how many earlier bills were late. The guess cannot be avoided as long as the rows add up to the line (AC-B052.4).
+
+**Other ways that speak of a bill:** the lists, "My dues", payments, receipts and messages never held the late-fee details; `LateFeeDetailsIT.theOtherWaysNameNoHiddenBill` proves it for a tenant. Dashboard, reports and exports are for the committee only; they were not changed.
+
+**Bills that exist already:** nothing stored changes, no total and no line. A bill PDF is made at each download and never stored, so the **next download of an old bill shows the new row and the new category words**. A copy that somebody saved before stays as it is.
+
+## 5. Files
+- **Backend, new:** `common/text/ReasonText`, `ReasonTextValidator`, `ReasonRules`
+- **Backend, changed:** `FlatBillingFacts`, `FlatRecipients`; the five billing requests with a reason and their services; `BillDetails`, `BillMapper`, `MyBillsService`, `BillQueryService`, `DocumentService`, `OneTimeChargeRules`; `ExpenseRules`, `ExpenseCommandService`, `ExpenseSettingsService`, `ExpenseAudit`, `ExpenseNotifications`, `ExpenseNotificationTypes`, `ExpenseNotificationAudience`, `ExpenseFigures` (comment); `NoticeRules`, `NoticeCommandService`; `ComplaintRules`; `GlobalExceptionHandler`; `TextRules`; texts
+- **Shared, web, phone:** `validation/reason.ts` and the schemas that use it, `charges.ts`, `expenses.ts`, the contract (`earlierDuesAmount`), texts in `en`, `hi`, `mr` (drafts, D-14); `CancelBillsDialog`, `StepDialog`, `ExpenseScreen`, `NoticeScreen`, `LateFeeDetails` (web and phone), `ExpenseDecisionSection` (phone)
+- **Tests, new:** `LinkWithoutDateIT`, `ReasonRulesTest`, `ReasonFieldsTest`, `ReasonPlacesIT`, `LateFeeDetailsIT`, `ExpenseApprovalSwitchIT`, `reason.test.ts`
+- Registry updated: yes
+
+## 6. Criteria: 27 of 27 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B048.1 | ✅ | `LinkWithoutDateIT.nothingOnEveryWay`; `LinkReadsSecurityTesterIT.sec10_…_givesNoBill` |
+| AC-B048.2 | ✅ | `LinkWithoutDateIT.everybodyElseSeesWhatHeSaw` |
+| AC-B055.1, .2 | ✅ | `ReasonRulesTest`, `ReasonFieldsTest`, and the test of each place in section 3 |
+| AC-B055.3 | ✅ | `reason.test.ts` with the same file as `ReasonRulesTest`; web and phone use `reasonSchema` |
+| AC-B057.1, .2 | ✅ | `ExpenseTesterIT.aReasonPaddedWithNoBreakSpaces_refused` |
+| AC-B050.1, .3 | ✅ | `OneTimeTesterIT.aTitleWithEmoji_countedInCharacters` |
+| AC-B050.2 | ✅ | `OneTimeChargeRulesTest.anEmojiIsOneCharacterAndADevanagariSignToo`, `charges.test.ts` |
+| AC-B049.1, .2 | ✅ | `OneTimeTesterIT.categoryOnThePdf_asOnTheScreens`, `OneTimeBillPdfIT` |
+| AC-B059.1, .2 | ✅ | `ExpenseCreateIT.theFirstSignAndTheCommasAreNamed` (three languages), `ExpenseRulesTest`, `expenses.test.ts`, `ExpenseFormScreen.test.tsx` |
+| AC-B059.3 | ✅ | Was built in batch 3 (13.7 row 2): `JsonBodyLimitIT`, `describeError.test.ts` |
+| AC-B059.4 | ✅ | Read in the code: `ExpenseFigures` |
+| AC-B052.1, .2, .3 | ✅ | `LateFeeDetailsIT.everyReader`, `everythingIsFromBefore` |
+| AC-B052.4 | ✅ | Every check of `LateFeeDetailsIT` adds the rows up; `paymentsAndAWaiverChangeNoRow` (part payment, waiver, full payment with an advance), `withoutAFeeAndWithAFixedOne` |
+| AC-B052.5 | ✅ | `LateFeeDetailsIT` (API and PDF); `BillLateFee.test.tsx` (web), `BillScreen.test.tsx` (phone) |
+| AC-B052.6 | ✅ | `LateFeeDetailsIT` has monthly and one-time bills among the late ones; `OneTimeSecurityTesterIT.theLateFeeBreakdownTellsATenantNothingAboutAnEarlierCharge`. A one-time bill has no late fee of its own |
+| AC-B060.1 to .4 | ✅ | `ExpenseApprovalSwitchIT.whoIsToldWhat`, `inMarathi`, `oneForEachRealChange`, `nobodyLeftToTell` |
+| AC-B060.5 | ✅ | `ExpenseApprovalSwitchIT.theExpensesStayAsTheyWere`, `ExpenseSettingsIT` |
+
+The tests of `LateFeeDetailsIT` were run against the old code first and failed as they should; then the code was written.
+
+## 7. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `LinkReadsSecurityTesterIT.sec10_…_recorded`, now `…_givesNoBill` | The link gives no bill; before, the test recorded what happened | AC-B048.1 |
+| `FlatLinkRowsIT` | The row of a link has no date field any more (nobody used it) | B-048 |
+| `ExpenseTesterIT.aReasonPaddedWithNoBreakSpaces_acceptedRecorded`, now `…_refused` | Refused | AC-B057.2 |
+| `ExpenseRulesTest`, `NoticeRulesTest`; shared `expenses.test.ts`, `notices.test.ts`; `expense-rules.json`, `notice-rules.json` | The cases of the reason moved to `ReasonRulesTest`, `reason.test.ts` and `reason-rules.json`. **One case is the other way round:** a reason with a tab at its end was refused and is accepted and cleaned now | AC-B055.1 |
+| `ComplaintStepsIT` (opened again) | The accepted reason has invisible signs at its ends; stored without them | AC-B055.1 |
+| `ComplaintTextRemovalIT`, `ComplaintRaiserStepsIT`, `NoticeChangeWithdrawIT` | More refused reasons; nothing taken away | AC-B055.2 |
+| Shared `billing.test.ts` | Uses `reasonSchema`; same expectation | AC-B055.3 |
+| `OneTimeTesterIT.aTitleWithEmoji_shortOneRecorded`, now `…_countedInCharacters` | Two characters are refused by the preview; up to 60 emoji are allowed (30 before) | AC-B050.3 |
+| `OneTimeTesterIT.categoryOnThePdf_recorded`, now `…_asOnTheScreens`; `OneTimeBillPdfIT` | The words of the screens | AC-B049.2 |
+| `ExpenseRulesTest` (vendor), `expense-rules.json` (5 cases), shared `expenses.test.ts` (`12,500`) | The same values are refused with the new texts | AC-B059.1, .2 |
+| `OneTimeSecurityTesterIT.theLateFeeBreakdownTellsATenantAboutAnEarlierCharge_recorded`, now `…TellsATenantNothingAboutAnEarlierCharge` | One sum and nothing else | AC-B052.6 |
+| `ExpenseNotificationsIT.noneWhenRecorded` | Its switch makes one message of the new type; those about expenses are counted as before | AC-B060.1 |
+
+No test was removed without its cases standing somewhere else, none was switched off or loosened.
+
+## 8. Deviations from the design, and what it did not say
+1. **B-060, one value more:** `effect`, a fixed text ("Every expense now needs a second person." or the one for off). The design lists `who`, `state` and `when`; the texts of the requirements have a second sentence that differs.
+2. **B-060, without "Open":** the message has no place it leads to; the design names none.
+3. **B-060, who lost the right before the message goes out** gets none, as with the other messages about expenses.
+4. **B-059, the comma:** the server answers with the new text at every field that is an amount (payments and charges too, not only expenses). The forms of web and phone changed for the expense only, as asked.
+5. **B-055:** "not solved" and "withdrawn" keep their own lengths of F-009. They are cleaned the same way.
+
+## 9. Known limitations and open points
+- The name of a charge head still counts storage units: a two-character name with an emoji can end in the general "conflict". Not in B-050; for the backlog.
+- A joined emoji, and a joiner beside letters that are not Devanagari, are refused inside a reason, as in every other text. Hindi and Marathi with joiners are accepted (`reason-rules.json`).
+- A few signs look empty and are neither a space nor in the list of the design; they still count as a character.
+- In an expense or a notice a wrong reason is reported by the service after the other errors of the request, as before.
+- **Nobody looked by eye** at the new row and texts at 390 and 1280 px in Hindi and Marathi. Component tests and the browser tests of CI only.
+
+## 10. Results
+- **Local** (own copy, one run at a time, more than 3 GB free before each start): the billing classes of payments, dues, one-time charges, late fees and PDFs; the expense and notification packages; the reports; the classes of notices and complaints with a reason; the guard rails; the unit tests of every rule that changed. All tests of shared (1,307), web (744) and phone (479), lint, type check, format. **Not a full run of the backend,** although `com.hsp.common` and shared changed: not enough memory beside the installation of the product owner. CI was the full run.
+- Red on the way, each repaired by its cause: the new `LateFeeDetailsIT` took a one-time bill for the monthly one, took a receipt number for a bill number, and expected a Committee member to see bills (he has no such right); `ExpenseNotificationsIT.noneWhenRecorded` counted the new message (section 7).
+- **CI, the full run: 52632286280** (`0696a998`, all product code of this batch), green in all ten jobs. 1,929 unit tests; 543 + 667 + 426 + 907 = 2,543 integration tests, none failed, 2 skipped as before; shared 1,307, web 744, phone 479; browser 54 + 42 + 40 = 136. The last commit has these documents and one more case in an old test (`ComplaintRaiserStepsIT.withdraw`, run alone, 13 of 13).
+
+| Job | Batch 9, last run (52620127998) | Batch 10 (52632286280) |
+|---|---|---|
+| `backend` | 2:48 | 3:12 |
+| `backend-integration-1` | 8:20 | 11:07 |
+| `backend-integration-2` | 5:41 | 5:46 |
+| `backend-integration-3` | 6:53 | 6:17 |
+| `backend-integration-4` | 6:37 | 11:39 |
+| `frontend` | 3:39 | 4:56 |
+| `e2e-1` | 6:49 | 7:01 |
+| `e2e-2` | 6:45 | 5:49 |
+| `e2e-3` | 6:32 | 5:54 |
+| `server` | 3:45 | 3:31 |
+
+No job is above the limit of 13:00. Parts 1 and 4 took longer than in the run before, although this batch adds only 10 and 6 short tests to them; part 4 was at 11:12 in batch 9 too, so the computer of CI makes the difference. **`backend-integration-2` and `-3` have the most room.**
+
+**Self-check list:** 1 viewers: section 4, every reader on the API and the PDF. 2 traps of the design (13.7 rows 2, 14, 16, 18): sections 2, 6 and 8; no text of this batch goes out as a mail. 3 deviations: section 8, none gives a person more to see. 4 inputs: reasons and titles with every kind of space, invisible signs, control characters, Hindi, Marathi and emoji; amounts with commas, `1e2`. 5 screens: not by eye, section 9. 6 nothing weakened: section 7. 7 format, lint and CI green.

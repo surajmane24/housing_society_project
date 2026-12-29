@@ -116,7 +116,7 @@ class ComplaintRaiserStepsIT extends ComplaintApiSupport {
     @Test
     void withdraw() throws Exception {
         for (String status : List.of("OPEN", "IN_PROGRESS")) {
-            for (String reason : new String[] {"It works again", " ", null}) {
+            for (String reason : new String[] {"It works again", " ", "\u200b\u00a0\ufeff", null}) {
                 UUID id = in(status);
                 Map<String, Object> view = read(answered(raiser, id, "withdraw", "reason", reason), "$");
                 assertThat(view).containsEntry("status", "CLOSED").containsEntry("closedHow", "WITHDRAWN").containsEntry("statusVersion", 3);
