@@ -97,10 +97,14 @@ class ComplaintRemovedTextIT extends ComplaintMessageSupport {
         return db.queryForList("select request_hash from complaint where request_key = ? union all select request_hash from complaint_entry where request_key = ?", String.class, key, key);
     }
 
-    /** The tables with a row that holds this, in any column. */
+    /** The tables with a row that holds this, in any column: the rows of this society and those of none. The other classes leave thousands of rows of other societies. */
     private List<String> tablesWith(String what) {
-        return db.queryForList("select format('%I.%I', table_schema, table_name) from information_schema.tables where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')"
-                + " order by 1", String.class).stream().filter(t -> db.queryForObject("select exists (select 1 from " + t + " t where t::text ilike ?)", Boolean.class, "%" + what + "%")).toList();
+        return db.queryForList("select format('%I.%I', t.table_schema, t.table_name) as name, exists (select 1 from information_schema.columns c where c.table_schema = t.table_schema"
+                + " and c.table_name = t.table_name and c.column_name = 'society_id') as scoped from information_schema.tables t where t.table_type = 'BASE TABLE'"
+                + " and t.table_schema not in ('pg_catalog', 'information_schema') order by 1").stream().filter(t -> {
+                    String mine = (boolean) t.get("scoped") ? "(t.society_id is null or t.society_id = '" + handler.society().getId() + "') and " : "";
+                    return db.queryForObject("select exists (select 1 from " + t.get("name") + " t where " + mine + "t::text ilike ?)", Boolean.class, "%" + what + "%");
+                }).map(t -> (String) t.get("name")).toList();
     }
 
     private String everyAnswer(String id) throws Exception {
