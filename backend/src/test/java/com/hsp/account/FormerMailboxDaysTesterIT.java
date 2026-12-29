@@ -3,6 +3,7 @@ package com.hsp.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hsp.common.security.Role;
+import com.hsp.common.testsupport.SocietyTurn;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.notification.api.ChannelSender.SendResult;
@@ -74,7 +75,7 @@ class FormerMailboxDaysTesterIT extends AccountTestBase {
             String code = i % 2 == 0 ? null : upToTheNewCode(person, next);
             owner.update("delete from mail_daily_count where mail_class = 'ACCOUNT'"); // the codes have places of their own
             people.add(person);
-            calls.add(() -> untilItsTurn(() -> (code == null ? adminSets(by, person, next) : finish(person, next, code)).andReturn().getResponse()));
+            calls.add(() -> SocietyTurn.untilItsTurn(() -> (code == null ? adminSets(by, person, next) : finish(person, next, code)).andReturn().getResponse()));
         }
         List<Integer> answers = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(12)) {

@@ -179,16 +179,4 @@ abstract class AccountTestBase extends AbstractIntegrationTest {
         return owner.queryForList("select actor, detail ->> 'path' as path, detail ->> 'reason' as reason, detail ->> 'oldHash' as old, detail ->> 'newHash' as new, "
                 + "detail ->> 'confirmed' as confirmed, detail::text as text from audit_log where action = ? and target_id = ? order by occurred_at", action, target.member().getId());
     }
-
-    /** B-120 (design 16.1, bound 4): at most three requests of a society wait for each other; whoever is refused presses again. */
-    static int untilItsTurn(java.util.concurrent.Callable<org.springframework.mock.web.MockHttpServletResponse> press) throws Exception {
-        for (int i = 0; ; i++) {
-            var answer = press.call();
-            if (answer.getStatus() != 429 || !answer.getContentAsString().contains("\"society-busy\"")) {
-                return answer.getStatus();
-            }
-            assertThat(i).as("refused again and again").isLessThan(500);
-            Thread.sleep(20);
-        }
-    }
 }
