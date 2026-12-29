@@ -71,8 +71,12 @@ public interface AddressProofs {
 
     ChangeState changeState(UUID memberId, UUID sessionId);
 
-    /** Ends the open change of one session: its codes and its proof are worth nothing. In the caller's transaction. */
-    void cancel(UUID memberId, UUID sessionId);
+    /**
+     * Ends the open change of one session: its codes and its proof are worth nothing. In the caller's transaction.
+     *
+     * @return whether there was something to end; of two at the same moment only one gets true
+     */
+    boolean cancel(UUID memberId, UUID sessionId);
 
     /** Ends every open code and proof of the member, on all his devices. In the caller's transaction. */
     void cancelOpen(UUID memberId);

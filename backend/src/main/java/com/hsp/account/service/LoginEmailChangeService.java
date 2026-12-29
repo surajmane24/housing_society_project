@@ -11,6 +11,7 @@ import com.hsp.common.error.ForbiddenException;
 import com.hsp.common.error.HspException;
 import com.hsp.common.limit.ActionLimit;
 import com.hsp.common.limit.ActionLimiter;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.notification.api.AddressProofs;
 import com.hsp.notification.api.AddressProofs.ChangeState;
@@ -123,10 +124,15 @@ public class LoginEmailChangeService {
                 return c;
             });
         } catch (HspException e) {
-            if (!AddressChanges.noPlace(e)) {
-                checkNew(user, address, code); // the code is used up by every other refusal; only without a place it stays valid (B-113)
+            if (SocietyWaits.isRefusal(e)) {
+                throw e; // B-120: the code was not looked at; the next press brings the same one
             }
-            changes.recordRefusal(e, user.memberId(), Path.SELF);
+            if (AddressChanges.noPlace(e)) {
+                changes.endForNoPlace(e, user.memberId(), user.sessionId()); // B-121: the whole change, not only its code
+            } else {
+                checkNew(user, address, code); // the code is used up by every other refusal
+                changes.recordRefusal(e, user.memberId(), Path.SELF);
+            }
             throw e;
         }
         require(check);

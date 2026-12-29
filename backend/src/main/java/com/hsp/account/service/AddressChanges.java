@@ -133,8 +133,24 @@ class AddressChanges {
     /** After the transaction of the change was rolled back: the refusal is recorded when it is one of the rules. */
     void recordRefusal(HspException refusal, UUID memberId, Path path) {
         if (RECORDED.contains(refusal.code()) || noPlace(refusal)) {
-            tx.executeWithoutResult(status -> audit.record(AuditAction.EMAIL_CHANGE_REFUSED, SocietyContext.require(),
-                    new AuditLog.Target("member", memberId), Map.of("path", path.name(), "reason", refusal.code().name())));
+            tx.executeWithoutResult(status -> record(refusal, memberId, path));
         }
+    }
+
+    /**
+     * B-121: an own change without a place ends in the transaction that writes its record. So the same code is refused next, a new start is needed, and a day has no
+     * more of these records than starts; of two requests at the same moment only the one that ended the change writes one.
+     */
+    void endForNoPlace(HspException refusal, UUID memberId, UUID session) {
+        tx.executeWithoutResult(status -> {
+            if (proofs.cancel(memberId, session)) {
+                record(refusal, memberId, Path.SELF);
+            }
+        });
+    }
+
+    private void record(HspException refusal, UUID memberId, Path path) {
+        audit.record(AuditAction.EMAIL_CHANGE_REFUSED, SocietyContext.require(), new AuditLog.Target("member", memberId),
+                Map.of("path", path.name(), "reason", refusal.code().name()));
     }
 }

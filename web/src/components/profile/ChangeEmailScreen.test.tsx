@@ -129,16 +129,16 @@ describe('S-62: my login address (F-025 US-8)', () => {
     expect(screen.queryByLabelText('Code from the current address')).not.toBeInTheDocument();
   });
 
-  it('no place for the message to the old mailbox: nothing was changed, and the same code can be sent again (B-113)', async () => {
-    let full = true;
+  it('no place for the message to the old mailbox: nothing was changed, the change is ended and can be started again (B-113, B-121)', async () => {
+    let ended = false;
     const server = fakeServer({
       ...me,
-      [`GET ${BASE}`]: state('ENTER_NEW'),
+      [`GET ${BASE}`]: () => state(ended ? 'NONE' : 'ENTER_NEW')(),
       [`POST ${BASE}/new-address`]: state('PROVE_NEW'),
-      [`POST ${BASE}/new-code`]: () =>
-        full
-          ? problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 })
-          : json({ ...ME, email: 'new@example.in' }),
+      [`POST ${BASE}/new-code`]: () => {
+        ended = true;
+        return problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 });
+      },
     });
     const user = userEvent.setup();
     renderApp(<ChangeEmailScreen />, { fetch: server.fetch });
@@ -148,12 +148,9 @@ describe('S-62: my login address (F-025 US-8)', () => {
     await user.click(screen.getByRole('button', { name: 'Change address' }));
     expect(await screen.findByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeInTheDocument();
     expect(screen.queryByTestId('change-email-done')).not.toBeInTheDocument();
-    full = false;
-    const code = screen.getByLabelText('Code from the new address');
-    await user.clear(code);
-    await user.type(code, '654321');
-    await user.click(screen.getByRole('button', { name: 'Change address' }));
-    expect(await screen.findByTestId('change-email-done')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Send a code to my current address' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Code from the new address')).not.toBeInTheDocument();
+    expect(screen.getByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeInTheDocument();
   });
 
   it('Cancel ends the change on the server and goes back to the profile', async () => {

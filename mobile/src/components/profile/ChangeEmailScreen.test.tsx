@@ -85,16 +85,16 @@ describe('S-62: my login address (US-8)', () => {
     expect(screen.queryByTestId('change-email-current-code')).toBeNull();
   });
 
-  it('no place for the message to the old mailbox: nothing was changed, and the same code can be sent again (B-113)', async () => {
-    let full = true;
+  it('no place for the message to the old mailbox: nothing was changed, the change is ended and can be started again (B-113, B-121)', async () => {
+    let ended = false;
     const server = fakeServer({
       ...me,
-      [`GET ${BASE}`]: state('ENTER_NEW'),
+      [`GET ${BASE}`]: () => state(ended ? 'NONE' : 'ENTER_NEW')(),
       [`POST ${BASE}/new-address`]: state('PROVE_NEW'),
-      [`POST ${BASE}/new-code`]: () =>
-        full
-          ? problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 })
-          : json({ ...ME, email: 'new@example.in' }),
+      [`POST ${BASE}/new-code`]: () => {
+        ended = true;
+        return problem(429, 'RATE_LIMITED', { limit: 'account-mail', retryAfterSeconds: 7200 });
+      },
     });
     await renderApp(<ChangeEmailScreen />, { fetch: server.fetch });
     await type('change-email-new', 'new@example.in');
@@ -103,10 +103,9 @@ describe('S-62: my login address (US-8)', () => {
     await press('change-email-finish');
     expect(await screen.findByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeTruthy();
     expect(screen.queryByTestId('change-email-done')).toBeNull();
-    full = false;
-    await type('change-email-new-code', '654321');
-    await press('change-email-finish');
-    expect(await screen.findByTestId('change-email-done')).toBeTruthy();
+    expect(await screen.findByTestId('change-email-start')).toBeTruthy();
+    expect(screen.queryByTestId('change-email-new-code')).toBeNull();
+    expect(screen.getByText(/Nothing was changed\. Please try again in about 2 hours\./)).toBeTruthy();
   });
 
   it('Cancel ends the change on the server and goes back to the profile', async () => {

@@ -65,9 +65,14 @@ public class PeopleAdminLimit {
     /** The action that was counted by {@link #take} is refused, which undoes the count: it is counted and recorded again after the roll-back. The caller throws. */
     public void refused(CurrentUser admin, Kind kind, HspException refusal) {
         if (COUNTED.contains(refusal.code())) {
-            refusal.recordAfterRollback(() -> limiter.countRefused(admin.societyId(), admin.memberId(), limit, AuditAction.ADMIN_ACTION_REFUSED,
-                    Map.of("kind", kind.name())));
+            refusedAsAnAction(admin, kind, refusal);
         }
+    }
+
+    /** As {@link #refused} for a refusal that says nothing about other people but must cost an action too: each one writes records (B-121, no place for a message). */
+    public void refusedAsAnAction(CurrentUser admin, Kind kind, HspException refusal) {
+        refusal.recordAfterRollback(() -> limiter.countRefused(admin.societyId(), admin.memberId(), limit, AuditAction.ADMIN_ACTION_REFUSED,
+                Map.of("kind", kind.name())));
     }
 
     /**

@@ -58,6 +58,7 @@ class FormerMailboxPlaceIT extends AccountTestBase {
     @Autowired PersonLoginEmailService byOperator;
     @Autowired MailBudget budget;
     @Autowired NotificationCatalogue catalogue;
+    @Autowired com.hsp.common.limit.SocietyWaits waits;
 
     /** Enough societies that the share of one is the smallest, 5 a day, and the sender takes its places as the real one does. */
     @BeforeEach
@@ -242,7 +243,10 @@ class FormerMailboxPlaceIT extends AccountTestBase {
         }
     }
 
-    /** AC-B113.2: the refused change leaves nothing behind, in no table and in no counter; its code still counts, and a second after midnight in India the same request is accepted. */
+    /**
+     * AC-B113.2: the refused change leaves nothing behind, in no table and in no counter, and a second after midnight in India a change is accepted. B-121 (AC-B121.1 to .3):
+     * for a Society Admin it counts as one of his actions, and the own change is ended, so its code is refused next and a new start is needed.
+     */
     @ParameterizedTest
     @CsvSource({"self,society", "self,installation", "admin,society", "admin,installation"})
     void aRefusedChangeLeavesNothingBehind(String way, String full, CapturedOutput output) throws Exception {
@@ -262,13 +266,23 @@ class FormerMailboxPlaceIT extends AccountTestBase {
         Map<String, List<Map<String, Object>>> before = all(society);
 
         for (int i = 0; i < 2; i++) { // again and again
-            noPlace(code == null ? adminSets(admin, person.member().getId(), next, version) : finish(person, next, code), 600);
-            assertThat(all(society)).isEqualTo(before);
+            if (code != null && i > 0) {
+                refused(finish(person, next, code), 409, "EMAIL_CHANGE_NOT_PROVED");
+            } else {
+                noPlace(code == null ? adminSets(admin, person.member().getId(), next, version) : finish(person, next, code), 600);
+            }
+            Map<String, List<Map<String, Object>>> after = all(society);
+            assertThat(after.remove("action_attempt")).as("the actions of the admin").hasSize(before.get("action_attempt").size() + (code == null ? i + 1 : 0));
+            if (code != null) {
+                assertThat(after.remove("email_confirmation")).as("the same rows, ended").hasSameSizeAs(before.get("email_confirmation"));
+                assertThat(owner.queryForObject("select count(*) from email_confirmation where society_id = ? and used_at is null", Integer.class, society)).isZero();
+            }
+            assertThat(before).containsAllEntriesOf(after);
         }
         nts.process(society);
-        assertThat(all(society)).isEqualTo(before);
         assertThat(email.calls()).hasSize(mails);
-        assertThat(audits(person, "EMAIL_CHANGE_REFUSED")).hasSize(2).allSatisfy(a -> {
+        assertThat(audits(admin, "ADMIN_ACTION_REFUSED")).hasSize(code == null ? 2 : 0);
+        assertThat(audits(person, "EMAIL_CHANGE_REFUSED")).hasSize(code == null ? 2 : 1).allSatisfy(a -> {
             assertThat(a).containsEntry("path", way.equals("self") ? "SELF" : "ADMIN").containsEntry("reason", "RATE_LIMITED");
             assertThat(a.get("text").toString()).doesNotContain("@");
         });
@@ -277,9 +291,12 @@ class FormerMailboxPlaceIT extends AccountTestBase {
         assertThat(output.getAll()).doesNotContain(old).doesNotContain(next);
 
         clock.advance(Duration.between(clock.instant(), BusinessTime.startOfDay(DAY.plusDays(1))).minusSeconds(5));
-        noPlace(code == null ? adminSets(sameSession(admin), person.member().getId(), next, version) : finish(sameSession(person), next, code), 5);
+        if (code == null) {
+            noPlace(adminSets(sameSession(admin), person.member().getId(), next, version), 5);
+        }
         clock.advance(Duration.between(clock.instant(), BusinessTime.startOfDay(DAY.plusDays(1))).plusSeconds(1));
-        (code == null ? adminSets(sameSession(admin), person.member().getId(), next, version) : finish(sameSession(person), next, code)).andExpect(status().isOk());
+        LoggedIn again = sameSession(person);
+        (code == null ? adminSets(sameSession(admin), person.member().getId(), next, version) : finish(again, next, upToTheNewCode(again, next))).andExpect(status().isOk());
         assertThat(storedAddress(person)).isEqualTo(next);
         assertThat(message(person)).as("on the third day from the new day").containsEntry("status", "QUEUED");
         assertThat(places(DAY.plusDays(3), society)).isEqualTo(1);
@@ -296,7 +313,81 @@ class FormerMailboxPlaceIT extends AccountTestBase {
             finish(person, next, wrongOf(code)).andExpect(status().is4xxClientError()).andExpect(jsonPath("$.code").value("EMAIL_CODE_WRONG")).andExpect(jsonPath("$.triesLeft").value(left));
         }
         noPlace(finish(person, next, code), Duration.ofHours(15).toSeconds());
-        finish(person, next, wrongOf(code)).andExpect(jsonPath("$.triesLeft").value(2));
+        refused(finish(person, next, wrongOf(code)), 409, "EMAIL_CHANGE_NOT_PROVED"); // B-121: the change is ended
+    }
+
+    /** AC-B121.1: refusals without a place reach the limit of the admin like any other refused action; the hour has 50 records and the one of the limit. */
+    @Test
+    void refusalsWithoutAPlaceReachTheLimitOfTheAdmin() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn person = owner(admin);
+        long version = version(person);
+        noPlaceOnThreeDays(admin.society().getId(), SHARE);
+        for (int i = 0; i < 50; i++) {
+            noPlace(adminSets(admin, person.member().getId(), fresh("next"), version), Duration.ofHours(15).toSeconds());
+        }
+        for (int i = 0; i < 3; i++) {
+            adminSets(admin, person.member().getId(), fresh("next"), version).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("ADMIN_ACTIONS"));
+        }
+        assertThat(audits(admin, "ADMIN_ACTION_REFUSED")).hasSize(50).allSatisfy(a -> assertThat(a.get("text").toString()).contains("ADDRESS"));
+        assertThat(audits(person, "EMAIL_CHANGE_REFUSED")).hasSize(50);
+        assertThat(audits(admin, "ADMIN_LIMIT_REACHED")).hasSize(1);
+        assertThat(storedAddress(person)).isEqualTo(addressOf(person));
+    }
+
+    /** AC-B121.2: a day has no more records of an own change without a place than starts, also when the last step is sent several times at once. */
+    @Test
+    void anOwnChangeWithoutAPlaceNeedsANewStart() throws Exception {
+        LoggedIn first = login.active(Set.of(Role.OWNER));
+        noPlaceOnThreeDays(ALL, LIMIT);
+        for (int start = 1; start <= 3; start++) {
+            LoggedIn person = sameSession(first);
+            String next = fresh("next");
+            String code = upToTheNewCode(person, next);
+            try (var pool = Executors.newFixedThreadPool(4)) {
+                List<Callable<Integer>> calls = java.util.stream.IntStream.range(0, 4).<Callable<Integer>>mapToObj(i -> () -> finish(person, next, code).andReturn().getResponse().getStatus()).toList();
+                List<Integer> answers = new ArrayList<>();
+                for (Future<Integer> f : pool.invokeAll(calls)) {
+                    answers.add(f.get());
+                }
+                assertThat(answers).contains(429).allMatch(s -> s == 429 || s == 400 || s == 409);
+            }
+            assertThat(audits(person, "EMAIL_CHANGE_REFUSED")).as("start " + start).hasSize(start);
+            clock.advance(Duration.ofMinutes(61)); // the codes of an hour have a limit too
+        }
+        start(sameSession(first)).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("EMAIL_CHANGE"));
+        assertThat(storedAddress(first)).isEqualTo(addressOf(first));
+    }
+
+    /** B-120: refused because too many of the society wait, the code was not looked at. "Nothing was changed, try again" is true: the same code works at the next press. */
+    @Test
+    void aCodeIsNotUsedUpWhileTheSocietyIsBusy() throws Exception {
+        LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
+        LoggedIn person = owner(admin);
+        String next = fresh("next");
+        String code = upToTheNewCode(person, next);
+        UUID society = admin.society().getId();
+        List<Future<Integer>> waiting = new ArrayList<>();
+        try (var pool = Executors.newFixedThreadPool(3); var held = com.hsp.common.testsupport.OwnerJdbc.dataSource().getConnection()) {
+            List<LoggedIn> others = List.of(owner(admin), owner(admin), owner(admin));
+            held.setAutoCommit(false);
+            held.createStatement().execute("select id from society where id = '" + society + "' for no key update");
+            for (LoggedIn other : others) {
+                waiting.add(pool.submit(() -> adminSets(admin, other, fresh("other")).andReturn().getResponse().getStatus()));
+            }
+            for (int i = 0; waits.waiting(society) != 3; i++) {
+                assertThat(i).isLessThan(3000);
+                Thread.sleep(10);
+            }
+            finish(person, next, code).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("society-busy"));
+            held.rollback();
+            for (Future<Integer> f : waiting) {
+                assertThat(f.get()).isEqualTo(200);
+            }
+        }
+        assertThat(audits(person, "EMAIL_CHANGE_REFUSED")).isEmpty();
+        finish(person, next, code).andExpect(status().isOk());
+        assertThat(storedAddress(person)).isEqualTo(next);
     }
 
     /** Every other refusal of the last step uses the code up, as before. */

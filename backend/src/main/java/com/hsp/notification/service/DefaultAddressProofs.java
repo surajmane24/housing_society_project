@@ -189,10 +189,12 @@ public class DefaultAddressProofs implements AddressProofs {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void cancel(UUID memberId, UUID sessionId) {
+    public boolean cancel(UUID memberId, UUID sessionId) {
         lock(memberId);
         Instant now = clock.instant();
-        rows.findByMemberIdAndUsedAtIsNullOrderByCreatedAtDesc(memberId).stream().filter(r -> sessionId.equals(r.getSessionId())).forEach(r -> r.markUsed(now));
+        List<EmailConfirmation> open = rows.findByMemberIdAndUsedAtIsNullOrderByCreatedAtDesc(memberId).stream().filter(r -> sessionId.equals(r.getSessionId())).toList();
+        open.forEach(r -> r.markUsed(now));
+        return !open.isEmpty();
     }
 
     @Override
