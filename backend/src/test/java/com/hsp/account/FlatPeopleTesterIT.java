@@ -10,10 +10,15 @@ import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.FlatApi;
 import com.hsp.people.entity.Member;
 import com.hsp.people.entity.MemberStatus;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -151,5 +156,79 @@ class FlatPeopleTesterIT extends AccountTestBase {
         assertThat(answers).containsAnyOf(409).doesNotContain(500, 503);
         assertThat(office.counted()).as("he is at his limit after " + seconds + " s").isGreaterThanOrEqualTo(50);
         assertThat(waited.get()).as("ms, the longest wait of a person of another society").isLessThan(10_000);
+    }
+
+    /** Refused, ended by a mistake, ended by the program itself and saved, all at the same moment and each by a Society Admin of his own: everybody's people count once. */
+    @Test
+    void everyWayToEndAtTheSameMomentCountsOnce() throws Exception {
+        List<Office> offices = new ArrayList<>();
+        for (int i = 0; i < AT_ONCE; i++) {
+            offices.add(new Office());
+        }
+        List<Office> failing = java.util.stream.IntStream.range(0, AT_ONCE).filter(i -> i % 4 == 2).mapToObj(offices::get).toList();
+        String societies = failing.stream().map(o -> "'" + o.admin.society().getId() + "'").collect(java.util.stream.Collectors.joining(","));
+        List<Callable<Integer>> calls = new ArrayList<>();
+        for (int i = 0; i < AT_ONCE; i++) {
+            Office o = offices.get(i);
+            String last = switch (i % 4) {
+                case 0 -> FlatApi.newPerson("Omkar Test", o.used);
+                case 1 -> FlatApi.existing(UUID.randomUUID());
+                default -> someone();
+            };
+            calls.add(() -> o.tenancy(List.of(someone(), someone(), last)));
+        }
+        owner.execute("create or replace function test_mixed_ends() returns trigger language plpgsql as $$ begin raise exception 'not now'; end $$");
+        owner.execute("create trigger test_mixed_ends before insert on tenancy for each row when (new.society_id in (" + societies + ")) execute function test_mixed_ends()");
+        List<Integer> answers;
+        try {
+            answers = together(calls);
+        } finally {
+            owner.execute("drop trigger test_mixed_ends on tenancy");
+            owner.execute("drop function test_mixed_ends()");
+        }
+        int[] status = {409, 404, 500, 201};
+        int[] looked = {3, 2, 3, 3};
+        for (int i = 0; i < AT_ONCE; i++) {
+            assertThat(answers.get(i)).as("answer " + i).isEqualTo(status[i % 4]);
+            assertThat(offices.get(i).counted()).as("counted " + i + ", answer " + status[i % 4]).isEqualTo(looked[i % 4]);
+            assertThat(offices.get(i).records()).as("records " + i).isEqualTo(i % 4 == 0 ? 1 : 0);
+        }
+    }
+
+    /** At the limit all five screens give one answer: for a number of the society, one of another society and a free one. */
+    @Test
+    void atTheLimitEveryScreenSaysTheSameAboutEveryNumber() throws Exception {
+        Office office = new Office();
+        String today = BusinessTime.today(clock).toString();
+        String url = "/api/v1/flats/" + office.flat;
+        assertThat(office.tenancy(List.of(someone()))).isEqualTo(201);
+        String tenancy = owner.queryForObject("select id::text from tenancy where flat_id = ?::uuid", String.class, office.flat);
+        long tenancyVersion = owner.queryForObject("select version from tenancy where id = ?::uuid", Long.class, tenancy);
+        String empty = office.api.flat(office.admin, owner.queryForObject("select wing_id::text from flat where id = ?::uuid", String.class, office.flat), "2");
+        Member second = login.member(office.admin.society(), Set.of(Role.OWNER), MemberStatus.ACTIVE);
+        office.api.post(office.admin, "/api/v1/flats/" + empty + "/owners", "{\"person\":" + FlatApi.existing(second.getId()) + ",\"ownerSince\":\"2019-01-01\",\"flatVersion\":"
+                + office.api.flatVersion(office.admin, empty) + "}").andExpect(status().isCreated());
+        String version = ",\"flatVersion\":" + office.api.flatVersion(office.admin, office.flat) + "}";
+        String emptyVersion = ",\"flatVersion\":" + office.api.flatVersion(office.admin, empty) + "}";
+        owner.update("insert into action_attempt (id, society_id, member_id, action, attempted_at) select gen_random_uuid(), ?, ?, 'PEOPLE_ADMIN', ? from generate_series(1, ?)",
+                office.admin.society().getId(), office.admin.member().getId(), Timestamp.from(clock.instant()), 50 - office.counted());
+        String foreign = login.active(Set.of(Role.OWNER)).person().getMobile().e164();
+        Map<String, Set<String>> answers = new TreeMap<>();
+        for (String person : List.of(FlatApi.newPerson("Omkar Test", office.used), FlatApi.newPerson("Omkar Test", foreign), someone())) {
+            Map<String, String[]> screens = Map.of(
+                    "owner", new String[] {url + "/owners", "{\"person\":" + person + ",\"ownerSince\":\"2020-01-01\"" + version},
+                    "transfer", new String[] {url + "/transfer", "{\"date\":\"" + today + "\",\"newOwners\":[" + person + "],\"primaryIndex\":0" + version},
+                    "tenancy", new String[] {"/api/v1/flats/" + empty + "/tenancy", "{\"tenants\":[" + person + "],\"primaryIndex\":0,\"movedInOn\":\"" + today + "\"" + emptyVersion},
+                    "co-tenant", new String[] {url + "/tenancy/" + tenancy + "/tenants", "{\"person\":" + person + ",\"movedInOn\":\"" + today + "\",\"version\":" + tenancyVersion + "}"},
+                    "family", new String[] {url + "/family", "{\"person\":" + person + ",\"household\":\"OWNER\",\"familyRelation\":\"SPOUSE\"}"});
+            for (var screen : screens.entrySet()) {
+                var answer = office.api.post(office.admin, screen.getValue()[0], screen.getValue()[1]).andExpect(status().isTooManyRequests()).andReturn().getResponse();
+                answers.computeIfAbsent(screen.getKey(), s -> new HashSet<>())
+                        .add(answer.getContentAsString().replaceAll("[0-9a-f]{8}-[0-9a-f-]{27}", "id").replaceAll("\"retryAfterSeconds\":\\d+", "wait"));
+            }
+        }
+        assertThat(answers).hasSize(5).allSatisfy((screen, said) -> assertThat(said).as(screen).hasSize(1));
+        assertThat(office.counted()).isEqualTo(50);
+        assertThat(office.records()).isZero();
     }
 }
