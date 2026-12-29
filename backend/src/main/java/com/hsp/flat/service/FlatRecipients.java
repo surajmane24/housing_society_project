@@ -5,7 +5,6 @@ import com.hsp.flat.entity.FlatLink;
 import com.hsp.flat.entity.LinkRelation;
 import com.hsp.flat.repository.FlatLinkRepository;
 import com.hsp.flat.repository.FlatRepository;
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,8 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FlatRecipients {
 
-    /** A current link: flat, member, relation, and from when the member may see the flat's bills ({@link FlatBillingFacts#visibleFrom}). */
-    public record FlatLinkFact(UUID flatId, UUID memberId, LinkRelation relation, LocalDate visibleFrom) {}
+    /** A current link: flat, member, relation. From when the member may see the flat's bills is answered by {@link FlatBillingFacts#billViewerLinks} alone (B-048). */
+    public record FlatLinkFact(UUID flatId, UUID memberId, LinkRelation relation) {}
 
     private final FlatLinkRepository links;
     private final FlatRepository flats;
@@ -63,7 +62,7 @@ public class FlatRecipients {
         Set<UUID> live = new HashSet<>(flats.findLiveIds(Set.copyOf(flatIds)));
         return links.findCurrentOfFlatIds(Set.copyOf(flatIds)).stream()
                 .filter(l -> relations.contains(l.getRelation()) && live.contains(l.getFlat().getId()))
-                .map(l -> new FlatLinkFact(l.getFlat().getId(), l.getMemberId(), l.getRelation(), FlatBillingFacts.visibleFrom(l)))
+                .map(l -> new FlatLinkFact(l.getFlat().getId(), l.getMemberId(), l.getRelation()))
                 .toList();
     }
 

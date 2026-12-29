@@ -40,7 +40,7 @@ public class FlatBillingFacts {
 
     public record FlatRef(UUID flatId, UUID wingId, String label) {}
 
-    /** A flat a member may see bills of. {@code visibleFrom} is null for an Owner; for a Tenant the first bill date he may see. */
+    /** A flat a member may see bills of. {@code visibleFrom}: the first bill date he may see; null (no limit) only for an Owner without "owner since", never for a Tenant (B-048). */
     public record BillViewerLink(UUID flatId, String label, LinkRelation relation, LocalDate visibleFrom) {}
 
     private final FlatRepository flats;
@@ -150,7 +150,10 @@ public class FlatBillingFacts {
      * {@link #billViewerLinks(UUID)} of many members as plain rows (F-010: the Recipients of a money Notification, AC-1.6). Three
      * one-table queries by id instead of one join (BUG-7: a join planned on the statistics of a table loaded moments before can scan
      * the whole society once per row): the current Owner and Tenant links of the members, the labels of their live flats (a link of a
-     * deleted flat or wing gives nothing, as before), and the move-in dates of their live tenancies (none: no date, as before).
+     * deleted flat or wing gives nothing, as before), and the move-in dates of their live tenancies.
+     *
+     * <p>B-048, fail closed: a Tenant link that gives no date (none of its own, and its tenancy is deleted) is left out, because a link
+     * without a date means "no limit" for whoever reads bills.
      */
     @Transactional(readOnly = true)
     public Map<UUID, List<BillViewerLink>> billViewerLinks(Collection<UUID> memberIds) {
@@ -176,42 +179,24 @@ public class FlatBillingFacts {
             if (label == null) {
                 continue; // the flat (or its wing) is deleted: no link to see bills through, as the join gave
             }
-            LocalDate tenancyMovedInOn = l.getTenancyId() == null ? null : tenancyMovedIn.get(l.getTenancyId());
-            out.computeIfAbsent(l.getMemberId(), k -> new ArrayList<>())
-                    .add(new BillViewerLink(l.getFlatId(), label, l.getRelation(), visibleFrom(l.getRelation(), l.getMovedInOn(), tenancyMovedInOn)));
+            LocalDate from = l.getMovedInOn();
+            if (from == null && l.getRelation() == LinkRelation.TENANT) {
+                from = l.getTenancyId() == null ? null : tenancyMovedIn.get(l.getTenancyId());
+                if (from == null) {
+                    continue; // B-048
+                }
+            }
+            out.computeIfAbsent(l.getMemberId(), k -> new ArrayList<>()).add(new BillViewerLink(l.getFlatId(), label, l.getRelation(), from));
         }
         return out;
     }
 
     /**
      * The current Owner and Tenant links of a member (D-5). An Owner sees from "owner since" (null: no limit, "before" the records start); a Tenant sees bills dated on or after {@code visibleFrom}: his own
-     * move-in date, else the date of the tenancy. Family links give nothing.
+     * move-in date, else the date of the tenancy. Family links give nothing. The rule stands once, in the method for many members.
      */
     @Transactional(readOnly = true)
     public List<BillViewerLink> billViewerLinks(UUID memberId) {
-        List<BillViewerLink> out = new ArrayList<>();
-        for (FlatLink l : links.findCurrentOfMember(memberId)) {
-            if (l.getRelation() == LinkRelation.OWNER || l.getRelation() == LinkRelation.TENANT) {
-                out.add(new BillViewerLink(l.getFlat().getId(), l.getFlat().getLabel(), l.getRelation(), visibleFrom(l)));
-            }
-        }
-        return out;
-    }
-
-    /**
-     * The first date a link may see bills from (D-5): an Owner from "owner since" (null: no limit), a Tenant from his own move-in date,
-     * else the date of the tenancy. Family links see nothing (null is returned, the caller does not ask). Shared with
-     * {@link FlatRecipients} (F-010), so both use one rule.
-     */
-    public static LocalDate visibleFrom(FlatLink l) {
-        return visibleFrom(l.getRelation(), l.getMovedInOn(), l.getRelation() == LinkRelation.TENANT && l.getMovedInOn() == null && l.getTenancy() != null ? l.getTenancy().getMovedInOn() : null);
-    }
-
-    /** The same rule from plain values (the batched rows of {@link #billViewerLinks(java.util.Collection)}). */
-    static LocalDate visibleFrom(LinkRelation relation, LocalDate movedInOn, LocalDate tenancyMovedInOn) {
-        if (relation == LinkRelation.TENANT) {
-            return movedInOn != null ? movedInOn : tenancyMovedInOn;
-        }
-        return relation == LinkRelation.OWNER ? movedInOn : null;
+        return billViewerLinks(List.of(memberId)).getOrDefault(memberId, List.of());
     }
 }
