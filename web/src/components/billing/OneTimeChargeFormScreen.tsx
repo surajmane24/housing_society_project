@@ -12,6 +12,7 @@ import {
   type ChargeDefaults,
   type ChargePreview,
   type OneTimeChargeDetails,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatDateOnly, formatInr } from '@hsp/shared/format';
 import {
@@ -52,7 +53,7 @@ export function OneTimeChargeFormScreen() {
         <p className="text-muted-foreground">{t('common.loading')}</p>
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <FormAlert>{t('billing.charges.form.defaultsFailed')}</FormAlert>
+          <FormAlert>{describeFailedRead(defaults.error, t, t('billing.charges.form.defaultsFailed'))}</FormAlert>
           <Button variant="outline" onClick={() => void defaults.refetch()}>
             {t('common.tryAgain')}
           </Button>

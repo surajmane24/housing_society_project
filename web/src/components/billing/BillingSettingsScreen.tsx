@@ -9,6 +9,7 @@ import {
   useSaveBillingSettings,
   type BillingSettings,
   type BillingSettingsInput,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { addMonths, currentMonthIst, formatMonth, monthRange } from '@hsp/shared/format';
 import { billingSettingsSchema, LATE_FEE_METHODS, type BillingSettingsFormInput } from '@hsp/shared/validation';
@@ -61,7 +62,7 @@ export function BillingSettingsScreen() {
       {settings.data ? (
         <SettingsForm settings={settings.data} />
       ) : (
-        <FormAlert>{t('billing.settings.loadFailed')}</FormAlert>
+        <FormAlert>{describeFailedRead(settings.error, t, t('billing.settings.loadFailed'))}</FormAlert>
       )}
       <ReminderSettingsSection />
     </section>

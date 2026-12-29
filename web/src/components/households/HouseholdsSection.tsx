@@ -13,6 +13,7 @@ import {
   useUpdateTenancy,
   type FlatDetails,
   type LinkView,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatDate, formatDateOnly, formatMovedIn } from '@hsp/shared/format';
 import { endSchema, linkDatesSchema } from '@hsp/shared/validation';
@@ -473,7 +474,9 @@ function History({
       <CardContent>
         <h2 className="mb-3 text-lg font-semibold">{t('households.history')}</h2>
         {history.isPending && <p className="text-muted-foreground text-sm">{t('common.loading')}</p>}
-        {history.error instanceof ApiError && <FormAlert>{t('households.loadHistoryFailed')}</FormAlert>}
+        {history.error instanceof ApiError && (
+          <FormAlert>{describeFailedRead(history.error, t, t('households.loadHistoryFailed'))}</FormAlert>
+        )}
         {history.data && items.length === 0 && (
           <p className="text-muted-foreground text-sm">{t('households.noHistory')}</p>
         )}

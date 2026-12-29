@@ -1,4 +1,11 @@
-import { useComplaintHandlers, useHandlerStep, useMe, type HandlerComplaint, type Seen } from '@hsp/shared/api';
+import {
+  useComplaintHandlers,
+  useHandlerStep,
+  useMe,
+  type HandlerComplaint,
+  type Seen,
+  describeFailedRead,
+} from '@hsp/shared/api';
 import { complaintStatusText } from '@hsp/shared/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,7 +107,9 @@ function AssignStep({ complaint: c, about }: { complaint: HandlerComplaint; abou
         return person === '' ? null : assign(person, seen);
       }}
     >
-      {people.isError ? <FormAlert>{t('complaints.handler.peopleFailed')}</FormAlert> : null}
+      {people.isError ? (
+        <FormAlert>{describeFailedRead(people.error, t, t('complaints.handler.peopleFailed'))}</FormAlert>
+      ) : null}
       {people.isPending ? (
         <Text style={styles.muted} accessibilityRole="progressbar">
           {t('common.loading')}

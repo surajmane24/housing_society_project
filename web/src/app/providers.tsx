@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, createHspClient, renewWithToken, type HspClient } from '@hsp/shared/api';
+import { createHspClient, renewWithToken, requestDefaults, type HspClient } from '@hsp/shared/api';
 import type { Session, SessionState } from '@hsp/shared/auth';
 import { createI18n } from '@hsp/shared/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -67,19 +67,7 @@ export function Providers({
   /** For tests. */
   session?: Session;
 }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            // an answer of the server (4xx) will not change by asking again; a broken connection may
-            retry: (count, error) =>
-              !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
-            retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 4000),
-          },
-        },
-      }),
-  );
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: requestDefaults }));
   // Start in English on the server and on the first client render (no hydration mismatch); the language switch follows after.
   const i18n = useMemo(() => createI18n('en'), []);
   const built = useMemo(() => {

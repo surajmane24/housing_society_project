@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { blobToDataUrl, type PictureKind } from '../../format/files';
+import { loadPicture } from '../atOnce';
 import type { HspClient } from '../client';
 import {
   downloadBillPdf,
@@ -12,6 +13,7 @@ import {
   type DownloadedFile,
   type ExportFileFormat,
 } from '../files';
+import { retryWhenRefusedForAMoment } from '../retry';
 import type { FlatFilters } from '../structure';
 import { peopleQueryKey } from './people';
 import { flatsQueryKey, wingsQueryKey } from './structure';
@@ -66,14 +68,15 @@ export function useDownloadBillPdf(client: HspClient) {
 
 /**
  * A stored picture as a `data:` address for `AuthImage` (web and phone): fetched with the login of the person at every opening and forgotten when
- * the screen closes. `load` is the download call of the feature, `key` names the file. Not asked again after a failure: the screen says so.
+ * the screen closes. `load` is the download call of the feature, `key` names the file. Asked again only when the server had no place for a moment, not after
+ * a failure: the screen says so. A screen with many pictures loads them a few at a time (`loadPicture`).
  */
 export function useFilePicture(key: readonly string[], kind: PictureKind, load: () => Promise<DownloadedFile>) {
   return useQuery({
     queryKey: ['file-picture', ...key],
-    queryFn: async () => blobToDataUrl((await load()).blob, kind),
+    queryFn: () => loadPicture(async () => blobToDataUrl((await load()).blob, kind)),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
+    retry: retryWhenRefusedForAMoment,
   });
 }

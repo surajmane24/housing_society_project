@@ -7,6 +7,7 @@ import {
   useRemoveLink,
   type FlatDetails,
   type LinkView,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatDate, formatDateOnly, formatMovedIn } from '@hsp/shared/format';
 import { endSchema } from '@hsp/shared/validation';
@@ -258,7 +259,9 @@ function History({ flat }: { flat: FlatDetails }) {
     <View style={styles.card} testID="flat-history">
       <Text style={styles.heading}>{t('households.history')}</Text>
       {history.isPending ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
-      {history.error instanceof ApiError ? <FormAlert>{t('households.loadHistoryFailed')}</FormAlert> : null}
+      {history.error instanceof ApiError ? (
+        <FormAlert>{describeFailedRead(history.error, t, t('households.loadHistoryFailed'))}</FormAlert>
+      ) : null}
       {history.data && items.length === 0 ? <Text style={styles.muted}>{t('households.noHistory')}</Text> : null}
       {items.map((l) => (
         <View key={l.linkId} style={styles.member}>

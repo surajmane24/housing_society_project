@@ -6,6 +6,7 @@ import {
   usePaymentPreview,
   useRecordPayment,
   type PaymentResult,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatInr, todayIst } from '@hsp/shared/format';
 import { checkPayment, paymentBody, PAYMENT_MODES, type PaymentFormValues } from '@hsp/shared/validation';
@@ -263,7 +264,9 @@ export function RecordPaymentScreen({ flatId }: { flatId: string }) {
       <View style={styles.preview} testID="preview">
         <Text style={styles.heading}>{t('payments.form.previewTitle')}</Text>
         {asked === '' ? <Text style={styles.muted}>{t('payments.form.previewEmpty')}</Text> : null}
-        {asked !== '' && preview.isError ? <FormAlert tone="info">{t('payments.form.previewFailed')}</FormAlert> : null}
+        {asked !== '' && preview.isError ? (
+          <FormAlert tone="info">{describeFailedRead(preview.error, t, t('payments.form.previewFailed'))}</FormAlert>
+        ) : null}
         {asked !== '' && preview.data ? (
           <>
             <AllocationRows rows={preview.data.allocations ?? []} />

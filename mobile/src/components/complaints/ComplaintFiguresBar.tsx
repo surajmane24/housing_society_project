@@ -1,4 +1,4 @@
-import { useComplaintFigures } from '@hsp/shared/api';
+import { useComplaintFigures, describeFailedRead } from '@hsp/shared/api';
 import { COMPLAINT_FIGURE_FILTERS } from '@hsp/shared/constants';
 import { ratingAverageText } from '@hsp/shared/format';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,8 @@ export function ComplaintFiguresBar({
   const { t } = useTranslation();
   const figures = useComplaintFigures(useHspClient());
   // the list below works without the numbers
-  if (figures.isError && !figures.data) return <Text style={styles.muted}>{t('complaints.figures.loadFailed')}</Text>;
+  if (figures.isError && !figures.data)
+    return <Text style={styles.muted}>{describeFailedRead(figures.error, t, t('complaints.figures.loadFailed'))}</Text>;
   return (
     <View style={styles.all} accessibilityLabel={t('complaints.figures.title')}>
       <View style={styles.numbers}>

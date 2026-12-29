@@ -11,6 +11,7 @@ import {
   type PaymentFilters,
   type PaymentReverseInput,
 } from '../payments';
+import { retryWhenRefusedForAMoment } from '../retry';
 
 export const paymentsKey = ['payments'] as const;
 export const accountsKey = ['flat-accounts'] as const;
@@ -47,7 +48,7 @@ export const usePaymentPreview = (client: HspClient, flatId: string, amount: str
     queryFn: () => previewPayment(client, flatId, amount),
     enabled,
     placeholderData: keepPreviousData,
-    retry: false,
+    retry: retryWhenRefusedForAMoment,
   });
 
 export function useRecordPayment(client: HspClient) {

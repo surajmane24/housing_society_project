@@ -8,6 +8,7 @@ import {
   useSendFlatReminder,
   type ReminderRecipient,
   type ReminderSent,
+  describeFailedRead,
 } from '@hsp/shared/api';
 import { formatDateTime, formatInr, reminderBlockedText, reminderChannelText } from '@hsp/shared/format';
 import { useState, type ReactNode } from 'react';
@@ -110,7 +111,7 @@ export function SendReminderDialog({
       <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <AlertDialogTitle>{t('sendReminder.title', { flat: flatLabel })}</AlertDialogTitle>
         {preview.isPending && open && <AlertDialogDescription>{t('common.loading')}</AlertDialogDescription>}
-        {preview.isError && <FormAlert>{t('sendReminder.loadFailed')}</FormAlert>}
+        {preview.isError && <FormAlert>{describeFailedRead(preview.error, t, t('sendReminder.loadFailed'))}</FormAlert>}
         {p && (
           <>
             <AlertDialogDescription data-testid="reminder-figures">
