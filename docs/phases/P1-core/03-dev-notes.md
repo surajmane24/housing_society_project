@@ -1312,3 +1312,125 @@ Web, phone, shared: no older test changed; `files.test.ts` and `FlatsListScreen.
 The limit is 13:00.
 
 **Self-check list:** 1 viewers: the flat export by every role (`FlatPermissionMatrixIT`, `FlatExportGateIT`); no right changed; no person sees a token. 2 traps of the design (13.7 rows 9, 10, 13, 15, 17, 26): sections 2, 4 and 5. 3 deviations: section 6, none gives a person more to see; the narrow function gives counts to the application only. 4 inputs: numbers and keys of the settings (`1e2`, 0, too large, no base64), codes and long texts in Excel. 5 screens: no layout changed, one more message on the flat list, its text checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 5. 7 clean push: format, lint and type check green, CI 52596126051.
+
+# Batch 9 (B-067, B-074 with V41, B-075, B-076, B-077, B-072, B-105, B-118)
+**Date:** 2026-12-30 · **Round:** step 8, batch 9 · **Design:** `02-design.md` 4, 5.8, 13.3, 13.7 rows 13, 14, 16, 17, 19 and 25, 16.9 · **Commits:** `331d02c9` (B-067), `6c0d7ce6` (B-074), `6d6eab91` (B-075), `e399e6fe` (B-076), `484745f3` (B-077 and B-072), `9b9e5a48` (B-105 and B-118), `bc1dc5de` (the test of B-075), and the last one with these notes
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] T-9.1 (B-067) · [x] T-9.2 (B-074, V41) · [x] T-9.3 (B-075)
+- [x] T-9.4 (B-076) · [x] T-9.5 (B-077, B-072) · [x] T-9.6 (B-105, B-118)
+
+## 2. How it works now
+- **Notices (B-067, default D-3 and D-22):** `NoticePublishLimits` counts under `NoticeLock` the normal notices published in the last 24 hours, against `hsp.notice.normal-per-day` (20, allowed 1 to 200; `HSP_NOTICE_NORMAL_PER_DAY`). The refusal is `409 NOTICE_LIMIT` with the figure and the time from which the next one is possible; the notice stays a draft. Publishing is the **only** step of a notice that makes an Inbox item for every reader: a change, a pin and a withdrawal send nothing, so nothing else counts. A withdrawn notice keeps its place. Urgent ones have their own 3.
+- **Place of a complaint (B-074, default D-9):** a removal like the others, with the kind `PLACE`. The details say "Common area (Removed by the committee on <date>)", to the raiser and to the handlers; a list says "Common area". The raiser never reads why or who. The hint stands at the reason field of every removal dialog and is read out with the field.
+- **What stays after a removal (B-075):** the value that was made from the text is replaced by a random one, for every kind of text. The request key stays, so the same request sent again is refused (`COMPLAINT_ALREADY_SAVED`), makes no entry and brings nothing back. "Work given to" has no removal of its own: the Committee writes something else or nothing, and the text before is gone in the same way.
+- **Steps with a message (B-076, default D-4 and D-23):** `ComplaintRules.NOTIFYING_HANDLER_KINDS` (assigned, started, resolved, opened again, reply). `ComplaintNotifications.sends` answers for one step; the notifier and the limit both ask it. The limit stands in `ComplaintSteps.save`, which every step goes through, under the lock of the complaint: `429 COMPLAINT_UPDATE_RATE` with `retryAfterSeconds`; the whole step is rolled back.
+- **Texts (B-077, B-072, B-105, B-118):** as the design words them. `NotificationTypeDefinition.pluralBy("count")` with `<key>.one`. A refused file names only the kinds its place accepts (`FileRefusal.at`). `RATE_LIMITED_REQUESTS` names the wait that is really left.
+
+## 3. The places where a copy of a removed text could stay (B-074, B-075)
+Kinds: title, description, place, comment of the resident, reply, internal note, resolution note, reason (not solved, opened again, withdrawn), text of a rating (with the confirmation, alone), "Work given to" (changed, emptied). One test runs for each of these 14 ways: `ComplaintRemovedTextIT.isNowhereAnyMore`, called "each kind" here.
+
+| Place | Finding | Test |
+|---|---|---|
+| Tables `complaint`, `complaint_entry` | The text is deleted | Each kind: every column of every table of the database is searched |
+| Value made from the request (complaint and entry) | Replaced by a random value | Each kind; `theOtherTextsKeepTheirs` (the others keep theirs) |
+| Removals from before V41 | V41 does the same for them; who, when, what and why stay | `MigrationStepIT.removalsFromBeforeV41StayAsTheyWere` |
+| Statistics that the database keeps about a column | V41 empties them for these columns and keeps none any more | `ComplaintSchemaIT.noSampleOfAText` |
+| Search | The text for the search is made from title and description only and changes with them; the place was never in it | Each kind (search of both lists); `ComplaintSchemaIT.aRemovedTextIsNotInTheSearchAnyMore` |
+| Lists and details, resident and handler | Nothing; the details say that something was removed | Each kind; `ComplaintTextRemovalIT.thePlace`, `titleAndDescription`, `theTextOfAnEntry` |
+| History | The entry stays with "removed"; the line of the removal names the kind and the reason | The same |
+| Messages: waiting, sent, stored in the Inbox, pushes | Never held a text a person wrote, only number, category and event | Each kind (messages made before and after); `ComplaintMessageContentIT` |
+| Mails | No type about a complaint has a mail | `ComplaintNotificationTypes` (Inbox and push only) |
+| Exports and reports | Hold figures of complaints, no texts | Read in the code: `ComplaintFigures` is the only door |
+| Audit rows | The kind and the reason, never the text | Each kind; `ComplaintTextRemovalIT.thePlace` |
+| Log | Nothing | Each kind; `ComplaintLogIT` |
+| Web and phone | Answers are kept in the memory of the open app only, never on the disk | `noOtherStorage.test.ts` (phone); web: read in the code |
+
+**Reads of the place found:** `HandlerComplaintListItem`, `HandlerComplaintView`, `ResidentComplaintListItem`, `ResidentComplaintView`, the comparison of the raise request, and `complaintAbout` in shared (both lists and both details, web and phone).
+
+**Who:** only a handler of the society removes (403 for the raiser and a neighbour, 404 for a handler of another society). Only the raiser and the handlers see the line "Removed by the committee"; a neighbour and another society get 404 for the complaint (`ComplaintTextRemovalIT.whoTakesThePlaceAway`).
+**At the same moment:** one removes and the same request comes again (`theSameRequestAtTheSameMoment`, each kind); one removes and another changes the complaint (`aChangeAtTheSameMomentBringsNothingBack`).
+**What cannot be taken back, plainly:** what somebody has read or copied, or has on a screen that is open; what the files and backups of the database hold from before, until they are overwritten or deleted. A backup that is restored brings the text back: take it away again.
+
+## 4. Files
+- **Backend, new:** `notice/service/NoticePublishLimits`; `V41__complaint_place_removal.sql`
+- **Backend, changed:** `NoticeCommandService`, `NoticeQueryService`, `NoticeRepository`; `Complaint`, `ComplaintEntry`, `RemovedKind`, `ComplaintEntryRepository`, `ComplaintSteps`, `ComplaintHandlerService`, `ComplaintRemovalService`, `ComplaintNotifications`, `ComplaintNotificationTypes`, `ComplaintRules`, the two views and the form of a removal; `RequestKeys`, `ErrorCode`, `FileRefusal`, `FileStorageService`; `NotificationTypeDefinition`, `TemplateCatalogue`, `TemplateRenderer`; settings and texts
+- **Shared, web:** `api/notices.ts`, `api/complaints.ts`, `format/complaints.ts`, the contract (`placeRemovedAt`, the target `PLACE`), texts in `en`, `hi`, `mr` (drafts, D-14), `HandlerView.tsx`. The phone removes no texts of complaints; it shows what is removed
+- **Tests, new:** `NoticeLimitIT`, `NoticePublishLimitsTest`, `ComplaintRemovedTextIT`, `ComplaintUpdateLimitIT`, `TemplateVariantTest`, `LimitTextsTest`
+- README (the setting of the notices); registry updated: yes
+
+## 5. Criteria: 25 of 25 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B067.1 | ✅ | `NoticeLimitIT.theTwentyFirstIsRefusedAndStaysADraft` (with the edge of the 24 hours); `NoticeFormScreen.test.tsx` (what was typed stays) |
+| AC-B067.2 | ✅ | `NoticeLimitIT.oneOfManyTakesTheLastPlace` (8 presses of two managers) |
+| AC-B067.3 | ✅ | `NoticeLimitIT.urgentNoticesHaveTheirOwnPlaces` |
+| AC-B067.4 | ✅ | `NoticePublishLimitsTest`, `notices.test.ts` |
+| AC-B074.1 | ✅ | `ComplaintTextRemovalIT.thePlace`, `ComplaintScreen.handler.test.tsx`, `ComplaintScreen.resident.test.tsx` (web and phone), `format/complaints.test.ts` |
+| AC-B074.2 | ✅ | `ComplaintRemovedTextIT` (PLACE), `ComplaintTextRemovalIT.thePlace` |
+| AC-B074.3 | ✅ | `ComplaintScreen.handler.test.tsx`, "taking away a text or a photo": title, description, place, rating, comment, photo |
+| AC-B074.4 | ✅ | `ComplaintTextRemovalIT.whoTakesThePlaceAway`, `thePlace`; `MigrationStepIT.removalsFromBeforeV41StayAsTheyWere` |
+| AC-B075.1, .2, .3 | ✅ | `ComplaintRemovedTextIT`, each kind; section 3 |
+| AC-B076.1 | ✅ | `ComplaintUpdateLimitIT.theEleventhIsRefused`, `oneHourAfterTheFirst`, `oneOfManyTakesTheLastPlace` (8 handlers) |
+| AC-B076.2 | ✅ | `ComplaintUpdateLimitIT.whatSendsNothingOrIsNotOfAHandlerStillWorks`, `everyKindSendsExactlyWhenItIsInTheList` |
+| AC-B076.3 | ✅ | The same, and `theStepsOfTheRaiserAreNotCounted`. That a step of HSP itself is not counted: the count reads steps of handlers only (read in the code) |
+| AC-B076.4 | ✅ | `ComplaintUpdateLimitIT.oneHourAfterTheFirst`, `complaints.test.ts`; web and phone keep the note that was typed |
+| AC-B077.1 to .3 | ✅ | `ComplaintEntryPhotoIT`, `ComplaintEntryIT`, `LimitTextsTest`, `complaints.test.ts` (three languages) |
+| AC-B072.1 to .3 | ✅ | `ComplaintTemplatesTest.theEnglishTexts`, `TemplateVariantTest`, `ComplaintHeldPushIT` |
+| AC-B072.4 | ✅ | `ComplaintPhotoUploadIT.refusedByContent`, `LimitTextsTest` |
+| AC-B105.1, .2 | ✅ | `describeError.test.ts` (9 minutes, 50 minutes, 40 seconds, three languages); `LimitTextsTest.onlyAWaitOfOneMinuteIsCalledAMinute` |
+| AC-B118.1 | ✅ | `describeError.test.ts`, `LimitTextsTest`, `ChangeEmailScreen.test.tsx` (web and phone) |
+
+## 6. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `ComplaintTesterIT.theSameFormAgainDoesNotBringARemovedTextBack` | The same form or comment sent again after the removal is refused (409); before, it was answered with the complaint (200) | AC-B075.3, design 5.8 |
+| `ComplaintTextRemovalIT.whatCannotBeTakenAway` | `PLACE` is a valid target now; the wrong value in the list is `Place` | B-074 |
+| `ResidentViewShapeTest` | The raiser gets one field more: `placeRemovedAt` | AC-B074.1 |
+| `HealthAndFlywayIT` | Knows V41 | 13.7 row 13 |
+| `ComplaintHeldPushIT` (2 places) | "1 complaint is past its target date" | AC-B072.1 |
+| `ComplaintEntryIT`, `ComplaintEntryPhotoIT` | The texts of the two limits | AC-B077.1, .2 |
+| `ComplaintPhotoUploadIT.refusedByContent` | Checks the text too | AC-B072.4 |
+| `RequestLimitIT`, `ReadsLimitIT`; shared `describeError.test.ts`, `files.test.ts` | The text of the request limit | 13.3 |
+| Shared `describeError.test.ts`; `ChangeEmailScreen.test.tsx` (web and phone) | The text of `account-mail`; the test in three languages compares the whole text now | AC-B118.1 |
+| Web `ComplaintScreen.handler.test.tsx`, `ComplaintScreen.resident.test.tsx`; phone `ComplaintScreen.resident.test.tsx` | The complaint of the test has a place; new checks, no old one changed | AC-B074.1, .3 |
+| `NoticeTimingIT` | **Test data, no expectation:** its 2,000 notices are two hours apart instead of one, else the society is at its limit and cannot publish | B-067 |
+
+No test was removed, switched off or loosened.
+
+## 7. Deviations from the design, and what it did not say
+1. **V41 also cleans what was taken away before it** (the values made from those texts) **and the statistics of the database.** The design names new removals only; AC-B075.1 says "nothing that stays".
+2. **The place in a list:** "Common area", without "removed". The list has no time of the removal; the details have it.
+3. **B-076, a step without anybody to tell is not counted:** a handler who takes the complaint himself, or works on his own complaint. The design counts by kind; AC-B076.1 says "that each sent a message".
+4. **B-076, replies count one by one,** although several replies in ten minutes are one message. So a handler can be refused after ten quick replies. The design counts entries; for the product owner with D-4.
+5. `ComplaintSteps.save` holds the limit, not each step, so a later step cannot forget it.
+6. A type with `pluralBy` whose text for one uses an unknown Placeholder stops the start, like every other Template.
+
+## 8. Known limitations and open points
+- Section 3, "What cannot be taken back". The dialog says that a removal cannot be undone; it does not speak of copies already read, and the design does not ask for it.
+- Old notices and the other forms with a request key (payments, charges, expenses, notices) keep the value made from their content. They have no removal of a text, so B-075 does not name them.
+- The screens were checked by component tests and the browser tests of CI. **Nobody looked by eye** at the new button and hint at 390 and 1280 px in Hindi and Marathi.
+
+## 9. Results
+- **Local** (own copy, one run at a time, more than 3 GB free before each): the notice package, the complaint package, and the classes around migrations, storage, limits, former mailboxes, the import and the texts; guard rails; all tests of shared; web and phone in full once and the changed folders again; format, lint, type check. **Not a full run of the backend,** although V41, `com.hsp.common` and shared changed: not enough memory beside the installation of the product owner. CI was the full run.
+- **One slip, repaired before the push:** the commit of B-067 was first made while a run was red (`NoticeTimingIT`, see section 6). The cause was found, the class run again alone and green, and the commit made again. Nothing pushed was changed.
+- **CI, the full run: 52617871034** (`bc1dc5de`, all code of this batch), green in all ten jobs. 1,869 unit tests; 533 + 667 + 426 + 901 = 2,527 integration tests, none failed, 2 skipped as before; shared 1,128, web 741, phone 476. The browser tests are green; in the run before, with the same product code, they were 136 (54 + 42 + 40). The last commit changes documents only.
+
+| Job | Batch 8, last run (52598079492) | Batch 9, first run (52614530559) | Batch 9 (52617871034) |
+|---|---|---|---|
+| `backend` | 2:49 | 2:24 | 2:59 |
+| `backend-integration-1` | 10:34 | 11:37 | 8:20 |
+| `backend-integration-2` | 5:50 | 5:10 | 6:14 |
+| `backend-integration-3` | 7:49 | 7:44 | 6:31 |
+| `backend-integration-4` | 10:14 | 14:02 | 11:12 |
+| `frontend` | 4:17 | 4:35 | 3:14 |
+| `e2e-1` | 7:01 | 7:15 | 7:03 |
+| `e2e-2` | 6:41 | 5:57 | 5:50 |
+| `e2e-3` | 4:57 | 5:15 | 6:36 |
+| `server` | 3:16 | 3:39 | 3:43 |
+
+The limit is 13:00. **`backend-integration-4` was above it once (14:02, all green):** the new test of B-075 read every row of every table, also the many rows that other classes leave. It reads the rows of its own society and those of no society now; what it finds is the same. Part 4 is still the longest: put new classes of notices, complaints, flats, expenses and reports there with care.
+
+**Self-check list:** 1 viewers: raiser, neighbour, handler, handler of another society and a stranger for the place (section 3); a tenant, a family member and a former resident only in the older tests, their rights did not change. 2 traps of the design (13.7 rows 13, 14, 16, 17, 19, 25): sections 2, 5 and 6; no text of this batch goes out as a mail. 3 deviations: section 7, none gives a person more to see. 4 inputs: reasons too short, too long, with control characters; hostile files. 5 screens: not by eye, see section 8. 6 nothing weakened: section 6. 7 format, lint and CI green.

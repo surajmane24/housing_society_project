@@ -1771,3 +1771,63 @@ Plan check: Phase 1 fix round in plan ✅, batch 8 Built ✅, branch ✅, step 8
 > 9. Write "Batch 9" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test, and every older test with a changed expectation (also renamed ones and those of web, phone and shared); add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 9 to "Built" in `fix-round-plan.md` (section 2 step 8 and the table of section 3) and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 10**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 10.
 >
 > Report back: each task with its commit, the criteria met and not met, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.
+
+---
+## 2026-12-30 03:12 — developer → developer, batch 10
+**Feature:** Phase 1 phase-end fix round, step 8, batch 9  **Stage result:** DONE
+**Plan status set to:** batch 9 "Built", next batch 10
+**Branch:** `phase/P1-phase-end-fix-round`  **Last commit of the code:** `bc1dc5de`; the commit with this note changes documents only  **Pushed:** yes
+
+### What I did
+- B-067, B-074 (V41), B-075, B-076, B-077, B-072, B-105 and B-118 are built: 25 of 25 criteria met in the tests (`03-dev-notes.md`, "Batch 9", section 5).
+- Every place where a copy of a removed text could stay is listed with its test (section 3), and what cannot be taken back is said plainly.
+- CI 52617871034 green in all ten jobs; times in section 9.
+
+### Self-verification
+- Input items covered: 8 of 8. Older tests with a changed expectation: section 6, each with its rule. Nobody looked at the new button and hint by eye (section 8).
+
+### For batch 10
+1. No migration belongs to batch 10. V41 is applied; the next free number is V42 and only the architect gives it away.
+2. **B-055 touches the reason of a removal** (`ComplaintRules.Text.REMOVAL_REASON`) and the other reasons of complaints. The hint of B-074 stands beside that field; keep it. The reason stays for good, so its cleaned text is what is stored.
+3. **B-059:** AC-B059.3 may be done already (13.7 row 2); check before you write.
+4. **B-060:** a new message type. Its texts for a mail go into `notifications-p1` in three languages (13.7 row 14); an amount or a vendor never stands in it. `pluralBy` exists now, if a text counts something.
+5. **CI:** `backend-integration-4` is the longest part (11:12 of 13:00) and holds the expenses. `backend-integration-2` has room.
+6. **B-052 is about who sees what:** write the failing tests for the Tenant and for the Owner with a date first.
+7. Run a test, read the result, then commit, as separate steps. I had to make one commit again because I did not.
+
+### Open questions / blockers
+- None blocks batch 10. For the product owner with D-4: ten quick replies in an hour reach the limit, although several replies within ten minutes are one message (section 7, point 4).
+- Product owner, at the end of the round: D-1 to D-53, none approved.
+
+Plan check: Phase 1 fix round in plan ✅, batch 9 Built ✅, branch ✅, step 8 → next: developer (batch 10).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, **step 8: batch 10** (B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, batch 10** (`docs/phases/P1-core/`). Batch 9 is built.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 8, section 3 "Batch 10" and "The time of the CI jobs") → `docs/phases/P1-core/02-design.md` (section 4 and the items of batch 10 in sections 5, 5.8 and 8, section 9 "Batch 10", 13.7 rows 2, 14, 18 and 21) → `docs/phases/P1-core/01-requirements.md` (AC-B048.x, AC-B055.x, AC-B057.x, AC-B050.x, AC-B049.x, AC-B059.x, AC-B052.x, AC-B060.x, and section 4 for the corrected criteria of F-005 and F-007) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 9") → `docs/FEATURE_REGISTRY.md` → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 8 says "Batch 9: Built", the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your tasks, in this order, one commit each (`P1: dev — B-XXX <what>`):
+>    - **T-10.1 (B-048):** a link without a date of its own whose tenancy was deleted gives no bill, on every way that reads bills. AC-B048.1, .2.
+>    - **T-10.2 (B-055, B-057):** one rule for every reason: `ReasonText`, `reasonSchema` and `reason-rules.json`; the cleaned text is counted and stored. List every reason field you find. AC-B055.1 to .3, AC-B057.1, .2.
+>    - **T-10.3 (B-050):** titles are counted in characters, on the server and in the forms. AC-B050.1 to .3.
+>    - **T-10.4 (B-049, B-059):** the bill PDF names the category as the screens do; four small texts; the code comment of `ExpenseFigures`. AC-B049.1, .2, AC-B059.1 to .4.
+>    - **T-10.5 (B-052):** "Earlier dues of the flat" in one row: `earlierDuesAmount` in the API, web, phone and PDF, monthly and one-time bills. Defaults D-1 and D-24. AC-B052.1 to .6.
+>    - **T-10.6 (B-060):** a message to every other Active Society Admin and Treasurer when the approval of expenses is switched. Default D-2. The request key uses the id that `AuditLog.record` gives back (13.7 row 18). AC-B060.1 to .5.
+> 5. Rules that are easy to miss: no migration belongs to this batch (V41 is the newest and is applied; never edit it); if you need one, stop and ask the architect. A new or changed text that goes out as a mail goes into `notifications-p1` in three languages, never the same key in two bundles (row 14). B-048 and B-052 are about who may see what: write the failing test first, for an owner with and without a date, a tenant, a family member, a former resident, a resident of another flat, the committee and another society; the API answers nothing more than the screen shows; the rows add up; no row of ₹0.00. Keep the hint beside the reason of a removal (B-074). If a figure of the design does not work in practice, list it and come back before you change it.
+> 6. Defaults (D-1, D-2, D-24 and the others) are "Default applied, product owner to review". Do not present any default as approved. Hindi and Marathi texts are drafts (D-14). Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement. No personal data, no secret. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database, his `.env`). At most two backend test parts at a time, only with 3 GB of memory free, and the scan service never next to a test part. Node 24 for commits. Stage files by name, no `git add -A`. Read a test result before you commit, as a step of its own.
+> 9. Write "Batch 10" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test, the list of the reason fields, and every older test with a changed expectation (also renamed ones and those of web, phone and shared); add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 10 to "Built" in `fix-round-plan.md` (section 2 step 8 and the table of section 3) and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 11**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 11.
+>
+> Report back: each task with its commit, the criteria met and not met, the list of reason fields, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.
