@@ -985,3 +985,121 @@ The size of the pool, its time limit and the tests are as they were.
 - **Red on the way:** my first version counted on another thread when a transaction surrounded the whole request. The rule `societyContextChangedOnlyInTheApprovedList` refused it, because that thread had to be given its society. I did not add the class to the list; that way is gone and the wrapper refuses to begin there.
 
 **Self-check list:** 1 viewers: no right and no answer changed. 2 watch-out items of the prompt: sections 2, 4 and 6. 3 deviations: the wrapper instead of the hook of `HspException`, section 2; a new endpoint that invites people must stand inside it, else it refuses every new person. 4 inputs: none new. 5 screens: none changed. 6 nothing weakened: no older test changed. 7 clean push: above.
+
+---
+
+# Batch 7, run 7a (B-107, B-120, B-121, B-119, and the CI parts)
+**Date:** 2026-12-29 · **Round:** step 8, run 7a · **Design:** `02-design.md` 13.5 and section 16 · **Commits:** `3e02cdf3` (CI), `0436eca3` (B-107 and B-120 a, c), `c7331bbe` (B-120 b), `ec082a4d` (B-120 d), `730009de` (B-121), `d4ce244c` (B-119), `a217115d` (balance of the CI parts), `262bcb06` and `c992488a` (older tests), and the last one with a repair of the log line and these notes
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] A fourth integration part and a third browser part, every class and every browser file in exactly one part, the counts equal (1,782 unit, 2,413 integration, 135 browser)
+- [x] T-7.4 (B-107), T-7.5 (B-120 a, c), T-7.6 (B-120 b), T-7.7 (B-120 d), T-7.8 (B-121), T-7.9 (B-119)
+
+No migration, no change of the contract. V39 stays with T-7.1.
+
+## 2. How it works now
+- **One filter before the login check.** `CallerPlacesFilter` takes a place for every request and gives it back when the request has really ended, also for a streamed answer and a broken connection. A caller is the person of a token with a valid signature and time; every other request counts for its network address, as the proxy reports it (ADR-006). No right follows from it; the login check decides as before.
+- **The figures** (defaults D-36, D-46): 4 ordinary requests at work and 46 that wait at most 5 seconds in memory, without a database connection; 3 uploads and 8 downloads, without waiting. The next one is refused at once, for a file before its body is read.
+- **A session that has ended:** its token has a valid signature for some minutes, and only the database knows. The filter remembers a session as soon as the login check refused it once; from then on it counts for the address. Until then it can take places of its own person only.
+- **One society (16.1, bound 4; D-47):** `SocietyWaits`. At most 3 requests wait for the lock of the society; the next is refused with `society-busy`, for bills `BILLING_BUSY`. Jobs and operator commands are not counted.
+- **The app (D-48):** one rule in `packages/shared/api/retry.ts`. A refused read is asked again twice at most, a change never. A screen with a text of its own for "could not be loaded" says the words of the refusal in this case. Pictures are loaded four at a time.
+- **B-121:** a refused change of an address without a place counts as an action of the admin; an own change is ended in the same transaction that writes the record, and the screen goes back to its first step.
+
+## 3. The open checks of the design (16.11)
+| Question | Answer |
+|---|---|
+| Does a request outside the five flat endpoints hold two connections? | None found. The only transaction of its own inside another one is `MailBudget`, and its callers are background threads without a transaction. A detector in an own copy saw no request with two in 271 of the classes (accounts, login, bills, flats, the common package, and most of complaints, expenses, notices and reports; notifications and the set-up only in part). It did see the tests that hold two on purpose, so it works |
+| Does a download give its connection back before the file is streamed? | Yes. The file is read outside a transaction, and the session of the database is not kept open for the answer. `FaultyObjectStore` fails every call of the store inside a transaction |
+| Can the own change end in the transaction that writes the record? | Yes: `AddressChanges.endForNoPlace` |
+
+**Health and status checks.** The check of the container asks `127.0.0.1` from inside: an address of its own and no database. "Who am I" of the proxy counts for the person or for the caller's own address. So a crowd without a login from another address takes nothing from them: `ProxyLimitsIT.aCrowdWithoutALoginTakesNoPlaceOfAPersonOrOfTheHealthCheck`, `CallerPlacesIT`. The smoke test comes through the proxy with the address of the server itself. One address uses at most 50 of the 200 threads. Many addresses together stay possible, as 16.6 accepts.
+
+## 4. Files
+- **Backend, new:** `common/limit/` `PersonPlaces`, `CallerPlaces`, `CallerPlacesProperties`, `SocietyWaits`; `common/web/CallerPlacesFilter`; `common/security/NetworkHasher`
+- **Backend, changed:** `SecurityConfig`, `StartupSettingsGuard`, `ProblemFactory`, `RequestBodyLimitFilter`, `UploadTurns` (uses `PersonPlaces`, its tests unchanged), `HmacHasher`; the locks in `SocietyService`, `ExpenseLock`, `NoticeLock`, `BillingLock`, `SocietyNotificationSettingsService`, `DuesReminderService`; `AddressChanges`, `LoginEmailChangeService`, `PersonLoginEmailService`, `PeopleAdminLimit`, `AddressProofs`; `application.yml`, server texts
+- **Shared, web, phone:** `api/retry.ts`, `api/atOnce.ts`, texts in `en`, `hi`, `mr` (drafts, D-14), both `providers.tsx`, both `Loaded.tsx` and the screens with a load text of their own
+- **Tests, new:** `PersonPlacesTest`, `CallerPlacesTest`, `CallerPlacesIT`, `OneCallerFloodIT`, `SocietyWaitsIT`, `FileTransferPlacesIT`, `retry.test.ts`, `atOnce.test.ts`, `refusedForAMoment.test.tsx` (web and phone), `requestsAtOnce.test.tsx` (phone), `web/e2e/many-tabs.spec.ts`
+- Registry updated: yes. Settings: `README.md` "Limits for heavy requests", `.env.example`
+
+## 5. Criteria: 21 of 21 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B107.1 | ✅ | `FileTransferPlacesIT.theFourthUploadIsRefusedBeforeItsBodyAndAnotherPersonIsServed` |
+| AC-B107.2 | ✅ | `FileTransferPlacesIT.theNinthDownloadIsRefusedAndTheOthersAreServed` |
+| AC-B107.3 | ✅ | `ProxyLimitsIT.slowFilesOfOnePersonLeavePlacesForTheOthers`, behind the real definition of the proxy |
+| AC-B107.4 | ✅ | `FileTransferPlacesIT`: a streamed answer, one that fails later, a caller who goes away |
+| AC-B107.5 | ✅ | `atOnce.test.ts`, `files.test.tsx`, `many-tabs.spec.ts` (a complaint with 11 pictures); both apps upload one file after the other (`useFileUploads`, `usePhotoUploads`, not changed) |
+| AC-B107.6 | ✅ | `FileTransferPlacesIT.theLogNamesAPersonAgainAfterTenMinutes` |
+| AC-B107.7 | ✅ | `FileTransferPlacesIT.anotherSpellingOfAnAddressGivesNoFile` |
+| AC-B120.1, .2 | ✅ | `OneCallerFloodIT.nobodyElseWaitsForAConnection`: counts connections and waiting requests, no time |
+| AC-B120.3 | ✅ | `CallerPlacesIT.theFifthToTheFiftiethWaitWithoutAConnectionAndTheNextIsRefusedAtOnce`, with every connection held by the test; `PersonPlacesTest` (the order) |
+| AC-B120.4 | ✅ | `CallerPlacesIT.twoPersonsBehindOneAddressHaveTheirOwnAndTwoSessionsOfOnePersonShare` |
+| AC-B120.5 | ✅ | `SocietyWaitsIT` for each lock; another society; a request that is refused leaves nothing |
+| AC-B120.6 | ✅ | `CallerPlacesIT.everyEndGivesThePlaceBack`, `PersonPlacesTest` |
+| AC-B120.7 | ✅ | `many-tabs.spec.ts` (web), `requestsAtOnce.test.tsx` (phone), section 7 |
+| AC-B120.8 | ✅ | `CallerPlacesIT.theLogNamesACallerOnceInTenMinutesWithIdsOnly`, `CallerPlacesTest.refusalsAtTheSameMomentAreOneLineInTheLog` |
+| AC-B120.9 | ✅ | `retry.test.ts`, `refusedForAMoment.test.tsx` in both apps; the renewal: `session.test.ts` ("a 429 on renewal does not sign out") |
+| AC-B120.10 | ✅ | `StartupSettingsGuardTest` |
+| AC-B119.1 | ✅ | `AdminLimitIT.manyRequestsAtOnceGoLittleOverTheLimit` |
+| AC-B121.1 | ✅ | `FormerMailboxPlaceIT.refusalsWithoutAPlaceReachTheLimitOfTheAdmin`. As with B-094, refusals at the same moment can go slightly over the 50 |
+| AC-B121.2 | ✅ | `FormerMailboxPlaceIT.anOwnChangeWithoutAPlaceNeedsANewStart` |
+| AC-B121.3 | ✅ | `FormerMailboxPlaceIT.aRefusedChangeLeavesNothingBehind`, `ChangeEmailScreen.test.tsx` web and phone |
+
+The caller without a valid login (expired, ended, damaged, another key, none) and the address that only the proxy names: `CallerPlacesIT.aTokenThatIsNotValidCountsForTheAddressAndNeverForThePerson`, `onlyTheProxySaysWhoTheCallerIs`.
+
+## 6. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `FormerMailboxTesterIT.manyChangesAtOnce`, `FormerMailboxDaysTesterIT.ofManyChangesAtOnceOnlyThoseWithAPlaceAreMade`, `ResidentsTesterIT.manyFamilyMembersAddedAtOnceNeverPassTheLimitOfTwenty`, `MoneyTypesTesterIT.parallelPressesOfOneFlatSendOneReminder`, `AdminRefusalsTesterIT.refusedTriesAtTheSameMomentAreAllCounted`, `FlatPeopleTesterIT` (its requests) | They send more changes of one society at the same moment than may wait. Whoever is refused with `society-busy` presses again (`PressAgain`); what they expect at the end is the same | 16.1, bound 4 |
+| `ComplaintPhotoUploadIT.tenAtTheSameMoment` | Ten uploads of one person at the same moment: whoever is refused with `file-transfers` presses again; all ten are stored, none twice, as before | 13.5 (1), D-36 |
+| `FormerMailboxPlaceIT.aRefusedChangeLeavesNothingBehind`, `.aWrongCodeIsCountedAsBefore` | The own change is ended; the admin's try is counted | 16.8, D-50 |
+| `ChangeEmailScreen.test.tsx` (web and phone), "no place for the message to the old mailbox" | The screen goes back to its first step instead of taking the same code again | 16.8, D-50 |
+
+No figure was raised, no test was removed or switched off. One older test met a bound of one caller (three uploads); no older test met the 50 ordinary requests. Two of these tests were red only in CI, because it depends on the moment. So I ran the older tests that send many changes at once with one waiting place instead of three: every one that can meet the real bound is in the table.
+
+**One caller alone can read `society-busy`, rarely:** four of his changes are at work, one holds the lock and three wait. When the first ends and the fifth arrives in the moment in which the lock changes hands, it is the one too many. Nothing is lost; he presses again.
+
+**Two defects of my own, found and repaired.** The line in the log could be written more than once when refusals came at the same moment; I saw it in the log of a green CI run. The new test forces that moment and was red before.
+
+**The other, found by an older test:** a change that was refused only because the society was busy used up its code. Repaired: nothing is used up (`FormerMailboxPlaceIT.aCodeIsNotUsedUpWhileTheSocietyIsBusy`).
+
+## 7. Requests of the screens at the same moment
+Phone, first wave of a cold screen with "who am I": dashboard 4, bills 3, flats 3, one flat 2, complaints 3, one complaint 2, my dues 2, profile 2. Web, highest number of one window: 4 ordinary requests and 4 files, the same in all three windows, none refused (`many-tabs.spec.ts`, here and in CI). The bound of the criterion is 15; four at work and 46 waiting hold for all of them.
+
+## 8. Deviations from the design, and what it did not say
+1. **T-7.4 and T-7.5 are one commit,** not two: the same filter and the same class, and I had lost the state in between.
+2. The setting is `hsp.limits.society-waits.waiting`.
+3. **Two more locks of a whole society** are counted: the settings of notifications and of the reminders. The design named four.
+4. `NetworkHasher` is new, because `KeyedHasher` has one method and is used as a function.
+5. The check "three quarters of the pool" refuses the start in staging and production only, like the other ranges.
+6. The apps load pictures four at a time; screens with a text of their own say the words of the refusal.
+7. After a refusal the answer is sent at once; without that the server first waited for the rest of a refused body.
+
+## 9. Known limitations
+- As 16.6: several persons together, many addresses without a login, and twice the figures with two servers.
+- A family behind one address shares the places while nobody of them has a login; with a login each has his own.
+- The first requests of an ended session take places of its own person until the login check has refused one.
+
+## 10. Results
+- **Local** (own copy, one test part at a time, more than 3 GB free before each): all new classes, and the older classes that send several requests at the same moment. Not a full run.
+- **CI, the full run: 52549287632** (`c992488a`), green in all ten jobs. 1,796 unit tests; 453 + 873 + 461 + 657 = 2,444 integration tests, none failed, 2 skipped as before; 136 browser tests (54 + 42 + 40); shared 1,118, web 729, phone 474. The last commit changes one class of the backend, one unit test and documents; its run is the run of the newest commit.
+- **Red on the way:** 52542738227: `MoneyTypesTesterIT` and `ComplaintPhotoUploadIT` met the new bounds (section 6), and my own browser test put too many pictures into a complaint. All three were test code.
+
+| Job | Before (52523005410) | After the CI split (52527582685) | With all tasks (52549287632) |
+|---|---|---|---|
+| `backend` | 3:50 | 4:57 | 3:21 |
+| `backend-integration-1` | **13:59** | 9:00 | 9:10 |
+| `backend-integration-2` | 12:30 | 12:43 | 10:04 |
+| `backend-integration-3` | 9:20 | 8:15 | 11:34 |
+| `backend-integration-4` | none | 10:41 | 10:15 |
+| `frontend` | 8:31 | 9:10 | 9:00 |
+| `e2e-1` | 10:07 | 9:51 | 8:37 |
+| `e2e-2` | **13:53** | 9:28 | 9:59 |
+| `e2e-3` | none | 8:37 | 7:52 |
+| `server` | 4:52 | 5:12 | 4:40 |
+
+The limit is 13:00.
+
+**Self-check list:** 1 viewers: Society Admin, Treasurer, resident and caller without a login in `OneCallerFloodIT`; no right changed. 2 traps of 16.10: sections 3 and 5. 3 deviations: section 8, none touches a right. 4 inputs: figures of the settings (`StartupSettingsGuardTest`), damaged tokens and spellings of addresses. 5 screens: no layout changed, the texts are checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 6. 7 clean push: section 10.

@@ -1588,3 +1588,64 @@ Plan check: Phase 1 fix round in plan ✅, B-118 to B-122 in the plan ✅, branc
 > 9. Write "Batch 7, run 7a" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test; add the new reusable pieces to `docs/FEATURE_REGISTRY.md`; set the state of batch 7 in `fix-round-plan.md` and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** again for **run 7b** (T-7.1 with V39, T-7.2, T-7.3). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for run 7b.
 >
 > Report back: each task with its commit, the criteria met and not met, the older tests that met a new bound, the figures you measured for the screens, the CI run with the time of each job, open questions, and the block.
+
+## 2026-12-29 21:30 — developer → developer, batch 7, run 7b
+**Feature:** Phase 1 phase-end fix round, step 8, batch 7, run 7a  **Stage result:** DONE
+**Plan status set to:** step 8 "Batch 7, run 7a: Built", next run 7b; batch 7 stays open until 7b is built
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `3e02cdf3`, `0436eca3`, `c7331bbe`, `ec082a4d`, `730009de`, `d4ce244c`, `a217115d`, `262bcb06`, `c992488a` and the last one  **Pushed:** yes  **CI:** 52549287632, green in all ten jobs; for the last commit the run of the newest commit
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+### What I did
+- CI has ten jobs now: `backend-integration-4` and `e2e-3` are new (names for B-088).
+- B-107, B-120 and B-121 are built, B-119 has its test. 21 of 21 criteria are met in the tests (`03-dev-notes.md`, "Batch 7, run 7a", section 5). No migration, contract unchanged.
+- One caller has 4 ordinary requests, 3 uploads and 8 downloads at work on a server, counted before the login check; 46 more ordinary ones wait in memory. At most 3 changes of one society wait for its lock. Web and phone ask again when a read was refused, never for a change.
+
+### Self-verification
+| Input | Result |
+|---|---|
+| Tasks T-7.4 to T-7.9 and the CI parts | ✅ `03-dev-notes.md` sections 1 and 5 |
+| The three open checks of 16.11 | ✅ section 3; the detector for two connections ran over most of the integration classes |
+| Older tests | Six classes press again when the society is busy, one when three files of a person run; the rule of B-121 changed the others (section 6) |
+| Figures 4, 46, 5 s, 3 | Work in practice, none changed |
+
+### For run 7b
+1. An upload keeps its place while a PDF is scanned (13.5: 3 at a time for one person). A scan of up to 30 seconds therefore holds one of three.
+2. A new lock of a whole society goes through `SocietyWaits`; a new kind of place uses `PersonPlaces`.
+3. A test that sends more than three changes of one society, or more than three uploads of one person, at the same moment uses `PressAgain`.
+4. A new integration test belongs to exactly one part (`backend/src/test/it-part-*.txt`; part 2 is the rest). Notices and expenses are in part 4, the common file store in part 2.
+5. Seven lists follow a migration (`02-design.md` 13.7 row 13).
+
+### Open questions / blockers
+- None blocks. For the Manager: T-7.4 and T-7.5 are one commit, two more locks of a society are counted than the design named (`03-dev-notes.md` section 8).
+- Product owner, at the end of the round: D-1 to D-53, none approved.
+
+Plan check: Phase 1 fix round in plan ✅, batch 7 run 7a ✅, branch ✅, step 8 → 7a Built, next: developer (batch 7, run 7b).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, **step 8: batch 7, run 7b** (B-065 with V39, B-084, B-069), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved; for this run D-6 (scan of PDFs) first |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, batch 7, run 7b** (`docs/phases/P1-core/`). Run 7a (B-107, B-120, B-121, B-119) is built.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 8, section 3 "Batch 7" and "The time of the CI jobs", section 7a) → `docs/phases/P1-core/02-design.md` (A-11 in section 0, section 4 with V39, 5.6, 8.3 with the images and the memory, section 9 "Batch 7", R-7 in section 11, 13.7 rows 3, 4, 6, 11, 13 and 17, 16.10) → `docs/decisions/ADR-017-file-storage.md` (the amendment on the scan) → `docs/phases/P1-core/01-requirements.md` (AC-B065.x, AC-B084.x, AC-B069.x) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 7, run 7a") → `docs/FEATURE_REGISTRY.md` → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 8 says "Batch 7, run 7a: Built", the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your tasks, in this order, one commit each (`P1: dev — B-0XX <what>`):
+>    - **T-7.1 (B-065):** `FileScanner` with two implementations (the scan service, and the stand-in for local work and browser tests), migration **V39** (`V39__file_scan.sql`), the guard of the settings, the check at the start, the audit row, the texts in three languages, the image in `ci-images.sh`, the compose profile `scan`, the memory measured. AC-B065.1 to .6. A PDF is refused while the service cannot be reached; pictures go on; a resident still attaches no PDF.
+>    - **T-7.2 (B-084):** an own reason and text when reading a picture took too long; after 5 such pictures in the hour the person reads the text of that limit (13.7 row 3). AC-B084.1 to .3.
+>    - **T-7.3 (B-069):** the files keep the order of the form, notices and expenses. AC-B069.1 to .3.
+> 5. Rules that are easy to miss: never edit an applied migration; seven lists follow a migration (13.7 row 13); the scan runs outside a transaction and without a database connection; an upload keeps one of the three places of the person while it is scanned; the digest of the scan image and whether the mirrors hold it are for you to check (section 11 of the design); the test with the real service runs in CI and locally only when its switch is set; use the harmless standard test file only, made in the test, never stored in the repository as a file; if a figure of the design does not work in practice, list it and come back before you change it.
+> 6. Defaults (D-6 and the others) are "Default applied, product owner to review". Do not present any default as approved. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement. No personal data, no secret. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). At most two backend test parts at a time, only with 3 GB of memory free, and the scan service never next to a test part. Node 24 for commits. Stage files by name, no `git add -A`.
+> 9. Write "Batch 7, run 7b" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test; add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 7 to "Built" in `fix-round-plan.md` and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 8**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 8.
+>
+> Report back: each task with its commit, the criteria met and not met, the older tests with a changed expectation, the memory of the scan service, the CI run with the time of each job, open questions, and the block.
