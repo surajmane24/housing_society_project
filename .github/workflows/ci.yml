@@ -125,7 +125,7 @@ jobs:
         working-directory: backend
         run: bash ../.github/scripts/maven-download.sh
       - name: images · from public mirrors, by digest (B-025)
-        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk caddy
+        run: bash .github/scripts/ci-images.sh postgres s3 mailpit ryuk caddy ${{ matrix.part == 2 && 'scan' || '' }}
       - name: backend · mvn verify, integration tests on Testcontainers PostgreSQL (offline, once)
         working-directory: backend
         shell: bash
@@ -361,7 +361,7 @@ jobs:
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: images · from public mirrors, by digest (B-025)
-        run: bash .github/scripts/ci-images.sh caddy temurin node postgres s3 mailpit
+        run: bash .github/scripts/ci-images.sh caddy temurin node postgres s3 mailpit scan
       - name: backend · download the build dependencies (up to 3 tries, no test runs)
         working-directory: backend
         run: bash ../.github/scripts/maven-download.sh

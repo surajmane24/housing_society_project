@@ -186,3 +186,10 @@ Design: `docs/phases/P1-core/02-design.md` (A-11, sections 4, 5.6, 8.3). Default
 6. **The database is the second guard:** a PDF stored from now on without a clean scan is refused by a check on `stored_file`. PDFs stored before stay as they are (no real society has data).
 
 **Not built (named for the Manager):** point 2 of the old list, scanning stored PDFs again when the signatures change. Residents still attach no PDF.
+
+**Built and measured on 2026-12-29 (developer, batch 7, run 7b), with ClamAV 1.4.7:**
+- **Memory (point 3): the limit of 2,048 MB is enough and stays.** At rest 950 MB, 40 files of 4.9 MB at once 1,144 MB, highest while new signatures were fetched, tried and loaded 1,764 MB. The measurement ran on a laptop with the signatures of that day; they grow with the years.
+- **During a reload (about 20 seconds) a file waits; it is not refused at once.** It is refused only when the 30 seconds are over.
+- **Network:** the service has a network of its own with the application instead of the internal one of the database, because it must fetch signatures. It has no port outside.
+- **`AlertExceedsMax yes`:** a file ClamAV could not read to its end counts as a find. Its default would be to answer "nothing found".
+- **The number of scans at the same moment has no limit of its own** beyond one per person and the 40 upload places of the proxy. Named as an open question in the notes of the round.

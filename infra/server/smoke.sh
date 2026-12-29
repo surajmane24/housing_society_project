@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # B-004, B-030 (ADR-019): starts the server definition for a test, on this computer only: own names (hsp-servertest), own ports (127.0.0.1:18080 and 18443), a
 # certificate of its own, invented values, a mail catcher and a local file store. Checks what no other test can see and removes everything it started.
-# It needs about 2.5 GB of memory, the jar in backend/target and the web app built with HSP_WEB_STANDALONE=1 (README, "Server").
+# It needs about 4 GB of memory, the jar in backend/target and the web app built with HSP_WEB_STANDALONE=1 (README, "Server").
 # NOT part of it, and never to be reported as run: a real server, a real domain, a certificate of a public authority.
 set -uo pipefail
 export MSYS_NO_PATHCONV=1
@@ -31,8 +31,8 @@ fi
 ls ../../backend/target/hsp-backend-*.jar ../../web/.next/standalone/web/server.js > /dev/null || { echo "Build the jar and the web app first, see README, \"Server\""; exit 1; }
 
 finish() {
-  if [ "$FAILED" != 0 ]; then dc ps -a; for s in proxy api migrate db; do echo "--- $s"; dc logs --no-color --tail 40 "$s" 2>&1; done; fi
-  dc --profile db down -v --remove-orphans > /dev/null 2>&1
+  if [ "$FAILED" != 0 ]; then dc ps -a; for s in proxy api migrate db scan; do echo "--- $s"; dc logs --no-color --tail 40 "$s" 2>&1; done; fi
+  dc --profile db --profile scan down -v --remove-orphans > /dev/null 2>&1
   docker image rm hsp-api:servertest hsp-web:servertest > /dev/null 2>&1
   rm -rf "$WORK"
   is "everything that was started is gone" "" "$(docker ps -aq --filter "label=com.docker.compose.project=$P"; docker volume ls -q --filter "label=com.docker.compose.project=$P"; docker network ls -q --filter "label=com.docker.compose.project=$P")"
@@ -118,6 +118,36 @@ const other = () => new Promise((done) => { call('GET /api/v1/me HTTP/1.1\r\nHos
   console.log([await other(), await other(), await other()].join(' '));
   process.exit();
 })()" | tr -d '\r')"
+
+# ---- the virus check of PDFs through the proxy (AC-B065.1 to .3); the rest: ClamAvScannerIT, FileScanIT ----
+version=$(web -H "Authorization: Bearer $token" "https://$BACK:18443/api/v1/me" | sed -n 's/.*"version":\([0-9]*\).*/\1/p')
+is "the person confirms his invitation" 200 "$(code_of -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "{\"name\":\"Asha Patil\",\"language\":\"en\",\"version\":$version}" "https://$BACK:18443/api/v1/me/activation")"
+pdf() { printf '%%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n3 0 obj\n<< /Type /EmbeddedFile /Length %s >>\nstream\n%s\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%%%EOF\n' "${#1}" "$1"; }
+send_file() { web -w '\n%{http_code}' -H "Authorization: Bearer $token" -F "file=@$1" "https://$BACK:18443/api/v1/notice-files"; }
+pdf "nothing special" > "$WORK/clean.pdf"
+# the harmless standard test file of virus scanners, put together here so that no file of the repository holds it
+part1='X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD'
+pdf "$part1-ANTIVIRUS-TEST-FILE!\$H+H*" > "$WORK/test-file.pdf"
+ready=no # new signatures are fetched at the start; while they are loaded a scan waits
+for _ in $(seq 1 60); do
+  if dc exec -T scan sh -c '! pgrep freshclam > /dev/null && [ "$(echo PING | nc -w 30 127.0.0.1 3310)" = PONG ]'; then ready=yes; break; fi
+  sleep 2
+done
+is "the virus check has its signatures" yes "$ready"
+is "a clean PDF is stored" 201 "$(send_file "$WORK/clean.pdf" | tail -1)"
+is "after its check" "CLEAN" "$(sql "select string_agg(scan_result, ',') from stored_file where kind = 'PDF'")"
+answer=$(send_file "$WORK/test-file.pdf")
+is "the test file is refused" 422 "$(tail -1 <<< "$answer")"
+has "by the virus check" '"reason":"VIRUS"' "$answer"
+is "and is not stored" 1 "$(sql "select count(*) from stored_file")"
+has "the image of the check names its version" "ClamAV 1.4" "$(dc exec -T scan clamd --version)"
+is "nothing but the application is beside it" "api scan" "$(for c in $(dc ps -q); do docker inspect -f '{{range $n, $x := .NetworkSettings.Networks}}{{if eq $n "hsp-servertest_scan"}}{{index $.Config.Labels "com.docker.compose.service"}}{{end}}{{end}}' "$c"; done | sed '/^$/d' | sort | xargs)"
+echo "        memory of the virus check now and at its highest: $(dc exec -T scan sh -c 'echo $(($(cat /sys/fs/cgroup/memory.current) / 1048576)) $(($(cat /sys/fs/cgroup/memory.peak) / 1048576))') MB"
+dc stop scan > /dev/null 2>&1
+answer=$(send_file "$WORK/clean.pdf")
+is "without the check no PDF" 503 "$(tail -1 <<< "$answer")"
+has "and the person reads why" '"code":"FILE_SCAN_UNAVAILABLE"' "$answer"
+is "the server is healthy without it" "healthy" "$(docker inspect -f '{{.State.Health.Status}}' "$api")"
 
 # ---- the address of the caller (AC-B004.14); every limit: ProxyLimitsIT ----
 is "one caller through the proxy is one address" 1 "$(web -o /dev/null -H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.2' -d '{"mobile":"9000000902"}' "https://$BACK:18443/api/v1/auth/otp"

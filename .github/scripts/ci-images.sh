@@ -16,6 +16,7 @@ mailpit|axllent/mailpit:v1.34.1|sha256:1c0beb8db617aa61841cfcbb166529a6c246f6060
 ryuk|testcontainers/ryuk:0.14.0|sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0|mirror.gcr.io/testcontainers/ryuk|docker.io/testcontainers/ryuk
 caddy|caddy:2.11.9-alpine|sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0|mirror.gcr.io/library/caddy|public.ecr.aws/docker/library/caddy
 temurin|eclipse-temurin:21.0.13.1_2-jre|sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b|mirror.gcr.io/library/eclipse-temurin|public.ecr.aws/docker/library/eclipse-temurin
+scan|clamav/clamav:1.4.7|sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b|mirror.gcr.io/clamav/clamav|docker.io/clamav/clamav
 node|node:24.24.0-slim|sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202|mirror.gcr.io/library/node|public.ecr.aws/docker/library/node
 '
 

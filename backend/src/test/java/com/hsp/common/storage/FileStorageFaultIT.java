@@ -2,6 +2,7 @@ package com.hsp.common.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
@@ -34,6 +35,8 @@ class FileStorageFaultIT extends FileStorageSupport {
     @Autowired Clock clock;
     @Autowired UploadTries tries;
     @Autowired UploadTurns turns;
+    @Autowired FileScanner scanner;
+    @Autowired AuditLog audit;
 
     @Test
     void aFailedUploadLeavesNothingThatCouldBeSaved() {
@@ -100,9 +103,9 @@ class FileStorageFaultIT extends FileStorageSupport {
         OwnerRef owner = expense();
         UUID id = pdf(a);
         attach(a, owner, id);
-        StorageProperties closed = new StorageProperties("http://127.0.0.1:1", TestStorage.REGION, TestStorage.BUCKET, "a", "b", true, "files", false, null, null);
+        StorageProperties closed = new StorageProperties("http://127.0.0.1:1", TestStorage.REGION, TestStorage.BUCKET, "a", "b", true, "files", false, null, null, null);
         ObjectStore down = new S3ObjectStore(closed);
-        FileStorageService service = new FileStorageService(files, down, check, locks, tx, clock, closed, tries, turns);
+        FileStorageService service = new FileStorageService(files, down, check, locks, tx, clock, closed, tries, turns, scanner, audit);
         Instant start = Instant.now();
         refused(ErrorCode.FILE_STORAGE_UNAVAILABLE, () -> SocietyContext.runAs(a.society().getId(), () -> service.read(owner, id)));
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(12));

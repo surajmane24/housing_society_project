@@ -88,7 +88,8 @@ public enum ErrorCode {
     CHARGE_ISSUE_FAILED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-006: the charge has no live bill left. */
     CHARGE_ALREADY_CANCELLED(HttpStatus.CONFLICT),
-    /** F-007: the content of an uploaded file is not accepted; property {@code reason} ({@code EMPTY}, {@code TYPE}, {@code UNREADABLE}, {@code TOO_MANY_PIXELS}). */
+    /** F-007: the content of an uploaded file is not accepted; property {@code reason} ({@code EMPTY}, {@code TYPE}, {@code UNREADABLE}, {@code TOO_MANY_PIXELS},
+     * {@code VIRUS}). */
     FILE_REFUSED(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-007: no such file for this caller and this record; one answer for every reason. */
     FILE_NOT_FOUND(HttpStatus.NOT_FOUND),
@@ -96,6 +97,8 @@ public enum ErrorCode {
     FILE_LIMIT_REACHED(HttpStatus.CONFLICT),
     /** F-007: the file storage does not answer, or the stored bytes are not the ones that were saved. */
     FILE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+    /** B-065: the virus check cannot be asked, so no PDF is accepted; pictures are. */
+    FILE_SCAN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
     /** F-007: the same form key came again with other content or from another person; property {@code expenseId}. */
     EXPENSE_ALREADY_SAVED(HttpStatus.CONFLICT),
     /** F-007: an approved expense is never changed, only cancelled (BR-5). */

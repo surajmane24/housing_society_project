@@ -289,6 +289,12 @@ hsp:
       # of 1,712 with -Xmx512m, README "File storage");
       # without that variable a staging or production server on Linux refuses to start (B-066)
       max-concurrent: ${HSP_STORAGE_IMAGE_MAX_CONCURRENT:2}
+    scan:
+      # B-065: a PDF is stored only when a ClamAV service found nothing in it; while the service is away PDFs are refused and pictures go on
+      # (README "Virus check of PDFs"). "stub" is a stand-in for local, test and dev that knows only the standard test file
+      mode: ${HSP_SCAN_MODE:clamav}
+      host: ${HSP_SCAN_HOST:}
+      port: ${HSP_SCAN_PORT:3310}
   export:
     # F-012 (ADR-018, BR-12): files made at the same moment on this server; each may use 64 MB of heap (the measured figures: README "Exports")
     max-concurrent: ${HSP_EXPORT_MAX_CONCURRENT:2}

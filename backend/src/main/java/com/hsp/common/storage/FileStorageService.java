@@ -1,5 +1,7 @@
 package com.hsp.common.storage;
 
+import com.hsp.common.audit.AuditAction;
+import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
@@ -56,9 +58,11 @@ public class FileStorageService {
     private final StorageProperties properties;
     private final UploadTries tries;
     private final UploadTurns turns;
+    private final FileScanner scanner;
+    private final AuditLog audit;
 
     public FileStorageService(StoredFileRepository files, ObjectStore store, FileUploadCheck check, AdvisoryLock locks, TransactionTemplate tx, Clock clock,
-            StorageProperties properties, UploadTries tries, UploadTurns turns) {
+            StorageProperties properties, UploadTries tries, UploadTurns turns, FileScanner scanner, AuditLog audit) {
         this.files = files;
         this.store = store;
         this.check = check;
@@ -68,14 +72,18 @@ public class FileStorageService {
         this.properties = properties;
         this.tries = tries;
         this.turns = turns;
+        this.scanner = scanner;
+        this.audit = audit;
     }
 
     /**
      * Checks, cleans and stores one file. It waits, unattached, for {@code hsp.storage.pending-ttl} and is then deleted. Every call is a
-     * try that counts towards 60 an hour, whatever becomes of it (B-063), and one person's files are worked on one after the other.
+     * try that counts towards 60 an hour, whatever becomes of it (B-063), and one person's files are worked on one after the other. A PDF is
+     * stored only when the virus check found nothing in it (B-065).
      *
      * @throws FileRefusal  the content is not accepted (422 with the reason)
-     * @throws HspException {@code FILE_TOO_LARGE}, {@code FILE_LIMIT_REACHED}, {@code RATE_LIMITED}, {@code FILE_STORAGE_UNAVAILABLE}
+     * @throws HspException {@code FILE_TOO_LARGE}, {@code FILE_LIMIT_REACHED}, {@code RATE_LIMITED}, {@code FILE_STORAGE_UNAVAILABLE},
+     *                      {@code FILE_SCAN_UNAVAILABLE}
      */
     public StoredFileInfo upload(FilePolicy policy, CurrentUser caller, byte[] bytes) {
         requireNoTransaction("upload");
@@ -89,14 +97,16 @@ public class FileStorageService {
             throw tooLarge();
         }
         requireRoom(policy, member); // before the expensive work; counted again under the lock below
-        Checked file = turns.oneAtATime(member, () -> checked(policy, member, bytes));
+        Accepted accepted = turns.oneAtATime(member, () -> accept(policy, member, bytes));
+        Checked file = accepted.file();
         if (file.bytes().length > policy.maxBytes()) {
             throw tooLarge();
         }
         UUID id = tx.execute(status -> {
             locks.lock(UploadTries.lockKey(society, member));
             requireRoom(policy, member);
-            return files.saveAndFlush(new StoredFile(policy.purpose(), file.kind(), file.bytes().length, file.sha256(), file.width(), file.height(), member)).getId();
+            return files.saveAndFlush(new StoredFile(policy.purpose(), file.kind(), file.bytes().length, file.sha256(), file.width(), file.height(), member,
+                    accepted.foundCleanAt())).getId();
         });
         try {
             store.put(key(society, policy.purpose(), id), file.bytes(), file.kind().contentType());
@@ -110,6 +120,26 @@ public class FileStorageService {
             f.markStored(clock.instant());
             return info(f);
         });
+    }
+
+    /** @param foundCleanAt null for a picture */
+    private record Accepted(Checked file, Instant foundCleanAt) {}
+
+    /** What may be stored. Without a transaction and without a connection of the database: a scan may take 32 seconds. */
+    private Accepted accept(FilePolicy policy, UUID member, byte[] bytes) {
+        Checked file = checked(policy, member, bytes);
+        if (file.kind().isPicture()) {
+            return new Accepted(file, null); // made anew, so nothing of a stranger is left in it
+        }
+        return switch (scanner.scan(file.bytes())) {
+            case CLEAN -> new Accepted(file, clock.instant());
+            case INFECTED -> {
+                UUID society = SocietyContext.require();
+                tx.executeWithoutResult(status -> audit.record(AuditAction.FILE_REFUSED_BY_SCAN, society, new AuditLog.Target("member", member), Map.of()));
+                throw new FileRefusal(FileRefusal.Reason.VIRUS);
+            }
+            case NOT_AVAILABLE -> throw new HspException(ErrorCode.FILE_SCAN_UNAVAILABLE, "A PDF was refused: the virus check is not available");
+        };
     }
 
     /** B-004 (F-009 SEC-2): somebody whose pictures end at the time limit again and again keeps the few places for pictures busy, so he gets none for a while. */

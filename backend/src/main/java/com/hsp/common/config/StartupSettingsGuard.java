@@ -474,6 +474,15 @@ public class StartupSettingsGuard implements EnvironmentPostProcessor, Ordered {
             out.add(STORAGE + "pending-ttl must be between 1 and 22 hours");
         }
         checkRange(env, STORAGE + "image.max-concurrent", 1, 8, true, out);
+        // B-065: a server accepts a PDF only after the real virus check. No mode at all is "clamav"
+        String scan = blankToNull(read(env, STORAGE + "scan.mode", out));
+        if (scan != null && !scan.trim().equalsIgnoreCase("clamav")) {
+            out.add(STORAGE + "scan.mode (HSP_SCAN_MODE) must be clamav; the stand-in checks nothing");
+        }
+        if (blankToNull(read(env, STORAGE + "scan.host", out)) == null) {
+            out.add("HSP_SCAN_HOST is required (" + STORAGE + "scan.host): without a scan service no PDF is accepted");
+        }
+        checkRange(env, STORAGE + "scan.port", 1, 65535, true, out);
         for (String key : List.of("spring.servlet.multipart.max-file-size", "spring.servlet.multipart.max-request-size")) {
             String raw = blankToNull(read(env, key, out));
             try {

@@ -49,6 +49,9 @@ hsp:
     create-bucket: true
     # tests call FilePurgeJob.runOnce() themselves
     purge-enabled: false
+    # B-065: the real scan service has a test class of its own (ClamAvScannerIT)
+    scan:
+      mode: stub
   billing:
     auto-run-enabled: false
     # F-010: the automatic Dues reminders are off in tests; tests call DuesReminderJob.runOnce

@@ -110,7 +110,7 @@ class ProxyDefinitionTest {
     @SuppressWarnings("unchecked")
     void onlyTheProxyIsReachableAndTheApplicationHasNoOwner() throws IOException {
         Map<String, Map<String, Object>> services = services();
-        assertThat(services).containsOnlyKeys("proxy", "api", "migrate", "web", "db");
+        assertThat(services).containsOnlyKeys("proxy", "api", "migrate", "web", "db", "scan");
         services.forEach((name, service) -> assertThat(service.containsKey("ports")).as(name).isEqualTo(name.equals("proxy")));
         Map<String, Object> api = (Map<String, Object>) services.get("api").get("environment");
         assertThat(api.keySet()).noneMatch(k -> k.contains("OWNER"));
@@ -123,6 +123,20 @@ class ProxyDefinitionTest {
         assertThat(all("HSP_API_MEMORY_MB:-(\\d+)}m", text)).hasSize(2).containsOnly(String.valueOf(heap + 1200));
         assertThat(services.get("api").get("restart")).isEqualTo("unless-stopped");
         assertThat((List<String>) services.get("db").get("command")).contains("log_error_verbosity=terse");
+    }
+
+    /** B-065: the virus check is reachable by the application only, starts only with its profile, and the application does not wait for it. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyTheApplicationReachesTheVirusCheck() throws IOException {
+        Map<String, Map<String, Object>> services = services();
+        Map<String, Object> scan = services.get("scan");
+        assertThat(scan).doesNotContainKeys("ports", "expose", "network_mode").containsEntry("networks", List.of("scan")).containsEntry("profiles", List.of("scan"))
+                .containsEntry("mem_limit", "2048m").containsEntry("memswap_limit", "2048m").containsEntry("user", "clamav");
+        services.forEach((name, service) -> assertThat(String.valueOf(service.get("networks")).contains("scan")).as(name).isEqualTo(List.of("scan", "api").contains(name)));
+        assertThat(services.get("api").get("depends_on").toString()).doesNotContain("scan");
+        assertThat((Map<String, Object>) services.get("api").get("environment")).containsEntry("HSP_SCAN_HOST", "${HSP_SCAN_HOST:?set HSP_SCAN_HOST}").doesNotContainKey("HSP_SCAN_MODE");
+        assertThat(Files.readAllLines(SERVER.resolve("clamav/clamd.conf"))).contains("ConcurrentDatabaseReload no", "AlertExceedsMax yes", "MaxScanTime 30000");
     }
 
     /** The repository is public. */

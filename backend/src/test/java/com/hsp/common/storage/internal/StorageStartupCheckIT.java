@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.hsp.common.storage.FileScanner;
 import com.hsp.common.testsupport.TestStorage;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,12 +24,13 @@ import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
 @ExtendWith(OutputCaptureExtension.class)
 class StorageStartupCheckIT {
 
+    private static final FileScanner NOT_THERE = new ClamAvScanner("", 3310);
     private static final String SECRET = TestStorage.SECRET_KEY;
 
     private static StorageStartupCheck check(String profile, String endpoint, String bucket, String secret, boolean create) {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles(profile);
-        return new StorageStartupCheck(new StorageProperties(endpoint, TestStorage.REGION, bucket, TestStorage.ACCESS_KEY, secret, true, "files", create, null, null), env);
+        return new StorageStartupCheck(new StorageProperties(endpoint, TestStorage.REGION, bucket, TestStorage.ACCESS_KEY, secret, true, "files", create, null, null, null), env, NOT_THERE);
     }
 
     private static String newBucket() {
@@ -127,7 +129,15 @@ class StorageStartupCheckIT {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
         env.setProperty("hsp.command", "setup");
-        new StorageStartupCheck(S3ObjectStoreIT.properties(TestStorage.endpoint(), "hsp-missing", TestStorage.ACCESS_KEY, SECRET), env).onReady();
-        assertThat(out).doesNotContain("File storage");
+        new StorageStartupCheck(S3ObjectStoreIT.properties(TestStorage.endpoint(), "hsp-missing", TestStorage.ACCESS_KEY, SECRET), env, NOT_THERE).onReady();
+        assertThat(out).doesNotContain("File storage").doesNotContain("Virus check");
+    }
+
+    /** B-065 (design E-3): the server starts without the scan service, in every profile, and says so in one line. */
+    @ParameterizedTest
+    @ValueSource(strings = {"prod", "local"})
+    void aScanServiceThatIsAwayIsAWarningAndTheServerStarts(String profile, CapturedOutput out) {
+        check(profile, TestStorage.endpoint(), newBucket(), SECRET, false).onReady();
+        assertThat(out).contains("Virus check: the scan service does not answer (HSP_SCAN_HOST)").contains("no PDF is accepted").doesNotContain("ERROR");
     }
 }

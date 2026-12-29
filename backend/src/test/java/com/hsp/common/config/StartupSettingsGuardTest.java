@@ -127,6 +127,9 @@ class StartupSettingsGuardTest {
         env.setProperty("hsp.storage.create-bucket", "false");
         env.setProperty("hsp.storage.pending-ttl", "12h");
         env.setProperty("hsp.storage.image.max-concurrent", "2");
+        env.setProperty("hsp.storage.scan.mode", "clamav");
+        env.setProperty("hsp.storage.scan.host", "scan");
+        env.setProperty("hsp.storage.scan.port", "3310");
         env.setProperty("spring.servlet.multipart.max-file-size", "5MB");
         env.setProperty("spring.servlet.multipart.max-request-size", "6MB");
         // B-004: the request limits
@@ -387,6 +390,10 @@ class StartupSettingsGuardTest {
                 refusal("the server makes the bucket", e -> e.setProperty("hsp.storage.create-bucket", "true"), "create-bucket must not be true"),
                 refusal("uploads abandoned too soon", e -> e.setProperty("hsp.storage.pending-ttl", "59m"), "pending-ttl must be between 1 and 22 hours"),
                 refusal("uploads kept a day", e -> e.setProperty("hsp.storage.pending-ttl", "24h"), "pending-ttl must be between 1 and 22 hours"),
+                refusal("no scan service", e -> e.setProperty("hsp.storage.scan.host", " "), "HSP_SCAN_HOST is required"),
+                refusal("the stand-in of the scan service", e -> e.setProperty("hsp.storage.scan.mode", "stub"), "HSP_SCAN_MODE) must be clamav"),
+                refusal("another way to scan", e -> e.setProperty("hsp.storage.scan.mode", "off"), "HSP_SCAN_MODE) must be clamav"),
+                refusal("the port of the scan service", e -> e.setProperty("hsp.storage.scan.port", "0"), "hsp.storage.scan.port must be between 1 and 65535"),
                 refusal("too many pictures at once", e -> e.setProperty("hsp.storage.image.max-concurrent", "9"), "max-concurrent must be between 1 and 8"),
                 refusal("upload limit too small", e -> e.setProperty("spring.servlet.multipart.max-file-size", "4MB"), "max-file-size must be at least 5MB"),
                 refusal("request limit too small", e -> e.setProperty("spring.servlet.multipart.max-request-size", "4MB"), "max-request-size must be at least 5MB"),

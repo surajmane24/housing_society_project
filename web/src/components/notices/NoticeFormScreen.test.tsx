@@ -392,6 +392,20 @@ describe('files of a notice in the form (US-3)', () => {
       'This picture cannot be read. Take the photo again or choose another file.',
     ],
     [
+      'Publish',
+      'the virus check refuses it',
+      pdf(),
+      () => problem(422, 'FILE_REFUSED', { reason: 'VIRUS' }),
+      'This PDF was refused by the virus check. It was not saved.',
+    ],
+    [
+      'Save as draft',
+      'the virus check is not available',
+      pdf(),
+      () => problem(503, 'FILE_SCAN_UNAVAILABLE'),
+      'PDF files cannot be checked at the moment. Please try again later, or attach a photo (JPEG or PNG).',
+    ],
+    [
       'Save as draft',
       'its content is something else',
       gif,

@@ -328,6 +328,7 @@
     "FILE_NOT_FOUND": "A file is not available any more. Remove it and add it again.",
     "FILE_LIMIT_REACHED": "You have too many uploaded files that are not saved yet. Save or remove them first, or try again tomorrow.",
     "FILE_STORAGE_UNAVAILABLE": "Files cannot be saved right now. Please try again.",
+    "FILE_SCAN_UNAVAILABLE": "PDF files cannot be checked at the moment. Please try again later, or attach a photo (JPEG or PNG).",
     "COMPLAINTS_NOT_LINKED": "Complaints appear here once the committee has linked you to your flat.",
     "COMPLAINT_ALREADY_SAVED": "This form was already sent with other values. Please open the form again.",
     "COMPLAINT_CHANGED": "This complaint was changed by someone else. Please open it again.",
@@ -1859,6 +1860,7 @@
       "TYPE": "Only JPEG, PNG or PDF files are accepted.",
       "UNREADABLE": "This picture cannot be read. Take the photo again or choose another file.",
       "TOO_MANY_PIXELS": "This picture has more than 50 million pixels. Choose a smaller one.",
+      "VIRUS": "This PDF was refused by the virus check. It was not saved.",
       "TOO_LARGE": "This file is larger than {{size}} MB.",
       "TOO_MANY": "At most {{max}} files can be attached."
     },

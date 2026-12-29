@@ -36,7 +36,7 @@ class S3ObjectStoreIT extends AbstractIntegrationTest {
     }
 
     static StorageProperties properties(String endpoint, String bucket, String accessKey, String secretKey) {
-        return new StorageProperties(endpoint, TestStorage.REGION, bucket, accessKey, secretKey, true, "files", false, null, null);
+        return new StorageProperties(endpoint, TestStorage.REGION, bucket, accessKey, secretKey, true, "files", false, null, null, null);
     }
 
     @Test

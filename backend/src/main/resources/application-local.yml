@@ -47,6 +47,9 @@ hsp:
     access-key: ${S3_ACCESS_KEY:hsp_local_access}
     secret-key: ${S3_SECRET_KEY:hsp_local_secret_only}
     create-bucket: true
+    # B-065: the real scan service needs about 2 GB of memory
+    scan:
+      mode: ${HSP_SCAN_MODE:stub}
   notification:
     email:
       # F-010 (AC-5.5, AC-19.4): local e-mail goes to the mail catcher (Mailpit, http://localhost:8025)

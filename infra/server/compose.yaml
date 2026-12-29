@@ -79,6 +79,9 @@ services:
       S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+      # B-065: the virus check of PDFs, the service scan below or one somewhere else
+      HSP_SCAN_HOST: ${HSP_SCAN_HOST:?set HSP_SCAN_HOST}
+      HSP_SCAN_PORT: ${HSP_SCAN_PORT:-3310}
       # warnings to the operator (README, "Warnings to the operator")
       HSP_SERVER_NAME: ${HSP_SERVER_NAME:-server-1}
       # a name without a value: taken over when .env has it, else the default of the application
@@ -111,6 +114,7 @@ services:
         # each of these names has its own number of places in the Caddyfile (SEC-G1-1)
         aliases: [api-files, api-downloads]
       database:
+      scan:
 
   # Its own step: brings the database to the version of the image as the owner of the tables, and ends. "docker compose up" runs it before the application
   migrate:
@@ -185,6 +189,37 @@ services:
     logging: *logging
     networks: [database]
 
+  # B-065: the virus check of PDFs. Only with "--profile scan" (COMPOSE_PROFILES=db,scan in .env). No port outside, and only the API is in its network. The API starts
+  # without it and then accepts no PDF. README, "Virus check of PDFs"
+  scan:
+    <<: *hsp
+    image: ${HSP_SCAN_IMAGE:-clamav/clamav:1.4.7@sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b}
+    profiles: [scan]
+    user: clamav
+    # Not the start script of the image: there the container goes on when the scan program has ended. Here it ends too and is started again.
+    # New signatures at the start and every 6 hours; a try that fails is a line in the log, and the ones that are there stay in use
+    entrypoint: ['/sbin/tini', '--', 'sh', '-c']
+    command:
+      - 'while :; do freshclam --stdout --foreground; sleep 21600; done & exec clamd --foreground'
+    volumes:
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - ./clamav/freshclam.conf:/etc/clamav/freshclam.conf:ro
+      # filled from the image the first time
+      - signatures:/var/lib/clamav
+    # the file that is being checked: in memory, not on the disk
+    tmpfs: ['/tmp:size=256m']
+    # measured 2026-12-29: 950 MB at rest, 1,150 MB with 40 files at once, 1,770 MB while new signatures are fetched and tried
+    mem_limit: 2048m
+    memswap_limit: 2048m
+    healthcheck:
+      test: ['CMD-SHELL', '[ "$$(echo PING | nc -w 20 127.0.0.1 3310)" = PONG ]']
+      interval: 30s
+      timeout: 25s
+      retries: 4
+      start_period: 240s
+      start_interval: 3s
+    networks: [scan]
+
 networks:
   front:
     ipam:
@@ -195,7 +230,10 @@ networks:
   # no way out to the internet
   database:
     internal: true
+  # the API and the virus check. It has a way out, for the signatures; nothing outside has a way in
+  scan:
 
 volumes:
   proxy-data:
   database:
+  signatures:

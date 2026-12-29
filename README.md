@@ -143,7 +143,7 @@ Two of the Excel files of the dues list at once, and two of the PDFs with Latin 
   what was missed; two servers at once do nothing twice. Settings, both optional: `hsp.complaint.clock-cron` (Spring cron, zone Asia/Kolkata,
   default `0 */5 * * * *`) and `hsp.complaint.clock-enabled=false`, which switches the job off on a server. **At least one server must run it.**
 - A complaint that fails in every run is left out, and the log has an error for it every 5 minutes. After 12 runs in a row (an hour) the operator is warned: [Warnings to the operator](#warnings-to-the-operator-b-073).
-- Residents attach JPEG and PNG only, no PDF, as long as files are not scanned for viruses (B-065).
+- Residents attach JPEG and PNG only, no PDF, also with the [virus check of PDFs](#virus-check-of-pdfs-b-065) (decision D-6).
 
 ## Install dependencies
 
@@ -321,7 +321,8 @@ The start-up check looks at settings only. **A server that starts is not a permi
 - **The product owner has read and approved the Hindi and Marathi texts of F-025 and of the Phase 1 fix round (`notifications-p1`).** Until then the mails go out in English. After the approval: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=` (empty). If only those of F-025 are approved: `HSP_NOTIFICATION_UNAPPROVED_BUNDLES=notifications-p1`
 - B-091 and B-097 (the former mailbox is always told; a mail to an address nobody confirmed names nobody): built with batch 6 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; the figures and the texts are defaults that the product owner has not reviewed
 - B-089, B-090 and B-095 (nobody can be kept out of his account by requests of somebody else): built with batch 5 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; how the operator frees a number is a default that the product owner has not reviewed
-- B-065 (virus scan of uploaded PDFs), B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
+- B-065 (virus check of uploaded PDFs): built with batch 7 of the Phase 1 fix round, **not checked yet by the tester and the security tester (gate G-2)**; its figures and texts are defaults that the product owner has not reviewed
+- B-067 (limit for notices), B-074 to B-077 (four points of the complaints), B-082 to B-085 (exports and large pictures)
 
 Done in the Phase 1 fix round (28 December 2026): B-015, B-028, B-030, B-046, B-062, B-073 and B-093.
 
@@ -370,7 +371,26 @@ When the `Caddyfile` has changed too, start the proxy again: `docker compose up 
 
 **Who is asking?** The proxy keeps no list of requests, because an address of HSP can hold a search text. To find the source of an attack, add `log` to the site of the API in the `Caddyfile` for a short time, restart the proxy, and block the address in the firewall of the server.
 
-**The test of the definition.** `infra/server/smoke.sh` starts it with invented values, the project name `hsp-servertest` and the ports 18080 and 18443 of this computer only, checks it and removes everything again. It needs about 2.5 GB of free memory and the build of step 3 with `NEXT_PUBLIC_API_BASE_URL=https://api.hsp-servertest.localhost:18443`. CI runs it in the job `server`.
+**The test of the definition.** `infra/server/smoke.sh` starts it with invented values, the project name `hsp-servertest` and the ports 18080 and 18443 of this computer only, checks it and removes everything again. It needs about 4 GB of free memory and the build of step 3 with `NEXT_PUBLIC_API_BASE_URL=https://api.hsp-servertest.localhost:18443`. CI runs it in the job `server`.
+
+### Virus check of PDFs (B-065)
+
+Every PDF that is uploaded (notices and bills of expenses) is checked before it is stored. The check is ClamAV, a service of its own; HSP sends it the file over the network and stores the file only after the answer "nothing found". Pictures are not sent there: HSP makes each of them anew. PDFs that were stored before the update stay and are not checked later.
+
+| Setting                          | Meaning                                                                                                                                                              |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COMPOSE_PROFILES=db,scan`       | starts the service `scan` of `infra/server/compose.yaml`: no port outside, only the application is in its network                                                    |
+| `HSP_SCAN_HOST`, `HSP_SCAN_PORT` | where the service is; `scan` and 3310 in the server definition. Staging and production do not start without a host                                                   |
+| `HSP_SCAN_MODE`                  | `clamav`; `stub` is the stand-in for a developer's computer (profiles `local` and `test`), which knows only the standard test file. Staging and production refuse it |
+
+- **The service does not answer** (not started, stopped, too slow: 2 seconds to connect, 30 seconds for the whole file, or an answer HSP does not know): the PDF is refused with "PDF files cannot be checked at the moment", nothing is stored, photos go on. The application starts without the service and writes one line `WARN` about it. A PDF without a clean check is refused by the database too.
+- **A find:** the person reads that the virus check refused the file, nothing is stored, and the audit log has `FILE_REFUSED_BY_SCAN` with who and when, without the file and its name.
+- **Memory:** 2 GB for this service, beside the application. Measured on 29 December 2026 with ClamAV 1.4.7: 950 MB at rest, 1,150 MB with 40 files of 4.9 MB at the same moment, 1,770 MB while new signatures are fetched. While they are loaded, about 20 seconds, a PDF waits; now and then one is refused in that time.
+- **The signatures need a way out.** The service fetches new ones at its start and every 6 hours from `database.clamav.net` (HTTPS). Without that way out it goes on with the signatures it has, at first those of its image, and **HSP does not notice: a PDF with a newer virus is then stored as clean.** Look at `docker compose logs scan` now and then: `freshclam` writes there whether it worked, and ClamAV warns when its signatures are older than 7 days. If the server may not reach that address, run a mirror of your own and set it in `infra/server/clamav/freshclam.conf`.
+- **What the check cannot do:** it finds only what its signatures know, and it cannot look into a PDF that is locked with a password.
+- **A new version of ClamAV:** change the tag and the digest in `compose.yaml`, `.github/scripts/ci-images.sh` and `TestImages`; the tests compare the three.
+
+The test with the real service, `ClamAvScannerIT`, runs in CI. On your computer it needs 1 GB of memory and the switch `HSP_TEST_SCAN=1`.
 
 ### Warnings to the operator (B-073)
 

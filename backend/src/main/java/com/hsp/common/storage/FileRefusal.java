@@ -14,7 +14,9 @@ public class FileRefusal extends HspException {
         /** the content starts right but cannot be read (damaged, cut off, or a colour model the server does not know) */
         UNREADABLE,
         /** a picture with more pixels than allowed */
-        TOO_MANY_PIXELS
+        TOO_MANY_PIXELS,
+        /** the virus check found something in a PDF (B-065) */
+        VIRUS
     }
 
     private final Reason reason;
@@ -29,6 +31,9 @@ public class FileRefusal extends HspException {
         this.reason = reason;
         this.timeLimit = timeLimit;
         with("reason", reason.name());
+        if (reason == Reason.VIRUS) {
+            withDetail("error.FILE_REFUSED.virus");
+        }
     }
 
     /** A picture whose decoding ended at the time limit of the server. The person is told {@code UNREADABLE}; {@code UploadTries} counts it (B-004). */

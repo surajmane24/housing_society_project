@@ -42,7 +42,7 @@ class ImageCleanerTest {
     }
 
     private static StorageProperties properties(int places) {
-        return new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places));
+        return new StorageProperties(null, null, null, null, null, null, null, false, null, new StorageProperties.Image(places), null);
     }
 
     private static FilePolicy policy(int maxBytes, int maxSide) {

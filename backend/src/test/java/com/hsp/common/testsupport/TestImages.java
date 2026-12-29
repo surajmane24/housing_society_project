@@ -16,6 +16,9 @@ public final class TestImages {
     /** Caddy, the proxy of {@code infra/server} (B-004, ADR-019). Must equal the image of {@code infra/server/compose.yaml}. */
     public static final String PROXY = "caddy:2.11.9-alpine";
 
+    /** ClamAV, the virus check of PDFs (B-065). Must equal the version of {@code infra/server/compose.yaml}, which names the digest too. */
+    public static final String SCAN = "clamav/clamav:1.4.7";
+
     private TestImages() {
     }
 }

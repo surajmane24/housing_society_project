@@ -30,6 +30,38 @@ describe('fileProblemText (AC-2.2)', () => {
     expect(text(error('FILE_STORAGE_UNAVAILABLE'))).toBe('Files cannot be saved right now. Please try again.');
     expect(text(error('FILE_LIMIT_REACHED', { max: 20 }))).toContain('not saved yet');
   });
+  it('the virus check: refused, and not available (AC-B065.2, .3)', () => {
+    const texts = {
+      en: [
+        'This PDF was refused by the virus check. It was not saved.',
+        'PDF files cannot be checked at the moment. Please try again later, or attach a photo (JPEG or PNG).',
+      ],
+      hi: [
+        'वायरस जाँच ने यह PDF अस्वीकार कर दी। इसे सहेजा नहीं गया।',
+        'अभी PDF फ़ाइलों की जाँच नहीं हो पा रही है। कृपया बाद में फिर कोशिश करें, या फ़ोटो (JPEG या PNG) जोड़ें।',
+      ],
+      mr: [
+        'व्हायरस तपासणीने ही PDF नाकारली. ती जतन केली नाही.',
+        'सध्या PDF फाइल तपासता येत नाहीत. कृपया नंतर पुन्हा प्रयत्न करा, किंवा फोटो (JPEG किंवा PNG) जोडा.',
+      ],
+    };
+    for (const [lang, [refused, away]] of Object.entries(texts)) {
+      expect(text(error('FILE_REFUSED', { reason: 'VIRUS' }), lang)).toBe(refused);
+      expect(text(error('FILE_SCAN_UNAVAILABLE'), lang)).toBe(away);
+    }
+  });
+  it('a busy proxy is not the virus check: told apart by the code, not by the status', () => {
+    expect(text(error('SERVICE_UNAVAILABLE'))).toBe('The server is busy. Please try again in a minute.');
+  });
+  it('too many at the same moment does not speak of an hour', () => {
+    expect(text(error('RATE_LIMITED', { limit: 'file-transfers', retryAfterSeconds: 5 }))).toBe(
+      'Too many files at the same time. Please wait until one is finished and try again.',
+    );
+    expect(text(error('RATE_LIMITED', { limit: 'requests-at-a-time', retryAfterSeconds: 5 }))).toBe(
+      'Too many requests at the same time. Please wait a moment and try again.',
+    );
+    expect(text(error('RATE_LIMITED', { limit: 'heavy-picture', retryAfterSeconds: 600 }))).toMatch(/in one hour.*10/);
+  });
   it('speaks Hindi and Marathi', () => {
     for (const lang of ['hi', 'mr'])
       expect(text('TOO_LARGE', lang)).toMatch(/[\u0900-\u097f].*5 MB|5 MB.*[\u0900-\u097f]/);

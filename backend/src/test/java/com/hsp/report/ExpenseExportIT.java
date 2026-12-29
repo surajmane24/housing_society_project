@@ -88,8 +88,8 @@ class ExpenseExportIT extends ReportSupport {
 
     /** A stored bill of an expense, as a row only. */
     private void attach(UUID expense, int position) {
-        owner.update("insert into stored_file (id, society_id, created_at, created_by, updated_at, updated_by, purpose, status, kind, size_bytes, uploaded_by_member_id, stored_at, attached_at, sha256, owner_type, owner_id, position)"
-                + " values (gen_random_uuid(), ?, now(), 'test', now(), 'test', 'EXPENSE_BILL', 'ATTACHED', 'PDF', 10, ?, now(), now(), repeat('0', 64), 'EXPENSE', ?, ?)", societyId(), admin.member().getId(), expense, position);
+        owner.update("insert into stored_file (id, society_id, created_at, created_by, updated_at, updated_by, purpose, status, kind, size_bytes, uploaded_by_member_id, stored_at, attached_at, sha256, owner_type, owner_id, position, scan_result, scanned_at)"
+                + " values (gen_random_uuid(), ?, now(), 'test', now(), 'test', 'EXPENSE_BILL', 'ATTACHED', 'PDF', 10, ?, now(), now(), repeat('0', 64), 'EXPENSE', ?, ?, 'CLEAN', now())", societyId(), admin.member().getId(), expense, position);
     }
 
     /** AC-10.3: a month or a year, one of the two. */
