@@ -132,8 +132,8 @@ class RequestLimitIT extends AbstractIntegrationTest {
     void theRefusalNamesTheLimitAndTheTimeInTheLanguageOfThePersonAndIsRecordedOnce() throws Exception {
         LoggedIn admin = login.active(Set.of(Role.SOCIETY_ADMIN));
         LimitRows.add(admin, "BILLRUN_PREVIEW", 6, clock.instant(), Duration.ofSeconds(10));
-        Map<String, String> texts = Map.of("en", "Too many requests. Please wait a minute and try again.", "hi", "बहुत ज़्यादा अनुरोध। कृपया एक मिनट रुककर फिर कोशिश करें।", "mr",
-                "खूप जास्त विनंत्या. कृपया एक मिनिट थांबून पुन्हा प्रयत्न करा.");
+        Map<String, String> texts = Map.of("en", "Too many requests. Please wait and try again later.", "hi", "बहुत ज़्यादा अनुरोध। कृपया कुछ देर बाद फिर कोशिश करें।", "mr",
+                "खूप जास्त विनंत्या. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.");
         for (var text : texts.entrySet()) {
             String seconds = preview(admin, text.getKey()).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"))
                     .andExpect(jsonPath("$.limit").value("bill-run-preview")).andExpect(jsonPath("$.detail").value(text.getValue())).andExpect(header().exists("Retry-After"))

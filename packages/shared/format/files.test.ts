@@ -113,7 +113,7 @@ describe('exportProblemText (F-012 3.3)', () => {
       /^You made too many files in one hour\. Please try again in .*10/,
     );
     expect(words(error('RATE_LIMITED', { retryAfterSeconds: 30, limit: 'reads' }))).toBe(
-      'Too many requests. Please wait a minute and try again.',
+      'Too many requests. Please try again in 30 seconds.',
     );
     expect(words(error('EXPORT_TOO_LARGE', { reason: 'PDF_ROWS' }))).toBe(
       'This list is too long for a PDF. Use Excel.',

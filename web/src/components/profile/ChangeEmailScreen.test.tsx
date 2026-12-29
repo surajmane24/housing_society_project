@@ -124,7 +124,7 @@ describe('S-62: my login address (F-025 US-8)', () => {
     });
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Send a code to my current address' }));
     expect(
-      await screen.findByText(/^No more codes for an address change can be sent today\. Nothing was changed\./),
+      await screen.findByText(/^No more address changes can be made today\. Nothing was changed\./),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Code from the current address')).not.toBeInTheDocument();
   });

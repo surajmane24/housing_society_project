@@ -35,7 +35,7 @@ class ReadsLimitIT extends ReportSupport {
         assertThat(LimitRows.counted(admin, "READS")).isEqualTo(120);
         for (String path : ALL) {
             api.get(admin, path).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("reads"))
-                    .andExpect(jsonPath("$.detail").value("Too many requests. Please wait a minute and try again."));
+                    .andExpect(jsonPath("$.detail").value("Too many requests. Please wait and try again later."));
         }
         assertThat(LimitRows.recorded(societyId())).containsExactly("reads");
         api.get(login.active(admin.society(), Set.of(Role.SOCIETY_ADMIN)), COLLECTIONS).andExpect(status().isOk());

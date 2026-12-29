@@ -79,9 +79,7 @@ describe('S-62: my login address (US-8)', () => {
       }).fetch,
     });
     await press('change-email-start');
-    expect(
-      await screen.findByText(/^No more codes for an address change can be sent today\. Nothing was changed\./),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^No more address changes can be made today\. Nothing was changed\./)).toBeTruthy();
     expect(screen.queryByTestId('change-email-current-code')).toBeNull();
   });
 
