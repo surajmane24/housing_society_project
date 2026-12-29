@@ -196,6 +196,19 @@ describe('the steps of a handler follow the actions of the server (F-009 US-8)',
     );
   });
 
+  it('one step with a message too many is refused and keeps the note (B-076)', async () => {
+    open(() => json(handled()), {
+      [`POST ${HANDLER_URL}/resolve`]: () => problem(429, 'COMPLAINT_UPDATE_RATE', { retryAfterSeconds: 60 }),
+    });
+    await press('Resolve');
+    type(NOTE, 'Pipe changed.');
+    await inDialog('Resolve');
+    expect(
+      await screen.findByText(/^Too many updates on this complaint in a short time\. Please try again after /),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(NOTE)).toHaveValue('Pipe changed.');
+  });
+
   it('"changed by someone else" keeps the note and shows the new status (AC-8.7)', async () => {
     let c = handled();
     const s = open(() => json(c), {

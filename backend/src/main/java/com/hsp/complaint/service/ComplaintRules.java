@@ -5,6 +5,7 @@ import com.hsp.common.error.ValidationFailedException;
 import com.hsp.common.text.TextRules;
 import com.hsp.complaint.entity.ComplaintAbout;
 import com.hsp.complaint.entity.ComplaintCategory;
+import com.hsp.complaint.entity.EntryKind;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,15 @@ public final class ComplaintRules {
             this.lineBreaks = lineBreaks;
         }
     }
+
+    /**
+     * The steps of a handler that send a message (B-076): {@link ComplaintNotifications} sends for these and no others, and at most
+     * {@link #MAX_NOTIFYING_PER_HOUR} of them are possible on a complaint in an hour.
+     */
+    static final Set<EntryKind> NOTIFYING_HANDLER_KINDS = Set.of(EntryKind.ASSIGNED, EntryKind.STARTED, EntryKind.RESOLVED, EntryKind.REOPENED_BY_HANDLER, EntryKind.COMMENT);
+
+    /** D-4: of all handlers together (D-23). */
+    static final int MAX_NOTIFYING_PER_HOUR = 10;
 
     private static final String FLAT = "validation.complaint.flat";
 

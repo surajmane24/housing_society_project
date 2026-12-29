@@ -25,6 +25,11 @@ public interface ComplaintEntryRepository extends HspRepository<ComplaintEntry, 
             + " and e.happenedAt > :after order by e.happenedAt desc")
     List<Instant> writtenAfter(@Param("me") UUID me, @Param("after") Instant after, Limit limit);
 
+    /** What handlers did with this complaint after this moment, of these kinds, newest first (B-076). */
+    @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.actorSide = com.hsp.complaint.entity.ActorSide.HANDLER and e.kind in :kinds and e.happenedAt > :after"
+            + " order by e.happenedAt desc")
+    List<ComplaintEntry> stepsOfHandlers(@Param("complaint") UUID complaint, @Param("kinds") Collection<EntryKind> kinds, @Param("after") Instant after);
+
     /** The entries of these kinds whose request can be compared: for {@link ComplaintEntry#forgetRequest()} only. */
     @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.kind in :kinds and e.requestHash is not null")
     List<ComplaintEntry> withRequest(@Param("complaint") UUID complaint, @Param("kinds") Collection<EntryKind> kinds);

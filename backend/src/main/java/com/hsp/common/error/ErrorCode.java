@@ -150,6 +150,8 @@ public enum ErrorCode {
     COMPLAINT_REOPEN_LIMIT(HttpStatus.CONFLICT),
     /** F-009: 20 comments and notes of the person in the last hour; property {@code retryAfterSeconds}. */
     COMPLAINT_COMMENT_RATE(HttpStatus.TOO_MANY_REQUESTS),
+    /** B-076: so many steps of handlers on the complaint in the last hour that sent a message; property {@code retryAfterSeconds}. */
+    COMPLAINT_UPDATE_RATE(HttpStatus.TOO_MANY_REQUESTS),
     /** F-009: 100 comments and notes on the complaint. */
     COMPLAINT_COMMENT_LIMIT(HttpStatus.CONFLICT),
     /** F-009: 15 photos on the complaint. */

@@ -4,6 +4,7 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
+import com.hsp.common.time.DateText;
 import com.hsp.common.web.RequestKeys;
 import com.hsp.complaint.entity.ActorSide;
 import com.hsp.complaint.entity.Complaint;
@@ -15,6 +16,7 @@ import com.hsp.complaint.service.ComplaintStatusPolicy.Action;
 import com.hsp.complaint.service.ComplaintVisibility.View;
 import com.hsp.people.service.CallerCheck;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -34,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 class ComplaintSteps {
+
+    private static final Duration HOUR = Duration.ofHours(1);
 
     /** The header of a request and what it wants; {@code hash} knows the step, the complaint, the person and the content, but no version number (trap 19). */
     record Request(UUID key, String hash) {
@@ -58,12 +62,14 @@ class ComplaintSteps {
     private final ComplaintVisibility visibility;
     private final ComplaintEntryRepository entries;
     private final CallerCheck callers;
+    private final ComplaintNotifications notifications;
     private final Clock clock;
 
-    ComplaintSteps(ComplaintVisibility visibility, ComplaintEntryRepository entries, CallerCheck callers, Clock clock) {
+    ComplaintSteps(ComplaintVisibility visibility, ComplaintEntryRepository entries, CallerCheck callers, ComplaintNotifications notifications, Clock clock) {
         this.visibility = visibility;
         this.entries = entries;
         this.callers = callers;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -78,10 +84,25 @@ class ComplaintSteps {
         return new Opened(c, repeated, clock.instant().truncatedTo(ChronoUnit.MICROS), caller, view == View.HANDLER ? ActorSide.HANDLER : ActorSide.RAISER, request);
     }
 
-    /** Stores the entry with the key of the request. */
+    /** Stores the entry with the key of the request. Every step comes through here, so no step that sends a message gets past the limit (B-076). */
     @Transactional(propagation = Propagation.MANDATORY)
     void save(Opened step, ComplaintEntry entry) {
+        requireMessageRoom(step, entry);
         entries.saveAndFlush(entry.request(step.request().key(), step.request().hash()));
+    }
+
+    /** B-076 (D-4, D-23), under the lock of the complaint: the steps of all handlers together. A refusal rolls the whole step back. */
+    private void requireMessageRoom(Opened step, ComplaintEntry entry) {
+        Complaint c = step.complaint();
+        if (!notifications.sends(c, entry)) {
+            return;
+        }
+        entries.stepsOfHandlers(c.getId(), ComplaintRules.NOTIFYING_HANDLER_KINDS, step.now().minus(HOUR)).stream().filter(e -> notifications.sends(c, e))
+                .skip(ComplaintRules.MAX_NOTIFYING_PER_HOUR - 1L).findFirst().ifPresent(oldest -> {
+                    Instant next = oldest.getHappenedAt().plus(HOUR);
+                    throw new HspException(ErrorCode.COMPLAINT_UPDATE_RATE, "The limit of steps with a message in an hour is reached", List.of(), DateText.dateTime(next))
+                            .with("retryAfterSeconds", Duration.between(step.now(), next).toSeconds() + 1);
+                });
     }
 
     /** A second line of the same step; the key is on the first. */

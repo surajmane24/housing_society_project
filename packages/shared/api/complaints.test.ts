@@ -155,6 +155,10 @@ describe('errors of complaints', () => {
     expect(text('COMPLAINT_COMMENT_RATE', { retryAfterSeconds: 1800 })).toBe(
       'Too many comments. Try again after 24-Dec-2026, 12:00 PM.',
     );
+    // B-076: the refusal of a step that would send one message too many
+    expect(text('COMPLAINT_UPDATE_RATE', { retryAfterSeconds: 1800 })).toBe(
+      'Too many updates on this complaint in a short time. Please try again after 24-Dec-2026, 12:00 PM.',
+    );
     expect(text('COMPLAINT_REOPEN_LIMIT', {}, 1042)).toBe(
       'You have reopened this complaint twice. If the problem is still there, raise a new complaint and name C-1042.',
     );

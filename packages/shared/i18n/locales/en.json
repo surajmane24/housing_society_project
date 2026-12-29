@@ -339,6 +339,7 @@
     "COMPLAINT_OPEN_LIMIT": "You have 10 complaints that are not closed. Wait until one is closed, or add a comment to one of them.",
     "COMPLAINT_REOPEN_LIMIT": "You have reopened this complaint twice. If the problem is still there, raise a new complaint and name {{number}}.",
     "COMPLAINT_COMMENT_RATE": "Too many comments. Try again after {{time}}.",
+    "COMPLAINT_UPDATE_RATE": "Too many updates on this complaint in a short time. Please try again after {{time}}.",
     "COMPLAINT_COMMENT_LIMIT": "This complaint has reached 100 comments. Raise a new complaint if needed.",
     "COMPLAINT_PHOTO_LIMIT": "This complaint already has 15 photos.",
     "COMPLAINT_ALREADY_RATED": "You have already rated this complaint.",

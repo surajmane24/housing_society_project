@@ -305,9 +305,10 @@ export function describeComplaintError(error: unknown, t: Translate, number?: nu
       return typeof details.nextAt === 'string'
         ? t('errors.COMPLAINT_DAILY_LIMIT', { nextAt: formatDateTime(details.nextAt) })
         : error.message;
-    case 'COMPLAINT_COMMENT_RATE': {
+    case 'COMPLAINT_COMMENT_RATE':
+    case 'COMPLAINT_UPDATE_RATE': {
       const time = new Date(now + (Number(details.retryAfterSeconds) || 3600) * 1000).toISOString();
-      return t('errors.COMPLAINT_COMMENT_RATE', { time: formatDateTime(time) });
+      return t(`errors.${error.code}`, { time: formatDateTime(time) });
     }
     case 'COMPLAINT_REOPEN_LIMIT':
       return number === undefined ? error.message : reopenLimitText(number, t);
