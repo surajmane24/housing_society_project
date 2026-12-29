@@ -15,6 +15,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.tenancy.SocietyContext;
@@ -57,6 +58,7 @@ public class DuesReminderService {
     private final NotificationService notifications;
     private final DuesReminderText text;
     private final AdvisoryLock lock;
+    private final SocietyWaits waits;
     private final CallerCheck callers;
     private final AuditLog audit;
     private final Clock clock;
@@ -64,13 +66,14 @@ public class DuesReminderService {
     private final com.hsp.billing.repository.FlatDueRepository flatDues;
     private final com.hsp.society.service.SocietyService societies;
 
-    public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, CallerCheck callers,
+    public DuesReminderService(FlatAccountService accounts, NotificationService notifications, DuesReminderText text, AdvisoryLock lock, SocietyWaits waits, CallerCheck callers,
             AuditLog audit, Clock clock, DuesListService duesList, com.hsp.society.service.SocietyService societies,
             com.hsp.billing.repository.FlatDueRepository flatDues) {
         this.accounts = accounts;
         this.notifications = notifications;
         this.text = text;
         this.lock = lock;
+        this.waits = waits;
         this.callers = callers;
         this.audit = audit;
         this.clock = clock;
@@ -81,7 +84,7 @@ public class DuesReminderService {
 
     /** The lock of every Dues reminder of the society (E2, E4 and the job; trap 12: after the billing lock, never before it). */
     void lockReminders() {
-        lock.lock(reminderLock());
+        waits.lock(SocietyContext.require(), () -> lock.tryLock(reminderLock()), () -> lock.lock(reminderLock()));
     }
 
     private static String reminderLock() {

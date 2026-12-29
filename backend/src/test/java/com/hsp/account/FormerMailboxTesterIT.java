@@ -111,7 +111,7 @@ class FormerMailboxTesterIT extends AccountTestBase {
             })).toList();
             try {
                 List<Callable<Integer>> calls = java.util.stream.IntStream.range(0, 8).<Callable<Integer>>mapToObj(i -> () ->
-                        adminSets(admins.get(i), people.get(i), fresh("many")).andReturn().getResponse().getStatus()).toList();
+                        untilItsTurn(() -> adminSets(admins.get(i), people.get(i), fresh("many")).andReturn().getResponse())).toList();
                 for (Future<Integer> f : callers.invokeAll(calls)) {
                     assertThat(f.get()).isEqualTo(200);
                 }

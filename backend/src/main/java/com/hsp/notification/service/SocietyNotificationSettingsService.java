@@ -5,6 +5,7 @@ import com.hsp.common.audit.AuditLog;
 import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
+import com.hsp.common.limit.SocietyWaits;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Permission;
 import com.hsp.common.tenancy.SocietyContext;
@@ -20,6 +21,7 @@ import com.hsp.people.service.CallerCheck;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,14 +41,16 @@ public class SocietyNotificationSettingsService {
     private final SocietyNotificationSettingsRepository settings;
     private final ChannelSenders senders;
     private final AdvisoryLock lock;
+    private final SocietyWaits waits;
     private final CallerCheck callers;
     private final AuditLog audit;
 
-    public SocietyNotificationSettingsService(SocietyNotificationSettingsRepository settings, ChannelSenders senders, AdvisoryLock lock,
+    public SocietyNotificationSettingsService(SocietyNotificationSettingsRepository settings, ChannelSenders senders, AdvisoryLock lock, SocietyWaits waits,
             CallerCheck callers, AuditLog audit) {
         this.settings = settings;
         this.senders = senders;
         this.lock = lock;
+        this.waits = waits;
         this.callers = callers;
         this.audit = audit;
     }
@@ -74,7 +78,9 @@ public class SocietyNotificationSettingsService {
      */
     @Transactional
     public SocietyNotificationSettingsView save(CurrentUser caller, SocietyNotificationSettingsUpdate request) {
-        lock.lock("notification-settings:" + SocietyContext.require());
+        UUID society = SocietyContext.require();
+        String key = "notification-settings:" + society;
+        waits.lock(society, () -> lock.tryLock(key), () -> lock.lock(key));
         callers.requireStillAllowed(caller, Permission.NOTIFICATION_SETTINGS_MANAGE);
         Optional<SocietyNotificationSettings> existing = settings.findAll().stream().findFirst();
         if (existing.isPresent() != (request.version() != null)) {
