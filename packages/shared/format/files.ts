@@ -91,6 +91,8 @@ export function exportProblemText(problem: unknown, t: Translate): string {
       return t('export.limit', { wait: formatWait(Number(problem.details.retryAfterSeconds) || 3600, t) }) as string;
     if (problem.code === 'EXPORT_TOO_LARGE' && problem.details.reason === 'PDF_ROWS')
       return t('export.tooLongForPdf') as string;
+    if (problem.code === 'EXPORT_TOOK_TOO_LONG' && problem.details.reason === 'NO_PERIOD')
+      return t('export.tookTooLong') as string;
     if (problem.code === 'EXPORT_PERIOD_REQUIRED' && problem.details.reason === 'TOO_LONG')
       return t('export.periodTooLong', { max: problem.details.maxDays }) as string;
   }

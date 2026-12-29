@@ -121,6 +121,12 @@ describe('exportProblemText (F-012 3.3)', () => {
     expect(words(error('EXPORT_TOO_LARGE', { reason: 'ROWS' }))).toContain('Too many rows');
     expect(words(exportPeriodError('MISSING'))).toBe('Please set the period first.');
     expect(words(exportPeriodError('TOO_LONG', 366))).toBe('Please choose a shorter period. At most 366 days.');
+    expect(words(error('EXPORT_TOOK_TOO_LONG'))).toBe(
+      'Making this file took too long. Please choose a shorter period.',
+    );
+    expect(words(error('EXPORT_TOOK_TOO_LONG', { reason: 'NO_PERIOD' }))).toBe(
+      'Making this file took too long. Please try again in a few minutes.',
+    );
     expect(words(error('EXPORT_IN_PROGRESS'))).toBe('Your last export is still being made. Please wait.');
   });
   it.each(['hi', 'mr'])('%s has its own words', (lang) => {
@@ -128,6 +134,8 @@ describe('exportProblemText (F-012 3.3)', () => {
       error('RATE_LIMITED', { retryAfterSeconds: 600 }),
       error('EXPORT_TOO_LARGE', { reason: 'PDF_ROWS' }),
       error('EXPORT_SERVER_BUSY'),
+      error('EXPORT_TOOK_TOO_LONG'),
+      error('EXPORT_TOOK_TOO_LONG', { reason: 'NO_PERIOD' }),
       error('EXPORT_IN_PROGRESS'),
       exportPeriodError('MISSING'),
       exportPeriodError('TOO_LONG', 366),

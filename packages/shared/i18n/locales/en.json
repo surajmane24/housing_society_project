@@ -348,6 +348,7 @@
     "REMINDERS_BUSY": "Reminders are being sent, try again in a minute.",
     "EXPORT_SERVER_BUSY": "The server is making other files. Please try again in a minute.",
     "EXPORT_TOO_LARGE": "Too many rows. Please choose a shorter period or more filters.",
+    "EXPORT_TOOK_TOO_LONG": "Making this file took too long. Please choose a shorter period.",
     "EXPORT_PERIOD_REQUIRED": "Please set the period first.",
     "EMAIL_SHARE_LIMIT": "This e-mail address is already used by the most people allowed in your society. Use another address.",
     "EMAIL_COMMITTEE_SHARED": "A person with a committee role (Society Admin, Treasurer, Committee member) cannot share an e-mail address with anyone in the society. Use another address.",
@@ -2518,6 +2519,7 @@
     "excel": "Download Excel",
     "pdf": "Download PDF",
     "limit": "You made too many files in one hour. Please try again in {{wait}}.",
+    "tookTooLong": "Making this file took too long. Please try again in a few minutes.",
     "tooLongForPdf": "This list is too long for a PDF. Use Excel.",
     "periodTooLong": "Please choose a shorter period. At most {{max}} days."
   },

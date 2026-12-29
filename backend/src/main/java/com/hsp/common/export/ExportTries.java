@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * "30 exports an hour" (F-012 AC-11.8, RF-1): one row of {@code export_attempt} for each file that was made, over all kinds and all servers. A refused or failed
- * export writes no row. Only {@link ExportGate} counts, inside the transaction of the file; only {@code FilePurgeJob} cleans up. On the list of direct SQL (ADR-007).
+ * export writes no row, except one that went over the time limit (B-083). Only {@link ExportGate} counts, inside the transaction of the file; only {@code FilePurgeJob} cleans up. On the list of direct SQL (ADR-007).
  */
 @Component
 public class ExportTries {

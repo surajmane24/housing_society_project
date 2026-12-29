@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * The one way a report or a list leaves HSP as a file (F-012 US-11, ADR-018 point 5). In this order: one file of a person at a time, one file of a society at a
  * time on this server (B-004: one society cannot take all places), a place on this server, the number of files in the last hour, the work, the count and the audit
  * row. All reads of a file see one moment (REPEATABLE READ), and the count row and the audit row commit with it: a file that was refused or failed leaves nothing.
- * The gate checks no permission; the address does.
+ * One exception: a file that went over the time limit counts, so that nobody can ask for it again and again (B-083). The gate checks no permission; the address does.
  */
 @Component
 public class ExportGate {
@@ -60,6 +60,7 @@ public class ExportGate {
     private final Semaphore places;
     private final ExportProperties properties;
     private final TransactionTemplate snapshot;
+    private final TransactionTemplate counting;
     private final AdvisoryLock locks;
     private final ExportTries tries;
     private final AuditLog audit;
@@ -72,6 +73,7 @@ public class ExportGate {
         this.snapshot = new TransactionTemplate(transactions);
         this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         this.snapshot.setTimeout(Math.toIntExact(properties.timeLimit().toSeconds()));
+        this.counting = new TransactionTemplate(transactions);
         this.locks = locks;
         this.tries = tries;
         this.audit = audit;
@@ -81,9 +83,19 @@ public class ExportGate {
 
     /**
      * @param work reads the data and describes the file; runs in the transaction of the file. It counts the rows and calls {@link #refuseTooLarge} before it reads them.
-     * @throws HspException {@code EXPORT_IN_PROGRESS}, {@code EXPORT_SERVER_BUSY}, {@code RATE_LIMITED}, or what {@code work} throws
+     * @throws HspException as {@link #guard}
      */
     public ExportedFile make(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        return guard(caller, kind, () -> rendered(caller, kind, format, work));
+    }
+
+    /**
+     * The checks and the count of every export, for one that makes its file and writes its audit row itself (B-085: the flats).
+     *
+     * @param work makes the whole file; runs in the transaction of the file
+     * @throws HspException {@code EXPORT_IN_PROGRESS}, {@code EXPORT_SERVER_BUSY}, {@code RATE_LIMITED}, {@code EXPORT_TOOK_TOO_LONG}, or what {@code work} throws
+     */
+    public <T> T guard(CurrentUser caller, ExportKind kind, Supplier<T> work) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An export runs in a transaction of its own; call the gate outside one");
         }
@@ -96,7 +108,15 @@ public class ExportGate {
                 throw new HspException(ErrorCode.EXPORT_SERVER_BUSY, "All places for exports are taken").with("retryAfterSeconds", BUSY_RETRY_SECONDS);
             }
             try {
-                return snapshot.execute(status -> inSnapshot(caller, kind, format, work));
+                return snapshot.execute(status -> counted(caller, work));
+            } catch (HspException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                if (!TimeLimitReached.in(e)) {
+                    throw e;
+                }
+                log.warn("Export {} went over the time limit of {} s ({})", kind, properties.timeLimit().toSeconds(), e.getClass().getSimpleName());
+                throw tookTooLong(caller, kind);
             } finally {
                 givePlaceBack(caller.societyId());
             }
@@ -131,8 +151,14 @@ public class ExportGate {
                 .withDetail("error.EXPORT_PERIOD_REQUIRED.TOO_LONG").with("reason", "TOO_LONG").with("maxDays", maxDays);
     }
 
-    private ExportedFile inSnapshot(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
-        long start = System.nanoTime();
+    /** The answer after the roll-back; the try is counted in a transaction of its own, by the error handler. */
+    private HspException tookTooLong(CurrentUser caller, ExportKind kind) {
+        HspException answer = new HspException(ErrorCode.EXPORT_TOOK_TOO_LONG, "The export went over its time limit")
+                .recordAfterRollback(() -> counting.executeWithoutResult(status -> tries.record(caller.societyId(), caller.memberId())));
+        return kind.hasShorterPeriod() ? answer : answer.withDetail("error.EXPORT_TOOK_TOO_LONG.NO_PERIOD").with("reason", "NO_PERIOD");
+    }
+
+    private <T> T counted(CurrentUser caller, Supplier<T> work) {
         UUID society = caller.societyId();
         UUID member = caller.memberId();
         tries.allowStatements(properties.timeLimit());
@@ -140,11 +166,18 @@ public class ExportGate {
             throw inProgress(); // on another server
         }
         tries.requireRoom(society, member);
+        T result = work.get();
+        tries.record(society, member);
+        return result;
+    }
+
+    private ExportedFile rendered(CurrentUser caller, ExportKind kind, ExportFormat format, Supplier<Content> work) {
+        long start = System.nanoTime();
+        UUID society = caller.societyId();
         Instant now = clock.instant();
         Content content = work.get();
-        Head head = new Head(names.society(society), "Made on " + DateText.dateTime(now) + " IST by " + names.person(member));
+        Head head = new Head(names.society(society), "Made on " + DateText.dateTime(now) + " IST by " + names.person(caller.memberId()));
         byte[] bytes = render(head, content.document(), format);
-        tries.record(society, member);
         audit.record(AuditAction.EXPORT, society, new AuditLog.Target("export", null), detail(kind, format, content));
         log.info("Export {} {}: {} rows, {} ms, {} bytes", kind, format, content.rows(), (System.nanoTime() - start) / 1_000_000, bytes.length);
         return new ExportedFile(bytes, ExportFileName.of(content.fileReport(), content.filePeriod(), now.atZone(BusinessTime.ASIA_KOLKATA).toLocalDate(), format), format);

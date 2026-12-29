@@ -8,6 +8,7 @@ import com.hsp.common.db.AdvisoryLock;
 import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.HspException;
 import com.hsp.common.export.ExportGate.Content;
+import com.hsp.common.limit.LimitRows;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.security.Role;
 import com.hsp.common.tenancy.SocietyContext;
@@ -89,22 +90,39 @@ class ExportGateSecurityIT extends AbstractIntegrationTest {
     }
 
     /**
-     * SEC-2, open: a file that needs longer than the time limit ends in an error without a text of its own (the person reads the general server error, against AC-11.9),
-     * and it is not counted, so the same person can ask for it again and again and keep one of the two places. Holds what happens today.
+     * SEC-2, B-083 (turned round from knownGap_): both ends of the time limit, a statement that the database cancels and the limit of the transaction seen before the next
+     * statement, give an answer of their own, and the try counts; so the 31st slow file of an hour is refused like every other.
      */
     @Test
-    void knownGap_sec2_aFileOverTheTimeLimitIsAServerErrorAndIsNotCounted() {
+    void sec2_aFileOverTheTimeLimitHasItsOwnAnswerAndIsCounted() {
         LoggedIn asha = login.active(Set.of(Role.TREASURER));
         ExportGate server = server(Duration.ofSeconds(1));
-        for (int i = 0; i < 3; i++) {
-            assertThatThrownBy(() -> make(server, asha, () -> {
-                jdbc.sql("select 1 from pg_sleep(5)").query(Integer.class).single();
-                return ExportSupport.content();
-            })).isNotInstanceOf(HspException.class);
-        }
-        assertThat(counted(asha)).isZero();
-        assertThat(owner.queryForObject("select count(*) from audit_log where action = 'EXPORT' and society_id = ?", Integer.class, asha.society().getId())).isZero();
+        tookTooLong(server, asha, () -> jdbc.sql("select 1 from pg_sleep(5)").query(Integer.class).single());
+        assertThat(counted(asha)).isEqualTo(1);
+        tookTooLong(server, asha, () -> {
+            try {
+                Thread.sleep(1_100); // the work itself is slow, no statement is
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            jdbc.sql("select 1").query(Integer.class).single();
+        });
+        assertThat(counted(asha)).isEqualTo(2);
+        assertThat(owner.queryForObject("select count(*) from audit_log where action = 'EXPORT' and society_id = ?", Integer.class, asha.society().getId())).as("no file, no audit row").isZero();
         assertThat(make(server(Duration.ofSeconds(60)), asha, ExportSupport::content).content()).as("the place and the lock are free again").isNotEmpty();
+        owner.update("insert into export_attempt (id, society_id, member_id, made_at) select gen_random_uuid(), society_id, member_id, now() from export_attempt, generate_series(1, 9) where member_id = ?",
+                asha.member().getId());
+        assertThatThrownBy(() -> make(server, asha, ExportSupport::content)).isInstanceOfSatisfying(HspException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.RATE_LIMITED));
+    }
+
+    private void tookTooLong(ExportGate server, LoggedIn who, Runnable slow) {
+        assertThatThrownBy(() -> make(server, who, () -> {
+            slow.run();
+            return ExportSupport.content();
+        })).isInstanceOfSatisfying(HspException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.EXPORT_TOOK_TOO_LONG);
+            SocietyContext.runAs(who.society().getId(), () -> LimitRows.recordRefusal(e)); // as the error handler does
+        });
     }
 
     /** SEC-3, B-004 (turned round from knownGap_): a society holds one place of a server at most, so two people of one society cannot make everybody else wait. */

@@ -1,6 +1,7 @@
 package com.hsp.common.limit;
 
 import com.hsp.common.error.HspException;
+import com.hsp.common.error.RefusalRecords;
 import com.hsp.common.testsupport.OwnerJdbc;
 import com.hsp.common.testsupport.TestLogin.LoggedIn;
 import java.time.Duration;
@@ -37,6 +38,6 @@ public final class LimitRows {
 
     /** What the error handler does after the transaction of a refused request. */
     public static void recordRefusal(HspException refusal) {
-        ((ActionLimitReached) refusal).afterRollback();
+        RefusalRecords.write(refusal);
     }
 }

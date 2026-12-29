@@ -186,6 +186,8 @@ public enum ErrorCode {
     EXPORT_SERVER_BUSY(HttpStatus.TOO_MANY_REQUESTS),
     /** F-012: more rows match than the file may hold; properties {@code limit} and {@code reason} ({@code PDF_ROWS}, {@code PAYMENT_ROWS}, {@code EXPENSE_ROWS}, {@code ROWS}). */
     EXPORT_TOO_LARGE(HttpStatus.BAD_REQUEST),
+    /** B-083: the file was not ready within the time limit; the try counts. Property {@code reason} ({@code NO_PERIOD}) when there is no shorter period to choose. */
+    EXPORT_TOOK_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT),
     /** F-012: the export of a list that needs a period; properties {@code reason} ({@code MISSING}, {@code TOO_LONG}) and, for a long one, {@code maxDays}. */
     EXPORT_PERIOD_REQUIRED(HttpStatus.BAD_REQUEST),
     /** A programming error: tenant data was touched without a society context. Logged, never the client's fault. */
