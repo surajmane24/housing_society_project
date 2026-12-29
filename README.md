@@ -112,6 +112,8 @@ The two reports and the dues list can be saved as Excel (`.xlsx`) and PDF, the p
   financial year needed).
 - **Measured on a development laptop on battery, 26 December 2026.** Heap: the smallest `-Xmx` that was tried and was enough for a program
   that only makes this file.
+- **Excel, not CSV:** in the Excel file every text is safe and shown as it was typed. A file that a person saves as CSV loses this protection for every text, because
+  a CSV file cannot say "this is a text": a spreadsheet can then run a text that starts with `=`, `+`, `-` or `@`.
 - **Memory of the server:** heap + 1,200 MB (see [File storage](#file-storage-f-007-adr-017)) is enough with exports too. Measured on 26 December 2026: two of the
   largest files at a time, without a pause, for 15 minutes beside uploads without a pause: highest use 1,391 MB of 1,712 (81 %), no error 500. The files then
   took up to 55 seconds, and very large pictures (50 megapixels) were mostly refused, because the server had too little processor time for both. More than

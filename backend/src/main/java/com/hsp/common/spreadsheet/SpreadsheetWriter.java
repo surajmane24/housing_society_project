@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Font;
@@ -17,12 +19,15 @@ import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 /**
  * Writes an {@code .xlsx} (ADR-010, BR-15, AC-12.2). <b>Every text is a string cell, never a formula</b>; a text that starts with
  * {@code =}, {@code +}, {@code -}, {@code @}, a tab or a carriage return also gets the "quote prefix" style, so a spreadsheet shows
- * it as text and does not run it. The value in the file is unchanged, so an exported file imports again. Streaming (SXSSF), so a
+ * it as text and does not run it. In this format {@code _x003D_} stands for a character ({@code =}); typed text with such a code is written so that
+ * the reader gets the typed characters (B-082). The value of a cell is unchanged, so an exported file imports again. Streaming (SXSSF), so a
  * large export does not keep every row in memory; the rows on their way are kept in compressed temporary files, deleted at the end.
  */
 public final class SpreadsheetWriter {
 
     private static final int MAX_TEXT = 32_000; // Excel allows 32,767 characters in a cell
+    private static final Pattern CHARACTER_CODE = Pattern.compile("_x[0-9A-Fa-f]{4}_");
+    private static final String UNDERSCORE = "_x005F_";
     private static final String DATE_FORMAT = "dd-mm-yyyy";
 
     /**
@@ -46,6 +51,33 @@ public final class SpreadsheetWriter {
         }
         char first = text.charAt(0);
         return first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r';
+    }
+
+    /** The text as it stands in the file: at most {@link #MAX_TEXT} characters, and an underscore that begins a character code is written as a code itself. */
+    static String inFile(String text) {
+        Matcher code = CHARACTER_CODE.matcher(text);
+        StringBuilder out = null;
+        int done = 0;
+        int from = 0;
+        while (code.find(from)) {
+            out = out == null ? new StringBuilder(text.length() + 60) : out;
+            out.append(text, done, code.start()).append(UNDERSCORE);
+            done = code.start() + 1;
+            from = done + 5; // the last underscore of a code can begin the next one
+            if (out.length() > MAX_TEXT) {
+                break;
+            }
+        }
+        if (out == null) {
+            return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
+        }
+        out.append(text, done, text.length());
+        if (out.length() <= MAX_TEXT) {
+            return out.toString();
+        }
+        int end = MAX_TEXT;
+        int last = out.lastIndexOf(UNDERSCORE, end);
+        return out.substring(0, last >= 0 && last + UNDERSCORE.length() > end ? last : end); // no code is cut in two
     }
 
     public static void write(OutputStream out, List<Sheet> sheets) throws IOException {
@@ -144,11 +176,8 @@ public final class SpreadsheetWriter {
             }
             default -> {
                 String text = value.toString();
-                if (text.length() > MAX_TEXT) {
-                    text = text.substring(0, MAX_TEXT);
-                }
-                cell.setCellValue(text); // a string cell, whatever the text looks like
-                styles.apply(cell, null, bold, needsQuotePrefix(text)); // decided by the text alone, also when it is bold
+                cell.setCellValue(inFile(text)); // a string cell, whatever the text looks like
+                styles.apply(cell, null, bold, needsQuotePrefix(text)); // decided by the typed text alone, also when it is bold
             }
         }
     }
