@@ -1206,3 +1206,109 @@ No test was removed, switched off or loosened. `FileStorageFaultIT`, `S3ObjectSt
 The limit is 13:00.
 
 **Self-check list:** 1 viewers: manager, treasurer, owner, family member, tenant, another society (`FileScanIT`, `NoticeFilesIT`); who may see a file did not change; a former resident and an owner with a since date only in the older tests. 2 traps: 13.7 rows 3, 8, 13 in sections 2, 5 and 6. 3 deviations: section 7, none touches a right. 4 inputs: every kind of wrong answer of the service, hostile files. 5 screens: no layout changed, texts checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 6. 7 clean push: the run above.
+
+# Batch 8 (B-082, B-083, B-085, B-044 with V40, B-102, B-106, B-122)
+**Date:** 2026-12-30 · **Round:** step 8, batch 8 · **Design:** `02-design.md` 4, 5.7, 13.4, 13.6, 13.7 rows 9, 10, 13, 15, 17 and 26, 16.9 · **Commits:** `9854de3b` (B-082), `926ec36d` (B-083), `ef3fe746` (B-085), `0804bbc5` (B-044), `6ee76eff` (B-102), `0ce0b793` (B-106 and B-122), and the last one with these notes
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] T-8.1 (B-082) · [x] T-8.2 (B-083) · [x] T-8.3 (B-085)
+- [x] T-8.4 (B-044): `DataCipher`, V40, the step for old rows, `rekey-data`, the guard, the server definition
+- [x] T-8.5 (B-102) · [x] T-8.6 (B-106, B-122)
+
+## 2. How it works now
+- **Excel (B-082):** a typed text that looks like a character code of the format is written so that Excel shows what was typed. The quote prefix is decided by the typed text. Every file goes through this one place.
+- **Time limit of an export (B-083):** both ends are caught, the time-out of the transaction and a statement the database cancelled. The answer is `422 EXPORT_TOOK_TOO_LONG` with a text of its own; the try is counted after the roll-back with the hook of B-094 (`HspException.recordAfterRollback`).
+- **Flat export (B-085):** it goes through `ExportGate.guard`. Who may make it, its content and its audit row stay.
+- **Push tokens (B-044):** AES-256-GCM of the JDK with a random nonce for each value, so two equal tokens never look equal. Table, column and id of the row are bound in, so a value copied to another row does not open. Beside each value stands the number of its key. A token is found by its keyed hash, as before.
+  - **Rows from before V40** work before the step and after it. The step runs at the start of the application and once an hour, 200 rows in one transaction, one server at a time. A stop loses nothing; the next run goes on. A row that a phone is just registering anew is passed over, never waited for.
+  - **A wrong key** (the number is known, the key opens none of the stored tokens) refuses the start and changes nothing. **A missing key** does not stop the server: one line in the log says how many phones get no push and which number is missing; the rows stay, and the phone works again with the key or when its app registers again.
+  - **`rekey-data`** writes every token with the current key, prints counts only, says what stays and why, ends with 0 or 2, and leaves an audit row of `operator` with counts.
+- **Secrets (B-102):** staging, production and a start without a profile refuse two equal secrets of the four and every value that a file of the repository publishes. Published values begin with one of two markers; a test reads the files and tries each value it finds.
+- **The step `migrate` (B-106):** a database that has V13 is checked in full before anything is changed ("NOT DONE. Nothing was changed."). A fault that shows only afterwards names the version and says "NOT READY". Both end with 2.
+
+## 3. Files
+- **Backend, new:** `common/security/DataCipher`, `DataKeys`; `notification/device/PushTokenEncryption`, `notification/api/DeviceTokenKeys`; `common/export/TimeLimitReached`; `common/tenancy/MigrationRefusedException`; `V40__push_token_cipher.sql`
+- **Backend, changed:** `SpreadsheetWriter`, `ExportGate`, `ExportKind`, `ExportTries`, `FlatExportService`, `DeviceStore`, `DeviceRegistrationService`, `PushChannelSender`, `StartupSettingsGuard`, `DatabaseStart`, `MigrateCommand`, `SetupCommand`, `HspApplication`, `ErrorCode`, `AuditAction`, settings and texts
+- **Shared, web:** `format/files.ts`, texts in `en`, `hi`, `mr` (drafts, D-14), `FlatsListScreen.tsx`. The phone has no export
+- **Server and CI:** `infra/server/compose.yaml`, `.env.example`, `.env.smoke`, `smoke.sh`; `.env.example` (a comment); `it-part-1.txt`, `it-part-3.txt`
+- **Tests, new:** `DataCipherTest`, `PushTokenCipherIT`, `ExportTimeLimitIT`, `FlatExportGateIT`; helpers `DeviceTokens`, `RefusalRecords`
+- Registry updated: yes. ADR-012 and ADR-016 have a dated note
+
+## 4. Criteria: 20 of 20 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B082.1 | ✅ | `SpreadsheetSecurityTest.sec1_aTypedCharacterCodeStaysTheTypedText`, `aLongTextFullOfCodesStillFitsIntoACell`. Read back with the library, not with the program Excel |
+| AC-B082.2 | ✅ | `ReportSecurityIT.sec1_typedCharacterCodesStayTheTypedTextInTheFiles` (payments, expenses, dues), `FlatExportIT.aTypedCharacterCodeStaysTheTypedText` |
+| AC-B082.3 | ✅ | README, "Exports", "Excel, not CSV" |
+| AC-B083.1 | ✅ | `ExportGateSecurityIT.sec2_aFileOverTheTimeLimitHasItsOwnAnswerAndIsCounted`, `ExportTimeLimitIT` (both ends, real addresses) |
+| AC-B083.2 | ✅ | The same two |
+| AC-B083.3 | ✅ | `ExportTimeLimitIT`, `files.test.ts` (three languages), `FlatsListScreen.test.tsx` |
+| AC-B085.1, .2 | ✅ | `FlatExportGateIT`, `FlatsListScreen.test.tsx` |
+| AC-B085.3 | ✅ | `FlatExportGateIT`; `FlatExportIT`, `FlatPermissionMatrixIT`, `ImportExportTesterIT`, `SecurityImportExportIT` unchanged and green |
+| AC-B044.1 | ✅ | `PushTokenCipherIT.theDatabaseHoldsNoToken` (as the owner and as the application role), `aTokenCopiedToAnotherRowGetsNothing`; `DataCipherTest` |
+| AC-B044.2 | ✅ | `PushTokenCipherIT.aPhoneFromBeforeTheChangeStillGetsItsPush`, `aRowFromBeforeIsFoundAgain`, `aStopInTheMiddleLosesNothing`, `twoServersAtOnce`; `MigrationStepIT.aPhoneFromBeforeV40IsEncryptedAtTheFirstStart` (from V39, a real start) |
+| AC-B044.3 | ✅ | `StartupSettingsGuardTest` (missing, short, long, no base64, local value, wrong number), `PushTokenCipherIT.aWrongKeyStopsTheStart`, `aMissingKeyIsSaidAndNothingIsDeleted`; `smoke.sh` |
+| AC-B044.4 | ✅ | `NoSecretAnywhereIT.noPushTokenIsLeftBehind` (every logger at TRACE, answers, tables, the key too), `NotificationSlicesBDTesterIT`, `OperatorCommandIT.rekeyDataWritesTheTokensWithTheNewKey` (output of the command) |
+| AC-B102.1 | ✅ | `StartupSettingsGuardTest.noTwoSecretsAreEqual`: all six pairs in staging, production and without a profile |
+| AC-B102.2 | ✅ | `StartupSettingsGuardTest.noSecretIsAPublishedValue` |
+| AC-B102.3 | ✅ | The same test (profile `dev`), the browser tests of CI (start with the values of `.env.example`), `smoke.sh` |
+| AC-B106.1 | ✅ | `MigrationStepIT.aRoleWithTooManyRightsIsRefusedBeforeTheMigration` |
+| AC-B106.2 | ✅ | `MigrationStepIT.aFaultThatShowsAfterTheMigrationNamesTheVersion` (empty, and at V12) |
+| AC-B106.3 | ✅ | README, "A new version" |
+| AC-B122.1 | ✅ | `SetupCommandWordsTest` |
+
+## 5. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `SpreadsheetSecurityTest.sec1_aTypedCharacterCodeStaysTheTypedText` (was `knownGap_sec1_aCodeForACharacterIsReadAsTheCharacterAndHasNoQuotePrefix`) | Turned round | AC-B082.2 |
+| `ReportSecurityIT.sec1_typedCharacterCodesStayTheTypedTextInTheFiles` (was `knownGap_sec1_theRemarkOfAPaymentAsAnExcelProgramReadsIt`) | Turned round, more files | AC-B082.2 |
+| `ExportGateSecurityIT.sec2_aFileOverTheTimeLimitHasItsOwnAnswerAndIsCounted` (was `knownGap_sec2_aFileOverTheTimeLimitIsAServerErrorAndIsNotCounted`) | Turned round | AC-B083.2 |
+| `DeviceRegistrationIT.registers` and its two helpers; `NotificationSlicesBDTesterIT` (2 places) | The readable column is empty; the token is read with the key and found by its hash | AC-B044.1 |
+| `HealthAndFlywayIT`, `PlatformTablesRlsIT`, `GuardRails`, `SqlNameRules` | They know V40, one narrow function with one caller, and the class that works inside each society in turn | 13.7 row 13 |
+| `NoSecretAnywhereIT` | It searches `device_registration` too | AC-B044.4 |
+| `StartupSettingsGuardTest` | The good settings have a data key; the words for a published value: "has a value that the repository publishes" instead of "has the published local value" | AC-B044.3, AC-B102.2 |
+| `ProductionLikeConfig` | A data key with a number of its own, because its classes share a database with the test profile | 13.7 row 9 |
+| `SetupCommandWordsTest.everyReasonOfAMailHasPlainWords` (was `anyOtherReasonByItsWordAlone`) | `PROVIDER_BUSY` and `SOCIETY_EMAIL_LIMIT` have plain words now | AC-B122.1 |
+| `OperatorCommandIT`, `LimitRows` | Build the changed classes only | none |
+
+Web, phone, shared: no older test changed; `files.test.ts` and `FlatsListScreen.test.tsx` have new cases. No test was removed, switched off or loosened.
+
+## 6. Deviations from the design, and what it did not say
+1. **One narrow function more:** `hsp_rls.push_token_keys()` (society, number of the key, count). Row-level security lets the application see no other society, so the step could not know where work is. No id of a person or phone and no token. Dated note in ADR-012, for the review at the next gate.
+2. **A missing former key does not stop the start;** the design is silent. Stopping the whole server for some pushes is worse, and nothing is lost. A wrong key under a known number does stop it, because new tokens would get a number that has two keys.
+3. **The local value of the data key is allowed in the profile `dev`,** as design 5.7 says; the token secret and the hash key are refused there as before.
+4. **The yearly report and the dues read the second text of B-083** (without "choose a shorter period"), like the flat export: they have no shorter period to choose.
+5. **Words for five more reasons of a mail** (`PROVIDER_BUSY`, `SOCIETY_EMAIL_LIMIT`, `HELD_FOR_NEXT_DAY`, `NO_CONFIRMED_EMAIL`, `PERSON_NOT_ACTIVE`): AC-B122.1 asks for words for every reason, the design names one. For review with D-52.
+6. **"Nothing was changed." also stands in the line when the older check before the migrations refuses,** because it is as true there.
+7. A row in the running step is passed over when it is locked. `rekey-data` looks again up to three times and says `IN_USE` if something is left.
+
+## 7. Known limitations and open points
+- The readable column stays empty in the table until a later release drops it: **B-126**, Phase 2 (design 11.3).
+- Backups from before V40 and deleted row versions in the files of the database still hold readable tokens until they are gone (README, "The data key").
+- Whoever has the settings of the server and the database can read the tokens. That is the limit of this protection.
+- An `HSP_DATA_KEY=` that is empty in a local `.env` stops the local start with "HSP_DATA_KEY is required"; leave the line out.
+
+## 8. Results
+- **Local** (own copy, one run at a time, more than 3 GB free before each): all new and changed classes and the classes around exports, flats, devices, notifications, row-level security, migrations and operator commands; the guard rails, format, lint and type check. **Not a full run:** not enough memory beside the installation of the product owner. `smoke.sh` ran in CI only. CI is the full run.
+- **CI, the full run: 52596126051** (`0ce0b793`, all code of this batch), green in all ten jobs. 1,851 unit tests; 532 + 667 + 426 + 857 = 2,482 integration tests, none failed, 2 skipped as before; 136 browser tests (54 + 42 + 40); shared 1,122, web 738, phone 475. The last commit changes documents only; its run is the run of the newest commit.
+- The tests of `com.hsp.server` (from part 3) and `com.hsp.setup` (from part 2) run in part 1 now.
+- **The secret scan was run before the push.** It took invented data keys for real ones, so three commits that were not pushed yet were made again with values that show what they are. Nothing that was pushed was changed.
+
+| Job | Batch 7 (52568935558) | Batch 8 (52596126051) |
+|---|---|---|
+| `backend` | 5:02 | 3:49 |
+| `backend-integration-1` | 6:24 | 8:35 |
+| `backend-integration-2` | 10:33 | 5:29 |
+| `backend-integration-3` | 11:20 | 7:43 |
+| `backend-integration-4` | 8:12 | 6:48 |
+| `frontend` | 7:36 | 4:01 |
+| `e2e-1` | 8:21 | 7:11 |
+| `e2e-2` | 9:52 | 5:59 |
+| `e2e-3` | 7:52 | 5:46 |
+| `server` | 4:40 | 4:03 |
+
+The limit is 13:00.
+
+**Self-check list:** 1 viewers: the flat export by every role (`FlatPermissionMatrixIT`, `FlatExportGateIT`); no right changed; no person sees a token. 2 traps of the design (13.7 rows 9, 10, 13, 15, 17, 26): sections 2, 4 and 5. 3 deviations: section 6, none gives a person more to see; the narrow function gives counts to the application only. 4 inputs: numbers and keys of the settings (`1e2`, 0, too large, no base64), codes and long texts in Excel. 5 screens: no layout changed, one more message on the flat list, its text checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 5. 7 clean push: format, lint and type check green, CI 52596126051.

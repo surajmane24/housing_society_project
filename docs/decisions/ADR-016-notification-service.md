@@ -136,3 +136,10 @@ Design: `docs/phases/P1-core/02-design.md` section 15. Gate G-2 passed; its find
 **9. An ordinary stop is ordered (B-115).** After the web server has ended its requests and before any bean is destroyed: no new message is taken; a claimed message whose call has not started goes back to the queue; a running call is waited for, 15 seconds in all (`hsp.notification.stop-wait`), and its result is recorded; what runs longer is ended and stays `INTERRUPTED`. The worker, its pool and the dispatcher share this one stop. Rule for later code: a thread that sends for others joins it.
 
 **What stays, unchanged:** a send whose result is not known ends as `INTERRUPTED` and is not repeated. "Never twice" comes before "never lost". After points 7 to 9 that is the case only when the process is ended at once, when the mail server gives no answer within the 15 seconds of a stop, or when the database cannot be reached for the result.
+
+## Amended 2026-12-30 (P1 fix round, batch 8, B-044, developer): stored push tokens
+Design: `docs/phases/P1-core/02-design.md` 5.7, A-13; default D-13, not approved.
+- The token of a phone is stored encrypted (AES-256-GCM, `DataCipher`); the key is in the environment of the application only, its number stands beside each value (V40). It is found by its keyed hash, as before.
+- The application encrypts the rows from before V40 itself, at its start and once an hour. The migration has no key.
+- A token that cannot be read is never deleted: the push is skipped with `NOT_SET_UP`, the log names the number of the key. A wrong key under the number of stored tokens refuses the start.
+- The change of the key: README, "The data key", and the command `rekey-data`.

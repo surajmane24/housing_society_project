@@ -31,7 +31,7 @@ Status values: `Pending` · `Running` · `Built` · `PASS` · `FAIL` · `Not run
 | 7d | tester, then security-tester | **Re-check of the repaired points only:** the 24 criteria of section 15, AC-B112.1 again, the tests that got a new expectation; the security tester SEC-G2-1 and SEC-G2-2 on his own evidence. The points of section 7a are not run again | **Done 2026-12-29. Security tester: PASS WITH RISKS** (`05-security-report.md`, "Gate G-2, re-check"): SEC-G2-1 (B-113) and SEC-G2-2 (B-116) closed; no Critical, no High; new SEC-G2-3 (Medium, B-120) and SEC-G2-4 (Low, B-121); BUG-8 (B-119) is Low and can wait. **Next: manager (7e).** Tester: PASS WITH MINOR ISSUES (`04-test-report.md`, "Gate G-2, re-check of BUG-6"): BUG-6 closed, AC-B116.1 to .4 met; with the first part 23 of 24, AC-B114.5 partly; new Minor BUG-8 (B-119). BUG-6 repaired 2026-12-29 (`03-dev-notes.md`, "Rework after the re-check (BUG-6)", CI 52411896224). First tester part 2026-12-29: **FAIL** (`04-test-report.md`, "Gate G-2, re-check"): 21 of 24 met, AC-B114.5 partly, AC-B116.1 and .2 not met; BUG-6 (Major, B-116), BUG-7 (Minor, architect, B-118); AC-B112.1 met. Order from here: Manager closes G-2 |
 | 7e | manager | **Closes gate G-2** | **Done 2026-12-29: gate G-2 closed, batches 5 and 6 closed (16 items)** (`06-manager-review.md`). No Critical, High or Major is open. 65 of 66 criteria met, AC-B114.5 partly. Places of B-111 to B-117 confirmed; B-118 to B-122 placed (section 3) |
 | 7f | architect | **A short design, `02-design.md` section 16:** B-120 for batch 7, with B-119 and B-121; the words of B-118 and B-122; AC-B114.5; the text of 15.5 as built. Nothing else | **Done 2026-12-29** (`02-design.md` section 16): one caller has 4 requests at work and 46 that wait, counted before the login check, for every role and for a caller without a login; 3 requests of a society wait for its lock; a refused read is asked again by the app, a change never. B-119: enough is taken away, the rest accepted. B-121: a counted action, no new name. Tasks T-7.5 to T-7.9 for run 7a, 16 criteria, defaults D-46 to D-53, none approved; dated note in ADR-019; **no migration, V39 stays with T-7.1.** Next: developer, batch 7, run 7a |
-| 8 | developer | Batches 7 to 11. **Batch 7 in two runs:** 7a (first the fourth part of the integration tests, section 3; then T-7.4, T-7.5 to T-7.9: `02-design.md` 16.10), 7b (T-7.1 with V39, T-7.2, T-7.3) | **Batch 7, run 7a: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7a", CI 52549287632): 21 of 21 criteria met in the tests. **Run 7b: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7b", CI 52568935558): 12 of 12 criteria met in the tests. **Batch 7: Built. Next: batch 8** |
+| 8 | developer | Batches 7 to 11. **Batch 7 in two runs:** 7a (first the fourth part of the integration tests, section 3; then T-7.4, T-7.5 to T-7.9: `02-design.md` 16.10), 7b (T-7.1 with V39, T-7.2, T-7.3) | **Batch 7, run 7a: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7a", CI 52549287632): 21 of 21 criteria met in the tests. **Run 7b: Built** 2026-12-29 (`03-dev-notes.md`, "Batch 7, run 7b", CI 52568935558): 12 of 12 criteria met in the tests. **Batch 7: Built.** **Batch 8: Built** 2026-12-30 (`03-dev-notes.md`, "Batch 8", CI 52596126051): all criteria met in the tests. **Next: batch 9** |
 | 9 | tester, then security-tester | **Final run** (sections 7 and 7a) | Pending |
 | 10 | manager | Review of the round, pull request | Pending |
 
@@ -51,7 +51,7 @@ One developer run for each batch. Each item has its own commit (`P1: dev — B-0
 | 6 | Messages about an address | B-091, B-092, B-097, B-096, B-094, B-098, **B-112 (new, architect 2026-12-28)**, **B-113 to B-117 (new, architect 2026-12-28 after gate G-2)** | 6 + 1 + 5 | Done (V38; B-112 to B-117 no migration) | **Closed** (B-114 with AC-B114.5 partly) |
 | | **Gate G-2** | | | | **Done** 2026-12-29 |
 | 7 | Files | B-065, B-084, B-069, **B-107 (new, with SEC-G1-5)**, **B-120, B-119, B-121 (new, gate G-2)** | 3 + 1 + 3 | Done (V39 with T-7.1; B-107 and B-119 to B-121 no migration, section 16) | **Built** 2026-12-29, not checked yet |
-| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)**, **B-122 (new)** | 4 + 2 + 1 | Done (V40; B-122: section 16.9) | Pending |
+| 8 | Exports and push tokens | B-082, B-083, B-085, B-044, **B-102 (new), B-106 (new)**, **B-122 (new)** | 4 + 2 + 1 | Done (V40; B-122: section 16.9) | **Built** 2026-12-30, not checked yet |
 | 9 | Notices and complaints | B-067, B-074, B-075, B-076, B-077, B-072, **B-105 (new)**, **B-118 (new)** | 6 + 1 + 1 | Done (V41; B-118: section 16.9) | Pending |
 | 10 | Billing and expenses | B-048, B-055, B-057, B-050, B-049, B-059, B-052, B-060 | 8 | Done (no migration) | Pending |
 | 11 | Screens | B-043, B-022, B-087, B-024 (part), B-007 point O-4, **B-104 (new)** | 5 + 1 | Done (V42) | Pending |
@@ -189,13 +189,13 @@ Residents still attach no PDF. Security at the final run: B-065, B-107, B-120.
 ### Batch 8: Exports and push tokens
 | Item | To do | Verified by |
 |---|---|---|
-| B-082 | A typed character code stays the typed text in Excel; README line about CSV | Two `knownGap_sec1_` tests turned round; F-012 AC-11.1 met |
-| B-083 | An export over the time limit gets its own text and is counted | `ExportGateSecurityIT.knownGap_sec2_…` turned round; F-012 AC-11.9 met |
-| B-085 | The flat export goes through `ExportGate` | 31st export in an hour refused, one at a time |
-| B-044 | Push tokens are stored encrypted, the key is outside the database | The token is not readable in the database; old rows still work |
-| B-102 (new, 2026-12-28) | T-8.5: no two secrets equal, no published value | AC-B102.1 to .3 |
-| B-122 (new, 2026-12-29) | With T-8.6: the reason `TIMEOUT` in plain words in the lines of `change-email`. Default D-52 | AC-B122.1 (`02-design.md` 16.9): `SetupCommandWordsTest` |
-| B-106 (new, 2026-12-28) | T-8.6: the migration step checks before it changes, and says the truth afterwards | AC-B106.1 to .3 |
+| B-082. **Built** | A typed character code stays the typed text in Excel; README line about CSV | Two `knownGap_sec1_` tests turned round; F-012 AC-11.1 met |
+| B-083. **Built** | An export over the time limit gets its own text and is counted | `ExportGateSecurityIT.knownGap_sec2_…` turned round; F-012 AC-11.9 met |
+| B-085. **Built** | The flat export goes through `ExportGate` | 31st export in an hour refused, one at a time |
+| B-044. **Built** | Push tokens are stored encrypted, the key is outside the database | The token is not readable in the database; old rows still work |
+| B-102 (new, 2026-12-28). **Built** | T-8.5: no two secrets equal, no published value | AC-B102.1 to .3 |
+| B-122 (new, 2026-12-29). **Built** | With T-8.6: the reason `TIMEOUT` in plain words in the lines of `change-email`. Default D-52 | AC-B122.1 (`02-design.md` 16.9): `SetupCommandWordsTest` |
+| B-106 (new, 2026-12-28). **Built** | T-8.6: the migration step checks before it changes, and says the truth afterwards | AC-B106.1 to .3 |
 
 ### Batch 9: Notices and complaints
 | Item | To do | Verified by |
