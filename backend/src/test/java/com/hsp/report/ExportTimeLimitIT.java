@@ -55,6 +55,7 @@ class ExportTimeLimitIT extends ReportSupport {
         tooSlow("payment", PAYMENTS_FILE + "?format=xlsx&receivedFrom=2026-12-01&receivedTo=2026-12-31", SHORTER_PERIOD, null);
         tooSlow("complaint", STATISTICS_FILE + "?format=pdf&month=2026-12", SHORTER_PERIOD, null);
         tooSlow("flat_due", DUES_FILE + "?format=xlsx", NO_PERIOD, "NO_PERIOD");
+        tooSlow("wing", "/api/v1/flats/export", NO_PERIOD, "NO_PERIOD");
         tooSlow("payment", YEAR_FILE + "?format=xlsx", NO_PERIOD, "NO_PERIOD");
     }
 }

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeServer, json, ME, renderApp } from '@/test/renderApp';
+import { fakeServer, json, ME, problem, renderApp } from '@/test/renderApp';
 import { FlatsListScreen } from './FlatsListScreen';
 
 const admin = { ...ME, permissions: ['PROFILE_OWN', 'FLATS_VIEW', 'FLATS_EDIT'] };
@@ -87,6 +87,28 @@ describe('flats list (S-12, AC-4.4)', () => {
     expect(s.fetch).toHaveBeenCalledWith(
       expect.objectContaining({ url: expect.stringMatching(/flats\/export\?.*type=SHOP/) }),
     );
+  });
+
+  it.each([
+    [429, 'RATE_LIMITED', { retryAfterSeconds: 600 }, /^You made too many files in one hour\. Please try again in /],
+    [409, 'EXPORT_IN_PROGRESS', {}, /^Your last export is still being made\. Please wait\.$/],
+    [429, 'EXPORT_SERVER_BUSY', { retryAfterSeconds: 60 }, /^The server is making other files\./],
+    [
+      422,
+      'EXPORT_TOOK_TOO_LONG',
+      { reason: 'NO_PERIOD' },
+      /^Making this file took too long\. Please try again in a few minutes\.$/,
+    ],
+  ])('a refused export has the words of every export: %s %s (B-083, B-085)', async (status, code, details, words) => {
+    const s = fakeServer({
+      'GET /api/v1/me': () => json({ ...admin, permissions: [...admin.permissions, 'FLATS_EXPORT'] }),
+      'GET /api/v1/flats': () => json(page([flat()])),
+      'GET /api/v1/wings': () => json(wings),
+      'GET /api/v1/flats/export': () => problem(status as number, code as string, details),
+    });
+    renderApp(<FlatsListScreen />, { fetch: s.fetch });
+    await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
+    expect(await screen.findByText(words as RegExp)).toBeInTheDocument();
   });
 
   it('shows no Import and no Export to somebody without the rights', async () => {
