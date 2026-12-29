@@ -1860,6 +1860,7 @@
       "TYPE": "Only JPEG, PNG or PDF files are accepted.",
       "UNREADABLE": "This picture cannot be read. Take the photo again or choose another file.",
       "TOO_MANY_PIXELS": "This picture has more than 50 million pixels. Choose a smaller one.",
+      "TOOK_TOO_LONG": "Reading this picture took too long. Please try again.",
       "VIRUS": "This PDF was refused by the virus check. It was not saved.",
       "TOO_LARGE": "This file is larger than {{size}} MB.",
       "TOO_MANY": "At most {{max}} files can be attached."

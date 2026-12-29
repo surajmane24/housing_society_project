@@ -13,6 +13,8 @@ public class FileRefusal extends HspException {
         TYPE,
         /** the content starts right but cannot be read (damaged, cut off, or a colour model the server does not know) */
         UNREADABLE,
+        /** a picture whose decoding ended at the time limit of the server (B-084); {@code UploadTries} counts it (B-004) */
+        TOOK_TOO_LONG,
         /** a picture with more pixels than allowed */
         TOO_MANY_PIXELS,
         /** the virus check found something in a PDF (B-065) */
@@ -20,32 +22,19 @@ public class FileRefusal extends HspException {
     }
 
     private final Reason reason;
-    private final boolean timeLimit;
 
     public FileRefusal(Reason reason) {
-        this(reason, false);
-    }
-
-    private FileRefusal(Reason reason, boolean timeLimit) {
-        super(ErrorCode.FILE_REFUSED, "File refused: " + reason + (timeLimit ? " (time limit)" : ""));
+        super(ErrorCode.FILE_REFUSED, "File refused: " + reason);
         this.reason = reason;
-        this.timeLimit = timeLimit;
         with("reason", reason.name());
-        if (reason == Reason.VIRUS) {
-            withDetail("error.FILE_REFUSED.virus");
+        switch (reason) {
+            case VIRUS -> withDetail("error.FILE_REFUSED.virus");
+            case TOOK_TOO_LONG -> withDetail("error.FILE_REFUSED.tookTooLong");
+            default -> { }
         }
-    }
-
-    /** A picture whose decoding ended at the time limit of the server. The person is told {@code UNREADABLE}; {@code UploadTries} counts it (B-004). */
-    public static FileRefusal atTheTimeLimit() {
-        return new FileRefusal(Reason.UNREADABLE, true);
     }
 
     public Reason reason() {
         return reason;
-    }
-
-    public boolean endedAtTheTimeLimit() {
-        return timeLimit;
     }
 }

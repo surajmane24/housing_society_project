@@ -22,9 +22,11 @@ export interface PhotoItem {
 /** Why no photo came: the person did not allow the camera, or the phone could not open it. */
 export type PickFailure = { reason: 'refused'; canAskAgain: boolean } | { reason: 'notOpened' };
 
-/** The server looked at this photo and does not want it: sending it again changes nothing. */
+/** The server looked at this photo and does not want it: sending it again changes nothing. If it only ran out of time, the next try may work (B-084). */
 const refusedForGood = (error: unknown) =>
-  error instanceof ApiError && ['FILE_REFUSED', 'FILE_TOO_LARGE'].includes(error.code);
+  error instanceof ApiError &&
+  ['FILE_REFUSED', 'FILE_TOO_LARGE'].includes(error.code) &&
+  error.details.reason !== 'TOOK_TOO_LONG';
 
 /**
  * The photos of a form on the phone, the twin of the web `useFileUploads` with the same rules (B-058, B-068): each photo is made small and uploaded at

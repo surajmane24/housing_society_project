@@ -50,6 +50,18 @@ describe('fileProblemText (AC-2.2)', () => {
       expect(text(error('FILE_SCAN_UNAVAILABLE'), lang)).toBe(away);
     }
   });
+  it('reading a good picture took too long (AC-B084.1, .2); a broken one keeps its text (.3)', () => {
+    const texts = {
+      en: 'Reading this picture took too long. Please try again.',
+      hi: 'इस तस्वीर को पढ़ने में बहुत समय लगा। कृपया फिर कोशिश करें।',
+      mr: 'हे चित्र वाचायला खूप वेळ लागला. कृपया पुन्हा प्रयत्न करा.',
+    };
+    for (const [lang, tookTooLong] of Object.entries(texts))
+      expect(text(error('FILE_REFUSED', { reason: 'TOOK_TOO_LONG' }), lang)).toBe(tookTooLong);
+    expect(text(error('FILE_REFUSED', { reason: 'UNREADABLE' }))).toBe(
+      'This picture cannot be read. Take the photo again or choose another file.',
+    );
+  });
   it('a busy proxy is not the virus check: told apart by the code, not by the status', () => {
     expect(text(error('SERVICE_UNAVAILABLE'))).toBe('The server is busy. Please try again in a minute.');
   });

@@ -104,18 +104,21 @@ describe('several files (F-007 AC-2.1, 2.2, 2.5)', () => {
     ]);
   });
 
-  it('a photo the browser cannot make smaller is sent; the reason of the server is shown', async () => {
+  it.each([
+    ['UNREADABLE', /This picture cannot be read/],
+    ['TOOK_TOO_LONG', 'Reading this picture took too long. Please try again.'],
+  ])('a photo the browser cannot make smaller is sent; the reason of the server is shown: %s', async (reason, text) => {
     const upload = vi.fn(async () => {
       throw new ApiError({
         status: 422,
         code: 'FILE_REFUSED',
         message: 'x',
-        details: { reason: 'UNREADABLE' },
+        details: { reason },
       });
     });
     render(<Form upload={upload} />);
     await user().upload(screen.getByLabelText('Bill files'), jpeg());
-    expect(await screen.findByText(/This picture cannot be read/)).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
     expect(upload).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('ids')).toHaveTextContent('');
   });

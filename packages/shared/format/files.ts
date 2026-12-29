@@ -42,6 +42,7 @@ export const FILE_PROBLEMS = [
   'EMPTY',
   'TYPE',
   'UNREADABLE',
+  'TOOK_TOO_LONG',
   'TOO_MANY_PIXELS',
   'VIRUS',
   'TOO_LARGE',

@@ -150,7 +150,7 @@ public class FileStorageService {
         try {
             return check.check(bytes, policy);
         } catch (FileRefusal e) {
-            if (e.endedAtTheTimeLimit()) {
+            if (e.reason() == FileRefusal.Reason.TOOK_TOO_LONG) {
                 tries.countAtTheTimeLimit(member);
             }
             throw e;

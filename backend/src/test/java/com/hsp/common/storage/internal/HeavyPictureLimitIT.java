@@ -32,7 +32,7 @@ class HeavyPictureLimitIT extends UploadTriesSupport {
     }
 
     private void endsAtTheTimeLimit(FileStorageService server, LoggedIn who) {
-        assertThat(refused(ErrorCode.FILE_REFUSED, () -> upload(server, who, BILLS, HEAVY)).properties()).containsEntry("reason", "UNREADABLE");
+        assertThat(refused(ErrorCode.FILE_REFUSED, () -> upload(server, who, BILLS, HEAVY)).properties()).containsEntry("reason", "TOOK_TOO_LONG");
     }
 
     private HspException noPlace(FileStorageService server, LoggedIn who) {
