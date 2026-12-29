@@ -91,6 +91,9 @@ public class ComplaintRemovalService {
                 removePhoto(s, photo, reason);
             } else {
                 RemovedKind kind = target == Target.ENTRY_TEXT ? removeFromEntry(c, form.targetId(), s.now()) : removeFromComplaint(c, target, s.now());
+                if (target == Target.RATING_TEXT) {
+                    steps.forgetRequests(c, EntryKind.CONFIRMED, EntryKind.RATED); // it came with one of the two
+                }
                 steps.save(s, s.entry(EntryKind.TEXT_REMOVED).removed(kind, form.targetId(), reason));
                 audit.textRemoved(c, kind, reason);
             }

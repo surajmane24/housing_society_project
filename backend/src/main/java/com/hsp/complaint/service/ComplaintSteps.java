@@ -90,6 +90,12 @@ class ComplaintSteps {
         entries.saveAndFlush(entry);
     }
 
+    /** B-075: a text that is kept on the complaint, not in the history, is gone; the requests that brought it are of these kinds. Under the lock of the complaint. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void forgetRequests(Complaint c, EntryKind... kinds) {
+        entries.withRequest(c.getId(), List.of(kinds)).forEach(ComplaintEntry::forgetRequest);
+    }
+
     /** The key is unique in the society: whatever else it was used for gives one answer that names nothing (A-3). */
     private boolean isRepeated(Complaint c, CurrentUser caller, Request request) {
         Optional<ComplaintEntry> known = entries.findByRequestKey(request.key());

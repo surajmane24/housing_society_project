@@ -2,7 +2,9 @@ package com.hsp.complaint.repository;
 
 import com.hsp.common.entity.HspRepository;
 import com.hsp.complaint.entity.ComplaintEntry;
+import com.hsp.complaint.entity.EntryKind;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +24,10 @@ public interface ComplaintEntryRepository extends HspRepository<ComplaintEntry, 
     @Query("select e.happenedAt from ComplaintEntry e where e.actorMemberId = :me and e.kind in (com.hsp.complaint.entity.EntryKind.COMMENT, com.hsp.complaint.entity.EntryKind.NOTE)"
             + " and e.happenedAt > :after order by e.happenedAt desc")
     List<Instant> writtenAfter(@Param("me") UUID me, @Param("after") Instant after, Limit limit);
+
+    /** The entries of these kinds whose request can be compared: for {@link ComplaintEntry#forgetRequest()} only. */
+    @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.kind in :kinds and e.requestHash is not null")
+    List<ComplaintEntry> withRequest(@Param("complaint") UUID complaint, @Param("kinds") Collection<EntryKind> kinds);
 
     /** The only source of the resident view. */
     @Query("select e from ComplaintEntry e where e.complaintId = :complaint and e.audience = com.hsp.complaint.entity.EntryAudience.ALL"

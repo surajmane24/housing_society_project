@@ -1,6 +1,7 @@
 package com.hsp.complaint.entity;
 
 import com.hsp.common.entity.BaseEntity;
+import com.hsp.common.web.RequestKeys;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -140,7 +141,8 @@ public class Complaint extends BaseEntity {
     @Column(name = "request_key", nullable = false, updatable = false)
     private UUID requestKey;
 
-    @Column(name = "request_hash", nullable = false, updatable = false, length = 64)
+    /** Of everything the form said. A random value from the moment one of its texts is taken away (B-075). */
+    @Column(name = "request_hash", nullable = false, length = 64)
     private String requestHash;
 
     /** Made by the database from the title and the description, in lower case; for the search only (D-14). */
@@ -265,16 +267,19 @@ public class Complaint extends BaseEntity {
     // ---- a text is taken away: for good, and nothing else changes (D-11, AC-11.6). The raiser sees when, but it is no news of his complaint.
 
     public void removeTitle(Instant at) {
+        requestHash = RequestKeys.randomHash();
         title = null;
         titleRemovedAt = at;
     }
 
     public void removeDescription(Instant at) {
+        requestHash = RequestKeys.randomHash();
         description = null;
         descriptionRemovedAt = at;
     }
 
     public void removePlace(Instant at) {
+        requestHash = RequestKeys.randomHash();
         place = null;
         placeRemovedAt = at;
     }
