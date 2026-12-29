@@ -1,0 +1,5 @@
+# The packages of backend-integration-4; how it works: it-part-1.txt
+com/hsp/complaint/**/*IT.java
+com/hsp/expense/**/*IT.java
+com/hsp/notice/**/*IT.java
+com/hsp/report/**/*IT.java
