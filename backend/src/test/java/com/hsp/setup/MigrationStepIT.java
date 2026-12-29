@@ -289,4 +289,53 @@ class MigrationStepIT {
         assertThat(superuser.code()).isEqualTo(2);
         assertThat(admin(db).queryForObject("select to_regclass('flyway_schema_history') is null", Boolean.class)).isTrue();
     }
+
+    /** AC-B106.1: a backup in a new database: V13 is in its history, but the right to make temporary tables is back. Refused before anything is changed. */
+    @Test
+    void aRoleWithTooManyRightsIsRefusedBeforeTheMigration() {
+        String db = database();
+        owner(db, "36").migrate();
+        societyWithAMember(db);
+        admin(db).execute("grant temporary on database " + db + " to public");
+        String before = picture(db);
+
+        Run run = migrate(db);
+        assertThat(run.output()).contains("NOT DONE. Nothing was changed. the database user of DB_USERNAME (" + TestDatabase.APP_USER + ") can create temporary tables")
+                .contains("REVOKE TEMPORARY ON DATABASE").doesNotContain("NOT READY");
+        assertThat(run.code()).isEqualTo(2);
+        assertThat(picture(db)).isEqualTo(before);
+
+        // the step did not take the right away by itself; when the operator has, it works
+        admin(db).execute("revoke temporary on database " + db + " from public");
+        assertThat(migrate(db).output()).contains("The database was at V36 and is at " + NOW + " now.");
+        // and a database at the newest version is looked at too
+        admin(db).execute("grant temporary on database " + db + " to public");
+        assertThat(migrate(db).output()).contains("NOT DONE. Nothing was changed. ");
+    }
+
+    /** AC-B106.2: a fault that shows only afterwards (the right comes through a second role, which V13 does not know): the line says that the migrations are applied. */
+    @Test
+    void aFaultThatShowsAfterTheMigrationNamesTheVersion() {
+        for (String from : new String[] {null, "12"}) {
+            String db = database();
+            if (from != null) {
+                owner(db, from).migrate();
+            }
+            String role = "second_" + db;
+            admin(db).execute("create role " + role);
+            try {
+                admin(db).execute("grant temporary on database " + db + " to " + role);
+                admin(db).execute("grant " + role + " to " + TestDatabase.APP_USER);
+                Run run = migrate(db);
+                assertThat(run.output()).contains("The migrations are applied: the database is at " + NOW + ". NOT READY, the server will not start: the database user of DB_USERNAME (")
+                        .contains("can create temporary tables").doesNotContain("NOT DONE").doesNotContain("Nothing was changed").doesNotContain("Migration done");
+                assertThat(run.code()).isEqualTo(2);
+                assertThat(admin(db).queryForObject("select max(version::int)::text from flyway_schema_history", String.class)).isEqualTo(NOW.substring(1));
+            } finally {
+                admin(db).execute("revoke temporary on database " + db + " from " + role);
+                admin(db).execute("drop role " + role);
+            }
+            assertThat(migrate(db).output()).contains("The database is at " + NOW + " already. Nothing was migrated.");
+        }
+    }
 }

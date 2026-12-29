@@ -158,7 +158,15 @@ public class SetupCommand implements ApplicationRunner, ExitCodeGenerator {
             case NOT_SET_UP -> "e-mail is not set up on this server";
             case DAILY_EMAIL_LIMIT -> "the e-mails of today are used up";
             case INTERRUPTED -> "the send was cut off and is not repeated";
-            default -> null;
+            // B-122, D-52
+            case TIMEOUT -> "the mail server did not answer in time; the message may have arrived and is not sent again";
+            case PROVIDER_BUSY -> "the mail server is busy";
+            case SOCIETY_EMAIL_LIMIT -> "the e-mails of this society for today are used up";
+            case HELD_FOR_NEXT_DAY -> "it waits for the next day";
+            case NO_CONFIRMED_EMAIL -> "there is no address it may go to";
+            case PERSON_NOT_ACTIVE -> "the person is not active";
+            // these have nothing to do with a mail to an address: a push, the inbox, a switch of the person, a notice
+            case OFF_BY_YOU, NO_DEVICE, ALREADY_READ, TOO_MANY, NO_LONGER_LINKED, SOURCE_CLOSED, DEVICE_NOT_REGISTERED, NO_INBOX -> null;
         };
         return words == null ? reason.name() : words + " (" + reason + ")";
     }

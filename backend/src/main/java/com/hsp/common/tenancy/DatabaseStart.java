@@ -40,7 +40,12 @@ public class DatabaseStart {
         this.environment = environment;
     }
 
-    /** Role check BEFORE Flyway (so no grant goes to a wrong role), migrate, the binding key, check again. */
+    /**
+     * Role check BEFORE Flyway (so no grant goes to a wrong role), migrate, the binding key, check again. V13 takes the right to make temporary tables away, so a database
+     * that is older is asked for it only afterwards; one that has V13, for example a backup in a new database, before anything is changed (B-106).
+     *
+     * @throws MigrationRefusedException when one of the checks says no
+     */
     public Versions migrate(Flyway flyway, DataSource application) {
         DataSource ownerSource = flyway.getConfiguration().getDataSource();
         // the owner is whoever Flyway really connects as (its configuration does not always carry the user name)
@@ -48,9 +53,27 @@ public class DatabaseStart {
         if (StartupSettingsGuard.MIGRATE.equals(environment.getProperty("hsp.command"))) {
             refuseSuperuser(ownerSource, ownerName);
         }
-        roles.beforeMigration(application, ownerName);
-        String before = versionOf(flyway.info().current());
+        MigrationInfo current = flyway.info().current();
+        String before = versionOf(current);
+        try {
+            roles.beforeMigration(application, ownerName);
+            if (current != null && current.getVersion() != null && current.getVersion().isAtLeast("13")) {
+                roles.afterMigration(application);
+            }
+        } catch (IllegalStateException e) {
+            throw new MigrationRefusedException(null, e);
+        }
         flyway.migrate();
+        String after = versionOf(flyway.info().current());
+        try {
+            useDatabase(ownerSource, application);
+        } catch (IllegalStateException e) {
+            throw new MigrationRefusedException(after, e);
+        }
+        return new Versions(before, after);
+    }
+
+    private void useDatabase(DataSource ownerSource, DataSource application) {
         try (Connection owner = ownerSource.getConnection()) {
             binder.storeKey(owner, environment.getProperty(DatabaseSocietyBinder.KEY_SETTING));
             binder.loadKey(owner);
@@ -58,7 +81,6 @@ public class DatabaseStart {
             throw new StartRefusedException("The server does not start: the society binding key cannot be read through the owner connection.", e);
         }
         roles.afterMigration(application);
-        return new Versions(before, versionOf(flyway.info().current()));
     }
 
     /** Reads the history through the application's own connection and writes nothing. */

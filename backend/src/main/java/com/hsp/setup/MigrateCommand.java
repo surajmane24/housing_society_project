@@ -5,6 +5,7 @@ import com.hsp.common.tenancy.DatabaseRoleCheck;
 import com.hsp.common.tenancy.DatabaseSocietyBinder;
 import com.hsp.common.tenancy.DatabaseStart;
 import com.hsp.common.tenancy.DatabaseStart.Versions;
+import com.hsp.common.tenancy.MigrationRefusedException;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -24,7 +25,7 @@ import org.springframework.context.annotation.Import;
 /**
  * The operator command {@code migrate} (B-030, ADR-019): {@code java -jar hsp-backend.jar migrate} brings the database to the version of this jar as the table owner and
  * ends. It is the only thing on a server that has the owner's password. It opens no port and starts nothing else of HSP, so it needs the settings of the database only.
- * Exit code 0 = the database is at the version, 2 = not done, with the reason in one line.
+ * Exit code 0 = the database is at the version, 2 = not done or, after the migrations, not ready (B-106); with the reason in one line.
  */
 public final class MigrateCommand {
 
@@ -56,6 +57,12 @@ public final class MigrateCommand {
                 System.out.println("Migration done. The database was " + (v.before() == null ? "empty" : "at " + v.before()) + " and is at " + v.after() + " now.");
             }
             return 0;
+        } catch (MigrationRefusedException e) {
+            // the reason is a message of the start of the server; here its first words would say it twice
+            String why = reason(e).replaceFirst("^The server does not start: ", "");
+            System.out.println(e.appliedVersion() == null ? "NOT DONE. Nothing was changed. " + why
+                    : "The migrations are applied: the database is at " + e.appliedVersion() + ". NOT READY, the server will not start: " + why);
+            return 2; // also when they are applied: a script must not go on and start the application
         } catch (RuntimeException e) {
             System.out.println("NOT DONE. " + reason(e));
             return 2;
