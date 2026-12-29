@@ -1806,6 +1806,7 @@
     "TEST_NOTIFICATION": "चाचणी संदेश",
     "EXPENSE_APPROVAL_NEEDED": "खर्च मंजुरीच्या प्रतीक्षेत",
     "EXPENSE_DECIDED": "खर्च मंजूर किंवा नामंजूर",
+    "EXPENSE_APPROVAL_SWITCHED": "खर्चाची मंजुरी सुरू किंवा बंद",
     "NOTICE_PUBLISHED": "नवीन नोटीस",
     "NOTICE_URGENT": "तातडीची नोटीस",
     "COMPLAINT_RAISED": "नवीन तक्रार",

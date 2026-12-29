@@ -12,12 +12,14 @@ import com.hsp.expense.repository.ExpenseSettingsRepository;
 import com.hsp.people.service.CallerCheck;
 import com.hsp.people.service.NotificationContacts;
 import com.hsp.society.service.SocietyService;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** "Expenses need approval by a second person" (F-007 US-5). A change touches no expense (AC-5.4, 5.5). */
+/** "Expenses need approval by a second person" (F-007 US-5). A change touches no expense (AC-5.4, 5.5) and the other Admins and Treasurers are told (B-060). */
 @Service
 public class ExpenseSettingsService {
 
@@ -30,14 +32,17 @@ public class ExpenseSettingsService {
     private final CallerCheck callers;
     private final NotificationContacts members;
     private final ExpenseAudit audit;
+    private final ExpenseNotifications notifications;
 
-    public ExpenseSettingsService(ExpenseSettingsRepository settings, SocietyService societies, ExpenseLock lock, CallerCheck callers, NotificationContacts members, ExpenseAudit audit) {
+    public ExpenseSettingsService(ExpenseSettingsRepository settings, SocietyService societies, ExpenseLock lock, CallerCheck callers, NotificationContacts members, ExpenseAudit audit,
+            ExpenseNotifications notifications) {
         this.settings = settings;
         this.societies = societies;
         this.lock = lock;
         this.callers = callers;
         this.members = members;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /** Off until somebody saved the setting (AC-5.1). A save of an expense asks this after {@link ExpenseLock} (trap 1). */
@@ -77,8 +82,13 @@ public class ExpenseSettingsService {
         ExpenseSettings s = existing.orElseGet(ExpenseSettings::new);
         s.setApprovalRequired(approvalRequired);
         s = settings.saveAndFlush(s);
-        audit.settingsChanged(s, before);
+        UUID change = audit.settingsChanged(s, before);
+        notifications.approvalSwitched(change, approvalRequired, s.getUpdatedAt(), caller.memberId(), nameOf(caller.memberId()), members.membersWithRoles(APPROVERS));
         return view(Optional.of(s));
+    }
+
+    private String nameOf(UUID memberId) {
+        return members.contacts(List.of(memberId)).get(memberId).name();
     }
 
     private int approvers() {

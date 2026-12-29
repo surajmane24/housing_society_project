@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -100,8 +101,9 @@ public class ExpenseAudit {
         write(AuditAction.EXPENSE_CANCELLED, e, Map.of("reason", e.getCancelReason()));
     }
 
-    void settingsChanged(ExpenseSettings s, boolean before) {
-        audit.record(AuditAction.EXPENSE_SETTINGS_CHANGED, s.getSocietyId(), new AuditLog.Target("EXPENSE_SETTINGS", s.getId()),
+    /** @return the id of the row, which names this one change (B-060) */
+    UUID settingsChanged(ExpenseSettings s, boolean before) {
+        return audit.record(AuditAction.EXPENSE_SETTINGS_CHANGED, s.getSocietyId(), new AuditLog.Target("EXPENSE_SETTINGS", s.getId()),
                 Map.of("from", Map.of("approvalRequired", before), "to", Map.of("approvalRequired", s.isApprovalRequired())));
     }
 

@@ -1806,6 +1806,7 @@
     "TEST_NOTIFICATION": "Test message",
     "EXPENSE_APPROVAL_NEEDED": "Expense waiting for approval",
     "EXPENSE_DECIDED": "Expense approved or rejected",
+    "EXPENSE_APPROVAL_SWITCHED": "Approval of expenses switched",
     "NOTICE_PUBLISHED": "New notice",
     "NOTICE_URGENT": "Urgent notice",
     "COMPLAINT_RAISED": "New complaint",
