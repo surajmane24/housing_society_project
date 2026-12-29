@@ -392,3 +392,52 @@ I compared the whole difference `c4c52b7e..39a59eeb` of `backend/src/test`, `web
 
 ## ▶ START NEXT AGENT
 See the end of the note "tester → developer (re-check of the repairs after gate G-2)" in `HANDOFF.md`.
+
+---
+# Part "Gate G-2, re-check of BUG-6": the count of B-116 (step 7d)
+**Date:** 2026-12-29 · **Round:** 2 · **Tested state:** `0cfce246` (product code `c7d35546`) · **CI of the tested code:** 52411896224 and 52413933891, green in all eight jobs · **CI with my tests:** section 6
+
+## Verdict: PASS WITH MINOR ISSUES
+**BUG-6 is closed. AC-B116.1 to .4: 4 of 4 met.** With the first part of this re-check: 23 of 24 criteria met, AC-B114.5 partly (architect). One new Minor defect, BUG-8. No Critical, no Major. Next: the security tester, B-113 and B-116 only.
+
+**Not run, by nobody, and not counted as passed:** a real server, a real domain, a certificate of a public authority, a real mailbox, the device checks. **Default D-44: Default applied, product owner to review.** Not approved.
+
+## 1. Criteria
+"Own" = a test or a probe of mine; a probe stays outside the repository. "R" = a test of the developer that I read and ran here.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| AC-B116.1 | ✅ | Own `FlatPeopleTesterIT` (5): random mixtures; 20 Society Admins at the same moment, three rounds: 20 of 20 right each time, less than a second a round. Own probe, all five endpoints: 1 for a screen with one person, 3 for the third of three |
+| AC-B116.2 | ✅ | Own `everyWayToEndAtTheSameMomentCountsOnce`: 20 requests at the same moment, refused, with a mistake, ended by a failure of the program and saved: 3, 2, 3 and 3 counted, never twice, never lost. Own probe: a failure of the program on all five endpoints. `AdminLimitIT` R |
+| AC-B116.3 | ✅ | Own `atTheLimitEveryScreenSaysTheSameAboutEveryNumber`: five endpoints, a number of the society, one of another society, a free one: one answer each, nothing counted. Own probe: the headers are the same, too. `AdminLimitIT.fewerActionsLeftThanPeople` R |
+| AC-B116.4 | ✅ | One record for a refusal because of stored data, none for the other ends (own); kind only, by the person who asked: `FlatPeopleOneConnectionIT`, `AdminLimitIT` R, `AdminRefusalsTesterIT`. People screens, import, a resident who adds a family member: unchanged code and unchanged tests |
+| **BUG-6** | **closed** | Section 2. Before the repair 30 seconds without an answer and 1 of 20 counted; now under a second and 20 of 20. Somebody of another society waited at most 0.7 seconds while one Society Admin sent 40 requests at once |
+
+## 2. No request holds two connections
+**Own proof, not the one of the developer:** a probe around the pool of connections notes for each thread when it takes one and gives it back.
+- **Five endpoints, seven ways to end** (refused, failure of the program, no connection for the count, at the limit with a used, a foreign and a free number, saved): the order is always "roll-back, connection back, a new one for the count, back". No connection is held between the end of the transaction and the count, none after the answer. No part of Hibernate keeps one open (`open-in-view` is off).
+- **No connection for the count:** the answer stays the refusal, word for word; nothing is half written; the next request counts again.
+- **The same probe under 890 integration tests** (`com.hsp.flat`, `people`, `auth`, `notification`, `setup`, files and limits, and the change of an address; green, 1 skipped as before), 69,715 connections taken: **no thread of a request, a worker or a command holds two.** The only place that does is the check of the version when a server starts, before it answers anybody. The probe sees one thread at a time; a thread that waits for another one was looked for by reading (section 4).
+
+## 3. The callers of `takeOnFlat`
+It is called in one place, `ResidentAccessService.inviteResident`, and not for a resident who adds a family member (he has his own limit). `inviteResident` for a Society Admin has one caller, `LinkCommandService.resolve`, and that one five: owner, transfer, tenancy, co-tenant, family. Each is called by one endpoint of `HouseholdController`, and all five stand inside the wrapper. The import (`inviteResidentUnchecked`), the confirmation of existing people, the jobs and the commands of the operator do not come there. **Nobody can reach the error "runs inside countingWhatWasLookedAt" today.** A new endpoint without the wrapper would fail for every new person, in its first test.
+
+## 4. The deviation, and section 6 of the developer's notes
+- **The wrapper instead of the hook of B-094:** right. The hook knows our own refusals only; AC-B116.2 asks for every end.
+- **Section 6, other places: I agree with every "no".** `NotificationDispatcher`: after a commit nobody waits (`async` is off only in tests and in the commands of the operator, as he says), after a roll-back only memory. `BillingLock`: a mark of the thread. `MailBudget`, transactions of its own: the callers are the worker, the dispatcher, the thread of the login codes, the thread of the operator's warnings and `mail-check`; none holds a transaction. "Everything else": right for `REQUIRES_NEW`. **Not in his table, harmless:** `NotificationWorker.onRequested` runs after a commit and only wakes a thread; the counts of uploads and of limited requests have a transaction of their own, before the work begins.
+- **`FlatPeopleTesterIT`** was the same as my original, byte for byte except the line ends. **No older test changed** (`f980e33d` against `0cfce246`: only this class and `FlatPeopleOneConnectionIT`; `web`, `mobile`, `packages`: nothing).
+
+## 5. Defect
+| ID | Severity | Title | Expected | Actual | Where |
+|---|---|---|---|---|---|
+| **BUG-8** | Minor | The limit of a Society Admin is not exact under many requests at the same moment | 50 people an hour (D-18, D-44) | In normal use exact. Under many requests at once he can get past it by more than the "little" the notes and the comment in `ActionLimiter` speak of, before it holds; then it holds for the hour. Every person is counted and recorded, nothing about another society is told. **Not new:** the repair of B-116 makes it clearly smaller, and the criteria do not ask for more. The figures are with the coordinator | `PeopleAdminLimit`, `ActionLimiter.countRefused` (B-094, B-116) |
+
+Does it take the sense out of B-116? No: before, each request told about several people for one action, without any crowd; that is over. The rest is a Low point for the architect (a place taken before the work, as `takeAlone` does, or the requests of one Society Admin one after the other). It does not block (ADR-008).
+
+## 6. Tests and runs
+**Added:** `account/FlatPeopleTesterIT`, 2 tests (5 in all), together 5 seconds, no new start of a server. The class runs in `backend-integration-2`; **nothing is added to `backend-integration-1`**, which took 12:30 once and 9:08 in the next run with the same tests.
+**Runs here** (a copy outside the project folder, one part at a time, at least 3.0 GB of memory free before each start): `FlatPeopleTesterIT`, `FlatPeopleOneConnectionIT`, `AdminLimitIT`, `AdminRefusalsTesterIT` (31 tests, green), the probes, and the wide run of section 2. No full local run: the full run is CI.
+**CI with my tests:** 52420612036 (`8e4c237f`), green in all eight jobs. 1,782 unit tests; 703 + 1,021 + 687 = 2,411 integration tests (2,409 and my 2), none failed, 2 skipped as before; mobile 462; 71 + 64 browser tests; `smoke.sh`. Job times: backend 3:33, integration 8:57, 7:59 and 7:25, frontend 4:53, e2e 9:02 and 9:32, server 3:11. The commit with this report changes documents only
+
+## ▶ START NEXT AGENT
+See the end of the note "tester → security-tester (re-check of BUG-6)" in `HANDOFF.md`.

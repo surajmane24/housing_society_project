@@ -1359,3 +1359,52 @@ Plan check: Phase 1 fix round in plan ✅, B-116 in the plan ✅, branch ✅, st
 > 6. In files and commit messages a weakness stands by its effect only: the repository is public. The method and the test of a Critical or High finding, or of one that can hold up the server, go to the coordinator outside the repository.
 > 7. One backend test part at a time and only with 3 GB of memory free; leave the full suites to CI; no job above 13 minutes. Leave the product owner's local installation alone (containers `hsp-…`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`). Node 24 for pnpm and for commits. A copy needs the folder `infra` next to `backend`, else no test server starts.
 > 8. Write a short part "Gate G-2, re-check of BUG-6" in `docs/phases/P1-core/04-test-report.md`, set step 7d in `fix-round-plan.md` and the row of B-116 in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: test — …`), push, wait for CI. A Critical or Major defect goes back to the **developer**. Otherwise next is the **security tester** for B-113 (SEC-G2-1) and B-116 (SEC-G2-2) only, on his own evidence; his prompt is in the note "tester → developer (re-check of the repairs after gate G-2)". **Then the Manager closes gate G-2.** Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+
+---
+## 2026-12-29 06:34 — tester → security-tester (re-check of BUG-6)
+**Feature:** Phase 1 phase-end fix round, step 7d (B-116)  **Stage result:** DONE WITH ISSUES (one Minor)
+**Plan status set to:** step 7d "Tester done, next: security-tester (B-113, B-116 only)"; gate G-2 stays passed and not closed; the round is not Done
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `8e4c237f` (two tests), then the report and the notes  **Pushed:** yes  **CI:** 52420612036 (`8e4c237f`), green in all eight jobs; the commit with this note changes documents only
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks.**
+
+### What I did
+- **BUG-6 closed, AC-B116.1 to .4 met** (`04-test-report.md`, "Gate G-2, re-check of BUG-6"). Many requests at the same moment, ended in four ways: every person looked at counts once, nobody of another society is held up by the count.
+- Own proof that no request holds two connections: a probe around the pool, five endpoints, every way to end.
+- All callers of `takeOnFlat` read: nobody can reach its error today.
+- Two tests more in `FlatPeopleTesterIT`; no older test changed.
+
+### Defect
+- **BUG-8 (Minor, B-119):** under many requests at the same moment a Society Admin can get past his limit of 50 before it holds. Everything is counted and recorded; smaller than before the repair. For the architect; your view of its severity is asked for. **The figures and the way are with the coordinator, not in the repository.**
+
+### Open questions / blockers
+- None blocks. Architect: AC-B114.5, BUG-7 (B-118), BUG-8 (B-119), the reason `TIMEOUT` without plain words. Product owner at the end of the round: D-41 first, then D-42 to D-45; none is approved.
+
+Plan check: Phase 1 fix round in plan ✅, B-116 in the plan ✅, branch ✅, step 7d → Next: security-tester (B-113, B-116 only).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `security-tester` |
+| **Feature** | Phase 1 phase-end fix round, step 7d, **re-check of SEC-G2-1 (B-113) and SEC-G2-2 (B-116) only**, folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-45, none approved; of the new ones D-41 first |
+
+**Copy-paste prompt:**
+> You are the **security-tester** for the **Phase 1 phase-end fix round, step 7d: re-check of the repaired findings SEC-G2-1 (B-113) and SEC-G2-2 (B-116) only** (`docs/phases/P1-core/`). The tester has closed BUG-6; his part is done.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/pause-handover.md` (section 4) → `docs/phases/P1-core/02-design.md` (15.1, 15.4, 15.5) → `docs/phases/P1-core/05-security-report.md` (part "Gate G-2") → `docs/phases/P1-core/04-test-report.md` (parts "Gate G-2, re-check" and "Gate G-2, re-check of BUG-6") → `docs/phases/P1-core/03-dev-notes.md` (parts "Repairs after gate G-2" and "Rework after the re-check (BUG-6)") → the newest note in `docs/phases/P1-core/HANDOFF.md`. The coordinator gives you the figures of BUG-8 from outside the repository.
+> 2. Work on branch `phase/P1-phase-end-fix-round`, in a second copy outside the project folder for tests (it needs the folder `infra` next to `backend`). Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting. You write your report and tests, no product code.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), `fix-round-plan.md` step 7d says "Tester done … Next: security-tester", the newest CI run is green in all eight jobs, `housing_society_1` has nothing the branch does not have. If not, stop and report BLOCKED.
+> 4. Your task, on your own evidence:
+>    - **B-113 (SEC-G2-1):** nothing a society or a Society Admin does later takes the mail of an accepted change away; a refused change leaves nothing behind and says nothing about the new address; one society cannot stop another; the operator is never refused for a place. Can anybody inside a society still bring about that a former mailbox is not told? Look too at the records of refused changes, which have no limit of their own (`03-dev-notes.md`, "Repairs after gate G-2", limitation 1).
+>    - **B-116 (SEC-G2-2):** every person whose number was looked at counts, on the five endpoints of `HouseholdController`, also with many requests at the same moment and whatever ends them; nobody of another society is held up by the count; the answers stay neutral, also at the limit; no way of a person past `countingWhatWasLookedAt`. **Judge BUG-8 (B-119):** its severity, and whether it can wait for the architect.
+> 5. Say for each of the two findings: closed, or what is left and its severity. Only Critical and High block (ADR-008). Not again: B-114, B-115, B-117, the points of plan section 7a, a full review.
+> 6. The repository is public: a weakness stands in files, test names and commit messages by its **effect only**. Methods and figures go into your report to the caller. No personal data, no secret, invented numbers and addresses only.
+> 7. One backend test part at a time and only with 3 GB of memory free; watch C:; leave the full suites to CI; no job above 13 minutes, and nothing new in `backend-integration-1` without need. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database); stop only what you started. Windows refuses the ports 58927 to 59026. Node 24 for pnpm and for commits. Stage files by name, no `git add -A`.
+> 8. Never weaken, skip or simply repeat a failing test. Never report a check that did not run as passed. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks. The defaults D-41 to D-45 are **not approved**: "Default applied, product owner to review".
+> 9. Write a part "Gate G-2, re-check" in `docs/phases/P1-core/05-security-report.md`, set step 7d in `fix-round-plan.md` and the rows of B-113, B-116 and B-119 in `docs/PROJECT_PLAN.md`, append your note to `HANDOFF.md`, commit (`P1: security — …`), push, wait for CI. A Critical or High finding goes back to the **developer**. Otherwise the **manager** is next: he closes gate G-2 (step 7e), confirms the places of B-111 to B-119, and the round goes on with batch 7 (**developer**). Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt.
+>
+> Report back: verdict, SEC-G2-1 and SEC-G2-2 with your evidence and figures, your judgement of BUG-8, findings with severity, what was not run, CI run numbers and job times, open questions, what is left on disk, and the block.
