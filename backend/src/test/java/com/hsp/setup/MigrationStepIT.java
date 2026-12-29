@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.hsp.HspApplication;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.tenancy.DatabaseSocietyBinder;
 import com.hsp.common.tenancy.SocietyContext;
 import com.hsp.common.tenancy.StartRefusedException;
@@ -333,6 +334,68 @@ class MigrationStepIT {
         assertThat(jdbc.queryForList("select id from complaint where request_hash = ?", UUID.class, old)).containsExactly(whole);
         assertThat(jdbc.queryForList("select id from complaint_entry where request_hash = ?", UUID.class, old)).containsExactlyInAnyOrder(there, why, lastWork);
         assertThat(jdbc.queryForList("select request_hash from complaint_entry union select request_hash from complaint", String.class)).hasSize(4).allMatch(h -> h.matches("[0-9a-f]{64}"));
+    }
+
+    /** B-043: V42 on a database that is in use, as an owner without superuser rights: every stored label gets its key, none is refused or cut, and nothing else changes. */
+    @Test
+    void labelsFromBeforeV42GetTheirOrder() {
+        String db = database();
+        owner(db, "41").migrate();
+        UUID society = societyWithAMember(db);
+        JdbcTemplate jdbc = admin(db);
+        UUID member = jdbc.queryForObject("select id from society_member", UUID.class);
+        // the longest texts the columns take, long runs of digits, zeros in front, no digit, capitals, and letters that no wing or flat can have today
+        List<String> wings = List.of("9999999999", "0000000001", "B2C3D4E5F6", "a", "TOWERSOUTH");
+        List<String> numbers = List.of("9999999999", "0000000000", "1/2-3/4-5A", "S", "007", "7");
+        List<String> labels = List.of("9".repeat(30), "0".repeat(30), "1a".repeat(15), "Penthouse", "A-0007", "a-7", "A-10", "A-2", "ए विंग-१०", "ब-10", "ब-2", "É-10", "", "अ".repeat(30));
+        String audited = "gen_random_uuid(), '" + society + "', now(), 't', now(), 't', ";
+        String common = "id, society_id, created_at, created_by, updated_at, updated_by, ";
+        UUID wing = null;
+        for (String code : wings) {
+            jdbc.update("insert into wing (" + common + "code) values (" + audited + "?)", code);
+            wing = jdbc.queryForObject("select id from wing where code = ?", UUID.class, code);
+        }
+        for (String number : numbers) {
+            jdbc.update("insert into flat (" + common + "wing_id, number, floor, type, use, area) values (" + audited + "?, ?, 1, 'TWO_BHK', 'RESIDENTIAL', 850)", wing, number);
+        }
+        UUID flat = jdbc.queryForObject("select id from flat where number = 'S'", UUID.class);
+        jdbc.update("insert into bill_run (" + common + "billing_month, trigger_kind, started_at, finished_at, status) values (" + audited + "'2026-12-01', 'SYSTEM', now(), now(), 'DONE')");
+        UUID run = jdbc.queryForObject("select id from bill_run", UUID.class);
+        int n = 0;
+        for (String label : labels) {
+            n++;
+            jdbc.update("insert into bill_run_skip (" + common + "bill_run_id, flat_id, flat_label, reason) values (" + audited + "?, ?, ?, 'NOTHING_TO_CHARGE')", run, flat, label);
+            jdbc.update("insert into bill (" + common + "bill_run_id, flat_id, wing_id, flat_label, flat_use, area, area_basis, billing_month, financial_year, number_in_year, bill_number, bill_date, due_date,"
+                    + " billed_to, total, status, cancelled_at, cancelled_by_member_id, cancel_reason) values (" + audited + "?, ?, ?, ?, 'RESIDENTIAL', 850, 'CARPET', '2026-12-01', '2026-27', ?, ?, '2026-12-01', '2026-12-16',"
+                    + " '{Asha Rao}', 100, 'CANCELLED', now(), ?, 'Made by mistake')", run, flat, wing, label, n, "2026-27/" + String.format("%06d", n), member);
+            jdbc.update("insert into payment (" + common + "flat_id, wing_id, flat_label, amount, mode, received_on, receipt_date, financial_year, number_in_year, receipt_number, received_from,"
+                    + " recorded_by_member_id, recorded_by_name, society_name, request_key, request_hash) values (" + audited + "?, ?, ?, 100, 'CASH', '2026-12-02', '2026-12-02', '2026-27', ?, ?, 'Asha Rao', ?, 'Asha Rao',"
+                    + " 'Old Society', gen_random_uuid(), repeat('a', 64))", flat, wing, label, n, "R/2026-27/" + String.format("%06d", n), member);
+        }
+        Map<String, String> sortOf = new java.util.LinkedHashMap<>(Map.of("wing", "code", "flat", "number", "bill", "flat_label", "payment", "flat_label", "bill_run_skip", "flat_label"));
+        Map<String, List<Map<String, Object>>> before = new java.util.LinkedHashMap<>();
+        sortOf.keySet().forEach(t -> before.put(t, jdbc.queryForList("select * from " + t + " order by id")));
+
+        assertThat(migrate(db).output()).contains("The database was at V41 and is at " + NOW + " now.");
+
+        sortOf.forEach((table, label) -> {
+            List<Map<String, Object>> after = jdbc.queryForList("select * from " + table + " order by id");
+            assertThat(after).hasSameSizeAs(before.get(table)).allSatisfy(r -> assertThat(r.remove(label + "_sort")).as(table + " " + r.get(label)).isEqualTo(FlatLabelOrder.key((String) r.get(label))));
+            assertThat(after.stream().map(Map::toString).toList()).as(table + ": the rest is as it was").isEqualTo(before.get(table).stream().map(Map::toString).toList());
+        });
+        assertThat(jdbc.queryForList("select flat_label from bill order by flat_label_sort, flat_label collate \"C\"", String.class)).isEqualTo(labels.stream().sorted(FlatLabelOrder.NATURAL).toList())
+                .containsSubsequence("A-2", "A-0007", "a-7", "A-10", "ब-2", "ब-10");
+        // the application starts on it, and what it writes gets a key too
+        try (ConfigurableApplicationContext app = application(db)) {
+            works(app, society, 1);
+            JdbcTemplate own = app.getBean(JdbcTemplate.class);
+            TransactionTemplate tx = new TransactionTemplate(app.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+            String key = SocietyContext.runAs(society, () -> tx.<String>execute(s -> {
+                own.update("update wing set code = 'K12' where code = 'a'");
+                return own.queryForObject("select code_sort from wing where code = 'K12'", String.class);
+            }));
+            assertThat(key).isEqualTo(FlatLabelOrder.key("K12"));
+        }
     }
 
     /** AC-B106.1: a backup in a new database: V13 is in its history, but the right to make temporary tables is back. Refused before anything is changed. */

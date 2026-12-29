@@ -16,6 +16,7 @@ import com.hsp.billing.repository.FlatCreditRepository;
 import com.hsp.billing.repository.FlatDueRepository;
 import com.hsp.billing.repository.PaymentRepository;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.security.CurrentUser;
 import com.hsp.common.time.BusinessTime;
@@ -69,7 +70,7 @@ public class MyDuesService {
         for (BillViewerLink l : links) {
             out.add(flatDues(l, today));
         }
-        out.sort(Comparator.comparing(MyFlatDues::flatLabel, String.CASE_INSENSITIVE_ORDER));
+        out.sort(Comparator.comparing(MyFlatDues::flatLabel, FlatLabelOrder.NATURAL));
         return new MyDues(out);
     }
 
@@ -114,7 +115,7 @@ public class MyDuesService {
     public MyPaymentPage payments(CurrentUser caller, UUID flatId, PageQuery page) {
         List<BillViewerLink> links = visibility.links(caller.memberId());
         List<MyBillFlat> flats = BillingVisibility.perFlat(links).stream().map(l -> new MyBillFlat(l.flatId(), l.label(), l.relation()))
-                .sorted(Comparator.comparing(MyBillFlat::label, String.CASE_INSENSITIVE_ORDER)).toList();
+                .sorted(Comparator.comparing(MyBillFlat::label, FlatLabelOrder.NATURAL)).toList();
         if (links.isEmpty() || (flatId != null && links.stream().noneMatch(l -> l.flatId().equals(flatId)))) {
             return new MyPaymentPage(List.of(), page.page(), page.size(), 0, flats);
         }

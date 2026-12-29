@@ -2,7 +2,7 @@
 # (backend-integration-2) runs everything EXCEPT what the three files name. So every test class is in exactly one part, and a class of a new
 # package goes into part 2 by itself. To balance the jobs, move a line; nothing else changes.
 # com/hsp/common stays in part 2: OpenApiSpecExportIT writes the file that the contract step of that job compares.
+# com/hsp/setup is in part 2 too, by the rule above: part 1 was the slowest job by far (batch 11 of the P1 fix round).
 # Without the two switches (./mvnw verify, -Dit.test=...) these files have no effect.
 com/hsp/billing/**/*IT.java
 com/hsp/server/**/*IT.java
-com/hsp/setup/**/*IT.java

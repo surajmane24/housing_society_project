@@ -32,6 +32,10 @@ public class Payment extends BaseEntity {
     @Column(name = "flat_label", nullable = false, length = 30, updatable = false)
     private String flatLabel;
 
+    /** Made by the database from the label: its natural order (V42, B-043). */
+    @Column(name = "flat_label_sort", insertable = false, updatable = false)
+    private String flatLabelSort;
+
     @Column(name = "amount", nullable = false, precision = 12, scale = 2, updatable = false)
     private BigDecimal amount;
 

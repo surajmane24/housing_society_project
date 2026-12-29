@@ -75,9 +75,13 @@ public class BillSettlements {
             return new Summary(BillPaymentStatus.UNPAID, today.isAfter(b.getDueDate()), b.getTotal());
         }
         BigDecimal out = d.getOutstanding();
+        return new Summary(statusOf(d), out.signum() > 0 && today.isAfter(d.getDueDate()), out);
+    }
+
+    /** The one rule for "Unpaid", "Partly paid" and "Paid"; for opening dues too. */
+    static BillPaymentStatus statusOf(FlatDue d) {
         boolean anyPaid = d.getChargesPaid().add(d.getLateFeePaid()).signum() > 0;
-        BillPaymentStatus s = out.signum() == 0 ? BillPaymentStatus.PAID : anyPaid ? BillPaymentStatus.PARTLY_PAID : BillPaymentStatus.UNPAID;
-        return new Summary(s, out.signum() > 0 && today.isAfter(d.getDueDate()), out);
+        return d.getOutstanding().signum() == 0 ? BillPaymentStatus.PAID : anyPaid ? BillPaymentStatus.PARTLY_PAID : BillPaymentStatus.UNPAID;
     }
 
     /** The committee sees every live allocation. */

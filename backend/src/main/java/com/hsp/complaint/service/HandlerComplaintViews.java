@@ -1,5 +1,6 @@
 package com.hsp.complaint.service;
 
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.complaint.dto.HandlerActions;
 import com.hsp.complaint.dto.HandlerComplaintListItem;
 import com.hsp.complaint.dto.HandlerComplaintView;
@@ -115,7 +116,7 @@ class HandlerComplaintViews {
         Map<UUID, String> labels = flats.labels(links.keySet());
         List<HandlerRaiserFlat> lines = links.entrySet().stream().filter(l -> labels.containsKey(l.getKey()))
                 .flatMap(l -> l.getValue().stream().map(r -> new HandlerRaiserFlat(labels.get(l.getKey()), r)))
-                .sorted(Comparator.comparing(HandlerRaiserFlat::label).thenComparing(HandlerRaiserFlat::relation)).toList();
+                .sorted(Comparator.comparing(HandlerRaiserFlat::label, FlatLabelOrder.NATURAL).thenComparing(HandlerRaiserFlat::relation)).toList();
         return new HandlerRaiser(id, names.of(id), lines, mark(c, names.isActive(id), links.keySet()));
     }
 

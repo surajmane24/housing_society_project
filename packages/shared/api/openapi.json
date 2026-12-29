@@ -5314,6 +5314,10 @@
           "overdue" : {
             "type" : "boolean"
           },
+          "paymentStatus" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
           }

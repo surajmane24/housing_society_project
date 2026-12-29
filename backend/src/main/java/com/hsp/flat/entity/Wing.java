@@ -15,6 +15,10 @@ public class Wing extends BaseEntity {
     @Column(name = "code", nullable = false, length = 10)
     private String code;
 
+    /** Made by the database from the label: its natural order (V42, B-043). */
+    @Column(name = "code_sort", insertable = false, updatable = false)
+    private String codeSort;
+
     @Column(name = "name", length = 50)
     private String name;
 

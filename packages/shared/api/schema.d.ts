@@ -4977,6 +4977,8 @@ export interface components {
              */
             outstanding?: string;
             overdue?: boolean;
+            /** @enum {string} */
+            paymentStatus?: "UNPAID" | "PARTLY_PAID" | "PAID";
             title?: string;
         };
         OpeningBalanceInput: {

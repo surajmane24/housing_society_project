@@ -74,6 +74,9 @@ class DuesListIT extends AbstractIntegrationTest {
         s.api().get(s.admin(), "/api/v1/dues?sort=flatLabel,asc").andExpect(jsonPath("$.items[0].flatLabel").value("DA-1")).andExpect(jsonPath("$.items[1].flatLabel").value("DA-2"));
         s.api().get(s.admin(), "/api/v1/dues?sort=flatLabel,desc&size=1&page=1").andExpect(jsonPath("$.items[0].flatLabel").value("DA-2")).andExpect(jsonPath("$.totalItems").value(3));
         s.api().get(s.admin(), "/api/v1/dues?sort=daysOverdue,desc").andExpect(jsonPath("$.items[0].flatLabel").value("DA-1"));
+        // B-043 (AC-B043.3): the account of a flat says for each due whether something of it is paid
+        s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f2()).andExpect(jsonPath("$.dues[0].paymentStatus").value("PARTLY_PAID")).andExpect(jsonPath("$.dues[0].overdue").value(false));
+        s.api().get(s.admin(), "/api/v1/flat-accounts/" + s.f3()).andExpect(jsonPath("$.dues[0].paymentStatus").value("UNPAID"));
         s.api().get(s.admin(), "/api/v1/dues?sort=nonsense,desc").andExpect(status().isBadRequest());
     }
 

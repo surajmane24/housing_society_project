@@ -9,5 +9,5 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public interface BillRunSkipRepository extends HspRepository<BillRunSkip, UUID> {
 
-    List<BillRunSkip> findByBillRunIdOrderByFlatLabel(UUID billRunId);
+    List<BillRunSkip> findByBillRunIdOrderByFlatLabelSortAscFlatLabelAscIdAsc(UUID billRunId);
 }

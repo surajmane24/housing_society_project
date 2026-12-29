@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeServer, json, ME, renderApp } from '@/test/renderApp';
@@ -21,6 +21,38 @@ describe('flat account (S-28; AC-6.1, 6.4)', () => {
     expect(screen.getByTestId('open-dues')).toHaveTextContent('2026-27/000001');
     expect(screen.getByText('Overdue', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Record payment' })).toHaveAttribute('href', '/dues/f1/pay');
+  });
+
+  /** B-043 (AC-B043.3) */
+  it('has a status in every row: Overdue, or what is paid of a due that is not overdue, or "-"', async () => {
+    const due = (n: number, extra: Record<string, unknown>) => ({
+      kind: 'BILL',
+      billId: `b${n}`,
+      billNumber: `2026-27/00000${n}`,
+      billingMonth: '2026-12',
+      dueDate: '2026-12-31',
+      outstanding: '100.00',
+      overdue: false,
+      ...extra,
+    });
+    const dues = [
+      due(1, { overdue: true, paymentStatus: 'PARTLY_PAID' }),
+      due(2, { paymentStatus: 'UNPAID' }),
+      due(3, { paymentStatus: 'PARTLY_PAID' }),
+      due(4, {}),
+    ];
+    const s = fakeServer({
+      'GET /api/v1/me': () => json(admin),
+      'GET /api/v1/flat-accounts/f1': () => json(account({ dues })),
+    });
+    renderApp(<FlatAccountScreen flatId="f1" />, { fetch: s.fetch });
+    const rows = within(await screen.findByTestId('open-dues')).getAllByRole('row');
+    expect(rows.slice(1).map((r) => within(r).getAllByRole('cell').at(-1)!.textContent)).toEqual([
+      'Overdue',
+      'Unpaid',
+      'Partly paid',
+      '-',
+    ]);
   });
 
   it('names the opening dues by their date and shows "No dues" for a clear flat; a viewer cannot record', async () => {

@@ -26,6 +26,7 @@ import com.hsp.common.error.ErrorCode;
 import com.hsp.common.error.FieldViolation;
 import com.hsp.common.error.HspException;
 import com.hsp.common.error.NotFoundException;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.paging.PageResponse;
 import com.hsp.common.security.CurrentUser;
@@ -483,7 +484,7 @@ public class ChargeHeadService {
         List<HeadFlatItem> items = rows.stream().filter(r -> refs.containsKey(r.getFlatId()))
                 .map(r -> new HeadFlatItem(r.getFlatId(), refs.get(r.getFlatId()).label(), refs.get(r.getFlatId()).wingId(),
                         r.getUnits() == null ? null : r.getUnits().intValue()))
-                .sorted(Comparator.comparing(HeadFlatItem::label, String.CASE_INSENSITIVE_ORDER)).toList();
+                .sorted(Comparator.comparing(HeadFlatItem::label, FlatLabelOrder.NATURAL)).toList();
         return new HeadFlatsView(h.getVersion(), h.getMethod(), items);
     }
 }

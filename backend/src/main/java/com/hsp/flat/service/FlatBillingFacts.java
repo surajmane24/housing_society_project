@@ -1,5 +1,6 @@
 package com.hsp.flat.service;
 
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.flat.dto.Occupancy;
 import com.hsp.flat.entity.Flat;
 import com.hsp.flat.entity.FlatLink;
@@ -62,7 +63,7 @@ public class FlatBillingFacts {
     @Transactional(readOnly = true)
     public List<BillableFlat> billableFlats() {
         List<Flat> all = new ArrayList<>(flats.findAllWithWing());
-        all.sort(Comparator.comparing((Flat f) -> f.getWing().getCode(), BY_TEXT).thenComparing(Flat::getNumber, BY_TEXT).thenComparing(Flat::getId));
+        all.sort(Comparator.comparing(Flat::getLabel, FlatLabelOrder.NATURAL).thenComparing(Flat::getId));
         if (all.isEmpty()) {
             return List.of();
         }
@@ -111,7 +112,7 @@ public class FlatBillingFacts {
     @Transactional(readOnly = true)
     public List<FlatRef> allRefs() {
         List<Flat> all = new ArrayList<>(flats.findAllWithWing());
-        all.sort(Comparator.comparing((Flat f) -> f.getWing().getCode(), BY_TEXT).thenComparing(Flat::getNumber, BY_TEXT).thenComparing(Flat::getId));
+        all.sort(Comparator.comparing(Flat::getLabel, FlatLabelOrder.NATURAL).thenComparing(Flat::getId));
         return all.stream().map(f -> new FlatRef(f.getId(), f.getWing().getId(), f.getLabel())).toList();
     }
 

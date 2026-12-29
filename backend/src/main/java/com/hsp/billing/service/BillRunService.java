@@ -302,7 +302,7 @@ public class BillRunService {
 
     private BillRunDetails details(BillRun r) {
         BillRunListItem i = item(r, names(List.of(r)));
-        List<SkippedFlat> skipped = skips.findByBillRunIdOrderByFlatLabel(r.getId()).stream()
+        List<SkippedFlat> skipped = skips.findByBillRunIdOrderByFlatLabelSortAscFlatLabelAscIdAsc(r.getId()).stream()
                 .map(s -> new SkippedFlat(s.getFlatId(), s.getFlatLabel(), s.getReason().name())).toList();
         return new BillRunDetails(i.id(), i.month(), i.trigger(), i.startedByName(), i.startedAt(), i.finishedAt(), i.status(), i.failureCode(), i.failureFlatLabel(),
                 i.billsMade(), i.flatsSkipped(), i.flatsAlreadyBilled(), i.total(), skipped);

@@ -13,6 +13,7 @@ import com.hsp.billing.entity.DueKind;
 import com.hsp.billing.repository.FlatCreditRepository;
 import com.hsp.billing.repository.FlatDueRepository;
 import com.hsp.billing.repository.FlatDueRepository.FlatDues;
+import com.hsp.common.paging.FlatLabelOrder;
 import com.hsp.common.paging.PageQuery;
 import com.hsp.common.time.BusinessTime;
 import com.hsp.flat.service.FlatBillingFacts;
@@ -118,7 +119,7 @@ public class DuesListService {
     @Transactional(readOnly = true)
     public Map<UUID, String> flatIds(DuesFilter filter) {
         List<Row> rows = matching(allRows(), filter);
-        rows.sort(Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER).thenComparing(Row::flatId));
+        rows.sort(Comparator.comparing(Row::label, FlatLabelOrder.NATURAL).thenComparing(Row::flatId));
         Map<UUID, String> out = new java.util.LinkedHashMap<>();
         rows.forEach(r -> out.put(r.flatId(), r.label()));
         return out;
@@ -171,12 +172,12 @@ public class DuesListService {
 
     /** The client's sort (first order only), else highest total (or highest advance) first; ties by flat label. */
     private static Comparator<Row> comparator(Sort sort, DuesView view) {
-        Comparator<Row> byLabel = Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER).thenComparing(Row::flatId);
+        Comparator<Row> byLabel = Comparator.comparing(Row::label, FlatLabelOrder.NATURAL).thenComparing(Row::flatId);
         Sort.Order o = sort.isUnsorted() ? null : sort.iterator().next();
         String field = o == null ? (view == DuesView.ADVANCE ? "advance" : "totalDues") : o.getProperty();
         boolean desc = o == null ? !"flatLabel".equals(field) : o.isDescending();
         Comparator<Row> main = switch (field) {
-            case "flatLabel" -> Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER);
+            case "flatLabel" -> Comparator.comparing(Row::label, FlatLabelOrder.NATURAL);
             case "overdueAmount" -> Comparator.comparing(Row::overdueAmount);
             case "daysOverdue" -> Comparator.comparingInt(Row::daysOverdue);
             case "advance" -> Comparator.comparing(Row::advance);
