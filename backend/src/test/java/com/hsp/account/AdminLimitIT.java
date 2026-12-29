@@ -356,4 +356,33 @@ class AdminLimitIT extends AccountTestBase {
         assertThat(records(admin)).isZero();
         assertThat(audits(admin, "ADMIN_LIMIT_REACHED")).as("one record an hour").hasSize(1);
     }
+
+    /**
+     * AC-B119.1 (B-119, D-49): flat requests of one admin, each with ten new people of whom the last is refused, all at the same moment. Four are at work at a time, so he
+     * passes the 50 by at most 40 people, and everybody who was looked at is counted and every refusal recorded.
+     */
+    @Test
+    void manyRequestsAtOnceGoLittleOverTheLimit() throws Exception {
+        LoggedIn admin = admin();
+        Several several = several("tenancy", admin);
+        String today = BusinessTime.today(clock).toString();
+        String used = login.active(admin.society(), Set.of(Role.OWNER)).person().getMobile().e164();
+        List<String> ten = new ArrayList<>(java.util.stream.Stream.generate(AdminLimitIT::someone).limit(9).toList());
+        ten.add(FlatApi.newPerson("Omkar Test", used));
+        int people = people(admin);
+        List<Integer> answers = new ArrayList<>();
+        try (var pool = Executors.newFixedThreadPool(40)) {
+            for (Future<Integer> f : pool.invokeAll(java.util.stream.Stream.<Callable<Integer>>generate(() -> () -> several.send(today, ten).andReturn().getResponse().getStatus())
+                    .limit(40).toList())) {
+                answers.add(f.get());
+            }
+        }
+        assertThat(answers).containsOnly(409, 429);
+        // a request that meets the limit half way has looked at the people before: they count, and the record of the limit is theirs (B-116)
+        assertThat(counted(admin)).isBetween(Math.max(50, 10 * records(admin)), 90);
+        assertThat(java.util.Collections.frequency(answers, 409)).isEqualTo(records(admin));
+        assertThat(audits(admin, "ADMIN_LIMIT_REACHED")).as("one record an hour").hasSize(1);
+        assertThat(people(admin)).isEqualTo(people);
+        invite(admin, number()).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.limit").value("ADMIN_ACTIONS"));
+    }
 }
