@@ -1103,3 +1103,106 @@ Phone, first wave of a cold screen with "who am I": dashboard 4, bills 3, flats 
 The limit is 13:00.
 
 **Self-check list:** 1 viewers: Society Admin, Treasurer, resident and caller without a login in `OneCallerFloodIT`; no right changed. 2 traps of 16.10: sections 3 and 5. 3 deviations: section 8, none touches a right. 4 inputs: figures of the settings (`StartupSettingsGuardTest`), damaged tokens and spellings of addresses. 5 screens: no layout changed, the texts are checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 6. 7 clean push: section 10.
+
+# Batch 7, run 7b (B-065 with V39, B-084, B-069)
+**Date:** 2026-12-29 · **Round:** step 8, run 7b · **Design:** `02-design.md` 5.6, 8.3, 13.7 rows 3, 8 and 13 · **Commits:** `9bf460fe` (B-065), `e30bfa55` (B-084), `37c3466e` (B-069), `4dd1b95c` (release note, balance of the CI parts), and the last one with these notes
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+## 1. Task checklist
+- [x] T-7.1 (B-065): `FileScanner` with two implementations, V39, guard of the settings, check at the start, audit row, texts, image, compose profile `scan`, memory measured
+- [x] T-7.2 (B-084) · [x] T-7.3 (B-069)
+
+## 2. How it works now
+- **A PDF is stored only after the answer "nothing found" to the whole file.** Everything else is "not available": no connection within 2 seconds, no answer within 30, a service that ends half way, an error, nonsense, half an answer, two answers, an answer before the file was sent. Then the person reads that PDFs cannot be checked at the moment, and nothing is stored. The table is the second guard: from V39 on it takes no PDF without a clean check.
+- **The check runs outside a transaction and without a database connection.** It keeps the turn of the person and one of his three places.
+- **The service** (ClamAV 1.4.7, fetched by digest) runs with the profile `scan`, without a port outside, in a network with the application only. When its program ends, the container ends and starts again. New signatures at the start and every 6 hours.
+- **Without a way out for the service** it goes on with the signatures it has. HSP does not notice it: a PDF with a newer virus is then stored as clean. Only the log of the service says that the signatures are old. README, "Virus check of PDFs".
+- B-084: the reason `TOOK_TOO_LONG`. The phone keeps the small copy, so "Try again" sends it again. The sixth such picture in an hour reads the text of the limit.
+- B-069: the place of a file is its place in the list that was sent.
+
+## 3. Memory of the scan service
+| | On this computer (limit 2,048 MB, no swap) | In CI, inside the server definition |
+|---|---|---|
+| At rest | 949 MB | 1,015 and 1,026 MB after the checks (two runs) |
+| 40 files of 4.9 MB at once | 1,144 MB, 2.0 s for all | not run |
+| New signatures fetched, tried and loaded (highest) | 1,764 MB | 1,731 and 1,542 MB |
+
+No stop for lack of memory. 2,048 MB of the design is enough and stays. A PDF waits about 20 seconds while new signatures are loaded. The signatures grow with the years.
+
+## 4. Files
+- **Backend, new:** `common/storage/FileScanner`, `internal/ClamAvScanner`, `EicarStubScanner`, `FileScannerConfig`; `V39__file_scan.sql`
+- **Backend, changed:** `FileStorageService`, `FileRefusal`, `AttachResult`, `FilePolicy` (a comment), `StoredFile`, `StorageProperties`, `StorageStartupCheck`, `ImageCleaner`, `StartupSettingsGuard`, `ErrorCode`, `AuditAction`, settings and texts
+- **Shared, web, phone:** `format/files.ts`, texts in `en`, `hi`, `mr` (drafts, D-14), `usePhotoUploads.ts`
+- **Server and CI:** `infra/server/compose.yaml`, `clamav/clamd.conf`, `clamav/freshclam.conf`, `.env.example`, `.env.smoke`, `smoke.sh`, `ci-images.sh`, `ci.yml`, `it-part-4.txt`
+- **Tests, new:** `ClamAvScannerTest`, `ClamAvScannerIT` (the real service), `FileScanIT`, `PictureTimeLimitIT`, `ScriptedScanner`
+- Registry updated: yes. ADR-017 has a dated note. The addresses and the generated types of the API did not change; there are two new reasons of `FILE_REFUSED` and one new code
+
+## 5. Criteria: 12 of 12 met in the tests
+| ID | Status | Evidence |
+|---|---|---|
+| AC-B065.1 | ✅ | `FileScanIT.aCleanPdfIsCheckedAndStored` (notices and expenses), `ClamAvScannerIT` (real service, also 5 MB), `smoke.sh` (through the proxy) |
+| AC-B065.2 | ✅ | `FileScanIT.anInfectedPdfLeavesOnlyARecord` (three languages, nothing in the table or the store), `ClamAvScannerIT`, `smoke.sh`, `files.test.ts`, `NoticeFormScreen.test.tsx` |
+| AC-B065.3 | ✅ | `FileScanIT.withoutTheScanServiceNoPdfButPictures`, `ClamAvScannerIT` (service stopped), `ClamAvScannerTest` (every way to fail), `smoke.sh` |
+| AC-B065.4 | ✅ | `FileScanIT.anInfectedPdfLeavesOnlyARecord` |
+| AC-B065.5 | ✅ | `FileScanIT.aResidentAttachesNoPdfAnywhere`: owner, family member, tenant at all three addresses |
+| AC-B065.6 | ✅ | The tries in `FileScanIT`; `StoredFileSchemaIT.theDatabaseTakesNoPdfWithoutACleanCheck`; an old PDF: `FileScanIT.aPdfFromBeforeTheCheckStays` |
+| AC-B084.1 | ✅ | `PictureTimeLimitIT` (a manager and a resident), `HeavyPictureLimitIT` |
+| AC-B084.2 | ✅ | `PictureTimeLimitIT` and `files.test.ts` in three languages, `FileUpload.test.tsx` (web), `usePhotoUploads.test.ts` (phone) |
+| AC-B084.3 | ✅ | `PictureTimeLimitIT`: tries counted, the sixth reads the limit, a broken picture keeps its reason |
+| AC-B069.1 | ✅ | `NoticeFilesIT.theFilesStandInTheOrderOfTheForm` (committee and resident); web and phone show the list as the API gives it |
+| AC-B069.2 | ✅ | `ExpenseFilesIT.theFilesStandInTheOrderOfTheForm`, `FileStorageServiceIT.everyOrderCanBeSaved` |
+| AC-B069.3 | ✅ | Both tests above |
+
+**Slow scans keep nobody else away:** `FileScanIT.slowScansHoldNoConnectionAndNobodyElse`. Five more people than the pool has connections wait for a scan at the same moment; no connection is in use, and others of the same and of another society upload pictures and PDFs and read. It counts connections, not time.
+
+## 6. Older tests with a changed expectation
+| Test | Change | Rule |
+|---|---|---|
+| `HealthAndFlywayIT`, `StoredFileSchemaIT` (list of columns), `TestImagesTest`, `ProxyDefinitionTest` (list of services) | They know V39, two columns, one image, one service | 5.6, 13.7 row 13 |
+| `StoredFileSchemaIT`, `ExpenseExportIT` | PDFs that the test writes into the table itself have a clean check | V39 |
+| `StartupSettingsGuardTest`, `ProductionLikeConfig` | The good settings name a scan service | 5.6 |
+| `HeavyPictureLimitIT`, `ImageCleanerTest` (time limit only) | `TOOK_TOO_LONG` instead of `UNREADABLE` | AC-B084.1 |
+| `NoticeFilesIT.aChangeOfTheFilesIsAContentChange`, `ExpenseChangeIT.removedFile`, `FileStorageServiceIT.aSaveSetsExactlyTheseFilesInThisOrder` (new name) | The order of the form | AC-B069.1 to .3 |
+
+No test was removed, switched off or loosened. `FileStorageFaultIT`, `S3ObjectStoreIT`, `UploadTriesSupport` and `StorageStartupCheckIT` only build the changed classes.
+
+## 7. Deviations from the design, and what it did not say
+1. **The service has a network of its own** with the application, not the internal one (13.7 row 8): it must fetch signatures, and the internal network has no way out.
+2. **`AlertExceedsMax yes`:** a file that ClamAV could not read to its end counts as a find. By default it would answer "nothing found".
+3. **The check in V39 knows the moment of the migration.** A check that skips old rows (`NOT VALID`) would refuse every later change of an old PDF, also taking it away.
+4. **A file that is only taken away leaves the numbers of the others as they are;** their order is the same. An older test holds that for "remove this file", which sends no form. The numbers are used in the names of downloads.
+5. **Another order alone counts as a change of the files** (the notice shows "changed"). No screen can do that without taking a file away first.
+6. **A small defect repaired on the way:** too many files at the same moment said "too many files in one hour" in the upload forms. They say the words of that refusal now.
+7. In the server definition the application does not wait for the service at the start.
+
+8. **A changed order always finds a free place.** Every policy allows at most 5 files (notices and expenses 5, complaints 3, answers 2), and files that were taken away are out of the unique index before the others move, so at least 15 of the 20 places are free.
+
+## 8. Known limitations and open points
+- **The number of scans at the same moment has no limit of its own.** One person has one at a time, and the proxy lets 40 uploads in; ClamAV works on 10 and lets the others wait. **Proposal, not built:** at most 3 at once for one society and 10 on a server, the next one reads "cannot be checked at the moment". A figure for the architect: B-123.
+- **Two texts of F-008 are not true any more** (AC-3.10 and AC-9.6, `notices.files.pdfWarning` and `pdfNote`: HSP does not check PDFs). I left them, because their words belong to the product owner. B-124.
+- A PDF locked with a password cannot be looked into. Stored PDFs are not checked again (B-109).
+- The second PDF of a person waits 5 seconds for the first; after that he reads "cannot be saved right now" (`UploadTurns`, not changed).
+- Nobody is warned when the signatures are old or the service is away for long, except in the logs: B-125.
+
+## 9. Results
+- **Local** (own copy, one part at a time, more than 3 GB free before each): all new classes and the classes around files, notices, expenses, complaint photos and migrations; the real service once, not beside another part. **Not a full run:** not enough memory beside the installation of the product owner. CI is the full run.
+- **CI, the full run: 52568935558** (`4dd1b95c`, all code of this run), green in all ten jobs. 1,831 unit tests; 453 + 695 + 461 + 852 = 2,461 integration tests, none failed, 2 skipped as before; 136 browser tests (54 + 42 + 40); shared 1,122, web 734, phone 475. The last commit changes documents only; its run is the run of the newest commit.
+- **CI 52565642233** (`9bf460fe`, B-065 alone) was green too. Part 2 took 12:12 there, so the tests of the flats moved to part 4.
+
+| Job | Run 7a (52549287632) | B-065 (52565642233) | All tasks (52568935558) |
+|---|---|---|---|
+| `backend` | 3:21 | 4:47 | 5:02 |
+| `backend-integration-1` | 9:10 | 9:00 | 6:24 |
+| `backend-integration-2` | 10:04 | 12:12 | 10:33 |
+| `backend-integration-3` | 11:34 | 10:20 | 11:20 |
+| `backend-integration-4` | 10:15 | 8:33 | 8:12 |
+| `frontend` | 9:00 | 7:43 | 7:36 |
+| `e2e-1` | 8:37 | 11:01 | 8:21 |
+| `e2e-2` | 9:59 | 10:29 | 9:52 |
+| `e2e-3` | 7:52 | 7:04 | 9:25 |
+| `server` | 4:40 | 4:30 | 4:17 |
+
+The limit is 13:00.
+
+**Self-check list:** 1 viewers: manager, treasurer, owner, family member, tenant, another society (`FileScanIT`, `NoticeFilesIT`); who may see a file did not change; a former resident and an owner with a since date only in the older tests. 2 traps: 13.7 rows 3, 8, 13 in sections 2, 5 and 6. 3 deviations: section 7, none touches a right. 4 inputs: every kind of wrong answer of the service, hostile files. 5 screens: no layout changed, texts checked in three languages; I did not look at 390 and 1280 px by eye. 6 nothing weakened: section 6. 7 clean push: the run above.

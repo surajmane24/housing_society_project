@@ -1649,3 +1649,64 @@ Plan check: Phase 1 fix round in plan ✅, batch 7 run 7a ✅, branch ✅, step 
 > 9. Write "Batch 7, run 7b" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test; add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 7 to "Built" in `fix-round-plan.md` and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 8**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 8.
 >
 > Report back: each task with its commit, the criteria met and not met, the older tests with a changed expectation, the memory of the scan service, the CI run with the time of each job, open questions, and the block.
+
+## 2026-12-29 23:45 — developer → developer, batch 8
+**Feature:** Phase 1 phase-end fix round, step 8, batch 7, run 7b  **Stage result:** DONE
+**Plan status set to:** batch 7 "Built", next batch 8
+**Branch:** `phase/P1-phase-end-fix-round`  **Commits:** `9bf460fe`, `e30bfa55`, `37c3466e`, `4dd1b95c` and the last one  **Pushed:** yes  **CI:** 52568935558, green in all ten jobs; for the last commit the run of the newest commit
+
+**Not run, by nobody, and never to be reported as passed: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.**
+
+### What I did
+- B-065 with V39, B-084 and B-069 are built: 12 of 12 criteria met in the tests (`03-dev-notes.md`, "Batch 7, run 7b", section 5). Batch 7 is complete.
+- The scan service needs at most 1,764 MB; the 2,048 MB of the design stay.
+
+### Self-verification
+| Input | Result |
+|---|---|
+| Tasks T-7.1 to T-7.3 | ✅ `03-dev-notes.md` sections 1 and 5 |
+| Seven lists that follow a migration | ✅ only `HealthAndFlywayIT` and the columns in `StoredFileSchemaIT` change; V39 has no new table or function |
+| Older tests | Section 6, each with its rule |
+
+### For batch 8
+1. **V40** is the next free migration. V39 is applied; never edit it.
+2. Staging and production need `HSP_SCAN_HOST` now. A test that starts a strict server takes the values of `ProductionLikeConfig`.
+3. `HSP_DATA_KEY` also goes into `infra/server/compose.yaml`, `.env.example` and `.env.smoke`, otherwise the job `server` is red.
+4. The tests of the flats are in integration part 4 now. Parts 3 and 2 are the longest ones (11:20 and 10:33); parts 1 and 4 have room.
+
+### Open questions / blockers
+- None blocks batch 8. For the architect or the Manager: three proposals wait for a place: B-123 (a limit for scans at the same moment), B-124 (two texts of F-008 that say PDFs are not checked), B-125 (nobody is warned about old signatures).
+- Product owner, at the end of the round: D-1 to D-53, none approved.
+
+Plan check: Phase 1 fix round in plan ✅, batch 7 Built ✅, branch ✅, step 8 → next: developer (batch 8).
+
+## ▶ START NEXT AGENT
+| | |
+|---|---|
+| **Next agent** | `developer` |
+| **Feature** | Phase 1 phase-end fix round, **step 8: batch 8** (B-082, B-083, B-085, B-044 with V40, B-102, B-106, B-122), folder `docs/phases/P1-core/` |
+| **Branch** | `phase/P1-phase-end-fix-round` (base `housing_society_1`) |
+| **Ready to start?** | ✅ Yes, when the CI run of the newest commit is green |
+| **Command** | No slash command knows a phase folder. Use the prompt below |
+| **Waiting on you** | Nothing blocks. To review at the end: D-1 to D-53, none approved |
+
+**Copy-paste prompt:**
+> You are the **developer** for the **Phase 1 phase-end fix round, batch 8** (`docs/phases/P1-core/`). Batch 7 is built.
+>
+> 1. Read first: `CLAUDE.md` → `docs/phases/P1-core/fix-round-plan.md` (step 8, section 3 "Batch 8" and "The time of the CI jobs") → `docs/phases/P1-core/02-design.md` (section 4 with V40, 5.7, section 9 "Batch 8", 13.4, 13.6, 13.7 rows 9, 10, 13, 15, 17 and 26, 15.6, 16.9 for B-122) → `docs/phases/P1-core/01-requirements.md` (AC-B082.x, AC-B083.x, AC-B085.x, AC-B044.x; AC-B102.x and AC-B106.x are in section 3 of the plan, AC-B122.1 in 16.9 of the design) → `docs/phases/P1-core/03-dev-notes.md` ("Batch 7, run 7b") → `docs/FEATURE_REGISTRY.md` → the newest note in `docs/phases/P1-core/HANDOFF.md`.
+> 2. Work on branch `phase/P1-phase-end-fix-round`. Never commit to `housing_society_1`, never force-push, never merge, never delete a branch, never bypass a hook, never change a repository setting.
+> 3. Check before starting: the branch is equal to `origin`, no uncommitted change in tracked files (the untracked folder `Claude outputs/` stays and is never committed), step 8 says "Batch 7: Built", the newest CI run is green in all ten jobs. If not, stop and report BLOCKED.
+> 4. Your tasks, in this order, one commit each (`P1: dev — B-XXX <what>`):
+>    - **T-8.1 (B-082):** a typed character code stays the typed text in every Excel file; the README line about CSV. AC-B082.1 to .3.
+>    - **T-8.2 (B-083):** an export over the time limit has its own code and text and counts as a try. AC-B083.1 to .3.
+>    - **T-8.3 (B-085):** the flat export goes through `ExportGate`. AC-B085.1 to .3.
+>    - **T-8.4 (B-044):** push tokens are stored encrypted, the key is outside the database; migration **V40** (`V40__push_token_cipher.sql`), the step for old rows, the command `rekey-data`, the guard. AC-B044.1 to .4.
+>    - **T-8.5 (B-102):** no two secrets of a server are equal and none is a published value. AC-B102.1 to .3.
+>    - **T-8.6 (B-106, B-122):** the migration step checks before it changes anything and says the truth afterwards; the reason `TIMEOUT` in plain words. AC-B106.1 to .3, AC-B122.1.
+> 5. Rules that are easy to miss: never edit an applied migration (V39 is the newest); seven lists follow a migration (13.7 row 13); a try that is counted after a roll-back uses the hook of `ActionLimiter` (13.7 row 17), write no second one; T-8.2 catches both ends of a time limit (13.7 row 10); the new key also belongs into `infra/server` and `smoke.sh`; `rekey-data` gives its reasons as `change-email` does (13.7 row 26); old rows with a token keep working; no token and no key in a log, a record or an error. If a figure of the design does not work in practice, list it and come back before you change it.
+> 6. Defaults are "Default applied, product owner to review" (D-52 for B-122). Do not present any default as approved. Not run, by nobody: a real server, a real domain, a public certificate, a real mailbox, the device checks, two servers behind one proxy.
+> 7. The repository is public: a weakness stands in files, tests and commit messages by its **effect only**; no way and no figure of a measurement. No personal data, no secret. Invented data in every test.
+> 8. Leave the product owner's local installation alone (containers `hsp-postgres-1`, `hsp-s3-1`, `hsp-mailpit-1`, ports 8080, 3000, 5432, 9000, 1025, 8025, `backend/target`, `web/.next`, the data of his database). At most two backend test parts at a time, only with 3 GB of memory free, and the scan service never next to a test part. Node 24 for commits. Stage files by name, no `git add -A`.
+> 9. Write "Batch 8" in `docs/phases/P1-core/03-dev-notes.md` with every criterion marked done, not done or partly, with its test; add new reusable pieces to `docs/FEATURE_REGISTRY.md`; set batch 8 to "Built" in `fix-round-plan.md` and a line in the status log of `docs/PROJECT_PLAN.md`; append your note to `HANDOFF.md`; push; wait for CI and write down the time of each job (limit 13 minutes). Next is the **developer** for **batch 9**. Finish with `plan-check`, `handoff` and your own ▶ START NEXT AGENT block with a full copy-paste prompt for batch 9.
+>
+> Report back: each task with its commit, the criteria met and not met, the older tests with a changed expectation, the CI run with the time of each job, open questions, and the block.
